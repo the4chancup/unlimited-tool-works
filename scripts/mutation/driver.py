@@ -7,8 +7,9 @@ run of `<crate>` at the committed `HEAD`, cut into shards of about
 `--shards N`. `--extra` adds the crate's
 extra pass (the extra kinds cargo-mutants does not make) as extra shards,
 numbered after the cargo-mutants ones so the markers, claims, fetches,
-restarts and finish work on them unchanged. Either lane runs them: the VPS
-lane through its unit (`extra_script`), this PC's lane directly
+restarts and finish work on them unchanged. Either lane runs them through
+the job's own `mutants.py --remote-extra` (`extra_args`): the VPS lane in
+its unit (`extra_script`), this PC's lane in a child process
 (`pc_extra_shard`).
 `just mutants-diff` and `just mutants-closure` queue diff jobs
 (`mutants_diff.py`) on the working tree: one per crate with a mutant on the
@@ -41,10 +42,10 @@ the job has extra shards. This PC's lane takes the
 shards of every job, a sent job's by renaming its marker on the VPS. Between
 its shards it syncs each sent job with the VPS (`sync`): a claim it lost goes
 back to `.todo` there, the shards the VPS ended are fetched, and so is the
-map once the VPS has built it. A shard this PC runs while the map is here
-selects its tests by it too; one it runs before the map comes runs the full
-suite. The lane finishes each job once all its shards are done. For a sent
-job, the finish first removes the VPS's copy, then reruns here, on the full
+map once the VPS has built it. A cargo-mutants shard this PC runs while the
+map is here selects its tests by it too; one it runs before the map comes,
+and every extra shard it runs, runs the full suite. The lane finishes each
+job once all its shards are done. For a sent job, the finish first removes the VPS's copy, then reruns here, on the full
 suite, the VPS's survivors that only a Windows-only test catches. Once the
 map has come, it reruns every survivor of this PC's shards too, since the
 map, built on Linux, names no Windows-only test. A survivor a rerun did not
@@ -266,14 +267,12 @@ def queue(
     complete (`mutants.move_results`), so a driver never sees half a job.
     Before the move it is sent to the VPS (`send`), unless no host is set or
     the crate is in `mutants.LOCAL_ONLY_CRATES`; it also stays here when the
-    send fails (`send` lists how). A job that stays gets no
-    extra shards, this PC's lane never running one, and records how many it
-    dropped (`extra_dropped`), so its finish counts the pass untested.
+    send fails (`send` lists how), and this PC's lane runs all its shards.
     The folder being written is removed on any exception, a Ctrl+C included,
     and so is the VPS's copy of a job already sent.
     `rolling` marks the job as the rolling job's (`queue_rolling`); such a
-    job that stays is not queued at all, since the rolling job runs every
-    crate's extra pass.
+    job that stays is not queued at all: a rolling job is a whole-crate run
+    of hours, which goes to the VPS.
     A crate in `mutants.EXCLUDED_CRATES` gets no job, whatever the kind. A
     whole-crate job is not queued while the queue holds a whole-crate job of
     its crate, since the later finish would replace the earlier one's
@@ -314,8 +313,6 @@ def queue(
         mutants.extract_tree(tree, source)
         record = {"crate": crate, "commit": commit, "tree": tree, "args": ["-p", crate]}
         if extra != 0:
-            # Kept also when the job stays here and the pass's shards are
-            # dropped: the record then says the pass was this run's to run.
             record["extra_pass"] = True
         if diff is not None:
             record["diff"] = True
@@ -1210,26 +1207,35 @@ def shard_script(job: Path, k: int, args: list[str], tmp: Path) -> bytes:
     ])
 
 
+def extra_args(job: Path, spec: dict, k: int) -> list[str]:
+    """The arguments, after the interpreter, that run extra shard `k` of `job`
+    (`spec` its `job.json`) on either lane: the job's own `mutants.py
+    --remote-extra`, so both lanes cut their shares from one mutant list,
+    whatever tree the driver runs from. The pass runs on the job's source (an
+    extracted archive, not a git repository) as its shard `j` of `m`: `j` is
+    `k` less the job's cargo-mutants count, `m` the job's extra shard count.
+    A diff job's `in.diff` is passed with `--diff`, so the pass tests the
+    mutants on the diff's changed lines. The arguments are run from the job's
+    source, where the pass writes `extra_mutants.out/`."""
+    cargo = cargo_shards(spec)
+    return [
+        "scripts/mutation/mutants.py", "--remote-extra", spec["crate"],
+        "--shard", f"{k - cargo}/{spec['shards'] - cargo}", "--source", str(job / "source"),
+        *(["--diff", str(job / "in.diff")] if spec.get("diff") else []),
+    ]
+
+
 def extra_script(job: Path, k: int, tmp: Path) -> bytes:
     """The bash script the VPS lane's unit runs for extra shard `k` of `job`
-    (`unit_script`): the extra pass's shard `j` of `m` (`j` is `k` less the
-    job's cargo-mutants count, `m` is the job's extra shard count) through
-    `--remote-extra` on the job's source — an
-    extracted archive, not a git repository — at the same priority as a
-    shard, its `extra_mutants.out` moved into `shard-<k>/`, the pass's
-    previous output removed first. `selection.json` is named only when the
-    job's coverage map left one, and a diff job's `in.diff` passed with
-    `--diff`, so the pass tests the mutants on the diff's changed lines."""
-    spec = read_job(job)
-    j = k - cargo_shards(spec)
-    m = spec["shards"] - cargo_shards(spec)
+    (`unit_script`): `extra_args` at the same priority as a shard, its
+    `extra_mutants.out` moved into `shard-<k>/`, the pass's previous output
+    removed first. `selection.json` is named only when the job's coverage
+    map left one."""
     shard = job / f"shard-{k}"
     selection = job / "selection.json"
     command = shlex.join([
-        "python3", "scripts/mutation/mutants.py", "--remote-extra", spec["crate"],
-        "--shard", f"{j}/{m}", "--source", str(job / "source"),
+        "python3", *extra_args(job, read_job(job), k),
         *(["--selection", str(selection)] if selection.exists() else []),
-        *(["--diff", str(job / "in.diff")] if spec.get("diff") else []),
     ])
     return unit_script(tmp, shard, [
         "rm -rf extra_mutants.out",
@@ -1301,22 +1307,32 @@ def run_vps_shard(job: Path, k: int, args: list[str]) -> int:
 
 
 def pc_extra_shard(job: Path, spec: dict, k: int) -> int:
-    """Run extra shard `k` of `job` (`spec` its `job.json`) on this PC: the
-    extra pass's share `k` less the job's cargo-mutants count, of its extra
-    shard count, on the job's source, a diff job's on its diff's changed
-    lines, its output in `shard-<k>/extra_mutants.out/` as a VPS shard's
-    fetch brings it home. Every mutant runs the full suite, even once the
-    coverage map has come: the map is built on Linux, and a filter naming
-    only tests Windows does not build would file the mutant untested. This
-    PC's cargo-mutants shards let such a mutant survive (`--no-tests=pass`)
-    for the finish's full-suite rerun of their survivors, which the extra
-    pass's survivors do not get. Returns the shard's code."""
-    cargo = cargo_shards(spec)
-    lines = extra_mutants.diff_lines((job / "in.diff").read_bytes()) if spec.get("diff") else None
-    return mutants.extra_shard(
-        spec["crate"], shard=(k - cargo, spec["shards"] - cargo), source=job / "source",
-        lines=lines, out=job / f"shard-{k}" / "extra_mutants.out",
-    )
+    """Run extra shard `k` of `job` (`spec` its `job.json`) on this PC as the
+    VPS lane's unit runs it (`extra_script`): `extra_args` in a process of
+    its own, so a pass that fails, its baseline say, ends that process with
+    a code and not the driver; its `extra_mutants.out` moved into
+    `shard-<k>/`, the pass's previous output removed first. Without
+    `--selection`: every mutant runs the full suite, even once the coverage
+    map has come, since the map is built on Linux, and a filter naming only
+    tests Windows does not build would file the mutant untested. This PC's
+    cargo-mutants shards let such a mutant survive (`--no-tests=pass`) for
+    the finish's full-suite rerun of their survivors, which the extra pass's
+    survivors get only in Windows-only code. Returns the process's code."""
+    source = job / "source"
+    out = source / "extra_mutants.out"
+    if out.exists():
+        mutants.remove_tree(out)
+    code = run_extra_pass([sys.executable, *extra_args(job, spec, k)], source)
+    if out.exists():
+        mutants.move_results(out, job / f"shard-{k}" / "extra_mutants.out")
+    return code
+
+
+def run_extra_pass(command: list[str], source: Path) -> int:
+    """Run `command` from `source` at `mutants.below_normal` priority, as
+    cargo-mutants runs here, and return its exit code. The tests replace
+    it, so a fake pass runs no process."""
+    return subprocess.run(command, cwd=source, **mutants.below_normal()).returncode
 
 
 def run_shard(job: Path, k: int) -> int:
@@ -1547,8 +1563,8 @@ def finish(job: Path) -> Path | None:
       tagged `[timeout]` (`file_rechecked`);
     - the untested mutants: those `mutants.killed_builds` finds in the
       shards, those `unreached` lists, the extra pass's `[untested]` lines
-      and unfinished shards (`extra_survivors`), an entry naming an extra
-      pass `queue` dropped, and the survivors a recheck did not test;
+      and unfinished shards (`extra_survivors`), and the survivors a
+      recheck did not test;
     - the survivors the rechecks caught;
     - the catches `mutants.starved_catches` lists, the shards' then the
       recheck run's, then `recheck-extra/`'s

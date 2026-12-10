@@ -25,8 +25,8 @@ checkpoint's own mutation jobs among them; their output comes in among the check
 line after `GATES_PREFIX`. The run waits for both, and fails when either does.
 `--local` runs the Linux gates in neither place and leaves them owed, for when neither WSL
 nor the VPS can take them. Its checkpoint still sends its mutation driver jobs to the VPS, and a job that
-cannot be sent runs on this PC without its extra shards: when it had any, their mutants go
-untested and the checkpoint ends 1. `--no-mutants` skips the checkpoint's mutation run.
+cannot be sent runs on this PC, its extra shards included. `--no-mutants` skips the
+checkpoint's mutation run.
 Start it detached and logged, as any long command (`RUNBOOK.md` "How the work runs").
 """
 

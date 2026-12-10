@@ -1535,7 +1535,7 @@ class RemoteExtra(unittest.TestCase):
         self.assertEqual(
             runs, [(("cpk", list(mutants.EXTRA_KINDS)), {
                 "selection": None, "lines": None, "shard": None, "source": None,
-                "jobs": mutants.REMOTE_EXTRA_JOBS, "out": None,
+                "jobs": mutants.REMOTE_EXTRA_JOBS,
             })]
         )
         record = json.loads(
@@ -1551,24 +1551,6 @@ class RemoteExtra(unittest.TestCase):
             contextlib.redirect_stdout(io.StringIO()),
         ):
             self.assertEqual(mutants.main(["mutants.py", "--remote-extra", "cpk"]), 1)
-
-    def test_an_extra_shard_given_its_output_folder_records_its_pass_there(self):
-        """This PC's lane runs an extra shard into the shard's own folder: the
-        pass writes there (`out`), and the run record goes beside its
-        survivors, never into the tree the script runs from."""
-        out = self.root / "job" / "shard-3" / "extra_mutants.out"
-        out.parent.mkdir(parents=True)
-        runs = []
-        with mock.patch.object(
-            extra_mutants, "run_crate",
-            lambda *a, **k: runs.append(k["out"]) or ([], Counter(untested=1), 2.0),
-        ):
-            code = mutants.extra_shard("cpk", shard=(1, 2), source=self.root / "source",
-                                       out=out)
-        self.assertEqual((code, runs), (1, [out]))
-        record = json.loads((out / "run.json").read_text(encoding="utf-8"))
-        self.assertEqual(record, {"crate": "cpk", "counts": {"untested": 1}, "seconds": 2.0})
-        self.assertFalse((self.root / "extra_mutants.out").exists())
 
     def test_remote_extra_takes_no_kinds(self):
         """An argument after the crate that is not one of the flags is
@@ -1619,7 +1601,7 @@ class RemoteExtra(unittest.TestCase):
             [(("cpk", list(mutants.EXTRA_KINDS)), {
                 "selection": Path("../run/selection.json"),
                 "lines": None, "shard": None, "source": None,
-                "jobs": mutants.REMOTE_EXTRA_JOBS, "out": None,
+                "jobs": mutants.REMOTE_EXTRA_JOBS,
             })],
         )
 
@@ -1649,7 +1631,7 @@ class RemoteExtra(unittest.TestCase):
             "lines": None,
             "shard": (1, 2),
             "source": Path("../job/source"),
-            "jobs": mutants.REMOTE_EXTRA_JOBS, "out": None,
+            "jobs": mutants.REMOTE_EXTRA_JOBS,
         }
         self.assertEqual(runs, [(("cpk", list(mutants.EXTRA_KINDS)), expected)] * 2)
 

@@ -141,9 +141,13 @@ class Driver(unittest.TestCase):
         self.slotted: list[bool] = []
         # Each `update_cost_cache` call's (out, crate).
         self.costed: list[tuple[Path, str]] = []
-        # Each `mutants.extra_shard` call: its arguments, and whether it ran in
-        # a build slot and under the run lock.
+        # Each extra shard's child process on this PC (`driver.run_extra_pass`):
+        # its command and folder, and whether it ran in a build slot and under
+        # the run lock.
         self.extra_calls: list[dict] = []
+        # (crate, shard) -> the code of an extra shard's child that ends
+        # before its pass writes anything, as a failed baseline's does.
+        self.extra_failed: dict[tuple[str, int], int] = {}
         self.extracted: list[str] = []
         self.locked = False
         self.held: list = []
@@ -168,7 +172,7 @@ class Driver(unittest.TestCase):
             ),
             mock.patch.object(mutants, "extract_tree", self.extract_tree),
             mock.patch.object(mutants, "local_mutants", self.local_mutants),
-            mock.patch.object(mutants, "extra_shard", self.extra_shard),
+            mock.patch.object(driver, "run_extra_pass", self.run_extra_pass),
             mock.patch.object(
                 mutants, "update_cost_cache",
                 lambda out_dir, crate: self.costed.append((out_dir, crate)),
@@ -376,19 +380,25 @@ class Driver(unittest.TestCase):
             self.held.pop()
             self.locked = self.held[-1] if self.held else False
 
-    def extra_shard(self, crate, *, shard, source, lines=None, selection=None,
-                    jobs=mutants.JOBS, out=None):
-        """An extra shard's pass on this PC: its call kept in `self.extra_calls`,
-        its run record written in `out`, and for a shard in `self.untested` one
-        mutant filed untested, its code then 1, as the real pass's."""
+    def run_extra_pass(self, command, source):
+        """An extra shard's child process on this PC, running `--remote-extra`
+        from `source`: its call kept in `self.extra_calls`; for a shard in
+        `self.extra_failed` nothing written and that code returned, else the
+        pass's run record written in `source`'s `extra_mutants.out`, which must
+        not exist yet, and for a shard in `self.untested` one mutant filed
+        untested, its code then 1, as the real pass's."""
         self.extra_calls.append({
-            "crate": crate, "shard": shard, "source": source, "lines": lines,
-            "selection": selection, "out": out, "locked": self.locked,
+            "command": command, "source": source, "locked": self.locked,
             "slotted": driver.build_slot.HELD in os.environ,
         })
-        out.mkdir(parents=True)
+        crate = command[command.index("--remote-extra") + 1]
+        j = int(command[command.index("--shard") + 1].split("/")[0])
+        k = driver.cargo_shards(driver.read_job(source.parent)) + j
+        if (crate, k) in self.extra_failed:
+            return self.extra_failed[(crate, k)]
+        out = source / "extra_mutants.out"
+        out.mkdir()
         (out / "run.json").write_text("{}", encoding="utf-8")
-        k = driver.shard_number(out.parent)
         if (crate, k) not in self.untested:
             return 0
         (out / f"missed_{crate}.txt").write_text(
@@ -1744,10 +1754,12 @@ class Driver(unittest.TestCase):
             code = mutants_diff.diff_run(TWO_CRATES_DIFF, SCRIPTS_TREE, "a diff")
         self.assertEqual(code, 1)
         results = mutants_diff.RESULTS
-        self.assertEqual(
-            [(call["crate"], call["shard"], call["lines"]) for call in self.extra_calls],
-            [("cpk", (0, 1), driver.extra_mutants.diff_lines(TWO_CRATES_DIFF))],
-        )
+        [call] = self.extra_calls
+        job_folder = call["source"].parent
+        self.assertEqual(call["command"][1:], [
+            "scripts/mutation/mutants.py", "--remote-extra", "cpk", "--shard", "0/1",
+            "--source", str(job_folder / "source"), "--diff", str(job_folder / "in.diff"),
+        ])
         for crate, crate_code, shards, untested in (
             ("cpk", 1, 1, ["src/lib.rs:8:13: [untested] [bool] flip to false"]),
             ("fpk", 2, 1, []),
@@ -2324,11 +2336,12 @@ class Driver(unittest.TestCase):
         self.assertIs(spec["extra_pass"], True)
         self.assertEqual((spec["shards"], spec["extra"]), (2, 1))
 
-    def test_this_pc_s_lane_runs_a_local_job_s_extra_shards_on_the_full_suite(self):
-        """Each extra shard runs its share of the extra pass on the job's
-        source, its output in its own shard folder, in a build slot and under
-        the run lock, on the full suite though the job's coverage map is here.
-        The job finishes as one run: an untested mutant of the pass ends it 1."""
+    def test_this_pc_s_lane_runs_a_local_job_s_extra_shards_in_a_child_on_the_full_suite(self):
+        """Each extra shard runs its share of the extra pass through the job's
+        own `mutants.py` in a child process from the job's source, in a build
+        slot and under the run lock, with no `--selection` though the job's
+        coverage map is here, its output moved into its own shard folder. The
+        job finishes as one run: an untested mutant of the pass ends it 1."""
         job = self.queue("cpk", shards=1, extra=2)
         (job / "selection.json").write_text("{}", encoding="utf-8")
         self.unwritten.add(("cpk", 0))
@@ -2336,20 +2349,69 @@ class Driver(unittest.TestCase):
         self.assertEqual(driver.run(once=True), 0)
         self.assertEqual(len(self.calls), 1, "one cargo-mutants shard")
         self.assertEqual(
-            [(call["shard"], call["out"]) for call in self.extra_calls],
-            [((0, 2), job / "shard-1" / "extra_mutants.out"),
-             ((1, 2), job / "shard-2" / "extra_mutants.out")],
+            [(call["command"], call["source"]) for call in self.extra_calls],
+            [([sys.executable, "scripts/mutation/mutants.py", "--remote-extra", "cpk",
+               "--shard", f"{j}/2", "--source", str(job / "source")], job / "source")
+             for j in range(2)],
         )
         for call in self.extra_calls:
-            self.assertEqual(
-                (call["crate"], call["source"], call["lines"], call["selection"]),
-                ("cpk", job / "source", None, None),
-            )
             self.assertTrue(call["slotted"] and call["locked"], call)
         self.assertEqual(
             (self.result(job)["code"], self.result(job)["untested"]),
             (1, ["src/lib.rs:8:13: [untested] [bool] flip to false"]),
         )
+
+    def test_this_pc_s_lane_runs_a_sent_job_s_extra_shard_and_marks_it_done_on_both(self):
+        """A sent job's extra shard claimed here runs its child while its
+        marker on the VPS is refreshed. The pass's output left by an earlier
+        run is removed before the child starts, and the child's output is
+        moved into the shard's folder. The shard's `.done` holds the child's
+        code, and its marker on the VPS is removed."""
+        job, remote = self.sent_job(shards=1, extra=1)
+        stale = job / "source" / "extra_mutants.out"
+        stale.mkdir()
+        (stale / "missed_cpk.txt").write_text("left by a killed run\n", encoding="utf-8")
+        self.assertEqual(driver.claim(), (job, 0))
+        driver.run_shard(job, 0)
+        self.assertEqual(driver.claim(), (job, 1))
+        beat = threading.Event()
+
+        def refresh(job, k):
+            beat.set()
+
+        def run_extra_pass(command, source):
+            self.assertTrue(beat.wait(120), "refreshed while the child runs")
+            return self.run_extra_pass(command, source)
+
+        with (
+            mock.patch.object(driver, "REFRESH_SECONDS", 0),
+            mock.patch.object(driver, "refresh", refresh),
+            mock.patch.object(driver, "run_extra_pass", run_extra_pass),
+        ):
+            self.assertEqual(driver.run_shard(job, 1), 0)
+        [call] = self.extra_calls
+        self.assertEqual(call["command"][1:6],
+                         ["scripts/mutation/mutants.py", "--remote-extra", "cpk", "--shard", "0/1"])
+        self.assertTrue(call["slotted"] and call["locked"], call)
+        out = job / "shard-1" / "extra_mutants.out"
+        self.assertEqual(sorted(p.name for p in out.iterdir()), ["run.json"])
+        self.assertFalse(stale.exists())
+        self.assertEqual((job / "shard-1.done").read_text(encoding="utf-8"), "0")
+        self.assertEqual(sorted(p.name for p in remote.glob("shard-1*")), [])
+
+    def test_an_extra_shard_whose_child_fails_ends_with_its_code_and_is_named_untested(self):
+        """A child that ends before its pass writes anything (its baseline
+        failed on Windows, say) gives the shard its code, the shard is still
+        marked done, and the job's finish names the shard untested."""
+        job = self.queue("cpk", shards=1, extra=1)
+        self.extra_failed[("cpk", 1)] = 7
+        for k in range(2):
+            self.assertEqual(driver.claim(), (job, k))
+            driver.run_shard(job, k)
+        self.assertEqual((job / "shard-1.done").read_text(encoding="utf-8"), "7")
+        self.assertFalse((job / "shard-1" / "extra_mutants.out").exists())
+        driver.finish(job)
+        self.assertEqual(self.result(job)["untested"], ["shard-1: never finished its extra pass"])
 
     def test_extra_none_sizes_the_pass_from_the_extracted_source_s_listing(self):
         calls = []
@@ -4959,6 +5021,30 @@ class Driver(unittest.TestCase):
         ):
             self.assertIsNotNone(driver.blocked())
         self.assertEqual(looked, [Path.home() / mutants.VPS_HOLD.removeprefix("~/")])
+
+
+class RunExtraPass(unittest.TestCase):
+    """`run_extra_pass`, which `Driver` replaces, run for real on a stand-in
+    for a job's `mutants.py`."""
+
+    def test_the_child_runs_from_the_job_s_source_and_its_code_is_returned(self):
+        """The job's script path is relative, so it resolves only from the
+        source; the stand-in writes the folder it ran in and ends 3."""
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source"
+            (source / "scripts" / "mutation").mkdir(parents=True)
+            (source / "scripts" / "mutation" / "mutants.py").write_text(
+                "import os, sys\n"
+                "open('ran_in.txt', 'w').write(os.getcwd())\n"
+                "sys.exit(3)\n",
+                encoding="utf-8",
+            )
+            code = driver.run_extra_pass(
+                [sys.executable, "scripts/mutation/mutants.py", "--remote-extra", "cpk"], source
+            )
+            self.assertEqual(code, 3)
+            ran_in = Path((source / "ran_in.txt").read_text(encoding="utf-8"))
+            self.assertEqual(ran_in.resolve(), source.resolve())
 
 
 if __name__ == "__main__":

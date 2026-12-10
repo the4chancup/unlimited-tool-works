@@ -201,7 +201,8 @@ but not the tree's, because the driver on this PC takes the tree's lock to file 
 job, and a diff run holding it would stop the driver it waits for. Its jobs go ahead of the
 rolling job's shards, so the first of them waits at most one shard on either lane.
 
-A job sent to the VPS also selects each mutant's tests, on both machines. Before its first
+A job sent to the VPS also selects each mutant's tests, on both machines, except in the
+extra shards this PC runs. Before its first
 shard of the job, the VPS lane builds a coverage map, which tests cover which lines
 (`scripts/mutation/coverage_map.py`), the extra kinds' mutants included when the job has
 extra shards. The VPS's extra shards then run each mutant on the tests its map entry names
@@ -211,7 +212,8 @@ adds to each mutant's test phase the filter of the tests covering its changed li
 PC never builds a map: between its shards it fetches the VPS's map once that is built, and
 its later cargo-mutants shards of the job select their tests by it too. Its extra shards run
 the full suite: a filter naming only tests Windows does not build would file a mutant
-untested, and the extra pass's survivors get no full-suite rerun at the finish. A shard it ran before the map came
+untested, and of the extra pass's survivors only those in Windows-only code get a full-suite
+rerun at the finish. A shard it ran before the map came
 ran the full suite, and so does every mutant of a job whose map failed: time lost, never a
 wrong outcome. The map is built on Linux, so it cannot name a test that only Windows runs,
 and a survivor of a shard on this PC may be one that only such a test catches. So once the

@@ -6,7 +6,7 @@ condition replaced with `false`), `literal` (an element removed from a literal l
 deleted), `call` (any other method-call statement deleted)
 and `bool` (a `true`/`false` flipped). This script applies each listed patch
 in one of `mutants.JOBS` copies of the working tree (`mutants.REMOTE_EXTRA_JOBS`
-on the remote) — that many mutants run at once, a copy each, as cargo-mutants'
+in a driver job's extra shard) — that many mutants run at once, a copy each, as cargo-mutants'
 `--jobs` run them — builds it
 (`cargo nextest run --no-run`) and, when it built, lets `cargo nextest run
 -p <crate>` decide whether the suite catches it (`build_outcome`,

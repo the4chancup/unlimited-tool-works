@@ -45,10 +45,10 @@ each line saying what it waits on.
   job (`driver`, machinery already built: its open steps are paused below).
 - `S1sharedevin`, the review round over the share's Devin lead setup (`SHAREDEVIN`) and its two
   later fixes.
-- `REFIELD`'s owed review round (`REFIELD/review`). The SWE-2 round of `S1imagepathj` and
-  `S1apkextrarev` is ruled; their Neon round is next.
+- `REFIELD`'s owed review round (`REFIELD/review`), and `WSLWORKTREE`'s (`S1wslworktree`). The SWE-2 round of `S1imagepathj` and
+  `S1apkextrarev` is ruled; their Neon round runs.
 - `PCEXTRA`: this PC's lane takes a job's extra-pass shards too, live on both lanes; its round,
-  `S1pcextra`, is ruled, and its fixes (`PCEXTRA/S1pcextra/s1pcextrafix`) are being built.
+  `S1pcextra`, is ruled, and its fixes are merged.
 
 **Started, paused** (low-consumption mode ended 2026-12-09: the items it held are open again,
 taken after `FLIGHTCTL` and `SWETRIO`, the maintainer's optimization items first, in the
@@ -3345,11 +3345,12 @@ and no phase closes with one outstanding.
       trusted. Fixed in `71c611f84`: the test compares both paths canonicalized, seen red from behind the
       junction before the fix and green after. The code is right as it is: in real use the
       resolved path is the one wanted.
-      - [/] **S1imagepathj** its review, at its shipped crate's tier (a SWE-2 loop, then
+      - [~] **S1imagepathj** its review, at its shipped crate's tier (a SWE-2 loop, then
         one Neon round), with `S1apkextrarev`. Its SWE-2 round (`.tmp/tests2_brief.md`, read in
         the worktree `review_tests2` at `0f01dd757`) is ruled 2026-12-10 (the rulings' "Round
-        TESTS2"): none accepted, so the loop ends; a naming nit in the `apk` test fixed. Its one
-        Neon round is next, over both commits and that fix.
+        TESTS2"): none accepted, so the loop ends; a naming nit in the `apk` test fixed
+        (`b4d7c9eb0`). Its one Neon round, over both commits and that fix, running since
+        2026-12-10 (`.tmp/tests2neon_brief.md`, in the worktree `review_tests2neon`).
     - [x] **WATCHDRIVE** 2026-12-09, the maintainer's ask: the watcher checks the free space
       of G:, where the worktrees and the mutation copies build, in place of C:. `watch.py`
       takes `--disk-drive` (C: unless given), and the lead's watcher runs with
@@ -12059,7 +12060,8 @@ points there.
   Seen working from a worktree on G: (`4cc-studio-temp/wslcheck`), its link back after each run; four
   tests replace the two that pinned the refusal, six wrong versions red
   (`.tmp/lead/wslworktree_perturb.py`). Scripts: one SWE-2 round.
-  - [ ] **S1wslworktree** its one SWE-2 round.
+  - [~] **S1wslworktree** its one SWE-2 round, running since 2026-12-10 (`.tmp/wslworktree_brief.md`,
+    read in the worktree `review_wslworktree` at `b4d7c9eb0`).
 - [x] **OVERSLOW** 2026-12-10: the overseer's SWE-2.1 XHigh run gave no answer at firings 127 and 129
   (2026-12-09 23:10 and 2026-12-10 00:49), both stopped by `overseer_live.py`'s 30-minute limit on a
   model's run (`run.error.txt`: `TimeoutExpired ... 1799.99`), while the four firings around them took 7
@@ -12097,23 +12099,17 @@ points there.
     mutant lists; it prints a character outside cp1252 with the console's encoding, which raises. Also
     stale texts, a RUNBOOK and CONTRIBUTING sentence that states the map's selection before its exception,
     and no test of a sent job's extra shard run here.
-    - [~] **s1pcextrafix** the round's accepted concerns, in one slice. This PC runs an extra shard as the
-      VPS lane's `extra_script` does: the job's own `scripts/mutation/mutants.py --remote-extra <crate>
-      --shard j/m --source <job>/source [--diff <job>/in.diff]` in a child process, from the job's source,
-      inside `run_shard`'s build slot, refresh and run lock as now; its exit code is the shard's, and its
-      `extra_mutants.out/` (removed first) moves into `shard-<k>/`. No `--selection`: the full suite, as
-      now. The `out` parameter `831d58964` gave `mutants.extra_shard` and `record_extra_run` then has no
-      caller: removed, with its `mutants_test` test. Texts: `queue`'s docstring and its comment on
-      `extra_pass`, the module docstring's selection sentence, `finish`'s, `extra_survivors`' and
-      `extra_run_record`'s docstrings, `pipeline.py`'s module docstring (a job that cannot be sent keeps
-      its extra shards), RUNBOOK's sentence giving the extra pass's survivors no full-suite rerun (its
-      Windows-only ones get one), and
-      RUNBOOK's and CONTRIBUTING's selection sentences naming this PC's extra shards as the exception
-      where they first state it. Tests: `driver_test`'s fake `extra_shard` becomes a fake of the child's
-      call; a sent job's extra shard runs through `run_shard` (the child's command and folder, the move,
-      the refresh, the remote marker's removal, the `.done`); a child that fails gives its code as the
-      shard's and still a `.done`. Wrong versions red; both test files on Windows and in WSL; then this
-      PC's driver restarted on it and `just driver deploy`, as for `PCEXTRA`.
+    - [x] **s1pcextrafix** 2026-12-10, `f19049efe` on `sk/pcextrafix`, merged: the round's accepted
+      concerns. This PC runs an extra shard as the VPS lane's unit does: the job's own `mutants.py
+      --remote-extra`, its arguments built for both lanes by `driver.extra_args`, in a child process from
+      the job's source, in the build slot and under the run lock as before; the child's code is the
+      shard's, and its `extra_mutants.out/` (an earlier one removed first) moves into `shard-<k>/`. Still
+      no `--selection` here. `mutants.py` is back to its shape before `831d58964` (`extra_shard` and the
+      `out` parameter gone, with their test); the stale texts are fixed, and RUNBOOK and CONTRIBUTING
+      name this PC's extra shards where they first say a job selects its tests. Tests: the fake is now
+      of the child (`driver.run_extra_pass`), and new ones run a sent job's extra shard here, a child
+      that fails, and the real child on a stand-in script. Both test files pass on Windows and in WSL;
+      twelve wrong versions red (`.tmp/lead/pcextrafix_perturb.py`).
 - [/] **SHAREDEVIN** 2026-12-10, the maintainer: claude-config-share carries a Devin Desktop lead's setup
   too, as an optional part. The `devin-lead` part (now `optional = true`) ships Devin's global rules
   (`windsurf_files`, a third root: ~/.codeium/windsurf), kept like `CLAUDE.md` when a user's own differs,

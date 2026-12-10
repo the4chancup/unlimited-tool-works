@@ -1,4 +1,4 @@
-"""What the mutation runs share, and the extra pass of a VPS shard.
+"""What the mutation runs share, and the extra pass of a driver job's extra shard.
 
 Every mutation run is a job of the mutation driver (`driver.py`): `just
 mutants <crate>`, the diff runs (`mutants_diff.py`) and the rolling job.
@@ -19,7 +19,7 @@ This module holds what the driver, the diff runs, `just extra-mutants` and
   (`remote_refusal`).
 
 Its one command, `--remote-extra` (`main`), runs the extra pass of a driver
-job's extra shard, inside the VPS lane's unit.
+job's extra shard, in the VPS lane's unit or in a child process of this PC's lane.
 
 The remote needs: git, a C toolchain, rustup, cargo-mutants, cargo-nextest,
 cargo-llvm-cov and `just` (for `just gates-remote`) at the local versions,
@@ -278,13 +278,14 @@ LOCK_POLL_SECONDS = 30
 # `extra_mutants` its own): a mutant's incremental build uses few cores, so a
 # second job keeps the rest busy.
 JOBS = 2
-# Mutants the remote's extra pass (`--remote-extra`) tests at once, its jobs
+# Mutants a driver job's extra shard (`--remote-extra`) tests at once, its jobs
 # sharing the CPUs the same way. That pass runs only the tests covering each
 # mutant, so a mutant's time is mostly its build, which runs nearly serially
 # (the crate's rustc, then its links), and at two jobs the remote's CPUs sit
 # partly idle. Not three: each job builds in a copy of its own, and on
 # `save_editor`, the heaviest crate, three copies' build folders beside the
-# coverage map's filled the host's disk.
+# coverage map's filled the host's disk. This PC's lane runs `--remote-extra`
+# too: a count above `JOBS` would make more copies there than its other runs.
 REMOTE_EXTRA_JOBS = 2
 # The baseline (a cold build and test of the mutated packages in a fresh copy
 # of the tree) of a crate no local run has measured yet: one measured run's
@@ -1392,15 +1393,14 @@ def move_results(folder: Path, target: Path) -> None:
 def extra_run_record() -> Path:
     """`extra_mutants.out/run.json`: the record `--remote-extra` writes of its
     extra pass, the crate, the wall seconds and the outcome counts, beside the
-    survivors in `missed_<crate>.txt`, where the shard's fetch brings both
-    home. Resolved under `ROOT` at call time so mutants_test's patched `ROOT`
+    survivors in `missed_<crate>.txt`, both of which the driver's lane moves
+    into the shard's folder. Resolved under `ROOT` at call time so mutants_test's patched `ROOT`
     never reads the real one."""
     return ROOT / "extra_mutants.out" / "run.json"
 
 
-def record_extra_run(crate: str, counts: dict, seconds: float, out: Path | None = None) -> None:
-    """Write `extra_run_record`, or `run.json` in `out` when given."""
-    path = out / "run.json" if out is not None else extra_run_record()
+def record_extra_run(crate: str, counts: dict, seconds: float) -> None:
+    path = extra_run_record()
     path.parent.mkdir(exist_ok=True)
     temp = path.with_name(path.name + ".tmp")
     temp.write_text(
@@ -1462,16 +1462,18 @@ def main(argv: list[str]) -> int:
         print(usage)
         return 1
     # A mutation driver job's extra shard runs this inside the VPS lane's
-    # unit (`driver.extra_script`): `--shard` its (k, n) share, `--source`
+    # unit (`driver.extra_script`), or in a child process of this PC's lane
+    # (`driver.pc_extra_shard`): `--shard` its (k, n) share, `--source`
     # the job's extracted tree — an archive, not a git repository, so no
     # git tree is read; `--diff` its diff, whose changed lines alone
-    # the pass tests, for a diff job; and `--selection`
+    # the pass tests, for a diff job; and, on the VPS alone, `--selection`
     # naming the coverage map the job built first, each mutant's test
     # phase running the tests covering its lines. The pass runs the
     # `EXTRA_KINDS` mutants in copies
     # of `--source`, its output in `extra_mutants.out/`, where the shard
     # script's `mv` takes it.
-    # No lock, no refusal: the unit is alone on its tree.
+    # No lock, no refusal: the VPS unit is alone on its tree, and this PC's
+    # lane holds the run lock and a build slot around its child.
     import extra_mutants  # deferred: extra_mutants imports this module
 
     selection = source = shard = lines = None
@@ -1503,30 +1505,11 @@ def main(argv: list[str]) -> int:
         else:
             print(usage)
             return 1
-    return extra_shard(
-        argv[2], selection=selection, lines=lines, shard=shard, source=source,
-        jobs=REMOTE_EXTRA_JOBS,
-    )
-
-
-def extra_shard(
-    crate: str, *, shard: tuple[int, int] | None, source: Path | None,
-    lines: dict[str, set[int]] | None = None, selection: Path | None = None,
-    jobs: int = JOBS, out: Path | None = None,
-) -> int:
-    """A mutation driver job's extra shard: the `EXTRA_KINDS` mutants of
-    `crate` in `shard`'s share, run on copies of `source` (`run_crate`), its
-    output and its run record (`record_extra_run`) in `out`, the
-    `extra_mutants.out/` of the tree this script runs from when None. The VPS
-    lane runs it through `--remote-extra`, this PC's lane directly. Returns 1
-    when a mutant went untested, else 0."""
-    import extra_mutants  # deferred: extra_mutants imports this module
-
     _, counts, seconds = extra_mutants.run_crate(
-        crate, list(EXTRA_KINDS), selection=selection,
-        lines=lines, shard=shard, source=source, jobs=jobs, out=out,
+        argv[2], list(EXTRA_KINDS), selection=selection,
+        lines=lines, shard=shard, source=source, jobs=REMOTE_EXTRA_JOBS,
     )
-    record_extra_run(crate, counts, seconds, out)
+    record_extra_run(argv[2], counts, seconds)
     return 1 if counts["untested"] else 0
 
 
