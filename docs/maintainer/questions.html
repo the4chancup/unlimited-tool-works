@@ -419,19 +419,32 @@ text into the chat. The answered ones then leave this page, and each answer goes
 </section>
 
 
-<section class="entry" id="home-daily-quota">
-  <h3>Which Devin runs may spend home's daily quota</h3>
+<section class="entry" id="commit-message-login">
+  <h3>Should an unpushed commit's message be reworded before the push</h3>
   <p class="from">From: the lead, 2026-12-10</p>
-  <p>While <code>work</code> is out of commission, every Devin run goes to <code>home</code>.
-  There, SWE-2.1 and Flash runs draw on the daily quota, which they never did on
-  <code>work</code>: it went from 0% at about 11:20 to 58% at 13:27, under the overseer's
-  SWE-2.1 checks (one every 50 minutes) and half of one review round. It resets on Fridays at
-  09:00. Until you answer, these runs go on as the rules say: free models never wait.</p>
+  <p>The message of <code>41bf7ccbc</code> (<code>driver stop</code>'s tests) names a Devin login, which no
+  tracked text may name. It is not pushed. It cannot be amended, because two branches start from it: a
+  reword means rewriting history from that commit on, which you do yourself, as with commit trailers.</p>
+  <p class="ask">Reword it before the push?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="I will reword it"><b>Yes, I'll reword it</b></label>
+    <label class="opt"><input type="radio" value="leave it"><b>No, push it as it is</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
+<section class="entry" id="devin-daily-quota">
+  <h3>Which Devin runs may spend the daily quota</h3>
+  <p class="from">From: the lead, 2026-12-10</p>
+  <p>On the Devin login now in use, SWE-2.1 and Flash runs draw on a daily quota, which they
+  never did on the login used before (the figures are in the review skill's
+  <code>accounts.md</code>). The overseer's SWE-2.1 checks, the review rounds and the
+  sidekicks all spend it. Until you answer, these runs go on as the rules say: free models never wait.</p>
   <p class="ask">Which runs should spend it?</p>
   <div class="options">
     <label class="opt"><input type="radio" value="all"><b>All of them, as now</b></label>
     <label class="opt"><input type="radio" value="no overseer"><b>Reviews and sidekicks only</b>
-      <div class="note">The overseer runs on Opus alone while <code>work</code> is out.</div></label>
+      <div class="note">The overseer runs on Opus alone until the other login is back.</div></label>
   </div>
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>

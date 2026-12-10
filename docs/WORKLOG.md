@@ -42,16 +42,17 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
+- The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
+  width (`STATWIDTH`), its `build`: two slices at once, the dialogs and the panels, then Reload and Save.
 
-**Started, paused** (the machinery's open items go first, in this worklog's order, then the Save editor's
-work: the maintainer, 2026-12-10)
+**Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
-  round ruled, its fixes merged (`s1ixnotesfix`), its Neon round (`N1ixnotes`) after the machinery's items; the built
+  round ruled, its fixes merged (`s1ixnotesfix`), its Neon round (`N1ixnotes`) waiting for Neon's usage; the built
   window's `look` matches the draft, its two differences ruled. The same pass over the Save editor's other dialogs, windows and side panels
   (`SEDIALOGS`) is done but for its draft's review round; the maintainer accepted all ten proposals (P66 to P75),
-  which `SERULED` has applied to the draft, with the Ability stats column's one width (`STATWIDTH`); their build
-  and the drafts' review round come after the machinery's items.
+  which `SERULED` has applied to the draft and is building (above); the drafts' review round
+  (`S1sedialogs`) comes with that build.
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
   is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
@@ -2064,7 +2065,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       2026-12-07): the `Import notes (…)` line, normal text colour built (140) and strong in the draft (220)
       since 2026-11-17, now normal in the draft too, with `Who gets which record` (`.panel .grp.normal`); and
       egui's vertical indent line beside each indented group, kept. The shirt number note has no sample in either
-    - [ ] **N1ixnotes** its Neon round, after `s1ixnotesfix`'s merge
+    - [ ] **N1ixnotes** its Neon round, after `s1ixnotesfix`'s merge; waits until Neon's usage can hold a whole
+      round (2026-12-10: a round cut short leaves no report), `SERULED`'s build going on meanwhile
 22. [/] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
     (the maintainer's ask, 2026-12-07: "Do the same pass over every other dialog and window of the save editor, and
     propose any improvements you think might be needed, with before and after pictures", then "Side panels too").
@@ -2087,8 +2089,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     - [ ] **S1sedialogs** held with `SERULED`'s build: the draft's one SWE-2 round (a draft, as `S1exdraft`), over `01398598b` (the name cut and
       shirt number lowered on import, `panel=aatf`), `1ef55ddd3` (the panel's headings), `SERULED`'s draft
       commits (`77e4ddcd8`, and the Save as question's) and `STATWIDTH`'s (`c055f38f7`)
-23. [/] **SERULED** The maintainer's rulings on P66 to P75 (2026-12-07), applied to the plan, DECISIONS and the
-    Save editor draft, the cards moved to "Ruled earlier"; then built as one slice. All ten accepted, five with
+23. [~] **SERULED** The maintainer's rulings on P66 to P75 (2026-12-07), applied to the plan, DECISIONS and the
+    Save editor draft, the cards moved to "Ruled earlier"; then built in three slices (`build`). All ten accepted, five with
     the maintainer's changes (DECISIONS 2026-12-07 has each). P66's "PES 20xx is running" dialog offers Reload
     and Save and Cancel, the maintainer's idea and then their choice of buttons: it reads the save again, with
     what the game wrote when Edit mode was left, and writes each field this editor changed onto it, this
@@ -2102,13 +2104,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       `.tmp/lead/sedialogs/ruled/` and critiqued (`dialog=fixdb` gone, as Fix database opens no dialog)
     - [x] **plan** 2026-12-07: `plans/save_editor.md`, `plans/core/gui.md` (Window widths) and one DECISIONS
       entry; the cards moved to "Ruled earlier"
-    - [ ] **build** after the machinery's open items (the maintainer, 2026-12-10); two slices, the nine small changes with `STATWIDTH`, then Reload and Save. Its brief carries `spec/save_editor.md`'s Import rules
-      file bullet ("replaces that import once a confirmation naming it is accepted" → with no question, the
-      notice naming it), since the spec changes with the code. Reload and Save is the slice's largest part
-      (the undo history's records diffed field by field onto the file read again); it may be split off. The
-      draft's Save as, which asked nothing while the game ran though the plan says it asks, now asks once its
-      path is typed, Reload and Save writing that path (`.tmp/lead/saveas_running.py`, both states walked)
-24. [/] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
+    - [~] **build** started 2026-12-10, after the machinery's open items (the maintainer's order); the nine
+      small changes in two slices on disjoint files, run at once, then Reload and Save. The draft's Save as,
+      which asked nothing while the game ran though the plan says it asks, now asks once its path is typed,
+      Reload and Save writing that path (`.tmp/lead/saveas_running.py`, both states walked)
+      - [ ] **s1** the dialogs: Fix database with no question (P67), the picture's name already in the folder
+        (P68), a rules file imported again (P69, with `spec/save_editor.md`'s Import rules file bullet), Copy/swap
+        stats' line (P71), Set and Add (P72). Brief first asks a SWE-2 search for the texts stating today's
+        behaviour (`.tmp/seruled_texts_brief.md`, run 2026-12-10)
+      - [ ] **s2** the panels: kit slots' column heads and Close (P70), the Comparator's edit flags, refusal and
+        width (P73, P74), the team file panel's Apply (P75), and `STATWIDTH`
+      - [ ] **s3** Reload and Save (P66): the unsaved changes (`Session::unsaved_changes`, the rows and the
+        moves) written onto the file read again, this editor's value winning (DECISIONS 2026-12-10)
+24. [~] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
     wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version
     (`plans/save_editor.md`, the Ability stats item; DECISIONS 2026-12-07)
@@ -2119,7 +2127,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       `1d424454`, which predates `7618a558d` (PES 2018 and 2020 saves' stats named as the game does) and so
       shows PES 2017's names on a PES 2020 save; on main's build (`.tmp/lead/abw/w19_w20.png`) PES 2020's
       column is about 5 points wider than 2019's, as in the draft
-    - [ ] **build** with `SERULED`'s first slice, held as it is
+    - [ ] **build** with `SERULED`'s slice `s2`
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.

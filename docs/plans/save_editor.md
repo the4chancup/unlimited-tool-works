@@ -620,8 +620,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   There is no Panels menu: that the Comparator, the patch and the interchange open as floating
   panels says nothing a member looks for them by.
 
-  A floating panel first opens where the drafts' `.panel` stands: 620 points wide, its top 90
-  below the window's and its right edge 1 inside the window's. That puts it over the views'
+  A floating panel first opens where the drafts' `.panel` stands: 620 points wide (the
+  Comparator 570, "Comparator"), its top 90 below the window's and its right edge 1 inside the window's. That puts it over the views'
   right columns rather than the player list a member picks from while it is open (egui's own
   first place put the Comparator at the bottom left, over the list). After that it opens where
   the member leaves it, while the program runs. One floating panel is open at a time, as in
@@ -1440,14 +1440,23 @@ version's save.
 
   Reload and Save reads the opened file again, holding whatever the game wrote when Edit mode
   was left, writes onto it each field the member changed in this editor, then writes the
-  result (to the new path under Save as…). The fields come from the undo history's records,
-  each compared before and after field by field; a move replays as the same trade of
-  records. A field changed both in game and here takes this editor's value, since the member
+  result (to the new path under Save as…). The fields are the unsaved changes, the ones the
+  unsaved-changes prompt lists: each record compared field by field with the file as opened
+  or last written, a move replayed as the same trade of records. Not the undo history's
+  entries: an entry made before an earlier write is already in the file, and replayed it
+  would put back a field the game changed since. A field changed both in game and here takes this editor's value, since the member
   is saving here. There is no plain Save beside it: reading the file again changes nothing
   when the game wrote nothing, and keeps the game's changes when it did, those written before
   this Save included (Edit mode left while the save was open here), which a plain Save would
   write over. Nor does the dialog send the member to Data Management > Load: a step in the
   game that nobody follows, which also drops the Edit-mode changes the game holds.
+
+  The window then shows the file as written, the game's changes included, and the notice
+  reads `<file> read again and saved with your changes`, then Save's `(the replaced file is
+  kept once as <file>.bak)` when the write replaced a file. When the file read again holds what this editor last opened or wrote, the
+  game wrote nothing, and the undo history stays as after any Save. When the game changed
+  it, the history is cleared: an undo restores whole records, and an entry older than the
+  game's changes would write its record back over them.
 - **The command line**, which cannot ask, takes `--edit-mode-closed`, the member's word that
   Edit mode is closed. That is the one state that keeps the write with no step in game after
   it, a step a run from a script or a launcher cannot remind the member of
