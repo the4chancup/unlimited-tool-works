@@ -42,11 +42,10 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The fixes of two review rounds, by sidekicks at once: Reload and Save's core (`c1fix`, `SERULED`) and the
-  import notes' Astra round (`a1ixnotesfix`, `IXNOTES`).
+- The fixes of the import notes' Astra round, by a sidekick (`a1ixnotesfix`, `IXNOTES`).
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled` going, part
-  by part: Reload and Save's core ruled, its fixes (`c1fix`) next.
+  by part: Reload and Save's core ruled and its fixes (`c1fix`) merged, its second round (`S2seruledc1`) owed.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2167,9 +2166,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         (the rulings' "Round S1seruledc1"): 7 accepted, one a real input (a club player who also plays
         for a national team listed before his club, traded with a team-mate: the save written holds one record
         twice), 3 rejected, 1 nit
-        - [~] **c1fix** the core's accepted concerns in one slice: replay rebuilding a Reload and Save write,
-          the moved players' groups over every roster, the tests that pass on wrong code, the test comment;
-          brief `.tmp/c1fix_brief.md`, launched 21:33 on SWE-2 Flash Medium in `4cc-studio-temp/sk_c1fix`
+        - [x] **c1fix** the core's accepted concerns in one slice, merged 2026-12-10 (SWE-2 Flash, landed first
+          time): replay rebuilding a Reload and Save write, the moved records from every traded player and a
+          trade grouped under the roster holding all of it, the tests that passed on wrong merges, the test
+          comment. The lead's review: the whole diff read, each ruling ticked against its test, the crates'
+          1883 tests, clippy and fmt rerun, the twelve wrong versions red in its report; two comments reworded.
+          Its two contradictions accepted: the replay's wrong versions give `Stale`, not `Differs`; the write's
+          wrong version shows only with the grouping's reverted too
         - [ ] **S2seruledc1** the core's second SWE-2 round, over `c1fix`'s merge (owed: five or more accepted,
           one a real input)
 24. [~] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
