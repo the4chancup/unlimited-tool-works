@@ -34,6 +34,7 @@ use pes_savefile::interchange::team_toml::labels::{
 use pes_savefile::model::{PlayerEntry, PlayerPositions, PlayerSkills, PlayerStats};
 use pes_savefile::schema::fields::{ABILITY_FIELDS, PlayerField};
 use pes_savefile::schema::first_version_with;
+use pes_version::PesVersion;
 use studio_core::widgets::{
     FIELD_SPACING, add_enabled, number_arrows, number_box, number_box_look, number_wheel_steps,
     resting_edge, step_number,
@@ -174,8 +175,11 @@ const GRID_ROOM_ID: &str = "save_editor positions grid room";
 /// hand the first column the room.
 const SECOND_COLUMN_MIN: f32 = 350.0;
 /// The Ability stats column's narrowest width, and the first pass's
-/// estimate: the stats grid's 177.4 inside the frame.
-const THIRD_COLUMN_MIN: f32 = 191.4;
+/// estimate: the draft's 205.1, the column's one width on every version
+/// (`stat_label_width`). A grid's discarded sizing pass measures it
+/// narrower, so a floor under the real width costs the frame that shows
+/// a player a third pass.
+const THIRD_COLUMN_MIN: f32 = 205.125;
 
 /// Which of `PlayerSkills`' two card lists a clicked card sits in: a
 /// card click's write sets that list's one flag on every member.
@@ -1335,6 +1339,10 @@ fn ability_stats(
 ) {
     let abilities = stats.abilities();
     let version = session.version();
+    // The labels' column keeps one width on every save: as wide as the
+    // widest name any version gives a stat (`stat_label_width`), each
+    // label padded to it, the draft's hidden sizer rows' width.
+    let label_width = stat_label_width(ui);
     egui::Grid::new("abilities stats")
         .num_columns(2)
         .spacing(egui::vec2(info_strip::LABEL_GAP, FIELD_SPACING))
@@ -1343,11 +1351,19 @@ fn ability_stats(
                 let name = stat_name(version, label);
                 // A stat the version lacks reads dimmed with its `-`, as a
                 // version-gated card's name is, under the same tooltip.
-                let label_cell = if abilities[index].is_some() {
-                    ui.label(name).rect
-                } else {
-                    gated_label(ui, &name, gating_tooltip(ABILITY_FIELDS[index])).rect
-                };
+                let label_cell = ui
+                    .horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 0.0;
+                        let response = if abilities[index].is_some() {
+                            ui.label(name.as_str())
+                        } else {
+                            gated_label(ui, &name, gating_tooltip(ABILITY_FIELDS[index]))
+                        };
+                        ui.add_space((label_width - response.rect.width()).max(0.0));
+                        response
+                    })
+                    .inner
+                    .rect;
                 match abilities[index] {
                     Some(value) => {
                         if locks.is_some_and(|locks| locks.abilities[index]) {
@@ -1376,6 +1392,34 @@ fn ability_stats(
                 ui.end_row();
             }
         });
+}
+
+/// The abilities stats grid's label column width: the widest
+/// `stat_name(version, stat)` over `PesVersion::ALL` and `ABILITY_STATS`
+/// in the body's font, so the column keeps one width on every save,
+/// measured once and kept in egui's temporary data.
+fn stat_label_width(ui: &egui::Ui) -> f32 {
+    let id = ui.make_persistent_id("save_editor_abilities_label_width");
+    if let Some(width) = ui.ctx().data(|data| data.get_temp::<f32>(id)) {
+        return width;
+    }
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let width = PesVersion::ALL
+        .iter()
+        .flat_map(|version| {
+            ABILITY_STATS
+                .iter()
+                .map(move |stat| stat_name(*version, stat))
+        })
+        .map(|name| {
+            ui.painter()
+                .layout_no_wrap(name, font.clone(), egui::Color32::WHITE)
+                .size()
+                .x
+        })
+        .fold(0.0_f32, f32::max);
+    ui.ctx().data_mut(|data| data.insert_temp(id, width));
+    width
 }
 
 /// The Skills panel's content: the header row's Cards used badge — the

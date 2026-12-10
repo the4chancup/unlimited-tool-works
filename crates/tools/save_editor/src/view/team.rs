@@ -20,8 +20,8 @@ use pes_savefile::schema::fields::{TeamField, TeamText};
 use pes_savefile::schema::{VersionSchema, first_version_with_team, schema_for};
 use pes_version::PesVersion;
 use studio_core::widgets::{
-    FIELD_SPACING, add_enabled_ui, modal, modal_buttons, number_arrows, number_box,
-    number_wheel_steps, step_number, text_box,
+    FIELD_SPACING, add_enabled_ui, modal, modal_body_min_width, modal_buttons, number_arrows,
+    number_box, number_wheel_steps, step_number, text_box,
 };
 
 use crate::session::Session;
@@ -211,7 +211,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
 
 /// The Kit slot assignments dialog while `view.kit_slots` names its team
 /// (the draft's `dlgKitSlots`): the assignments' rows in a modal, or the
-/// sentence a version without them gets; OK or Escape closes.
+/// sentence a version without them gets; Close or Escape closes.
 pub(crate) fn kit_slots_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     let Some(team_id) = view.kit_slots else {
         return;
@@ -234,7 +234,7 @@ pub(crate) fn kit_slots_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
             kit_slots(ui, session, team_id, schema, &team);
         });
         modal_buttons(ui, |ui| {
-            if ui.button("OK").clicked() {
+            if ui.button("Close").clicked() {
                 close = true;
             }
         });
@@ -483,24 +483,40 @@ fn kit_slots(
         .expect("the kit slots are drawn only where they are stored")
         / 64;
     // Every box one width, so the rows line up and a box does not widen
-    // from a 3-digit value to a 6-digit one. A field's label and box
-    // share a cell a space apart, as the draft's cells pair them: the
-    // grid's gap parts the cells alone. No column floor: the Slot column
-    // keeps its labels' width (the boxes' would make it 51).
+    // from a 3-digit value to a 6-digit one. The heads name the two value
+    // columns once, over their boxes (`labelled_by` keeps each box findable
+    // by its column's name); the Slot labels stay left. The grid spans the
+    // dialog's body (`modal_body_min_width`), the Slot column its labels'
+    // width and the two value columns the rest, each cell's widget centred
+    // in it. No column floor: the Slot column keeps its labels' width (the
+    // boxes' would make it 51).
     ui.spacing_mut().interact_size.x = KIT_BOX_WIDTH;
+    let content_width = modal_body_min_width(ui.style());
+    let slot_width = text_width(ui, &format!("Slot {}", slots.len()));
+    let gap = ui.spacing().item_spacing.x;
+    let value_width = ((content_width - slot_width - 2.0 * gap) / 2.0).max(KIT_BOX_WIDTH);
     egui::Grid::new("team kit slots")
         .min_col_width(0.0)
-        .spacing(egui::vec2(ui.spacing().item_spacing.x, FIELD_SPACING))
+        .spacing(egui::vec2(gap, FIELD_SPACING))
         .show(ui, |ui| {
+            ui.allocate_space(egui::vec2(0.0, 0.0));
+            let number_head =
+                centred_cell(ui, value_width, text_width(ui, KIT_NUMBER_LABEL), |ui| {
+                    ui.weak(KIT_NUMBER_LABEL)
+                });
+            let bound_head =
+                centred_cell(ui, value_width, text_width(ui, BOUND_TEAM_LABEL), |ui| {
+                    ui.weak(BOUND_TEAM_LABEL)
+                });
+            ui.end_row();
             for (index, kit) in slots.iter().enumerate() {
                 ui.weak(format!("Slot {}", index + 1));
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = SPACE_GAP;
-                    number(
+                let low = kit.binding % 64;
+                centred_cell(ui, value_width, KIT_BOX_WIDTH, |ui| {
+                    number_field(
                         ui,
                         session,
                         team_id,
-                        KIT_NUMBER_LABEL,
                         kit.number,
                         0..=u8::MAX,
                         move |team, shown| {
@@ -512,16 +528,14 @@ fn kit_slots(
                                 team.edit_flags.strip = Some(true);
                             }
                         },
-                    );
-                });
-                let low = kit.binding % 64;
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = SPACE_GAP;
-                    number(
+                    )
+                })
+                .labelled_by(number_head.id);
+                centred_cell(ui, value_width, KIT_BOX_WIDTH, |ui| {
+                    number_field(
                         ui,
                         session,
                         team_id,
-                        BOUND_TEAM_LABEL,
                         kit.binding / 64,
                         0..=u32::try_from(bound_max).expect("the binding's bound fits u32"),
                         move |team, shown| {
@@ -533,11 +547,41 @@ fn kit_slots(
                                 team.edit_flags.strip = Some(true);
                             }
                         },
-                    );
-                });
+                    )
+                })
+                .labelled_by(bound_head.id);
                 ui.end_row();
             }
         });
+}
+
+/// `text`'s width in the body's font, for centring it in a kit slots'
+/// column.
+fn text_width(ui: &egui::Ui, text: &str) -> f32 {
+    egui::WidgetText::from(text)
+        .into_galley(ui, None, f32::INFINITY, egui::FontSelection::Default)
+        .size()
+        .x
+}
+
+/// `add`'s widget centred in a `width`-point cell of the kit slots' grid:
+/// the pads make the cell `width` wide — the column's share — while the
+/// widget keeps its own width inside it.
+fn centred_cell(
+    ui: &mut egui::Ui,
+    width: f32,
+    widget: f32,
+    add: impl FnOnce(&mut egui::Ui) -> egui::Response,
+) -> egui::Response {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        let left = ((width - widget) * 0.5).max(0.0);
+        ui.add_space(left);
+        let response = add(ui);
+        ui.add_space((width - widget - left).max(0.0));
+        response
+    })
+    .inner
 }
 
 /// The biggest value `schema`'s team record stores in `field`
@@ -573,8 +617,21 @@ fn number<T: egui::emath::Numeric>(
     range: RangeInclusive<T>,
     store: impl FnOnce(&mut TeamEntry, T),
 ) {
-    let mut shown = shown;
     ui.label(label);
+    number_field(ui, session, team_id, shown, range, store);
+}
+
+/// `number`'s box alone, for a caller drawing the label itself (the kit
+/// slots' grid heads name their column once, over the boxes).
+fn number_field<T: egui::emath::Numeric>(
+    ui: &mut egui::Ui,
+    session: &mut Session,
+    team_id: u32,
+    shown: T,
+    range: RangeInclusive<T>,
+    store: impl FnOnce(&mut TeamEntry, T),
+) -> egui::Response {
+    let mut shown = shown;
     let mut response = number_arrows(ui, &mut shown, range.clone(), |ui, value| {
         ui.add(number_box(
             egui::DragValue::new(value)
@@ -590,6 +647,7 @@ fn number<T: egui::emath::Numeric>(
             store(team, shown);
         });
     }
+    response
 }
 
 /// The tooltip naming the first version that stores `field` (`PES NN+`):

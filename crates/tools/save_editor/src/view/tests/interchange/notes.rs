@@ -338,11 +338,28 @@ fn apply_stays_inside_the_shortest_window_with_a_pairing_and_notes() {
     // The pairing takes half the room it measures above itself; the notes
     // take what is left once the sections row and the notes' heading are
     // drawn, which the pairing's share reserves from the style's row
-    // heights rather than measuring. So the halves agree to within one
-    // widget row, Apply's height.
+    // heights rather than measuring, so the two rooms agree to within one
+    // widget row, Apply's height. The notes' groups need not fill their
+    // room, so the notes' room is measured rather than their drawn
+    // height: the screen's bottom less the window's margin, the list's
+    // top and the one text line under it — a Body line's height plus the
+    // spacing above it, read off the notes' heading and the list's top.
+    let style = window.ctx.style_of(window.ctx.theme());
+    let bottom = f64::from(window.ctx.content_rect().bottom())
+        - f64::from(egui::Frame::window(style.as_ref()).total_margin().bottom);
+    let heading = nodes
+        .iter()
+        .find(|(_, node)| {
+            node.value()
+                .is_some_and(|value| value.contains("Import notes"))
+        })
+        .and_then(|(_, node)| node.bounds())
+        .expect("the notes' heading is drawn");
+    let under_notes = bars[1].y0 - heading.y0;
+    let notes_room = (bottom - bars[1].y0 - under_notes).min(f64::from(LIST_HEIGHT));
     assert!(
-        (pairing - notes).abs() <= apply.height(),
-        "the pairing ({pairing}) and the notes ({notes}) share the room within a row ({})",
+        (pairing - notes_room).abs() <= apply.height(),
+        "the pairing's share ({pairing}) and the notes' room ({notes_room}) agree within a row ({})",
         apply.height()
     );
 }
@@ -372,7 +389,7 @@ fn the_panel_holds_still_once_the_line_under_apply_shows_in_the_shortest_window(
 
     click(&mut window, &apply, &mut view);
 
-    let applied = format!("Applied {SQUAD_19}.");
+    let applied = format!("Applied {SQUAD_19}. The changes stay unsaved until you click Save.");
     let lines = panel_lines(&mut window, &mut view);
     assert!(
         lines.contains(&applied),
@@ -475,8 +492,8 @@ fn a_refusal_of_a_chosen_section_stands_under_the_choices_until_it_is_unticked()
         "under the choices"
     );
     assert!(
-        at("Apply").is_some_and(|apply| refused < apply),
-        "above Apply"
+        at("Apply").is_some_and(|apply| apply < refused),
+        "below the Sections row Apply ends"
     );
     let error = window
         .ctx

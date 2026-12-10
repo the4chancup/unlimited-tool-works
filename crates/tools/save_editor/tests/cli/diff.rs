@@ -299,9 +299,38 @@ fn two_versions_are_refused_naming_both() {
     let sandbox = Sandbox::new("diff_versions");
     sandbox.fixture(PesVersion::Pes21, "EDIT21");
     sandbox.fixture(PesVersion::Pes19, "EDIT19");
-    sandbox
-        .diff("EDIT21", "EDIT19", &[])
-        .assert_refused(2, &["PES 2021", "PES 2019"]);
+    let run = sandbox.diff("EDIT21", "EDIT19", &[]);
+    run.assert_refused(2, &["PES 2021", "PES 2019"]);
+    // The CLI keeps `version_mismatch_sentence`'s own wording, which the
+    // panel's shorter refusal no longer shares.
+    let text = run.result.expect_err("the diff was refused").to_string();
+    assert!(
+        text.contains("but both must be of the same version"),
+        "the CLI's sentence: {text}"
+    );
+}
+
+// SE-DIF-03
+#[test]
+fn an_edit_flags_row_keeps_its_stored_values() {
+    let sandbox = Sandbox::new("diff_edit_flag");
+    sandbox.fixture(PesVersion::Pes21, "OWN");
+    let mut file = EditFile::load(&sandbox.path("OWN")).unwrap();
+    let player = file.player_mut(70101).unwrap();
+    assert!(
+        !player.edit_flags.abilities,
+        "premise: the abilities flag clear"
+    );
+    player.edit_flags.abilities = true;
+    fs::write(sandbox.path("FLAGGED"), file.to_bytes(&TEST_SALT).unwrap()).unwrap();
+
+    let run = sandbox.diff("OWN", "FLAGGED", &[]);
+    assert_eq!(run.exit_code(), 0);
+    assert_eq!(
+        run.messages(),
+        vec!["Info player_diff (player=70101, field=Edited abilities, old=0, new=1)"],
+        "the report keeps the stored 0 and 1, not the panel's on and off"
+    );
 }
 
 // SE-DIF-05

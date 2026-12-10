@@ -1,0 +1,85 @@
+use super::*;
+
+/// The panel's node of `role` labeled `label`, with its bounds.
+fn bounds_of(
+    window: &mut Headless,
+    view: &mut SaveView,
+    role: Role,
+    label: &str,
+) -> accesskit::Rect {
+    panel_node(window, view, role, label)
+        .and_then(|node| node.bounds())
+        .unwrap_or_else(|| panic!("the {label:?} {role:?} has bounds"))
+}
+
+/// Before Apply no line says the changes stay unsaved; after it the
+/// Applied line reads `Applied <file>. The changes stay unsaved until you
+/// click Save.` — the sentence shows when it is true.
+#[test]
+fn the_unsaved_sentence_shows_only_on_the_applied_line() {
+    let (mut view, mut window) = open_on(PesVersion::Pes19, "interchange_unsaved_line", THREE);
+    let co = export(&view, CO);
+    picked(&mut window, &mut view, "co.toml", co.as_bytes());
+    let lines = panel_lines(&mut window, &mut view);
+    assert!(
+        lines.iter().any(|line| line.starts_with("Sections")),
+        "premise: the file is staged: {lines:#?}"
+    );
+    assert!(
+        !lines.iter().any(|line| line.contains("stay unsaved")),
+        "no stay-unsaved line before Apply: {lines:#?}"
+    );
+
+    apply(&mut window, &mut view);
+    let lines = panel_lines(&mut window, &mut view);
+    assert_eq!(
+        lines.last().map(String::as_str),
+        Some("Applied co.toml. The changes stay unsaved until you click Save."),
+        "{lines:#?}"
+    );
+}
+
+/// Apply ends the Sections row at its right edge, its centre on the
+/// Sections label's line — not beside the boxes on a row of its own.
+#[test]
+fn apply_ends_the_sections_row_at_its_right_edge() {
+    let (mut view, mut window) = open_on(PesVersion::Pes19, "interchange_apply_row", CO);
+    let co = export(&view, CO);
+    picked(&mut window, &mut view, "co.toml", co.as_bytes());
+    window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+
+    let panel = bounds_of(&mut window, &mut view, Role::Window, TITLE);
+    let apply = bounds_of(&mut window, &mut view, Role::Button, "Apply");
+    // The Sections row's right edge is the panel's content right edge:
+    // the window frame's margin and stroke in from its bounds.
+    let inset = f64::from(
+        egui::Frame::window(&window.ctx.global_style())
+            .total_margin()
+            .right,
+    );
+    assert!(
+        (apply.x1 - (panel.x1 - inset)).abs() <= 1.5,
+        "Apply's right {apply:?} at the row's right ({})",
+        panel.x1 - inset
+    );
+
+    // Its centre on the Sections label's line.
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let nodes: Vec<accesskit::Node> = nodes_in_window(&pairs, TITLE)
+        .into_iter()
+        .map(|(_, node)| node.clone())
+        .collect();
+    let sections = nodes
+        .iter()
+        .find(|node| {
+            node.role() == Role::Label && node.value().is_some_and(|v| v.starts_with("Sections"))
+        })
+        .and_then(accesskit::Node::bounds)
+        .expect("the Sections label");
+    let apply_centre = (apply.y0 + apply.y1) / 2.0;
+    let label_centre = (sections.y0 + sections.y1) / 2.0;
+    assert!(
+        (apply_centre - label_centre).abs() <= 1.5,
+        "Apply's centre {apply_centre} on the Sections label's line {label_centre}"
+    );
+}

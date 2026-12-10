@@ -11,6 +11,13 @@ pub fn modal_frame(style: &egui::Style) -> egui::Frame {
 /// The drafts' `.window` minimum width, margins and stroke included.
 const MIN_WIDTH: f32 = 360.0;
 
+/// A short `modal`'s body width: the 360-point minimum less `modal_frame`'s margins and
+/// stroke. For a body that spans the dialog, which cannot read its own rect for it: the
+/// rect grows with what the body draws.
+pub fn modal_body_min_width(style: &egui::Style) -> f32 {
+    MIN_WIDTH - modal_frame(style).total_margin().sum().x
+}
+
 /// `egui::Modal` under `id` in `modal_frame`, at least 360 points wide with its margins and
 /// stroke: `title` centred over the dialog (`theme::window_title_text`), 12 points, then
 /// `body`.
@@ -88,11 +95,9 @@ pub fn dialog_page<R>(
             ui.scope_builder(
                 egui::UiBuilder::new().sense(egui::Sense::CLICK | egui::Sense::DRAG),
                 |ui| {
-                    let frame = modal_frame(ui.style());
-                    let margins = frame.total_margin().sum().x;
-                    frame
+                    modal_frame(ui.style())
                         .show(ui, |ui| {
-                            ui.set_min_width(MIN_WIDTH - margins);
+                            ui.set_min_width(modal_body_min_width(ui.style()));
                             titled_body(ui, title, body)
                         })
                         .inner

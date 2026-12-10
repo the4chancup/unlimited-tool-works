@@ -408,8 +408,7 @@ pub(crate) fn import_note(note: &ImportNote) -> Message {
 }
 
 /// The refusal's sentence for two saves of different versions, each named as a
-/// member reads it (`PES 2021`): the CLI's refusals and the comparator panel's
-/// pick share the one wording.
+/// member reads it (`PES 2021`): the CLI's `diff` refusal.
 pub(crate) fn version_mismatch_sentence(
     first_role: &str,
     first: PesVersion,
