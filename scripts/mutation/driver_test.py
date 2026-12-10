@@ -1,7 +1,7 @@
 """Tests of `driver.py`: the queue's job folders, the shard count, both
 lanes taking a job's shards, resuming after a restart and waiting, a job's
 sending to the VPS, this PC's side of a sent job, the VPS lane's coverage
-map and its deploy, the `status`/`hold`/`release` lane commands, and diff
+map and its deploy, the `status`/`hold`/`release`/`stop` lane commands, and diff
 jobs with the diff command that queues them and waits (`mutants_diff.diff_run`).
 Every test runs on a temporary `driver.DRIVER` and cost table, with
 cargo-mutants, the tree's extraction, the mutant listing, the cost fold and
@@ -5009,10 +5009,12 @@ class Driver(unittest.TestCase):
         self.assertEqual(driver.main(["driver.py", "release"]), 1)
         self.assertEqual(driver.main(["driver.py", "status", "--lane", "pc"]), 0)
 
-    def stop_with(self, processes: dict[int, list[str] | None], frees: bool = True):
+    def stop_with(self, processes: dict[int, list[str] | None], frees: str | None = "kill"):
         """`driver stop` over a fake process list (pid -> arguments, None for a
         process whose arguments cannot be read), with `guard.lock` held as a
-        running driver holds it. A `taskkill` frees the lock when `frees`.
+        running driver holds it. The lock is freed by the first `taskkill`
+        (`frees="kill"`), at the first wait after the kills, each `taskkill`
+        answering as for a process already gone (`"wait"`), or never (None).
         Returns the exit code and each `taskkill`'s pid."""
         self.driver.mkdir(parents=True, exist_ok=True)
         guard = open(self.driver / "guard.lock", "a+b")
@@ -5023,41 +5025,56 @@ class Driver(unittest.TestCase):
         def taskkill(command, **_):
             self.assertEqual(command[:4], ["taskkill", "/F", "/T", "/PID"])
             killed.append(command[4])
-            if frees and len(killed) == 1:
+            if frees == "kill" and len(killed) == 1:
                 mutants.unlock(guard)
-            return subprocess.CompletedProcess(command, 0)
+            return subprocess.CompletedProcess(command, 128 if frees == "wait" else 0)
+
+        def wait(_seconds):
+            if frees == "wait":
+                mutants.unlock(guard)
 
         listed = [types.SimpleNamespace(pid=pid, info={"cmdline": arguments})
                   for pid, arguments in processes.items()]
         with (
-            mock.patch("psutil.process_iter", return_value=listed),
+            mock.patch("psutil.process_iter", return_value=listed) as process_iter,
             mock.patch.object(driver.subprocess, "run", side_effect=taskkill),
-            mock.patch.object(driver, "STOP_WAIT", 0 if not frees else driver.STOP_WAIT),
-            mock.patch.object(driver.time, "sleep"),
+            mock.patch.object(driver, "STOP_WAIT", 0 if frees is None else driver.STOP_WAIT),
+            mock.patch.object(driver.time, "sleep", side_effect=wait),
         ):
             code = driver.main(["driver.py", "stop"])
+        # Real psutil sets `info` only on the attributes the call names.
+        process_iter.assert_called_once_with(["cmdline"])
         return code, killed
 
     def test_stop_kills_the_driver_itself_and_not_the_shells_above_it(self):
         start = "python C:/Data/4cc-studio/scripts/mutation/driver.py run"
         code, killed = self.stop_with({
-            10: ["powershell.exe", "-NoProfile", "-Command", "just driver run"],
+            10: ["powershell.exe", "-NoLogo", "-NoProfile", "-Command",
+                 "python scripts/mutation/driver.py run"],
             11: ["bash.exe", "-c", f"cd C:/Data/4cc-studio && {{ {start} ; }} > log 2>&1"],
             12: ["just.exe", "driver", "run"],
             13: None,
             14: ["python.exe", "scripts/mutation/driver.py", "status"],
             15: ["C:\\Python\\python.exe", "C:\\Data\\4cc-studio\\scripts\\mutation\\driver.py",
                  "run"],
+            16: ["python.exe", "scripts/mutation/driver.py", "run", "--once"],
+            17: ["python.exe", "C:/Data/other/driver.py", "run"],
         })
         self.assertEqual(code, 0)
-        self.assertEqual(killed, ["15"], "only the process running `driver.py run` itself")
-        self.assertIn(f"driver: pc: process 15 stopped, {self.driver / 'guard.lock'} free",
+        self.assertEqual(killed, ["15", "16"], "each process running `driver.py run` itself")
+        self.assertIn(f"driver: pc: process 15, 16 stopped, {self.driver / 'guard.lock'} free",
                       self.out.getvalue())
         self.assertFalse(driver.running())
 
+    def test_stop_waits_for_a_lock_freed_after_the_kill(self):
+        code, killed = self.stop_with({15: ["python", "scripts/mutation/driver.py", "run"]},
+                                      frees="wait")
+        self.assertEqual((code, killed), (0, ["15"]))
+        self.assertIn("process 15 stopped", self.out.getvalue())
+
     def test_stop_fails_when_the_lock_outlives_the_kill(self):
         code, killed = self.stop_with({15: ["python", "scripts/mutation/driver.py", "run"]},
-                                      frees=False)
+                                      frees=None)
         self.assertEqual(code, 1)
         self.assertEqual(killed, ["15"])
         self.assertIn("is still held 0 s after process 15 was killed", self.out.getvalue())

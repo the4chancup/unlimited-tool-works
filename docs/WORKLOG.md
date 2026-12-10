@@ -2971,7 +2971,9 @@ and no phase closes with one outstanding.
   mutation scratch tree by a test of the `studio` crate, caught suspended as it started. It
   had exited by the time it was looked at, two more were caught the same way, and moments
   later none was stopped while new ones kept starting and the lane's log kept moving. If such
-  a false alarm happens again, make the probe skip processes only a few seconds old
+  a false alarm happens again, make the probe skip processes only a few seconds old.
+  The Windhawk setting waits on the maintainer: `docs/maintainer/questions.html` "Has Windhawk been set to
+  leave build processes alone"
 - [ ] **PADIDX** 2026-12-01 (a failure, cause not found yet): in words session 2,
   `game.py pad-serve`'s virtual pad landed at XInput index 1 and none of its input reached
   PES 2017; the run stopped the server and started a replacement of its own on the same
@@ -11960,7 +11962,10 @@ points there.
     or colon shapes most rulings use, so two real rounds passed unweighed or half-weighed (S1helpgate, moF2, whose
     one-part weighings were completed). The lead's fix, one parser behind every check, 29 tests, each of eight
     wrong versions red on a copy: claude-config-share `86e2bf3`; it owes no round
-- [ ] **REFIELD** 2026-12-07: a diff job's survivor recheck on this PC tests every "delete field" mutant of
+- [x] **REFIELD** closed 2026-12-10: fixed, installed on both machines and reviewed (below). One gap left
+  open on purpose: `install_cargo_mutants.sh` has not run through on the VPS, where its install was
+  finished by hand; running it now would replace cargo-mutants under the VPS lane's shards, and the
+  script's next use (the next cargo-mutants upgrade) runs it there anyway. Opened 2026-12-07: a diff job's survivor recheck on this PC tests every "delete field" mutant of
   the crate besides its survivors. cargo-mutants 27.1.0's `--re` does not filter those mutants:
   `cargo-mutants mutants --list -p team_compiler --re no_such_mutant_name_at_all` lists 31 of them, all
   "delete field ... from struct ... expression". So `mutants.py`'s recheck (`args = ["-p", crate, "--re",
@@ -12049,7 +12054,7 @@ points there.
     refresh started only once the build slot was free. The test's build slot now waits for a refresh
     before it lets the shard in, and the shard waits for another; both wrong versions red on a copy
     (`.tmp/lead/pcreclaim_fix_perturb.py`).
-- [/] **DRIVERSTOP** 2026-12-10 (a failure, cause found): a restart of this PC's driver stopped only an outer
+- [x] **DRIVERSTOP** 2026-12-10 (a failure, cause found): a restart of this PC's driver stopped only an outer
   process of the detached start, so the driver itself kept `guard.lock` and the new one refused to start
   ("another driver holds guard.lock"); finding the right process again cost a second try. Built the same
   day, by the lead: `just driver stop` kills the process whose arguments run `scripts/mutation/driver.py run`
@@ -12059,7 +12064,13 @@ points there.
   (`.tmp/lead/driverstop_find.py`); seven wrong versions red (`.tmp/lead/driverstop_perturb.py`); the
   driver's tests pass on Windows and in WSL. Used at the restart that loaded it (2026-12-10 13:26, the
   lane held and idle): it killed the driver alone, pid 32672, and the lock was free at once.
-  - [ ] **S1driverstop** its one SWE-2 round (a script)
+  - [x] **S1driverstop** its one SWE-2 round over `2f61a8815`, ruled 2026-12-10 (the rulings' "Round
+    S1driverstop"): six accepted, all tests that passed on wrong code, none a real input's defect, so
+    its fixes need no round. The tests now hold a lock freed only at the wait after the kill, with
+    `taskkill` answering as for a process already gone; two matching processes, one started
+    `run --once`; a `driver.py` elsewhere that must be left alone; and the call to psutil's process
+    list. Six wrong versions red (`.tmp/lead/driverstop_fix_perturb.py`); the driver's tests pass on
+    Windows and in WSL
 - [x] **WSLWORKTREE** 2026-12-10: `just test-wsl` refuses every worktree since they moved to G:
   (`4cc-studio-temp`): `wsl_tests.py` says a worktree's git folder on C: "has no relative form and its tests
   cannot run in WSL". Met on `PCEXTRA`'s tests, which ran on the VPS from a copy instead
@@ -12155,11 +12166,14 @@ points there.
 - [/] **PCLOGON** 2026-12-07: this PC's mutation driver does not start at logon (no scheduled task, Startup
   entry or Run key; RUNBOOK "The mutation driver's rolling job" has the lead start it detached), so after a
   restart the PC lane is off until a session starts it; the maintainer believed it started at logon.
-  The maintainer, 2026-12-10: yes, add a logon start (a Startup-folder script like the memory logger's).
+  The maintainer, 2026-12-10: yes, add a logon start (a Startup-folder script like the memory logger's,
+  waiting for the network).
   Built the same day: `utw_mutation_driver.vbs` in the Startup folder runs `just driver run` hidden through
   Git Bash, from the main tree, its log `.tmp/driver_pc.log`, the earlier one kept as `driver_pc.prev.log`,
-  and "exit N" appended at its end. It does not wait for the network, as first proposed: the driver
-  already rides out a VPS it cannot reach ("its jobs wait until it answers"). Run by hand at the restart
+  and "exit N" appended at its end. It does not wait for the network, unlike the ruling: the lead dropped
+  the wait because the driver already rides out a VPS it cannot reach ("its jobs wait until it
+  answers"), which the maintainer is asked to confirm (`docs/maintainer/questions.html` "Should the
+  driver's logon start wait for the network"). Run by hand at the restart
   that loaded `DRIVERSTOP` (`just driver stop` killed the driver alone, then the file started it again):
   the old log was kept, the new one began, the driver ran below normal, and the held lane went on once
   released. Not seen yet: an actual logon

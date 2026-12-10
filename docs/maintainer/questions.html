@@ -419,6 +419,54 @@ text into the chat. The answered ones then leave this page, and each answer goes
 </section>
 
 
+<section class="entry" id="home-daily-quota">
+  <h3>Which Devin runs may spend home's daily quota</h3>
+  <p class="from">From: the lead, 2026-12-10</p>
+  <p>While <code>work</code> is out of commission, every Devin run goes to <code>home</code>.
+  There, SWE-2.1 and Flash runs draw on the daily quota, which they never did on
+  <code>work</code>: it went from 0% at about 11:20 to 58% at 13:27, under the overseer's
+  SWE-2.1 checks (one every 50 minutes) and half of one review round. It resets on Fridays at
+  09:00. Until you answer, these runs go on as the rules say: free models never wait.</p>
+  <p class="ask">Which runs should spend it?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="all"><b>All of them, as now</b></label>
+    <label class="opt"><input type="radio" value="no overseer"><b>Reviews and sidekicks only</b>
+      <div class="note">The overseer runs on Opus alone while <code>work</code> is out.</div></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
+<section class="entry" id="windhawk-builds">
+  <h3>Has Windhawk been set to leave build processes alone</h3>
+  <p class="from">From: worklog CLSTOP</p>
+  <p>This PC's driver lane hung for five hours on 2026-11-30: a build's <code>cl.exe</code> sat
+  suspended from its start. Another process caught the same way had only Windows' modules and
+  Windhawk's loaded, so Windhawk injecting itself into new processes is the likely cause. The
+  fix is a Windhawk setting: leave build and script processes out of its injection, or narrow
+  the mods that target every process.</p>
+  <p class="ask">Has it been changed?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="yes"><b>Yes</b></label>
+    <label class="opt"><input type="radio" value="not yet"><b>Not yet</b></label>
+    <label class="opt"><input type="radio" value="leave it"><b>No, and it stays as it is</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
+<section class="entry" id="logon-network-wait">
+  <h3>Should the driver's logon start wait for the network</h3>
+  <p class="from">From: worklog PCLOGON</p>
+  <p>You approved starting this PC's mutation driver at logon, waiting for the network. The
+  start built today does not wait: when the VPS cannot be reached, the driver already says its
+  jobs wait until the VPS answers, then carries on once it does.</p>
+  <p class="ask">Should the start wait for the network anyway?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="no"><b>No, as built</b></label>
+    <label class="opt"><input type="radio" value="yes"><b>Yes</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>
