@@ -141,6 +141,9 @@ class Driver(unittest.TestCase):
         self.slotted: list[bool] = []
         # Each `update_cost_cache` call's (out, crate).
         self.costed: list[tuple[Path, str]] = []
+        # Each `mutants.extra_shard` call: its arguments, and whether it ran in
+        # a build slot and under the run lock.
+        self.extra_calls: list[dict] = []
         self.extracted: list[str] = []
         self.locked = False
         self.held: list = []
@@ -165,6 +168,7 @@ class Driver(unittest.TestCase):
             ),
             mock.patch.object(mutants, "extract_tree", self.extract_tree),
             mock.patch.object(mutants, "local_mutants", self.local_mutants),
+            mock.patch.object(mutants, "extra_shard", self.extra_shard),
             mock.patch.object(
                 mutants, "update_cost_cache",
                 lambda out_dir, crate: self.costed.append((out_dir, crate)),
@@ -372,6 +376,26 @@ class Driver(unittest.TestCase):
             self.held.pop()
             self.locked = self.held[-1] if self.held else False
 
+    def extra_shard(self, crate, *, shard, source, lines=None, selection=None,
+                    jobs=mutants.JOBS, out=None):
+        """An extra shard's pass on this PC: its call kept in `self.extra_calls`,
+        its run record written in `out`, and for a shard in `self.untested` one
+        mutant filed untested, its code then 1, as the real pass's."""
+        self.extra_calls.append({
+            "crate": crate, "shard": shard, "source": source, "lines": lines,
+            "selection": selection, "out": out, "locked": self.locked,
+            "slotted": driver.build_slot.HELD in os.environ,
+        })
+        out.mkdir(parents=True)
+        (out / "run.json").write_text("{}", encoding="utf-8")
+        k = driver.shard_number(out.parent)
+        if (crate, k) not in self.untested:
+            return 0
+        (out / f"missed_{crate}.txt").write_text(
+            "src/lib.rs:8:13: [untested] [bool] flip to false\n", encoding="utf-8"
+        )
+        return 1
+
     def local_mutants(self, args, source, selection=None):
         """A shard's cargo-mutants run: its outcomes (a 40-second baseline
         test phase when it runs the baseline), one survivor naming its crate
@@ -534,7 +558,7 @@ class Driver(unittest.TestCase):
 
     def test_a_rolling_job_that_is_not_sent_is_not_queued(self):
         """With no host, or when the send fails, the job is dropped whole:
-        a rolling job runs its extra pass, which only the VPS lane runs."""
+        a rolling job is a whole-crate run of hours, which goes to the VPS."""
         self.assertIsNone(driver.queue("cpk", 2, 0, rolling=True))
         self.assertEqual(list((self.driver / "queue").iterdir()), [], "no job and no .tmp")
         self.assertEqual(self.out.getvalue().count("cpk not queued"), 1)
@@ -1685,11 +1709,12 @@ class Driver(unittest.TestCase):
         """Each job carries the diff and runs on the tree it was taken
         against, its extra pass sized from the extra mutants on the changed
         lines: cpk has one of those and no cargo-mutants mutant, so its only
-        shard is the extra pass's, dropped since no VPS is set — its job
-        ends 1 with the dropped pass named untested — while fpk's job ends
-        2 for its survivor. The run's code is 1: an untested mutant outranks
-        a survivor."""
+        shard is the extra pass's, run here on the diff's changed lines with
+        no VPS set — its job ends 1 for the mutant it files untested — while
+        fpk's job ends 2 for its survivor. The run's code is 1: an untested
+        mutant outranks a survivor."""
         self.diff_run_setup()
+        self.untested.add(("cpk", 0))
 
         def list_mutants(selection, config, source):
             return [] if selection[1] == "cpk" else [{"name": "a"}]
@@ -1719,17 +1744,18 @@ class Driver(unittest.TestCase):
             code = mutants_diff.diff_run(TWO_CRATES_DIFF, SCRIPTS_TREE, "a diff")
         self.assertEqual(code, 1)
         results = mutants_diff.RESULTS
-        for crate, crate_code, dropped, shards, untested in (
-            ("cpk", 1, 1, 0, [
-                "extra pass: 1 shard not run, as the job was not sent to the VPS"
-            ]),
-            ("fpk", 2, None, 1, []),
+        self.assertEqual(
+            [(call["crate"], call["shard"], call["lines"]) for call in self.extra_calls],
+            [("cpk", (0, 1), driver.extra_mutants.diff_lines(TWO_CRATES_DIFF))],
+        )
+        for crate, crate_code, shards, untested in (
+            ("cpk", 1, 1, ["src/lib.rs:8:13: [untested] [bool] flip to false"]),
+            ("fpk", 2, 1, []),
         ):
             job = results / crate
             spec = json.loads((job / "job.json").read_text(encoding="utf-8"))
             self.assertEqual(spec["tree"], SCRIPTS_TREE, crate)
             self.assertEqual(spec["shards"], shards, crate)
-            self.assertEqual(spec.get("extra_dropped"), dropped, crate)
             self.assertEqual((job / "in.diff").read_bytes(), TWO_CRATES_DIFF, crate)
             result = json.loads((job / "result.json").read_text(encoding="utf-8"))
             self.assertEqual(result["code"], crate_code)
@@ -2270,17 +2296,17 @@ class Driver(unittest.TestCase):
         )
         self.assertIn("queued in 2 shards and 2 extra shards", self.out.getvalue())
 
-    def test_a_job_not_sent_drops_its_extra_shards_and_says_the_pass_needs_the_vps(self):
+    def test_a_job_not_sent_keeps_its_extra_shards(self):
         job = self.queue(shards=2, extra=2)
         spec = driver.read_job(job)
-        self.assertEqual((spec["shards"], spec["extra"]), (2, 0))
-        self.assert_local_job(job, 2)
-        self.assertIn("extra pass needs the VPS", self.out.getvalue())
+        self.assertEqual((spec["shards"], spec["extra"]), (4, 2))
+        self.assert_local_job(job, 4)
+        self.assertIn("queued in 2 shards and 2 extra shards", self.out.getvalue())
 
     def test_a_job_queued_with_its_extra_pass_marks_its_job_json(self):
         """A job queued with `extra=None`, which lists the pass (`just
-        mutants`, the rolling job, a diff job), writes `"extra_pass": true`;
-        a job not sent keeps it beside `extra_dropped`. One queued with
+        mutants`, the rolling job, a diff job), writes `"extra_pass": true`,
+        sent or not. One queued with
         `extra=0` (`just driver queue <crate>` without `--extra`) writes no
         such key."""
         sent = self.queue_listing(self.ON_LINE_2)
@@ -2293,34 +2319,37 @@ class Driver(unittest.TestCase):
                 lambda crate, root, kinds: (Path("crates/libs/fpc"), self.ON_LINE_2, [], 0),
             ),
         ):
-            dropped = self.queue("fpc", 1, extra=None)
-        spec = driver.read_job(dropped)
+            local = self.queue("fpc", 1, extra=None)
+        spec = driver.read_job(local)
         self.assertIs(spec["extra_pass"], True)
-        self.assertEqual((spec["shards"], spec["extra"], spec["extra_dropped"]), (1, 0, 1))
+        self.assertEqual((spec["shards"], spec["extra"]), (2, 1))
 
-    def test_a_job_whose_extra_pass_was_dropped_finishes_untested(self):
-        """Every shard exits 0 with no survivor: the job whose extra pass
-        `queue` dropped names the pass in its untested list and ends 1, as
-        untested mutants do, and the same job with none dropped 0, its list
-        empty. A single dropped shard is named in the singular."""
-        dropped = self.queue("cpk", shards=1, extra=2)
-        kept = self.queue("fpk", shards=1)
-        single = self.queue("fpc", shards=1, extra=1)
-        self.assertEqual(driver.read_job(dropped)["extra_dropped"], 2)
-        self.assertNotIn("extra_dropped", driver.read_job(kept))
-        self.unwritten.update({("cpk", 0), ("fpk", 0), ("fpc", 0)})
+    def test_this_pc_s_lane_runs_a_local_job_s_extra_shards_on_the_full_suite(self):
+        """Each extra shard runs its share of the extra pass on the job's
+        source, its output in its own shard folder, in a build slot and under
+        the run lock, on the full suite though the job's coverage map is here.
+        The job finishes as one run: an untested mutant of the pass ends it 1."""
+        job = self.queue("cpk", shards=1, extra=2)
+        (job / "selection.json").write_text("{}", encoding="utf-8")
+        self.unwritten.add(("cpk", 0))
+        self.untested.add(("cpk", 2))
         self.assertEqual(driver.run(once=True), 0)
+        self.assertEqual(len(self.calls), 1, "one cargo-mutants shard")
         self.assertEqual(
-            (self.result(dropped)["code"], self.result(dropped)["untested"]),
-            (1, ["extra pass: 2 shards not run, as the job was not sent to the VPS"]),
+            [(call["shard"], call["out"]) for call in self.extra_calls],
+            [((0, 2), job / "shard-1" / "extra_mutants.out"),
+             ((1, 2), job / "shard-2" / "extra_mutants.out")],
         )
-        self.assertEqual((self.result(kept)["code"], self.result(kept)["untested"]), (0, []))
+        for call in self.extra_calls:
+            self.assertEqual(
+                (call["crate"], call["source"], call["lines"], call["selection"]),
+                ("cpk", job / "source", None, None),
+            )
+            self.assertTrue(call["slotted"] and call["locked"], call)
         self.assertEqual(
-            self.result(single)["untested"],
-            ["extra pass: 1 shard not run, as the job was not sent to the VPS"],
+            (self.result(job)["code"], self.result(job)["untested"]),
+            (1, ["src/lib.rs:8:13: [untested] [bool] flip to false"]),
         )
-        self.assertIn("cpk done, exit 1: 0 missed or timed out, 1 untested, in ",
-                      self.out.getvalue())
 
     def test_extra_none_sizes_the_pass_from_the_extracted_source_s_listing(self):
         calls = []
@@ -2536,9 +2565,8 @@ class Driver(unittest.TestCase):
         ])
 
     def mark_extra(self, job: Path, extra: int) -> None:
-        """Give `job`'s job.json `extra` extra shards (its last `extra` shard
-        numbers): a local job's queue never writes it — the extra pass needs
-        the VPS — so a test of one writes it by hand."""
+        """Give `job`'s job.json `extra` extra shards: its last `extra` shard
+        numbers, from shards `queue` made without them."""
         spec = driver.read_job(job)
         spec["extra"] = extra
         (job / "job.json").write_text(json.dumps(spec), encoding="utf-8")
@@ -2706,14 +2734,14 @@ class Driver(unittest.TestCase):
                          ["shard-0.vps", "shard-1.pc", "shard-2.vps"])
         self.assertEqual(sorted(p.name for p in job.glob("shard-*")), ["shard-1.pc"])
 
-    def test_this_pc_s_claim_script_takes_only_a_sent_job_s_cargo_mutants_shards(self):
+    def test_this_pc_s_claim_script_takes_a_sent_job_s_extra_shards_too(self):
         job, remote = self.sent_job(shards=2, extra=2)
-        self.assertEqual(driver.claim(), (job, 0))
-        self.assertEqual(driver.claim(), (job, 1))
-        self.assertIsNone(driver.claim(), "the extra shards are the VPS lane's")
+        for k in range(4):
+            self.assertEqual(driver.claim(), (job, k))
+        self.assertIsNone(driver.claim())
         self.assertEqual(
             sorted(p.name for p in remote.glob("shard-*")),
-            ["shard-0.pc", "shard-1.pc", "shard-2.todo", "shard-3.todo"],
+            ["shard-0.pc", "shard-1.pc", "shard-2.pc", "shard-3.pc"],
         )
 
     def test_this_pc_s_claim_stamps_its_vps_marker_with_the_claim_s_time(self):
@@ -2792,13 +2820,12 @@ class Driver(unittest.TestCase):
             driver.run_shard(local, 0)
         self.assertEqual(set(beats), {(job, 0)})
 
-    def test_this_pc_s_lane_passes_over_a_local_job_s_extra_shards(self):
+    def test_this_pc_s_lane_claims_a_local_job_s_extra_shards_too(self):
         job = self.queue(shards=3)
         self.mark_extra(job, 1)
-        self.assertEqual(driver.claim(), (job, 0))
-        self.assertEqual(driver.claim(), (job, 1))
+        for k in range(3):
+            self.assertEqual(driver.claim(), (job, k))
         self.assertIsNone(driver.claim())
-        self.assertTrue((job / "shard-2.todo").exists())
 
     def test_the_vps_lane_claims_a_job_s_extra_shards_too(self):
         job, remote = self.sent_job(shards=2, extra=2)

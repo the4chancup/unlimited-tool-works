@@ -78,8 +78,7 @@ those shards. Their lines come in among the checkpoint's, each after
 When neither WSL nor the VPS can take the Linux gates, `just pipeline --local` runs the
 checkpoint alone; the Linux gates it leaves owed go on the handover until a full `just
 pipeline` runs them. Its checkpoint still sends its mutation jobs to the VPS, and a job that
-cannot be sent runs on this PC without its extra shards: when it had any, their mutants go
-untested and the checkpoint ends 1. When the VPS cannot take the mutation jobs either, `just pipeline
+cannot be sent runs on this PC, its extra shards included. When the VPS cannot take the mutation jobs either, `just pipeline
 --local --no-mutants` skips the checkpoint's mutation run, and the next checkpoint whose mutation run is not
 skipped covers these commits too. A pass
 moves the same ref, `refs/checkpoints/gated`. A failure is fixed by a commit on top and the next run gates it, as a
@@ -176,9 +175,7 @@ the driver runs from, as it files a rolling job, so queue the job from that tree
 mutants-checked` can record its commit. Its triage ends the same way as a rolling job's, with
 `just mutants-checked <crate>`. A job that cannot
 be sent to the VPS (`STUDIO_MUTANTS_REMOTE` names no host, the crate is in
-`LOCAL_ONLY_CRATES`, or the send fails) runs on this PC without its extra shards. When it
-had any, its `result.json` lists the dropped pass among the untested mutants, and the job
-ends with exit 1.
+`LOCAL_ONLY_CRATES`, or the send fails) runs on this PC, its extra shards included.
 A crate in `EXCLUDED_CRATES` (`save_editor` for now, DECISIONS 2026-11-27) is in no driver
 job: the driver queues none for it, so `just mutants` refuses it, the rolling job passes it
 over, and a diff run leaves its changes out. `just extra-mutants <crate>` still runs its
@@ -207,12 +204,14 @@ rolling job's shards, so the first of them waits at most one shard on either lan
 A job sent to the VPS also selects each mutant's tests, on both machines. Before its first
 shard of the job, the VPS lane builds a coverage map, which tests cover which lines
 (`scripts/mutation/coverage_map.py`), the extra kinds' mutants included when the job has
-extra shards. The extra shards then run each mutant on the tests its map entry names
+extra shards. The VPS's extra shards then run each mutant on the tests its map entry names
 (`--selection`), and the cargo-mutants shards run with a stand-in for cargo
 (`scripts/mutation/select_tests.py`, started through `select_tests.cmd` on Windows) that
 adds to each mutant's test phase the filter of the tests covering its changed lines. This
 PC never builds a map: between its shards it fetches the VPS's map once that is built, and
-its later shards of the job select their tests by it too. A shard it ran before the map came
+its later cargo-mutants shards of the job select their tests by it too. Its extra shards run
+the full suite: a filter naming only tests Windows does not build would file a mutant
+untested, and the extra pass's survivors get no full-suite rerun at the finish. A shard it ran before the map came
 ran the full suite, and so does every mutant of a job whose map failed: time lost, never a
 wrong outcome. The map is built on Linux, so it cannot name a test that only Windows runs,
 and a survivor of a shard on this PC may be one that only such a test catches. So once the
@@ -234,11 +233,10 @@ one run for the diff: one run's baseline tests every crate it mutates, and at `m
 loop waited 751 s here and about 1100 s on the VPS where its tests take 1 to 2 s; nine timeouts
 cost about 2.5 h of job time, more than the two machines' speed difference. A job's
 cargo-mutants shards test the diff's mutants alone (`--in-diff`), and its extra shards, which
-the VPS lane alone runs, test the extra kinds over the lines the diff changed in its crate. A
+either lane runs, test the extra kinds over the lines the diff changed in its crate. A
 crate with neither kind of mutant on those lines gets no job, nor does a crate in
-`EXCLUDED_CRATES`. A job that could not be sent to the VPS runs on this PC without its extra
-shards, and when it had any, it lists the dropped pass among its untested mutants and ends
-with exit 1. Each finished job moves from the driver's `done/` folder to
+`EXCLUDED_CRATES`. A job that could not be sent to the VPS runs on this PC, its extra shards
+included. Each finished job moves from the driver's `done/` folder to
 `mutants.diff/<crate>/`, and the survivors of all of them are listed together in
 `mutants.diff/missed_all.txt`, each crate's cargo-mutants ones before its extra ones. Two diff
 runs started in one tree take turns, the second waiting until the first has filed its results.
@@ -438,7 +436,7 @@ cap, the job's finish counts its mutants untested and the job fails, and the fix
 memory freed on the host (the maintainer's) or a lower
 `REMOTE_JOBSERVER_TASKS`; past one task, the crate joins `LOCAL_ONLY_CRATES` in
 `scripts/mutation/mutants.py`, whose jobs are never sent to the VPS (the rolling job passes
-such a crate over, and its other jobs run on this PC without their extra pass). The VPS lane
+such a crate over, and its other jobs run on this PC, extra pass included). The VPS lane
 builds under its `tmp/` on disk (`~/studio-driver/tmp`), and the remote gates under
 `~/studio-mutants/tmp` (`REMOTE_TMPDIR`), not in the host's `/tmp`: that is a
 7.8 GiB tmpfs, cargo-mutants' default place for its two copies of the tree, so each copy's

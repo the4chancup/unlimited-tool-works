@@ -7,9 +7,9 @@ run of `<crate>` at the committed `HEAD`, cut into shards of about
 `--shards N`. `--extra` adds the crate's
 extra pass (the extra kinds cargo-mutants does not make) as extra shards,
 numbered after the cargo-mutants ones so the markers, claims, fetches,
-restarts and finish work on them unchanged. The VPS lane alone runs an
-extra shard — this PC's lane never claims one, and a job that stays here
-gets none, its finish then counting the pass as untested.
+restarts and finish work on them unchanged. Either lane runs them: the VPS
+lane through its unit (`extra_script`), this PC's lane directly
+(`pc_extra_shard`).
 `just mutants-diff` and `just mutants-closure` queue diff jobs
 (`mutants_diff.py`) on the working tree: one per crate with a mutant on the
 changed lines, but none for a crate in `mutants.EXCLUDED_CRATES` (`queue`).
@@ -76,13 +76,11 @@ Everything lives under `DRIVER`, one folder per machine shared by every tree
       job.json               {"crate", "commit", "tree", "args", "shards", "extra",
                              "queued"}, and "rolling": true for a rolling job,
                              "diff": true for a diff job; "extra_pass": true for
-                             a job queued with the extra pass, kept when the
-                             pass's shards are dropped; `commit` is the
+                             a job queued with the extra pass; `commit` is the
                              `HEAD` it was queued from, `tree` that commit's
                              tree, or a diff job's working tree; `extra`
                              counts the last shards, which run the extra
-                             pass instead of cargo-mutants; "extra_dropped"
-                             counts those a job not sent dropped
+                             pass instead of cargo-mutants
       in.diff                a diff job's diff
       sent.json              {"host": host}: on this PC, a job sent to the VPS
       source/                the job's tree, extracted once
@@ -262,8 +260,7 @@ def queue(
     sent; a whole-crate one records its crate in `NO_MUTANTS`, with the
     commit it read.
     A job queued with the extra pass (`extra` None or a positive count) records
-    `"extra_pass": true` in `job.json`, kept when a job that stays drops the
-    pass's shards; one queued without (`extra` 0) has no such key, so the
+    `"extra_pass": true` in `job.json`; one queued without (`extra` 0) has no such key, so the
     record says whether the pass was the run's.
     The job is written under a `.tmp` name and moved to its name when
     complete (`mutants.move_results`), so a driver never sees half a job.
@@ -372,23 +369,16 @@ def queue(
         )
         if rolling and not sent:
             mutants.remove_tree(building)
-            print(f"driver: {crate} not queued: a rolling job runs its extra pass on the VPS, "
-                  "and this one was not sent there", flush=True)
+            print(f"driver: {crate} not queued: a rolling job is a whole-crate run of hours, "
+                  "which goes to the VPS, and this one was not sent there", flush=True)
             return None
         if sent:
             # The VPS holds the job's markers alone. The source stays for the
-            # rechecks this PC runs on the VPS's results.
+            # rechecks this PC runs on the VPS's results, and for the shards
+            # this PC's lane claims.
             mutants_diff.replace_text(building / "sent.json", json.dumps({"host": host}))
             for k in range(total):
                 (building / f"shard-{k}.todo").unlink()
-        elif extra:
-            for k in range(shards, total):
-                (building / f"shard-{k}.todo").unlink()
-            record["shards"], record["extra"], record["extra_dropped"] = shards, 0, extra
-            mutants_diff.replace_text(building / "job.json", json.dumps(record))
-            print(f"driver: {job.name}'s extra pass needs the VPS: queued without "
-                  f"its {extra} extra shards", flush=True)
-            extra = 0
         mutants.move_results(building, job)
     except BaseException:
         if building.exists():
@@ -628,16 +618,15 @@ def call_remote(
     return None
 
 
-# Renames the job's lowest-numbered `.todo` below {limit} to `.pc` and prints
-# its number; prints nothing when none is left or the folder is gone. `mv`
-# fails when the VPS lane renamed the marker first, and the next one is tried.
-# The marker is touched before its rename, which keeps the time: a `.pc` with
-# its `.todo`'s age, from the send, would look abandoned (`claim_stale`).
+# Renames the job's lowest-numbered `.todo` to `.pc` and prints its number;
+# prints nothing when none is left or the folder is gone. `mv` fails when the
+# VPS lane renamed the marker first, and the next one is tried. The marker is
+# touched before its rename, which keeps the time: a `.pc` with its `.todo`'s
+# age, from the send, would look abandoned (`claim_stale`).
 CLAIM_SCRIPT = (
     "cd {folder} 2>/dev/null || exit 0; "
     "for todo in $(ls shard-*.todo 2>/dev/null | sort -t- -k2 -n); do "
     'k=${{todo#shard-}}; k=${{k%.todo}}; '
-    '[ "$k" -lt {limit} ] || break; '
     'touch -c "$todo"; '
     'if mv "$todo" "shard-$k.pc" 2>/dev/null; then echo "$k"; exit 0; fi; '
     "done"
@@ -645,14 +634,11 @@ CLAIM_SCRIPT = (
 
 
 def claim_remote(job: Path, host: str) -> int | None:
-    """Take a cargo-mutants shard of the sent `job` on `host`, where its
-    markers live, and mark it here too — this lane never claims an extra
-    shard. Returns its number, or None when none is left or the call failed."""
+    """Take a shard of the sent `job` on `host`, where its markers live, and
+    mark it here too. Returns its number, or None when none is left or the
+    call failed."""
     called = call_remote(
-        host,
-        CLAIM_SCRIPT.format(
-            folder=remote_job(job), limit=cargo_shards(read_job(job))
-        ),
+        host, CLAIM_SCRIPT.format(folder=remote_job(job)),
         capture_output=True, text=True,
     )
     if called is None or not called.stdout.strip():
@@ -952,18 +938,14 @@ def claim() -> tuple[Path, int] | None:
     # at most the shard a lane is running; the sort is stable, so each group
     # keeps its name order.
     ordered = sorted(specs, key=lambda pair: bool(pair[1].get("rolling")))
-    for job, spec in ordered:
+    for job, _ in ordered:
         host = sent_host(job)
         if host is not None:
             k = claim_remote(job, host)
             if k is not None:
                 return job, k
             continue
-        # The extra shards are the VPS lane's: this PC's lane stops at them.
-        limit = spec["shards"] if LANE == "vps" else cargo_shards(spec)
         for todo in sorted(job.glob("shard-*.todo"), key=shard_number):
-            if shard_number(todo) >= limit:
-                break
             try:
                 os.rename(todo, todo.with_suffix(f".{LANE}"))
             except FileNotFoundError:
@@ -1318,6 +1300,25 @@ def run_vps_shard(job: Path, k: int, args: list[str]) -> int:
     return shard_code(job, k)
 
 
+def pc_extra_shard(job: Path, spec: dict, k: int) -> int:
+    """Run extra shard `k` of `job` (`spec` its `job.json`) on this PC: the
+    extra pass's share `k` less the job's cargo-mutants count, of its extra
+    shard count, on the job's source, a diff job's on its diff's changed
+    lines, its output in `shard-<k>/extra_mutants.out/` as a VPS shard's
+    fetch brings it home. Every mutant runs the full suite, even once the
+    coverage map has come: the map is built on Linux, and a filter naming
+    only tests Windows does not build would file the mutant untested. This
+    PC's cargo-mutants shards let such a mutant survive (`--no-tests=pass`)
+    for the finish's full-suite rerun of their survivors, which the extra
+    pass's survivors do not get. Returns the shard's code."""
+    cargo = cargo_shards(spec)
+    lines = extra_mutants.diff_lines((job / "in.diff").read_bytes()) if spec.get("diff") else None
+    return mutants.extra_shard(
+        spec["crate"], shard=(k - cargo, spec["shards"] - cargo), source=job / "source",
+        lines=lines, out=job / f"shard-{k}" / "extra_mutants.out",
+    )
+
+
 def run_shard(job: Path, k: int) -> int:
     """Run shard `k` of `job` here, which this lane has claimed, and mark it done
     with its exit code, whatever the code: the job's result ranks it. The lane's
@@ -1361,9 +1362,12 @@ def run_shard(job: Path, k: int) -> int:
         with (refreshing(job, k), build_slot.slot(f"mutation {job.name} shard {k + 1}"),
               mutants.run_lock()):
             shard.mkdir()
-            code = mutants.local_mutants(
-                args, job / "source", selection if selects else None
-            ).returncode
+            if k < cargo:
+                code = mutants.local_mutants(
+                    args, job / "source", selection if selects else None
+                ).returncode
+            else:
+                code = pc_extra_shard(job, spec, k)
     out = shard / "mutants.out"
     # Only a passed baseline sets the timeout: a failed one (exit 4), or a
     # shard that ran none, leaves the next shard to run the baseline again.
@@ -1579,9 +1583,6 @@ def finish(job: Path) -> Path | None:
     # it reruns; it prints them and reruns nothing off Windows.
     extra_missed, extra_untested = extra_survivors(job, spec)
     untested += extra_untested
-    if dropped := spec.get("extra_dropped", 0):
-        shards = "1 shard" if dropped == 1 else f"{dropped} shards"
-        untested.append(f"extra pass: {shards} not run, as the job was not sent to the VPS")
     if extra_missed:
         extra_filing = mutants.recheck_remote_extra(
             extra_missed, spec["crate"], spec["tree"], out=job / "recheck-extra"
