@@ -528,7 +528,7 @@ fn a_refusal_of_a_chosen_section_stands_under_the_choices_until_it_is_unticked()
 // Each note code draws one heading saying what happened to its groups, in
 // a fixed order whatever order the import gave the notes, the catalog's
 // text nowhere a line.
-// SE-GUI-16
+// SE-GUI-68
 #[test]
 fn the_notes_head_by_what_happened_in_a_fixed_order() {
     // PES 21's team 701 fills places 01 to 23 of its 32 (the premise of
@@ -598,7 +598,7 @@ fn the_notes_head_by_what_happened_in_a_fixed_order() {
 // A note kind's heading says what happened to its groups, the save's
 // version as the "Import notes" line spells it; the headings draw in a
 // fixed order whatever order the kinds arrive, a repeated kind once.
-// SE-GUI-16
+// SE-GUI-68
 #[test]
 fn the_heading_function_words_each_code_and_fixes_their_order() {
     use crate::view::interchange::NoteKind;
@@ -650,7 +650,7 @@ fn the_heading_function_words_each_code_and_fixes_their_order() {
 // A team key's note line wraps inside the panel instead of widening it:
 // the window is dragged narrow before the file is picked, and a line
 // wider than it leaves its width as the pick found it.
-// SE-GUI-16
+// SE-GUI-68
 #[test]
 fn a_long_team_key_line_wraps_instead_of_widening_the_panel() {
     let (mut view, mut window) = open_on(PesVersion::Pes17, "interchange_note_wrap", CO);

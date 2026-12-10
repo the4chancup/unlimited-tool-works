@@ -1562,8 +1562,10 @@ EU-ROOT-09 GIVEN an old export "--- .zip" without any Note, and an old export "c
 EU-ROOT-10 GIVEN EU-ROOT-08's "co Spring 26" and a save holding /co/ as team 750 and, later in its
                 record order, as team 714, player 75005 named Bob and player 71405 named Cy
            WHEN it is upgraded with that save
-           THEN save_team_name_repeated names 714 and 750, the output holds Players/05 - Bob/,
-                and the exit code is 0
+           THEN save_team_name_repeated names 714 and 750, once, the output holds Players/05 -
+                Bob/, and the exit code is 0; WHEN instead the run is refused (the output
+                folder already there, exit code 3, or `--coverage midcup` on a Full export,
+                exit code 2) THEN save_team_name_repeated is not reported
 ```
 
 **Player folders**

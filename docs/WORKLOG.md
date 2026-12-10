@@ -10863,6 +10863,10 @@ list when its finding or `manual:` line lands in its step. Those only the mainta
 are cards in `docs/maintainer/tasks.html` (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
+- Reload and Save (P66): a save opened in the built window while PES 2017 runs on it, a field
+  edited in each and the game's Edit mode left, then Save: its question, then Reload and Save,
+  the file written holding both edits, which the game reads after a restart; PES 2017
+  (`E:\PES2017`); `SERULED`'s `look`; harness
 - The Friendlies compiled with `--legacy-ids` (`4cc_90_test.cpk` and the patched save), boots
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness. Held: `--legacy-ids` left
   main for the branch `vgl27` (DECISIONS 2026-11-22 "VGL27's legacy mode leaves main"), so this look runs only if
@@ -10900,6 +10904,23 @@ points there.
   `driver_test.py` fake built its `CompletedProcess` by hand (`41bf7ccbc`), which `mutants_test.py`'s
   `Isolation` class refuses, and a commit of a mutation script test does not run that class (fixed in
   `841e60e2e`); it joins the same list.
+- [/] **XDRIVE** 2026-12-10: the checkpoint on `841e60e2e` failed after its gates passed, in `mutants-diff`'s
+  move of the driver's finished results (`C:\Users\…\AppData\Local\4cc-studio\driver\done\`) into the gate
+  worktree: `Path.rename` cannot cross drives (WinError 17), and `4cc-studio-temp`, which holds the gate
+  worktree, has been a link to `G:\scratch\4cc-studio-temp` since 2026-12-08. Every checkpoint since had no
+  results to move, so this was the first to meet it; nothing was lost, the results still in the driver's
+  folder. Fixed: `mutants.move_results` copies across drives (`copy_across_drives`: to `<target>.partial`,
+  compared by path and size, renamed into place, the source removed last), its three tests seen red, six
+  wrong versions red (`.tmp/lead/xdrive_perturb.py`), `mutants_test.py` passing on Windows and Linux,
+  `driver_test.py` on Windows
+  - [ ] **S1xdrive** its one SWE-2 round (a vital script, `RUNBOOK.md` "Review rounds" (e))
+- [ ] **SNAP13** 2026-12-10 open: the citation audit asks Snap 1.2 (`citation_audit.py`'s `MODEL`); Snap 1.3
+  came out on 2026-12-07 and costs nothing until 2026-12-14. It is measured against 1.2 two ways: on the
+  evaluation's sets of 2026-11-14 (the 732 cited and swapped pairs, the drift sets), and on every citation at
+  HEAD, built by the audit's own code, each paired with the nearest scenario of its family that its test does
+  not cite (1.2's answers to the cited pairs come from the audit's cache). Both are outside the repository
+  (`SystemOne/jev-eval/round3`, `build_citeall.py`). If 1.3 separates better, `MODEL` moves to it, with the
+  threshold measured again (DECISIONS 2026-11-14)
 - [x] **WSLPRIO** resolved 2026-12-06 — WSL's VM (`vmmem`, `vmwp.exe`) runs at normal priority whatever starts
   it, while every other job runs below normal, so the checkpoint's Linux gates competed with the maintainer's
   programs (read with the VM up: base priority 8 against `wsl.exe`'s 6). The maintainer's answer: the Linux gates

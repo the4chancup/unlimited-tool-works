@@ -3408,7 +3408,8 @@ SE-GUI-15  GIVEN the PES 17 save open and no ruleset imported
                 file… picks a file the loader refuses THEN a dialog lists its findings, each
                 with its line and column or key path, nothing is copied and the list is as it
                 was; WHEN it picks a clean file named like no built-in THEN the file is copied
-                into the data folder's `rules/`, listed under a separator with an × and picked;
+                into the data folder's `rules/`, listed under a separator with an × after its
+                text (a description longer than any built-in's ends before the ×) and picked;
                 WHEN a file of the same name is imported again THEN it replaces the earlier
                 import with no question, the notice reading `<label> imported, replacing the
                 earlier import.`, and one row remains; WHEN a file of another name whose
@@ -3418,7 +3419,8 @@ SE-GUI-15  GIVEN the PES 17 save open and no ruleset imported
                 row's × is clicked and the confirmation accepted THEN its copy is deleted, its
                 row gone, and the ruleset is the first built-in; GIVEN no data folder WHEN a
                 clean file is imported THEN it is refused, saying there is no data folder to
-                keep its copy in, and the ruleset is unchanged
+                keep its copy in, and the ruleset is unchanged; GIVEN no save open THEN the
+                dropdown stands there all the same, on the ruleset in use
 SE-GUI-41  GIVEN the PES 17 save open under the official ruleset
            WHEN the Savefile menu's Multi-team AATF… is used
            THEN a dialog titled `Multi-team AATF (<ruleset>)` holds on one row the range's two
@@ -3651,11 +3653,12 @@ SE-GUI-78  GIVEN the save open on player A of team 701
            WHEN the Player menu's Copy/swap stats… is clicked
            THEN a window titled Copy/swap stats opens with Source and Destination both on A,
                 Copy and Swap disabled and their hover saying the two are the same player,
-                and the view under it still takes clicks; WHEN the Source's player
-                dropdown is set to B and Copy is clicked THEN A holds B's field set, the
-                window is still open and reads `Copied B's stats to A.`, and one Undo
-                restores A; WHEN player C's row is then clicked in the list THEN the
-                Destination is C, and a second Copy writes C without the window reopened;
+                the line `Copies height, weight, stats, …` under the grid, wrapped at the
+                grid's width when longer, and the view under it still takes clicks; WHEN the
+                Source's player dropdown is set to B and Copy is clicked THEN A holds B's
+                field set, the window is still open, as wide as before, and its line reads
+                `Copied B's stats to A.`, and one Undo restores A; WHEN player C's row is
+                then clicked in the list THEN the Destination is C, and a second Copy writes C without the window reopened;
                 WHEN Swap is clicked THEN B and C hold each other's field set as one undo
                 step; WHEN a team dropdown is changed THEN its player dropdown shows that
                 team's first player; GIVEN a team's page shown WHEN the entry is clicked
@@ -3768,9 +3771,10 @@ SE-GUI-86  GIVEN the save open on team 718 /f/, `formation_pictures_folder` abse
                 Portraits is ticked and the File name box has the warning fill and the
                 hover `Already in the folder: Save replaces it.`; WHEN the name is changed
                 to one not in the folder THEN the fill and hover go; WHEN it is changed back
-                and Save pressed THEN no question asks and the file is written again;
-                GIVEN the grain box and the
-                settings box ticked and the editor restarted THEN the dialog opens with both
+                and Save pressed THEN no question asks and the file is written again; GIVEN
+                `f.png` put in the folder while the dialog is open THEN the box gets no fill
+                until the folder or the name changes or the dialog opens again; GIVEN the
+                grain box and the settings box ticked and the editor restarted THEN the dialog opens with both
                 ticked, the name `f.png`
 SE-GUI-87  GIVEN the save open, the picture of a team whose every preset draws Kick-off
                 alone (Fluid formation off, the other two of Kick-off's shape), and
@@ -3823,6 +3827,11 @@ SE-DIF-07  GIVEN SE-GUI-77's save and its second copy
            WHEN diff is run, and with --json
            THEN the report holds the cup player's Height row and nothing of team 300, of
                 its player or of the player on no roster
+SE-DIF-08  GIVEN two PES 21 saves in which player 70101's abilities edit flag is clear in the
+                first and set in the second, every other byte equal
+           WHEN diff is run
+           THEN the report's one row is his `Edited abilities`, 0 → 1, the values the save
+                stores and not the views' off and on; the exit code is 0
 SE-TOML-10 GIVEN SE-GUI-77's save
            WHEN export-toml --all-teams --out-dir is run
            THEN the folder holds one <id>.toml per cup team and no 300.toml; WHEN
@@ -3890,7 +3899,15 @@ SE-GUI-68  GIVEN a PES 17 save open on team 714 (/co/)
            THEN the first's notes hold the line `Preset 1 attacking instructions: Wing Back`;
                 the second's group `Goal celebration 1 motion · 23 players`, opened, lists
                 each player's slot, name and value change (`01`, his name, `127 → 122`); the
-                third's notes are one group, `Empty roster slot · 2 players`
+                third's notes are one group, `Empty roster slot · 2 players`; each group stands
+                under its code's heading, the headings naming the save's version and coming in
+                the order `Skipped: …`, `Left out: …`, `Turned off: …`, `Shortened to fit …`,
+                `Lowered to fit …`, whatever order the file gives them, each heading's hover
+                the catalog's text for its code; a note wider than the panel wraps, the panel
+                keeping its width; GIVEN a PES 19 save
+                and a PES 21 file whose player has a custom skin colour and cheek type 6, over
+                PES 19's 5 THEN the lowered values read as the views spell them, `Custom →
+                Light` and `6 → 0`
 SE-GUI-17  GIVEN a `.4ccs` or `.4cct` file, or a Texport
            WHEN it is opened through the import dialog
            THEN its sections import as the Team TOML import does, read-only for the legacy
@@ -4050,7 +4067,8 @@ SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
                 with 70 beside it THEN every ability stat of the four reads 70, one Undo;
                 WHEN the Player menu's Set all stats opens THEN its line reads `Set all of
                 the 4 players' ability stats to`, and its Set sets the four, one Undo; WHEN
-                Bump all stats adds 2 THEN each one's stats are his own plus 2, one Undo;
+                Bump all stats' Add button adds 2 THEN each one's stats are his own plus 2,
+                one Undo (neither dialog has an OK);
                 WHEN the Edit menu is opened over a stats copy THEN Paste's hover reads
                 `Pastes the copied stats onto 4 players`; WHEN Ctrl+V pastes a stats copy
                 THEN all four hold the copied stats, the notice ending `pasted onto 4

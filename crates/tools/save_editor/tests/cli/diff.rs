@@ -310,7 +310,7 @@ fn two_versions_are_refused_naming_both() {
     );
 }
 
-// SE-DIF-03
+// SE-DIF-08
 #[test]
 fn an_edit_flags_row_keeps_its_stored_values() {
     let sandbox = Sandbox::new("diff_edit_flag");

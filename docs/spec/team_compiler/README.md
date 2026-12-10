@@ -894,8 +894,9 @@ TC-MOD-08  GIVEN Faces/Longhair/ holding hair_high.fmdl, linked by slot 05, whic
            THEN slot 05's face package holds face_high.fmdl and hair_high.fmdl, and no output
                 exists for Longhair on its own
 TC-MOD-09  GIVEN a folder holding a texture and two parts merged into one boots.fmdl, one paired
-           with a custom .skl and the other with none; and another folder holding a texture and
-           two parts that define material "skin" differently
+           with a custom .skl and the other with none, or each with a different .skl beside it
+           in its own directory (boots.fmdl and jessie/boots.fmdl); and another folder holding
+           a texture and two parts that define material "skin" differently
            WHEN each export is compiled
            THEN the first reports skl_merge_conflict and the second merge_material_conflict, and
                 each folder's boots are left out of the CPK, its blank face and its textures
@@ -1124,7 +1125,10 @@ TC-MOD-43  GIVEN slot 05 holding body.model, whose vertices carry skh_*_l and sk
                 model/character/uniform/common/<team>/body.mtl; GIVEN instead Faces/Round/
                 holding body.model and body.mtl, linked by slot 05's Round.face, THEN his
                 face.xml lists the three split models as the first's does, model_hand_split
-                naming Faces/Round/body.model
+                naming Faces/Round/body.model; GIVEN instead slot 05 holding the model as
+                body.fmdl with its body.skl, compiled for PES 15, THEN it is split before it is
+                conformed: the body model keeps PES 15's body pose and the glove models its
+                hand pose
 TC-MOD-44  GIVEN slot 05 holding ingame_face.toml, socks.model with socks.mtl naming skin.dds,
            and kit_boots.model.common; Common/ holding kit_boots.model, kit_boots.mtl naming
            studs and studs.dds
@@ -1437,7 +1441,10 @@ TC-MOD-104 GIVEN slot 05's face_high.fmdl naming hair in team_common_folder/, sk
                 PES 21 model names hair in
                 /Assets/pes16/model/character/common/714/sourceimages/, skin in
                 /Assets/pes16/model/character/common/714/jessie/sourceimages/ and zero in
-                /Assets/pes16/model/character/common/sourceimages/
+                /Assets/pes16/model/character/common/sourceimages/, while the PES 17
+                face_high.mtl names model/character/uniform/common/714/hair.dds,
+                model/character/uniform/common/714/jessie/skin.dds and
+                model/character/uniform/common/zero.dds, no path under /Assets/
 TC-MOD-105 GIVEN slot 05's face_high.fmdl naming hair in common_folder/jessie/, and slot 06's
            naming hair in common/team_folder/sourceimages/
            WHEN the export is checked for PES 21
@@ -2169,7 +2176,11 @@ TC-CMN-22  GIVEN Common/jessie/hair.dds, and slot 05 holding face_high.fmdl, jes
                 Asset/model/character/common/<team>/jessie/sourceimages/#windx11/hair.ftex, and
                 neither file_type_disallowed nor file_not_used is reported; on PES 17 the
                 converted model's .mtl names model/character/uniform/common/<team>/jessie/hair.dds,
-                which the Common output holds
+                which the Common output holds; GIVEN instead slot 05 holding ingame_face.toml,
+                jessie/boots.fmdl naming skin, jessie/skin.dds.common and a skin.dds of its own,
+                with Common/jessie/skin.dds, compiled for PES 17, THEN the boots' .mtl names
+                model/character/uniform/common/<team>/jessie/skin.dds: the subfolder's link
+                comes before the slot's own texture, as a texture in jessie/ itself would
 TC-CMN-23  GIVEN Common/jessie/hair_high.model with Common/jessie/hair_high.mtl naming
            ./sub/hair.dds, Common/jessie/sub/hair.dds and Common/jessie/hair.dds of other
            bytes, and slot 05 holding face_high.model and jessie/hair_high.model.common
