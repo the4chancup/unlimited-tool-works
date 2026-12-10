@@ -1144,7 +1144,9 @@ brackets: SWE(7) SWE(3) | Neon(6) SWE(2) Neon(3) SWE(1) | Astra(8) SWE(4) Astra(
 Which login runs each reviewer, and what a round costs, changes with the accounts: "How the
 work runs" names the one file that holds them. Astra runs on Codex (`--reviewer astra`).
 A reviewer with no usable login waits for one: its loop is queued in the worklog, and the
-next loop in the order runs meanwhile.
+next loop in the order runs meanwhile. **Neon is set aside until the maintainer brings it
+back** (DECISIONS 2026-12-10): its loop is skipped, and the one Neon round other shipped code
+gets runs on Astra, as does any round owed to Neon but the worklog `NEON` item's extra pass.
 **How deep a surface is reviewed follows what a defect in it would cost.** *Tier 1*, a
 surface that writes what the game or a member's save reads (a CPK's content, a converted
 model or texture, the savefile codec and its patch, an interchange file, the Export

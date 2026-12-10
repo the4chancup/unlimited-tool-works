@@ -43,12 +43,13 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
-  width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round next.
+  width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled` going, part
+  by part.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
-  round ruled, its fixes merged (`s1ixnotesfix`), its Neon round (`N1ixnotes`) waiting for Neon's usage; the built
+  round ruled, its fixes merged (`s1ixnotesfix`), its Astra round (`A1ixnotes`) ruled, its fixes (`a1ixnotesfix`) next; the built
   window's `look` matches the draft, its two differences ruled. The same pass over the Save editor's other dialogs, windows and side panels
   (`SEDIALOGS`) is done but for its draft's review round; the maintainer accepted all ten proposals (P66 to P75),
   which `SERULED` has applied to the draft and is building (above); the drafts' review round
@@ -2065,8 +2066,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       2026-12-07): the `Import notes (…)` line, normal text colour built (140) and strong in the draft (220)
       since 2026-11-17, now normal in the draft too, with `Who gets which record` (`.panel .grp.normal`); and
       egui's vertical indent line beside each indented group, kept. The shirt number note has no sample in either
-    - [ ] **N1ixnotes** its Neon round, after `s1ixnotesfix`'s merge; waits until Neon's usage can hold a whole
-      round (2026-12-10: a round cut short leaves no report), `SERULED`'s build going on meanwhile
+    - [x] **A1ixnotes** its Astra round over the build and `s1ixnotesfix` (Neon's, until Neon was set aside),
+      ruled 2026-12-10 in `.tmp/lead/rulings_s1ixnotes.md`: 12 accepted, none on a real input whose outcome
+      changes, so Astra's loop ends; 4 rejected and one in part. The accepted: two shown sentences (the
+      "already holds every value" line beside a Left out note, an instruction spelled `Wing Back` where the
+      picker says `Wing-Back`), the catalog's, two docs' and SE-GUI-68's wording, seven tests that pass on a wrong
+      version, and a group's kind read through its code string
+    - [ ] **a1ixnotesfix** the round's fixes as one slice, its brief quoting each ruling's test and listing each
+      rewritten text's carve-outs (the round's prevention lines)
+      - [ ] **S1a1ixnotesfix** its SWE-2 subloop
 22. [/] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
     (the maintainer's ask, 2026-12-07: "Do the same pass over every other dialog and window of the save editor, and
     propose any improvements you think might be needed, with before and after pictures", then "Side panels too").
@@ -2137,12 +2145,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         Comparator's pick prompt kept under a refusal. Not reached in the built window, their texts held by
         tests: Fix database's notice (no damaged save to hand), a rules file's import again, and Reload and
         Save's question (it needs the save's own PES running)
-      - [ ] **LOOKOLD** two older differences the look met, outside this build, each owed a questions card with
-        both pictures: Copy/swap stats' window has a ✕ in its title bar the draft lacks (`b_copy.png`), and the
+      - [ ] **LOOKOLD** two older differences the look met, outside this build, each on a questions card with
+        both pictures since 2026-12-10 (`copyswap-close-cross`, `comparator-second-save`), waiting for the
+        maintainer: Copy/swap stats' window has a ✕ in its title bar the draft lacks (`b_copy.png`), and the
         Comparator picks the second save with `Pick…` and a file dialog where the draft has a dropdown of the
         saves found (`b_cmp.png`; the draft's since 2026-10-25)
-      - [ ] **S1seruled** the build's SWE-2 round over the three merges and the look's fixes, then its Neon round
-        (`N1seruled`)
+      - [~] **S1seruled** the build's SWE-2 round over the three merges and the look's fixes, then its Astra round
+        (`A1seruled`); `s3` writes the member's save, so its parts take Tier 1's loops (SWE-2, then Astra). The
+        citation audit's flags were ruled first (`6ce71fd00`). Five parts, each a `swe_trio.py` round in the
+        worktree `4cc-studio-temp/review_seruled` at `6ce71fd00`, one at a time (a round holds two Devin
+        sessions): `s3`'s core (`.tmp/seruled_c1_brief.md`, started 19:35), `s3`'s window (`_c2_`), `s2`'s kit
+        slots and stats column with the look's fixes (`_b1_`), `s2`'s Comparator, terms and Apply (`_b2_`), then
+        `s1` in three (`_s1a_` Fix database and Set and Add, `_s1b_` the picture dialog and Copy/swap stats,
+        `_s1c_` the rules file import); `S1xdrive`'s round goes first once `_c1_` ends
 24. [~] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
     wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version
@@ -2154,7 +2169,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       `1d424454`, which predates `7618a558d` (PES 2018 and 2020 saves' stats named as the game does) and so
       shows PES 2017's names on a PES 2020 save; on main's build (`.tmp/lead/abw/w19_w20.png`) PES 2020's
       column is about 5 points wider than 2019's, as in the draft
-    - [ ] **build** with `SERULED`'s slice `s2`
+    - [x] **build** with `SERULED`'s slice `s2`, merged 2026-12-10 (`c68919430`), seen on PES 2017 and 2019 in
+      `SERULED`'s `look`; its review in `S1seruled`
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -9092,7 +9108,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   `N<round><surface>`. Which login runs Neon, and when it can, is in the `duck` skill's routing table; the
   handover's Waiting line says what these rounds wait for. Launch with `launchcheck.py neon && run_detached.py
   ... duck.py --reviewer neon <brief>`, after `git add -A` in the run's folder: since 2026-12-06 Neon runs commands as the
-  SWE-2.1 rounds do (the `duck` skill, section 2d). In order, the cost of a wrong result first:
+  SWE-2.1 rounds do (the `duck` skill, section 2d). **Set aside since 2026-12-10** (DECISIONS): the rounds below
+  that have not started run on Astra under `A<round><surface>` IDs, all but `extra`, which waits for Neon. In
+  order, the cost of a wrong result first:
   - [ ] the Tier 1 debts of 0.0.2: `0.0.2-revdebt`'s "interchange and export settings" and "the Export upgrader's poc
     fixes", and `0.0.2-cli`, each Neon's loop before Astra's
   - [ ] the Tier 2 rounds: `0.0.2-similar/p61`, `0.0.2-revdebt`'s other surfaces, `0.0.2-sel`'s round 2, `0.0.2-inst`,
@@ -10896,7 +10914,10 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- [ ] **CLGATE** 2026-12-10 open: a colour written from a literal (`Color32::WHITE` in a width measurement)
+- [/] **CLGATE** 2026-12-10, fixed the same day: `scripts/commit.py` now runs the colour gate on a commit changing a
+  `.rs` file under `crates/`, and `mutants_test.py`'s `Isolation` class on one changing `scripts/mutation/fakes.py` or a
+  test beside it; three tests seen red, six wrong versions red (`.tmp/lead/clgate_perturb.py`), `commit_test.py`
+  passing on Windows and Linux. What happened: a colour written from a literal (`Color32::WHITE` in a width measurement)
   passed a slice's checks, the lead's review and the commit, and failed only the next checkpoint's colour gate
   (`scripts/gates/colour_literals.py`), costing a pipeline rerun (fixed in `40119d2f6`). `scripts/commit.py`
   runs the checkpoint's fast gates on a commit that changes a `.rs` file under `crates/`, but not this one: it
@@ -10904,6 +10925,7 @@ points there.
   `driver_test.py` fake built its `CompletedProcess` by hand (`41bf7ccbc`), which `mutants_test.py`'s
   `Isolation` class refuses, and a commit of a mutation script test does not run that class (fixed in
   `841e60e2e`); it joins the same list.
+  - [ ] **S1clgate** its one SWE-2 round (a gate, `RUNBOOK.md` "Review rounds", Tier 3)
 - [/] **XDRIVE** 2026-12-10: the checkpoint on `841e60e2e` failed after its gates passed, in `mutants-diff`'s
   move of the driver's finished results (`C:\Users\…\AppData\Local\4cc-studio\driver\done\`) into the gate
   worktree: `Path.rename` cannot cross drives (WinError 17), and `4cc-studio-temp`, which holds the gate
@@ -10912,15 +10934,14 @@ points there.
   folder. Fixed: `mutants.move_results` copies across drives (`copy_across_drives`: to `<target>.partial`,
   compared by path and size, renamed into place, the source removed last), its three tests seen red, six
   wrong versions red (`.tmp/lead/xdrive_perturb.py`), `mutants_test.py` passing on Windows and Linux,
-  `driver_test.py` on Windows
+  `driver_test.py` on Windows. A search of `scripts/` and the lead's tools for `rename`, `os.replace` and
+  `shutil.move` (2026-12-10) found no other move whose two paths can lie on either side of the link: every other
+  one moves a file to a sibling or within one folder tree
   - [ ] **S1xdrive** its one SWE-2 round (a vital script, `RUNBOOK.md` "Review rounds" (e))
-- [ ] **SNAP13** 2026-12-10 open: the citation audit asks Snap 1.2 (`citation_audit.py`'s `MODEL`); Snap 1.3
-  came out on 2026-12-07 and costs nothing until 2026-12-14. It is measured against 1.2 two ways: on the
-  evaluation's sets of 2026-11-14 (the 732 cited and swapped pairs, the drift sets), and on every citation at
-  HEAD, built by the audit's own code, each paired with the nearest scenario of its family that its test does
-  not cite (1.2's answers to the cited pairs come from the audit's cache). Both are outside the repository
-  (`SystemOne/jev-eval/round3`, `build_citeall.py`). If 1.3 separates better, `MODEL` moves to it, with the
-  threshold measured again (DECISIONS 2026-11-14)
+- [x] **SNAP13** resolved 2026-12-10: Snap 1.3, out on 2026-12-07, measured against the audit's Snap 1.2 on
+  the evaluation's sets of 2026-11-14 and on every citation at `31ab9ed1c`, each paired with the nearest scenario
+  of its family that its test does not cite. It separates them no better, so the audit stays on 1.2 (DECISIONS
+  2026-12-10; the evaluation's "Round 6", outside the repository)
 - [x] **WSLPRIO** resolved 2026-12-06 — WSL's VM (`vmmem`, `vmwp.exe`) runs at normal priority whatever starts
   it, while every other job runs below normal, so the checkpoint's Linux gates competed with the maintainer's
   programs (read with the VM up: base priority 8 against `wsl.exe`'s 6). The maintainer's answer: the Linux gates

@@ -18,7 +18,7 @@ ROADMAP = Path(__file__).parent / "pages" / "roadmap.py"
 INBOX = Path(__file__).parent / "pages" / "inbox.py"
 DEV_CYCLE = Path(__file__).parent / "pages" / "dev_cycle_map.py"
 sys.path.insert(0, str(SCRIPT.parent))
-from commit import PAGES, WINDOWS_SCAN, personal_matches  # noqa: E402
+from commit import ISOLATION, PAGES, WINDOWS_SCAN, personal_matches  # noqa: E402
 from wsl_tests import RUNNING_NAME  # noqa: E402 (on the path `commit` set)
 
 GENERATED = {page for page, *_ in PAGES}
@@ -916,7 +916,7 @@ class CommitAll(unittest.TestCase):
         HEAD."""
         gates = self.repo / "scripts" / "gates"
         gates.mkdir(parents=True)
-        for gate in ("comment_refs.py", "doc_pointers.py", "acceptance.py"):
+        for gate in ("comment_refs.py", "doc_pointers.py", "acceptance.py", "colour_literals.py"):
             (gates / gate).write_text("", encoding="utf-8")
         mutation = self.repo / "scripts" / "mutation"
         mutation.mkdir()
@@ -950,6 +950,56 @@ class CommitAll(unittest.TestCase):
         tables.write_text("# an entry\n", encoding="utf-8")
         self.assert_refused(self.commit_all("crates/x/lib.rs"), head,
                             "leaves out: scripts/mutation/mutants_test.py")
+
+    def test_a_crate_s_source_the_colour_gate_refuses_stops_the_commit(self) -> None:
+        self.windows_scan_gates(scan_fails=False)
+        (self.repo / "scripts" / "gates" / "colour_literals.py").write_text(
+            "raise SystemExit(1)\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): a failing colour gate")
+        head = git(self.repo, "rev-parse", "HEAD")
+        source = self.repo / "crates" / "x" / "lib.rs"
+        source.parent.mkdir(parents=True)
+        # Formatted, so that rustfmt's later check passes it and the colour gate alone refuses.
+        source.write_text("pub fn run() {}\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        self.assert_refused(self.commit_all(), head, "the colour gate failed")
+
+    def isolation_gates(self) -> str:
+        """Commits passing gates for a mutation script test beside a `mutants_test.py` stub that
+        fails only when given exactly the isolation check's selectors; returns HEAD."""
+        gates = self.repo / "scripts" / "gates"
+        gates.mkdir(parents=True)
+        for gate in ("comment_refs.py", "doc_pointers.py", "wait_bounds.py"):
+            (gates / gate).write_text("", encoding="utf-8")
+        mutation = self.repo / "scripts" / "mutation"
+        mutation.mkdir()
+        (mutation / "mutants_test.py").write_text(
+            f"import sys\nraise SystemExit(sys.argv[1:] == {list(ISOLATION)!r})\n",
+            encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): the gates")
+        return git(self.repo, "rev-parse", "HEAD")
+
+    def test_a_mutation_script_test_or_fake_the_isolation_check_refuses_stops_the_commit(
+        self,
+    ) -> None:
+        head = self.isolation_gates()
+        for name in ("driver_test.py", "fakes.py"):
+            with self.subTest(name):
+                path = self.repo / "scripts" / "mutation" / name
+                path.write_text("x = 1\n", encoding="utf-8")
+                git(self.repo, "add", "-A")
+                self.assert_refused(self.commit_all(), head,
+                                    "the mutation tests' isolation check failed")
+                path.unlink()
+
+    def test_a_mutation_script_that_is_neither_skips_the_isolation_check(self) -> None:
+        self.isolation_gates()
+        (self.repo / "scripts" / "mutation" / "driver.py").write_text("x = 1\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
     def catalog_gates(self, help_matches: bool) -> str:
         """Commits the gates a catalog's commit runs, all passing but the drafts' help gate,

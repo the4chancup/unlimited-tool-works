@@ -125,7 +125,8 @@ NODES = [
     ("argon", "Neon rounds", "reviewers", 4, 1,
      "Gemini 4 Neon High, the middle layer, cheaper than Astra. A surface whose defect "
      "reaches the game or a save gets its loop before Astra's; other shipped code gets one "
-     "Neon round, again only by the round rule."),
+     "Neon round, again only by the round rule. Set aside for now: its rounds run on "
+     "Astra."),
     ("astra", "Astra rounds", "reviewers", 4, 2,
      "GPT-6 Astra, the last layer, on what the cheaper ones could not see. Each layer loops "
      "until a round accepts fewer than five; a loop waiting for its reviewer's usage stays "

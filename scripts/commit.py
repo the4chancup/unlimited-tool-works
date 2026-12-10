@@ -52,10 +52,15 @@ changes a script test (a `*_test.py` under `scripts/`) runs the wait-bound gate
 surfaces only at the next checkpoint. A commit that changes a `.rs` file under `crates/` runs the
 acceptance gate (`scripts/gates/acceptance.py report`, a few seconds) likewise: a test's
 miswritten scenario citation otherwise surfaces only at the next checkpoint. It also runs the
+colour gate (`scripts/gates/colour_literals.py`, under a second) likewise: a colour written from a
+literal failed the next checkpoint. And it runs the
 mutation tool's Windows-only scan (`WINDOWS_SCAN`, about two seconds) likewise, as does a commit of
 the scan's tables (`WINDOWS_SCAN_TABLES`): a `#[cfg(windows)]` test merged without its entry in
 those tables failed the next checkpoint. The scan reads the working copy, so the commit is
-refused while it leaves a change to those tables out. A merge runs none of
+refused while it leaves a change to those tables out. A commit that changes the mutation tool's
+fakes (`scripts/mutation/fakes.py`) or a test beside them runs `mutants_test.py`'s isolation
+check (`ISOLATION`, under a second) likewise: a fake built by hand there failed the next
+checkpoint. A merge runs none of
 these gates: each commit it brings in was made through this script. A commit that changes a `.rs` file runs
 rustfmt in check mode on the changed ones (`formatted`) and commits nothing when it would
 change one: an import out of order once passed the tests and clippy, and failed only the
@@ -149,6 +154,7 @@ CATALOG = re.compile(r"crates/tools/[^/]+/src/messages(/catalog)?\.rs")
 WINDOWS_SCAN = ("WindowsOnly",
                 "RecheckWindows.test_windows_only_extra_matches_its_files_untagged_lines_alone")
 WINDOWS_SCAN_TABLES = ("scripts/mutation/mutants_test.py", "scripts/mutation/mutants.py")
+ISOLATION = ("Isolation",)
 
 # Phrases saying where the maintainer is, when they are free or that they are ill, which no
 # tracked file or message holds (docs/CONTRIBUTING.md "Commits"). Another wording slips past
@@ -264,6 +270,9 @@ def main(argv: list[str]) -> int:
     if crates and not passes("scripts/gates/acceptance.py", "report"):
         print("commit: nothing committed; the acceptance gate failed (above)")
         return 1
+    if crates and not passes("scripts/gates/colour_literals.py"):
+        print("commit: nothing committed; the colour gate failed (above)")
+        return 1
     # A commit of the scan's own tables runs it too. The scan reads the working copy, so a table
     # change the commit leaves out would pass a commit whose own tree fails the checkpoint.
     if crates or any(path in WINDOWS_SCAN_TABLES for path in changed):
@@ -275,6 +284,16 @@ def main(argv: list[str]) -> int:
         if not passes("scripts/mutation/mutants_test.py", *WINDOWS_SCAN):
             print("commit: nothing committed; the Windows-only scan failed (above)")
             return 1
+    # The isolation check reads `fakes.py` and every test beside it: run only at a checkpoint, a
+    # fake built by hand in one of them passed its commit and failed the next checkpoint.
+    mutation_tests = any(
+        path == "scripts/mutation/fakes.py"
+        or (path.startswith("scripts/mutation/") and path.endswith("_test.py"))
+        for path in changed
+    )
+    if mutation_tests and not passes("scripts/mutation/mutants_test.py", *ISOLATION):
+        print("commit: nothing committed; the mutation tests' isolation check failed (above)")
+        return 1
     script_tests = any(
         path.startswith("scripts/") and path.endswith("_test.py") for path in changed
     )

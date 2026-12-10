@@ -21684,3 +21684,20 @@ Plan: no plan edit needed: `docs/LEAD.md` "Prevention, looks and the turn's repo
 Decision: Reload and Save writes onto the file read again the fields the unsaved-changes prompt lists (`Session::unsaved_changes`: each record compared field by field with the file as opened or last written, and the moves), this editor's value winning a field the game changed too. The plan had them come from the undo history's records. When the file read again differs from what this editor last opened or wrote (the game changed it), the undo history is cleared; when it does not, the history stays as after any Save.
 Why: an undo entry made before an earlier write is already in the file; replayed, it would put back a field the game changed since that write. The comparison with the last written file holds only what the file lacks, and the prompt already computes it. An undo restores whole records, so one older than the game's changes would silently write them over; keeping the history when the game wrote nothing leaves the common case a plain Save.
 Plan: `plans/save_editor.md` "Writing a save while its game runs"; worklog `SERULED` (`s3`).
+
+## 2026-12-10 — review process — the citation audit stays on Snap 1.2; Snap 1.3 measured no better
+Decision: `citation_audit.py` keeps asking `subq-snap-1.2` at P 0.2; Snap 1.3 (released 2026-12-07) is not taken up.
+Why: on the 2026-10-17 set (732 citations against the same tests paired with a neighbouring scenario), 1.3 separates them no better (AUC 0.9968 against 0.9973), and flagging about as many citations (30) it catches 717 of the swapped pairs where 1.2 catches 720. On every citation at `31ab9ed1c` (1954), 1.3 reaches AUC 0.998 against its own swapped pairs, but scores sound citations lower, flagging 56 at 0.2 where 1.2 flags 28; on the 29 pairs ruled by hand it separates the sound from the wrong ones less well (0.68 against 0.79, on pairs 1.2's own flags picked). A move would also need the threshold measured again, for no gain. The service answers a request with a recent answer to the same state and question whatever model it names: a comparison asks each model a text the other was not asked that day (the evaluation's "Round 6", outside the repository: `SystemOne/jev-eval/round3/RESULTS.md`).
+Plan: no plan edit needed: `CONTRIBUTING.md` "Citation audit" names the model and its measurements, unchanged.
+
+## 2026-12-10 — reviews — paid rounds run on Astra alone again, Neon set aside until further notice
+Decision: no Neon round starts until the maintainer brings Neon back, so paid rounds run on
+Astra alone, as they did from 2026-12-03 to 2026-12-05. A Tier 1 surface gets SWE-2's loop, then
+Astra's loop; a Tier 2 surface gets SWE-2's loop and one Astra round, which runs again only by
+the round rule. Rounds owed to Neon that have not started run on Astra and take Astra's IDs
+(`A<round><surface>`), except the extra pass over the most vital code (worklog `NEON`, `extra`),
+which waits for Neon. Neon's past rounds keep their IDs and rulings.
+Why: the maintainer's ruling. The extra pass was asked for Neon's own eye, since Neon is known
+as a quirky model that may see what the other reviewers missed, and its whole-module parts are
+larger than one Astra round can hold.
+Plan: RUNBOOK.md "Review rounds" and the dev cycle chart's Neon step.
