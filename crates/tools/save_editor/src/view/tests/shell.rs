@@ -352,12 +352,13 @@ fn save_asks_the_edit_mode_question_while_the_saves_own_pes_runs() {
         "Cancel closes the question"
     );
 
-    // Its Save writes, the dialog having said how to keep the write.
+    // Its Reload and Save writes, the dialog having said to leave Edit
+    // mode first.
     assert!(!save(&mut view, &running_own));
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     click(
         &mut window,
-        prompt::modal_button(&pairs, "PES 2021 is running", "Save"),
+        prompt::modal_button(&pairs, "PES 2021 is running", "Reload and Save"),
         &mut view,
     );
     assert!(view.edit_mode_question.is_none());

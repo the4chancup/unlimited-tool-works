@@ -27,7 +27,7 @@ use pes_savefile::file::fresh_salt;
 use pes_savefile::interchange::aesthetics_patch::{AestheticsPatch, PatchError, PatchSummary};
 use pes_savefile::interchange::team_toml::{ImportNote, TeamToml};
 use pes_savefile::model::{PlayerEntry, TeamEntry};
-use pes_savefile::ops::apply::{apply_player, apply_team};
+use pes_savefile::ops::apply::{apply_player, apply_team, overwrite_player, overwrite_team};
 use pes_savefile::ops::compare::{PlayerDiff, TeamDiff, compare_players, compare_teams};
 use pes_savefile::schema::ingame_face::IngameFaceField;
 use pes_savefile::schema::schema_for;
@@ -36,7 +36,8 @@ use studio_core::{Recorder, RunningPes};
 
 use crate::messages::TOOL_ID;
 use crate::session::journal::{
-    Op, Step, change_lines, op_table, open_failed, player_lines, team_lines, write_failed,
+    Op, Step, change_lines, op_table, open_failed, player_lines, read_failed, team_lines,
+    write_failed,
 };
 use crate::session::undo::{Change, UndoStack};
 
@@ -217,16 +218,7 @@ impl Session {
             file.version(),
             bytes.len()
         );
-        // The pack runs only for a listening session writer: nobody
-        // else reads it back.
-        let input = if recorder.listens() {
-            match packed(&bytes, path) {
-                Some(packed) => recorder.keep_input_packed(TOOL_ID, path, bytes, packed),
-                None => recorder.keep_input(TOOL_ID, path, bytes),
-            }
-        } else {
-            recorder.keep_input(TOOL_ID, path, bytes)
-        };
+        let input = keep_read_input(&recorder, path, bytes);
         if suffix.is_empty() {
             // The session's own open names the kept input it read: replay
             // starts from it. The comparator's second open is a note.
@@ -851,8 +843,9 @@ impl Session {
     /// sealed: a write is a boundary, so the next edit is its own undo
     /// step and one Undo never goes back past the save. `edit_mode_closed`
     /// lets the write go ahead while the save's own PES runs (the command
-    /// line's `--edit-mode-closed`, the window's running-game dialog's
-    /// Save): refused only when that PES runs and it is `false` (the game
+    /// line's `--edit-mode-closed`; the window's running-game dialog's
+    /// Reload and Save is `reload_and_save`, which does not come through
+    /// here): refused only when that PES runs and it is `false` (the game
     /// writes its save back over ours when the member leaves Edit mode
     /// after changing anything there); a game of another version does not
     /// block it.
@@ -870,6 +863,119 @@ impl Session {
         self.undo.seal();
         self.dirty = false;
         Ok(())
+    }
+
+    /// Reload and Save's write (the running-game dialog's button, which
+    /// asked first): the session's own file — `self.path`, never `path`,
+    /// which under Save as is the new name — is read again, holding
+    /// whatever the save's game wrote when the member left its Edit mode.
+    /// This editor's unsaved changes are written onto it
+    /// (`unsaved_changes`: each moved player first, his id taking
+    /// `moved_record` of the read file's records as `unsaved_changes`
+    /// builds his baseline, then every player and team row through
+    /// `overwrite_player` and `overwrite_team`, this editor's value
+    /// winning a field both changed), and the merged model is written to
+    /// `path` as `save_to` writes — the same `.bak`, the same journal
+    /// steps — the running-game refusal skipped, the dialog having
+    /// asked. The written model becomes the session's file, `path` its
+    /// path, the baselines and a clean `dirty` as after `save_to`, a
+    /// fresh `revision`. The undo history is sealed as `save_to` seals it
+    /// when the file read again holds the baselines (the game wrote
+    /// nothing), both stacks cleared when it does not: an undo restores
+    /// whole records, and an entry older than the game's changes would
+    /// write its record back over them. Returns whether the history was
+    /// kept. A file that cannot be read or does not parse is an error
+    /// naming it: nothing written, the session unchanged.
+    pub(crate) fn reload_and_save(&mut self, path: &Path) -> anyhow::Result<bool> {
+        let bytes = match std::fs::read(&self.path) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                read_failed(&self.path, &self.recorder, &error, None);
+                return Err(anyhow::Error::new(error)
+                    .context(format!("{}: cannot read the save", self.path.display())));
+            }
+        };
+        let mut reread = match EditFile::from_bytes(&bytes) {
+            Ok(file) => file,
+            Err(error) => {
+                read_failed(
+                    &self.path,
+                    &self.recorder,
+                    &error,
+                    Some(bytes.as_slice().into()),
+                );
+                return Err(anyhow::Error::new(error)
+                    .context(format!("{}: cannot read the save", self.path.display())));
+            }
+        };
+        // The file read again is a journal input like the open's, and
+        // the step says the file was read again for Reload and Save: a
+        // bundle taken after the write holds the bytes the game wrote
+        // and why the write after it differs. No op — replay cannot
+        // rebuild the merge.
+        let read_again: Arc<[u8]> = bytes.into();
+        keep_read_input(&self.recorder, &self.path, read_again.clone());
+        self.recorder.step(
+            TOOL_ID,
+            format!(
+                "read {} again for Reload and Save ({}, {} bytes)",
+                self.path.display(),
+                reread.version(),
+                read_again.len()
+            ),
+        );
+        // The game wrote nothing when the file read again holds the
+        // players and teams the baselines hold (the file as opened or
+        // last written): what undo restores is those entries alone.
+        let (read_players, read_teams) = baselines(&reread);
+        let game_wrote = read_players != self.baseline_players || read_teams != self.baseline_teams;
+        let changes = self.unsaved_changes()?;
+        // The moved records are computed before any is written: a traded
+        // pair reads each other's file records, and a written place would
+        // otherwise stand in for its origin's.
+        let mut moved = Vec::new();
+        for (_, group) in &changes.moves {
+            for place in group {
+                let (Some(source), Some(own)) =
+                    (reread.player(place.origin), reread.player(place.id))
+                else {
+                    return Err(anyhow!("the file read again has no player {}", place.id));
+                };
+                moved.push((place.id, moved_record(source, own)));
+            }
+        }
+        for (id, record) in moved {
+            *reread.player_mut(id).expect("`player` found it a line up") = record;
+        }
+        for (id, diffs) in &changes.players {
+            let Some(player) = reread.player_mut(*id) else {
+                return Err(anyhow!("the file read again has no player {id}"));
+            };
+            for diff in diffs {
+                overwrite_player(player, diff).with_context(|| format!("player {id}"))?;
+            }
+        }
+        for (id, diffs) in &changes.teams {
+            let Some(team) = reread.team_mut(*id) else {
+                return Err(anyhow!("the file read again has no team {id}"));
+            };
+            for diff in diffs {
+                overwrite_team(team, diff).with_context(|| format!("team {id}"))?;
+            }
+        }
+        self.write_model(&reread, path)?;
+        self.path = path.to_path_buf();
+        self.file = reread;
+        (self.baseline_players, self.baseline_teams) = baselines(&self.file);
+        self.origins.clear();
+        if game_wrote {
+            self.undo = UndoStack::new();
+        } else {
+            self.undo.seal();
+        }
+        self.dirty = false;
+        self.revision = NEXT_REVISION.fetch_add(1, Ordering::Relaxed);
+        Ok(!game_wrote)
     }
 
     /// The Team TOML text of the team with `id`: its entry, tactics and every rostered
@@ -971,7 +1077,14 @@ impl Session {
     /// level, as every save does); `out` may be the path the save was opened from.
     /// A failed write records `could not write <path>` and keeps nothing.
     pub(crate) fn write(&self, out: &Path) -> anyhow::Result<()> {
-        if let Err(error) = self.file.save(out) {
+        self.write_model(&self.file, out)
+    }
+
+    /// `write` for a model that is not the session's `file`
+    /// (`reload_and_save`'s merged one): the same `.bak`, the same
+    /// journal steps.
+    fn write_model(&self, file: &EditFile, out: &Path) -> anyhow::Result<()> {
+        if let Err(error) = file.save(out) {
             write_failed(out, &self.recorder, &error);
             return Err(anyhow::Error::new(error)
                 .context(format!("{}: cannot write the save", out.display())));
@@ -1083,6 +1196,21 @@ fn packed(bytes: &[u8], path: &Path) -> Option<Vec<u8>> {
     }
 }
 
+/// The kept input of a file the session read — `open_step`'s open and
+/// `reload_and_save`'s reread: packed while the recorder listens (nobody
+/// else reads it back), the raw bytes otherwise. Answers the input's
+/// index, which an open's op names and a read-again step does not need.
+fn keep_read_input(recorder: &Recorder, path: &Path, bytes: Arc<[u8]>) -> usize {
+    if recorder.listens() {
+        match packed(&bytes, path) {
+            Some(packed) => recorder.keep_input_packed(TOOL_ID, path, bytes, packed),
+            None => recorder.keep_input(TOOL_ID, path, bytes),
+        }
+    } else {
+        recorder.keep_input(TOOL_ID, path, bytes)
+    }
+}
+
 /// The save's players and teams by id: the baseline `is_dirty` and
 /// `player_dirty` compare against, taken at `open` and after `save`.
 fn baselines(file: &EditFile) -> (HashMap<u32, PlayerEntry>, HashMap<u32, TeamEntry>) {
@@ -1100,8 +1228,9 @@ fn baselines(file: &EditFile) -> (HashMap<u32, PlayerEntry>, HashMap<u32, TeamEn
 
 /// The refusal a writing operation makes while the PES of `version` runs and
 /// `edit_mode_closed` is not given (the command line's word that the game's
-/// Edit mode is closed, or the window's running-game dialog's Save): the game
-/// writes the save it holds over the file when the member leaves Edit mode
+/// Edit mode is closed; the window's running-game dialog's Reload and Save
+/// never reaches it): the game writes the save it holds over the file when
+/// the member leaves Edit mode
 /// after changing anything there, so a write made while it is open is lost
 /// unless Edit mode's Load reads it in first. A game of another version never
 /// writes this save, so it does not refuse (`spec/save_editor.md` "CLI").

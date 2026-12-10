@@ -1,6 +1,7 @@
 //! Applying a comparator row to a player or team entry: the replayed side
 //! of the rows `ops::compare` produces, and, reversed, the old value put
-//! back; each applied only when the entry holds the row's old value.
+//! back; `apply_*` writes a row only when the entry holds its old value,
+//! `overwrite_*` whatever it holds.
 
 use crate::codec::CodecError;
 use crate::model::player::PlayerEntry;
@@ -29,13 +30,32 @@ pub enum ApplyError {
 /// holds (`Stale` naming what it holds, the entry untouched, otherwise),
 /// then the entry takes the row's new one.
 pub fn apply_player(entry: &mut PlayerEntry, row: &PlayerDiff) -> Result<(), ApplyError> {
+    player_row(entry, row, true)
+}
+
+/// `apply_player` without the old-value check: the row's new value is set
+/// whatever the entry holds — the write of a save the game rewrote under
+/// the editor, where the entry's held value is not the row's old.
+pub fn overwrite_player(entry: &mut PlayerEntry, row: &PlayerDiff) -> Result<(), ApplyError> {
+    player_row(entry, row, false)
+}
+
+/// `apply_player`'s and `overwrite_player`'s one body: `check_old` is the
+/// row's old-value check or its absence.
+fn player_row(
+    entry: &mut PlayerEntry,
+    row: &PlayerDiff,
+    check_old: bool,
+) -> Result<(), ApplyError> {
     match row {
         PlayerDiff::Field { field, old, new } => {
-            let held = entry.get(*field)?;
-            if held != *old {
-                return Err(ApplyError::Stale {
-                    holds: held.to_string(),
-                });
+            if check_old {
+                let held = entry.get(*field)?;
+                if held != *old {
+                    return Err(ApplyError::Stale {
+                        holds: held.to_string(),
+                    });
+                }
             }
             entry.set(*field, *new)?;
         }
@@ -44,7 +64,7 @@ pub fn apply_player(entry: &mut PlayerEntry, row: &PlayerDiff) -> Result<(), App
                 PlayerText::Name => &mut entry.name,
                 PlayerText::ShirtName => &mut entry.shirt_name,
             };
-            if *held != *old {
+            if check_old && *held != *old {
                 return Err(ApplyError::Stale {
                     holds: held.clone(),
                 });
@@ -52,25 +72,28 @@ pub fn apply_player(entry: &mut PlayerEntry, row: &PlayerDiff) -> Result<(), App
             *held = new.clone();
         }
         PlayerDiff::Face { field, old, new } => {
-            let face = &mut entry.appearance.ingame_face;
-            let held = face.get(*field)?;
-            if held != *old {
-                return Err(ApplyError::Stale {
-                    holds: held.to_string(),
-                });
+            if check_old {
+                let held = entry.appearance.ingame_face.get(*field)?;
+                if held != *old {
+                    return Err(ApplyError::Stale {
+                        holds: held.to_string(),
+                    });
+                }
             }
-            face.set(*field, *new)?;
+            entry.appearance.ingame_face.set(*field, *new)?;
         }
         PlayerDiff::FaceRun {
             old_bits, new_bits, ..
         } => {
-            let face = &mut entry.appearance.ingame_face;
-            if face.unused() != *old_bits {
-                return Err(ApplyError::Stale {
-                    holds: face_hash(face).to_string(),
-                });
+            if check_old {
+                let face = &entry.appearance.ingame_face;
+                if face.unused() != *old_bits {
+                    return Err(ApplyError::Stale {
+                        holds: face_hash(face).to_string(),
+                    });
+                }
             }
-            face.set_unused(new_bits)?;
+            entry.appearance.ingame_face.set_unused(new_bits)?;
         }
     }
     Ok(())
@@ -80,14 +103,28 @@ pub fn apply_player(entry: &mut PlayerEntry, row: &PlayerDiff) -> Result<(), App
 /// the team holds (`Stale` naming what it holds, the team untouched,
 /// otherwise), then the team takes the row's new one.
 pub fn apply_team(entry: &mut TeamEntry, row: &TeamDiff) -> Result<(), ApplyError> {
+    team_row(entry, row, true)
+}
+
+/// `apply_team` without the old-value check, as `overwrite_player` is
+/// `apply_player`'s.
+pub fn overwrite_team(entry: &mut TeamEntry, row: &TeamDiff) -> Result<(), ApplyError> {
+    team_row(entry, row, false)
+}
+
+/// `apply_team`'s and `overwrite_team`'s one body: `check_old` is the
+/// row's old-value check or its absence.
+fn team_row(entry: &mut TeamEntry, row: &TeamDiff, check_old: bool) -> Result<(), ApplyError> {
     let stale = |held: u32| ApplyError::Stale {
         holds: held.to_string(),
     };
     match row {
         TeamDiff::Field { field, old, new } => {
-            let held = entry.get(*field)?;
-            if held != *old {
-                return Err(stale(held));
+            if check_old {
+                let held = entry.get(*field)?;
+                if held != *old {
+                    return Err(stale(held));
+                }
             }
             entry.set(*field, *new)?;
         }
@@ -96,7 +133,7 @@ pub fn apply_team(entry: &mut TeamEntry, row: &TeamDiff) -> Result<(), ApplyErro
                 TeamText::Name => &mut entry.name,
                 TeamText::ShortName => &mut entry.short_name,
             };
-            if *held != *old {
+            if check_old && *held != *old {
                 return Err(ApplyError::Stale {
                     holds: held.clone(),
                 });
@@ -104,16 +141,20 @@ pub fn apply_team(entry: &mut TeamEntry, row: &TeamDiff) -> Result<(), ApplyErro
             *held = new.clone();
         }
         TeamDiff::Roster { field, old, new } => {
-            let held = entry.roster_get(*field)?;
-            if held != *old {
-                return Err(stale(held));
+            if check_old {
+                let held = entry.roster_get(*field)?;
+                if held != *old {
+                    return Err(stale(held));
+                }
             }
             entry.roster_set(*field, *new)?;
         }
         TeamDiff::Tactics { field, old, new } => {
-            let held = entry.tactics_get(*field)?;
-            if held != *old {
-                return Err(stale(held));
+            if check_old {
+                let held = entry.tactics_get(*field)?;
+                if held != *old {
+                    return Err(stale(held));
+                }
             }
             entry.tactics_set(*field, *new)?;
         }
@@ -349,5 +390,153 @@ mod tests {
         assert!(matches!(row, PlayerDiff::FaceRun { .. }));
         applies(&a, &row, &b);
         stale(&b, &row, &face_hash(&b.appearance.ingame_face).to_string());
+    }
+
+    /// `overwrite_player` on `entry`, which holds neither the row's old
+    /// value nor (for `third`) its new one: the new value is set and the
+    /// entry ends `b`. `apply_player` refuses the same entry as stale —
+    /// the premise the overwrite side exists for.
+    fn overwrites_player(entry: &mut PlayerEntry, row: &PlayerDiff, b: &PlayerEntry) {
+        assert!(
+            matches!(
+                apply_player(&mut entry.clone(), row),
+                Err(ApplyError::Stale { .. })
+            ),
+            "premise: the entry does not hold the row's old value"
+        );
+        overwrite_player(entry, row).expect("the row overwrites");
+        assert_eq!(entry, b, "the new value is set");
+    }
+
+    /// `overwrites_player` for a team row.
+    fn overwrites_team(entry: &mut TeamEntry, row: &TeamDiff, b: &TeamEntry) {
+        assert!(
+            matches!(
+                apply_team(&mut entry.clone(), row),
+                Err(ApplyError::Stale { .. })
+            ),
+            "premise: the entry does not hold the row's old value"
+        );
+        overwrite_team(entry, row).expect("the row overwrites");
+        assert_eq!(entry, b, "the new value is set");
+    }
+
+    #[test]
+    fn an_overwritten_field_row_writes_whatever_the_entry_holds() {
+        let (a, b, row) = row_of(|p| p.stats.speed = p.stats.speed.wrapping_add(1));
+        // `b` holds the new value, a third entry a value that is neither.
+        overwrites_player(&mut b.clone(), &row, &b);
+        let mut third = a.clone();
+        third.stats.speed = third.stats.speed.wrapping_add(7);
+        overwrites_player(&mut third, &row, &b);
+    }
+
+    #[test]
+    fn an_overwritten_text_row_writes_whatever_the_entry_holds() {
+        for (edit, held) in [
+            (
+                (|p: &mut PlayerEntry| p.name.push('Z')) as fn(&mut PlayerEntry),
+                (|p: &mut PlayerEntry| p.name.push('Y')) as fn(&mut PlayerEntry),
+            ),
+            (
+                (|p: &mut PlayerEntry| p.shirt_name.push('Z')) as fn(&mut PlayerEntry),
+                (|p: &mut PlayerEntry| p.shirt_name.push('Y')) as fn(&mut PlayerEntry),
+            ),
+        ] {
+            let (a, b, row) = row_of(edit);
+            overwrites_player(&mut b.clone(), &row, &b);
+            let mut third = a.clone();
+            held(&mut third);
+            overwrites_player(&mut third, &row, &b);
+        }
+    }
+
+    #[test]
+    fn an_overwritten_face_row_writes_whatever_the_entry_holds() {
+        let (a, b, row) = row_of(|p| {
+            let nose = p
+                .appearance
+                .ingame_face
+                .get(IngameFaceField::NoseType)
+                .expect("covered");
+            p.appearance
+                .ingame_face
+                .set(IngameFaceField::NoseType, nose ^ 1)
+                .expect("fits");
+        });
+        overwrites_player(&mut b.clone(), &row, &b);
+        let mut third = a.clone();
+        let nose = third
+            .appearance
+            .ingame_face
+            .get(IngameFaceField::NoseType)
+            .expect("covered");
+        third
+            .appearance
+            .ingame_face
+            .set(IngameFaceField::NoseType, nose ^ 2)
+            .expect("fits");
+        overwrites_player(&mut third, &row, &b);
+    }
+
+    #[test]
+    fn an_overwritten_face_run_row_writes_whatever_the_entry_holds() {
+        let (a, b, row) = row_of(|p| {
+            let mut run = p.appearance.ingame_face.bytes().to_vec();
+            let covered = IngameFace::from_bytes(vec![0xff; run.len()]).unused();
+            let (byte, mask) = covered
+                .iter()
+                .enumerate()
+                .find(|(_, mask)| **mask != 0)
+                .expect("the layout leaves a bit uncovered");
+            run[byte] ^= 1 << mask.trailing_zeros();
+            p.appearance.ingame_face = IngameFace::from_bytes(run);
+        });
+        let PlayerDiff::FaceRun { new_bits, .. } = &row else {
+            panic!("premise: a FaceRun row: {row:?}")
+        };
+        overwrites_player(&mut b.clone(), &row, &b);
+        // A third run: the new bits with the last byte's top bit flipped,
+        // a bit no field of the layout covers.
+        let mut third = a.clone();
+        let mut bits = new_bits.clone();
+        let last = bits.len() - 1;
+        bits[last] ^= 0x80;
+        third
+            .appearance
+            .ingame_face
+            .set_unused(&bits)
+            .expect("fits");
+        overwrites_player(&mut third, &row, &b);
+    }
+
+    #[test]
+    fn an_overwritten_team_row_writes_whatever_the_entry_holds() {
+        type Edit = fn(&mut TeamEntry);
+        let cases: [(Edit, &str); 5] = [
+            (
+                |team| team.manager_id = team.manager_id.map(|id| id + 1),
+                "field",
+            ),
+            (|team| team.name.push('Z'), "text:name"),
+            (|team| team.short_name.push('Z'), "text:short_name"),
+            (|team| team.roster[0].number += 1, "roster"),
+            (
+                |team| team.tactics.presets[0].sliders.support_range ^= 1,
+                "tactics",
+            ),
+        ];
+        for (edit, kind) in cases {
+            let (a, b, row) = team_row_of(edit);
+            overwrites_team(&mut b.clone(), &row, &b);
+            // A third value on the row's own field: `a` edited again the
+            // same way `b` was is not it (a second application), so the
+            // field is set to a value of its own where one is cheap;
+            // `b`'s hold of the new value already proves the check is
+            // gone, and `a`'s overwrite below proves the write.
+            let mut from_a = a.clone();
+            overwrite_team(&mut from_a, &row).expect(kind);
+            assert_eq!(&from_a, &b, "{kind}: the new value is set");
+        }
     }
 }
