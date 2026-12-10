@@ -42,9 +42,11 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
+- The commit gate's review round (`S1clgate`): `scripts/commit.py` running the colour gate and the mutation
+  tests' isolation check (`CLGATE`).
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled` going, part
-  by part.
+  by part: Reload and Save's core ruled, its fixes (`c1fix`) next.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2067,13 +2069,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       since 2026-11-17, now normal in the draft too, with `Who gets which record` (`.panel .grp.normal`); and
       egui's vertical indent line beside each indented group, kept. The shirt number note has no sample in either
     - [x] **A1ixnotes** its Astra round over the build and `s1ixnotesfix` (Neon's, until Neon was set aside),
-      ruled 2026-12-10 in `.tmp/lead/rulings_s1ixnotes.md`: 12 accepted, none on a real input whose outcome
-      changes, so Astra's loop ends; 4 rejected and one in part. The accepted: two shown sentences (the
-      "already holds every value" line beside a Left out note, an instruction spelled `Wing Back` where the
-      picker says `Wing-Back`), the catalog's, two docs' and SE-GUI-68's wording, seven tests that pass on a wrong
-      version, and a group's kind read through its code string
+      ruled 2026-12-10 in `.tmp/lead/rulings_s1ixnotes.md`: 10 accepted, none on a real input whose outcome
+      changes, so Astra's loop ends; 6 rejected and one in part. The accepted: an instruction spelled `Wing
+      Back` where the picker says `Wing-Back`, the catalog's, two docs' and SE-GUI-68's wording, five tests that
+      pass on a wrong version, and a group's kind read through its code string
     - [ ] **a1ixnotesfix** the round's fixes as one slice, its brief quoting each ruling's test and listing each
-      rewritten text's carve-outs (the round's prevention lines)
+      rewritten text's carve-outs (the round's prevention lines); brief `.tmp/a1ixnotesfix_brief.md` written
+      2026-12-10, launched when a Devin session is free (SWE-2.1 XHigh). The instruction keeps the picker's
+      spelling, weighed again before the brief: the draft's note spells it so too. SE-GUI-68's two clauses and
+      the paragraph's spelling are in the plan already
       - [ ] **S1a1ixnotesfix** its SWE-2 subloop
 22. [/] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
     (the maintainer's ask, 2026-12-07: "Do the same pass over every other dialog and window of the save editor, and
@@ -2157,7 +2161,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         sessions): `s3`'s core (`.tmp/seruled_c1_brief.md`, started 19:35), `s3`'s window (`_c2_`), `s2`'s kit
         slots and stats column with the look's fixes (`_b1_`), `s2`'s Comparator, terms and Apply (`_b2_`), then
         `s1` in three (`_s1a_` Fix database and Set and Add, `_s1b_` the picture dialog and Copy/swap stats,
-        `_s1c_` the rules file import); `S1xdrive`'s round goes first once `_c1_` ends
+        `_s1c_` the rules file import); `S1xdrive`'s round goes first once `_c1_` ends. `_c1_` ruled 2026-12-10
+        (the rulings' "Round S1seruledc1"): 7 accepted, one a real input (a club player who also plays
+        for a national team listed before his club, traded with a team-mate: the save written holds one record
+        twice), 3 rejected, 1 nit
+        - [ ] **c1fix** the core's accepted concerns in one slice: replay rebuilding a Reload and Save write,
+          the moved players' groups over every roster, the tests that pass on wrong code, the test comment;
+          brief `.tmp/c1fix_brief.md` written, launched when a Devin session is free
+        - [ ] **S2seruledc1** the core's second SWE-2 round, over `c1fix`'s merge (owed: five or more accepted,
+          one a real input)
 24. [~] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
     wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version
@@ -10925,8 +10937,8 @@ points there.
   `driver_test.py` fake built its `CompletedProcess` by hand (`41bf7ccbc`), which `mutants_test.py`'s
   `Isolation` class refuses, and a commit of a mutation script test does not run that class (fixed in
   `841e60e2e`); it joins the same list.
-  - [ ] **S1clgate** its one SWE-2 round (a gate, `RUNBOOK.md` "Review rounds", Tier 3)
-- [/] **XDRIVE** 2026-12-10: the checkpoint on `841e60e2e` failed after its gates passed, in `mutants-diff`'s
+  - [~] **S1clgate** its one SWE-2 round (a gate, `RUNBOOK.md` "Review rounds", Tier 3), started 2026-12-10 20:46
+- [x] **XDRIVE** 2026-12-10: the checkpoint on `841e60e2e` failed after its gates passed, in `mutants-diff`'s
   move of the driver's finished results (`C:\Users\…\AppData\Local\4cc-studio\driver\done\`) into the gate
   worktree: `Path.rename` cannot cross drives (WinError 17), and `4cc-studio-temp`, which holds the gate
   worktree, has been a link to `G:\scratch\4cc-studio-temp` since 2026-12-08. Every checkpoint since had no
@@ -10936,8 +10948,16 @@ points there.
   wrong versions red (`.tmp/lead/xdrive_perturb.py`), `mutants_test.py` passing on Windows and Linux,
   `driver_test.py` on Windows. A search of `scripts/` and the lead's tools for `rename`, `os.replace` and
   `shutil.move` (2026-12-10) found no other move whose two paths can lie on either side of the link: every other
-  one moves a file to a sibling or within one folder tree
-  - [ ] **S1xdrive** its one SWE-2 round (a vital script, `RUNBOOK.md` "Review rounds" (e))
+  one moves a file to a sibling or within one folder tree. First real use: the checkpoint on `6ce71fd00` moved
+  `pes_savefile`'s and `studio_core`'s results from the driver's folder into the gate worktree on G:
+  (`.tmp/pipeline_6ce71fd0.log`, "results in mutants.diff/<crate>/", both `exit 0`)
+  - [x] **S1xdrive** its one SWE-2 round (a vital script, `RUNBOOK.md` "Review rounds" (e)), ruled 2026-12-10
+    (the rulings' "Round S1xdrive"): 2 accepted, 6 rejected, 2 nits; the round's one real case, a
+    handle on a just-finished job denying the copy or the source's removal, now retried as the rename is
+  - [x] **xdrivefix** the round's fixes, by the lead, 2026-12-10: each step of the cross-drive copy retried on
+    its own (`retry_denied`), the mismatch test shortening a shard's file, the cross-drive fake's call cap;
+    two tests seen red, five wrong versions red (`.tmp/lead/xdrivefix_perturb.py`), `mutants_test.py` passing
+    on Windows and Linux
 - [x] **SNAP13** resolved 2026-12-10: Snap 1.3, out on 2026-12-07, measured against the audit's Snap 1.2 on
   the evaluation's sets of 2026-11-14 and on every citation at `31ab9ed1c`, each paired with the nearest scenario
   of its family that its test does not cite. It separates them no better, so the audit stays on 1.2 (DECISIONS

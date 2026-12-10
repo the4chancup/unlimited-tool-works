@@ -1374,17 +1374,28 @@ def set_aside(results: Path) -> None:
 
 def move_results(folder: Path, target: Path) -> None:
     """`folder.rename(target)`, a PermissionError retried for up to
-    MOVE_RETRY_SECONDS: a handle on a results folder (the antivirus, an
-    indexer) releases shortly after a run ends, and a move denied once left a
-    run's later crates unstarted. A target on another drive, which a rename
-    cannot reach (a gate worktree under a temp folder linked to another drive
-    than the driver's results), is copied instead (`copy_across_drives`). Any other
-    error raises at once; still denied past the bound raises a RuntimeError
-    naming both folders, chained to the last PermissionError."""
+    MOVE_RETRY_SECONDS (`retry_denied`): a handle on a results folder (the
+    antivirus, an indexer) releases shortly after a run ends, and a move denied
+    once left a run's later crates unstarted. A target on another drive, which a
+    rename cannot reach (a gate worktree under a temp folder linked to another
+    drive than the driver's results), is copied instead (`copy_across_drives`),
+    each of its steps retried the same way. Any other error raises at once."""
+    try:
+        retry_denied(lambda: folder.rename(target), folder, target)
+    except OSError as error:
+        if error.errno != errno.EXDEV:
+            raise
+        copy_across_drives(folder, target)
+
+
+def retry_denied(step, folder: Path, target: Path) -> None:
+    """`step()`, a PermissionError retried for up to MOVE_RETRY_SECONDS; still
+    denied past the bound raises a RuntimeError naming both folders of the move
+    it serves, chained to the last PermissionError."""
     deadline = time.monotonic() + MOVE_RETRY_SECONDS
     while True:
         try:
-            folder.rename(target)
+            step()
             return
         except PermissionError as error:
             if time.monotonic() >= deadline:
@@ -1393,11 +1404,6 @@ def move_results(folder: Path, target: Path) -> None:
                     f"after {MOVE_RETRY_SECONDS} s"
                 ) from error
             time.sleep(0.5)
-        except OSError as error:
-            if error.errno != errno.EXDEV:
-                raise
-            copy_across_drives(folder, target)
-            return
 
 
 def copy_across_drives(folder: Path, target: Path) -> None:
@@ -1406,16 +1412,22 @@ def copy_across_drives(folder: Path, target: Path) -> None:
     size, renamed to `target` (one drive), and only then `folder` removed. A copy
     that differs is removed and raises a RuntimeError, the source untouched. A
     `.partial` left by a copy cut short is removed first: its source is still
-    whole."""
+    whole, so a denied copy starts over. Each step is retried on its own
+    (`retry_denied`), never the whole move: repeated after the rename, it would
+    meet its own target."""
     partial = target.with_name(target.name + ".partial")
-    if partial.exists():
-        remove_tree(partial)
-    shutil.copytree(folder, partial)
+
+    def copy() -> None:
+        if partial.exists():
+            remove_tree(partial)
+        shutil.copytree(folder, partial)
+
+    retry_denied(copy, folder, target)
     if file_sizes(partial) != file_sizes(folder):
         remove_tree(partial)
         raise RuntimeError(f"copying {folder} to {partial}: the copy differs from its source")
-    partial.rename(target)
-    remove_tree(folder)
+    retry_denied(lambda: partial.rename(target), folder, target)
+    retry_denied(lambda: remove_tree(folder), folder, target)
 
 
 def file_sizes(root: Path) -> dict[str, int]:

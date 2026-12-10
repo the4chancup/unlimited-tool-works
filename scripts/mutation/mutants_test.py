@@ -3151,7 +3151,9 @@ class WindowsOnly(unittest.TestCase):
 class MoveResults(unittest.TestCase):
     """`mutants.move_results` retries a results folder's denied move for a
     while — a transient handle (the antivirus, an indexer) releases it — and
-    past the bound fails naming both folders; another error is not retried."""
+    past the bound fails naming both folders; another error is not retried. A
+    move to another drive is a checked copy, each of its steps retried the same
+    way."""
 
     def denied_rename(self, failures: int):
         """A `Path.rename` raising PermissionError its first `failures` calls,
@@ -3245,10 +3247,16 @@ class MoveResults(unittest.TestCase):
 
     def cross_drive_rename(self, source: Path):
         """A `Path.rename` that refuses to move `source` as Windows refuses a move to
-        another drive (WinError 17, errno EXDEV) and moves anything else for real."""
+        another drive (WinError 17, errno EXDEV) and moves anything else for real. Past
+        a thousand calls it fails the test, as `denied_rename` does: a retry of the
+        refused rename would otherwise spin forever."""
         real = Path.rename
+        calls = [0]
 
         def rename(self, target):
+            calls[0] += 1
+            if calls[0] > 1000:
+                raise AssertionError("move_results never stopped retrying")
             if self == source:
                 raise OSError(errno.EXDEV, "The system cannot move the file to a different disk drive")
             return real(self, target)
@@ -3283,10 +3291,11 @@ class MoveResults(unittest.TestCase):
             real_copy = shutil.copytree
 
             # shutil's own recursion calls the patched name too: only the top copy is cut.
+            # The file cut is a shard's, so a comparison of the root's files alone passes it.
             def short_copy(source, destination, *args, **kwargs):
                 real_copy(source, destination, *args, **kwargs)
                 if Path(destination).name == "mutants.diff.partial":
-                    (Path(destination) / "missed.txt").write_text("a surv", encoding="utf-8")
+                    (Path(destination) / "shard-0" / "outcomes.json").write_text("{", encoding="utf-8")
 
             with (
                 mock.patch.object(Path, "rename", self.cross_drive_rename(folder)),
@@ -3295,9 +3304,62 @@ class MoveResults(unittest.TestCase):
             ):
                 mutants.move_results(folder, target)
             self.assertIn(str(folder), str(raised.exception))
-            self.assertEqual((folder / "missed.txt").read_text(encoding="utf-8"), "a survivor\n")
+            self.assertEqual((folder / "shard-0" / "outcomes.json").read_text(encoding="utf-8"), "{}\n")
             self.assertFalse(target.exists())
             self.assertFalse((Path(tmp) / "mutants.diff.partial").exists())
+
+    def test_a_copy_and_a_source_removal_denied_for_a_while_still_move(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder, target = self.results_on_another_drive(tmp)
+            real_copy, real_remove = shutil.copytree, mutants.remove_tree
+            denied = {"copy": 1, "remove": 2}
+
+            def copy(source, destination, *args, **kwargs):
+                if Path(destination).name == "mutants.diff.partial" and denied["copy"]:
+                    denied["copy"] -= 1
+                    (Path(destination) / "shard-0").mkdir(parents=True)
+                    raise PermissionError(5, "Access is denied", str(source))
+                return real_copy(source, destination, *args, **kwargs)
+
+            def remove(path):
+                if path == folder and denied["remove"]:
+                    denied["remove"] -= 1
+                    raise PermissionError(5, "Access is denied", str(path))
+                real_remove(path)
+
+            with (
+                mock.patch.object(Path, "rename", self.cross_drive_rename(folder)),
+                mock.patch.object(mutants.shutil, "copytree", copy),
+                mock.patch.object(mutants, "remove_tree", remove),
+                mock.patch.object(mutants, "time", self.clock()),
+            ):
+                mutants.move_results(folder, target)
+            self.assertEqual(denied, {"copy": 0, "remove": 0}, "premise: both were denied")
+            self.assertFalse(folder.exists(), "the source removed once allowed")
+            self.assertEqual((target / "shard-0" / "outcomes.json").read_text(encoding="utf-8"), "{}\n")
+            self.assertFalse((Path(tmp) / "mutants.diff.partial").exists())
+
+    def test_a_source_removal_denied_past_the_bound_fails_naming_both_folders(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder, target = self.results_on_another_drive(tmp)
+            real_remove = mutants.remove_tree
+
+            def remove(path):
+                if path == folder:
+                    raise PermissionError(5, "Access is denied", str(path))
+                real_remove(path)
+
+            with (
+                mock.patch.object(Path, "rename", self.cross_drive_rename(folder)),
+                mock.patch.object(mutants, "remove_tree", remove),
+                mock.patch.object(mutants, "time", self.clock()),
+                self.assertRaises(RuntimeError) as raised,
+            ):
+                mutants.move_results(folder, target)
+            self.assertIn(str(folder), str(raised.exception))
+            self.assertIn(str(target), str(raised.exception))
+            self.assertIsInstance(raised.exception.__cause__, PermissionError)
+            self.assertEqual((target / "missed.txt").read_text(encoding="utf-8"), "a survivor\n")
 
 
 class DiffRun(unittest.TestCase):

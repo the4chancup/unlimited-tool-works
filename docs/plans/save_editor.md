@@ -2703,7 +2703,8 @@ the editor exposes them as:
   name and what the note carries (an instruction's or a style's name, a lowered value's
   `19 → 0`, a text value as the views spell it, `Custom → Light`, never with its TOML
   quotes, and a shortened name as the game will show it, `→ PARTY HA`). A team key's group lists nothing, its notes' details following its subject on
-  its one line (`Preset 1 attacking instructions: Wing Back`), since a tactics key's note is
+  its one line (`Preset 1 attacking instructions: Wing-Back`, spelled as the tactics picker
+  spells it), since a tactics key's note is
   the only place the instruction it writes off is named (the drafts' `ixWarningGroups`).
 
   An edit flag a team file of another version holds and the save's version lacks is left out,
@@ -3893,15 +3894,15 @@ SE-GUI-67  GIVEN a PES 19 save open on team 701 (/3/) and team 714's (/co/) Team
                 click Save.`, which no line said before Apply
 SE-GUI-68  GIVEN a PES 17 save open on team 714 (/co/)
            WHEN team 714's Team TOML from a PES 21 save, its preset 1 attacking instructions
-                holding Wing Back, which PES 17 lacks, is picked; then the PES 19 squad file
+                holding Wing-Back, which PES 17 lacks, is picked; then the PES 19 squad file
                 `pes19_squad.4ccs`; and, on a PES 21 save's team 701, whose players fill slots
                 01 to 23, a file naming players 24 and 25
-           THEN the first's notes hold the line `Preset 1 attacking instructions: Wing Back`;
+           THEN the first's notes hold the line `Preset 1 attacking instructions: Wing-Back`;
                 the second's group `Goal celebration 1 motion · 23 players`, opened, lists
                 each player's slot, name and value change (`01`, his name, `127 → 122`); the
                 third's notes are one group, `Empty roster slot · 2 players`; each group stands
-                under its code's heading, the headings naming the save's version and coming in
-                the order `Skipped: …`, `Left out: …`, `Turned off: …`, `Shortened to fit …`,
+                under its code's heading, the headings but Skipped's naming the save's version,
+                coming in the order `Skipped: …`, `Left out: …`, `Turned off: …`, `Shortened to fit …`,
                 `Lowered to fit …`, whatever order the file gives them, each heading's hover
                 the catalog's text for its code; a note wider than the panel wraps, the panel
                 keeping its width; GIVEN a PES 19 save
