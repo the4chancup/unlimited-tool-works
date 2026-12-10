@@ -2716,6 +2716,82 @@ class Driver(unittest.TestCase):
             ["shard-0.pc", "shard-1.pc", "shard-2.todo", "shard-3.todo"],
         )
 
+    def test_this_pc_s_claim_stamps_its_vps_marker_with_the_claim_s_time(self):
+        """A `.todo` keeps its send's time, and a `.pc` renamed from it as it
+        is would look left to the VPS lane at once (`claim_stale`)."""
+        job, remote = self.sent_job(shards=1)
+        sent = 1_000_000_000  # long before any claim
+        os.utime(remote / "shard-0.todo", (sent, sent))
+        self.assertEqual(driver.claim(), (job, 0))
+        self.assertGreater((remote / "shard-0.pc").stat().st_mtime, sent + 60)
+
+    def test_the_vps_lane_takes_back_a_claim_left_untouched_once_no_todo_is_left(self):
+        job, remote = self.sent_job(shards=4)
+        self.vps_fakes()
+        now = time.time()
+        for k, age in ((0, driver.STALE_CLAIM_SECONDS + 60), (1, driver.STALE_CLAIM_SECONDS - 60),
+                       (2, driver.STALE_CLAIM_SECONDS + 60)):
+            (remote / f"shard-{k}.todo").rename(remote / f"shard-{k}.pc")
+            os.utime(remote / f"shard-{k}.pc", (now - age, now - age))
+        with (
+            mock.patch.object(driver, "DRIVER", self.home / "studio-driver"),
+            mock.patch.object(driver, "LANE", "vps"),
+        ):
+            self.assertEqual(driver.claim(), (remote, 3), "a `.todo` first")
+            self.assertEqual(driver.claim(), (remote, 0))
+            self.assertEqual(driver.claim(), (remote, 2))
+            self.assertIsNone(driver.claim(), "a claim touched within the bound stays the PC's")
+        self.assertEqual(sorted(p.name for p in remote.glob("shard-*")),
+                         ["shard-0.vps", "shard-1.pc", "shard-2.vps", "shard-3.vps"])
+        self.assertIn("took back", self.out.getvalue())
+
+    def test_a_refresh_touches_this_pc_s_vps_marker_and_makes_none_the_vps_took_back(self):
+        job, remote = self.sent_job(shards=2)
+        self.assertEqual(driver.claim(), (job, 0))
+        self.assertEqual(driver.claim(), (job, 1))
+        old = 1_000_000_000  # long before any refresh
+        os.utime(remote / "shard-0.pc", (old, old))
+        driver.refresh(job, 0)
+        self.assertGreater((remote / "shard-0.pc").stat().st_mtime, old + 60)
+        (remote / "shard-1.pc").rename(remote / "shard-1.vps")
+        driver.refresh(job, 1)
+        self.assertEqual(sorted(p.name for p in remote.glob("shard-1*")), ["shard-1.vps"])
+
+    def test_this_pc_s_lane_refreshes_a_sent_shard_s_claim_while_it_runs_and_no_local_one(self):
+        job, _ = self.sent_job(shards=1, stamp="20261127T110000")
+        with mock.patch.object(mutants, "remote_host", lambda: None):
+            local = self.queue("fpk", 1, stamp="20261127T120000")
+        beat = threading.Event()
+        beats = []
+
+        def refresh(job, k):
+            beats.append((job, k))
+            beat.set()
+
+        real = mutants.local_mutants
+        expect_beat = True
+
+        def local_mutants(args, source, selection=None):
+            if expect_beat:
+                self.assertTrue(beat.wait(120), "refreshed while the shard runs")
+            else:
+                beat.clear()
+                # waitbound: a window in which a refresh of the local job must not show.
+                self.assertFalse(beat.wait(0.5), "a local job has no marker on the VPS")
+            return real(args, source, selection)
+
+        with (
+            mock.patch.object(driver, "REFRESH_SECONDS", 0),
+            mock.patch.object(driver, "refresh", refresh),
+            mock.patch.object(mutants, "local_mutants", local_mutants),
+        ):
+            self.assertEqual(driver.claim(), (job, 0))
+            driver.run_shard(job, 0)
+            expect_beat = False
+            self.assertEqual(driver.claim(), (local, 0))
+            driver.run_shard(local, 0)
+        self.assertEqual(set(beats), {(job, 0)})
+
     def test_this_pc_s_lane_passes_over_a_local_job_s_extra_shards(self):
         job = self.queue(shards=3)
         self.mark_extra(job, 1)

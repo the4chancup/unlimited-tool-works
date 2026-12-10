@@ -418,6 +418,27 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<h2>How the work runs</h2>
+
+<section class="entry" id="rules-trim">
+  <h3>A trimmed rules file for the lead</h3>
+  <p class="from">From: worklog RULESTRIM</p>
+  <p>The draft drops what another file read every session already says (the global rules,
+  <code>AGENTS.md</code>, a skill, or a hook that refuses the slip), and every date and
+  incident, which stay in the linked <code>rules/</code> files. It comes to 21 KB against
+  47 KB. <code>.tmp/lead/rulestrim/RULES_draft.md</code> is the draft, and
+  <code>what_goes.md</code> beside it lists each dropped clause with where it still lives.
+  Nothing changes until you answer.</p>
+  <p class="ask">Should the draft replace the rules file?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="as drafted"><b>Yes, as drafted</b></label>
+    <label class="opt"><input type="radio" value="with changes"><b>Yes, with changes</b>
+      <div class="note">Name below what stays, goes or changes.</div></label>
+    <label class="opt"><input type="radio" value="keep current"><b>No, keep the current file</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>

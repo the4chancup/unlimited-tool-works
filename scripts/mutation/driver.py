@@ -100,7 +100,10 @@ Everything lives under `DRIVER`, one folder per machine shared by every tree
       shard-<k>.todo         an empty marker for each shard not taken yet
       shard-<k>.<lane>       the marker, renamed by the lane that took the shard; a
                              sent job's `.pc` is on the VPS, and here while this PC
-                             runs the shard
+                             runs the shard; this PC touches the VPS's while it
+                             runs, and the VPS lane, with no `.todo` left, takes
+                             back one untouched for `STALE_CLAIM_SECONDS`
+                             (`claim_stale`)
       shard-<k>.sh           the VPS lane's script for the shard
       shard-<k>/             the shard's cargo-mutants `--output` folder; a VPS
                              shard's also holds its `log`, `exit` and memory figures,
@@ -155,6 +158,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
@@ -195,6 +199,12 @@ ROLLING_RETRY_SECONDS = 30 * 60
 # A job still being written is younger, a send's calls bounded by
 # `mutants.TRANSFER_TIMEOUT_SECONDS`.
 STALE_SEND_SECONDS = 24 * 3600
+# How often this PC's lane touches its claim's marker on the VPS while it runs
+# a sent job's shard (`refreshing`), and how long a marker goes untouched before
+# the VPS lane takes the shard back (`claim_stale`): a few missed touches, so a
+# short outage of the link costs no shard run twice.
+REFRESH_SECONDS = 5 * 60
+STALE_CLAIM_SECONDS = 4 * REFRESH_SECONDS
 ON_WINDOWS = os.name == "nt"
 # Each memory figure a VPS shard's unit copies from its cgroup, and the name
 # the shard folder keeps it under.
@@ -621,11 +631,14 @@ def call_remote(
 # Renames the job's lowest-numbered `.todo` below {limit} to `.pc` and prints
 # its number; prints nothing when none is left or the folder is gone. `mv`
 # fails when the VPS lane renamed the marker first, and the next one is tried.
+# The marker is touched before its rename, which keeps the time: a `.pc` with
+# its `.todo`'s age, from the send, would look abandoned (`claim_stale`).
 CLAIM_SCRIPT = (
     "cd {folder} 2>/dev/null || exit 0; "
     "for todo in $(ls shard-*.todo 2>/dev/null | sort -t- -k2 -n); do "
     'k=${{todo#shard-}}; k=${{k%.todo}}; '
     '[ "$k" -lt {limit} ] || break; '
+    'touch -c "$todo"; '
     'if mv "$todo" "shard-$k.pc" 2>/dev/null; then echo "$k"; exit 0; fi; '
     "done"
 )
@@ -647,6 +660,36 @@ def claim_remote(job: Path, host: str) -> int | None:
     k = int(called.stdout.strip())
     (job / f"shard-{k}.{LANE}").touch()
     return k
+
+
+def refresh(job: Path, k: int) -> None:
+    """Touch this PC's marker of shard `k` on the VPS, where `job` was sent,
+    best effort. `touch -c` makes no marker the VPS lane has taken back."""
+    call_remote(sent_host(job), f"touch -c {remote_job(job)}/shard-{k}.pc")
+
+
+@contextlib.contextmanager
+def refreshing(job: Path, k: int):
+    """While shard `k` of `job` runs on this PC's lane, its marker on the VPS
+    is refreshed every `REFRESH_SECONDS` (`refresh`), so the VPS lane can tell
+    a claim still running from one this PC left (`claim_stale`). A job that
+    stayed here has no marker there to refresh."""
+    if sent_host(job) is None:
+        yield
+        return
+    stop = threading.Event()
+
+    def beat():
+        while not stop.wait(REFRESH_SECONDS):
+            refresh(job, k)
+
+    thread = threading.Thread(target=beat, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join()
 
 
 def sync(job: Path) -> None:
@@ -896,8 +939,9 @@ def claim() -> tuple[Path, int] | None:
     marked `rolling`, else of the rolling job, renamed to this lane's marker,
     on the VPS for a sent job (`claim_remote`). A job whose `job.json` is gone
     by the time it is read is passed over: on the VPS, this PC's finish
-    removes a sent job's folder at any moment. Returns the job and the shard,
-    or None when no shard is left."""
+    removes a sent job's folder at any moment. With no `.todo` left, the VPS
+    lane takes back a claim this PC left (`claim_stale`). Returns the job and
+    the shard, or None when no shard is left."""
     specs = []
     for job in jobs():
         try:
@@ -907,7 +951,8 @@ def claim() -> tuple[Path, int] | None:
     # Queued work goes before the rolling job's, so the first queued job waits
     # at most the shard a lane is running; the sort is stable, so each group
     # keeps its name order.
-    for job, spec in sorted(specs, key=lambda pair: bool(pair[1].get("rolling"))):
+    ordered = sorted(specs, key=lambda pair: bool(pair[1].get("rolling")))
+    for job, spec in ordered:
         host = sent_host(job)
         if host is not None:
             k = claim_remote(job, host)
@@ -924,6 +969,30 @@ def claim() -> tuple[Path, int] | None:
             except FileNotFoundError:
                 continue  # another lane took it first
             return job, shard_number(todo)
+    return claim_stale(ordered) if LANE == "vps" else None
+
+
+def claim_stale(ordered: list[tuple[Path, dict]]) -> tuple[Path, int] | None:
+    """On the VPS lane, once no `.todo` is left: take a shard this PC claimed
+    and no longer refreshes (`refreshing`), its `.pc` untouched for
+    `STALE_CLAIM_SECONDS`, renamed to `.vps`, in `claim`'s job order. So a job
+    is not left waiting on a shard while this PC is off. When this PC was only
+    cut off from the link, both lanes run the shard: whichever ends first, this
+    PC keeps its own results, since `sync` fetches a VPS shard only when this PC
+    has no `.done` for it. The PC's finish of the job may then remove the folder
+    under the VPS's run, which ends the VPS lane's driver; its restart goes on."""
+    for job, _ in ordered:
+        for marker in sorted(job.glob("shard-*.pc"), key=shard_number):
+            try:
+                if time.time() - marker.stat().st_mtime < STALE_CLAIM_SECONDS:
+                    continue
+                os.rename(marker, marker.with_suffix(f".{LANE}"))
+            except FileNotFoundError:
+                continue  # this PC's sync put it back first
+            print(f"driver: took back {job.name} shard {shard_number(marker) + 1}: its claim "
+                  f"on the PC went {STALE_CLAIM_SECONDS // 60} minutes without a refresh",
+                  flush=True)
+            return job, shard_number(marker)
     return None
 
 
@@ -1287,8 +1356,10 @@ def run_shard(job: Path, k: int) -> int:
         code = run_vps_shard(job, k, args)
     else:
         # In one of the machine's build slots, and under the mutation run lock the
-        # mutation commands run outside the driver take too.
-        with build_slot.slot(f"mutation {job.name} shard {k + 1}"), mutants.run_lock():
+        # mutation commands run outside the driver take too. The claim is refreshed
+        # while the shard waits for them as well.
+        with (refreshing(job, k), build_slot.slot(f"mutation {job.name} shard {k + 1}"),
+              mutants.run_lock()):
             shard.mkdir()
             code = mutants.local_mutants(
                 args, job / "source", selection if selects else None

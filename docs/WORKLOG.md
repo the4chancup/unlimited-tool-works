@@ -43,9 +43,18 @@ each line saying what it waits on.
   ended (2026-12-09).
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
+- The machinery's review rounds that low-consumption mode held, two at a time: now
+  `S1pausedmark`; `GATESFIRST` with `VPSHOLDLEFT`; and the share's four in one brief,
+  `S1watchdrive`, `S1devinlinks`, `S1duckone` and `WEIGHFIRST`'s. Beside them, `PCRECLAIM` (the VPS lane
+  takes back a shard this PC can no longer be running), and the `apk` crate's two test gaps and
+  one doc line (`S1apkextra`), made, their wrong versions waiting for the rounds to leave the tree.
+
 **Started, paused** (low-consumption mode ended 2026-12-09: the items it held are open again,
 taken after `FLIGHTCTL` and `SWETRIO`, the maintainer's optimization items first, in the
 worklog's order)
+
+- The trimmed rules draft for the lead (`RULESTRIM`): written, waiting on the maintainer's
+  ruling on the questions page.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
   round ruled, its fixes (`s1ixnotesfix`) and Neon round held until low-consumption mode ends; the built
@@ -3347,7 +3356,8 @@ and no phase closes with one outstanding.
       "Sidekicks in parallel"), plus a quarter. Its test reads another drive than C: and
       compares the free space shown; both wrong versions (reading C:, naming C:) were seen
       red on a copy. In claude-config-share `530502d`, pushed.
-      - [ ] **S1watchdrive** its one SWE-2 round, held until low-consumption mode ends.
+      - [~] **S1watchdrive** its one SWE-2 round, running since 2026-12-10 with three others of the
+        share's (`.tmp/sharefour_brief.md`).
     - [x] **DEVINLINKS** 2026-12-09, the maintainer's ask: the share's `install.py`, with the
       `devin` part, links Devin's skills folder to the skills Devin's models read (`duck`,
       `helium`, `karpathy-guidelines`, `spolsky`), a junction to each in `~/.claude/skills`, as
@@ -3355,7 +3365,7 @@ and no phase closes with one outstanding.
       The README's Devin step says so. Its tests cover a fresh install, a second one, a
       folder and a broken link in a junction's place; five wrong versions seen red on a copy;
       `install.py devin` on this PC changed nothing. In claude-config-share `5cd1ea8`, pushed.
-      - [ ] **S1devinlinks** its one SWE-2 round, held until low-consumption mode ends.
+      - [~] **S1devinlinks** its one SWE-2 round, running since 2026-12-10 (`.tmp/sharefour_brief.md`).
     - [x] **DUCKONE** 2026-12-09, the maintainer's ask (no copy of the review guidance to
       drift): every reviewer profile in Devin's agents folder is written from one text, and
       every SWE-2 profile from another, by the duck skill's `profiles.py` (`--check` names a
@@ -3365,7 +3375,7 @@ and no phase closes with one outstanding.
       duck skill itself was already one copy, Devin reading it through a junction. Tests: 6
       for `profiles.py` (four wrong versions seen red on a copy), the share's 43. In
       claude-config-share `40d58c1`, pushed.
-      - [ ] **S1duckone** its one SWE-2 round, held until low-consumption mode ends.
+      - [~] **S1duckone** its one SWE-2 round, running since 2026-12-10 (`.tmp/sharefour_brief.md`).
     - [x] **SWE2TIME** 2026-12-09, the maintainer's ask: SWE-2 is free again, so time it
       against SWE-2.1 and SWE-2 Flash and route back to it if still much faster. It is not,
       so the routing stays (the `duck` skill's accounts file, "Which SWE-2 runs what").
@@ -3419,13 +3429,15 @@ and no phase closes with one outstanding.
       measure what the union of one, two and three runs finds against one SWE-2 High run. The maintainer's other point,
       Flash Medium as the fallback past SWE-2.1's 262K window, does not hold: Flash stops at
       262K too (`duck.py`, measured 2026-12-03), and SWE-2 High is the one measured past it.
-      - [ ] **S1pitchextra** the bench's new concerns on the held branch `sk/pitch`, to fix
-        there: the save editor's portrait worker's `requests` and `replies` docs still say "the
-        one placeholder ask" though the pitch is a second install ask (`view/portraits.rs`;
-        Flash Max and SWE-2 High). Held until low-consumption mode ends. Before its
-        sidekick, main is merged into `sk/pitch`: cut before the build slots, its justfile
-        has no `{{build}}`, so its builds would neither wait nor count (round FLIGHTCTL-12).
-      - [ ] **S1apkextra** the bench's new concerns on the `apk` crate (merged), to fix: no
+      - [x] **S1pitchextra** the bench's new concerns on the held branch `sk/pitch`, fixed
+        there 2026-12-10 (`4c982b00f`): the save editor's portrait worker's docs said a send
+        was an id batch or "the one placeholder ask", and that a repaint followed each batch,
+        though the pitch is a second ask of the install's own images and every request is
+        answered and repainted (`view/portraits.rs`). Comments only, made by the lead in the
+        worktree `4cc-studio-temp/sk_pitch` with no build, so main was not merged into the
+        branch; that merge (its justfile predates the build slots, round FLIGHTCTL-12) is still
+        owed before any build there. The branch's owed Neon round (`A1held`) covers it.
+      - [~] **S1apkextra** the bench's new concerns on the `apk` crate (merged), to fix: no
         test reads the container's name offset after writing a PES 2021 pack, whose name sits
         before the chunk (one assertion in the PES 2021 replace test, as the PES 2014 one
         has); `replace_region` is tested only with opaque images, so an alpha blend in place of
@@ -3452,14 +3464,11 @@ and no phase closes with one outstanding.
       (the round's two runs had written under the original brief's name), an earlier
       round's findings removed first, the grouped file checked, the tests of the order, the
       checks and the command; no round of its own.
-    - [ ] **SLICEGUARD** a Bash hook refusing a recursive search (`grep -r`, `rg`, a `find` with
-      `-exec grep`) whose paths reach `~/.claude/tools` or the claude-config-share clone, the
-      current folder included when it is one of them, unless the search leaves out
-      `overseer_slice*` on its input side (`--exclude='overseer_slice*'`, `-g '!overseer_slice*'`).
-      The maintainer's constraint is that the lead never reads the overseer's slicer; the written
-      rule broke twice: a rename search on 2026-12-08, and on 2026-12-09 a `grep -rn` over the
-      whole share for "53 min", which read the share's copy (the overseer, firing 118). Held
-      until low-consumption mode ends; its one SWE-2 round then runs.
+    - [x] **SLICEGUARD** dropped 2026-12-10: a Bash hook refusing a recursive search that
+      could read the overseer's slicer, after the rule that the lead never reads it broke
+      twice. Built that day, then removed with its review round stopped, when the maintainer
+      ended the rule itself: the slicer is a file like any other (the share's `5835914`
+      undoes its `b95661e`).
     - [x] **FLIGHTCTL** a build-time limit on cargo jobs in place of the launch-time one: many
       sidekick runs build for only a small part of their time, so `launchcheck.py` counting
       each sidekick as a cargo job for its whole run leaves the CPU idle while they read and
@@ -3549,7 +3558,7 @@ and no phase closes with one outstanding.
   while only the overseer had anything running. `roadmap.py` draws a `[/]` step among the
   open ones with a pale circle, and a key under the timeline's heading tells the circles
   apart. 83 items turned `[/]`; the overseer's two stayed `[~]`.
-  - [ ] **S1pausedmark** its one SWE-2 round, held until low-consumption mode ends.
+  - [~] **S1pausedmark** its one SWE-2 round, running since 2026-12-10 (`.tmp/pausedmark_brief.md`).
 - [x] **ROADMAP** A roadmap page for the maintainer (DECISIONS 2026-11-23 "the worklog stays Markdown,
   and a roadmap page is generated from it"), in steps:
   - [x] **now** a "Now" block at the top of this file, one line per thread in flight (what, state,
@@ -11971,14 +11980,17 @@ points there.
   from the clone it had patched; the script has not yet run through there
   - [ ] **review** its one SWE-2 round over `fbd1a3c2a` (the patch, `install_cargo_mutants.sh`, the
     CONTRIBUTING and DECISIONS lines), held until low-consumption mode ends
-- [ ] **RULESTRIM** 2026-12-07: the lead's rules file (memory `RULES.md`, about a hundred dense lines,
+- [/] **RULESTRIM** 2026-12-07: the lead's rules file (memory `RULES.md`, about a hundred dense lines,
   nearly each added after an incident) is more than the lead keeps in view: that evening, answers to the
   maintainer went out without the Shakespeare readings, a rule that leaves no trace when skipped, and the
   lead's first fix was one more rule clause (taken back). The maintainer: "we really have too many rules
   by now". To do: a trimmed draft for the maintainer to rule on side by side with the current file:
   clauses that only record an incident dropped, duplicates merged, rules a hook or script already
-  enforces removed; nothing removed without the maintainer's ruling. Held until low-consumption mode ends
-- [ ] **PCRECLAIM** 2026-12-07, the maintainer ("Good idea"): the VPS lane takes back a shard this PC
+  enforces removed; nothing removed without the maintainer's ruling. Drafted 2026-12-10:
+  `.tmp/lead/rulestrim/RULES_draft.md` (21 KB against 47 KB) and `what_goes.md` beside it, each dropped
+  clause with where it still lives; waits on the maintainer's ruling (questions page "A trimmed rules
+  file for the lead")
+- [~] **PCRECLAIM** 2026-12-07, the maintainer ("Good idea"): the VPS lane takes back a shard this PC
   claimed and can no longer be running. Today a sent job's shard this PC took stays `shard-<k>.pc` on the
   VPS until this PC's driver starts again (`recover`, then `sync` returns it to `.todo`): with the PC off,
   the VPS runs every other shard and then waits on that one, and the job cannot finish. Design to weigh
@@ -11989,6 +12001,21 @@ points there.
   dropped, never merged beside it); this PC's `sync` meeting its claim turned `.vps`; `recover`'s removal
   of the PC's partial results. Scripts: one SWE-2 round. Held until low-consumption mode ends (the
   maintainer, 2026-12-07)
+  Built 2026-12-10 (`driver.py`): this PC's claim touches the `.todo` before renaming it, since a rename
+  keeps the time and a `.pc` with the send's age would look left at once; while this PC runs a sent shard,
+  its wait for a build slot included, a thread touches the VPS's `.pc` every `REFRESH_SECONDS` (5 minutes)
+  with `touch -c`, which creates no marker the VPS took; the VPS lane, with no `.todo` left, takes a `.pc`
+  untouched for `STALE_CLAIM_SECONDS` (four refreshes, so a short outage costs nothing) as `.vps`
+  (`claim_stale`). The cases: a PC only cut off runs the shard too, and keeps its own results whichever
+  lane ends first, since `sync` fetches a VPS shard only for one with no `.done` here (not "the first
+  `.done` wins": both are whole runs, and this needs no new code); `sync` already leaves a `.vps` alone;
+  `recover` is unchanged. One case is left as it is: the PC's finish of that job can remove the VPS's
+  folder under its duplicate run, which ends the VPS lane's driver until systemd restarts it (the
+  watcher's restart probe shows it). Four tests, six wrong versions red on a copy
+  (`.tmp/lead/pcreclaim_perturb.py`). Going live: this PC's driver restarts on the new code first (held,
+  once its shard ends), then `just driver deploy`: a new VPS lane beside an old PC driver, which never
+  refreshes, would take back the PC's running shards.
+  - [ ] **S1pcreclaim** its one SWE-2 round.
 - [ ] **PCLOGON** 2026-12-07: this PC's mutation driver does not start at logon (no scheduled task, Startup
   entry or Run key; RUNBOOK "The mutation driver's rolling job" has the lead start it detached), so after a
   restart the PC lane is off until a session starts it; the maintainer believed it started at logon.
@@ -12016,7 +12043,8 @@ points there.
   versions red (`.tmp/lead/hlperturb/list.py`, on a copy); the watcher probes `.tmp/lead/stale_hold_probe.py`,
   which prints that line or "none". No driver restart or `just driver deploy` is owed: only `status`
   changed, which runs as a process of its own
-  - [ ] **review** its one SWE-2 round, with `GATESFIRST`'s, held until low-consumption mode ends
+  - [~] **review** its one SWE-2 round, with `GATESFIRST`'s, running since 2026-12-10
+    (`.tmp/gatesfirst_brief.md`)
 - [x] built (2026-12-07, `513fcccd2`) — **GATESFIRST** 2026-12-07, the maintainer: "make sure that gates have priority over any queued shards,
   since that was a crucial aspect of the driver design". The driver claims queued jobs before the rolling one
   (`driver.claim`), and `remote_gates.py` holds the VPS lane and waits only for the running shard; but
@@ -12036,7 +12064,8 @@ points there.
   (`.tmp/lead/gatesfirst_perturb.py`); RUNBOOK, the `pipeline` recipe's comment, `mutants.remote_refusal`'s
   docstring and the dev cycle chart's Gates step say the new order. Seen working in `mcheck5`: its Linux
   gates held the VPS lane from the run's start and ended before its diff jobs' results
-  - [ ] **review** its one SWE-2 round, with `VPSHOLDLEFT`'s, held until low-consumption mode ends
+  - [~] **review** its one SWE-2 round, with `VPSHOLDLEFT`'s, running since 2026-12-10
+    (`.tmp/gatesfirst_brief.md`)
 - [x] built (2026-12-07, the maintainer's yes, "Let's give it a try": claude-config-share `24a545e`, pushed)
   — **WEIGHFIRST** 2026-12-07, the overseer's note (firing 60): `S1n1cic1fix` was written and reported as 7
   accepted, 1 rejected before any acceptance was weighed; `WEIGHGATE`'s hook then fired at the turn's end, one
@@ -12051,7 +12080,8 @@ points there.
   verdicts (prevention lines still wait for the stop); three tests, each of four wrong versions red through
   `perturb_check.py` (`.tmp/lead/pcperturb/list.py`, on a copy); seen to fire live on a probe file, its
   feedback quoted in the session on the overseer's ask (firing 65)
-  - [ ] **review** its one SWE-2 round (a review tool), held until low-consumption mode ends
+  - [~] **review** its one SWE-2 round (a review tool), running since 2026-12-10
+    (`.tmp/sharefour_brief.md`)
 - [x] **FLASHCALL** 2026-12-07: a SWE-2 Flash sidekick's run (`ciDfix`) ended after 8 minutes on an edit call it
   printed as text, its report's sections still "(pending)". `duck.py`'s `run_devin` resumes a run only when it
   ends with no final message, and that text counted as one, so the run was resumed by hand. Control: `run_devin`
