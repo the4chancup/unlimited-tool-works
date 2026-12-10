@@ -220,15 +220,10 @@ fn a_team_outside_the_cup_is_neither_listed_nor_checked_nor_repaired() {
     let nodes = open_savefile_menu(&mut window, &mut view);
     click(
         &mut window,
-        node_labeled(&nodes, Role::Button, "Fix database\u{2026}"),
-        &mut view,
-    );
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(
-        &mut window,
         node_labeled(&nodes, Role::Button, "Fix database"),
         &mut view,
     );
+    window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert!(
         !player_entry(&view, 70101).edit_flags.face,
         "premise: Fix database cleared the cup player 70101's flags"

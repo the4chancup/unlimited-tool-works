@@ -62,8 +62,8 @@ pub(crate) struct CopySwap {
     /// The list's selection as the window last saw it: a change on the
     /// next frame is the new destination.
     seen: Option<Selection>,
-    /// The last Copy/Swap's result, the weak line under the grid; empty
-    /// until the first action.
+    /// The last Copy/Swap's result, the weak line under the grid; until
+    /// the first action it says what they move.
     line: String,
     /// The two combos' text widths and the session revision they were
     /// measured at: worked out once per revision over every cup team —
@@ -279,8 +279,8 @@ fn pick_row(
 /// leaves it (egui keeps a window's dragged position; the title bar's
 /// close button comes from `open` as on the Live AATF window). The grid
 /// is two rows by two dropdown columns under the weak Team/Player
-/// heads; the weak line under it is always one line tall so the window
-/// does not jump when a result lands. While it is open, a list
+/// heads; the weak line under it wraps at the grid's width, so a long
+/// one never widens the window. While it is open, a list
 /// selection that changed since the last frame — a click on another
 /// row, or Up/Down — sets the Destination row; the Source row never
 /// follows the list. Copy and Swap apply their `Session` operation
@@ -349,17 +349,20 @@ pub(crate) fn window(ui: &mut egui::Ui, view: &mut SaveView) {
                     );
                     ui.end_row();
                 });
-            // The last action's result: a line's room is always reserved
-            // so the window does not jump when it first lands, and the
-            // line is cut at the grid's edge so a long one does not widen
-            // the window either.
+            // The last action's result, and until the first, what they
+            // move: wrapped at the grid's edge so a long line does not
+            // widen the window.
             let line_height = ui.text_style_height(&egui::TextStyle::Body);
             ui.scope(|ui| {
                 ui.set_min_height(line_height);
                 ui.set_max_width(grid.response.rect.width());
-                ui.add(
-                    egui::Label::new(egui::RichText::new(dialog.line.as_str()).weak()).truncate(),
-                );
+                let text = if dialog.line.is_empty() {
+                    "Copies height, weight, stats, positions, playing style, stronger foot \
+                     and hand, skills and COM styles."
+                } else {
+                    dialog.line.as_str()
+                };
+                ui.add(egui::Label::new(egui::RichText::new(text).weak()).wrap());
             });
             // The picks name roster slots; the players written are the
             // ones the slots hold this frame, 0 for an unresolved pick

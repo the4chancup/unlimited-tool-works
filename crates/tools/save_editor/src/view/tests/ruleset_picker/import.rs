@@ -244,8 +244,11 @@ fn a_file_with_errors_is_refused_listing_its_findings() {
 /// A clean file named like no built-in is copied into the data folder's
 /// `rules/`, listed under the built-ins with an × at its row's right end,
 /// and picked, with a success notice. The same file name imported again
-/// asks first, naming the import it replaces: Cancel changes nothing;
-/// Replace leaves one row, the new file's, which is the ruleset in use.
+/// replaces the earlier import with no question, the notice naming it:
+/// the corrected rules under the same file name, the same file picked
+/// twice, and a file of another name whose description an earlier
+/// import has each leave one row, the new file's, which is the ruleset
+/// in use.
 // SE-GUI-15
 // SE-GUI-79
 #[test]
@@ -297,76 +300,80 @@ fn a_clean_file_is_copied_listed_and_picked_and_a_reimport_replaces_it() {
         "the × at its row's right end ({remove:?} in {row:?})"
     );
 
-    // The corrected rules, under the same file name.
+    // The corrected rules, under the same file name: imported again with
+    // no question, the copy replaced and the notice naming it.
     let corrected = renamed("4cc Autumn 25 corrected");
     stub_picker(
         &mut tool,
         Some(picked(&dir.join("v2"), "autumn25.4ccrules", &corrected)),
     );
-    let replace = "Replace an imported ruleset?";
     click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
-    let pairs = tool_frame(&mut window, &mut tool, &ctx, Vec::new());
-    assert_eq!(
-        dialog_lines(&pairs, replace),
-        [
-            replace,
-            "Importing autumn25.4ccrules replaces 4cc Autumn 25 (autumn25.4ccrules).",
-            "Replace",
-            "Cancel"
-        ]
-    );
-    assert_eq!(
-        std::fs::read_to_string(&copy).unwrap(),
-        first,
-        "nothing written before the answer"
-    );
-    click_in_dialog(&mut window, &mut tool, &ctx, replace, "Cancel");
-    assert!(!dialog_up(&tool_frame(
-        &mut window,
-        &mut tool,
-        &ctx,
-        Vec::new()
-    )));
-    assert_eq!(
-        std::fs::read_to_string(&copy).unwrap(),
-        first,
-        "Cancel wrote nothing"
-    );
-    let pairs = open_dropdown(&mut window, &mut tool, &ctx);
-    assert_eq!(popup_labels(&pairs), rows_with(&["4cc Autumn 25"]));
-
-    // Esc is the question's Cancel too: it closes, the copy unchanged.
-    click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
-    let pairs = tool_frame(&mut window, &mut tool, &ctx, Vec::new());
-    assert!(
-        dialog_lines(&pairs, replace).first().map(String::as_str) == Some(replace),
-        "premise: the question is up"
-    );
-    tool_frame(
-        &mut window,
-        &mut tool,
-        &ctx,
-        vec![key(egui::Key::Escape, egui::Modifiers::NONE, true)],
-    );
     assert!(
         !dialog_up(&tool_frame(&mut window, &mut tool, &ctx, Vec::new())),
-        "Esc closed the question"
+        "no question"
     );
-    assert_eq!(
-        std::fs::read_to_string(&copy).unwrap(),
-        first,
-        "Esc wrote nothing"
-    );
-
-    click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
-    click_in_dialog(&mut window, &mut tool, &ctx, replace, "Replace");
     assert_eq!(std::fs::read_to_string(&copy).unwrap(), corrected);
-    assert_eq!(notices(&requests), ["4cc Autumn 25 corrected imported."]);
+    assert_eq!(
+        notices(&requests),
+        ["4cc Autumn 25 corrected imported, replacing 4cc Autumn 25 \
+          (autumn25.4ccrules)."]
+    );
     let nodes = nodes_of(&tool_frame(&mut window, &mut tool, &ctx, Vec::new()));
     assert_eq!(
         dropdown(&nodes).value(),
         Some("4cc Autumn 25 corrected"),
         "the new copy is the ruleset in use"
+    );
+    let pairs = open_dropdown(&mut window, &mut tool, &ctx);
+    assert_eq!(
+        popup_labels(&pairs),
+        rows_with(&["4cc Autumn 25 corrected"])
+    );
+
+    // The same file picked again: the notice says it replaces the
+    // earlier import, and still one row.
+    stub_picker(
+        &mut tool,
+        Some(picked(&dir.join("v3"), "autumn25.4ccrules", &corrected)),
+    );
+    click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
+    assert!(
+        !dialog_up(&tool_frame(&mut window, &mut tool, &ctx, Vec::new())),
+        "no question"
+    );
+    assert_eq!(
+        notices(&requests),
+        ["4cc Autumn 25 corrected imported, replacing the earlier import."]
+    );
+    let pairs = open_dropdown(&mut window, &mut tool, &ctx);
+    assert_eq!(
+        popup_labels(&pairs),
+        rows_with(&["4cc Autumn 25 corrected"]),
+        "one row"
+    );
+
+    // A file of another name whose description the import has: the
+    // notice names that import, its copy deleted, one row the new
+    // file's.
+    stub_picker(
+        &mut tool,
+        Some(picked(&dir.join("v4"), "fixed.4ccrules", &corrected)),
+    );
+    click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
+    assert!(
+        !dialog_up(&tool_frame(&mut window, &mut tool, &ctx, Vec::new())),
+        "no question"
+    );
+    assert_eq!(
+        notices(&requests),
+        [
+            "4cc Autumn 25 corrected imported, replacing 4cc Autumn 25 corrected \
+          (autumn25.4ccrules)."
+        ]
+    );
+    assert!(
+        !dir.join("rules").join("autumn25.4ccrules").exists(),
+        "the other name's copy is gone"
     );
     let pairs = open_dropdown(&mut window, &mut tool, &ctx);
     assert_eq!(
@@ -437,11 +444,12 @@ fn an_imported_rows_x_reports_its_name_enabled() {
 }
 
 /// A file matching one import by its file name and another by its
-/// description names both in the confirmation; Replace leaves one row.
+/// description replaces both with no question, the notice naming each;
+/// one row remains.
 // SE-GUI-15
 #[test]
 fn a_reimport_matching_two_imports_names_both() {
-    let (mut tool, ctx, _requests, dir) = tool_with("ruleset_import_two", "autumn26");
+    let (mut tool, ctx, requests, dir) = tool_with("ruleset_import_two", "autumn26");
     place_import(&dir, "autumn25.4ccrules", &renamed("4cc Autumn 25"));
     place_import(&dir, "vgl25.4ccrules", &renamed("/vg/ League 25"));
     stub_picker(
@@ -455,14 +463,17 @@ fn a_reimport_matching_two_imports_names_both() {
     let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
     tool_frame(&mut window, &mut tool, &ctx, Vec::new());
     click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
-    let replace = "Replace an imported ruleset?";
-    let pairs = tool_frame(&mut window, &mut tool, &ctx, Vec::new());
-    assert_eq!(
-        dialog_lines(&pairs, replace)[1],
-        "Importing autumn25.4ccrules replaces /vg/ League 25 (vgl25.4ccrules) and 4cc Autumn 25 \
-         (autumn25.4ccrules)."
+    assert!(
+        !dialog_up(&tool_frame(&mut window, &mut tool, &ctx, Vec::new())),
+        "no question"
     );
-    click_in_dialog(&mut window, &mut tool, &ctx, replace, "Replace");
+    assert_eq!(
+        notices(&requests),
+        [
+            "/vg/ League 25 imported, replacing /vg/ League 25 (vgl25.4ccrules) and 4cc Autumn 25 \
+          (autumn25.4ccrules)."
+        ]
+    );
     assert!(!dir.join("rules").join("vgl25.4ccrules").exists());
 
     // The replaced copy of the other name is a `removed` step; the one of

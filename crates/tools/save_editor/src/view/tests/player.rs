@@ -49,7 +49,8 @@ pub(super) fn run_stat_dialog(
     answer_stat_dialog(window, view, line, value);
 }
 
-/// Types `value` into the open number dialog showing `line`, then OK.
+/// Types `value` into the open number dialog showing `line`, then the
+/// operation's button (Set or Add).
 pub(super) fn answer_stat_dialog(
     window: &mut Headless,
     view: &mut SaveView,
@@ -60,8 +61,14 @@ pub(super) fn answer_stat_dialog(
     let field = dialog_field(&pairs, line);
     click(window, field, view);
     type_text(window, view, value);
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    click(window, node_labeled(&nodes, Role::Button, "OK"), view);
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+    let button = super::prompt::dialog_nodes(&pairs, line)
+        .into_iter()
+        .find(|node| {
+            node.role() == Role::Button && matches!(node.label(), Some("Set") | Some("Add"))
+        })
+        .expect("the number dialog's Set or Add button");
+    click(window, button, view);
 }
 
 /// The line `stat_num` draws for `name`, as the dialog's field anchors on it.
@@ -1306,3 +1313,5 @@ fn every_fpc_path_writes_the_settings_hide_ids() {
         "Show leaves the previous setting's IDs alone"
     );
 }
+
+mod number_dialog;

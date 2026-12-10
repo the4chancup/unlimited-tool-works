@@ -1,9 +1,10 @@
 //! The Team menu's "Save a picture of the formations…" dialog (the draft's
 //! `dlgPictureSave`): the folder and the file name on one grid, the
-//! settings, Portraits and grain boxes under it, and Save, which asks before it
-//! replaces a picture already in the folder, then writes the PNG and raises
-//! a notice with an Open folder action. Its folder row, its boxes and its
-//! write are the range dialog's too (`range`).
+//! settings, Portraits and grain boxes under it, and Save, which writes
+//! the PNG — a name already in the folder shown in the warning tint with
+//! its hover before it — and raises a notice with an Open folder action.
+//! Its folder row, its boxes and its write are the range dialog's too
+//! (`range`).
 
 use std::io;
 use std::path::Path;
@@ -19,7 +20,6 @@ use crate::messages::TOOL_ID;
 use crate::session::journal;
 use crate::view::SaveView;
 use crate::view::generate::PickFolderDialog;
-use crate::view::prompt::confirm;
 
 /// The dialog's title, the menu entry's label without its ellipsis.
 const TITLE: &str = "Save a picture of the formations";
@@ -46,8 +46,12 @@ pub(crate) struct PictureDialog {
     /// The Portraits box: this picture's alone, never written back to the
     /// formation bar's setting.
     portraits: bool,
-    /// Whether the replace question is up, over the dialog.
-    asking_replace: bool,
+    /// Whether `folder`/`file_name` names a file already in the folder,
+    /// looked up when the dialog opens and whenever either changes —
+    /// never per frame.
+    in_folder: bool,
+    /// The folder and file name `in_folder` was last checked for.
+    checked: (String, String),
 }
 
 impl PictureDialog {
@@ -61,22 +65,28 @@ impl PictureDialog {
         exe_dir: &Path,
         portraits: bool,
     ) -> PictureDialog {
+        // An absolute setting replaces `exe_dir` in the join.
+        let folder = exe_dir.join(folder_setting).display().to_string();
+        let file_name = picture_file_name(team.id, &team.name);
+        let in_folder = Path::new(&folder).join(&file_name).is_file();
+        let checked = (folder.clone(), file_name.clone());
         PictureDialog {
             team_id: team.id,
-            // An absolute setting replaces `exe_dir` in the join.
-            folder: exe_dir.join(folder_setting).display().to_string(),
-            file_name: picture_file_name(team.id, &team.name),
+            folder,
+            file_name,
             portraits,
-            asking_replace: false,
+            in_folder,
+            checked,
         }
     }
 }
 
-/// The dialog while `view.picture` holds one. Save writes the picture
-/// when its file is not in the folder yet, else asks first; a written
-/// picture closes the dialog, keeps its folder in
-/// `view.formation_pictures_folder` and raises the success notice, and a
-/// failed one keeps the dialog open behind an error notice.
+/// The dialog while `view.picture` holds one. Save writes the picture —
+/// a file name already in the folder shows in the warning tint with its
+/// hover before it — and a written picture closes the dialog, keeps its
+/// folder in `view.formation_pictures_folder` and raises the success
+/// notice, and a failed one keeps the dialog open behind an error
+/// notice.
 pub(crate) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     if view.session.is_none() {
         return;
@@ -91,6 +101,10 @@ pub(crate) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     let Some(dialog) = picture.as_mut() else {
         return;
     };
+    if dialog.checked.0 != dialog.folder || dialog.checked.1 != dialog.file_name {
+        dialog.in_folder = Path::new(&dialog.folder).join(&dialog.file_name).is_file();
+        dialog.checked = (dialog.folder.clone(), dialog.file_name.clone());
+    }
     let mut close = false;
     let mut save = false;
     let response = modal(
@@ -101,10 +115,16 @@ pub(crate) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
             dialog_form(ui, "save_editor_picture_grid", |ui| {
                 folder_row(ui, &mut dialog.folder, pick_folder_dialog);
                 let label = ui.label("File name");
-                ui.add(text_box(
-                    egui::TextEdit::singleline(&mut dialog.file_name).desired_width(FIELD_WIDTH),
-                ))
-                .labelled_by(label.id);
+                let mut name_edit =
+                    egui::TextEdit::singleline(&mut dialog.file_name).desired_width(FIELD_WIDTH);
+                if dialog.in_folder {
+                    name_edit = name_edit
+                        .background_color(crate::view::info_strip::warning_tint(ui.visuals()));
+                }
+                let response = ui.add(text_box(name_edit)).labelled_by(label.id);
+                if dialog.in_folder {
+                    response.on_hover_text("Already in the folder: Save replaces it.");
+                }
                 ui.end_row();
             });
             picture_boxes(
@@ -123,32 +143,10 @@ pub(crate) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
             });
         },
     );
-    let mut write = false;
-    if save {
-        let exists = Path::new(&dialog.folder).join(&dialog.file_name).is_file();
-        dialog.asking_replace = exists;
-        write = !exists;
-    }
-    if dialog.asking_replace {
-        let text = format!(
-            "{} is already in {}. Replace it?",
-            dialog.file_name, dialog.folder
-        );
-        let answer = confirm(
-            ui,
-            "save_editor_picture_replace",
-            "Replace the picture?",
-            &text,
-            "Replace",
-        );
-        if let Some(replace) = answer {
-            dialog.asking_replace = false;
-            write = replace;
-        }
-    } else {
+    if !save {
         close |= response.should_close();
     }
-    if write {
+    if save {
         let options = PictureOptions {
             portraits: dialog.portraits,
             flat: *formation_pictures_flat,

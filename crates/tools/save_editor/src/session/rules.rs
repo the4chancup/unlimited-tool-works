@@ -70,7 +70,7 @@ pub(crate) enum ImportCheck {
 /// A rules file that loads, ready to be copied into `rules/`.
 pub(crate) struct Import {
     /// The picked file it was checked from (`path` of `check_import`), for
-    /// the journal's steps naming it after the confirmation's wait.
+    /// the journal's steps naming it.
     pub(crate) path: PathBuf,
     /// The copy's file name: the picked file's, ending in `.4ccrules` so
     /// that `imported` lists it, or an import's whose name differs from
@@ -83,8 +83,7 @@ pub(crate) struct Import {
     /// description.
     pub(crate) replaces: Vec<(String, String)>,
     /// The text as read and loaded, which the copy is: the file is not
-    /// read again, so a confirmation's wait cannot copy another text than
-    /// the one checked.
+    /// read again, so what is copied is what was checked.
     text: String,
 }
 
@@ -594,9 +593,8 @@ mod tests {
     }
 
     /// A file of an import's file name, or of its description, names the
-    /// import it replaces before anything is written; once imported, one
-    /// row remains, the new file's. One matching two imports, one by each,
-    /// replaces both.
+    /// import it replaces; once imported, one row remains, the new file's.
+    /// One matching two imports, one by each, replaces both.
     #[test]
     fn an_import_of_an_earlier_ones_name_or_description_replaces_it() {
         // (picked file name, its description)
@@ -623,7 +621,7 @@ mod tests {
             assert_eq!(
                 std::fs::read_to_string(dir.join(RULES_FOLDER).join("autumn25.4ccrules")).unwrap(),
                 before,
-                "{file_name}: nothing written before the confirmation"
+                "{file_name}: nothing written before the import"
             );
             assert_eq!(rows(&dir).len(), 1, "{file_name}: nothing written");
             import(&dir, &replacing, &Recorder::default()).unwrap();
