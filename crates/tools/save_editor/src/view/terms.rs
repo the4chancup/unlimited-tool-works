@@ -74,9 +74,15 @@ pub(crate) fn row_term(version: PesVersion, diff: &PlayerDiff) -> Term {
 const FACE_RUN_LABEL: &str = "Other face data";
 
 /// The row for a field no view draws: the field named in words from the
-/// report's name (`field_words`), its stored values.
+/// report's name (`field_words`), its stored values — an edit flag's
+/// (`Edited…`) on or off instead (`on_off`).
 fn report_term(diff: &PlayerDiff) -> Term {
     let (name, old, new) = diff_fields(diff);
+    if name.starts_with("Edited")
+        && let PlayerDiff::Field { old, new, .. } = *diff
+    {
+        return term(field_words(&name), on_off(old), on_off(new));
+    }
     term(field_words(&name), old, new)
 }
 
@@ -243,7 +249,8 @@ fn colour_term(baseline: &TeamEntry, team: &TeamEntry, colour: usize) -> Term {
 }
 
 /// The row for a team field no view draws, `report_term`'s twin: the field
-/// named in words from its schema name, its stored values.
+/// named in words from its schema name, its stored values — an edit
+/// flag's (`Edited…`) on or off instead (`on_off`).
 fn team_report_term(diff: &TeamDiff) -> Term {
     let (name, old, new) = match diff {
         TeamDiff::Field { field, old, new } => report_fields(field, *old, *new),
@@ -251,6 +258,11 @@ fn team_report_term(diff: &TeamDiff) -> Term {
         TeamDiff::Tactics { field, old, new } => report_fields(field, *old, *new),
         TeamDiff::Text { text, old, new } => (format!("{text:?}"), old.clone(), new.clone()),
     };
+    if name.starts_with("Edited")
+        && let TeamDiff::Field { old, new, .. } = *diff
+    {
+        return term(field_words(&name), on_off(old), on_off(new));
+    }
     term(field_words(&name), old, new)
 }
 

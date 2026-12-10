@@ -808,8 +808,9 @@ fn a_save_of_another_version_is_refused_naming_both() {
     pick(&mut window, &mut view, picked);
     let lines = window_lines(&mut window, &mut view, "Comparator");
     assert!(
-        lines.iter().any(|line| line
-            == "The picked save is a PES 2021 save and the open save a PES 2017 one, but both must be of the same version"),
+        lines
+            .iter()
+            .any(|line| line == "The picked save is a PES 2021 save: pick a PES 2017 one."),
         "the refusal's literal text: {lines:?}"
     );
     assert!(

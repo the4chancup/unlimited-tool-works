@@ -445,10 +445,12 @@ fn placed_at(rect: &accesskit::Rect, left: f64, top: f64) -> bool {
 }
 
 // A floating panel first opens where the drafts' `.panel` stands: its
-// right edge 1 inside the window's, its top 90 below the window's, 620
-// wide — at the 1280 x 780 client (659, 90), further right in a wider
-// window. Dragged, it stays where the member left it, across a close
-// and a reopen; the drag runs at the default size.
+// right edge 1 inside the window's, its top 90 below the window's — the
+// Comparator 570 wide, its rows' and Show row's width (`min_window_width`
+// stays under it, so the default is the width drawn) — at the 1280 x 780
+// client (709, 90), further right in a wider window. Dragged, it stays
+// where the member left it, across a close and a reopen; the drag runs at
+// the default size.
 #[test]
 fn the_panel_first_opens_at_the_right_and_stays_where_dragged() {
     let (mut view, _) = open_734_with("comparator_place", &[73401], 183);
@@ -464,9 +466,9 @@ fn the_panel_first_opens_at_the_right_and_stays_where_dragged() {
         let (right, top) = (f64::from(screen.right()), f64::from(screen.top()));
         assert!(
             (rect.x1 - (right - 1.0)).abs() < 0.25
-                && (rect.x0 - (right - 1.0 - 620.0)).abs() < 0.25
+                && (rect.x0 - (right - 1.0 - 570.0)).abs() < 0.25
                 && (rect.y0 - (top + 90.0)).abs() < 0.25
-                && (rect.x1 - rect.x0 - 620.0).abs() <= 1.0,
+                && (rect.x1 - rect.x0 - 570.0).abs() <= 1.0,
             "the panel's first rect at {pane:?}: {rect:?}"
         );
     }
@@ -505,6 +507,33 @@ fn the_panel_first_opens_at_the_right_and_stays_where_dragged() {
     assert!(
         placed_at(&reopened, rect.x0 - 300.0, rect.y0 + 100.0),
         "the reopened panel: {reopened:?}"
+    );
+}
+
+// The 570 is the panel's own width, not what it shows: with a pick's
+// refusal under the dropdown and again with the rows listed it holds —
+// `min_window_width` stays under it, so the default is the width drawn.
+#[test]
+fn the_panel_stays_570_wide_with_a_refusal_and_with_rows() {
+    let (mut view, mut window, pairs) = compared_73401("comparator_width_content");
+    let width = |pairs: &[(accesskit::NodeId, accesskit::Node)]| {
+        let rect = comparator_frame(pairs);
+        assert!(
+            (rect.x1 - rect.x0 - 570.0).abs() <= 1.0,
+            "the panel 570 wide with rows listed: {rect:?}"
+        );
+    };
+    width(&pairs);
+
+    // A save of another version picked: the refusal shows, the width holds.
+    let dir = scratch_of(&view);
+    pick(&mut window, &mut view, picked_pes21(&dir));
+    window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let rect = comparator_frame(&pairs);
+    assert!(
+        (rect.x1 - rect.x0 - 570.0).abs() <= 1.0,
+        "the panel 570 wide with the refusal: {rect:?}"
     );
 }
 

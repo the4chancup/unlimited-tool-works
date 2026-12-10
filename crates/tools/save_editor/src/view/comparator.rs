@@ -26,7 +26,6 @@ use team_widgets::violations::{
 };
 
 use crate::diff::{self, DiffReport, PlayerReport};
-use crate::messages::version_mismatch_sentence;
 use crate::session::Session;
 use crate::session::cup::is_cup_team;
 use crate::session::journal;
@@ -37,9 +36,13 @@ use crate::view::{
     refuse_save_being_read, surrender_focus, terms,
 };
 
-/// The panel's first width in points, its whole frame included (the
+/// The panels' first width in points, their whole frame included (the
 /// draft's `.panel`).
-const PANEL_WIDTH: f32 = 620.0;
+pub(super) const PANEL_WIDTH: f32 = 620.0;
+
+/// The Comparator's first width in points, its whole frame included: the
+/// width its rows and its Show row need, narrower than the other panels'.
+const COMPARATOR_WIDTH: f32 = 570.0;
 
 /// A field row's Picked save column (the draft's `#cmp-rows .drow .o`):
 /// 200 points, its text cut with an ellipsis when longer, so every Open
@@ -260,7 +263,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         false
     };
     let mut open = true;
-    panel_window(ui, "Comparator", "save_editor_comparator")
+    panel_window(ui, "Comparator", "save_editor_comparator", COMPARATOR_WIDTH)
         .min_width(min_window_width(ui))
         .open(&mut open)
         .show(ui.ctx(), |ui| {
@@ -468,20 +471,26 @@ fn min_window_width(ui: &egui::Ui) -> f32 {
 }
 
 /// A floating panel's window (the Comparator's, the patch panel's, the team
-/// file panel's), titled `title`, with `id` its own. It first opens where
-/// the draft's `.panel` stands: its right edge 1 inside the window's, its
-/// top 90 below, over the views' right columns rather than the player list
-/// a member picks from while it is open. egui places a window by its
+/// file panel's), titled `title`, with `id` its own and first `width`
+/// points wide, its whole frame included. It first opens where the draft's
+/// `.panel` stands: its right edge 1 inside the window's, its top 90
+/// below, over the views' right columns rather than the player list a
+/// member picks from while it is open. egui places a window by its
 /// default once, then keeps where the member drags it.
-pub(super) fn panel_window<'open>(ui: &egui::Ui, title: &str, id: &str) -> egui::Window<'open> {
+pub(super) fn panel_window<'open>(
+    ui: &egui::Ui,
+    title: &str,
+    id: &str,
+    width: f32,
+) -> egui::Window<'open> {
     let screen = ui.ctx().content_rect();
     egui::Window::new(studio_core::theme::window_title_text(title))
         .id(egui::Id::unique(id))
         .default_pos(egui::pos2(
-            screen.right() - 1.0 - PANEL_WIDTH,
+            screen.right() - 1.0 - width,
             screen.top() + 90.0,
         ))
-        .default_width(PANEL_WIDTH)
+        .default_width(width)
         .collapsible(false)
         .resizable(true)
 }
@@ -509,10 +518,11 @@ fn write_report(
     journal::write_and_record(open.recorder(), path, text.as_bytes())
 }
 
-/// The pick's refusal for a save of another version (the CLI's
-/// `version_mismatch_sentence`, the picked first as the report has it).
+/// The pick's refusal for a save of another version: the picked save's
+/// version, then the open save's, each as `PesVersion`'s `Display` writes
+/// it (`The picked save is a PES 2021 save: pick a PES 2017 one.`).
 fn mismatch_refusal(picked: PesVersion, open: PesVersion) -> String {
-    version_mismatch_sentence("The picked save", picked, "the open save", open)
+    format!("The picked save is a {picked} save: pick a {open} one.")
 }
 
 /// One comparison's work: `diff::build` and the line list over its

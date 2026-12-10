@@ -613,9 +613,9 @@ fn field_words_names_a_field_in_words() {
     }
 }
 
-/// A field no view draws (a face field, a PES 2015-only one, the
-/// gameplay edit flags, the run's fingerprint) is named in words, its
-/// stored values kept.
+/// A field no view draws (a face field, a PES 2015-only one, a field
+/// kept as stored, the run's fingerprint) is named in words, its stored
+/// values kept — an edit flag's on or off.
 #[test]
 fn fields_no_view_draws_are_named_in_words() {
     let version = PesVersion::Pes17;
@@ -637,8 +637,20 @@ fn fields_no_view_draws_are_named_in_words() {
     assert_term(
         &row_term(version, &field(PlayerField::EditedPlayer, 0, 1)),
         "Edited player",
+        "off",
+        "on",
+    );
+    assert_term(
+        &row_term(version, &field(PlayerField::EditedAbilities, 1, 0)),
+        "Edited abilities",
+        "on",
+        "off",
+    );
+    assert_term(
+        &row_term(version, &field(PlayerField::AppearanceId, 70101, 0)),
+        "Appearance ID",
+        "70101",
         "0",
-        "1",
     );
     assert_term(
         &row_term(
@@ -871,7 +883,7 @@ fn a_name_edit_is_a_team_row_plus_the_flags_report_row() {
         ],
     );
     assert_eq!(terms.len(), 2);
-    assert_term(&terms[0].0, "Edited name", "0", "1");
+    assert_term(&terms[0].0, "Edited name", "off", "on");
     assert_term(&terms[1].0, "Name", "/3/", "/3/X");
 }
 

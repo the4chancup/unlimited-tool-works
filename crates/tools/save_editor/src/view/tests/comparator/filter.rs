@@ -9,8 +9,9 @@ fn a_refused_pick_clears_the_held_result() {
     pick(&mut window, &mut view, picked);
     let lines = window_lines(&mut window, &mut view, "Comparator");
     assert!(
-        lines.iter().any(|line| line
-            == "The picked save is a PES 2021 save and the open save a PES 2017 one, but both must be of the same version"),
+        lines
+            .iter()
+            .any(|line| line == "The picked save is a PES 2021 save: pick a PES 2017 one."),
         "the refusal's literal: {lines:?}"
     );
     assert!(
@@ -84,8 +85,9 @@ fn another_save_keeps_the_pick_and_recompares() {
         "the pick dropped: {lines:?}"
     );
     assert!(
-        lines.iter().any(|line| line
-            == "The picked save is a PES 2017 save and the open save a PES 2021 one, but both must be of the same version"),
+        lines
+            .iter()
+            .any(|line| line == "The picked save is a PES 2017 save: pick a PES 2021 one."),
         "the refusal's literal: {lines:?}"
     );
     assert!(

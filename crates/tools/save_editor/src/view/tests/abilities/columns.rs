@@ -275,9 +275,20 @@ fn assert_three_columns_at_1280(version: PesVersion) {
             })
             .collect();
     let stat_min = min_gap(&nodes, &stat_pairs);
+    // The labels' column is the widest name any version gives a stat, so
+    // the narrowest gap is that width plus the 20 less this version's
+    // widest drawn label.
+    let widest_drawn = stat_pairs
+        .iter()
+        .map(|(name, _)| {
+            let bounds = label_bounds(&nodes, name);
+            bounds.x1 - bounds.x0
+        })
+        .fold(f64::MIN, f64::max);
+    let stat_gap = f64::from(widest_stat_name(&mut window)) + 20.0 - widest_drawn;
     assert!(
-        (stat_min - 20.0).abs() < 0.5,
-        "the narrowest stat gap at 20 ({stat_min})"
+        (stat_min - stat_gap).abs() < 0.5,
+        "the narrowest stat gap at the column's rest plus 20 ({stat_min} vs {stat_gap})"
     );
 
     // The COM styles' second column starts at the skills' second column's x.

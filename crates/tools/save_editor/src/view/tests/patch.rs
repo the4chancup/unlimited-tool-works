@@ -240,7 +240,7 @@ fn patched_entry(view: &SaveView, text: &str, player_id: u32) -> PlayerEntry {
 /// are `PLACEHOLDER`; the patch writing a name sets his edited-player flag.
 const CO_ROWS: [[&str; 3]; 6] = [
     ["PLACEHOLDER \u{b7} Corner kick", "1", "3"],
-    ["PLACEHOLDER \u{b7} Edited player", "0", "1"],
+    ["PLACEHOLDER \u{b7} Edited player", "off", "on"],
     ["PLACEHOLDER \u{b7} Hunching (dribbling)", "1", "2"],
     ["PLACEHOLDER \u{b7} Copy from ID", "7511", "71403"],
     ["PLACEHOLDER \u{b7} Name", "PLACEHOLDER", "PATCHED"],
@@ -367,7 +367,7 @@ const TWO_TEAM_ROWS: [[&str; 3]; 6] = [
     ["PLACEHOLDER \u{b7} Copy from ID", "7511", "71403"],
     ["PLACEHOLDER \u{b7} Hunching (dribbling)", "1", "2"],
     ["PLACEHOLDER \u{b7} Copy from ID", "7511", "71405"],
-    ["PLACEHOLDER \u{b7} Edited player", "0", "1"],
+    ["PLACEHOLDER \u{b7} Edited player", "off", "on"],
     ["PLACEHOLDER \u{b7} Name", "PLACEHOLDER", "PATCHED"],
 ];
 

@@ -1,4 +1,30 @@
 use super::*;
+use pes_savefile::interchange::team_toml::labels::{ABILITY_STATS, stat_name};
+
+/// The widest `stat_name` over `PesVersion::ALL` and `ABILITY_STATS` in
+/// the body's font — the width the labels' column keeps on every save,
+/// computed here from the names, not read from the code.
+fn widest_stat_name(window: &mut Headless) -> f32 {
+    let mut widest = 0.0_f32;
+    window.frame(Vec::new(), |ui| {
+        let font = egui::TextStyle::Body.resolve(ui.style()).clone();
+        for version in PesVersion::ALL {
+            for stat in ABILITY_STATS {
+                widest = widest.max(
+                    ui.painter()
+                        .layout_no_wrap(
+                            stat_name(version, stat),
+                            font.clone(),
+                            egui::Color32::WHITE,
+                        )
+                        .size()
+                        .x,
+                );
+            }
+        }
+    });
+    widest
+}
 
 /// Player 701's slot 0's Stats screen on a `width`-wide window, the
 /// badge's run landed and the columns' widths settled over the first
@@ -1168,4 +1194,5 @@ mod badges;
 mod cards;
 mod columns;
 mod layout;
+mod statwidth;
 mod wheel;

@@ -808,13 +808,18 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         interchange.refresh(file, team, key, session.recorder());
     }
     let mut open = true;
-    let action = comparator::panel_window(ui, "Team file interchange", "save_editor_interchange")
-        .open(&mut open)
-        .show(ui.ctx(), |ui| {
-            contents(ui, interchange, file, target, version, locked, revision)
-        })
-        .and_then(|response| response.inner)
-        .flatten();
+    let action = comparator::panel_window(
+        ui,
+        "Team file interchange",
+        "save_editor_interchange",
+        comparator::PANEL_WIDTH,
+    )
+    .open(&mut open)
+    .show(ui.ctx(), |ui| {
+        contents(ui, interchange, file, target, version, locked, revision)
+    })
+    .and_then(|response| response.inner)
+    .flatten();
     if !open {
         *panel = None;
     }
@@ -1073,14 +1078,23 @@ fn contents(
     let notes_follow = matches!(&staged.import, Ok(import) if !import.notes.is_empty());
     if !staged.pairing.is_empty() {
         ui.label("Who gets which record");
-        // Under the pairing: the section choices, the notes' heading or a
-        // refusal, Apply and the line under it. Notes to come keep half the
-        // room.
-        let room = room_at_cursor(ui, rows_under(ui, 2, 2));
+        // Under the pairing: the section choices (Apply ends their row),
+        // the notes' heading or a refusal, and the line under them. Notes
+        // to come keep half the room.
+        let room = room_at_cursor(ui, rows_under(ui, 1, 2));
         let share = if notes_follow { room / 2.0 } else { room };
         pairing_rows(ui, &staged.pairing, share.min(LIST_HEIGHT));
     }
     let sections = &mut interchange.sections;
+    let held = staged.held;
+    let any_chosen = (held.stats && sections.stats)
+        || (held.aesthetics && sections.aesthetics && !locked)
+        || (held.gameplan && sections.gameplan);
+    // The chosen sections would leave the team as it is (its own file, or
+    // one applied already): Apply is disabled and says so rather than
+    // record an edit that changes nothing.
+    let unchanged = any_chosen && matches!(&staged.import, Ok(import) if !import.changes);
+    let apply_enabled = staged.import.is_ok() && any_chosen && !unchanged;
     ui.horizontal_wrapped(|ui| {
         ui.label("Sections ");
         if staged.held.stats {
@@ -1098,6 +1112,12 @@ fn contents(
         if staged.held.gameplan {
             checkbox(ui, &mut sections.gameplan, "Gameplan");
         }
+        // Apply ends the row at its right edge, after the section boxes.
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if add_enabled(ui, apply_enabled, egui::Button::new("Apply")).clicked() {
+                action = Some(Action::Apply);
+            }
+        });
     });
     match &staged.import {
         Err(refusal) => {
@@ -1109,34 +1129,17 @@ fn contents(
                 "Import notes ({} file onto a {version} save)",
                 staged.version.unwrap_or(version)
             ));
-            // Under the notes: Apply and the line under it.
-            let room = room_at_cursor(ui, rows_under(ui, 1, 1));
+            // Under the notes: the line Apply leaves.
+            let room = room_at_cursor(ui, rows_under(ui, 0, 1));
             notes(ui, &import.notes, version, room.min(LIST_HEIGHT));
         }
         Ok(_) => {}
     }
-    let held = staged.held;
-    let any_chosen = (held.stats && sections.stats)
-        || (held.aesthetics && sections.aesthetics && !locked)
-        || (held.gameplan && sections.gameplan);
-    // The chosen sections would leave the team as it is (its own file, or
-    // one applied already): Apply is disabled and says so rather than
-    // record an edit that changes nothing.
-    let unchanged = any_chosen && matches!(&staged.import, Ok(import) if !import.changes);
-    ui.horizontal_wrapped(|ui| {
-        if add_enabled(
-            ui,
-            staged.import.is_ok() && any_chosen && !unchanged,
-            egui::Button::new("Apply"),
-        )
-        .clicked()
-        {
-            action = Some(Action::Apply);
-        }
-        ui.label("The changes stay unsaved until you click Save.");
-    });
     if interchange.applied == Some(revision) {
-        ui.label(format!("Applied {}.", file_name(&picked.path)));
+        ui.label(format!(
+            "Applied {}. The changes stay unsaved until you click Save.",
+            file_name(&picked.path)
+        ));
     } else if unchanged {
         ui.label("The team already holds every value of the chosen sections.");
     }
@@ -1158,8 +1161,8 @@ fn intro(format: Format, from: Option<PesVersion>, save: PesVersion) -> String {
 
 /// The height the pairing list and the note groups each take at most
 /// before they scroll. A shorter screen gives them less: they share the
-/// room the screen has above Apply, so Apply stays on the screen however
-/// long the file's lists are.
+/// room the screen has above the line under them, so that line stays on
+/// the screen however long the file's lists are.
 pub(super) const LIST_HEIGHT: f32 = 240.0;
 
 /// The room a list drawn at the cursor may take: down to the screen's

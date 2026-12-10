@@ -52,8 +52,8 @@ pub use ink::ink_span;
 pub use log_panel::{LogFilter, LogLine, LogPanel, LogResponse, well_frame};
 pub use menu_button::{context_menu, menu_above, menu_button, menu_separator};
 pub use modal::{
-    dialog_form, dialog_page, modal, modal_buttons, modal_fit_contents, modal_frame,
-    modal_sentence_gap,
+    dialog_form, dialog_page, modal, modal_body_min_width, modal_buttons, modal_fit_contents,
+    modal_frame, modal_sentence_gap,
 };
 pub(crate) use settings_row::{PathCommit, path_row, path_row_commit, row_label};
 pub use slider::slider;

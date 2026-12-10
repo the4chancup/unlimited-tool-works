@@ -1,0 +1,189 @@
+use super::*;
+
+/// The dialog's nodes with the Kit slots dialog open over team 701's
+/// PES 17 view (the fixture `open_kit_slots` drives).
+fn kit_nodes(window: &mut Headless, view: &mut SaveView) -> Vec<accesskit::Node> {
+    open_kit_slots(window, view, 701).0
+}
+
+/// The centre of `bounds` on the x axis.
+fn centre_x(bounds: accesskit::Rect) -> f64 {
+    (bounds.x0 + bounds.x1) / 2.0
+}
+
+// The two value columns' heads stand once over the grid, weak, each
+// box's centre under its head's centre — the rows carry no words of
+// their own.
+#[test]
+fn the_heads_stand_once_over_their_boxes() {
+    let path = fixture(PesVersion::Pes17, "kit_slot_heads");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+    let nodes = kit_nodes(&mut window, &mut view);
+
+    for head in ["Number", "Bound team ID"] {
+        let labels: Vec<&accesskit::Node> = nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(head))
+            .collect();
+        assert_eq!(labels.len(), 1, "{head:?} drawn once: {labels:?}");
+    }
+
+    let number_head = label_bounds(&nodes, "Number");
+    let bound_head = label_bounds(&nodes, "Bound team ID");
+    for slot in 1..=10 {
+        let row_y = label_bounds(&nodes, &format!("Slot {slot}")).y0;
+        let mut boxes: Vec<accesskit::Rect> = nodes
+            .iter()
+            .filter(|node| node.role() == Role::SpinButton)
+            .filter_map(accesskit::Node::bounds)
+            .filter(|bounds| (bounds.y0 - row_y).abs() < 4.0 && bounds.x1 - bounds.x0 > 40.0)
+            .collect();
+        boxes.sort_by(|a, b| a.x0.total_cmp(&b.x0));
+        assert_eq!(boxes.len(), 2, "slot {slot}'s two boxes");
+        assert!(
+            (centre_x(boxes[0]) - centre_x(number_head)).abs() <= 1.0,
+            "slot {slot}'s Number box under its head ({:?} vs {number_head:?})",
+            boxes[0]
+        );
+        assert!(
+            (centre_x(boxes[1]) - centre_x(bound_head)).abs() <= 1.0,
+            "slot {slot}'s Bound team ID box under its head ({:?} vs {bound_head:?})",
+            boxes[1]
+        );
+    }
+}
+
+// The grid spans the dialog's content width: its right edge — the Bound
+// team ID column's, half a column past its head's centre — stands at the
+// content's right edge, the modal's 13-point margin and stroke in from
+// its outer bounds.
+#[test]
+fn the_grid_reaches_the_contents_right_edge() {
+    let path = fixture(PesVersion::Pes17, "kit_slot_grid_width");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+    let nodes = kit_nodes(&mut window, &mut view);
+    let outer = window
+        .ctx
+        .memory(|memory| memory.area_rect(egui::Id::unique("save_editor_kit_slots")))
+        .expect("the dialog's modal has an area");
+    // A grid wider than the body would widen the dialog, its right edge
+    // moving with it.
+    assert!(
+        (outer.width() - 360.0).abs() <= 0.5,
+        "the dialog keeps its 360 points, not {}",
+        outer.width()
+    );
+    let content_right = f64::from(outer.right()) - 13.0;
+
+    let number_head = label_bounds(&nodes, "Number");
+    let bound_head = label_bounds(&nodes, "Bound team ID");
+    // The two value columns are one width `gap` apart: their centres stand
+    // a column and a gap apart, so the column is the centres' distance less
+    // the grid's 8-point gap, and the grid's right edge half a column past
+    // the Bound team ID head's centre.
+    let column = centre_x(bound_head) - centre_x(number_head) - 8.0;
+    let grid_right = centre_x(bound_head) + column / 2.0;
+    assert!(
+        (grid_right - content_right).abs() <= 1.0,
+        "the grid's right edge {grid_right} at the content's {content_right}"
+    );
+}
+
+// The Kit slot assignments dialog (the team view's `Kit slots…` button):
+// it opens, a slot's Number edit is one undoable edit, Close closes it.
+#[test]
+fn the_kit_slots_dialog_opens_edits_and_closes() {
+    let (mut view, mut window) = open_734_with("kit_slots_dialog", &[], 0);
+    open_team_view(&mut window, &mut view, 734);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "Kit slots\u{2026}"),
+        &mut view,
+    );
+
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert!(
+        label_value(&nodes, "Kit slot assignments"),
+        "the dialog's title"
+    );
+    let before = team_entry(&view, 734).kit_slots.expect("PES 17 kit slots")[0].number;
+    // Slot 1's row: Number and Bound team ID, in x order.
+    let number = right_of_label(&nodes, "Slot 1", Role::SpinButton)
+        .first()
+        .copied()
+        .expect("slot 1's Number");
+    click(&mut window, number, &mut view);
+    window.frame(vec![egui::Event::Text("9".to_owned())], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    window.frame(
+        vec![key(egui::Key::Enter, egui::Modifiers::NONE, true)],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    assert_eq!(
+        team_entry(&view, 734).kit_slots.expect("kit slots")[0].number,
+        9
+    );
+    assert_ne!(before, 9, "premise: a real change");
+
+    // Close closes the dialog (its title gone, the button back in reach).
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "Close"),
+        &mut view,
+    );
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert!(
+        !label_value(&nodes, "Kit slot assignments"),
+        "the dialog closed"
+    );
+    // The dialog held Ctrl+Z while open; closed, the edit is one undo.
+    assert_eq!(undo_entries(&mut window, &mut view), 1, "one undoable edit");
+}
+
+// The drafts' window on a version without kit slots: the short dialog is the
+// window's 360 points wide, Close at its right inside the stroke and the
+// 12-point margin.
+#[test]
+fn the_kit_slots_dialog_is_360_wide_with_close_at_the_right() {
+    let path = fixture(PesVersion::Pes21, "kit_slots_window");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+    open_team_view(&mut window, &mut view, 701);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "Kit slots\u{2026}"),
+        &mut view,
+    );
+    window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert!(
+        label_value(&nodes, "(this version does not store kit slots)"),
+        "premise: PES 21 stores no kit slots"
+    );
+    let outer = window
+        .ctx
+        .memory(|memory| memory.area_rect(egui::Id::unique("save_editor_kit_slots")))
+        .expect("the dialog's modal has an area");
+    let close = node_labeled(&nodes, Role::Button, "Close")
+        .bounds()
+        .expect("Close has bounds");
+    let width = outer.width();
+    assert!(
+        (width - 360.0).abs() <= 0.5,
+        "the dialog is 360 wide, not {width}"
+    );
+    let right = f64::from(outer.right()) - close.x1;
+    assert!(
+        (right - 13.0).abs() <= 0.5,
+        "Close's right is 13 inside the dialog's, not {right}"
+    );
+}
