@@ -1413,7 +1413,7 @@ fn stat_label_width(ui: &egui::Ui) -> f32 {
         })
         .map(|name| {
             ui.painter()
-                .layout_no_wrap(name, font.clone(), egui::Color32::WHITE)
+                .layout_no_wrap(name, font.clone(), egui::Color32::PLACEHOLDER)
                 .size()
                 .x
         })
