@@ -41,7 +41,7 @@ HASH = re.compile(r"`([0-9a-fA-F]{7,12})`")
 # A backticked span, which is how a text names a step's code.
 CODE = re.compile(r"`([^`\n]+)`")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
-# Todo, being worked on, blocked, started and paused.
+# Todo " ", being worked on "~", blocked "!", started then paused "/".
 OPEN_MARKS = " ~!/"
 # The timeline's room between two lanes, wide enough for an edge between them to be followed.
 LANE_GAP = 32
@@ -159,6 +159,14 @@ def resolve(name: str, step: Step, top: list[Step]) -> Step | None:
         if node is None:
             return None
         node = node.parent
+
+
+def rows_for(step: Step, rows: dict[int, int]) -> list[Step]:
+    """The rows standing for `step` when another step waits on it, `rows` keyed by `id`: its
+    own row, or, when it has none, the rows of the steps beneath it."""
+    if id(step) in rows:
+        return [step]
+    return [d for d in walk(step.children) if id(d) in rows]
 
 
 def reaches(source: Step, wanted: Step, top: list[Step]) -> bool:
@@ -354,14 +362,14 @@ def order_open(shown: list[Step], top: list[Step]) -> list[Step]:
     on: a stable topological order whose ties keep the worklog's. A wait that forms a
     cycle is a `steps` problem; a step still in one sinks to the end here."""
     place = {id(s): i for i, s in enumerate(shown)}
-    targets = {id(s): [t for name in s.after
-                       if (t := resolve(name, s, top)) is not None]
+    targets = {id(s): [d for name in s.after
+                       if (t := resolve(name, s, top)) is not None
+                       for d in rows_for(t, place) if d is not s]
                for s in shown}
     waiting = [0] * len(shown)    # how many shown steps wait on each
     for s in shown:
         for t in targets[id(s)]:
-            if id(t) in place:
-                waiting[place[id(t)]] += 1
+            waiting[place[id(t)]] += 1
     ready = [i for i in range(len(shown)) if not waiting[i]]
     heapq.heapify(ready)
     order, emitted = [], set()
@@ -370,8 +378,6 @@ def order_open(shown: list[Step], top: list[Step]) -> list[Step]:
         order.append(shown[i])
         emitted.add(i)
         for t in targets[id(shown[i])]:
-            if id(t) not in place:
-                continue
             j = place[id(t)]
             waiting[j] -= 1
             if not waiting[j]:
@@ -503,7 +509,9 @@ def timeline(roadmap: Roadmap, dates: dict[str, str], today: str) -> str:
     pale circle), each above every open step it waits on, then the steps being worked on
     (`[~]`) on a band labelled `now` (a bare line when there are none),
     then the last week's done steps, newest first; a lane per track and an edge to what
-    each step waits on. `dates` maps a step's path to its commit's ISO time or a bare
+    each step waits on. A step with open steps directly under it has a row of its own only
+    when it is marked `[~]` or `[/]`; otherwise the rows of the steps under it stand for it, for a
+    step waiting on it too. `dates` maps a step's path to its commit's ISO time or a bare
     `YYYY-MM-DD`, which sorts before the times of its day. The SVG writes no vertical
     position, and a lane's x only on its `<line>`: the inputs the page's `layout` needs
     go out as `data-*` attributes, and its `<script>` turns them into positions when the
@@ -518,12 +526,13 @@ def timeline(roadmap: Roadmap, dates: dict[str, str], today: str) -> str:
             scope = scope[len(name):].lstrip(", ")
         phase_rows.append(Step(id=name, path=name, mark=" ", text=f"{scope} ({status})",
                                after=[], children=[]))
-    leaves = order_open([s for s in walk(top)
-                         if s.mark in OPEN_MARKS
-                         and not any(c.mark in OPEN_MARKS for c in s.children)],
-                        top)
-    open_rows = phase_rows + [s for s in leaves if s.mark != "~"]
-    now_rows = [s for s in leaves if s.mark == "~"]
+    shown = order_open([s for s in walk(top)
+                        if s.mark in "~/"
+                        or (s.mark in OPEN_MARKS
+                            and not any(c.mark in OPEN_MARKS for c in s.children))],
+                       top)
+    open_rows = phase_rows + [s for s in shown if s.mark != "~"]
+    now_rows = [s for s in shown if s.mark == "~"]
     end = datetime.date.fromisoformat(today)
     since = end - datetime.timedelta(days=6)
     done, undated = [], 0
@@ -583,11 +592,10 @@ def timeline(roadmap: Roadmap, dates: dict[str, str], today: str) -> str:
             t = resolve(name, s, top)
             if t is None:
                 continue
-            if id(t) not in member:
-                inside = [d for d in walk([t]) if id(d) in member]
-                if not inside:
-                    continue
-                t = min(inside, key=lambda d: slot[id(d)])
+            inside = rows_for(t, member)
+            if not inside:
+                continue
+            t = min(inside, key=lambda d: slot[id(d)])
             if member[id(t)] == member[id(s)]:
                 continue
             parts.append(f'<path data-from="{html.escape(s.path)}" '
@@ -794,7 +802,7 @@ placeTimeline();
 <p><button id="to-now" type="button">Go to now</button></p>
 
 <h2>Timeline</h2>
-<p>Hollow circle: not started. Pale: started, then paused. On the band: being worked on now. Filled: done.</p>
+<p>Hollow circle: open. Pale: started, then paused. On the band: being worked on now. Filled: done.</p>
 {timeline(roadmap, dates, today)}
 
 <h2>Merged in the last 7 days</h2>

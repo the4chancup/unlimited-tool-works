@@ -43,11 +43,11 @@ each line saying what it waits on.
   ended (2026-12-09).
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The machinery's review rounds that low-consumption mode held: now `S1pausedmark`; and the
-  share's four in one brief, `S1watchdrive`, `S1devinlinks`, `S1duckone` and `WEIGHFIRST`'s.
-  Beside them, `PCRECLAIM`'s round, `S1pcreclaim` (the VPS lane takes back a shard this PC can no
-  longer be running, live on both lanes).
-- `PCEXTRA`: this PC's lane takes a job's extra-pass shards too, built in its own worktree.
+- The share's four review rounds in one brief, `S1watchdrive`, `S1devinlinks`, `S1duckone` and
+  `WEIGHFIRST`'s, which low-consumption mode held. `PCRECLAIM`'s round, `S1pcreclaim`, has ended
+  and waits for its rulings.
+- `PCEXTRA`: this PC's lane takes a job's extra-pass shards too, live on both lanes; its round,
+  `S1pcextra`, is next.
 
 **Started, paused** (low-consumption mode ended 2026-12-09: the items it held are open again,
 taken after `FLIGHTCTL` and `SWETRIO`, the maintainer's optimization items first, in the
@@ -3561,7 +3561,12 @@ and no phase closes with one outstanding.
   while only the overseer had anything running. `roadmap.py` draws a `[/]` step among the
   open ones with a pale circle, and a key under the timeline's heading tells the circles
   apart. 83 items turned `[/]`; the overseer's two stayed `[~]`.
-  - [~] **S1pausedmark** its one SWE-2 round, running since 2026-12-10 (`.tmp/pausedmark_brief.md`).
+  - [x] **S1pausedmark** its one SWE-2 round, ruled 2026-12-10 (the rulings' "Round PAUSEDMARK"): four
+    concerns accepted and fixed in one slice. A step marked `[~]` or `[/]` now has a row even with open
+    steps under it, which hid 10 of the 23 paused items and kept a running parent off the band; a step
+    waiting on a step with no row now sits above each of that step's rows, where ten of the real
+    worklog's rows sat below them; the key reads "Hollow circle: open", since a phase in progress is
+    drawn hollow too; the paused-circle test pins its lane's colour. Ten wrong versions red on a copy (`.tmp/lead/pausedmark_fix_perturb.py`).
 - [x] **ROADMAP** A roadmap page for the maintainer (DECISIONS 2026-11-23 "the worklog stays Markdown,
   and a roadmap page is generated from it"), in steps:
   - [x] **now** a "Now" block at the top of this file, one line per thread in flight (what, state,
@@ -12021,14 +12026,19 @@ points there.
   PC's driver was held, restarted on it once its shard ended (the old log kept as
   `driver_pc_before_pcreclaim.log` in the scratch folder) and released, then `just driver deploy` put it on
   the VPS lane.
-  - [~] **S1pcreclaim** its one SWE-2 round, running since 2026-12-10 (`.tmp/pcreclaim_brief.md`, read in
-    the worktree `review_pcreclaim` at `b31e2b297`).
+  - [/] **S1pcreclaim** its one SWE-2 round, ended 2026-12-10 and waiting for its rulings
+    (`.tmp/pcreclaim_brief.md`, read in the worktree `review_pcreclaim` at `b31e2b297`).
+- [ ] **WSLWORKTREE** 2026-12-10: `just test-wsl` refuses every worktree since they moved to G:
+  (`4cc-studio-temp`): `wsl_tests.py` says a worktree's git folder on C: "has no relative form and its tests
+  cannot run in WSL". Met on `PCEXTRA`'s tests, which ran on the VPS from a copy instead
+  (`.tmp/lead/vps_script_test.sh`). To weigh: run WSL from a copy of the worktree's `scripts/` on C:, as
+  the VPS route does, or leave the VPS route as the worktrees' way.
 - [ ] **OVERSLOW** 2026-12-10: the overseer's SWE-2.1 XHigh run gave no answer at firings 127 and 129
   (2026-12-09 23:10 and 2026-12-10 00:49), both stopped by `overseer_live.py`'s 30-minute limit on a
   model's run (`run.error.txt`: `TimeoutExpired ... 1799.99`), while the four firings around them took 7
   to 16 minutes. Cause of the two long runs not found yet: to read next, each run's prompt size against
   the others' and what its session did (Devin's session record, since a timed-out run writes no export).
-- [~] **PCEXTRA** 2026-12-10, the maintainer ("Take it on"): this PC's lane takes a job's extra-pass shards
+- [x] **PCEXTRA** 2026-12-10, the maintainer ("Take it on"): this PC's lane takes a job's extra-pass shards
   too. Since `684f1e966` cut the extra pass into shards, only the VPS lane claims them ("this PC's lane
   never claims one, and a job that stays here gets none"), a rule with no reason recorded, kept from when
   the pass was one run of hours, which goes to the VPS alone. A shard is now shard-sized, the pass runs on
@@ -12036,6 +12046,22 @@ points there.
   its builds; meanwhile the PC idles while the VPS runs a job's extra shards one by one. To check first:
   the extra pass under this PC's driver (its copy of an extracted tree, `REMOTE_EXTRA_JOBS` builds at
   once). Built in a worktree, since this PC's driver runs from the main tree. Scripts: one SWE-2 round.
+  Built 2026-12-10, uncommitted in the worktree `4cc-studio-temp/pcextra` (branch `sk/pcextra`, from
+  `b31e2b297`), from a SWE-2 map (`.tmp/pcextra_map.findings.md`): `claim` and `claim_remote` take every
+  shard; `run_shard`'s PC branch runs an extra shard through `pc_extra_shard`, which calls the new
+  `mutants.extra_shard` (the `--remote-extra` body, now shared, writing its run record in the shard's own
+  `extra_mutants.out/`) on the full suite, since the coverage map is Linux's and extra survivors get no
+  full-suite rerun; `JOBS` copies at once, as this PC's cargo-mutants shards and `just extra-mutants` run.
+  A job that stays keeps its extra shards (`extra_dropped` and its finish line gone). Kept: a rolling job
+  is still queued only when sent, as a whole-crate run of hours (its message says so now). RUNBOOK and
+  CONTRIBUTING say either lane runs them. Tests changed and added in `driver_test.py` (a fake
+  `mutants.extra_shard` in setUp) and `mutants_test.py`. Committed on `sk/pcextra` as `831d58964`: both
+  test files pass on Windows and on the VPS's Linux (172 and 203; `just test-wsl` refused the worktree,
+  `WSLWORKTREE`), and all eight wrong versions are red (`.tmp/lead/pcextra_perturb.py`). Merged into
+  main 2026-12-10. Live since then: this PC's driver was held, restarted on it (the old log kept as
+  `driver_pc_before_pcextra.log` in the scratch folder) and released, and `just driver deploy` put it on
+  the VPS lane; this PC's lane then claimed `studio_core`'s extra shard 3 of 3.
+  - [ ] **S1pcextra** its one SWE-2 round, over the branch's commit.
 - [/] **SHAREDEVIN** 2026-12-10, the maintainer: claude-config-share carries a Devin Desktop lead's setup
   too, as an optional part. The `devin-lead` part (now `optional = true`) ships Devin's global rules
   (`windsurf_files`, a third root: ~/.codeium/windsurf), kept like `CLAUDE.md` when a user's own differs,

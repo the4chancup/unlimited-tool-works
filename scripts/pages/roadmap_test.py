@@ -434,7 +434,7 @@ class Render(unittest.TestCase):
 
     def test_a_key_under_the_timeline_heading_tells_the_circles_apart(self) -> None:
         page = roadmap.render(parse(WORKLOG), [], {}, TODAY)
-        self.assertIn("<h2>Timeline</h2>\n<p>Hollow circle: not started. Pale: started, then "
+        self.assertIn("<h2>Timeline</h2>\n<p>Hollow circle: open. Pale: started, then "
                       "paused. On the band: being worked on now. Filled: done.</p>", page)
 
     def test_a_button_brings_the_now_line_to_the_middle(self) -> None:
@@ -552,14 +552,14 @@ class Render(unittest.TestCase):
         # NOW's waits are inside one track, so no edge shows; Edges.EDGES has two.
         put = placed(render(parse(Edges.EDGES), [], {}, TODAY))
         self.assertEqual(put["edges"][("A/g/g1", "A/a1")]["d"],
-                         "M 42 45 C 42 60, 10 60, 10 75")
+                         "M 42 75 C 42 90, 10 90, 10 105")
         self.assertEqual(put["edges"][("B/b1", "A/a2")]["d"],
-                         "M 10 105 C 10 60, 10 60, 10 15")
+                         "M 10 15 C 10 30, 10 30, 10 45")
         # A/g's lane sits one column in, B's shares A's column.
         self.assertEqual(put["circles"]["A/g/g1"]["cx"], "42")
         self.assertEqual(put["circles"]["B/b1"]["cx"], "10")
         # A's track runs from a2's row to a1's.
-        self.assertEqual((put["tracks"]["A"]["y1"], put["tracks"]["A"]["y2"]), ("15", "75"))
+        self.assertEqual((put["tracks"]["A"]["y1"], put["tracks"]["A"]["y2"]), ("45", "105"))
 
 
 class Timeline(unittest.TestCase):
@@ -734,9 +734,31 @@ class Timeline(unittest.TestCase):
         self.assertLess(cy["P"], band_top)
         self.assertGreater(cy["R"], band_top)
         self.assertNotRegex(svg, r'<g data-row="P"[^>]*data-now')
-        self.assertRegex(svg, r'<g data-row="P"[^>]*><title>P paused\. \(started, paused\)'
-                              r'</title><circle cx="0" cy="0" r="5" fill="(#[0-9A-F]{6})" '
-                              r'fill-opacity="0\.4" stroke="\1" stroke-width="2"/>')
+        # P is the second top-level item, so its lane takes the palette's second colour.
+        colour = roadmap.PALETTE[1]
+        self.assertIn(f'<g data-row="P" data-lines="1" data-track="P"><title>P paused. '
+                      f'(started, paused)</title><circle cx="0" cy="0" r="5" fill="{colour}" '
+                      f'fill-opacity="0.4" stroke="{colour}" stroke-width="2"/>', svg)
+
+    def test_a_step_marked_in_progress_or_paused_has_a_row_beside_its_open_steps(self) -> None:
+        svg = roadmap.timeline(parse(wl("""\
+1. [/] **P** paused.
+   - [ ] **c** open.
+2. [~] **R** worked on.
+   - [/] **p** paused.
+3. [ ] **O** open.
+   - [ ] **o** open.
+""")), {}, TODAY)
+        band_top, height = laid_out(svg)["now"]["band"]
+        cy = circles(svg)
+        for path in ("P", "P/c", "R/p"):
+            self.assertLess(cy[path], band_top, path)
+        self.assertTrue(band_top < cy["R"] < band_top + height)
+        self.assertRegex(svg, r'<g data-row="P"[^>]*><title>[^<]*</title><circle [^>]*'
+                              r'fill-opacity="0\.4"')
+        # An open step with open steps under it is still drawn through them.
+        self.assertIn("O/o", cy)
+        self.assertNotIn("O", cy)
 
     def test_without_steps_in_progress_a_line_labelled_now_parts_open_from_done(self) -> None:
         svg = roadmap.timeline(parse(WORKLOG), self.DATES, TODAY)
@@ -811,8 +833,22 @@ class Edges(unittest.TestCase):
     def test_a_wait_on_an_unshown_parent_ends_at_its_topmost_descendant(self) -> None:
         svg = roadmap.timeline(parse(self.EDGES), {}, TODAY)
         edges = laid_out(svg)["edges"]
-        self.assertIn('M 10 105 C 10 60, 10 60, 10 15', edges)   # b1 on A, ends at a2
-        self.assertIn('M 42 45 C 42 60, 10 60, 10 75', edges)   # g1 on a1
+        self.assertIn('M 10 15 C 10 30, 10 30, 10 45', edges)   # b1 on A, ends at a2
+        self.assertIn('M 42 75 C 42 90, 10 90, 10 105', edges)   # g1 on a1
+
+    def test_a_wait_on_an_unshown_parent_sits_above_each_of_its_rows(self) -> None:
+        cy = circles(roadmap.timeline(parse(self.EDGES), {}, TODAY))
+        for path in ("A/a1", "A/a2", "A/g/g1"):
+            self.assertLess(cy["B/b1"], cy[path], path)
+
+    def test_a_step_waiting_on_its_own_unshown_parent_waits_on_its_siblings_alone(self) -> None:
+        # Counted among its parent's rows, c would wait on itself and sink below d.
+        cy = circles(roadmap.timeline(parse(wl("""\
+1. [ ] **P** parent.
+   - [ ] **d** open.
+   - [ ] **c** [after P] waits on its parent.
+""")), {}, TODAY))
+        self.assertLess(cy["P/c"], cy["P/d"])
 
 
 class Main(unittest.TestCase):
