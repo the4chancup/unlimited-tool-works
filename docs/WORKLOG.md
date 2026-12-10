@@ -43,11 +43,11 @@ each line saying what it waits on.
   ended (2026-12-09).
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The machinery's review rounds that low-consumption mode held, two at a time: now
-  `S1pausedmark`; and the share's four in one brief,
-  `S1watchdrive`, `S1devinlinks`, `S1duckone` and `WEIGHFIRST`'s. Beside them, `PCRECLAIM` (the VPS lane
-  takes back a shard this PC can no longer be running), and the `apk` crate's two test gaps and
-  one doc line (`S1apkextra`), made, their wrong versions waiting for the rounds to leave the tree.
+- The machinery's review rounds that low-consumption mode held: now `S1pausedmark`; and the
+  share's four in one brief, `S1watchdrive`, `S1devinlinks`, `S1duckone` and `WEIGHFIRST`'s.
+  Beside them, `PCRECLAIM`'s round, `S1pcreclaim` (the VPS lane takes back a shard this PC can no
+  longer be running, live on both lanes).
+- `PCEXTRA`: this PC's lane takes a job's extra-pass shards too, built in its own worktree.
 
 **Started, paused** (low-consumption mode ended 2026-12-09: the items it held are open again,
 taken after `FLIGHTCTL` and `SWETRIO`, the maintainer's optimization items first, in the
@@ -3434,13 +3434,19 @@ and no phase closes with one outstanding.
         worktree `4cc-studio-temp/sk_pitch` with no build, so main was not merged into the
         branch; that merge (its justfile predates the build slots, round FLIGHTCTL-12) is still
         owed before any build there. The branch's owed Neon round (`A1held`) covers it.
-      - [~] **S1apkextra** the bench's new concerns on the `apk` crate (merged), to fix: no
+      - [x] **S1apkextra** the bench's new concerns on the `apk` crate (merged), to fix: no
         test reads the container's name offset after writing a PES 2021 pack, whose name sits
         before the chunk (one assertion in the PES 2021 replace test, as the PES 2014 one
         has); `replace_region` is tested only with opaque images, so an alpha blend in place of
         the replacement passes (one translucent pixel in the ARGB region test); `Apk::head`'s
         doc says it holds the pack's name, which PES 2014 keeps after the chunk area (all
-        Flash Max). Held until low-consumption mode ends.
+        Flash Max). Made 2026-12-10: the PES 2021 replace test reads the name's offset and
+        bytes back; the ARGB region test's translucent pixel sits over an opaque atlas pixel,
+        asserted, since a blend over a transparent one gives the pixel back unchanged (its
+        first place, (1, 1), let the blend pass); the doc names `name_in_tail`. Both wrong
+        versions red (`.tmp/lead/apkextra_perturb.py`).
+        - [ ] **S1apkextrarev** its review, the tier of the code it tests (a SWE-2 loop, then one
+          Neon round).
     - [x] **SWETRIO** the launch and grouping of a SWE-2 review round as three runs at once
       (DECISIONS 2026-12-09): one command that copies the brief three times (`duck.py` names a
       run's outputs, the findings file included, after its brief), launches SWE-2.1 High and
@@ -12011,8 +12017,25 @@ points there.
   watcher's restart probe shows it). Four tests, six wrong versions red on a copy
   (`.tmp/lead/pcreclaim_perturb.py`). Going live: this PC's driver restarts on the new code first (held,
   once its shard ends), then `just driver deploy`: a new VPS lane beside an old PC driver, which never
-  refreshes, would take back the PC's running shards. Committed `4b6b99fce`; not live yet.
-  - [ ] **S1pcreclaim** its one SWE-2 round.
+  refreshes, would take back the PC's running shards. Committed `4b6b99fce`. Live since 2026-12-10: this
+  PC's driver was held, restarted on it once its shard ended (the old log kept as
+  `driver_pc_before_pcreclaim.log` in the scratch folder) and released, then `just driver deploy` put it on
+  the VPS lane.
+  - [~] **S1pcreclaim** its one SWE-2 round, running since 2026-12-10 (`.tmp/pcreclaim_brief.md`, read in
+    the worktree `review_pcreclaim` at `b31e2b297`).
+- [ ] **OVERSLOW** 2026-12-10: the overseer's SWE-2.1 XHigh run gave no answer at firings 127 and 129
+  (2026-12-09 23:10 and 2026-12-10 00:49), both stopped by `overseer_live.py`'s 30-minute limit on a
+  model's run (`run.error.txt`: `TimeoutExpired ... 1799.99`), while the four firings around them took 7
+  to 16 minutes. Cause of the two long runs not found yet: to read next, each run's prompt size against
+  the others' and what its session did (Devin's session record, since a timed-out run writes no export).
+- [~] **PCEXTRA** 2026-12-10, the maintainer ("Take it on"): this PC's lane takes a job's extra-pass shards
+  too. Since `684f1e966` cut the extra pass into shards, only the VPS lane claims them ("this PC's lane
+  never claims one, and a job that stays here gets none"), a rule with no reason recorded, kept from when
+  the pass was one run of hours, which goes to the VPS alone. A shard is now shard-sized, the pass runs on
+  Windows (`just extra-mutants`), the PC fetches the job's coverage map already, and the build slots bound
+  its builds; meanwhile the PC idles while the VPS runs a job's extra shards one by one. To check first:
+  the extra pass under this PC's driver (its copy of an extracted tree, `REMOTE_EXTRA_JOBS` builds at
+  once). Built in a worktree, since this PC's driver runs from the main tree. Scripts: one SWE-2 round.
 - [/] **SHAREDEVIN** 2026-12-10, the maintainer: claude-config-share carries a Devin Desktop lead's setup
   too, as an optional part. The `devin-lead` part (now `optional = true`) ships Devin's global rules
   (`windsurf_files`, a third root: ~/.codeium/windsurf), kept like `CLAUDE.md` when a user's own differs,
@@ -12020,6 +12043,12 @@ points there.
   Claude Code folder as `.claude/` in the user's home, since `sync.py` refuses a user's path. The
   repository keeps its name (the maintainer). Share commit `d73e945`: four tests, six wrong versions red
   on a copy (`.tmp/lead/sharedevin_perturb.py`).
+  - [ ] **DUCKDRIVE** 2026-12-10: a review round started in a worktree on G: (`4cc-studio-temp`) on a
+    brief in the main tree's scratch folder on C: failed at once, all three runs, since `duck.py`'s
+    `tree_state` took the brief's path relative to the worktree, which Python cannot do across drives.
+    Fixed in the live skill: a brief on another drive is outside the tree, so nothing is left out of the
+    check; a test, its wrong version red on a copy. To sync into the share once the sharefour round has
+    left its clone, and reviewed in `S1sharedevin`'s round.
   - [ ] **S1sharedevin** its one SWE-2 round, once the sharefour round has left the share's clone; it
     also covers share commit `f5efd97`, which takes the foreground-wait refusals out of
     `background_guard.py` (the maintainer, 2026-12-10: the patched harness now moves a running command

@@ -199,8 +199,9 @@ pub struct Apk {
     textures: Vec<Texture>,
     regions: Vec<Region>,
     /// The payload's bytes before the first texture record: the container
-    /// header, the pack's name and the chunk's sections. `write` patches
-    /// the sizes and offsets in it that describe the records.
+    /// header, the pack's name unless it sits after the chunk area
+    /// (`name_in_tail`), and the chunk's sections. `write` patches the sizes
+    /// and offsets in it that describe the records.
     head: Vec<u8>,
     /// The payload's bytes after the chunk area.
     tail: Vec<u8>,
@@ -1093,6 +1094,16 @@ mod tests {
             );
             let written = apk.write(Wrapper::None);
             assert_records_described(&written, PES21_AREA, PES21_TEX000_RECORD, 2);
+            // The name sits before the chunk area: its offset and bytes stay.
+            let stock = payload(PES21);
+            let name_at = u32::from_le_bytes(stock[16..20].try_into().unwrap()) as usize;
+            assert!(name_at < PES21_AREA, "premise: the name before the chunk");
+            let name_len = stock[name_at..].iter().position(|&byte| byte == 0).unwrap();
+            assert_eq!(written[16..20], stock[16..20], "the name's offset");
+            assert_eq!(
+                written[name_at..name_at + name_len],
+                stock[name_at..name_at + name_len]
+            );
             let back = read(&written).unwrap();
             assert_eq!(back.texture(1).unwrap().to_rgba().unwrap(), tex001);
             let decoded = back.texture(0).unwrap().to_rgba().unwrap();
@@ -1215,15 +1226,22 @@ mod tests {
         let region = apk.region("gmPlanIconTactics-0").unwrap().clone();
         assert_eq!(region.texture, 1);
         let (width, height) = (region.x1 - region.x0, region.y1 - region.y0);
+        let atlas = apk.texture(1).unwrap().to_rgba().unwrap();
+        // One translucent pixel, over an opaque one of the atlas: blended in
+        // place of replacing it, it would read back opaque. Over a transparent
+        // one a blend gives the pixel back unchanged.
+        let translucent = (0..height)
+            .flat_map(|y| (0..width).map(move |x| (x, y)))
+            .find(|&(x, y)| atlas.get_pixel(region.x0 + x, region.y0 + y)[3] == 255)
+            .expect("premise: an opaque atlas pixel in the region");
         let image = RgbaImage::from_fn(width, height, |x, y| {
             image::Rgba([
                 (x * 5 + y) as u8,
                 (x + y * 3) as u8,
                 (x * 7 + y * 11) as u8,
-                255,
+                if (x, y) == translucent { 96 } else { 255 },
             ])
         });
-        let atlas = apk.texture(1).unwrap().to_rgba().unwrap();
 
         let first = apk.streams[0].clone();
         apk.replace_region("gmPlanIconTactics-0", &image).unwrap();
