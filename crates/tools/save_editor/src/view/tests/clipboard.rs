@@ -13,7 +13,7 @@ use pes_savefile::schema::instruction::encode;
 use pes_savefile::schema::playstyle;
 
 use crate::session::import_sections::{Sections, keep_sections};
-use crate::view::interchange::{Import, NoteGroup, held, stage};
+use crate::view::interchange::{Import, NoteGroup, NoteKind, held, stage};
 
 use super::*;
 
@@ -412,7 +412,7 @@ fn a_paste_onto_a_group_ends_its_notice_with_the_members_dropped_count() {
             assert!(
                 notes
                     .iter()
-                    .all(|group| group.code == "import_key_not_in_version"),
+                    .all(|group| group.kind == NoteKind::NotInThisVersion),
                 "premise: every note a key the version does not store"
             );
             notes.iter().map(|group| group.notes.len()).sum()
@@ -1773,7 +1773,7 @@ fn a_paste_from_another_version_ends_its_notice_with_the_dropped_count() {
     assert!(
         notes
             .iter()
-            .all(|group| group.code == "import_key_not_in_version"),
+            .all(|group| group.kind == NoteKind::NotInThisVersion),
         "premise: every note a key the version does not store"
     );
 
@@ -1832,7 +1832,7 @@ fn a_paste_leaving_a_value_changed_says_so_in_its_notice() {
             expected
                 .notes
                 .iter()
-                .all(|group| group.code == "import_value_not_encodable"),
+                .all(|group| group.kind == NoteKind::NotEncodable),
             "premise: every note of another kind"
         );
         expected
@@ -1927,11 +1927,10 @@ fn a_paste_mixing_dropped_and_changed_notes_uses_the_changed_tail() {
     let notes = staged_notes(file(&view21), 714, file(&view17), 701, 0);
     let count: usize = notes.iter().map(|group| group.notes.len()).sum();
     assert_eq!(count, 4, "premise: the keys PES 17 lacks");
-    let codes: Vec<&str> = notes.iter().map(|group| group.code.as_str()).collect();
+    let kinds: Vec<NoteKind> = notes.iter().map(|group| group.kind).collect();
     assert!(
-        codes.contains(&"import_key_not_in_version")
-            && codes.contains(&"import_value_not_encodable"),
-        "premise: the notes mix a dropped key with another kind: {codes:?}"
+        kinds.contains(&NoteKind::NotInThisVersion) && kinds.contains(&NoteKind::NotEncodable),
+        "premise: the notes mix a dropped key with another kind: {kinds:?}"
     );
 
     click_player_row(&mut window17, &mut view17, 701, 0);

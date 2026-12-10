@@ -31,6 +31,7 @@ mod instructions;
 mod summary;
 
 pub(crate) use assignments::{Assign, OpenSlot};
+pub use instructions::instruction_label;
 pub use summary::{SettingsLine, automatic_pairs, preset_settings};
 
 /// What the tactics editor shows that the record does not hold: the

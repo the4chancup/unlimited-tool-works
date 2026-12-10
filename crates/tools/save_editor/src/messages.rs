@@ -230,7 +230,7 @@ const CATALOG: &[(Code, &str, &str)] = &[
     ),
     (
         Code::ImportKeyNotInVersion,
-        r#"The team file, from another PES version, holds a key the save's version does not store."#,
+        r#"The team file, from another PES version, holds a key the save's version does not store (an edit flag counts only when set)."#,
         r#"The key is dropped from the import, and the rest of the import is written."#,
     ),
     (

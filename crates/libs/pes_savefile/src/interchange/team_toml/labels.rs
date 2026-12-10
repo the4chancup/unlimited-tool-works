@@ -5,6 +5,8 @@
 
 use pes_version::PesVersion;
 
+use crate::model::instruction::Instruction;
+
 /// `[tactics.preset_N.style]`: `(key, [false label, true label])` in emit order.
 pub(crate) const STYLE_SWITCHES: [(&str, [&str; 2]); 7] = [
     ("attacking_styles", ["counter_attack", "possession"]),
@@ -45,6 +47,14 @@ pub(crate) const INSTRUCTIONS: [&str; 17] = [
     "wing_back",
     "anchoring",
 ];
+
+/// The instruction whose Team TOML key is `key`, `None` for any other key.
+pub fn instruction(key: &str) -> Option<Instruction> {
+    INSTRUCTIONS
+        .iter()
+        .position(|candidate| *candidate == key)
+        .map(|index| Instruction::ALL[index])
+}
 
 /// Playable-position ratings; index = the stored 2-bit value (0 C, 1 B,
 /// 2 A). 3 is past the game's scale, held by no save, spelled as its
@@ -576,6 +586,16 @@ mod tests {
                 assert_eq!(stat_name(version, stat), name, "{version:?} {stat}");
             }
         }
+    }
+
+    /// Every instruction key maps to the instruction at its canonical index;
+    /// a playing style's key is no instruction.
+    #[test]
+    fn instruction_reads_back_the_key_of_each_instruction_alone() {
+        for (index, expected) in Instruction::ALL.iter().enumerate() {
+            assert_eq!(instruction(INSTRUCTIONS[index]), Some(*expected));
+        }
+        assert_eq!(instruction("goal_poacher"), None);
     }
 
     #[test]

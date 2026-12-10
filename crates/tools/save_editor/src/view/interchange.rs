@@ -26,7 +26,9 @@ use anyhow::anyhow;
 use pes_savefile::EditFile;
 use pes_savefile::file::fresh_salt;
 use pes_savefile::interchange::legacy::{read_squad, read_tactics};
-use pes_savefile::interchange::team_toml::labels::{ABILITY_STATS, card_name, stat_name};
+use pes_savefile::interchange::team_toml::labels::{
+    ABILITY_STATS, card_name, instruction, stat_name,
+};
 use pes_savefile::interchange::team_toml::{ImportNote, TeamToml, TeamTomlError};
 use pes_savefile::interchange::texport::Texport;
 use pes_savefile::model::names::display_name;
@@ -36,6 +38,7 @@ use pes_version::PesVersion;
 use studio_core::widgets::{add_enabled, add_enabled_ui, checkbox, collapsing_header};
 use studio_core::{Notice, NoticeKind, Recorder};
 use team_widgets::names::append_name;
+use team_widgets::tactics::instruction_label;
 
 use crate::messages::{TOOL_ID, import_note, when_and_effect};
 use crate::session::Session;
@@ -356,8 +359,6 @@ pub(super) struct NoteGroup {
     /// `<code> <path>`, a player's slot written `*`; an empty slot's group
     /// is `<code>` alone.
     key: String,
-    /// The note code, whose catalog text is the heading's tooltip.
-    pub(super) code: String,
     /// The note's kind, which fixes the headings' order and owns each group.
     pub(super) kind: NoteKind,
     /// The catalog's `when` and `effect` for the code, as one line: the
@@ -624,7 +625,6 @@ pub(super) fn stage(
                 let (when, effect) = when_and_effect(&message);
                 groups.push(NoteGroup {
                     key,
-                    code: message.code.code.to_string(),
                     kind: NoteKind::of(note),
                     text: format!("{when} {effect}"),
                     subject: note_subject(file.version(), note),
@@ -676,7 +676,11 @@ fn note_path(note: &ImportNote) -> Option<&str> {
 fn note_row(file: &EditFile, team: &TeamEntry, note: &ImportNote) -> NoteRow {
     let (place, detail) = match note {
         ImportNote::NotInThisVersion { path } => (path_place(path), String::new()),
-        ImportNote::NotEncodable { path, label } => (path_place(path), card_name(label)),
+        ImportNote::NotEncodable { path, label } => (
+            path_place(path),
+            instruction(label)
+                .map_or_else(|| card_name(label), |i| instruction_label(i).to_owned()),
+        ),
         ImportNote::Capped { path, from, to } => (
             path_place(path),
             format!("{} \u{2192} {}", note_value(from), note_value(to)),
@@ -1228,7 +1232,7 @@ pub(super) enum NoteKind {
     NotEncodable,
     /// A name or shirt name cut to the target field.
     TextCropped,
-    /// A value lowered to the target version's cap.
+    /// A value lowered, or reset, to one the target version stores.
     Capped,
 }
 
@@ -1326,7 +1330,7 @@ fn notes(ui: &mut egui::Ui, groups: &[NoteGroup], version: PesVersion, max_heigh
 }
 
 /// A team key's group's one line: its subject, then its notes' details
-/// joined by `, ` (`Preset 1 attacking instructions: Wing Back`), the
+/// joined by `, ` (`Preset 1 attacking instructions: Wing-Back`), the
 /// subject alone when no note carries one. A tactics key's line is the
 /// only place an instruction written off is named.
 fn subject_line(group: &NoteGroup) -> String {
@@ -1451,7 +1455,7 @@ mod tests {
             (
                 ImportNote::TextCropped {
                     path: path("players.07.name"),
-                    cropped: "JIGGLE PHY".to_owned(),
+                    cropped: "\u{11}cffb50effJIGGLE PHY".to_owned(),
                 },
                 Some(7),
                 Some("JIGGLE PHYSICS"),
@@ -1481,7 +1485,7 @@ mod tests {
                 },
                 None,
                 None,
-                "Wing Back",
+                "Wing-Back",
                 "Preset 1 attacking instructions",
             ),
             (
@@ -1491,7 +1495,7 @@ mod tests {
                 },
                 None,
                 None,
-                "Wing Back",
+                "Wing-Back",
                 "Preset 2 defending instructions",
             ),
             (

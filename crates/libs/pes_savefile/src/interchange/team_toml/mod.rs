@@ -370,7 +370,7 @@ pub struct EditFlagsSection {
     pub strip: Option<bool>,
 }
 
-/// A field the import skipped, and why.
+/// A value the import did not write as the document gives it, and why.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ImportNote {
     /// `path` is a key the target's version does not store, in a document of another version.
@@ -388,7 +388,7 @@ pub enum ImportNote {
         label: String,
     },
     /// A face type above the target's cap, a custom skin into a version
-    /// that lacks one, or a motion above the target's top; capped to `to`.
+    /// that lacks one, or a motion above the target's top; `to` is written in its place.
     Capped {
         /// The dotted key path.
         path: String,

@@ -29,10 +29,9 @@ use pes_version::PesVersion;
 use studio_core::{Notice, NoticeKind};
 use team_widgets::pitch::FORMATIONS;
 
-use crate::messages::Code;
 use crate::session::Session;
 use crate::session::import_sections::{Sections, keep_sections};
-use crate::view::interchange::{NoteGroup, stage};
+use crate::view::interchange::{NoteGroup, NoteKind, stage};
 use crate::view::multi_aatf;
 use crate::view::{
     SaveView, Selection, group_on, selected_members, selected_player, selected_team_id,
@@ -547,7 +546,7 @@ fn notes_tail(notes: &[NoteGroup], version: PesVersion) -> String {
     let year = version.year();
     let dropped = notes
         .iter()
-        .all(|group| group.code == Code::ImportKeyNotInVersion.as_str());
+        .all(|group| group.kind == NoteKind::NotInThisVersion);
     if dropped {
         format!("; {values} PES {year} does not store {was_were} left out.")
     } else {
