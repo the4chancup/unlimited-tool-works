@@ -895,6 +895,52 @@ fn a_trade_on_two_rosters_groups_both_places_and_puts_them_back() {
     );
 }
 
+// A trade no single roster holds whole — 70101, on 701's and 702's
+// rosters, traded on each — is grouped under 701 with 701's places alone,
+// and its Put back takes back the whole trade, 702's player included.
+#[test]
+fn a_trade_spanning_two_rosters_is_put_back_whole() {
+    let mut session = told_apart("put_back_spanning");
+    let mut team = session.file().team(702).unwrap().clone();
+    team.roster[0].player_id = 70101;
+    session.edit_team(1, team);
+    let other = session.file().team(702).unwrap().roster[1].player_id;
+    let mut edited = session.file().player(other).unwrap().clone();
+    edited.name = "NINE".to_owned();
+    session.edit_player(2, edited);
+    save_in_place(&mut session);
+    let names: Vec<(u32, String)> = [70101, 70102, other]
+        .map(|id| (id, session.file().player(id).unwrap().name.clone()))
+        .to_vec();
+    assert!(
+        names[0].1 != names[1].1 && names[1].1 != names[2].1 && names[0].1 != names[2].1,
+        "premise: the three records are told apart: {names:?}"
+    );
+    session.move_player(701, 0, 1);
+    session.move_player(702, 0, 1);
+
+    let changes = session.unsaved_changes().unwrap();
+    assert_eq!(
+        changes.moves,
+        [(701, vec![place(0, 70101, other), place(1, 70102, 70101)])],
+        "no roster holds the whole trade: 701's places alone"
+    );
+
+    let (_, group) = changes.moves.into_iter().next().unwrap();
+    session.put_back(&PutBack::Order(group)).unwrap();
+    for (id, name) in &names {
+        assert_eq!(
+            &session.file().player(*id).unwrap().name,
+            name,
+            "{id}'s own record is back on him"
+        );
+    }
+    assert!(
+        session.unsaved_changes().unwrap().moves.is_empty(),
+        "nothing left moved"
+    );
+}
+
 #[test]
 fn refuse_while_running_refuses_only_the_saves_own_version() {
     assert!(refuse_while_running(&[], PesVersion::Pes21, false).is_ok());
