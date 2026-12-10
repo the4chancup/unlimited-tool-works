@@ -44,10 +44,9 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The share's four review rounds in one brief, `S1watchdrive`, `S1devinlinks`, `S1duckone` and
-  `WEIGHFIRST`'s, which low-consumption mode held. `PCRECLAIM`'s round, `S1pcreclaim`, has ended
-  and waits for its rulings.
+  `WEIGHFIRST`'s, ruled; their fixes go into the share next.
 - `PCEXTRA`: this PC's lane takes a job's extra-pass shards too, live on both lanes; its round,
-  `S1pcextra`, is next.
+  `S1pcextra`, runs.
 
 **Started, paused** (low-consumption mode ended 2026-12-09: the items it held are open again,
 taken after `FLIGHTCTL` and `SWETRIO`, the maintainer's optimization items first, in the
@@ -3353,8 +3352,13 @@ and no phase closes with one outstanding.
       "Sidekicks in parallel"), plus a quarter. Its test reads another drive than C: and
       compares the free space shown; both wrong versions (reading C:, naming C:) were seen
       red on a copy. In claude-config-share `530502d`, pushed.
-      - [~] **S1watchdrive** its one SWE-2 round, running since 2026-12-10 with three others of the
-        share's (`.tmp/sharefour_brief.md`).
+      - [x] **S1watchdrive** its one SWE-2 round, ruled 2026-12-10 with three others of the share's (the
+        rulings' "Round SHAREFOUR"): a disk drive that cannot be read ends the watcher on its first poll,
+        after it stopped the one before.
+        - [ ] **sharefourfix** the round's accepted concerns, in one share commit: an unreadable drive
+          refused at the watcher's start and reported when lost mid-run; an acceptance `(d, a)` weighed;
+          the install's PostToolUse hook line asserted; duck `FULL.md` section 2d pointing at the
+          profiles' one source; `prevention_check.py`'s first docstring line.
     - [x] **DEVINLINKS** 2026-12-09, the maintainer's ask: the share's `install.py`, with the
       `devin` part, links Devin's skills folder to the skills Devin's models read (`duck`,
       `helium`, `karpathy-guidelines`, `spolsky`), a junction to each in `~/.claude/skills`, as
@@ -3362,7 +3366,8 @@ and no phase closes with one outstanding.
       The README's Devin step says so. Its tests cover a fresh install, a second one, a
       folder and a broken link in a junction's place; five wrong versions seen red on a copy;
       `install.py devin` on this PC changed nothing. In claude-config-share `5cd1ea8`, pushed.
-      - [~] **S1devinlinks** its one SWE-2 round, running since 2026-12-10 (`.tmp/sharefour_brief.md`).
+      - [x] **S1devinlinks** its one SWE-2 round, ruled 2026-12-10 in the round SHAREFOUR: nothing accepted
+        against it.
     - [x] **DUCKONE** 2026-12-09, the maintainer's ask (no copy of the review guidance to
       drift): every reviewer profile in Devin's agents folder is written from one text, and
       every SWE-2 profile from another, by the duck skill's `profiles.py` (`--check` names a
@@ -3372,7 +3377,10 @@ and no phase closes with one outstanding.
       duck skill itself was already one copy, Devin reading it through a junction. Tests: 6
       for `profiles.py` (four wrong versions seen red on a copy), the share's 43. In
       claude-config-share `40d58c1`, pushed.
-      - [~] **S1duckone** its one SWE-2 round, running since 2026-12-10 (`.tmp/sharefour_brief.md`).
+      - [x] **S1duckone** its one SWE-2 round, ruled 2026-12-10 in the round SHAREFOUR: a fresh install
+        wrote 4 of the 11 profiles, already fixed by the share's `8bf77a8`, which renders them all; and
+        duck `FULL.md` section 2d still says to keep two profiles in step by hand, fixed in
+        `S1watchdrive/sharefourfix`.
     - [x] **SWE2TIME** 2026-12-09, the maintainer's ask: SWE-2 is free again, so time it
       against SWE-2.1 and SWE-2 Flash and route back to it if still much faster. It is not,
       so the routing stays (the `duck` skill's accounts file, "Which SWE-2 runs what").
@@ -12026,8 +12034,11 @@ points there.
   PC's driver was held, restarted on it once its shard ended (the old log kept as
   `driver_pc_before_pcreclaim.log` in the scratch folder) and released, then `just driver deploy` put it on
   the VPS lane.
-  - [/] **S1pcreclaim** its one SWE-2 round, ended 2026-12-10 and waiting for its rulings
-    (`.tmp/pcreclaim_brief.md`, read in the worktree `review_pcreclaim` at `b31e2b297`).
+  - [x] **S1pcreclaim** its one SWE-2 round, ruled 2026-12-10 (the rulings' "Round PCRECLAIM"): two
+    concerns accepted, both gaps in the refresh test, which passed on a claim refreshed only once and on a
+    refresh started only once the build slot was free. The test's build slot now waits for a refresh
+    before it lets the shard in, and the shard waits for another; both wrong versions red on a copy
+    (`.tmp/lead/pcreclaim_fix_perturb.py`).
 - [ ] **WSLWORKTREE** 2026-12-10: `just test-wsl` refuses every worktree since they moved to G:
   (`4cc-studio-temp`): `wsl_tests.py` says a worktree's git folder on C: "has no relative form and its tests
   cannot run in WSL". Met on `PCEXTRA`'s tests, which ran on the VPS from a copy instead
@@ -12061,7 +12072,8 @@ points there.
   main 2026-12-10. Live since then: this PC's driver was held, restarted on it (the old log kept as
   `driver_pc_before_pcextra.log` in the scratch folder) and released, and `just driver deploy` put it on
   the VPS lane; this PC's lane then claimed `studio_core`'s extra shard 3 of 3.
-  - [ ] **S1pcextra** its one SWE-2 round, over the branch's commit.
+  - [~] **S1pcextra** its one SWE-2 round, running since 2026-12-10 (`.tmp/pcextra_brief.md`, read in the
+    worktree `review_pcextra` at `8d8b21780`).
 - [/] **SHAREDEVIN** 2026-12-10, the maintainer: claude-config-share carries a Devin Desktop lead's setup
   too, as an optional part. The `devin-lead` part (now `optional = true`) ships Devin's global rules
   (`windsurf_files`, a third root: ~/.codeium/windsurf), kept like `CLAUDE.md` when a user's own differs,
@@ -12148,8 +12160,9 @@ points there.
   verdicts (prevention lines still wait for the stop); three tests, each of four wrong versions red through
   `perturb_check.py` (`.tmp/lead/pcperturb/list.py`, on a copy); seen to fire live on a probe file, its
   feedback quoted in the session on the overseer's ask (firing 65)
-  - [~] **review** its one SWE-2 round (a review tool), running since 2026-12-10
-    (`.tmp/sharefour_brief.md`)
+  - [x] **review** its one SWE-2 round (a review tool), ruled 2026-12-10 with three others of the share's
+    (the rulings' "Round SHAREFOUR"): an acceptance in parts, `(d, a)`, escaped the weighing, and no test
+    pinned the hook's line in the install's settings; both are fixed in `S1watchdrive/sharefourfix`.
 - [x] **FLASHCALL** 2026-12-07: a SWE-2 Flash sidekick's run (`ciDfix`) ended after 8 minutes on an edit call it
   printed as text, its report's sections still "(pending)". `duck.py`'s `run_devin` resumes a run only when it
   ends with no final message, and that text counted as one, so the run was resumed by hand. Control: `run_devin`

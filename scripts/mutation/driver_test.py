@@ -2797,11 +2797,22 @@ class Driver(unittest.TestCase):
             beat.set()
 
         real = mutants.local_mutants
+        real_slot = driver.build_slot.slot
         expect_beat = True
+
+        @contextlib.contextmanager
+        def slot(name):
+            # A slot taken only after a refresh: one started inside the slot never comes.
+            if expect_beat:
+                self.assertTrue(beat.wait(120), "refreshed while the shard waits for its slot")
+                beat.clear()
+            with real_slot(name):
+                yield
 
         def local_mutants(args, source, selection=None):
             if expect_beat:
-                self.assertTrue(beat.wait(120), "refreshed while the shard runs")
+                # Cleared at the slot: a refresh made only once never sets it again.
+                self.assertTrue(beat.wait(120), "refreshed again while the shard runs")
             else:
                 beat.clear()
                 # waitbound: a window in which a refresh of the local job must not show.
@@ -2811,6 +2822,7 @@ class Driver(unittest.TestCase):
         with (
             mock.patch.object(driver, "REFRESH_SECONDS", 0),
             mock.patch.object(driver, "refresh", refresh),
+            mock.patch.object(driver.build_slot, "slot", slot),
             mock.patch.object(mutants, "local_mutants", local_mutants),
         ):
             self.assertEqual(driver.claim(), (job, 0))
