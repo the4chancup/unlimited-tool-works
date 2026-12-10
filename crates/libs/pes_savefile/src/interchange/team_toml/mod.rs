@@ -373,7 +373,7 @@ pub struct EditFlagsSection {
 /// A field the import skipped, and why.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ImportNote {
-    /// `path` exists in the document's version but not the target's.
+    /// `path` is a key the target's version does not store, in a document of another version.
     NotInThisVersion {
         /// The dotted key path ("team.manager_id").
         path: String,

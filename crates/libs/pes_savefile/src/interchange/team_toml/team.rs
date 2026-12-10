@@ -200,9 +200,10 @@ impl TeamToml {
     /// `TeamTomlError::NotInThisVersion` when it matches or is absent. One
     /// exception in a foreign document: a skill or COM style the document's
     /// own version cannot store is dropped silently, the target's value
-    /// standing note-free — the document's array says nothing about it. An
-    /// edit flag the target's version lacks is noted only when set: a flag
-    /// set to false marks nothing edited, so leaving it out loses nothing.
+    /// standing note-free — the document's array says nothing about it. In a
+    /// foreign document, an edit flag the target's version lacks is noted only
+    /// when set: a flag set to false marks nothing edited, so leaving it out
+    /// loses nothing.
     /// The instructions table is dropped silently on versions with no
     /// instruction block; an instruction the target cannot store becomes
     /// `Off` with a `NotEncodable` note.
