@@ -345,7 +345,16 @@ diff past that commit. A driver that was stopped resumes from its folders at its
 Each lane runs the scripts it started with: one started before diff jobs existed would
 run a diff job as a whole-crate job. So after a merge that changes `scripts/mutation/`,
 the lead restarts this PC's driver and runs `just driver deploy`, which reinstalls the
-VPS lane and restarts it (a shard running there starts again).
+VPS lane and restarts it (a shard running there starts again). A restart goes:
+
+1. `just driver hold --lane both`, then wait until neither lane runs a shard (`just driver
+   status`).
+2. Stop the process whose command line is `python scripts/mutation/driver.py run` itself.
+   The detached start puts `just` and a PowerShell above it, and stopping one of those alone
+   leaves the driver running and holding `guard.lock`: the next start then refuses with
+   "another driver holds guard.lock".
+3. Start it again, detached as above, its old log first moved aside.
+4. `just driver deploy`, then `just driver release --lane both`.
 When the VPS is needed for `just gates-remote` before a push, the VPS lane's hold
 file frees it without stopping the driver. Each lane has one: while it exists, the lane
 finishes the shard it is running and takes no new one, and once it is deleted the lane goes

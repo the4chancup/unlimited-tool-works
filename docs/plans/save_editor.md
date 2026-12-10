@@ -2697,7 +2697,8 @@ the editor exposes them as:
   its one line (`Preset 1 attacking instructions: Wing Back`), since a tactics key's note is
   the only place the instruction it writes off is named (the drafts' `ixWarningGroups`).
 
-  An edit flag left out is noted only when it is set: a flag set to false marks nothing as
+  An edit flag a team file of another version holds and the save's version lacks is left out,
+  and noted only when it is set: a flag set to false marks nothing as
   edited, so leaving it out loses nothing. This covers a player's base copy flag, which
   only PES 2015 to 2018 saves store, and the team's strip and stadium flags.
 

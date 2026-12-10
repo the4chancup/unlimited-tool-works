@@ -39,21 +39,20 @@ each line saying what it waits on.
 **Being worked on now**
 
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
-  `live` loop runs on the lead's session, on Opus and SWE-2.1 again since low-consumption mode
-  ended (2026-12-09).
+  `live` loop runs on the lead's session, on SWE-2.1 alone while low-consumption mode holds.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 
-**Started, paused** (low-consumption mode ended 2026-12-09: the items it held are open again,
-taken after `FLIGHTCTL` and `SWETRIO`, the maintainer's optimization items first, in the
-worklog's order)
+**Started, paused** (low-consumption mode engaged again 2026-12-10 at 96% weekly Claude usage: only work in
+flight finishes, and nothing new starts until the maintainer ends the mode)
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
-  round ruled, its fixes (`s1ixnotesfix`) and Neon round held until low-consumption mode ends; the built
+  round ruled, its fixes merged (`s1ixnotesfix`), its Neon round (`N1ixnotes`) waiting for low-consumption mode's end; the built
   window's `look` matches the draft, its two differences ruled. The same pass over the Save editor's other dialogs, windows and side panels
   (`SEDIALOGS`) is done but for its draft's review round; the maintainer accepted all ten proposals (P66 to P75),
   which `SERULED` has applied to the draft, with the Ability stats column's one width (`STATWIDTH`); their build
-  and the drafts' review round wait for low-consumption mode's end (the maintainer: draft changes only for now).
+  and the drafts' review round come after `s1ixnotesfix` once the mode ends, unless the maintainer's answer on the
+  questions page (Save editor or machinery first) says otherwise.
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
   is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
@@ -2038,8 +2037,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       accepted, two rejected (egui's indent line, kept by the maintainer; a test of a team line's start,
       harmless). The loop ends with it: the one concern
       of reach (a), a team key's long line widening the window, is fixed by a wrap and a test
-    - [ ] **s1ixnotesfix** the round's fixes as one slice, held with `SERULED`'s build until low-consumption mode
-      ends: the library's edit-flag doc and two tests (each conjunct of `gated_flag`'s condition); the panel's team
+    - [x] **s1ixnotesfix** the round's fixes as one slice, merged 2026-12-10 (`sk/ixnotesfix`, SWE-2.1 XHigh,
+      landed first time; brief and report in `sk_ixnotesfix/.tmp/`). The lead's review: the whole diff read, both
+      crates' 1856 tests, clippy and fmt rerun, the eight wrong versions rerun and all red; one doc comment
+      reflowed. The slice's scope: the library's edit-flag doc and two tests (each conjunct of `gated_flag`'s condition); the panel's team
       key line wrapped, its headings keyed by `ImportNote`'s variant (no string match), tests of the tooltip, the
       whole order, one heading per code and groups beneath their heading; texts rewritten:
       SE-TOML-05's THEN, the `import_key_not_in_version` row, its catalog text and `Code`'s doc ("a key the
@@ -2049,7 +2050,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       texts stating the old rules than the round named: the spec's `import-toml` sentence, `session/mod.rs`'s
       notes doc, the help's command line page, `ImportNote::NotInThisVersion`'s doc, the plan's edit flag
       sentence and two test comments, which the brief gives the slice, and the draft's (`save_editor.js`,
-      `help.js`, `index.html`), which the lead rewrites
+      `help.js`, `index.html`), which the lead rewrites. Done 2026-12-10 but `help.js`, which `just draft-help`
+      writes again at the merge, and `index.html`'s, which says nothing false: the plan's sentence and
+      `save_editor.js`' three comments and its catalog copy, captured by `.tmp/lead/look_ixnotesfix.py` (the
+      panel unchanged, the "Left out" heading's tooltip in the new words)
     - [x] **look** the built panel beside the draft: 2026-12-07, the release build at `b3fcd4a3a`, team 718's
       file (`.tmp/lead/samples/718.toml`) picked in a copy of the PES 2020 save (`.tmp/lead/ixlook/`, steps
       `0_start` to `9_restored`; the copy's "Aesthetics from exports" unticked for it, as the draft's `aesexp=0`,
@@ -12016,7 +12020,7 @@ points there.
   `.tmp/lead/rulestrim/RULES_draft.md` (21 KB against 47 KB) and `what_goes.md` beside it, each dropped
   clause with where it still lives. The maintainer approved it as drafted on 2026-12-10, so it replaced
   `RULES.md` that day, the old file kept beside it as `RULES.md.bak-2026-12-10`
-- [~] **PCRECLAIM** 2026-12-07, the maintainer ("Good idea"): the VPS lane takes back a shard this PC
+- [x] **PCRECLAIM** 2026-12-07, the maintainer ("Good idea"): the VPS lane takes back a shard this PC
   claimed and can no longer be running. Today a sent job's shard this PC took stays `shard-<k>.pc` on the
   VPS until this PC's driver starts again (`recover`, then `sync` returns it to `.todo`): with the PC off,
   the VPS runs every other shard and then waits on that one, and the job cannot finish. Design to weigh
@@ -12049,6 +12053,12 @@ points there.
     refresh started only once the build slot was free. The test's build slot now waits for a refresh
     before it lets the shard in, and the shard waits for another; both wrong versions red on a copy
     (`.tmp/lead/pcreclaim_fix_perturb.py`).
+- [ ] **DRIVERSTOP** 2026-12-10 (a failure, cause found): a restart of this PC's driver stopped only an outer
+  process of the detached start, so the driver itself kept `guard.lock` and the new one refused to start
+  ("another driver holds guard.lock"); finding the right process again cost a second try. The restart's
+  steps are now in RUNBOOK's driver section ("A restart goes"). Still owed: a `just driver stop` that stops
+  the process holding `guard.lock` itself, made when low-consumption mode ends (one SWE-2 round, as a
+  script)
 - [x] **WSLWORKTREE** 2026-12-10: `just test-wsl` refuses every worktree since they moved to G:
   (`4cc-studio-temp`): `wsl_tests.py` says a worktree's git folder on C: "has no relative form and its tests
   cannot run in WSL". Met on `PCEXTRA`'s tests, which ran on the VPS from a copy instead
