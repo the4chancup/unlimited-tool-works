@@ -112,7 +112,7 @@ work: the maintainer, 2026-12-10)
   call for (`HELPGATE`) and a fix to the sidekick launcher's resume (`FLASHCALL`) are committed, their round
   (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed; the weighing gate for rulings (`WEIGHGATE`) is
   committed, its round (`S1weighgate`) ruled and its fixes committed. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
-  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and a third round (`S3ciC`) is owed, held while low-consumption mode holds; the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` open), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
+  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and a third round (`S3ciC`) is owed; the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` open), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
 with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a sidekick's slice are now a recipe (`VERIFYREC`), its SWE-2.1 round (`S1verifyrec`) ruled and its fixes made. A detached run the watcher does not watch now blocks the
   turn's end (`watchgap`), its SWE-2.1 round (`S1watchgap`) ruled and its fixes (`s1watchgapfix`) committed. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
@@ -12049,11 +12049,16 @@ points there.
     refresh started only once the build slot was free. The test's build slot now waits for a refresh
     before it lets the shard in, and the shard waits for another; both wrong versions red on a copy
     (`.tmp/lead/pcreclaim_fix_perturb.py`).
-- [ ] **DRIVERSTOP** 2026-12-10 (a failure, cause found): a restart of this PC's driver stopped only an outer
+- [/] **DRIVERSTOP** 2026-12-10 (a failure, cause found): a restart of this PC's driver stopped only an outer
   process of the detached start, so the driver itself kept `guard.lock` and the new one refused to start
-  ("another driver holds guard.lock"); finding the right process again cost a second try. The restart's
-  steps are now in RUNBOOK's driver section ("A restart goes"). Still owed: a `just driver stop` that stops
-  the process holding `guard.lock` itself (one SWE-2 round, as a script)
+  ("another driver holds guard.lock"); finding the right process again cost a second try. Built the same
+  day, by the lead: `just driver stop` kills the process whose arguments run `scripts/mutation/driver.py run`
+  (`is_driver_run`: the script's path as one argument, `run` the next, so no shell above it matches), with
+  the processes under it, and waits for `guard.lock` to be free; the second of the restart steps in RUNBOOK's
+  driver section uses it. On the real process list it named the driver alone, not its shells or `low_priority.py`
+  (`.tmp/lead/driverstop_find.py`); seven wrong versions red (`.tmp/lead/driverstop_perturb.py`); the
+  driver's tests pass on Windows and in WSL.
+  - [ ] **S1driverstop** its one SWE-2 round (a script)
 - [x] **WSLWORKTREE** 2026-12-10: `just test-wsl` refuses every worktree since they moved to G:
   (`4cc-studio-temp`): `wsl_tests.py` says a worktree's git folder on C: "has no relative form and its tests
   cannot run in WSL". Met on `PCEXTRA`'s tests, which ran on the VPS from a copy instead

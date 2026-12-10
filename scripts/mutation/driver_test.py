@@ -5009,6 +5009,73 @@ class Driver(unittest.TestCase):
         self.assertEqual(driver.main(["driver.py", "release"]), 1)
         self.assertEqual(driver.main(["driver.py", "status", "--lane", "pc"]), 0)
 
+    def stop_with(self, processes: dict[int, list[str] | None], frees: bool = True):
+        """`driver stop` over a fake process list (pid -> arguments, None for a
+        process whose arguments cannot be read), with `guard.lock` held as a
+        running driver holds it. A `taskkill` frees the lock when `frees`.
+        Returns the exit code and each `taskkill`'s pid."""
+        self.driver.mkdir(parents=True, exist_ok=True)
+        guard = open(self.driver / "guard.lock", "a+b")
+        self.addCleanup(guard.close)
+        self.assertTrue(mutants.try_lock(guard))
+        killed: list[str] = []
+
+        def taskkill(command, **_):
+            self.assertEqual(command[:4], ["taskkill", "/F", "/T", "/PID"])
+            killed.append(command[4])
+            if frees and len(killed) == 1:
+                mutants.unlock(guard)
+            return subprocess.CompletedProcess(command, 0)
+
+        listed = [types.SimpleNamespace(pid=pid, info={"cmdline": arguments})
+                  for pid, arguments in processes.items()]
+        with (
+            mock.patch("psutil.process_iter", return_value=listed),
+            mock.patch.object(driver.subprocess, "run", side_effect=taskkill),
+            mock.patch.object(driver, "STOP_WAIT", 0 if not frees else driver.STOP_WAIT),
+            mock.patch.object(driver.time, "sleep"),
+        ):
+            code = driver.main(["driver.py", "stop"])
+        return code, killed
+
+    def test_stop_kills_the_driver_itself_and_not_the_shells_above_it(self):
+        start = "python C:/Data/4cc-studio/scripts/mutation/driver.py run"
+        code, killed = self.stop_with({
+            10: ["powershell.exe", "-NoProfile", "-Command", "just driver run"],
+            11: ["bash.exe", "-c", f"cd C:/Data/4cc-studio && {{ {start} ; }} > log 2>&1"],
+            12: ["just.exe", "driver", "run"],
+            13: None,
+            14: ["python.exe", "scripts/mutation/driver.py", "status"],
+            15: ["C:\\Python\\python.exe", "C:\\Data\\4cc-studio\\scripts\\mutation\\driver.py",
+                 "run"],
+        })
+        self.assertEqual(code, 0)
+        self.assertEqual(killed, ["15"], "only the process running `driver.py run` itself")
+        self.assertIn(f"driver: pc: process 15 stopped, {self.driver / 'guard.lock'} free",
+                      self.out.getvalue())
+        self.assertFalse(driver.running())
+
+    def test_stop_fails_when_the_lock_outlives_the_kill(self):
+        code, killed = self.stop_with({15: ["python", "scripts/mutation/driver.py", "run"]},
+                                      frees=False)
+        self.assertEqual(code, 1)
+        self.assertEqual(killed, ["15"])
+        self.assertIn("is still held 0 s after process 15 was killed", self.out.getvalue())
+
+    def test_stop_with_no_driver_kills_nothing_and_fails_only_when_the_lock_is_held(self):
+        code, killed = self.stop_with({12: ["just.exe", "driver", "run"]})
+        self.assertEqual((code, killed), (1, []), "the lock is held, yet no driver runs")
+        self.assertIn("is held, but no process runs driver.py run", self.out.getvalue())
+
+    def test_stop_with_no_driver_and_a_free_lock_says_not_running(self):
+        with (
+            mock.patch("psutil.process_iter", return_value=[]),
+            mock.patch.object(driver.subprocess, "run") as run,
+        ):
+            self.assertEqual(driver.main(["driver.py", "stop"]), 0)
+        run.assert_not_called()
+        self.assertIn("driver: pc: not running", self.out.getvalue())
+
     def test_the_vps_lane_s_hold_is_the_one_gates_remote_makes(self):
         """`mutants.VPS_HOLD` is the path an ssh command makes and deletes; the
         VPS lane, run from `VPS_DRIVER`, must look for that same file."""

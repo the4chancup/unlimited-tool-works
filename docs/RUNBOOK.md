@@ -349,8 +349,9 @@ VPS lane and restarts it (a shard running there starts again). A restart goes:
 
 1. `just driver hold --lane both`, then wait until neither lane runs a shard (`just driver
    status`).
-2. Stop the process whose command line is `python scripts/mutation/driver.py run` itself.
-   The detached start puts `just` and a PowerShell above it, and stopping one of those alone
+2. `just driver stop`. It kills the process running `scripts/mutation/driver.py run` itself,
+   with whatever runs under it, and waits until `guard.lock` is free. The detached start
+   puts shells, `just` and a PowerShell above that process, and stopping one of those alone
    leaves the driver running and holding `guard.lock`: the next start then refuses with
    "another driver holds guard.lock".
 3. Start it again, detached as above, its old log first moved aside.

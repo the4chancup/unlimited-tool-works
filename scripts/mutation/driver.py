@@ -25,7 +25,9 @@ when no other job has one left. So the first queued job waits at most one
 shard, and where several lanes share the queue, the faster one takes more.
 `just driver status` prints each lane's state and its queue, `hold` pauses
 a lane once the shard it runs ends, and `release` lets it take shards again;
-each takes `--lane pc|vps|both`.
+each takes `--lane pc|vps|both`. `just driver stop` ends this PC's lane: the
+process running `driver.py run` itself, not the shells a detached start puts
+above it, with the shard it runs, which goes back to the queue at the next start.
 
 A job is sent to the VPS as it is queued, unless no host is set or the crate
 is in `mutants.LOCAL_ONLY_CRATES`; it also stays here when the send fails
@@ -2031,6 +2033,52 @@ def release_vps() -> int:
     return 0
 
 
+# How long `stop` waits for `guard.lock` to be free once the driver is killed:
+# the OS releases it as the process ends.
+STOP_WAIT = 30
+
+
+def is_driver_run(arguments: list[str]) -> bool:
+    """Whether a process's arguments run the driver's `run`: the script's path
+    as one argument, `run` the next. A shell above the driver (a detached
+    start's) holds the whole command in one argument, and `just` names no
+    script, so neither is taken for it."""
+    return any(
+        arg.replace("\\", "/").endswith("scripts/mutation/driver.py") and following == "run"
+        for arg, following in zip(arguments, arguments[1:])
+    )
+
+
+def stop_pc() -> int:
+    """`stop`: kill this PC's driver, each process `is_driver_run` names, with
+    every process under it (a shard's build and tests), then wait up to
+    `STOP_WAIT` seconds for `guard.lock` to be free. A shard it was running
+    goes back to the queue when the driver next starts (`recover`). Returns 1
+    when the lock is held and no process runs the driver, or stays held."""
+    import psutil  # deferred: only this PC's commands need it
+
+    found = [process.pid for process in psutil.process_iter(["cmdline"])
+             if is_driver_run(process.info["cmdline"] or [])]
+    guard = DRIVER / "guard.lock"
+    if not found:
+        if running():
+            print(f"driver: pc: {guard} is held, but no process runs driver.py run", flush=True)
+            return 1
+        print("driver: pc: not running", flush=True)
+        return 0
+    for pid in found:
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True)
+    deadline = time.monotonic() + STOP_WAIT
+    while running():
+        if time.monotonic() >= deadline:
+            print(f"driver: pc: {guard} is still held {STOP_WAIT} s after process "
+                  f"{', '.join(map(str, found))} was killed", flush=True)
+            return 1
+        time.sleep(1)
+    print(f"driver: pc: process {', '.join(map(str, found))} stopped, {guard} free", flush=True)
+    return 0
+
+
 def for_lanes(lane: str, pc: Callable[[], int], vps: Callable[[], int]) -> int:
     """Run `pc` and `vps` for the lanes `lane` names, this PC's first. Returns
     a part's nonzero exit code when one failed, else 0."""
@@ -2071,6 +2119,9 @@ def main(argv: list[str]) -> int:
         "release", help="let a held lane take new shards", allow_abbrev=False
     )
     releasing.add_argument("--lane", choices=["pc", "vps", "both"], default="both")
+    commands.add_parser(
+        "stop", help="kill this PC's driver and the shard it runs", allow_abbrev=False
+    )
     options = parser.parse_args(argv[1:])
     if options.command == "queue":
         if options.shards is not None and options.shards < 1:
@@ -2092,6 +2143,8 @@ def main(argv: list[str]) -> int:
         return for_lanes(options.lane, hold_pc, hold_vps)
     if options.command == "release":
         return for_lanes(options.lane, release_pc, release_vps)
+    if options.command == "stop":
+        return stop_pc()
     if options.lane == "vps":
         DRIVER, LANE = VPS_DRIVER, "vps"
     return run(options.once)
