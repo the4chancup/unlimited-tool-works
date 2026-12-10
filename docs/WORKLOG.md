@@ -48,7 +48,7 @@ each line saying what it waits on.
 - The owed review rounds: `S1imagepathj` and `S1apkextrarev` in one round, and `REFIELD`'s
   (`REFIELD/review`).
 - `PCEXTRA`: this PC's lane takes a job's extra-pass shards too, live on both lanes; its round,
-  `S1pcextra`, runs.
+  `S1pcextra`, is ruled, and its fixes (`PCEXTRA/S1pcextra/s1pcextrafix`) are next.
 
 **Started, paused** (low-consumption mode ended 2026-12-09: the items it held are open again,
 taken after `FLIGHTCTL` and `SWETRIO`, the maintainer's optimization items first, in the
@@ -12089,8 +12089,30 @@ points there.
   main 2026-12-10. Live since then: this PC's driver was held, restarted on it (the old log kept as
   `driver_pc_before_pcextra.log` in the scratch folder) and released, and `just driver deploy` put it on
   the VPS lane; this PC's lane then claimed `studio_core`'s extra shard 3 of 3.
-  - [~] **S1pcextra** its one SWE-2 round, running since 2026-12-10 (`.tmp/pcextra_brief.md`, read in the
-    worktree `review_pcextra` at `8d8b21780`).
+  - [x] **S1pcextra** its one SWE-2 round, ruled 2026-12-10 (the rulings' "Round PCEXTRA"): six concerns
+    accepted. An extra shard run in the driver's own process ends the driver on any exception (a baseline
+    failing on Windows raises `SystemExit`), and a lasting one ends it at each restart; it runs the driver
+    tree's tooling where the VPS runs the job snapshot's, so the two lanes' shares can be cut from different
+    mutant lists; it prints a character outside cp1252 with the console's encoding, which raises. Also
+    stale texts, a RUNBOOK and CONTRIBUTING sentence that states the map's selection before its exception,
+    and no test of a sent job's extra shard run here.
+    - [ ] **s1pcextrafix** the round's accepted concerns, in one slice. This PC runs an extra shard as the
+      VPS lane's `extra_script` does: the job's own `scripts/mutation/mutants.py --remote-extra <crate>
+      --shard j/m --source <job>/source [--diff <job>/in.diff]` in a child process, from the job's source,
+      inside `run_shard`'s build slot, refresh and run lock as now; its exit code is the shard's, and its
+      `extra_mutants.out/` (removed first) moves into `shard-<k>/`. No `--selection`: the full suite, as
+      now. The `out` parameter `831d58964` gave `mutants.extra_shard` and `record_extra_run` then has no
+      caller: removed, with its `mutants_test` test. Texts: `queue`'s docstring and its comment on
+      `extra_pass`, the module docstring's selection sentence, `finish`'s, `extra_survivors`' and
+      `extra_run_record`'s docstrings, `pipeline.py`'s module docstring (a job that cannot be sent keeps
+      its extra shards), RUNBOOK's sentence giving the extra pass's survivors no full-suite rerun (its
+      Windows-only ones get one), and
+      RUNBOOK's and CONTRIBUTING's selection sentences naming this PC's extra shards as the exception
+      where they first state it. Tests: `driver_test`'s fake `extra_shard` becomes a fake of the child's
+      call; a sent job's extra shard runs through `run_shard` (the child's command and folder, the move,
+      the refresh, the remote marker's removal, the `.done`); a child that fails gives its code as the
+      shard's and still a `.done`. Wrong versions red; both test files on Windows and in WSL; then this
+      PC's driver restarted on it and `just driver deploy`, as for `PCEXTRA`.
 - [/] **SHAREDEVIN** 2026-12-10, the maintainer: claude-config-share carries a Devin Desktop lead's setup
   too, as an optional part. The `devin-lead` part (now `optional = true`) ships Devin's global rules
   (`windsurf_files`, a third root: ~/.codeium/windsurf), kept like `CLAUDE.md` when a user's own differs,

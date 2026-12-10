@@ -621,8 +621,8 @@ def timeline(roadmap: Roadmap, dates: dict[str, str], today: str) -> str:
                  + (f" — waits on {', '.join(s.after)}" if s.after else ""))
         attrs = (f'fill="{"#fff" if open_ else "#ddd"}" font-size="{FONT_SIZE}" '
                  'dominant-baseline="central"')
-        # The timeline draws no row for a step with steps under it, so what it is for
-        # shows on its steps' codenames.
+        # A step with open steps under it seldom has a row of its own (the docstring says
+        # when), so what it is for shows over its steps' labels.
         groups = []
         parent = s.parent
         while parent is not None:
