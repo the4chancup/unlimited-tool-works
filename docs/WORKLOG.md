@@ -43,7 +43,6 @@ each line saying what it waits on.
   ended (2026-12-09).
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- `WSLWORKTREE`'s review round (`S1wslworktree`).
 
 **Started, paused** (low-consumption mode ended 2026-12-09: the items it held are open again,
 taken after `FLIGHTCTL` and `SWETRIO`, the maintainer's optimization items first, in the
@@ -2046,7 +2045,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       SE-TOML-05's THEN, the `import_key_not_in_version` row, its catalog text and `Code`'s doc ("a key the
       save's version does not store, in a team file of another version"), `when_and_effect`'s and
       `NoteRow::detail`'s docs. Its brief starts with the SWE-2 search for texts (RUNBOOK "Lead and sidekick")
-      and its tests run red through `perturb_check.py`
+      and its tests run red through `perturb_check.py`. The search ran 2026-12-10 at `eeb10f6a5` and found more
+      texts stating the old rules than the round named: the spec's `import-toml` sentence, `session/mod.rs`'s
+      notes doc, the help's command line page, `ImportNote::NotInThisVersion`'s doc, the plan's edit flag
+      sentence and two test comments, which the brief gives the slice, and the draft's (`save_editor.js`,
+      `help.js`, `index.html`), which the lead rewrites
     - [x] **look** the built panel beside the draft: 2026-12-07, the release build at `b3fcd4a3a`, team 718's
       file (`.tmp/lead/samples/718.toml`) picked in a copy of the PES 2020 save (`.tmp/lead/ixlook/`, steps
       `0_start` to `9_restored`; the copy's "Aesthetics from exports" unticked for it, as the draft's `aesexp=0`,
@@ -12058,8 +12061,13 @@ points there.
   Seen working from a worktree on G: (`4cc-studio-temp/wslcheck`), its link back after each run; four
   tests replace the two that pinned the refusal, six wrong versions red
   (`.tmp/lead/wslworktree_perturb.py`). Scripts: one SWE-2 round.
-  - [~] **S1wslworktree** its one SWE-2 round, running since 2026-12-10 (`.tmp/wslworktree_brief.md`,
-    read in the worktree `review_wslworktree` at `b4d7c9eb0`).
+  - [x] **S1wslworktree** its one SWE-2 round, read in the worktree `review_wslworktree` at `b4d7c9eb0`,
+    ruled 2026-12-10 (`.tmp/duck_rulings.md`): four accepted, none on a real input, fixed in the same
+    commit as this line: three test gaps (the link put back after a passing run and with its own text,
+    `relink`'s "nothing to put back" asserted, the cross-drive warning asserted) and the `test-wsl`
+    recipe's comment, which said the link is always made relative. Six wrong versions red
+    (`.tmp/lead/wslworktree_fix_perturb.py`); the tests pass on Windows and in WSL. Rejected among
+    others: eight relative links in leftover worktrees of merged branches, which no run uses
 - [x] **OVERSLOW** 2026-12-10: the overseer's SWE-2.1 XHigh run gave no answer at firings 127 and 129
   (2026-12-09 23:10 and 2026-12-10 00:49), both stopped by `overseer_live.py`'s 30-minute limit on a
   model's run (`run.error.txt`: `TimeoutExpired ... 1799.99`), while the four firings around them took 7

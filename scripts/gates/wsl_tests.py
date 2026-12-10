@@ -14,7 +14,7 @@ that the git of Ubuntu 22.04 refuses. The link stays relative after the run; `gi
 not rewrite it, so a worktree moved afterwards needs `git worktree repair`. A worktree whose
 git folder is on another drive (its folder behind a junction to another drive) has no
 relative form: its link names the git folder by its WSL path until the run ends, and git on
-Windows cannot use the worktree meanwhile.
+Windows cannot use the worktree meanwhile; its Windows path is then written back.
 
 While the tests run, `.tmp/wsl_tests.running` in the tree names the run's pid, and
 `scripts/commit.py` commits and merges nothing in that tree: tests that read HEAD failed when
@@ -100,9 +100,10 @@ def relink(root: Path) -> str | None:
         relative = Path(os.path.relpath(target, root)).as_posix()
     except ValueError:
         wsl = wsl_path(target)
-        write_link(link, f"gitdir: {wsl}\n")
+        # Printed first: a print that fails after the write would leave the link in WSL form.
         print(f"wsl_tests: {link} names its git folder, on another drive, as {wsl} until the "
               "run ends", flush=True)
+        write_link(link, f"gitdir: {wsl}\n")
         return f"gitdir: {target}\n"
     write_link(link, f"gitdir: {relative}\n")
     print(f"wsl_tests: {link} now names its git folder as {relative}, which WSL's git follows",

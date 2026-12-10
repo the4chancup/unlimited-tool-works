@@ -354,7 +354,8 @@ gates-wsl *commit:
 
 # On Windows, script tests on Linux as CI runs them, in WSL's Ubuntu 22.04 on this tree's files:
 # the tests named, or every script test `test` runs; in a worktree, its `.git` link is first
-# made relative, which WSL's git follows; first setup: scripts/release/wsl/setup.sh
+# made one WSL's git follows (relative, or its WSL path until the run ends when its git folder
+# is on another drive); first setup: scripts/release/wsl/setup.sh
 test-wsl *tests:
     {{python}} scripts/gates/wsl_tests.py {{tests}}
 

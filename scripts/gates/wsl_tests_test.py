@@ -161,7 +161,7 @@ class Main(unittest.TestCase):
         self.relink.assert_not_called()
         self.assertEqual(err, "wsl_tests: no such test: scripts/no_such_test.py\n")
 
-    def test_the_tree_s_link_is_made_relative_before_wsl_runs(self) -> None:
+    def test_the_tree_s_link_is_rewritten_before_wsl_runs(self) -> None:
         def run(*args, **kwargs) -> subprocess.CompletedProcess[bytes]:
             self.relink.assert_called_once_with(wsl_tests.ROOT)
             return subprocess.CompletedProcess([], 0)
@@ -184,18 +184,20 @@ class Main(unittest.TestCase):
                 wsl_tests.main(["scripts/gates/wsl_tests_test.py"])
         self.assertFalse(self.running.exists())
 
-    def test_a_link_rewritten_for_the_run_is_put_back_after_it(self) -> None:
+    def test_a_link_rewritten_for_the_run_is_put_back_after_it_whether_it_passed(self) -> None:
         self.relink.return_value = "gitdir: C:/main/.git/worktrees/w\n"
-        put_back = mock.Mock()
+        for code in (0, 1):
+            with self.subTest(code=code):
+                put_back = mock.Mock()
 
-        def run(*args, **kwargs) -> subprocess.CompletedProcess[bytes]:
-            put_back.assert_not_called()
-            return subprocess.CompletedProcess([], 1)
-        with (mock.patch.object(wsl_tests, "write_link", put_back),
-              mock.patch.object(wsl_tests.subprocess, "run", side_effect=run)):
-            self.assertEqual(wsl_tests.main(["scripts/gates/wsl_tests_test.py"]), 1)
-        put_back.assert_called_once_with(wsl_tests.ROOT / ".git",
-                                         "gitdir: C:/main/.git/worktrees/w\n")
+                def run(*args, **kwargs) -> subprocess.CompletedProcess[bytes]:
+                    put_back.assert_not_called()
+                    return subprocess.CompletedProcess([], code)
+                with (mock.patch.object(wsl_tests, "write_link", put_back),
+                      mock.patch.object(wsl_tests.subprocess, "run", side_effect=run)):
+                    self.assertEqual(wsl_tests.main(["scripts/gates/wsl_tests_test.py"]), code)
+                put_back.assert_called_once_with(wsl_tests.ROOT / ".git",
+                                                 "gitdir: C:/main/.git/worktrees/w\n")
 
     def test_a_link_rewritten_for_a_run_that_cannot_start_is_put_back_too(self) -> None:
         self.relink.return_value = "gitdir: C:/main/.git/worktrees/w\n"
@@ -203,7 +205,8 @@ class Main(unittest.TestCase):
               mock.patch.object(wsl_tests.subprocess, "run", side_effect=OSError("no wsl.exe"))):
             with self.assertRaises(OSError):
                 wsl_tests.main(["scripts/gates/wsl_tests_test.py"])
-        put_back.assert_called_once()
+        put_back.assert_called_once_with(wsl_tests.ROOT / ".git",
+                                         "gitdir: C:/main/.git/worktrees/w\n")
 
     def test_a_link_left_as_it_was_is_not_written_again(self) -> None:
         self.relink.return_value = None
@@ -227,16 +230,17 @@ class Relink(unittest.TestCase):
         self.tree.mkdir(parents=True)
         self.link = self.tree / ".git"
 
-    def relink_quietly(self, root: Path) -> str:
-        """`relink(root)`, and what it printed."""
+    def relink_quietly(self, root: Path) -> tuple[str | None, str]:
+        """What `relink(root)` returned, and what it printed."""
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            wsl_tests.relink(root)
-        return out.getvalue()
+            back = wsl_tests.relink(root)
+        return back, out.getvalue()
 
     def test_an_absolute_link_becomes_relative_and_names_the_same_folder(self) -> None:
         self.link.write_text(f"gitdir: {self.git.as_posix()}\n", encoding="utf-8")
-        printed = self.relink_quietly(self.tree)
+        back, printed = self.relink_quietly(self.tree)
+        self.assertIsNone(back)
         self.assertEqual(self.link.read_bytes(), b"gitdir: ../../main/.git/worktrees/w\n")
         self.assertEqual((self.tree / "../../main/.git/worktrees/w").resolve(),
                          self.git.resolve())
@@ -254,39 +258,39 @@ class Relink(unittest.TestCase):
 
     def test_a_relative_link_is_left_as_it_is(self) -> None:
         self.link.write_bytes(b"gitdir: ../../main/.git/worktrees/w\r\n")
-        self.assertEqual(self.relink_quietly(self.tree), "")
+        self.assertEqual(self.relink_quietly(self.tree), (None, ""))
         self.assertEqual(self.link.read_bytes(), b"gitdir: ../../main/.git/worktrees/w\r\n")
 
     def test_a_main_tree_is_left_as_it_is(self) -> None:
         main = self.git.parents[2]
         (self.git.parents[1] / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
-        self.assertEqual(self.relink_quietly(main), "")
+        self.assertEqual(self.relink_quietly(main), (None, ""))
         self.assertTrue((main / ".git").is_dir())
         self.assertEqual(sorted(path.name for path in (main / ".git").iterdir()),
                          ["HEAD", "worktrees"])
 
-    def relink_across_drives(self, link: str, windows: str) -> str | None:
+    def relink_across_drives(self, link: str, windows: str) -> tuple[str | None, str]:
         """`relink` of the worktree whose link reads `link`, its git folder `windows` on
         another drive (no relative path), which WSL mounts at `/mnt/c/main/.git/worktrees/w`:
-        what it returned."""
+        what it returned, and what it printed."""
         self.link.write_text(link, encoding="utf-8")
         with (mock.patch.object(wsl_tests.os.path, "relpath", side_effect=ValueError),
               mock.patch.object(wsl_tests, "wsl_path",
                                 lambda path: "/mnt/c/main/.git/worktrees/w"
                                 if path == windows else "/mnt/wrong")):
-            with contextlib.redirect_stdout(io.StringIO()):
-                return wsl_tests.relink(self.tree)
+            return self.relink_quietly(self.tree)
 
     def test_a_link_to_another_drive_names_its_wsl_path_and_returns_its_windows_one(self) -> None:
         # The platform's own absolute path: on Linux, where CI runs this, `C:/x` is relative.
         windows = self.git.as_posix()
-        back = self.relink_across_drives(f"gitdir: {windows}\n", windows)
+        back, printed = self.relink_across_drives(f"gitdir: {windows}\n", windows)
         self.assertEqual(self.link.read_bytes(), b"gitdir: /mnt/c/main/.git/worktrees/w\n")
         self.assertEqual(back, f"gitdir: {windows}\n")
+        self.assertIn("as /mnt/c/main/.git/worktrees/w until the run ends", printed)
 
     def test_a_link_a_killed_run_left_in_wsl_form_is_read_as_its_windows_path(self) -> None:
-        back = self.relink_across_drives("gitdir: /mnt/c/main/.git/worktrees/w\n",
-                                         "C:/main/.git/worktrees/w")
+        back, _ = self.relink_across_drives("gitdir: /mnt/c/main/.git/worktrees/w\n",
+                                            "C:/main/.git/worktrees/w")
         self.assertEqual(self.link.read_bytes(), b"gitdir: /mnt/c/main/.git/worktrees/w\n")
         self.assertEqual(back, "gitdir: C:/main/.git/worktrees/w\n")
 
