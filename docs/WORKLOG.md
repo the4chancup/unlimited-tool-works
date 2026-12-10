@@ -42,8 +42,8 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The commit gate's review round (`S1clgate`): `scripts/commit.py` running the colour gate and the mutation
-  tests' isolation check (`CLGATE`).
+- The fixes of two review rounds, by sidekicks at once: Reload and Save's core (`c1fix`, `SERULED`) and the
+  import notes' Astra round (`a1ixnotesfix`, `IXNOTES`).
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled` going, part
   by part: Reload and Save's core ruled, its fixes (`c1fix`) next.
@@ -2073,9 +2073,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       changes, so Astra's loop ends; 6 rejected and one in part. The accepted: an instruction spelled `Wing
       Back` where the picker says `Wing-Back`, the catalog's, two docs' and SE-GUI-68's wording, five tests that
       pass on a wrong version, and a group's kind read through its code string
-    - [ ] **a1ixnotesfix** the round's fixes as one slice, its brief quoting each ruling's test and listing each
+    - [~] **a1ixnotesfix** the round's fixes as one slice, its brief quoting each ruling's test and listing each
       rewritten text's carve-outs (the round's prevention lines); brief `.tmp/a1ixnotesfix_brief.md` written
-      2026-12-10, launched when a Devin session is free (SWE-2.1 XHigh). The instruction keeps the picker's
+      2026-12-10, launched 21:33 on SWE-2.1 XHigh in `4cc-studio-temp/sk_a1ixnotesfix`, beside `c1fix` (two
+      Devin sessions run at a time, so neither started while a review round held both).
+      The instruction keeps the picker's
       spelling, weighed again before the brief: the draft's note spells it so too. SE-GUI-68's two clauses and
       the paragraph's spelling are in the plan already
       - [ ] **S1a1ixnotesfix** its SWE-2 subloop
@@ -2165,9 +2167,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         (the rulings' "Round S1seruledc1"): 7 accepted, one a real input (a club player who also plays
         for a national team listed before his club, traded with a team-mate: the save written holds one record
         twice), 3 rejected, 1 nit
-        - [ ] **c1fix** the core's accepted concerns in one slice: replay rebuilding a Reload and Save write,
+        - [~] **c1fix** the core's accepted concerns in one slice: replay rebuilding a Reload and Save write,
           the moved players' groups over every roster, the tests that pass on wrong code, the test comment;
-          brief `.tmp/c1fix_brief.md` written, launched when a Devin session is free
+          brief `.tmp/c1fix_brief.md`, launched 21:33 on SWE-2 Flash Medium in `4cc-studio-temp/sk_c1fix`
         - [ ] **S2seruledc1** the core's second SWE-2 round, over `c1fix`'s merge (owed: five or more accepted,
           one a real input)
 24. [~] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
@@ -10926,7 +10928,7 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- [/] **CLGATE** 2026-12-10, fixed the same day: `scripts/commit.py` now runs the colour gate on a commit changing a
+- [x] **CLGATE** 2026-12-10, fixed the same day: `scripts/commit.py` now runs the colour gate on a commit changing a
   `.rs` file under `crates/`, and `mutants_test.py`'s `Isolation` class on one changing `scripts/mutation/fakes.py` or a
   test beside it; three tests seen red, six wrong versions red (`.tmp/lead/clgate_perturb.py`), `commit_test.py`
   passing on Windows and Linux. What happened: a colour written from a literal (`Color32::WHITE` in a width measurement)
@@ -10937,7 +10939,12 @@ points there.
   `driver_test.py` fake built its `CompletedProcess` by hand (`41bf7ccbc`), which `mutants_test.py`'s
   `Isolation` class refuses, and a commit of a mutation script test does not run that class (fixed in
   `841e60e2e`); it joins the same list.
-  - [~] **S1clgate** its one SWE-2 round (a gate, `RUNBOOK.md` "Review rounds", Tier 3), started 2026-12-10 20:46
+  - [x] **S1clgate** its one SWE-2 round (a gate, `RUNBOOK.md` "Review rounds", Tier 3), ruled 2026-12-10 (the
+    rulings' "Round S1clgate"): 4 accepted, 7 rejected; the real case, the isolation check scanning every
+    script's ssh calls while only the fakes and the mutation tests ran it
+  - [x] **clgatefix** the round's fixes, by the lead, 2026-12-10: any Python script's commit runs the isolation
+    check; the texts stating the narrower trigger rewritten; two tests and a fixture's passing stub; three wrong
+    versions red (`.tmp/lead/clgatefix_perturb.py`), `commit_test.py` passing on Windows and Linux
 - [x] **XDRIVE** 2026-12-10: the checkpoint on `841e60e2e` failed after its gates passed, in `mutants-diff`'s
   move of the driver's finished results (`C:\Users\…\AppData\Local\4cc-studio\driver\done\`) into the gate
   worktree: `Path.rename` cannot cross drives (WinError 17), and `4cc-studio-temp`, which holds the gate

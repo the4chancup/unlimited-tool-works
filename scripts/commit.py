@@ -57,10 +57,10 @@ literal failed the next checkpoint. And it runs the
 mutation tool's Windows-only scan (`WINDOWS_SCAN`, about two seconds) likewise, as does a commit of
 the scan's tables (`WINDOWS_SCAN_TABLES`): a `#[cfg(windows)]` test merged without its entry in
 those tables failed the next checkpoint. The scan reads the working copy, so the commit is
-refused while it leaves a change to those tables out. A commit that changes the mutation tool's
-fakes (`scripts/mutation/fakes.py`) or a test beside them runs `mutants_test.py`'s isolation
-check (`ISOLATION`, under a second) likewise: a fake built by hand there failed the next
-checkpoint. A merge runs none of
+refused while it leaves a change to those tables out. A commit that changes a Python script
+under `scripts/` runs `mutants_test.py`'s isolation check (`ISOLATION`, under a second)
+likewise, since the check reads the mutation tool's fakes and the tests beside them and scans
+every other script's ssh calls: a fake built by hand failed the next checkpoint. A merge runs none of
 these gates: each commit it brings in was made through this script. A commit that changes a `.rs` file runs
 rustfmt in check mode on the changed ones (`formatted`) and commits nothing when it would
 change one: an import out of order once passed the tests and clippy, and failed only the
@@ -284,12 +284,11 @@ def main(argv: list[str]) -> int:
         if not passes("scripts/mutation/mutants_test.py", *WINDOWS_SCAN):
             print("commit: nothing committed; the Windows-only scan failed (above)")
             return 1
-    # The isolation check reads `fakes.py` and every test beside it: run only at a checkpoint, a
-    # fake built by hand in one of them passed its commit and failed the next checkpoint.
+    # The isolation check reads `fakes.py` and the tests beside it, and scans every other script
+    # under `scripts/` for its ssh calls, so any script's commit runs it: left to the checkpoint, a
+    # fake built by hand passed its commit and failed there.
     mutation_tests = any(
-        path == "scripts/mutation/fakes.py"
-        or (path.startswith("scripts/mutation/") and path.endswith("_test.py"))
-        for path in changed
+        path.startswith("scripts/") and path.endswith(".py") for path in changed
     )
     if mutation_tests and not passes("scripts/mutation/mutants_test.py", *ISOLATION):
         print("commit: nothing committed; the mutation tests' isolation check failed (above)")

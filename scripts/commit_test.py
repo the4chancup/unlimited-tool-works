@@ -45,6 +45,11 @@ class CommitAll(unittest.TestCase):
         git(self.repo, "config", "user.email", "test@example.invalid")
         (self.repo / ".gitignore").write_text("scratch/\n", encoding="utf-8")
         (self.repo / "notes.txt").write_text("one\n", encoding="utf-8")
+        # Any script's commit runs the mutation tests' isolation check: a stub that passes, which
+        # the tests of that check and of the Windows-only scan replace.
+        mutation = self.repo / "scripts" / "mutation"
+        mutation.mkdir(parents=True)
+        (mutation / "mutants_test.py").write_text("", encoding="utf-8")
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "chore(test): start")
         self.message = self.repo / "scratch" / "MSG"
@@ -919,8 +924,7 @@ class CommitAll(unittest.TestCase):
         for gate in ("comment_refs.py", "doc_pointers.py", "acceptance.py", "colour_literals.py"):
             (gates / gate).write_text("", encoding="utf-8")
         mutation = self.repo / "scripts" / "mutation"
-        mutation.mkdir()
-        verdict = (f"import sys\nraise SystemExit(sys.argv[1:] == {list(WINDOWS_SCAN)!r})\n"
+        verdict =(f"import sys\nraise SystemExit(sys.argv[1:] == {list(WINDOWS_SCAN)!r})\n"
                    if scan_fails else "")
         (mutation / "mutants_test.py").write_text(verdict, encoding="utf-8")
         git(self.repo, "add", "-A")
@@ -973,7 +977,6 @@ class CommitAll(unittest.TestCase):
         for gate in ("comment_refs.py", "doc_pointers.py", "wait_bounds.py"):
             (gates / gate).write_text("", encoding="utf-8")
         mutation = self.repo / "scripts" / "mutation"
-        mutation.mkdir()
         (mutation / "mutants_test.py").write_text(
             f"import sys\nraise SystemExit(sys.argv[1:] == {list(ISOLATION)!r})\n",
             encoding="utf-8")
@@ -985,18 +988,30 @@ class CommitAll(unittest.TestCase):
         self,
     ) -> None:
         head = self.isolation_gates()
-        for name in ("driver_test.py", "fakes.py"):
+        # A test and the fakes, which the check reads; a script whose ssh calls it scans, in the
+        # tool's folder and outside it.
+        for name in ("mutation/driver_test.py", "mutation/fakes.py", "mutation/driver.py",
+                     "gates/remote.py"):
             with self.subTest(name):
-                path = self.repo / "scripts" / "mutation" / name
+                path = self.repo / "scripts" / name
                 path.write_text("x = 1\n", encoding="utf-8")
                 git(self.repo, "add", "-A")
                 self.assert_refused(self.commit_all(), head,
                                     "the mutation tests' isolation check failed")
                 path.unlink()
 
-    def test_a_mutation_script_that_is_neither_skips_the_isolation_check(self) -> None:
+    def test_the_isolation_check_runs_after_a_passing_windows_scan(self) -> None:
+        # `mutants_test.py` is one of the scan's tables too: the scan passing must not end the
+        # commit's checks before the isolation check.
+        head = self.isolation_gates()
+        stub = self.repo / "scripts" / "mutation" / "mutants_test.py"
+        stub.write_text(stub.read_text(encoding="utf-8") + "# changed\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        self.assert_refused(self.commit_all(), head, "the mutation tests' isolation check failed")
+
+    def test_a_script_file_that_is_no_python_skips_the_isolation_check(self) -> None:
         self.isolation_gates()
-        (self.repo / "scripts" / "mutation" / "driver.py").write_text("x = 1\n", encoding="utf-8")
+        (self.repo / "scripts" / "mutation" / "notes.txt").write_text("x\n", encoding="utf-8")
         git(self.repo, "add", "-A")
         run = self.commit_all()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)

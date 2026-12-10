@@ -343,7 +343,8 @@ pointer gate on any commit changing a file it may read (a `.md`, `.html`, `.rs`,
 changing a `.rs`, `.toml` or `.py` file, the acceptance gate and the colour gate on any changing
 a `.rs` file under `crates/`, the mutation tool's Windows-only scan on any changing such a file
 or the tables it checks (`scripts/mutation/mutants_test.py`, `mutants.py`), its isolation check on
-any changing its fakes or a test beside them (`scripts/mutation/fakes.py`, `*_test.py` there),
+any changing a Python script under `scripts/` (the check reads the tool's fakes and tests, and
+every other script's ssh calls),
 and the wait-bound gate on any changing a script
 test (a `*_test.py` under `scripts/`), because a draft is often pushed for the maintainer
 before a checkpoint, and a broken pointer otherwise fails the next checkpoint long after.
