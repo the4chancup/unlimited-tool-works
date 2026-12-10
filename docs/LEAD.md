@@ -63,8 +63,8 @@ fix inside what you may edit is made at once; a bigger one becomes a worklog iss
 `proposals.html` card for a new idea. A workaround alone does not close it; the report names
 the fix. A concern found only by reviewing a tool, at no real-use cost, needs no
 change. A failure that reached real use gets the change that removes its cause, made when it
-happens and sized to the failure, a new tool or gate included; tooling that no such failure
-calls for needs the maintainer's yes.
+happens and sized to the failure, a new tool or gate included. Tooling that no such failure
+calls for is built when it clearly saves the work time; anything else needs the maintainer's yes.
 
 No look reaches the maintainer unchecked: the built window is captured beside its draft and
 compared first (`RUNBOOK.md` "Looks owed have one home each"). A build handed to the maintainer

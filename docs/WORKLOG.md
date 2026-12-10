@@ -39,20 +39,19 @@ each line saying what it waits on.
 **Being worked on now**
 
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
-  `live` loop runs on the lead's session, on SWE-2.1 alone while low-consumption mode holds.
+  `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 
-**Started, paused** (low-consumption mode engaged again 2026-12-10 at 96% weekly Claude usage: only work in
-flight finishes, and nothing new starts until the maintainer ends the mode)
+**Started, paused** (the machinery's open items go first, in this worklog's order, then the Save editor's
+work: the maintainer, 2026-12-10)
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
-  round ruled, its fixes merged (`s1ixnotesfix`), its Neon round (`N1ixnotes`) waiting for low-consumption mode's end; the built
+  round ruled, its fixes merged (`s1ixnotesfix`), its Neon round (`N1ixnotes`) after the machinery's items; the built
   window's `look` matches the draft, its two differences ruled. The same pass over the Save editor's other dialogs, windows and side panels
   (`SEDIALOGS`) is done but for its draft's review round; the maintainer accepted all ten proposals (P66 to P75),
   which `SERULED` has applied to the draft, with the Ability stats column's one width (`STATWIDTH`); their build
-  and the drafts' review round come after `s1ixnotesfix` once the mode ends, unless the maintainer's answer on the
-  questions page (Save editor or machinery first) says otherwise.
+  and the drafts' review round come after the machinery's items.
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
   is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
@@ -113,8 +112,7 @@ flight finishes, and nothing new starts until the maintainer ends the mode)
   call for (`HELPGATE`) and a fix to the sidekick launcher's resume (`FLASHCALL`) are committed, their round
   (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed; the weighing gate for rulings (`WEIGHGATE`) is
   committed, its round (`S1weighgate`) ruled and its fixes committed. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
-  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and a third round (`S3ciC`) is owed, held while low-consumption mode holds; the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` held while
-low-consumption mode holds), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
+  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and a third round (`S3ciC`) is owed, held while low-consumption mode holds; the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` open), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
 with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a sidekick's slice are now a recipe (`VERIFYREC`), its SWE-2.1 round (`S1verifyrec`) ruled and its fixes made. A detached run the watcher does not watch now blocks the
   turn's end (`watchgap`), its SWE-2.1 round (`S1watchgap`) ruled and its fixes (`s1watchgapfix`) committed. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
@@ -131,11 +129,12 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a
   (`dataorder`) was tried in game on PES 2021 and is in the plan; which files the game reads at startup waits
   on the maintainer.
 
-- **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
-  review loops over the tooling end as they stand, their planned items are dropped, and the
-  stale-mention lister, the history-word census and `perturb_check.py --cover` are retired.
-  The work goes back to the suite. The lines below that describe tooling loops are history
-  until each is trimmed.
+- **The machinery is contained** (DECISIONS 2026-11-29 "machinery serves the suite" and 2026-12-10
+  "the machinery is contained"): it grows only as far as the project and its workflow need, for a
+  failure that reached real use, a clear time saving, or the maintainer's yes. The review loops over
+  the tooling ended where they stood on 2026-11-29, and the stale-mention lister, the history-word
+  census and `perturb_check.py --cover` were retired. The lines below that describe tooling loops are
+  history until each is trimmed.
 - The workflow improvements before the suite resumes (`RESUME/optimize`): the mutation
   driver's slices (`driver/d3a`, a job's extra pass as extra shards, merged and deployed,
   its fixes `f1d3a` merged and reviewed; `d3b1`, the rolling job moved into the driver,
@@ -2103,8 +2102,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       `.tmp/lead/sedialogs/ruled/` and critiqued (`dialog=fixdb` gone, as Fix database opens no dialog)
     - [x] **plan** 2026-12-07: `plans/save_editor.md`, `plans/core/gui.md` (Window widths) and one DECISIONS
       entry; the cards moved to "Ruled earlier"
-    - [ ] **build** held until low-consumption mode ends (the maintainer, 2026-12-07: "only make changes to the
-      draft for now"); then two slices, the nine small changes with `STATWIDTH`, then Reload and Save. Its brief carries `spec/save_editor.md`'s Import rules
+    - [ ] **build** after the machinery's open items (the maintainer, 2026-12-10); two slices, the nine small changes with `STATWIDTH`, then Reload and Save. Its brief carries `spec/save_editor.md`'s Import rules
       file bullet ("replaces that import once a confirmation naming it is accepted" → with no question, the
       notice naming it), since the spec changes with the code. Reload and Save is the slice's largest part
       (the undo history's records diffed field by field onto the file read again); it may be split off. The
@@ -2588,9 +2586,9 @@ and no phase closes with one outstanding.
     2026-11-27 18:34 on the lead's session: `~/.claude/tools/overseer_live.py <session>
     --work 4cc-studio-temp/overseer_live --worklog docs/WORKLOG.md`, detached, log
     `.tmp/overseer_live.log`. From 2026-11-28 it ran SWE-2.1 alone (`--models swe21x`,
-    no Opus verdict and no merge); from 2026-12-06 it ran both again (the maintainer), and since
-    2026-12-08 it runs SWE-2.1 alone again for low-consumption mode, until the mode ends; its
-    log is still `.tmp/overseer_live_swe.log`. Its prompts are `overseer_prompt.md` (the backtest's, uncapped,
+    no Opus verdict and no merge); from 2026-12-06 it ran both again (the maintainer), from
+    2026-12-08 to 2026-12-10 it ran SWE-2.1 alone again for low-consumption mode
+    (`.tmp/overseer_live_swe.log`); since then it runs both, its log `.tmp/overseer_live.log`. Its prompts are `overseer_prompt.md` (the backtest's, uncapped,
     with the other model's "## Sent" list as `other_sent.md`) and `overseer_merge_prompt.md`
     beside it. The ledgers and the waiting note are in `~/.claude/overseer/<session>/`, and the
     PreToolUse hook `overseer_notes.py` shows the note once, at the lead's next tool call
@@ -2893,8 +2891,7 @@ and no phase closes with one outstanding.
       lead read `RULES.md` and `LEAD.md`, then worked (a docs-only commit) without reading the
       handover until the overseer's firing 102 pointed it out. It recurred after the next
       compaction the same day: the handover went unread for an hour of work, two launches
-      included, until the overseer's firing 112. Held until low-consumption
-      mode ends, and built only with the maintainer's yes (`docs/maintainer/questions.html`
+      included, until the overseer's firing 112. Built only with the maintainer's yes (`docs/maintainer/questions.html`
       ("A check that I read the handover after a compaction")), since the maintainer had the script it lived in removed;
   - [x] **idlecompact** 2026-11-30 the maintainer: the project's rules win, since the watcher
     wakes the lead within the cache's hour, so no wait outlives the cache; the skill's sum
@@ -3017,7 +3014,7 @@ and no phase closes with one outstanding.
     active service, no host, each lane's choice and lines. 2026-12-01, merge `2ffbc1a6`
     (landed first time; the lead's review in the scratch folder's rulings file; 196 tests
     on Windows and on Linux)
-- [ ] **P65** a warning at an Astra round's launch when the installed Codex CLI or the configured Astra model is
+- [x] **P65** closed 2026-12-10, vetoed (the maintainer: not needed): a warning at an Astra round's launch when the installed Codex CLI or the configured Astra model is
   older than what is out (the Astra rounds ran on GPT-6 Astra after GPT-6.2 had shipped, since the old CLI was never
   offered the newer model): a tooling change, so it waits on the maintainer's ruling on `proposals.html#p65`
 - [x] **NOWSYNC** 2026-12-07 (a failure that cost the lead's time): the worklog's "### Now" block, the summary read
@@ -3406,8 +3403,7 @@ and no phase closes with one outstanding.
       launch was refused because `launchcheck.py` counts a held mutation lane; a change freeing
       it was made and taken back (`69bc363`, reverted by `45f408a`), since it answers the open
       question `held-lane-build-slot`.
-      - [ ] **S1swe2time** the one SWE-2 round owed for `825f195` (review tools), held until
-        low-consumption mode ends.
+      - [ ] **S1swe2time** the one SWE-2 round owed for `825f195` (review tools).
       - [/] **S1n1cic1extra** the review bench's new concerns on `n1cic1fix` (merged code),
         to rule: TC-MOD-110 never proves both parts reached the packed model (Flash Max 3,
         SWE-2.1 2); `fmdl_merged`'s once-per-model dedup untested (SWE-2 4); spec sentences
@@ -3416,8 +3412,7 @@ and no phase closes with one outstanding.
         Medium); equivalent texture spellings refused by the `.model` merge (SWE-2.1 3); the
         copied defer-or-convert block (SWE-2 8, SWE-2.1 8). Findings in
         `4cc-studio-temp/bench_<model>/.tmp/bench_<model>.findings.md`, rulings to the
-        `S1n1cic1fix` section of `.tmp/lead/rulings_compilein.md`. Held until low-consumption
-        mode ends.
+        `S1n1cic1fix` section of `.tmp/lead/rulings_compilein.md`.
     - [x] **SWE2MORE** 2026-12-09, closed the same day: each SWE-2 review round now runs
       SWE-2.1 High and two SWE-2 Flash Max runs at once (DECISIONS 2026-12-09, RUNBOOK "Review
       rounds"); tally `.tmp/lead/swe2time.md`, the new concerns ruled in the lead's review
@@ -10049,7 +10044,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     contradiction. Verified (`.tmp/lead/s2cicfixb_verify.log`), committed `c0328650c`, merged
                     `716fd0251`
               - [ ] **S3ciC** the group's third SWE-2.1 round, over the code as `s2cicfix` leaves it, owed because
-                S2ciC-b-1 reached real exports; not started while low-consumption mode holds
+                S2ciC-b-1 reached real exports
               - [ ] **N2ciC** Neon's second round over the group, after the SWE-2.1 loop (`S3ciC`) ends
             - [x] **ciCcount** `N1ciC-1`'s count: done 2026-12-07, which ruled `N1ciC-1` accepted (a)
               (`.tmp/lead/rulings_compilein.md`). `.tmp/lead/ciccount.py`
@@ -10093,8 +10088,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   before), none newly refused; 73 bone conflicts and 17 `skeleton=differs` left, under 38 distinct player
                   folders. No compile logs `model_conversion_failed`, so the probe's 1294 failures reach no real
                   compile. The 35 are `n1cic2`
-                - [ ] **n1cic2** the 35 pre-Fox exports still refused on PES 21 after `n1cic1fix`: held until
-                  low-consumption mode ends (a new investigation and slice), unless the maintainer answers
+                - [ ] **n1cic2** the 35 pre-Fox exports still refused on PES 21 after `n1cic1fix`: a new investigation and slice, unless the maintainer answers
                   `docs/maintainer/questions.html` "The 35 pre-Fox exports PES 18-21 still refuses" otherwise. The
                   lead's
                   reading, from the code and one folder, unverified: a part kept out of a group (a hand-split face
@@ -10915,7 +10909,7 @@ points there.
     unchecked.
   Given to `mofixc2`, which owns those files: each planted at HEAD, a test for each still alive, `kept` made a
   `bool`.
-- [ ] **PIPELOCK** open 2026-12-06 — `just pipeline` refused to start after the run before it had been stopped by
+- [x] **PIPELOCK** closed 2026-12-10, not needed (the maintainer): the lock takeover below is not built. Opened 2026-12-06 — `just pipeline` refused to start after the run before it had been stopped by
   `taskkill /F` (the maintainer's pause of all jobs): its lock, `4cc-studio-temp/gate/.tmp/pipeline.running`, still
   named the dead pid 1860. It was removed by hand once that pid was shown gone (`.tmp/lead/drop_pipeline_lock.py`),
   and the run restarted at once, so the cost was one refused launch. To weigh: `pipeline.py` taking over a lock
@@ -12019,7 +12013,9 @@ points there.
   enforces removed; nothing removed without the maintainer's ruling. Drafted 2026-12-10:
   `.tmp/lead/rulestrim/RULES_draft.md` (21 KB against 47 KB) and `what_goes.md` beside it, each dropped
   clause with where it still lives. The maintainer approved it as drafted on 2026-12-10, so it replaced
-  `RULES.md` that day, the old file kept beside it as `RULES.md.bak-2026-12-10`
+  `RULES.md` that day, the old file kept beside it as `RULES.md.bak-2026-12-10`. The overseer asked for
+  the change to be recorded in the plan as well; the maintainer ruled it needs no plan record (2026-12-10),
+  since it changed only the lead's rules, outside the repository
 - [x] **PCRECLAIM** 2026-12-07, the maintainer ("Good idea"): the VPS lane takes back a shard this PC
   claimed and can no longer be running. Today a sent job's shard this PC took stays `shard-<k>.pc` on the
   VPS until this PC's driver starts again (`recover`, then `sync` returns it to `.todo`): with the PC off,
@@ -12057,8 +12053,7 @@ points there.
   process of the detached start, so the driver itself kept `guard.lock` and the new one refused to start
   ("another driver holds guard.lock"); finding the right process again cost a second try. The restart's
   steps are now in RUNBOOK's driver section ("A restart goes"). Still owed: a `just driver stop` that stops
-  the process holding `guard.lock` itself, made when low-consumption mode ends (one SWE-2 round, as a
-  script)
+  the process holding `guard.lock` itself (one SWE-2 round, as a script)
 - [x] **WSLWORKTREE** 2026-12-10: `just test-wsl` refuses every worktree since they moved to G:
   (`4cc-studio-temp`): `wsl_tests.py` says a worktree's git folder on C: "has no relative form and its tests
   cannot run in WSL". Met on `PCEXTRA`'s tests, which ran on the VPS from a copy instead
@@ -12084,7 +12079,10 @@ points there.
   to 16 minutes. Cause, read in each run's export (`.tmp/lead/overslow_steps.py`): not the input, since
   firing 127's window was 9 KB and firing 128's, which answered, 266 KB; each run's last request had no
   reply for 17 and 22 minutes, after steps of seconds to 3 minutes, a stall on the model's side. The
-  limit caught both, and Opus's half of each firing answered; no change.
+  limit caught both, and Opus's half of each firing answered; no change. Seen a third time at firing 136
+  (2026-12-10 05:59): the last request had no reply for 22 minutes. In low-consumption mode SWE-2.1 runs
+  alone, so that firing gave no notes, and its window (05:08 to 05:58) stays unread, since each firing
+  reads only what follows the last one; the mode is temporary and the stall the model's, so no change.
 - [x] **PCEXTRA** 2026-12-10, the maintainer ("Take it on"): this PC's lane takes a job's extra-pass shards
   too. Since `684f1e966` cut the extra pass into shards, only the VPS lane claims them ("this PC's lane
   never claims one, and a job that stays here gets none"), a rule with no reason recorded, kept from when
@@ -12151,8 +12149,8 @@ points there.
 - [ ] **PCLOGON** 2026-12-07: this PC's mutation driver does not start at logon (no scheduled task, Startup
   entry or Run key; RUNBOOK "The mutation driver's rolling job" has the lead start it detached), so after a
   restart the PC lane is off until a session starts it; the maintainer believed it started at logon.
-  Held until low-consumption mode ends (the maintainer, 2026-12-07), when whether to add a logon start
-  (a Startup-folder script like the memory logger's, waiting for the network) is the maintainer's call
+  The maintainer, 2026-12-10: yes, add a logon start (a Startup-folder script like the memory logger's,
+  waiting for the network). Scripts: one SWE-2 round
 - [x] **VPSRUSTUP** 2026-12-07: `mcheck4`'s Linux gates failed five of `commit_test.py`'s tests, new
   since the last Linux gates: each builds a repository under the temp folder, where the VPS's rustup
   had no default toolchain, so rustfmt could not start and `commit.py` read that as a file rustfmt
@@ -12208,8 +12206,7 @@ points there.
   acceptance was reversed, and the rulings, prevention row, worklog and report were corrected minutes later. The
   gate runs only when the turn ends, after the report has gone out. Control: the same check run when a rulings
   file is written (a PostToolUse hook on Write and Edit of `.tmp/**/rulings*.md`, calling `prevention_check.py`'s
-  parser), so the weighing comes before the report. Held until low-consumption mode ends (no new machinery
-  meanwhile); until then the lead writes `weighed:` into each acceptance as it rules, a rule in the lead's
+  parser), so the weighing comes before the report. Until it is built the lead writes `weighed:` into each acceptance as it rules, a rule in the lead's
   rules file since the overseer's firing 64 (the practice had lived only here, and `S1ixnotes` was reported
   unweighed the same evening). Built on the maintainer's yes: `prevention_check.py` also runs as a
   PostToolUse hook on Write and Edit, checking the one rulings file written for its weighing and its readable

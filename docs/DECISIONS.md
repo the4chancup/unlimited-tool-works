@@ -21669,3 +21669,13 @@ Plan: `RUNBOOK.md` "Review rounds", the paragraph on the three reviewer loops; t
 Decision: the lead's rules file was replaced by a trimmed one, 21 KB against 47 KB. Every date, credit and incident moved out to the linked files. A clause left only where another home of it is reloaded after every compaction (the global rules, `AGENTS.md`, `CLAUDE.md`), or where a hook refuses the slip. A clause whose only other home is a skill stays, since a skill is read only when invoked. The old file is kept beside it as a backup.
 Why: rules added one per incident had grown past what the lead keeps in view, and a skipped rule leaves no trace. Not a trim that also drops what a skill alone states: the review routing, the loop's ending rule and the context thresholds would then be read only when convenient.
 Plan: no plan edit needed: the rules file is the lead's, outside the repository; worklog `RULESTRIM`.
+
+## 2026-12-10 — work order — the machinery's open items go before the Save editor's work (maintainer)
+Decision: once the review rounds then running ended, the machinery's open items are taken first, in the worklog's order, and the Save editor's work after them: the import notes' Neon round (`N1ixnotes`), the build of the ten accepted dialog proposals with the Ability stats column's width (`SERULED`, `STATWIDTH`) and the drafts' review round.
+Why: the maintainer's answer to the questions page's "What goes first once the running reviews end".
+Plan: no plan edit needed: an order of work, kept in the worklog's "Current status".
+
+## 2026-12-10 — tooling — the machinery is contained, not frozen: it grows as far as the project and its workflow need (maintainer)
+Decision: the rule of 2026-11-29 ("machinery serves the suite") is named a containment, not a freeze. Tooling grows only as far as the project and its workflow strictly need: for a failure that reached real use, as since 2026-11-30, and now also for a clear time saving with no failure behind it; anything else needs the maintainer's yes. Ruled with it: `PCLOGON`, this PC's mutation driver started at logon, is built; `P65`, a warning when Astra's reviews would run on an older model, is vetoed; `PIPELOCK`'s takeover of a dead run's pipeline lock is not built.
+Why: "freeze" read as a ban on all machinery work, the misreading the entry of 2026-11-30 had to undo. A clear time saving is what tooling is for, so it counts as a need, while the test stays a concrete gain to the work and not "it serves the workflow" in general, which is how the review loops of 2026-11-29 justified themselves.
+Plan: no plan edit needed: `docs/LEAD.md` "Prevention, looks and the turn's report" edited; worklog "Now" and items `PCLOGON`, `P65`, `PIPELOCK`.

@@ -132,24 +132,6 @@ in <code>DECISIONS.md</code>.</p>
   <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
 </section>
 
-<section class="entry" id="p65">
-  <h3>P65: A warning when Astra's reviews would run on an older model</h3>
-  <p class="from">From: the review tooling (the launch check run before every review round)</p>
-  <p>Until 2026-12-06 the Astra rounds ran on GPT-6 Astra although GPT-6.2 Astra was out: the
-  installed Codex CLI was too old to be offered the newer model, so nothing showed it.</p>
-  <p><b>Adds:</b> before an Astra round, the launch check warns when the installed Codex CLI is
-  older than the newest release at least 7 days old, or when the models Codex lists include a
-  newer Astra than the one the reviews are set to. The round still starts; the warning says
-  what to update.</p>
-  <p><b>Costs:</b> a query to the package registry and one to Codex at each Astra launch, a few
-  seconds, and one more check in the launch tooling to keep working when either changes.</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
-    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
-</section>
-
 <h2>Ruled earlier</h2>
 <details>
   <summary>Each ruling's <code>DECISIONS.md</code> entry</summary>
@@ -173,6 +155,7 @@ in <code>DECISIONS.md</code>.</p>
     <li>P59, the list scrolls to the player after Select all similar players: accepted 2026-11-30.</li>
     <li>P60, with several players selected a choice they differ on stays live: accepted for every field 2026-11-30, "with several players selected, a choice they differ on stays live (P60)".</li>
     <li>P61, a failed Make on several selected players names the player it failed on: accepted 2026-12-01.</li>
+    <li>P65, a warning when Astra's reviews would run on an older model: vetoed 2026-12-10, "the machinery is contained".</li>
     <li>P66 to P75, the Save editor dialogs pass: accepted 2026-12-07, P66 with a Reload and Save button in place of Save, P68, P70, P71, P74 and P75 with the changes the maintainer asked for, "the dialogs pass's proposals P66 to P75 accepted, and one width per window".</li>
   </ul>
 </details>
