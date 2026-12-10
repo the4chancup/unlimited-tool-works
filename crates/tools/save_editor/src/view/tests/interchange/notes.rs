@@ -531,16 +531,21 @@ fn the_notes_head_by_what_happened_in_a_fixed_order() {
             "{heading:?} in {lines:#?}"
         );
     }
-    let at = |heading: &str| {
+    let order = [
+        "Skipped: the team has no player in these places",
+        "Empty roster slot \u{b7} 1 player",
+        "Left out: PES 2021 has no place for these",
+        "Strip edit flag",
+    ]
+    .map(|line| {
         lines
             .iter()
-            .position(|line| line == heading)
-            .unwrap_or_else(|| panic!("{heading:?} in {lines:#?}"))
-    };
+            .position(|drawn| drawn == line)
+            .unwrap_or_else(|| panic!("{line:?} in {lines:#?}"))
+    });
     assert!(
-        at("Skipped: the team has no player in these places")
-            < at("Left out: PES 2021 has no place for these"),
-        "the skipped heading before the left-out one: {lines:#?}"
+        order.windows(2).all(|pair| pair[0] < pair[1]),
+        "each group under its own heading: {lines:#?}"
     );
     assert!(
         !lines
@@ -548,45 +553,157 @@ fn the_notes_head_by_what_happened_in_a_fixed_order() {
             .any(|line| line.contains("The team file holds")),
         "no catalog text drawn: {lines:#?}"
     );
+
+    for (heading, code) in [
+        (
+            "Skipped: the team has no player in these places",
+            crate::messages::Code::ImportSlotEmpty,
+        ),
+        (
+            "Left out: PES 2021 has no place for these",
+            crate::messages::Code::ImportKeyNotInVersion,
+        ),
+    ] {
+        let node = panel_nodes(&mut window, &mut view)
+            .into_iter()
+            .find(|node| node.role() == Role::Label && node.value() == Some(heading))
+            .unwrap_or_else(|| panic!("the {heading:?} label"));
+        let message = crate::messages::message(code, Vec::new());
+        let (when, effect) = crate::messages::when_and_effect(&message);
+        assert_eq!(
+            tooltip_containing(&mut window, &mut view, centre(&node), "The team file"),
+            Some(format!("{when} {effect}")),
+            "{heading:?}'s tooltip"
+        );
+    }
 }
 
-// A note code's heading says what happened to its groups, the save's
+// A note kind's heading says what happened to its groups, the save's
 // version as the "Import notes" line spells it; the headings draw in a
-// fixed order whatever order the codes arrive.
+// fixed order whatever order the kinds arrive, a repeated kind once.
 // SE-GUI-16
 #[test]
 fn the_heading_function_words_each_code_and_fixes_their_order() {
+    use crate::view::interchange::NoteKind;
+
     let version = PesVersion::Pes20;
-    for (code, heading) in [
+    for (kind, heading) in [
         (
-            "import_slot_empty",
+            NoteKind::EmptySlot,
             "Skipped: the team has no player in these places",
         ),
         (
-            "import_key_not_in_version",
+            NoteKind::NotInThisVersion,
             "Left out: PES 2020 has no place for these",
         ),
-        (
-            "import_value_not_encodable",
-            "Turned off: PES 2020 lacks these",
-        ),
-        ("import_text_cropped", "Shortened to fit PES 2020"),
-        ("import_value_capped", "Lowered to fit PES 2020"),
+        (NoteKind::NotEncodable, "Turned off: PES 2020 lacks these"),
+        (NoteKind::TextCropped, "Shortened to fit PES 2020"),
+        (NoteKind::Capped, "Lowered to fit PES 2020"),
     ] {
         assert_eq!(
-            crate::view::interchange::note_heading(code, version).as_deref(),
-            Some(heading),
-            "{code}"
+            crate::view::interchange::note_heading(kind, version),
+            heading,
+            "{kind:?}"
         );
     }
     let ordered = crate::view::interchange::note_headings(
-        ["import_value_capped", "import_key_not_in_version"],
+        [
+            NoteKind::Capped,
+            NoteKind::TextCropped,
+            NoteKind::NotEncodable,
+            NoteKind::NotInThisVersion,
+            NoteKind::EmptySlot,
+            NoteKind::NotInThisVersion,
+        ],
         version,
     );
     assert_eq!(
-        ordered.iter().map(|(code, _)| *code).collect::<Vec<_>>(),
-        ["import_key_not_in_version", "import_value_capped"],
-        "the fixed order, not the given one"
+        ordered.iter().map(|(kind, _)| *kind).collect::<Vec<_>>(),
+        [
+            NoteKind::EmptySlot,
+            NoteKind::NotInThisVersion,
+            NoteKind::NotEncodable,
+            NoteKind::TextCropped,
+            NoteKind::Capped,
+        ],
+        "the fixed order, not the given one, a repeat once"
+    );
+}
+
+// A team key's note line wraps inside the panel instead of widening it:
+// the window is dragged narrow before the file is picked, and a line
+// wider than it leaves its width as the pick found it.
+// SE-GUI-16
+#[test]
+fn a_long_team_key_line_wraps_instead_of_widening_the_panel() {
+    let (mut view, mut window) = open_on(PesVersion::Pes17, "interchange_note_wrap", CO);
+    open_panel(&mut window, &mut view);
+
+    // Drag the bottom-right resize corner far left, past where the
+    // narrowest width puts it.
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let frame = nodes_in_window(&pairs, TITLE)
+        .into_iter()
+        .find(|(_, node)| node.role() == Role::Window)
+        .and_then(|(_, node)| node.bounds())
+        .expect("the panel's frame");
+    let (_, handle) = pairs
+        .iter()
+        .filter(|(_, node)| {
+            node.role() == Role::Splitter
+                && node.label() == Some("Resize window bottom-right corner")
+        })
+        .min_by(|(_, a), (_, b)| {
+            ((a.bounds().unwrap().x1 - frame.x1).abs())
+                .total_cmp(&(b.bounds().unwrap().x1 - frame.x1).abs())
+        })
+        .expect("the resize corner");
+    let from = centre(handle);
+    drag(
+        &mut window,
+        from,
+        egui::pos2(frame.x0 as f32 + 20.0, from.y),
+        &mut view,
+    );
+    let width_before = panel_node(&mut window, &mut view, Role::Window, TITLE)
+        .and_then(|node| node.bounds())
+        .expect("the panel before the pick")
+        .width();
+
+    // PES 19 stores False Winger and Wing Back; PES 17 lacks both, so
+    // both are written off and named on the attacking instructions' line.
+    let line = "Preset 1 attacking instructions: False Winger, Wing Back";
+    let font = egui::TextStyle::Body.resolve(&window.ctx.style_of(window.ctx.theme()));
+    let one_line = window.ctx.fonts_mut(|fonts| {
+        fonts
+            .layout_no_wrap(line.to_owned(), font, egui::Color32::WHITE)
+            .size()
+            .x
+    });
+    assert!(
+        f64::from(one_line) > width_before,
+        "premise: the one-line width {one_line} exceeds the window width {width_before}"
+    );
+    let text = concat!(
+        "pes_version = 19\n\n",
+        "[tactics.preset_1.instructions]\n",
+        "attack = [{ instruction = \"false_winger\", player = 0 }, { instruction = \"wing_back\", player = 0 }]\n",
+        "defence = [{ instruction = \"off\", player = 0 }, { instruction = \"off\", player = 0 }]\n",
+    );
+    let path = beside_save(&view, "instructions.toml", text.as_bytes());
+    pick(&mut window, &mut view, path);
+    let lines = panel_lines(&mut window, &mut view);
+    assert!(
+        lines.iter().any(|drawn| drawn == line),
+        "the whole line's text in {lines:#?}"
+    );
+    let width_after = panel_node(&mut window, &mut view, Role::Window, TITLE)
+        .and_then(|node| node.bounds())
+        .expect("the panel after the pick")
+        .width();
+    assert_eq!(
+        width_after, width_before,
+        "the line wraps instead of widening the window"
     );
 }
 

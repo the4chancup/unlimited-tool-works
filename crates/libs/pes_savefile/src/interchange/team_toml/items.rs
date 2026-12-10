@@ -366,3 +366,58 @@ pub(super) fn check_width(path: &str, value: u32, width: u32) -> Result<(), Team
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PATH: &str = "team.edit_flags.strip";
+
+    /// A same-version document's unsupported edit flag is an error even
+    /// set to false: the document claims the target's own version, so the
+    /// foreign document's note-free drop does not reach it.
+    #[test]
+    fn a_same_version_unsupported_flag_set_false_is_an_error() {
+        let mut notes = Vec::new();
+        let err = gated_flag(&mut notes, false, false, PATH, false)
+            .expect_err("a same-version unsupported key is an error");
+        match err {
+            TeamTomlError::NotInThisVersion { path } => assert_eq!(path, PATH),
+            other => panic!("NotInThisVersion, not {other:?}"),
+        }
+        assert!(notes.is_empty(), "an error notes nothing");
+    }
+
+    /// A foreign document's supported edit flag applies set to false: the
+    /// target stores it, so the false is written like any other value.
+    #[test]
+    fn a_foreign_supported_flag_set_false_applies() {
+        let mut notes = Vec::new();
+        let applies = gated_flag(&mut notes, true, true, PATH, false).expect("a supported key");
+        assert!(applies, "the caller writes the false");
+        assert!(notes.is_empty(), "a supported key notes nothing");
+    }
+
+    /// A foreign document's unsupported edit flag is dropped either way:
+    /// set to false note-free, set to true with the key's note.
+    #[test]
+    fn a_foreign_unsupported_flag_is_dropped_and_noted_only_when_set() {
+        let mut notes = Vec::new();
+        let applies =
+            gated_flag(&mut notes, true, false, PATH, false).expect("a note, not an error");
+        assert!(!applies, "the false is dropped");
+        assert!(notes.is_empty(), "a false flag notes nothing");
+
+        let mut notes = Vec::new();
+        let applies =
+            gated_flag(&mut notes, true, false, PATH, true).expect("a note, not an error");
+        assert!(!applies, "the true is dropped");
+        assert_eq!(
+            notes,
+            [ImportNote::NotInThisVersion {
+                path: PATH.to_string()
+            }],
+            "a true flag is noted at its path"
+        );
+    }
+}

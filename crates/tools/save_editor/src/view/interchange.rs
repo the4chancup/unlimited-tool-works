@@ -358,6 +358,8 @@ pub(super) struct NoteGroup {
     key: String,
     /// The note code, whose catalog text is the heading's tooltip.
     pub(super) code: String,
+    /// The note's kind, which fixes the headings' order and owns each group.
+    pub(super) kind: NoteKind,
     /// The catalog's `when` and `effect` for the code, as one line: the
     /// heading's tooltip.
     text: String,
@@ -377,7 +379,8 @@ pub(super) struct NoteRow {
     /// included; `None` when the slot holds no player.
     name: Option<String>,
     /// What the note carries: a playing style's name, a lowered value's
-    /// `19 → 0`, the cropped text; empty when it carries nothing.
+    /// `19 → 0`, a shortened name's `→ ` and the name as the game shows it;
+    /// empty when it carries nothing.
     detail: String,
 }
 
@@ -622,6 +625,7 @@ pub(super) fn stage(
                 groups.push(NoteGroup {
                     key,
                     code: message.code.code.to_string(),
+                    kind: NoteKind::of(note),
                     text: format!("{when} {effect}"),
                     subject: note_subject(file.version(), note),
                     notes: vec![row],
@@ -1208,55 +1212,67 @@ fn pairing_rows(ui: &mut egui::Ui, rows: &[Pairing], max_height: f32) {
         });
 }
 
-/// The note codes in the order their headings draw — a whole player skipped
-/// first, a value merely lowered last.
-const NOTE_ORDER: [&str; 5] = [
-    "import_slot_empty",
-    "import_key_not_in_version",
-    "import_value_not_encodable",
-    "import_text_cropped",
-    "import_value_capped",
-];
-
-/// A note code's heading: what happened to the groups listed under it, the
-/// save's `version` as the "Import notes" line spells it. `None` for a code
-/// no heading covers.
-pub(super) fn note_heading(code: &str, version: PesVersion) -> Option<String> {
-    let heading = match code {
-        "import_slot_empty" => "Skipped: the team has no player in these places".to_owned(),
-        "import_key_not_in_version" => format!("Left out: {version} has no place for these"),
-        "import_value_not_encodable" => format!("Turned off: {version} lacks these"),
-        "import_text_cropped" => format!("Shortened to fit {version}"),
-        "import_value_capped" => format!("Lowered to fit {version}"),
-        _ => return None,
-    };
-    Some(heading)
+/// The kind of an import note, one variant per `ImportNote` variant. The
+/// declaration order is the headings' order: a whole player skipped first,
+/// a value merely lowered last.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(super) enum NoteKind {
+    /// A `[players.NN]` whose roster slot is empty.
+    EmptySlot,
+    /// A key the target's version does not store.
+    NotInThisVersion,
+    /// A value the target's version cannot store.
+    NotEncodable,
+    /// A name or shirt name cut to the target field.
+    TextCropped,
+    /// A value lowered to the target version's cap.
+    Capped,
 }
 
-/// The headings `codes` draw, each code of `NOTE_ORDER` once, in that order
-/// whatever order `codes` gives them; a code no heading covers is left out.
-pub(super) fn note_headings<'a>(
-    codes: impl IntoIterator<Item = &'a str>,
+impl NoteKind {
+    /// The kind `note` is, by its variant.
+    fn of(note: &ImportNote) -> NoteKind {
+        match note {
+            ImportNote::EmptySlot { .. } => NoteKind::EmptySlot,
+            ImportNote::NotInThisVersion { .. } => NoteKind::NotInThisVersion,
+            ImportNote::NotEncodable { .. } => NoteKind::NotEncodable,
+            ImportNote::TextCropped { .. } => NoteKind::TextCropped,
+            ImportNote::Capped { .. } => NoteKind::Capped,
+        }
+    }
+}
+
+/// A note kind's heading: what happened to the groups listed under it, the
+/// save's `version` as the "Import notes" line spells it.
+pub(super) fn note_heading(kind: NoteKind, version: PesVersion) -> String {
+    match kind {
+        NoteKind::EmptySlot => "Skipped: the team has no player in these places".to_owned(),
+        NoteKind::NotInThisVersion => format!("Left out: {version} has no place for these"),
+        NoteKind::NotEncodable => format!("Turned off: {version} lacks these"),
+        NoteKind::TextCropped => format!("Shortened to fit {version}"),
+        NoteKind::Capped => format!("Lowered to fit {version}"),
+    }
+}
+
+/// The headings `kinds` draw, each kind once, in the kinds' declaration
+/// order whatever order `kinds` gives them.
+pub(super) fn note_headings(
+    kinds: impl IntoIterator<Item = NoteKind>,
     version: PesVersion,
-) -> Vec<(&'static str, String)> {
-    let codes: Vec<&str> = codes.into_iter().collect();
-    NOTE_ORDER
-        .iter()
-        .copied()
-        .filter(|code| codes.contains(code))
-        .map(|code| {
-            (
-                code,
-                note_heading(code, version).expect("NOTE_ORDER names covered codes"),
-            )
-        })
+) -> Vec<(NoteKind, String)> {
+    let mut kinds: Vec<NoteKind> = kinds.into_iter().collect();
+    kinds.sort_unstable();
+    kinds.dedup();
+    kinds
+        .into_iter()
+        .map(|kind| (kind, note_heading(kind, version)))
         .collect()
 }
 
 /// The notes in a scroll area at most `max_height` tall (the draft's
-/// `#ix-warnings`): one heading per note code, in `NOTE_ORDER` whatever
+/// `#ix-warnings`): one heading per note kind, in the kinds' order whatever
 /// order the import gave the notes, the heading in the warning colour with
-/// the catalog's `when` and `effect` as its tooltip, the code's groups
+/// the catalog's `when` and `effect` as its tooltip, the kind's groups
 /// indented under it. A team key's group is one line in the strong text
 /// colour, starting where a players' group's title text starts
 /// (`subject_line`); a players' group is a collapsed header `<subject> ·
@@ -1268,14 +1284,14 @@ fn notes(ui: &mut egui::Ui, groups: &[NoteGroup], version: PesVersion, max_heigh
         .max_height(max_height)
         .auto_shrink([false, true])
         .show(ui, |ui| {
-            let headings = note_headings(groups.iter().map(|group| group.code.as_str()), version);
-            for (code, heading) in headings {
-                let of_code: Vec<&NoteGroup> =
-                    groups.iter().filter(|group| group.code == code).collect();
+            let headings = note_headings(groups.iter().map(|group| group.kind), version);
+            for (kind, heading) in headings {
+                let of_kind: Vec<&NoteGroup> =
+                    groups.iter().filter(|group| group.kind == kind).collect();
                 ui.colored_label(warn, heading)
-                    .on_hover_text(of_code[0].text.as_str());
-                ui.indent(("save_editor_interchange_notes", code), |ui| {
-                    for group in of_code {
+                    .on_hover_text(of_kind[0].text.as_str());
+                ui.indent(("save_editor_interchange_notes", kind), |ui| {
+                    for group in of_kind {
                         let players = group
                             .notes
                             .iter()
@@ -1286,7 +1302,12 @@ fn notes(ui: &mut egui::Ui, groups: &[NoteGroup], version: PesVersion, max_heigh
                             // the collapsing header's icon width.
                             ui.horizontal(|ui| {
                                 ui.add_space(ui.spacing().indent);
-                                ui.label(egui::RichText::new(subject_line(group)).strong());
+                                ui.add(
+                                    egui::Label::new(
+                                        egui::RichText::new(subject_line(group)).strong(),
+                                    )
+                                    .wrap(),
+                                );
                             });
                             continue;
                         }

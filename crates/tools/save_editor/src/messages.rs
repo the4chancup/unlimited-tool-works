@@ -24,8 +24,8 @@ pub(crate) const TOOL_ID: &str = "save-editor";
 pub(crate) enum Code {
     /// `export-toml` wrote one team's file (`team`, `path`).
     TeamExported,
-    /// `import-toml`: a key the document's version stores and the save's does not; dropped
-    /// (`path`).
+    /// `import-toml`: in a team file of another version, a key the save's version does not
+    /// store; dropped (`path`).
     ImportKeyNotInVersion,
     /// `import-toml`: a value the save's version cannot store (an instruction it lacks);
     /// written as off (`path`, `label`).
@@ -230,7 +230,7 @@ const CATALOG: &[(Code, &str, &str)] = &[
     ),
     (
         Code::ImportKeyNotInVersion,
-        r#"The team file holds a key the file's version stores but the save's does not."#,
+        r#"The team file, from another PES version, holds a key the save's version does not store."#,
         r#"The key is dropped from the import, and the rest of the import is written."#,
     ),
     (
@@ -559,7 +559,7 @@ pub(crate) fn when_text(message: &Message) -> &'static str {
 }
 
 /// The `when` and `effect` texts `CATALOG` spells for `message`'s code: the team file
-/// panel draws both, once per code, over the notes of that code.
+/// panel draws both, once per code, as the tooltip of that code's heading.
 pub(crate) fn when_and_effect(message: &Message) -> (&'static str, &'static str) {
     CATALOG
         .iter()

@@ -389,7 +389,7 @@ fn under_a_group_the_edit_menus_paste_hover_names_the_member_count() {
 }
 
 // A paste onto a group of another version's copy ends the notice with
-// every member's dropped keys counted: places 01 and 02 of 701, three
+// every member's noted keys counted: places 01 and 02 of 701, three
 // each.
 // SE-GUI-72, SE-GUI-92
 #[test]

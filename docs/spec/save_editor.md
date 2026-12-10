@@ -413,7 +413,7 @@ something says so with its own code.
 | Code | Severity | When | Effect |
 |------|----------|------|--------|
 | `team_exported` | Info | `export-toml` wrote one team's file (`team`, `path`) | informational; goes on |
-| `import_key_not_in_version` | Warning | `import-toml`: a key the document's version stores and the save's does not, an edit flag only when set (one set to false is dropped with no note); dropped (`path`) | warns and goes on |
+| `import_key_not_in_version` | Warning | `import-toml`: in a team file of another version, a key the save's version does not store, an edit flag only when set (one set to false is dropped with no note); dropped (`path`) | warns and goes on |
 | `import_value_not_encodable` | Warning | `import-toml`: a value the save's version cannot store (an instruction it lacks); written as off (`path`, `label`) | warns and goes on |
 | `import_value_capped` | Warning | `import-toml`: a face type above the save's version's cap, a motion above its last, or a skin the version has no custom slot for; written as `to` (`path`, `from`, `to`) | warns and goes on |
 | `import_slot_empty` | Warning | `import-toml`: a `[players.NN]` whose roster slot is empty; skipped (`slot`) | warns and goes on |
@@ -499,7 +499,8 @@ SE-TOML-05 GIVEN a Team TOML, exported from the PES 21 fixture save, of a team b
            WHEN it is imported into the PES 18 fixture save
            THEN the --out save holds the team as converted for PES 18 (that celebration
                 written at the top) with every other byte unchanged, each converted or dropped
-                value is printed as a note line, and the exit code is 0
+                value is printed as a note line (an edit flag PES 18 lacks, set to false, is
+                dropped with none), and the exit code is 0
 SE-TOML-06 GIVEN a Team TOML with a player name longer than the target version's name field
            WHEN it is imported
            THEN it exits 0, --out holds the name cut to the field at whole characters and
