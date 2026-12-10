@@ -111,4 +111,7 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    # Redirected, stdout takes Windows' ANSI code page, which cannot write the box-drawing
+    # characters a test's output carries (nextest's): the print would raise.
+    sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main(sys.argv))

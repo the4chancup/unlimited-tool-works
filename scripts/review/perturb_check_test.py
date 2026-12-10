@@ -3,6 +3,7 @@
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -45,6 +46,36 @@ class PerturbCheck(unittest.TestCase):
     def test_a_test_that_fails_under_the_perturbation_is_red(self):
         code, out = self.check("GuardedTest.test_value")
         self.assertEqual(code, 0)
+        self.assertIn("RED   flip", out)
+
+    def test_a_label_run_redirected_prints_a_tests_box_drawing_characters(self):
+        """A labelled run prints the test's output, here a line of nextest's box drawing, to a
+        pipe with no UTF-8 setting in the environment: Windows gives the pipe its ANSI code
+        page, which has no such character, so a print not made UTF-8 raises there."""
+        box_test = TEST.replace(
+            "import unittest\n", "import sys, unittest\nsys.stdout.buffer.write('\\u2500\\n'.encode())\n"
+        )
+        env = {key: value for key, value in os.environ.items()
+               if key not in ("PYTHONIOENCODING", "PYTHONUTF8")}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "guarded.py").write_text(GUARDED, encoding="utf-8")
+            (root / "guarded_test.py").write_text(box_test, encoding="utf-8")
+            (root / "perturbations.py").write_text(
+                f"ROOT = {str(root)!r}\n"
+                f"COMMAND = [{sys.executable!r}, 'guarded_test.py']\n"
+                "PERTURBATIONS = [('flip', 'guarded.py', 'return 1', 'return 2', "
+                "'GuardedTest.test_value')]\n",
+                encoding="utf-8",
+            )
+            run = subprocess.run(
+                [sys.executable, "-B", str(Path(perturb_check.__file__)),
+                 str(root / "perturbations.py"), "flip"],
+                capture_output=True, env=env, timeout=120,
+            )
+        self.assertEqual(run.returncode, 0, run.stderr.decode("utf-8", "replace"))
+        out = run.stdout.decode("utf-8")
+        self.assertIn("─", out)
         self.assertIn("RED   flip", out)
 
     def test_a_test_that_does_not_pass_unperturbed_proves_nothing(self):
