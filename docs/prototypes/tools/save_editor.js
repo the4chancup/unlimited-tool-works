@@ -248,6 +248,12 @@ input[type=checkbox]:indeterminate, input[type=checkbox]:checked:indeterminate {
   background-color: var(--warn); border-color: var(--warn);
   background-image: linear-gradient(var(--extreme), var(--extreme));
   background-size: 8px 2px; background-position: center; background-repeat: no-repeat; }
+/* Its edge at rest is the amber's own (the control-edge rule, 30 up on each channel), not
+   the checked box's blue; hovered or pressed it keeps the amber and the bar, with the
+   state's edge, as the app paints it. */
+input[type=checkbox]:indeterminate:not(:disabled) { box-shadow: inset 0 0 0 1px #f0b740; }
+:is(label.cb:hover > input, input:hover, label.cb:active > input, input:active)[type=checkbox]:indeterminate:not(:disabled) {
+  background-color: var(--warn); background-image: linear-gradient(var(--extreme), var(--extreme)); }
 /* Every quick action one height, their own: the theme's controls are 18. */
 .plist #quick-actions button, .plist #quick-actions input { height: 20px; box-sizing: border-box; }
 .plist #quick-actions .row { flex-wrap: nowrap; margin: 0; }

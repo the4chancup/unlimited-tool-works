@@ -42,18 +42,17 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The fixes of the import notes' Astra round, by a sidekick (`a1ixnotesfix`, `IXNOTES`).
 - The paid rounds owed to Neon run on Astra one by one (`NEON`), one or two per Codex window: the failed Make's
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled, the first's fixes
-  committed, the second's (`a1warnmenufix`) next.
+  committed, the second's (`a1warnmenufix`) half done: its code slice waits for a Devin session or the lead.
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled` going, part
-  by part: Reload and Save's core ruled and its fixes (`c1fix`) merged, its second round (`S2seruledc1`) owed.
+  by part: Reload and Save's core ruled and its fixes (`c1fix`) merged, its second round (`S2seruledc1`) running.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
-  round ruled, its fixes merged (`s1ixnotesfix`), its Astra round (`A1ixnotes`) ruled, its fixes (`a1ixnotesfix`) next; the built
+  round ruled, its fixes merged (`s1ixnotesfix`), its Astra round (`A1ixnotes`) ruled, its fixes (`a1ixnotesfix`) merged, their SWE-2 round (`S1a1ixnotesfix`) next; the built
   window's `look` matches the draft, its two differences ruled. The same pass over the Save editor's other dialogs, windows and side panels
   (`SEDIALOGS`) is done but for its draft's review round; the maintainer accepted all ten proposals (P66 to P75),
   which `SERULED` has applied to the draft and is building (above); the drafts' review round
@@ -2075,14 +2074,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       changes, so Astra's loop ends; 6 rejected and one in part. The accepted: an instruction spelled `Wing
       Back` where the picker says `Wing-Back`, the catalog's, two docs' and SE-GUI-68's wording, five tests that
       pass on a wrong version, and a group's kind read through its code string
-    - [~] **a1ixnotesfix** the round's fixes as one slice, its brief quoting each ruling's test and listing each
-      rewritten text's carve-outs (the round's prevention lines); brief `.tmp/a1ixnotesfix_brief.md` written
-      2026-12-10, launched 21:33 on SWE-2.1 XHigh in `4cc-studio-temp/sk_a1ixnotesfix`, beside `c1fix` (two
-      Devin sessions run at a time, so neither started while a review round held both).
-      The instruction keeps the picker's
-      spelling, weighed again before the brief: the draft's note spells it so too. SE-GUI-68's two clauses and
-      the paragraph's spelling are in the plan already
-      - [ ] **S1a1ixnotesfix** its SWE-2 subloop
+    - [x] **a1ixnotesfix** the round's fixes as one slice (SWE-2.1 XHigh, landed first time, `92ccc166a`), merged
+      2026-12-10: an instruction written off named by the picker's label, the edit flag rule tested through
+      `TeamToml::apply`, the wrap, catalog-text, heading-count and colour-code tests, the group's kind in place of
+      its code string, the catalog text and three docs as dictated. The lead's review: the whole diff read, each
+      "A1ixnotes" ruling ticked against its test (-9's third case is the earlier
+      `a_foreign_edit_flag_is_noted_only_when_set`, through `apply`), the three crates' 2170 tests, clippy and fmt
+      rerun, the seven wrong versions red in its report. The commit gate found the draft's help copy of the catalog
+      text stale; `just draft-help` regenerated it. Its contradictions: the plan's `Wing Back` was fixed on main
+      after its base (`5e8f4c9b7`); the change is in `note_row`, not `note_rows`
+      - [ ] **S1a1ixnotesfix** its SWE-2 subloop, over `92ccc166a`; after `S2seruledc1`'s round frees the Devin
+        sessions
 22. [/] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
     (the maintainer's ask, 2026-12-07: "Do the same pass over every other dialog and window of the save editor, and
     propose any improvements you think might be needed, with before and after pictures", then "Side panels too").
@@ -2176,9 +2178,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           1883 tests, clippy and fmt rerun, the twelve wrong versions red in its report; two comments reworded.
           Its two contradictions accepted: the replay's wrong versions give `Stale`, not `Differs`; the write's
           wrong version shows only with the grouping's reverted too
-        - [ ] **S2seruledc1** the core's second SWE-2 round, over `c1fix`'s merge (owed: five or more accepted,
+        - [~] **S2seruledc1** the core's second SWE-2 round, over `c1fix`'s merge (owed: five or more accepted,
           one a real input): brief `.tmp/seruled_c1r2_brief.md`, the fix's diff first, in the worktree
-          `4cc-studio-temp/review_seruledc2` at `c03814dd2`; it starts once `a1ixnotesfix` frees its Devin session
+          `4cc-studio-temp/review_seruledc2` at `c03814dd2`; started 2026-12-10 22:47
 24. [~] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
     wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version
@@ -7345,8 +7347,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           undo step; three plan sentences name a width, a menu and a function the code lacks; the paint-order
           check skips egui's line segments; the width tests open a menu outside the menu bar. Tier 2's one paid
           round, so `warnmenu`'s reviews end
-          - [ ] **a1warnmenufix** the seven fixes: the draft's CSS and the plan's three sentences by the lead; the
-            card click's undo step, its test and the two studio_core tests in one slice; owes no round
+          - [/] **a1warnmenufix** the seven fixes; owes no round. Done by the lead: the draft's mixed card keeps
+            its amber and bar hovered and pressed, and edges it at rest with the amber's own edge (`#f0b740`),
+            seen in all three states (`.tmp/lead/capture_mixed_states.py`, `mixed_*.png`); `gui.md`'s row
+            and ST-COMBO-03, read against `menu_button.rs`. Left, one slice: each group card click its own undo
+            step with a test clicking twice within `RUN_PAUSE`; `lines_in` reading line segments too; the
+            toolbar menu's width test inside `toolbar`; each with its wrong version red
         - [x] **fixs1warnmenu** The mixed checkbox's tests drawn in both themes and read in
           paint order, and its comments' "darkest field colour" made the theme's extreme
           field colour (`S1warnmenu-1`, `-3`, `-4`, in `choice.rs`'s tests and comments;
