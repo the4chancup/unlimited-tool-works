@@ -43,6 +43,9 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The fixes of the import notes' Astra round, by a sidekick (`a1ixnotesfix`, `IXNOTES`).
+- The paid rounds owed to Neon run on Astra one by one (`NEON`), one or two per Codex window: the failed Make's
+  (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled, the first's fixes
+  committed, the second's (`a1warnmenufix`) next.
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled` going, part
   by part: Reload and Save's core ruled and its fixes (`c1fix`) merged, its second round (`S2seruledc1`) owed.
@@ -2174,7 +2177,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           Its two contradictions accepted: the replay's wrong versions give `Stale`, not `Differs`; the write's
           wrong version shows only with the grouping's reverted too
         - [ ] **S2seruledc1** the core's second SWE-2 round, over `c1fix`'s merge (owed: five or more accepted,
-          one a real input)
+          one a real input): brief `.tmp/seruled_c1r2_brief.md`, the fix's diff first, in the worktree
+          `4cc-studio-temp/review_seruledc2` at `c03814dd2`; it starts once `a1ixnotesfix` frees its Devin session
 24. [~] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
     wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version
@@ -7334,6 +7338,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         panel's inside measures 158 pixels in both, a 1-point border each side; the
         "about 175" first written here was an eyeball reading that took in the menu's
         shadow). Left: the paid round, on Astra (DECISIONS 2026-12-03)
+        - [x] **A1warnmenu** that paid round, over `warnmenu`'s merge `7f50243a` and `fixs1warnmenu`'s `0e9efa16`:
+          brief `.tmp/a1warnmenu.md` in `4cc-studio-temp/review_a1warnmenu` (a worktree at `c03814dd2`, the
+          diffs and the SWE rulings beside it). Ruled 2026-12-10 (the rulings' "Round A1warnmenu"): 7 accepted,
+          none of reach (a): the draft's mixed rule turns grey on hover; two quick clicks on a mixed card make one
+          undo step; three plan sentences name a width, a menu and a function the code lacks; the paint-order
+          check skips egui's line segments; the width tests open a menu outside the menu bar. Tier 2's one paid
+          round, so `warnmenu`'s reviews end
+          - [ ] **a1warnmenufix** the seven fixes: the draft's CSS and the plan's three sentences by the lead; the
+            card click's undo step, its test and the two studio_core tests in one slice; owes no round
         - [x] **fixs1warnmenu** The mixed checkbox's tests drawn in both themes and read in
           paint order, and its comments' "darkest field colour" made the theme's extreme
           field colour (`S1warnmenu-1`, `-3`, `-4`, in `choice.rs`'s tests and comments;
@@ -7357,6 +7370,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           a group across two teams, colour-coded names, the whole message compared,
           Silver's premise asserted; the failing member moved last, on /3/); SE-GUI-92's
           clause done by the lead. The lead's rerun: fmt, clippy, 1,171 tests; owes no round
+        - [x] **A1p61** its paid round, on Astra since Neon was set aside (DECISIONS 2026-12-10), over `p61`'s
+          merge and `fixs1p61`'s: brief `.tmp/a1p61.md` in `4cc-studio-temp/review_a1p61` (a worktree at
+          `c03814dd2`, the two diffs and the SWE rulings beside it). Its first launch ended at once: Codex
+          refuses a path through a directory junction, and `4cc-studio-temp` is one (to G:'s scratch folder);
+          `duck.py` now gives Codex the real paths (claude-config-share `773d21a`). Ruled 2026-12-10 (the
+          rulings' "Round A1p61"): 3 accepted, none of reach (a): a doc's reason for the head fits one kind of
+          error, and the refusal test let a head naming the last member or his team's first pass, and no test
+          failed a team's reading. Tier 2's one paid round, so `p61`'s reviews end
+          - [x] **a1p61fix** 2026-12-10, by the lead: the refused player among two team-mates after another
+            team's players, a session test failing a team's reading, the doc's reason reworded (read against each
+            error `apply_tier` returns: a team that does not view, a failed reading, an empty place, each
+            `CheckError`, of which only a script's own message could name a player), the two refusal tests on the
+            imported rules and `label_value`. Five wrong versions red (`.tmp/lead/a1p61fix_perturb.py`); the three
+            tests, clippy and fmt green; owes no round
       - [x] **help** 2026-12-01 (SWE-2.1 XHigh, `4df4a062`, merge `53e235cb`) the help pages
         for several selected players and the step's CHANGELOG line (`### Useful`): the
         `Selecting several players` and `Editing several players` subsections in

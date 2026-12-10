@@ -21,8 +21,8 @@ impl Session {
     /// or a failed `apply_tier` on any member is the error the view's
     /// refusal dialog shows; nobody is written.
     /// With several members the error is headed by the member it met,
-    /// "<player> (<team>)", since the rules' error names the tier and the
-    /// rule but no player; an empty slot, which has no player to name,
+    /// "<player> (<team>)", since the rules' error need not name the
+    /// player; an empty slot, which has no player to name,
     /// and a one-member call leave the error as it is.
     pub(crate) fn apply_tier(
         &mut self,
@@ -480,6 +480,63 @@ mod tests {
         for (player_id, entry) in expected {
             assert_eq!(session.file().player(player_id).unwrap(), &entry);
         }
+    }
+
+    // A team whose reading fails heads the error with the member it was met
+    // on, that team's first in the call, and writes nobody. The call reads
+    // team 701 first, so a head taken from the call's first member, or the
+    // error passed up bare, fails.
+    #[test]
+    fn a_failed_team_reading_is_headed_by_that_teams_first_member() {
+        let mut session = open(PesVersion::Pes21, "apply_tier_reading_fails");
+        let members = [(701u32, 0u8), (702, 0), (702, 1)];
+        for &(team_id, slot) in &members {
+            let id = session.slot_player(team_id, slot).unwrap();
+            session.file.player_mut(id).unwrap().name = format!("MEMBER {id}");
+        }
+        let rules = aatf::Rules::official();
+        let first = session.slot_player(701, 0).unwrap();
+        let before = session.file().player(first).unwrap().clone();
+        let gold = {
+            let reading = rules
+                .team_reading(aatf::TeamView::new(session.file(), 701).unwrap())
+                .unwrap();
+            let mut entry = before.clone();
+            rules
+                .apply_tier(
+                    &reading,
+                    reading.team().player(0).unwrap(),
+                    "gold",
+                    &mut entry,
+                )
+                .unwrap();
+            entry
+        };
+        assert_ne!(gold, before, "premise: Gold would change 701's member");
+
+        let mut reads = 0usize;
+        let error = session
+            .apply_tier_with(&rules, &members, "gold", |team| {
+                reads += 1;
+                if reads == 2 {
+                    return Err(anyhow!("a staged reading failure"));
+                }
+                Ok(rules.team_reading(team)?)
+            })
+            .unwrap_err();
+
+        let met = session.slot_player(702, 0).unwrap();
+        let team = display_name(&session.file().team(702).unwrap().name);
+        assert_eq!(
+            format!("{error:#}"),
+            format!("MEMBER {met} ({team}): a staged reading failure")
+        );
+        assert_eq!(
+            session.file().player(first).unwrap(),
+            &before,
+            "nobody is written"
+        );
+        assert!(!session.can_undo(), "no undo entry");
     }
 
     // The error for an empty place numbers it as the player list does.

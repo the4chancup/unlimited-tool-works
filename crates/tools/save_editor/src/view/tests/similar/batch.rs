@@ -120,51 +120,58 @@ fn a_make_reaches_every_member_from_his_own_team() {
 
 // A Make that fails on one member writes nobody: every member keeps his
 // entry, the undo stack stays empty and the refusal dialog shows the
-// rules' error headed by the member it met, "MEMBER 70101 (/3/): ". The
-// failing member is the group's last, on /3/ where the first member is
-// on /gd/ (the team the list shows), and his and his team's names carry
-// colour codes the head strips, so a head naming another team or
-// printing the raw names fails.
+// rules' error headed by the member it met, "MEMBER 70102 (/3/): ". The
+// failing member is on /3/ where the first member is on /gd/ (the team
+// the list shows), between a /3/ team-mate before him and one after, and
+// his and his team's names carry colour codes the head strips, so a head
+// naming the first member, his team's first, the last, another team or
+// the raw names fails.
 // SE-GUI-92
 #[test]
 fn a_failed_make_writes_no_member() {
     let (mut view, mut window) = edited_gd_group("similar_batch_make_fails", |file| {
         own_names(file);
-        file.player_mut(70101).unwrap().name = "\u{11}cFFD700FFMEMBER 70101".to_owned();
+        file.player_mut(70101).unwrap().name = "MEMBER 70101".to_owned();
+        file.player_mut(70102).unwrap().name = "\u{11}cFFD700FFMEMBER 70102".to_owned();
+        file.player_mut(70103).unwrap().name = "MEMBER 70103".to_owned();
         file.team_mut(701).unwrap().name = "\u{11}c00FF00FF/3/".to_owned();
     });
-    assert_eq!(
-        view.session.as_ref().unwrap().slot_player(701, 0),
-        Some(70101),
-        "premise: /3/'s first slot is 70101"
-    );
-    view.group.push((701, 0));
-    // The throw fires only on the last member: no /gd/ member is in slot 0.
-    let text = aatf::assemble_file(aatf::Rules::official().ruleset(), None, None).replacen(
-        "fn tier_values(player, tier, team, system) {",
-        "fn tier_values(player, tier, team, system) {\n    if tier == \"silver\" && player.slot == 0 { throw \"a staged failure\"; }",
-        1,
-    );
-    pick_imported(&mut view, "broken_tier.4ccrules", &text);
-    let broken = aatf::Rules::load(&text).unwrap();
     let members = [
         (722, 9, 72210),
         (722, 11, 72212),
         (722, 16, 72217),
         (701, 0, 70101),
+        (701, 1, 70102),
+        (701, 2, 70103),
     ];
+    for &(team, slot, id) in &members[3..] {
+        assert_eq!(
+            view.session.as_ref().unwrap().slot_player(team, slot),
+            Some(id),
+            "premise: /3/'s slot {slot} holds {id}"
+        );
+        view.group.push((team, slot));
+    }
+    // The throw fires only on 70102: no other member is in slot 1.
+    let text = aatf::assemble_file(aatf::Rules::official().ruleset(), None, None).replacen(
+        "fn tier_values(player, tier, team, system) {",
+        "fn tier_values(player, tier, team, system) {\n    if tier == \"silver\" && player.slot == 1 { throw \"a staged failure\"; }",
+        1,
+    );
+    pick_imported(&mut view, "broken_tier.4ccrules", &text);
+    let broken = view.imported.last().unwrap().rules.clone();
     let before: Vec<PlayerEntry> = members
         .iter()
         .map(|&(_, _, id)| player_entry(&view, id))
         .collect();
     {
         let file = view.session.as_ref().unwrap().file();
-        let player = file.player(70101).unwrap();
+        let player = file.player(70102).unwrap();
         let team = file.team(701).unwrap();
         assert_ne!(
             player.name,
             display_name(&player.name),
-            "premise: 70101's raw name carries a colour code"
+            "premise: 70102's raw name carries a colour code"
         );
         assert_ne!(
             team.name,
@@ -196,25 +203,14 @@ fn a_failed_make_writes_no_member() {
     );
     let nodes = draw(&mut window, &mut view);
     assert!(
-        nodes
-            .iter()
-            .any(|node| node.value() == Some("Cannot apply the tier")),
+        label_value(&nodes, "Cannot apply the tier"),
         "the refusal dialog's heading"
     );
-    let message = nodes
-        .iter()
-        .find_map(|node| {
-            node.value()
-                .filter(|value| value.contains("a staged failure"))
-        })
-        .expect("the error's text");
-    assert_eq!(
-        message,
-        format!(
-            "MEMBER 70101 (/3/): {:#}",
-            tier_result(&view, &broken, 701, 0, "silver").unwrap_err()
-        ),
+    let message = format!(
+        "MEMBER 70102 (/3/): {:#}",
+        tier_result(&view, &broken, 701, 1, "silver").unwrap_err()
     );
+    assert!(label_value(&nodes, &message), "the message: {message}");
 }
 
 // The Set stats cell and the Player menu's Set all stats write every

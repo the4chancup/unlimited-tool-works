@@ -661,7 +661,7 @@ fn a_failed_make_shows_the_refusal_and_changes_nothing() {
         1,
     );
     pick_imported(&mut view, "broken_tier.4ccrules", &text);
-    let broken = aatf::Rules::load(&text).unwrap();
+    let broken = view.imported.last().unwrap().rules.clone();
     let before = player_entry(&view, 70101);
     assert_ne!(
         tiered(&view, &aatf::Rules::official(), 701, 0, "silver"),
@@ -686,26 +686,15 @@ fn a_failed_make_shows_the_refusal_and_changes_nothing() {
     );
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert!(
-        nodes
-            .iter()
-            .any(|node| node.value() == Some("Cannot apply the tier")),
+        label_value(&nodes, "Cannot apply the tier"),
         "the refusal dialog's heading"
     );
-    let message = nodes
-        .iter()
-        .find_map(|node| {
-            node.value()
-                .filter(|value| value.contains("a staged failure"))
-        })
-        .expect("the error's text");
     // One player selected: the error stands alone, headed by no member.
-    assert_eq!(
-        message,
-        format!(
-            "{:#}",
-            tier_result(&view, &broken, 701, 0, "silver").unwrap_err()
-        ),
+    let message = format!(
+        "{:#}",
+        tier_result(&view, &broken, 701, 0, "silver").unwrap_err()
     );
+    assert!(label_value(&nodes, &message), "the message: {message}");
 }
 
 /// The quick actions follow the `aatf_ruleset` setting as the tool reads
