@@ -29,15 +29,23 @@ fn saved_player(path: &Path, id: u32) -> PlayerEntry {
 
 // The game changed one player's name in Edit mode, this
 // editor another player's stat — the written file holds both, and the
-// undo history is cleared (an undo restores whole records and would
-// write the record back over the game's change).
+// undo history is cleared, redo stack included (an undo restores whole
+// records and would write the record back over the game's change, and a
+// redo its whole record the same way).
 // SE-GUI-21
 #[test]
 fn a_reload_and_save_keeps_both_sides_changes_and_clears_the_history() {
     let mut session = told_apart("reload_both");
     let mut edited = session.file().player(70102).unwrap().clone();
     edited.stats.speed = edited.stats.speed.wrapping_add(1);
+    let speed = edited.stats.speed;
     session.edit_player(1, edited);
+    let mut edited = session.file().player(70103).unwrap().clone();
+    edited.stats.speed = edited.stats.speed.wrapping_add(1);
+    session.edit_player(2, edited);
+    // One edit undone leaves a redo: the call must clear both stacks.
+    assert!(session.undo(), "premise: one edit undone");
+    assert!(session.can_redo(), "premise: the redo stack holds it");
     let path = own_path(&session);
     game_writes(&path, |file| {
         file.player_mut(70101).unwrap().name = "GAME".to_owned();
@@ -51,7 +59,7 @@ fn a_reload_and_save_keeps_both_sides_changes_and_clears_the_history() {
     assert_eq!(saved_player(&path, 70101).name, "GAME", "the game's name");
     assert_eq!(
         saved_player(&path, 70102).stats.speed,
-        session.file().player(70102).unwrap().stats.speed,
+        speed,
         "the editor's stat"
     );
     assert!(!session.is_dirty(), "the written model is the baseline");
@@ -92,6 +100,7 @@ fn a_reload_and_save_keeps_the_games_value_of_an_earlier_saved_field() {
     });
     let mut edited = session.file().player(70102).unwrap().clone();
     edited.stats.speed = edited.stats.speed.wrapping_add(1);
+    let speed = edited.stats.speed;
     session.edit_player(2, edited);
 
     session.reload_and_save(&path).expect("the reload and save");
@@ -100,7 +109,7 @@ fn a_reload_and_save_keeps_the_games_value_of_an_earlier_saved_field() {
     assert_eq!(player.basic.height, 200, "the game's value stays");
     assert_eq!(
         saved_player(&path, 70102).stats.speed,
-        session.file().player(70102).unwrap().stats.speed,
+        speed,
         "the later edit lands"
     );
 }
@@ -117,6 +126,8 @@ fn a_reload_and_save_with_nothing_from_the_game_keeps_the_history() {
     edited.stats.speed = edited.stats.speed.wrapping_add(1);
     session.edit_player(1, edited);
     let path = own_path(&session);
+    let players = session.file().players().to_vec();
+    let teams = session.file().teams().to_vec();
 
     let kept = session.reload_and_save(&path).expect("the reload and save");
 
@@ -124,10 +135,10 @@ fn a_reload_and_save_with_nothing_from_the_game_keeps_the_history() {
     let written = EditFile::load(&path).expect("the written file reads");
     assert_eq!(
         written.players(),
-        session.file().players(),
+        players.as_slice(),
         "the same players a plain Save writes"
     );
-    assert_eq!(written.teams(), session.file().teams(), "the same teams");
+    assert_eq!(written.teams(), teams.as_slice(), "the same teams");
     assert!(session.can_undo(), "Undo still undoes the last edit");
     assert!(session.undo());
     assert_eq!(
@@ -138,20 +149,39 @@ fn a_reload_and_save_with_nothing_from_the_game_keeps_the_history() {
 }
 
 // A move (two players' records traded) with a game change on a third
-// player: the move is replayed on the file read again and the game's
-// change lands too.
+// player and on a moved one, and an edit on a moved player here: the
+// move is replayed on the file read again — the game's height lands on
+// the id that receives the changed player's record — the editor's stat
+// and the game's name land too.
 #[test]
 fn a_reload_and_save_replays_the_move_and_keeps_the_games_change() {
     let mut session = told_apart("reload_move");
     session.move_player(701, 0, 1);
+    // After the move 70101 holds 70102's record (P02): the edit is a
+    // stat of that record's player.
+    let mut edited = session.file().player(70101).unwrap().clone();
+    edited.stats.speed = edited.stats.speed.wrapping_add(1);
+    let speed = edited.stats.speed;
+    session.edit_player(1, edited);
     let path = own_path(&session);
     game_writes(&path, |file| {
+        file.player_mut(70102).unwrap().basic.height = 200;
         file.player_mut(70103).unwrap().name = "GAME".to_owned();
     });
 
     session.reload_and_save(&path).expect("the reload and save");
 
     assert_eq!(saved_player(&path, 70101).name, "P02", "the move's record");
+    assert_eq!(
+        saved_player(&path, 70101).basic.height,
+        200,
+        "the game's height, on the id that receives 70102's record"
+    );
+    assert_eq!(
+        saved_player(&path, 70101).stats.speed,
+        speed,
+        "the editor's stat"
+    );
     assert_eq!(saved_player(&path, 70102).name, "P01", "the move's record");
     assert_eq!(saved_player(&path, 70103).name, "GAME", "the game's change");
 }
@@ -166,6 +196,7 @@ fn a_reload_and_save_to_a_new_path_leaves_the_opened_file_alone() {
     let opened = own_path(&session);
     let mut edited = session.file().player(70102).unwrap().clone();
     edited.stats.speed = edited.stats.speed.wrapping_add(1);
+    let speed = edited.stats.speed;
     session.edit_player(1, edited);
     let target = opened.with_file_name("copy_EDIT00000000");
     game_writes(&opened, |file| {
@@ -187,7 +218,7 @@ fn a_reload_and_save_to_a_new_path_leaves_the_opened_file_alone() {
     assert_eq!(saved_player(&target, 70101).name, "GAME");
     assert_eq!(
         saved_player(&target, 70102).stats.speed,
-        session.file().player(70102).unwrap().stats.speed,
+        speed,
         "the editor's stat"
     );
     assert_eq!(
@@ -226,9 +257,9 @@ fn a_reload_and_save_of_an_unreadable_file_changes_nothing() {
 }
 
 // The file read again is a journal input like the open's, and a step
-// with no op says the file was read again for Reload and Save — a
-// bundle taken after the write holds the bytes the game wrote and why
-// the write after it differs.
+// says the file was read again for Reload and Save — a bundle taken
+// after the write holds the bytes the game wrote, which replay opens
+// before the merge's rows.
 #[test]
 fn a_reload_and_save_records_the_read_again_and_keeps_its_bytes() {
     let dir = crate::test_support::scratch("reload_journal");
@@ -262,4 +293,70 @@ fn a_reload_and_save_records_the_read_again_and_keeps_its_bytes() {
         read_bytes,
         "the kept input is the file as read again"
     );
+}
+
+// This editor renamed a team; in game its short name and a player's
+// name changed — the written file holds this editor's team name, the
+// game's short name and the game's player name.
+#[test]
+fn a_reload_and_save_keeps_a_team_edit_and_the_games_team_change() {
+    let mut session = told_apart("reload_team");
+    let mut edited = session.file().team(701).unwrap().clone();
+    edited.name = "EDITOR FC".to_owned();
+    session.edit_team(1, edited);
+    let path = own_path(&session);
+    game_writes(&path, |file| {
+        file.team_mut(701).unwrap().short_name = "G".to_owned();
+        file.player_mut(70103).unwrap().name = "GAME".to_owned();
+    });
+
+    session.reload_and_save(&path).expect("the reload and save");
+
+    let written = EditFile::load(&path).expect("the written file reads");
+    let team = written.team(701).expect("team 701 is in it");
+    assert_eq!(team.name, "EDITOR FC", "this editor's team name");
+    assert_eq!(team.short_name, "G", "the game's short name");
+    assert_eq!(
+        saved_player(&path, 70103).name,
+        "GAME",
+        "the game's player name"
+    );
+}
+
+// A player rostered on two teams (70101 on 701's and, once rostered
+// there, on 702's) traded on the later one: the move's records are
+// written from the origins, every one, so both places' records land
+// right and the third player's game change lands too.
+#[test]
+fn a_reload_and_save_trades_a_player_on_two_rosters() {
+    let mut session = told_apart("reload_two_rosters");
+    // Team 702's first slot rostered to player 70101 (already on 701's).
+    let mut team = session.file().team(702).unwrap().clone();
+    team.roster[0].player_id = 70101;
+    session.edit_team(1, team);
+    let other = session.file().team(702).unwrap().roster[1].player_id;
+    assert_ne!(other, 70101, "premise: slot 1 holds another player");
+    let mut edited = session.file().player(other).unwrap().clone();
+    edited.name = "NINE".to_owned();
+    session.edit_player(2, edited);
+    save_in_place(&mut session);
+    session.move_player(702, 0, 1);
+    let path = own_path(&session);
+    game_writes(&path, |file| {
+        file.player_mut(70103).unwrap().name = "GAME".to_owned();
+    });
+
+    session.reload_and_save(&path).expect("the reload and save");
+
+    assert_eq!(
+        saved_player(&path, 70101).name,
+        "NINE",
+        "70101 holds the slot-1 player's record"
+    );
+    assert_eq!(
+        saved_player(&path, other).name,
+        "P01",
+        "the slot-1 player holds 70101's record"
+    );
+    assert_eq!(saved_player(&path, 70103).name, "GAME", "the game's change");
 }

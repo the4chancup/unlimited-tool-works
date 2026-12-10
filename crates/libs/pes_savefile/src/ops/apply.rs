@@ -529,11 +529,10 @@ mod tests {
         for (edit, kind) in cases {
             let (a, b, row) = team_row_of(edit);
             overwrites_team(&mut b.clone(), &row, &b);
-            // A third value on the row's own field: `a` edited again the
-            // same way `b` was is not it (a second application), so the
-            // field is set to a value of its own where one is cheap;
-            // `b`'s hold of the new value already proves the check is
-            // gone, and `a`'s overwrite below proves the write.
+            // `b` holds the row's new value, not its old one, so
+            // `apply_team` would refuse it: the overwrite going through
+            // proves the check gone, and `a`'s overwrite below proves
+            // the write.
             let mut from_a = a.clone();
             overwrite_team(&mut from_a, &row).expect(kind);
             assert_eq!(&from_a, &b, "{kind}: the new value is set");

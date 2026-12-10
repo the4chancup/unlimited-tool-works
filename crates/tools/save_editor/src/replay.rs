@@ -1089,4 +1089,46 @@ mod tests {
             error.reason
         );
     }
+
+    // A Reload and Save's journal replays: the read-again step opens the
+    // kept input the game wrote, the merge's rows apply onto it, and the
+    // bundle's one write compares `Matches` — before the read-again step
+    // carried its op, replay kept the model of the first open and the
+    // write read `Differs`.
+    #[test]
+    fn a_reload_and_save_bundle_replays_to_the_write() {
+        let dir = scratch("replay_reload");
+        let (mut session, recorder) = session(&dir);
+        // The fixture's placeholders are identical records: a move
+        // trades them without a trace, so the two players are told
+        // apart first.
+        let mut edited = session.file().player(70101).unwrap().clone();
+        edited.name = "P01".to_owned();
+        session.edit_player(1, edited);
+        let mut edited = session.file().player(70102).unwrap().clone();
+        edited.name = "P02".to_owned();
+        session.edit_player(2, edited);
+        session.move_player(701, 0, 1);
+        let path = session.path().to_path_buf();
+        // The game's own write of the save: a moved player's height and
+        // another player's name, as leaving Edit mode leaves it.
+        let mut file = EditFile::load(&path).unwrap();
+        file.player_mut(70101).unwrap().basic.height = 200;
+        file.player_mut(70103).unwrap().name = "GAME".to_owned();
+        file.save(&path).unwrap();
+
+        session.reload_and_save(&path).unwrap();
+
+        let outcomes = replay(&bundle_of(&recorder, &dir)).unwrap();
+
+        assert_eq!(
+            outcomes.len(),
+            1,
+            "the Reload and Save write is the only outcome: {outcomes:?}"
+        );
+        assert!(
+            matches!(&outcomes[0], Outcome::Matches { line, .. } if line.starts_with("wrote ")),
+            "the write replays to a match: {outcomes:?}"
+        );
+    }
 }

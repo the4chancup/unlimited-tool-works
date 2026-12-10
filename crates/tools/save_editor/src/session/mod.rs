@@ -801,39 +801,74 @@ impl Session {
     /// cycle of `origins` (each id holds its origin's record, the origin
     /// holds its own origin's, and so on back to the first), teams in
     /// record order, each team's groups in the order of their first place.
-    /// A player rostered on two teams is grouped under the first.
+    /// A cycle is grouped under the first team, in record order, whose
+    /// roster holds every player of it — a player rostered on two teams
+    /// (his club's and his national team's) joins the group of the team
+    /// holding the whole trade, and a trade no single roster holds whole
+    /// keeps the places of the team its first player was found on.
     fn moves(&self) -> Vec<(u32, Vec<MovedPlace>)> {
         let mut grouped: HashSet<u32> = HashSet::new();
         let mut moves = Vec::new();
         for team in self.file.teams() {
-            let slot_of = |id: u32| {
-                team.roster
-                    .iter()
-                    .position(|slot| slot.player_id == id)
-                    .and_then(|slot| u8::try_from(slot).ok())
-            };
             for slot in &team.roster {
                 let start = slot.player_id;
                 if !self.origins.contains_key(&start) || grouped.contains(&start) {
                     continue;
                 }
-                let mut places = Vec::new();
-                let mut id = start;
-                while grouped.insert(id) {
-                    let from = origin(&self.origins, id);
-                    if let Some(slot) = slot_of(id) {
-                        places.push(MovedPlace {
-                            slot,
-                            id,
-                            origin: from,
-                        });
-                    }
-                    id = from;
+                // The whole cycle `start` sits in, walked before any
+                // team claims it: the places come from the roster that
+                // holds them all, not from the one `start` was found on.
+                let mut cycle = vec![start];
+                let mut id = origin(&self.origins, start);
+                while !grouped.contains(&id) && !cycle.contains(&id) {
+                    cycle.push(id);
+                    id = origin(&self.origins, id);
                 }
+                for &member in &cycle {
+                    grouped.insert(member);
+                }
+                let claiming = self
+                    .file
+                    .teams()
+                    .iter()
+                    .find(|candidate| {
+                        cycle.iter().all(|member| {
+                            candidate
+                                .roster
+                                .iter()
+                                .any(|slot| slot.player_id == *member)
+                        })
+                    })
+                    .unwrap_or(team);
+                let mut places: Vec<MovedPlace> = cycle
+                    .iter()
+                    .filter_map(|&member| {
+                        let slot = claiming
+                            .roster
+                            .iter()
+                            .position(|slot| slot.player_id == member)?;
+                        Some(MovedPlace {
+                            slot: u8::try_from(slot).ok()?,
+                            id: member,
+                            origin: origin(&self.origins, member),
+                        })
+                    })
+                    .collect();
                 places.sort_by_key(|place| place.slot);
-                moves.push((team.id, places));
+                moves.push((claiming.id, places));
             }
         }
+        // A cycle found on an earlier team can be claimed by a later
+        // one: the list stays in team record order, each team's groups
+        // in the order of their first place.
+        let order: HashMap<u32, usize> = self
+            .file
+            .teams()
+            .iter()
+            .enumerate()
+            .map(|(index, team)| (team.id, index))
+            .collect();
+        moves.sort_by_key(|(team, places)| (order[team], places.first().map(|place| place.slot)));
         moves
     }
 
@@ -870,14 +905,18 @@ impl Session {
     /// which under Save as is the new name — is read again, holding
     /// whatever the save's game wrote when the member left its Edit mode.
     /// This editor's unsaved changes are written onto it
-    /// (`unsaved_changes`: each moved player first, his id taking
-    /// `moved_record` of the read file's records as `unsaved_changes`
-    /// builds his baseline, then every player and team row through
-    /// `overwrite_player` and `overwrite_team`, this editor's value
-    /// winning a field both changed), and the merged model is written to
-    /// `path` as `save_to` writes — the same `.bak`, the same journal
-    /// steps — the running-game refusal skipped, the dialog having
-    /// asked. The written model becomes the session's file, `path` its
+    /// (`unsaved_changes`: each player holding another's record first, his id taking
+    /// `moved_record` of the read file's records — the origin's as the
+    /// source, his own for the slot's part — then every player and team
+    /// row through `overwrite_player` and `overwrite_team`, this
+    /// editor's value winning a field both changed), and the merged
+    /// model is written to `path` as `save_to` writes — the same `.bak`,
+    /// the `wrote` step — the running-game refusal skipped, the dialog
+    /// having asked. The journal records the read-again as an open of
+    /// the kept input and one row per field the merge changed, so a
+    /// bundle replays the merge onto the file the game wrote; a merge
+    /// that fails records neither. The written model becomes the
+    /// session's file, `path` its
     /// path, the baselines and a clean `dirty` as after `save_to`, a
     /// fresh `revision`. The undo history is sealed as `save_to` seals it
     /// when the file read again holds the baselines (the game wrote
@@ -908,41 +947,37 @@ impl Session {
                     .context(format!("{}: cannot read the save", self.path.display())));
             }
         };
-        // The file read again is a journal input like the open's, and
-        // the step says the file was read again for Reload and Save: a
-        // bundle taken after the write holds the bytes the game wrote
-        // and why the write after it differs. No op — replay cannot
-        // rebuild the merge.
+        // The file read again is a journal input like the open's; its
+        // index is the read-again step's op, recorded below once the
+        // merge has succeeded — a failed merge leaves no step.
         let read_again: Arc<[u8]> = bytes.into();
-        keep_read_input(&self.recorder, &self.path, read_again.clone());
-        self.recorder.step(
-            TOOL_ID,
-            format!(
-                "read {} again for Reload and Save ({}, {} bytes)",
-                self.path.display(),
-                reread.version(),
-                read_again.len()
-            ),
-        );
+        let input = keep_read_input(&self.recorder, &self.path, read_again.clone());
         // The game wrote nothing when the file read again holds the
         // players and teams the baselines hold (the file as opened or
         // last written): what undo restores is those entries alone.
         let (read_players, read_teams) = baselines(&reread);
         let game_wrote = read_players != self.baseline_players || read_teams != self.baseline_teams;
         let changes = self.unsaved_changes()?;
-        // The moved records are computed before any is written: a traded
-        // pair reads each other's file records, and a written place would
-        // otherwise stand in for its origin's.
+        // The file as read again, before the merge writes onto `reread`:
+        // the journal rows' old values below.
+        let as_read_again = reread.clone();
+        // The moved records are computed before any is written, from
+        // `origins` — every id holding another's record — not from the
+        // unsaved changes' groups: a traded pair reads each other's file
+        // records, and a written place would otherwise stand in for its
+        // origin's. Each lookup names the id the file read again lacks.
+        let mut traded: Vec<(u32, u32)> =
+            self.origins.iter().map(|(&id, &from)| (id, from)).collect();
+        traded.sort_unstable();
         let mut moved = Vec::new();
-        for (_, group) in &changes.moves {
-            for place in group {
-                let (Some(source), Some(own)) =
-                    (reread.player(place.origin), reread.player(place.id))
-                else {
-                    return Err(anyhow!("the file read again has no player {}", place.id));
-                };
-                moved.push((place.id, moved_record(source, own)));
-            }
+        for (id, from) in traded {
+            let Some(source) = reread.player(from) else {
+                return Err(anyhow!("the file read again has no player {from}"));
+            };
+            let Some(own) = reread.player(id) else {
+                return Err(anyhow!("the file read again has no player {id}"));
+            };
+            moved.push((id, moved_record(source, own)));
         }
         for (id, record) in moved {
             *reread.player_mut(id).expect("`player` found it a line up") = record;
@@ -963,6 +998,38 @@ impl Session {
                 overwrite_team(team, diff).with_context(|| format!("team {id}"))?;
             }
         }
+        // The merge's journal rows, recorded only now that it has
+        // succeeded: the read-again as an open of the kept input — its op
+        // puts replay on the file the game wrote — then one row per
+        // field each changed entry differs by, the old value the file
+        // read again's (`as_read_again`).
+        let mut steps = vec![Step {
+            line: format!(
+                "read {} again for Reload and Save ({}, {} bytes)",
+                self.path.display(),
+                reread.version(),
+                read_again.len()
+            ),
+            op: Some(Op::Open { input }),
+        }];
+        let schema = schema_for(self.version());
+        for player in reread.players() {
+            let before = as_read_again
+                .player(player.id)
+                .expect("the merge writes entries in place: no player joins or leaves the file");
+            if before != player {
+                steps.extend(player_lines(before, player, schema));
+            }
+        }
+        for team in reread.teams() {
+            let before = as_read_again
+                .team(team.id)
+                .expect("the merge writes entries in place: no team joins or leaves the file");
+            if before != team {
+                steps.extend(team_lines(before, team, schema));
+            }
+        }
+        self.changed(steps);
         self.write_model(&reread, path)?;
         self.path = path.to_path_buf();
         self.file = reread;
@@ -1199,7 +1266,7 @@ fn packed(bytes: &[u8], path: &Path) -> Option<Vec<u8>> {
 /// The kept input of a file the session read — `open_step`'s open and
 /// `reload_and_save`'s reread: packed while the recorder listens (nobody
 /// else reads it back), the raw bytes otherwise. Answers the input's
-/// index, which an open's op names and a read-again step does not need.
+/// index, which an open's op and a read-again step's op name.
 fn keep_read_input(recorder: &Recorder, path: &Path, bytes: Arc<[u8]>) -> usize {
     if recorder.listens() {
         match packed(&bytes, path) {

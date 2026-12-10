@@ -855,6 +855,46 @@ fn a_player_order_row_put_back_keeps_each_players_edits() {
     );
 }
 
+// A player rostered on two teams traded on the later one: the group the
+// unsaved changes list holds both places — under the team whose roster
+// holds the whole trade — and putting it back writes each record to its
+// own place.
+#[test]
+fn a_trade_on_two_rosters_groups_both_places_and_puts_them_back() {
+    let mut session = told_apart("put_back_two_rosters");
+    // Team 702's first slot rostered to player 70101 (already on 701's).
+    let mut team = session.file().team(702).unwrap().clone();
+    team.roster[0].player_id = 70101;
+    session.edit_team(1, team);
+    let other = session.file().team(702).unwrap().roster[1].player_id;
+    assert_ne!(other, 70101, "premise: slot 1 holds another player");
+    let mut edited = session.file().player(other).unwrap().clone();
+    edited.name = "NINE".to_owned();
+    session.edit_player(2, edited);
+    save_in_place(&mut session);
+    session.move_player(702, 0, 1);
+
+    let changes = session.unsaved_changes().unwrap();
+    assert_eq!(
+        changes.moves,
+        [(702, vec![place(0, 70101, other), place(1, other, 70101)])],
+        "the group holds both places, under the team holding them all"
+    );
+
+    let (_, group) = changes.moves.into_iter().next().unwrap();
+    session.put_back(&PutBack::Order(group)).unwrap();
+    assert_eq!(
+        session.file().player(70101).unwrap().name,
+        "P01",
+        "70101's record is back on his place"
+    );
+    assert_eq!(
+        session.file().player(other).unwrap().name,
+        "NINE",
+        "the slot-1 player's record is back on his"
+    );
+}
+
 #[test]
 fn refuse_while_running_refuses_only_the_saves_own_version() {
     assert!(refuse_while_running(&[], PesVersion::Pes21, false).is_ok());
