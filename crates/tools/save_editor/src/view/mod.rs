@@ -243,7 +243,8 @@ pub(crate) struct SaveView {
     /// its rows, computed once at open.
     changes_list: Option<changes_popup::ChangesList>,
     /// The running-game question a Save or Save as first asks while the
-    /// save's own PES runs (SE-GUI-21's window rule).
+    /// save's own PES runs: its Reload and Save is `reload_and_save`,
+    /// its Cancel writes nothing (SE-GUI-21's window rule).
     edit_mode_question: Option<EditModeQuestion>,
     /// The ask to close the window, set by the File menu's `Exit` and by
     /// `go_on` running `Pending::Close` — the close prompt's Discard or
@@ -546,12 +547,12 @@ pub(crate) enum OwnBadge {
 }
 
 /// The running-game question while it is up: the game found running and
-/// the file its Save writes (the open file for Save, the picked one for
-/// Save as).
+/// the file its Reload and Save writes (the open file for Save, the
+/// picked one for Save as).
 struct EditModeQuestion {
     /// The save's own version, whose game runs.
     game: PesVersion,
-    /// Where the answered Save writes.
+    /// Where the answered Reload and Save writes.
     target: PathBuf,
 }
 
@@ -1143,7 +1144,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView, running: &dyn Fn() ->
     patch::show(ui, view);
     interchange::show(ui, view);
     prompt::show(ui, view, running);
-    prompt::edit_mode_dialog(ui, view, running);
+    prompt::edit_mode_dialog(ui, view);
     ruleset_picker::dialog(ui, view);
     // Last so the newest refusal, raised by a modal's own Save, sits
     // above the modal that stays up behind it.
@@ -1692,8 +1693,8 @@ fn save_as(view: &mut SaveView, running: &dyn Fn() -> Vec<RunningPes>) {
 }
 
 /// Writes the open save to `target`: the running-game question first while
-/// the save's own PES runs (its Save then writes to `target`), else the
-/// write. Answers whether the file was written.
+/// the save's own PES runs (its Reload and Save then writes to `target`),
+/// else the write. Answers whether the file was written.
 fn save_to(view: &mut SaveView, running: &dyn Fn() -> Vec<RunningPes>, target: PathBuf) -> bool {
     let Some(version) = view.session.as_ref().map(|session| session.version()) else {
         return false;
@@ -1705,36 +1706,70 @@ fn save_to(view: &mut SaveView, running: &dyn Fn() -> Vec<RunningPes>, target: P
         });
         return false;
     }
-    write_now(view, running, &target, false)
+    write_now(view, running, &target)
 }
 
 /// `session.save_to(target)` and the refusal its error takes (the draft's
 /// `writeSave`); a written file goes to the top of the File menu's recent
 /// files and gets its notice, the `.bak` named when the write replaced a
-/// file. `edit_mode_closed` lets the write go ahead while the save's own
-/// PES runs: the window's Save passes `false` (the own-game check ran
-/// first), the running-game dialog's Save `true`, the dialog having told
-/// the member how to keep the write.
+/// file.
 pub(super) fn write_now(
     view: &mut SaveView,
     running: &dyn Fn() -> Vec<RunningPes>,
     target: &Path,
-    edit_mode_closed: bool,
 ) -> bool {
     let Some(session) = view.session.as_mut() else {
         return false;
     };
     let replaced = target.exists();
-    match session.save_to(target, &running(), edit_mode_closed) {
+    let games = running();
+    let written = session.save_to(target, &games, false);
+    write_settled(view, target, replaced, written, "saved")
+}
+
+/// `session.reload_and_save(target)` — the running-game dialog's Reload
+/// and Save, which asked first — with `write_now`'s handling: the recent
+/// file, the refusal, the `.bak` clause; the notice reads `read again and
+/// saved with your changes`.
+pub(super) fn reload_now(view: &mut SaveView, target: &Path) -> bool {
+    let replaced = target.exists();
+    let written = match view.session.as_mut() {
+        Some(session) => session.reload_and_save(target).map(|_| ()),
+        None => return false,
+    };
+    write_settled(
+        view,
+        target,
+        replaced,
+        written,
+        "read again and saved with your changes",
+    )
+}
+
+/// `write_now`'s and `reload_now`'s shared tail: a written file's recent
+/// entry and notice (`done` words it), a failure's refusal.
+fn write_settled(
+    view: &mut SaveView,
+    target: &Path,
+    replaced: bool,
+    written: anyhow::Result<()>,
+    done: &str,
+) -> bool {
+    let file = interchange::file_name(target);
+    match written {
         Ok(()) => {
             view.refusal = None;
-            file_menu::push_recent(&mut view.recents, target, session.version());
-            let file = interchange::file_name(target);
+            let version = view
+                .session
+                .as_ref()
+                .expect("the write ran on the open session")
+                .version();
+            file_menu::push_recent(&mut view.recents, target, version);
             view.notice = Some(Notice {
                 text: if replaced {
-                    format!("{file} saved (the replaced file is kept once as {file}.bak)")
+                    format!("{file} {done} (the replaced file is kept once as {file}.bak)")
                 } else {
-                    format!("{file} saved")
+                    format!("{file} {done}")
                 },
                 kind: NoticeKind::Success,
                 action: None,

@@ -16,15 +16,13 @@ use pes_savefile::model::names::display_name;
 use pes_savefile::ops::compare::{PlayerDiff, TeamDiff};
 use pes_savefile::schema::fields::RosterField;
 use studio_core::RunningPes;
-use studio_core::widgets::{
-    TEXT_ROW_SPACING, modal, modal_buttons, modal_frame, modal_sentence_gap,
-};
+use studio_core::widgets::{TEXT_ROW_SPACING, modal, modal_buttons, modal_frame};
 use team_widgets::tactics::RosterRow;
 
 use crate::session::selection::{self, TeamCategory, TeamChoice};
 use crate::session::{MovedPlace, PutBack, Session};
 use crate::view::terms::{self, Term};
-use crate::view::{Refusal, SaveView, following_selection, info_strip, save, write_now};
+use crate::view::{Refusal, SaveView, following_selection, info_strip, reload_now, save};
 
 /// A confirmation modal: `title`, `text`, then `accept` and Cancel. The
 /// answer, `None` while it waits; closing it is Cancel.
@@ -999,15 +997,12 @@ fn put_back_row(view: &mut SaveView, index: usize) {
 }
 
 /// The running-game question `view.edit_mode_question` holds open
-/// (SE-GUI-21's window rule): `<game> is running` says how to keep the
-/// write, the game's Edit mode open or closed. Save writes — a
-/// prompt's pending action then goes on; Cancel, or a dismissal, writes
-/// nothing and a prompt stays up.
-pub(super) fn edit_mode_dialog(
-    ui: &mut egui::Ui,
-    view: &mut SaveView,
-    running: &dyn Fn() -> Vec<RunningPes>,
-) {
+/// (SE-GUI-21's window rule): `<game> is running` says to leave the
+/// game's Edit mode first, since Reload and Save reads the game's
+/// changes and adds this editor's. Reload and Save writes — a prompt's
+/// pending action then goes on; Cancel, or a dismissal, writes nothing
+/// and a prompt stays up.
+pub(super) fn edit_mode_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     let Some(game) = view
         .edit_mode_question
         .as_ref()
@@ -1015,29 +1010,26 @@ pub(super) fn edit_mode_dialog(
     else {
         return;
     };
-    let mut write = false;
+    let mut reload = false;
     let mut cancel = false;
     let id = egui::Id::unique("save_editor_edit_mode");
     let response = modal(ui.ctx(), id, format!("{game} is running"), |ui| {
         ui.label(
-            "If the game's Edit mode is open, use its Data Management > Load after saving, \
-             before you leave Edit mode. Leaving Edit mode after changing anything in it \
-             writes the game's own copy over this save.",
+            "If you changed anything in the game's Edit mode, leave Edit mode first: \
+             Reload and Save reads the game's changes and adds yours.",
         );
-        modal_sentence_gap(ui);
-        ui.label("If Edit mode is closed, the changes show when you open it.");
         modal_buttons(ui, |ui| {
+            if ui.button("Reload and Save").clicked() {
+                reload = true;
+            }
             if ui.button("Cancel").clicked() {
                 cancel = true;
             }
-            if ui.button("Save").clicked() {
-                write = true;
-            }
         });
     });
-    if write {
+    if reload {
         if let Some(question) = view.edit_mode_question.take() {
-            write_now(view, running, &question.target, true);
+            reload_now(view, &question.target);
         }
         // A written file unblocks the pending action (a failed write's
         // refusal keeps the prompt, as a cancelled question does).

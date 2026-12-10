@@ -5,6 +5,8 @@
 //! shortcuts, Ctrl+O, Ctrl+W and Ctrl+Shift+S, and Save as's write, `.bak`
 //! and running-game question.
 
+mod running;
+
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::SystemTime;
@@ -1234,42 +1236,6 @@ fn a_cancelled_save_as_writes_nothing() {
         original,
         "the file is unchanged"
     );
-}
-
-// Save as with the save's own PES running asks the
-// running-game question first; its Save writes to the Save as target.
-// SE-GUI-21, SE-GUI-26
-#[test]
-fn save_as_with_the_game_running_asks_then_writes_the_target() {
-    let path = fixture(PesVersion::Pes21, "save_as_running");
-    let original = std::fs::read(&path).unwrap();
-    let target = path.parent().unwrap().join("target_EDIT00000000");
-    let running_own = || {
-        vec![RunningPes {
-            version: PesVersion::Pes21,
-            exe: None,
-        }]
-    };
-    let mut view = edited_view(&path, &target);
-    let mut window = Headless::new();
-
-    let nodes = open_menu(&mut window, &mut view, "File", "Save as\u{2026}");
-    let save_as = centre(menu_item(&nodes, "Save as\u{2026}"));
-    press_release(&mut window, save_as, |ui| show(ui, &mut view, &running_own));
-    assert!(!target.exists(), "nothing written while the question waits");
-    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &running_own));
-    let save = centre(modal_button(&pairs, "PES 2021 is running", "Save"));
-    press_release(&mut window, save, |ui| show(ui, &mut view, &running_own));
-
-    let reopened =
-        Session::open(&target, Recorder::default()).expect("the question's Save wrote the target");
-    assert_eq!(reopened.file().player(70101).unwrap().basic.height, 170);
-    assert_eq!(
-        std::fs::read(&path).unwrap(),
-        original,
-        "the opened file is unchanged"
-    );
-    assert_eq!(view.save_path(), Some(target.as_path()));
 }
 
 // Ctrl+Shift+S is the File menu's Save as…, taken as Ctrl+S is: the

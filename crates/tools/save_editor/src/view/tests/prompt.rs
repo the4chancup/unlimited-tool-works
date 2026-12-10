@@ -865,8 +865,8 @@ fn opening_anothers_save_writes_the_first_then_opens_the_picked() {
     assert_ne!(std::fs::read(&first).unwrap(), original, "the write ran");
 
     // The same with the question between (the probe reporting the save's
-    // own PES): the prompt's Save asks it, its Save writes and opens the
-    // picked save.
+    // own PES): the prompt's Save asks it, its Reload and Save writes and
+    // opens the picked save.
     let first = fixture(PesVersion::Pes21, "prompt_open_save_q_first");
     let other = fixture(PesVersion::Pes21, "prompt_open_save_q_second");
     let running_own = || {
@@ -891,7 +891,7 @@ fn opening_anothers_save_writes_the_first_then_opens_the_picked() {
         &mut window,
         &mut view,
         &running_own,
-        modal_button(&pairs, "PES 2021 is running", "Save"),
+        modal_button(&pairs, "PES 2021 is running", "Reload and Save"),
     );
     assert_eq!(
         view.session.as_ref().unwrap().path(),

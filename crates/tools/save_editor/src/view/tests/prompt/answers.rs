@@ -197,8 +197,8 @@ fn the_prompts_save_runs_the_window_save_first() {
     assert!(!view.request_close, "no close is asked");
     assert_eq!(std::fs::read(&path).unwrap(), original);
 
-    // Its Save writes and goes on: the file holds the edit and the close
-    // follows.
+    // Its Reload and Save writes and goes on: the file holds the edit,
+    // the notice says the file was read again, and the close follows.
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &running_own));
     click_with(
         &mut window,
@@ -211,7 +211,18 @@ fn the_prompts_save_runs_the_window_save_first() {
         &mut window,
         &mut view,
         &running_own,
-        modal_button(&pairs, "PES 2021 is running", "Save"),
+        modal_button(&pairs, "PES 2021 is running", "Reload and Save"),
+    );
+    assert_eq!(
+        view.notice
+            .as_ref()
+            .map(|notice| (notice.text.as_str(), notice.kind)),
+        Some((
+            "EDIT00000000 read again and saved with your changes \
+             (the replaced file is kept once as EDIT00000000.bak)",
+            NoticeKind::Success
+        )),
+        "the write's notice"
     );
     let reopened = Session::open(&path, Recorder::default()).unwrap();
     assert_eq!(
@@ -224,8 +235,10 @@ fn the_prompts_save_runs_the_window_save_first() {
     assert!(view.request_close, "the close is asked");
 }
 
-// SE-GUI-21's window rule: the running-game question says how to keep
-// the write, Edit mode open or closed.
+// SE-GUI-21's window rule: the running-game question says to leave the
+// game's Edit mode first — Reload and Save reads the game's changes and
+// adds this editor's — its answers Reload and Save and Cancel, no plain
+// Save beside them.
 #[test]
 fn the_question_says_how_to_keep_the_write() {
     let path = fixture(PesVersion::Pes21, "question_text");
@@ -240,19 +253,19 @@ fn the_question_says_how_to_keep_the_write() {
     assert!(
         label_value(
             &nodes,
-            "If the game's Edit mode is open, use its Data Management > Load after saving, \
-             before you leave Edit mode. Leaving Edit mode after changing anything in it \
-             writes the game's own copy over this save."
+            "If you changed anything in the game's Edit mode, leave Edit mode first: \
+             Reload and Save reads the game's changes and adds yours."
         ),
-        "the open Edit mode's sentence"
+        "the question's sentence"
     );
-    assert!(
-        label_value(
-            &nodes,
-            "If Edit mode is closed, the changes show when you open it."
-        ),
-        "the closed Edit mode's sentence"
-    );
+    let button = |label: &str| {
+        nodes
+            .iter()
+            .any(|node| node.role() == Role::Button && node.label() == Some(label))
+    };
+    assert!(button("Reload and Save"), "the Reload and Save button");
+    assert!(button("Cancel"), "the Cancel button");
+    assert!(!button("Save"), "no plain Save beside Reload and Save");
 }
 
 // A window close asked while the Open prompt waits retargets
@@ -355,7 +368,7 @@ fn a_refused_write_under_the_question_keeps_the_prompt_and_shows_the_refusal() {
         &mut window,
         &mut view,
         &running_own,
-        modal_button(&pairs, "PES 2021 is running", "Save"),
+        modal_button(&pairs, "PES 2021 is running", "Reload and Save"),
     );
 
     assert!(
