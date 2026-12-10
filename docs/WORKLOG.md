@@ -42,14 +42,16 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The paid rounds owed to Neon run on Astra one by one (`NEON`), one or two per Codex window: the failed Make's
-  (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled, the first's fixes
-  committed, the second's (`a1warnmenufix`) half done: its code slice waits for a Devin session or the lead.
-- The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
-  width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled` going, part
-  by part: Reload and Save's core ruled and its fixes (`c1fix`) merged, its second round (`S2seruledc1`) running.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
+
+- The paid rounds owed to Neon run on Astra one by one (`NEON`), one or two per Codex window: the failed Make's
+  (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
+  merged (`a1warnmenufix`); the next waits for the next Codex window.
+- The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
+  width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
+  part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); the
+  next part (`_c2_`) waits for two free Devin sessions, after `S1a1ixnotesfix` and `S1perturbenc`.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
   round ruled, its fixes merged (`s1ixnotesfix`), its Astra round (`A1ixnotes`) ruled, its fixes (`a1ixnotesfix`) merged, their SWE-2 round (`S1a1ixnotesfix`) next; the built
@@ -2083,8 +2085,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       rerun, the seven wrong versions red in its report. The commit gate found the draft's help copy of the catalog
       text stale; `just draft-help` regenerated it. Its contradictions: the plan's `Wing Back` was fixed on main
       after its base (`5e8f4c9b7`); the change is in `note_row`, not `note_rows`
-      - [ ] **S1a1ixnotesfix** its SWE-2 subloop, over `92ccc166a`; after `S2seruledc1`'s round frees the Devin
-        sessions
+      - [ ] **S1a1ixnotesfix** its SWE-2 subloop, over `92ccc166a`: brief `.tmp/s1a1ixnotesfix_brief.md`, in the
+        worktree `4cc-studio-temp/review_s1a1ix` at `952547e1e`; launched after `S2seruledc1`'s round frees the
+        Devin sessions
 22. [/] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
     (the maintainer's ask, 2026-12-07: "Do the same pass over every other dialog and window of the save editor, and
     propose any improvements you think might be needed, with before and after pictures", then "Side panels too").
@@ -2107,7 +2110,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     - [ ] **S1sedialogs** held with `SERULED`'s build: the draft's one SWE-2 round (a draft, as `S1exdraft`), over `01398598b` (the name cut and
       shirt number lowered on import, `panel=aatf`), `1ef55ddd3` (the panel's headings), `SERULED`'s draft
       commits (`77e4ddcd8`, and the Save as question's) and `STATWIDTH`'s (`c055f38f7`)
-23. [~] **SERULED** The maintainer's rulings on P66 to P75 (2026-12-07), applied to the plan, DECISIONS and the
+23. [/] **SERULED** The maintainer's rulings on P66 to P75 (2026-12-07), applied to the plan, DECISIONS and the
     Save editor draft, the cards moved to "Ruled earlier"; then built in three slices (`build`). All ten accepted, five with
     the maintainer's changes (DECISIONS 2026-12-07 has each). P66's "PES 20xx is running" dialog offers Reload
     and Save and Cancel, the maintainer's idea and then their choice of buttons: it reads the save again, with
@@ -2122,7 +2125,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       `.tmp/lead/sedialogs/ruled/` and critiqued (`dialog=fixdb` gone, as Fix database opens no dialog)
     - [x] **plan** 2026-12-07: `plans/save_editor.md`, `plans/core/gui.md` (Window widths) and one DECISIONS
       entry; the cards moved to "Ruled earlier"
-    - [~] **build** started 2026-12-10, after the machinery's open items (the maintainer's order); the nine
+    - [/] **build** started 2026-12-10, after the machinery's open items (the maintainer's order); the nine
       small changes in two slices on disjoint files, run at once, then Reload and Save. The draft's Save as,
       which asked nothing while the game ran though the plan says it asks, now asks once its path is typed,
       Reload and Save writing that path (`.tmp/lead/saveas_running.py`, both states walked)
@@ -2160,14 +2163,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         maintainer: Copy/swap stats' window has a ✕ in its title bar the draft lacks (`b_copy.png`), and the
         Comparator picks the second save with `Pick…` and a file dialog where the draft has a dropdown of the
         saves found (`b_cmp.png`; the draft's since 2026-10-25)
-      - [~] **S1seruled** the build's SWE-2 round over the three merges and the look's fixes, then its Astra round
+      - [/] **S1seruled** the build's SWE-2 round over the three merges and the look's fixes, then its Astra round
         (`A1seruled`); `s3` writes the member's save, so its parts take Tier 1's loops (SWE-2, then Astra). The
         citation audit's flags were ruled first (`6ce71fd00`). Five parts, each a `swe_trio.py` round in the
         worktree `4cc-studio-temp/review_seruled` at `6ce71fd00`, one at a time (a round holds two Devin
         sessions): `s3`'s core (`.tmp/seruled_c1_brief.md`, started 19:35), `s3`'s window (`_c2_`), `s2`'s kit
         slots and stats column with the look's fixes (`_b1_`), `s2`'s Comparator, terms and Apply (`_b2_`), then
         `s1` in three (`_s1a_` Fix database and Set and Add, `_s1b_` the picture dialog and Copy/swap stats,
-        `_s1c_` the rules file import); `S1xdrive`'s round goes first once `_c1_` ends. `_c1_` ruled 2026-12-10
+        `_s1c_` the rules file import); `S1xdrive`'s round ran after `_c1_` (ruled). `_c1_` ruled 2026-12-10
         (the rulings' "Round S1seruledc1"): 7 accepted, one a real input (a club player who also plays
         for a national team listed before his club, traded with a team-mate: the save written holds one record
         twice), 3 rejected, 1 nit
@@ -2178,10 +2181,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           1883 tests, clippy and fmt rerun, the twelve wrong versions red in its report; two comments reworded.
           Its two contradictions accepted: the replay's wrong versions give `Stale`, not `Differs`; the write's
           wrong version shows only with the grouping's reverted too
-        - [~] **S2seruledc1** the core's second SWE-2 round, over `c1fix`'s merge (owed: five or more accepted,
-          one a real input): brief `.tmp/seruled_c1r2_brief.md`, the fix's diff first, in the worktree
-          `4cc-studio-temp/review_seruledc2` at `c03814dd2`; started 2026-12-10 22:47
-24. [~] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
+        - [x] **S2seruledc1** the core's second SWE-2 round, over `c1fix`'s merge (owed: five or more accepted,
+          one a real input): brief `.tmp/seruled_c1r2_brief.md`, in the worktree `4cc-studio-temp/review_seruledc2`
+          at `c03814dd2`. Ruled 2026-12-10 (the rulings' "Round S2seruledc1"): 2 accepted, 5 rejected, so the
+          core's SWE-2 loop ends; its paid round is `A1seruled`, whose brief's Settled list takes the three
+          rejections' gaps
+        - [x] **c2fix** the round's two fixes, by the lead; owes no round. Merged 2026-12-10: Put back of a trade
+          no single roster holds whole takes back its whole cycle, read from the origins (`cycle_of`, which
+          `moves()` now shares), where it panicked; a test puts back a trade on two rosters; the team test's game
+          changes the team alone and asserts the history cleared. Three wrong versions red, the old Order arm
+          among them (`.tmp/lead/c2fix_perturb.py`); the crate's 1382 tests, clippy and fmt pass
+24. [/] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
     wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version
     (`plans/save_editor.md`, the Ability stats item; DECISIONS 2026-12-07)
@@ -7347,12 +7357,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           undo step; three plan sentences name a width, a menu and a function the code lacks; the paint-order
           check skips egui's line segments; the width tests open a menu outside the menu bar. Tier 2's one paid
           round, so `warnmenu`'s reviews end
-          - [/] **a1warnmenufix** the seven fixes; owes no round. Done by the lead: the draft's mixed card keeps
+          - [x] **a1warnmenufix** the seven fixes; owes no round. Done by the lead: the draft's mixed card keeps
             its amber and bar hovered and pressed, and edges it at rest with the amber's own edge (`#f0b740`),
             seen in all three states (`.tmp/lead/capture_mixed_states.py`, `mixed_*.png`); `gui.md`'s row
-            and ST-COMBO-03, read against `menu_button.rs`. Left, one slice: each group card click its own undo
-            step with a test clicking twice within `RUN_PAUSE`; `lines_in` reading line segments too; the
-            toolbar menu's width test inside `toolbar`; each with its wrong version red
+            and ST-COMBO-03, read against `menu_button.rs`. The code slice merged 2026-12-10 (`3ff5f9b6b`): a
+            card click closes its undo entry, its test clicking Heading twice within `RUN_PAUSE` (Heading, since
+            the give's first write must land on a member the take changed); `lines_in` reads line segments;
+            the width test opens the menu inside `toolbar` and alone. Three wrong versions red
+            (`.tmp/lead/a1warnmenufix_perturb.py`); the two crates' 2011 tests, clippy and fmt pass
         - [x] **fixs1warnmenu** The mixed checkbox's tests drawn in both themes and read in
           paint order, and its comments' "darkest field colour" made the theme's extreme
           field colour (`S1warnmenu-1`, `-3`, `-4`, in `choice.rs`'s tests and comments;
@@ -10964,6 +10976,25 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- [ ] **CHKRUN** 2026-12-10, open: a plain checkbox (any but the ability cards', which `a1warnmenufix` made
+  close their entry) pressed twice within
+  `RUN_PAUSE` leaves nothing to undo, where `plans/save_editor.md` (the paragraph "One entry per gesture") says
+  each press is its own step. The press settles its gesture but keeps the undo run (`view/mod.rs`, `edit_settled`'s
+  `Settled`), so the second press under the same widget key merges into the first and the entry, back where it
+  started, is removed (`session/undo.rs`, `push`). Found while fixing `a1warnmenufix`, whose group card click now
+  closes its entry; `PREVENTION.md`'s row of 2026-12-10 on that click ("where every other checkbox press makes its
+  own") states the same wrong premise. Fix: a toggle's press (a checkbox, a radio) closes its undo entry, as the
+  card click does, while a run of steps to one value keeps merging, a stepper's clicks included (the plan's next
+  paragraph); a test presses a checkbox twice within the pause and expects two steps
+- [x] **PERTURBENC** 2026-12-10, fixed the same day (`0fadc4625`): `scripts/review/perturb_check.py` run with a
+  label, its output redirected to a file, died with a `UnicodeEncodeError` printing the test's output: on Windows a
+  redirected stdout takes the ANSI code page (cp1252), which has no box-drawing characters, and nextest prints them.
+  The file it perturbed was put back (asserted), but the run was lost (`a1warnmenufix`'s first wrong version, rerun
+  with `PYTHONIOENCODING=utf-8`). The script now writes UTF-8; a test runs it redirected with no UTF-8 setting,
+  seen red with the fix taken out, passing on Windows and Linux
+  - [ ] **S1perturbenc** its one SWE-2 round (a review tool, after a wrong result in real use): brief
+    `.tmp/s1perturbenc_brief.md`, a trio in a worktree `4cc-studio-temp/review_perturbenc` at `2cb8c868c`, after
+    `S1a1ixnotesfix`'s round frees the Devin sessions
 - [x] **CLGATE** 2026-12-10, fixed the same day: `scripts/commit.py` now runs the colour gate on a commit changing a
   `.rs` file under `crates/`, and `mutants_test.py`'s `Isolation` class on one changing `scripts/mutation/fakes.py` or a
   test beside it; three tests seen red, six wrong versions red (`.tmp/lead/clgate_perturb.py`), `commit_test.py`

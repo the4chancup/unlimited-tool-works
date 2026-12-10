@@ -600,6 +600,8 @@ row is edited afterwards.
 | 2026-12-10 | A test must fail for its reason | Diff review | The mixed checkbox's paint-order check read one shape kind of the two egui paints lines with, so egui's own bar over the fill passed, and the menus' width tests opened a menu outside the menu bar every real one sits in (a paid review round of shipped code) | 2: the fix's wrong versions, each run red through `perturb_check.py` before the commit | |
 | 2026-12-10 | Take the sibling's whole contract | Diff review | A click on a card held by some of the selected players pushed its undo step under a key built for wheel runs, so two quick clicks made one step where every other checkbox press makes its own | 2: a test clicks twice within the pause and expects two steps | |
 | 2026-12-10 | One home for a fact | Diff review | The draft's mixed checkbox rule did not reach its hover and press states, and the plan named a width, a menu and a function the code does not have | 1: the fix reads each sentence against the code it names, the list beside the fix | |
+| 2026-12-10 | A test must fail for its reason | SWE-2 rounds | Reload and Save's test of a team the game changed also had the game change a player, so a merge blind to the game's team changes kept the undo history and passed (a review round of shipped code) | 2: the fix's wrong version, run red through `perturb_check.py` before the commit | |
+| 2026-12-10 | Walk every path | SWE-2 rounds | A trade no single roster holds whole was grouped as its own doc said, but Put back, which reads the same groups, panics on such a group (a review round of shipped code) | 2: a test puts back a trade spanning two rosters | |
 
 ## The review
 
