@@ -43,7 +43,8 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
-  width (`STATWIDTH`), its `build`: two slices at once, the dialogs and the panels, then Reload and Save.
+  width (`STATWIDTH`), its `build`: the dialogs, the panels and Reload and Save merged; the built window
+  seen beside the draft (`look`) next.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2108,14 +2109,28 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       small changes in two slices on disjoint files, run at once, then Reload and Save. The draft's Save as,
       which asked nothing while the game ran though the plan says it asks, now asks once its path is typed,
       Reload and Save writing that path (`.tmp/lead/saveas_running.py`, both states walked)
-      - [ ] **s1** the dialogs: Fix database with no question (P67), the picture's name already in the folder
-        (P68), a rules file imported again (P69, with `spec/save_editor.md`'s Import rules file bullet), Copy/swap
-        stats' line (P71), Set and Add (P72). Brief first asks a SWE-2 search for the texts stating today's
-        behaviour (`.tmp/seruled_texts_brief.md`, run 2026-12-10)
-      - [ ] **s2** the panels: kit slots' column heads and Close (P70), the Comparator's edit flags, refusal and
-        width (P73, P74), the team file panel's Apply (P75), and `STATWIDTH`
-      - [ ] **s3** Reload and Save (P66): the unsaved changes (`Session::unsaved_changes`, the rows and the
-        moves) written onto the file read again, this editor's value winning (DECISIONS 2026-12-10)
+      - [x] **s1** the dialogs, merged 2026-12-10 (`5f80dd92b`, SWE-2 Flash, landed first time): Fix database
+        with no question (P67), the picture's name already in the folder (P68), a rules file imported again
+        (P69, with the spec's Import rules file bullet), Copy/swap stats' line (P71), Set and Add (P72). The
+        texts stating the old behaviour came from a SWE-2 search (`.tmp/seruled_texts.findings.md`). The lead's
+        review: the whole diff read, the crate's 1363 tests, clippy and fmt rerun, the nine wrong versions red
+        in its report; one doc fix (Copy/swap stats' line no longer promised a window that never moves)
+      - [x] **s2** the panels, merged 2026-12-10 (`c68919430`, SWE-2 Flash, one rework): kit slots' column
+        heads and Close (P70), the Comparator's edit flags, refusal and width (P73, P74), the team file panel's
+        Apply (P75), and `STATWIDTH`. Its contradiction accepted: the patch preview, the unsaved changes list
+        and the close prompt read an edit flag as the Comparator does, since the plan words their rows in the
+        views' terms. The lead's review gave the modal's 360 points one home (`modal_body_min_width`) and
+        rejected the run's relaxing of "a player's first frame takes two passes" to three. The rework measured
+        why: egui's discarded first pass of a new grid measures the stats column narrow, and the column's
+        floor (`THIRD_COLUMN_MIN`) sat under its new width; the lead raised the floor to it
+      - [x] **s3** Reload and Save (P66), merged 2026-12-10 (`315162e58`, SWE-2 Flash, one rework): the unsaved
+        changes (`Session::unsaved_changes`, the rows and the moves) written onto the file read again, this
+        editor's value winning (DECISIONS 2026-12-10). The rework fixed two tests outside the first run's
+        files that clicked the old `Save`, and kept the file read again in the repro journal, a gap the
+        lead's review found. Two resumes of the rework died at once on a Devin server error ("capacity issues
+        with this serving model", 2026-12-10 ~17:32, nothing changed); the third, at 18:13, ran
+      - [~] **look** the built dialogs and panels beside the draft
+      - [ ] **S1seruled** the build's SWE-2 round over the three merges, then its Neon round (`N1seruled`)
 24. [~] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
     wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version

@@ -47,6 +47,17 @@
   **Select all similar players** button, under the player list, opens a window that selects
   the players like the selected one (a tier's, say), and Ctrl+click adds a row to the
   selection or takes it out.
+- **Save editor**: saving while the save's own PES runs now offers Reload and Save, which reads
+  the save again and writes your unsaved changes onto it, so what you changed in the game's Edit
+  mode is kept. Where both changed one value, the Save editor's wins. Leave Edit mode before you
+  click it.
+- **Save editor**: Fix database now runs at once, with no question first, and the status bar
+  says what it repaired. Ctrl+Z undoes it.
+- **Save editor**: Save a picture of the formations now shows, before you save, that its file
+  name is already in the folder: the name's box turns amber and its tooltip says so. Save then
+  replaces the file with no question.
+- **Save editor**: importing a rules file whose name or description an earlier import has now
+  replaces that import with no question, and the status bar names what it replaced.
 
 ### New checks
 
@@ -113,6 +124,16 @@
   the game's own picture.
 - **Save editor and Ruleset editor**: the cards no free allowance covers are now called
   non-free cards, the word 4cc uses, in place of paid cards.
+- **Save editor**: Copy/swap stats now says what Copy and Swap move until you use one, and
+  its line wraps instead of being cut off.
+- **Save editor**: Set all stats and Bump all stats now end in Set and Add, and Kit slot
+  assignments in Close, no longer OK.
+- **Save editor**: the Comparator, the unsaved changes list and the close prompt now show an
+  edit flag (`Edited abilities`, say) as on or off, no longer as 1 or 0.
+- **Save editor**: the Comparator's refusal of a save of another version now says which
+  version to pick.
+- **Save editor**: in `Team file interchange`, Apply now ends the `Sections` row, and the
+  sentence saying the changes stay unsaved until you click Save now shows only after Apply.
 
 ## [0.0.2] - 2026-11-18
 
