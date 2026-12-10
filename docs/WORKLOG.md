@@ -43,12 +43,7 @@ each line saying what it waits on.
   ended (2026-12-09).
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- `S1sharedevin`, the review round over the share's Devin lead setup (`SHAREDEVIN`) and its two
-  later fixes.
-- `REFIELD`'s owed review round (`REFIELD/review`), and `WSLWORKTREE`'s (`S1wslworktree`). The SWE-2 round of `S1imagepathj` and
-  `S1apkextrarev` is ruled; their Neon round runs.
-- `PCEXTRA`: this PC's lane takes a job's extra-pass shards too, live on both lanes; its round,
-  `S1pcextra`, is ruled, and its fixes are merged.
+- `WSLWORKTREE`'s review round (`S1wslworktree`).
 
 **Started, paused** (low-consumption mode ended 2026-12-09: the items it held are open again,
 taken after `FLIGHTCTL` and `SWETRIO`, the maintainer's optimization items first, in the
@@ -3345,12 +3340,11 @@ and no phase closes with one outstanding.
       trusted. Fixed in `71c611f84`: the test compares both paths canonicalized, seen red from behind the
       junction before the fix and green after. The code is right as it is: in real use the
       resolved path is the one wanted.
-      - [~] **S1imagepathj** its review, at its shipped crate's tier (a SWE-2 loop, then
-        one Neon round), with `S1apkextrarev`. Its SWE-2 round (`.tmp/tests2_brief.md`, read in
-        the worktree `review_tests2` at `0f01dd757`) is ruled 2026-12-10 (the rulings' "Round
-        TESTS2"): none accepted, so the loop ends; a naming nit in the `apk` test fixed
-        (`b4d7c9eb0`). Its one Neon round, over both commits and that fix, running since
-        2026-12-10 (`.tmp/tests2neon_brief.md`, in the worktree `review_tests2neon`).
+      - [x] **S1imagepathj** its review, at its shipped crate's tier, with `S1apkextrarev`, done
+        2026-12-10. Its SWE-2 round (the rulings' "Round TESTS2") accepted none, so the loop ended;
+        a naming nit in the `apk` test fixed (`b4d7c9eb0`). Its one Neon round ("Round TESTS2N")
+        accepted two wrong facts in `apk`'s docs (`streams` is replaced by `replace_region` too;
+        `write` also patches a name's offset after the chunk), fixed with no round of their own.
     - [x] **WATCHDRIVE** 2026-12-09, the maintainer's ask: the watcher checks the free space
       of G:, where the worktrees and the mutation copies build, in place of C:. `watch.py`
       takes `--disk-drive` (C: unless given), and the lead's watcher runs with
@@ -3461,8 +3455,8 @@ and no phase closes with one outstanding.
         asserted, since a blend over a transparent one gives the pixel back unchanged (its
         first place, (1, 1), let the blend pass); the doc names `name_in_tail`. Both wrong
         versions red (`.tmp/lead/apkextra_perturb.py`).
-        - [/] **S1apkextrarev** its review, the tier of the code it tests (a SWE-2 loop, then one
-          Neon round), in one round with `S1imagepathj`'s, where its state is kept.
+        - [x] **S1apkextrarev** its review, the tier of the code it tests, done 2026-12-10 in one
+          round with `S1imagepathj`'s, where its rulings are recorded.
     - [x] **SWETRIO** the launch and grouping of a SWE-2 review round as three runs at once
       (DECISIONS 2026-12-09): one command that copies the brief three times (`duck.py` names a
       run's outputs, the findings file included, after its brief), launches SWE-2.1 High and
@@ -12002,9 +11996,13 @@ points there.
   finds no filed "delete field" survivor that no shard listed. On the VPS, `install_cargo_mutants.sh`
   stopped at its `cargo install` (no default toolchain, `VPSRUSTUP`), and the install was finished by hand
   from the clone it had patched; the script has not yet run through there
-  - [~] **review** its one SWE-2 round over `fbd1a3c2a` (the patch, `install_cargo_mutants.sh`, the
-    CONTRIBUTING and DECISIONS lines), running since 2026-12-10 (`.tmp/refield_brief.md`, read in the
-    worktree `review_refield` at `0f01dd757`)
+  - [x] **review** its one SWE-2 round over `fbd1a3c2a` (the patch, `install_cargo_mutants.sh`, the
+    CONTRIBUTING and DECISIONS lines; `.tmp/refield_brief.md`), ruled 2026-12-10 (the rulings' "Round
+    REFIELD"): three accepted and fixed. The config's comment on `elevation` said no name filter reaches
+    the six SHELLEXECUTEINFOW field deletions, while under the patched build its `relaunch_elevated`
+    entry now takes them out (listed: six without the config, none with it), which the comment now
+    says; the install builds through `just cargo`; `mutants.py`'s list of the VPS's needs names the
+    install script for cargo-mutants.
 - [x] **RULESTRIM** 2026-12-07: the lead's rules file (memory `RULES.md`, about a hundred dense lines,
   nearly each added after an incident) is more than the lead keeps in view: that evening, answers to the
   maintainer went out without the Shakespeare readings, a rule that leaves no trace when skipped, and the
@@ -12109,8 +12107,10 @@ points there.
       name this PC's extra shards where they first say a job selects its tests. Tests: the fake is now
       of the child (`driver.run_extra_pass`), and new ones run a sent job's extra shard here, a child
       that fails, and the real child on a stand-in script. Both test files pass on Windows and in WSL;
-      twelve wrong versions red (`.tmp/lead/pcextrafix_perturb.py`).
-- [/] **SHAREDEVIN** 2026-12-10, the maintainer: claude-config-share carries a Devin Desktop lead's setup
+      twelve wrong versions red (`.tmp/lead/pcextrafix_perturb.py`). Live on both lanes since 2026-12-10:
+      both held until their shards ended, this PC's driver restarted on it (the old log kept as
+      `driver_pc_before_pcextrafix.log`), `just driver deploy` for the VPS lane, then both released.
+- [x] **SHAREDEVIN** 2026-12-10, the maintainer: claude-config-share carries a Devin Desktop lead's setup
   too, as an optional part. The `devin-lead` part (now `optional = true`) ships Devin's global rules
   (`windsurf_files`, a third root: ~/.codeium/windsurf), kept like `CLAUDE.md` when a user's own differs,
   and `install.py` prints the hook lines for Devin's `config.json`; the live global rules name the
@@ -12122,12 +12122,14 @@ points there.
     `tree_state` took the brief's path relative to the worktree, which Python cannot do across drives.
     Fixed in the live skill: a brief on another drive is outside the tree, so nothing is left out of the
     check; a test, its wrong version red on a copy. Reviewed in `S1sharedevin`'s round.
-  - [~] **S1sharedevin** its one SWE-2 round, running since 2026-12-10 (`.tmp/sharedevin_brief.md`, read
-    in the share's clone), over share commits `d73e945` and `093a2b3`; it also
-    covers share commit `f5efd97`, which takes the foreground-wait refusals out of
-    `background_guard.py` (the maintainer, 2026-12-10: the patched harness now moves a running command
-    to the background when a message arrives), two wrong versions red on a copy
-    (`.tmp/lead/fgwait_perturb.py`).
+  - [x] **S1sharedevin** its one SWE-2 round (`.tmp/sharedevin_brief.md`, read in the share's clone),
+    over share commits `d73e945`, `093a2b3` and `f5efd97` (the foreground-wait refusals taken out of
+    `background_guard.py`: the patched harness now moves a running command to the background when a
+    message arrives), ruled 2026-12-10 (the rulings' "Round SHAREDEVIN"): five accepted, fixed in share
+    commit `8009754`. A brief outside the reviewed tree on the same drive skipped the review's tree check
+    in silence, as it did for this round; the guard's text called a refused wait a loop when it needs
+    none; three tests were missing (the Devin hook events and matchers, the foreground watcher's refusal,
+    the exclusion of a brief inside the tree). Six wrong versions red (`.tmp/lead/sharedevin_fix_perturb.py`).
 - [ ] **PCLOGON** 2026-12-07: this PC's mutation driver does not start at logon (no scheduled task, Startup
   entry or Run key; RUNBOOK "The mutation driver's rolling job" has the lead start it detached), so after a
   restart the PC lane is off until a session starts it; the maintainer believed it started at logon.

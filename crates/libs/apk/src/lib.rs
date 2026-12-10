@@ -201,12 +201,13 @@ pub struct Apk {
     /// The payload's bytes before the first texture record: the container
     /// header, the pack's name unless it sits after the chunk area
     /// (`name_in_tail`), and the chunk's sections. `write` patches the sizes
-    /// and offsets in it that describe the records.
+    /// and offsets in it that describe the records, and the name's offset
+    /// when the name sits after the chunk area.
     head: Vec<u8>,
     /// The payload's bytes after the chunk area.
     tail: Vec<u8>,
     /// Each texture's stored LZSS stream as read, parallel to `textures`;
-    /// `replace_texture` replaces its own.
+    /// `replace_texture` and `replace_region` replace the one they change.
     streams: Vec<Vec<u8>>,
     /// The textures table's offset in the payload, where `write` patches
     /// the record lengths and offsets.
@@ -323,7 +324,8 @@ impl Apk {
     }
 
     /// The payload `write` wraps: `head` with the record-describing fields
-    /// patched, then the records on 4-byte boundaries, then `tail`.
+    /// patched (and the name's offset, for a name after the chunk area), then
+    /// the records on 4-byte boundaries, then `tail`.
     fn payload(&self) -> Vec<u8> {
         let chunk_at = le_u32(&self.head, 8) as usize;
         // The first record's offset in the chunk area: `head` ends where
@@ -1065,7 +1067,7 @@ mod tests {
         let back = read(&written).unwrap();
         assert_eq!(back.texture(0).unwrap().to_rgba().unwrap(), swapped);
         // The name sits after the chunk area: its offset moved with it.
-        let name_at = u32::from_le_bytes(written[16..20].try_into().unwrap()) as usize;
+        let name_at = le_u32(&written, 16) as usize;
         assert!(
             written[name_at..].starts_with(b"afp_pitchFigureGamePlan.apk"),
             "the name at {name_at:#x}"
@@ -1084,7 +1086,7 @@ mod tests {
         let stock_len = apk.streams[0].len();
         // The name sits before the chunk area: its offset and bytes stay.
         let bare = payload(PES21);
-        let name_at = u32::from_le_bytes(bare[16..20].try_into().unwrap()) as usize;
+        let name_at = le_u32(&bare, 16) as usize;
         assert!(name_at < PES21_AREA, "premise: the name before the chunk");
         for (format, size) in [
             (PixelFormat::Argb8888, Ordering::Greater),

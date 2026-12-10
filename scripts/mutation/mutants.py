@@ -21,11 +21,13 @@ This module holds what the driver, the diff runs, `just extra-mutants` and
 Its one command, `--remote-extra` (`main`), runs the extra pass of a driver
 job's extra shard, in the VPS lane's unit or in a child process of this PC's lane.
 
-The remote needs: git, a C toolchain, rustup, cargo-mutants, cargo-nextest,
-cargo-llvm-cov and `just` (for `just gates-remote`) at the local versions,
-installed with `cargo install` run inside `~/studio-mutants/tree` where the
-pinned toolchain applies (the host has no default toolchain; the toolchain
-itself installs on first use there), rustup's `llvm-tools-preview` component
+The remote needs: git, a C toolchain, rustup, cargo-nextest, cargo-llvm-cov
+and `just` (for `just gates-remote`) at the local versions, installed with
+`cargo install` run inside `~/studio-mutants/tree` where the pinned toolchain
+applies (the host has no default toolchain; the toolchain itself installs on
+first use there), and cargo-mutants built there by
+`install_cargo_mutants.sh`, as on this PC (a plain `cargo install` would bring
+a version `driver.send` refuses); rustup's `llvm-tools-preview` component
 added inside that tree so it lands on the pinned toolchain too (a driver
 job's coverage map needs both it and cargo-llvm-cov), `sudo -n systemd-run`
 for the ssh user, `ionice`,
