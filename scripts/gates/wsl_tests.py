@@ -11,7 +11,10 @@ relative path, since some tests run git, and WSL's git cannot follow the Windows
 (`C:/...`) that git on Windows writes there. Both gits follow the relative form, as they do a
 submodule's link. Newer git's own relative form is no help: it needs a repository extension
 that the git of Ubuntu 22.04 refuses. The link stays relative after the run; `git worktree move` does
-not rewrite it, so a worktree moved afterwards needs `git worktree repair`.
+not rewrite it, so a worktree moved afterwards needs `git worktree repair`. A worktree whose
+git folder is on another drive (its folder behind a junction to another drive) has no
+relative form: its link names the git folder by its WSL path until the run ends, and git on
+Windows cannot use the worktree meanwhile.
 
 While the tests run, `.tmp/wsl_tests.running` in the tree names the run's pid, and
 `scripts/commit.py` commits and merges nothing in that tree: tests that read HEAD failed when
@@ -64,28 +67,47 @@ def bash_script(root: str, tests: list[str]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def relink(root: Path) -> None:
-    """Make the `.git` link of the worktree `root` name its git folder by a path relative to
-    `root`, when it names it by an absolute one. A main tree, whose `.git` is a folder, and a
-    link already relative are left alone. A git folder on another drive has no relative path:
-    SystemExit."""
+def write_link(link: Path, text: str) -> None:
+    # Through a temporary file: a link cut short would leave the worktree with no git.
+    temporary = link.with_name(".git.wsl_tests")
+    temporary.write_text(text, encoding="utf-8", newline="\n")
+    os.replace(temporary, link)
+
+
+def windows_path(path: str) -> str:
+    """The Windows path of a path WSL mounts (`wsl_path`'s inverse): `/mnt/c/x` is `C:/x`."""
+    drive, rest = path.removeprefix("/mnt/").split("/", 1)
+    return f"{drive.upper()}:/{rest}"
+
+
+def relink(root: Path) -> str | None:
+    """Make the `.git` link of the worktree `root` one WSL's git follows, when it names its git
+    folder by an absolute path: a path relative to `root`, which stays. A git folder on another
+    drive has no relative path (a worktree behind a junction to another drive): the link then
+    names it by its WSL path, which git on Windows cannot follow, and the link's Windows text is
+    returned, for `main` to put back after the run. A link a killed run left in that form is
+    read as its Windows path. A main tree, whose `.git` is a folder, and a link already
+    relative are left alone. Returns None when nothing is to be put back."""
     link = root / ".git"
     if not link.is_file():
-        return
+        return None
     target = link.read_text(encoding="utf-8").removeprefix("gitdir:").strip()
-    if not Path(target).is_absolute():
-        return
+    if target.startswith("/mnt/"):
+        target = windows_path(target)
+    elif not Path(target).is_absolute():
+        return None
     try:
         relative = Path(os.path.relpath(target, root)).as_posix()
     except ValueError:
-        raise SystemExit(f"wsl_tests: {root}'s git folder {target} is on another drive, "
-                         "so its link has no relative form and its tests cannot run in WSL")
-    # Through a temporary file: a link cut short would leave the worktree with no git.
-    temporary = link.with_name(".git.wsl_tests")
-    temporary.write_text(f"gitdir: {relative}\n", encoding="utf-8", newline="\n")
-    os.replace(temporary, link)
+        wsl = wsl_path(target)
+        write_link(link, f"gitdir: {wsl}\n")
+        print(f"wsl_tests: {link} names its git folder, on another drive, as {wsl} until the "
+              "run ends", flush=True)
+        return f"gitdir: {target}\n"
+    write_link(link, f"gitdir: {relative}\n")
     print(f"wsl_tests: {link} now names its git folder as {relative}, which WSL's git follows",
           flush=True)
+    return None
 
 
 def main(tests: list[str]) -> int:
@@ -97,11 +119,12 @@ def main(tests: list[str]) -> int:
     if missing:
         print(f"wsl_tests: no such test: {', '.join(missing)}", file=sys.stderr)
         return 1
-    relink(ROOT)
     script = bash_script(wsl_path(str(ROOT)), tests)
     RUNNING.parent.mkdir(exist_ok=True)
     RUNNING.write_text(f"{os.getpid()}\n", encoding="utf-8")
+    windows_link = None
     try:
+        windows_link = relink(ROOT)
         # On stdin, not as `bash -c`'s argument: wsl.exe rebuilds its arguments into one
         # command line, which mangles a script's quotes and `$`.
         return subprocess.run(
@@ -109,6 +132,8 @@ def main(tests: list[str]) -> int:
             input=script.encode("utf-8"),
         ).returncode
     finally:
+        if windows_link is not None:
+            write_link(ROOT / ".git", windows_link)
         RUNNING.unlink(missing_ok=True)
 
 

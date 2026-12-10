@@ -441,7 +441,10 @@ packages (with no test named, every script test `just test` runs), and `just gat
 [commit]` runs the whole `just gates` there on a commit. Their first setup is the one
 `just release-wsl` needs. In a worktree, `just test-wsl` first rewrites the worktree's `.git`
 file, its link to the git folder, with a relative path: git on Windows writes a Windows path
-there, which WSL's git cannot follow. While `just test-wsl` runs, `scripts/commit.py`
+there, which WSL's git cannot follow. A worktree on another drive than its git folder (one
+behind a junction to another drive) has no relative path to it, so its link names the git
+folder by its WSL path until the run ends, and git on Windows cannot use that worktree
+meanwhile. While `just test-wsl` runs, `scripts/commit.py`
 commits and merges nothing in the tree it tests: its tests that read HEAD fail when HEAD
 moves. A script that starts processes is run on Linux
 before its commit as well: Windows never forks, so a `preexec_fn` called from a worker

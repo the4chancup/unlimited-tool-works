@@ -43,8 +43,10 @@ each line saying what it waits on.
   ended (2026-12-09).
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The share's four review rounds in one brief, `S1watchdrive`, `S1devinlinks`, `S1duckone` and
-  `WEIGHFIRST`'s, ruled; their fixes go into the share next.
+- `S1sharedevin`, the review round over the share's Devin lead setup (`SHAREDEVIN`) and its two
+  later fixes.
+- The owed review rounds: `S1imagepathj` and `S1apkextrarev` in one round, and `REFIELD`'s
+  (`REFIELD/review`).
 - `PCEXTRA`: this PC's lane takes a job's extra-pass shards too, live on both lanes; its round,
   `S1pcextra`, runs.
 
@@ -3343,8 +3345,9 @@ and no phase closes with one outstanding.
       trusted. Fixed in `71c611f84`: the test compares both paths canonicalized, seen red from behind the
       junction before the fix and green after. The code is right as it is: in real use the
       resolved path is the one wanted.
-      - [ ] **S1imagepathj** its review, at its shipped crate's tier (a SWE-2 loop, then
-        one Neon round), held until low-consumption mode ends.
+      - [~] **S1imagepathj** its review, at its shipped crate's tier (a SWE-2 loop, then
+        one Neon round): its first SWE-2 round running since 2026-12-10, with `S1apkextrarev`
+        (`.tmp/tests2_brief.md`, read in the worktree `review_tests2` at `0f01dd757`).
     - [x] **WATCHDRIVE** 2026-12-09, the maintainer's ask: the watcher checks the free space
       of G:, where the worktrees and the mutation copies build, in place of C:. `watch.py`
       takes `--disk-drive` (C: unless given), and the lead's watcher runs with
@@ -3355,10 +3358,12 @@ and no phase closes with one outstanding.
       - [x] **S1watchdrive** its one SWE-2 round, ruled 2026-12-10 with three others of the share's (the
         rulings' "Round SHAREFOUR"): a disk drive that cannot be read ends the watcher on its first poll,
         after it stopped the one before.
-        - [ ] **sharefourfix** the round's accepted concerns, in one share commit: an unreadable drive
-          refused at the watcher's start and reported when lost mid-run; an acceptance `(d, a)` weighed;
-          the install's PostToolUse hook line asserted; duck `FULL.md` section 2d pointing at the
-          profiles' one source; `prevention_check.py`'s first docstring line.
+        - [x] **sharefourfix** 2026-12-10, share `eb2a8a5`: the round's accepted concerns. A drive that
+          cannot be read is a `DISK:` alarm, at any poll, in place of a crash; an acceptance `(d, a)` is
+          weighed; the install's PostToolUse hook line is asserted; duck `FULL.md` section 2d points at
+          the profiles' one source; `prevention_check.py`'s first docstring line names both hooks. Five
+          wrong versions red (`.tmp/lead/sharefour_fix_perturb.py` on a copy of the tools, and
+          `sharefour_install_perturb.py` in the share's clone).
     - [x] **DEVINLINKS** 2026-12-09, the maintainer's ask: the share's `install.py`, with the
       `devin` part, links Devin's skills folder to the skills Devin's models read (`duck`,
       `helium`, `karpathy-guidelines`, `spolsky`), a junction to each in `~/.claude/skills`, as
@@ -3453,8 +3458,9 @@ and no phase closes with one outstanding.
         asserted, since a blend over a transparent one gives the pixel back unchanged (its
         first place, (1, 1), let the blend pass); the doc names `name_in_tail`. Both wrong
         versions red (`.tmp/lead/apkextra_perturb.py`).
-        - [ ] **S1apkextrarev** its review, the tier of the code it tests (a SWE-2 loop, then one
-          Neon round).
+        - [~] **S1apkextrarev** its review, the tier of the code it tests (a SWE-2 loop, then one
+          Neon round): its first SWE-2 round running since 2026-12-10, with `S1imagepathj`'s
+          (`.tmp/tests2_brief.md`).
     - [x] **SWETRIO** the launch and grouping of a SWE-2 review round as three runs at once
       (DECISIONS 2026-12-09): one command that copies the brief three times (`duck.py` names a
       run's outputs, the findings file included, after its brief), launches SWE-2.1 High and
@@ -11994,8 +12000,9 @@ points there.
   finds no filed "delete field" survivor that no shard listed. On the VPS, `install_cargo_mutants.sh`
   stopped at its `cargo install` (no default toolchain, `VPSRUSTUP`), and the install was finished by hand
   from the clone it had patched; the script has not yet run through there
-  - [ ] **review** its one SWE-2 round over `fbd1a3c2a` (the patch, `install_cargo_mutants.sh`, the
-    CONTRIBUTING and DECISIONS lines), held until low-consumption mode ends
+  - [~] **review** its one SWE-2 round over `fbd1a3c2a` (the patch, `install_cargo_mutants.sh`, the
+    CONTRIBUTING and DECISIONS lines), running since 2026-12-10 (`.tmp/refield_brief.md`, read in the
+    worktree `review_refield` at `0f01dd757`)
 - [x] **RULESTRIM** 2026-12-07: the lead's rules file (memory `RULES.md`, about a hundred dense lines,
   nearly each added after an incident) is more than the lead keeps in view: that evening, answers to the
   maintainer went out without the Shakespeare readings, a rule that leaves no trace when skipped, and the
@@ -12039,16 +12046,26 @@ points there.
     refresh started only once the build slot was free. The test's build slot now waits for a refresh
     before it lets the shard in, and the shard waits for another; both wrong versions red on a copy
     (`.tmp/lead/pcreclaim_fix_perturb.py`).
-- [ ] **WSLWORKTREE** 2026-12-10: `just test-wsl` refuses every worktree since they moved to G:
+- [x] **WSLWORKTREE** 2026-12-10: `just test-wsl` refuses every worktree since they moved to G:
   (`4cc-studio-temp`): `wsl_tests.py` says a worktree's git folder on C: "has no relative form and its tests
   cannot run in WSL". Met on `PCEXTRA`'s tests, which ran on the VPS from a copy instead
-  (`.tmp/lead/vps_script_test.sh`). To weigh: run WSL from a copy of the worktree's `scripts/` on C:, as
-  the VPS route does, or leave the VPS route as the worktrees' way.
-- [ ] **OVERSLOW** 2026-12-10: the overseer's SWE-2.1 XHigh run gave no answer at firings 127 and 129
+  (`.tmp/lead/vps_script_test.sh`). Cause: a worktree's folder is a junction to G:, and Linux resolves a
+  path's `..` from the folder's real place, so no relative link from it reaches the git folder on C:, even
+  written from the junction's path. Fixed: such a worktree's link names its git folder by its WSL path
+  (`/mnt/c/...`) for the run and gets its Windows path back after it, even when the run cannot start; a
+  link a killed run left in that form is read back as its Windows path at the next run. A copy of the
+  tree, as the VPS route makes, was weighed and left: it would show the tests every edit as committed.
+  Seen working from a worktree on G: (`4cc-studio-temp/wslcheck`), its link back after each run; four
+  tests replace the two that pinned the refusal, six wrong versions red
+  (`.tmp/lead/wslworktree_perturb.py`). Scripts: one SWE-2 round.
+  - [ ] **S1wslworktree** its one SWE-2 round.
+- [x] **OVERSLOW** 2026-12-10: the overseer's SWE-2.1 XHigh run gave no answer at firings 127 and 129
   (2026-12-09 23:10 and 2026-12-10 00:49), both stopped by `overseer_live.py`'s 30-minute limit on a
   model's run (`run.error.txt`: `TimeoutExpired ... 1799.99`), while the four firings around them took 7
-  to 16 minutes. Cause of the two long runs not found yet: to read next, each run's prompt size against
-  the others' and what its session did (Devin's session record, since a timed-out run writes no export).
+  to 16 minutes. Cause, read in each run's export (`.tmp/lead/overslow_steps.py`): not the input, since
+  firing 127's window was 9 KB and firing 128's, which answered, 266 KB; each run's last request had no
+  reply for 17 and 22 minutes, after steps of seconds to 3 minutes, a stall on the model's side. The
+  limit caught both, and Opus's half of each firing answered; no change.
 - [x] **PCEXTRA** 2026-12-10, the maintainer ("Take it on"): this PC's lane takes a job's extra-pass shards
   too. Since `684f1e966` cut the extra pass into shards, only the VPS lane claims them ("this PC's lane
   never claims one, and a job that stays here gets none"), a rule with no reason recorded, kept from when
@@ -12081,14 +12098,14 @@ points there.
   Claude Code folder as `.claude/` in the user's home, since `sync.py` refuses a user's path. The
   repository keeps its name (the maintainer). Share commit `d73e945`: four tests, six wrong versions red
   on a copy (`.tmp/lead/sharedevin_perturb.py`).
-  - [ ] **DUCKDRIVE** 2026-12-10: a review round started in a worktree on G: (`4cc-studio-temp`) on a
+  - [x] **DUCKDRIVE** 2026-12-10, share `093a2b3`: a review round started in a worktree on G: (`4cc-studio-temp`) on a
     brief in the main tree's scratch folder on C: failed at once, all three runs, since `duck.py`'s
     `tree_state` took the brief's path relative to the worktree, which Python cannot do across drives.
     Fixed in the live skill: a brief on another drive is outside the tree, so nothing is left out of the
-    check; a test, its wrong version red on a copy. To sync into the share once the sharefour round has
-    left its clone, and reviewed in `S1sharedevin`'s round.
-  - [ ] **S1sharedevin** its one SWE-2 round, once the sharefour round has left the share's clone; it
-    also covers share commit `f5efd97`, which takes the foreground-wait refusals out of
+    check; a test, its wrong version red on a copy. Reviewed in `S1sharedevin`'s round.
+  - [~] **S1sharedevin** its one SWE-2 round, running since 2026-12-10 (`.tmp/sharedevin_brief.md`, read
+    in the share's clone), over share commits `d73e945` and `093a2b3`; it also
+    covers share commit `f5efd97`, which takes the foreground-wait refusals out of
     `background_guard.py` (the maintainer, 2026-12-10: the patched harness now moves a running command
     to the background when a message arrives), two wrong versions red on a copy
     (`.tmp/lead/fgwait_perturb.py`).
