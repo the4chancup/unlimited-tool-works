@@ -1081,28 +1081,28 @@ mod tests {
             atlas.pixels().any(|pixel| (1..255).contains(&pixel[3])),
             "premise: the atlas has half-transparent pixels"
         );
-        let stock = apk.streams[0].len();
+        let stock_len = apk.streams[0].len();
+        // The name sits before the chunk area: its offset and bytes stay.
+        let bare = payload(PES21);
+        let name_at = u32::from_le_bytes(bare[16..20].try_into().unwrap()) as usize;
+        assert!(name_at < PES21_AREA, "premise: the name before the chunk");
         for (format, size) in [
             (PixelFormat::Argb8888, Ordering::Greater),
             (PixelFormat::Bc3, Ordering::Less),
         ] {
             apk.replace_texture(0, &atlas, format).unwrap();
             assert_eq!(
-                apk.streams[0].len().cmp(&stock),
+                apk.streams[0].len().cmp(&stock_len),
                 size,
                 "premise: the record's size"
             );
             let written = apk.write(Wrapper::None);
             assert_records_described(&written, PES21_AREA, PES21_TEX000_RECORD, 2);
-            // The name sits before the chunk area: its offset and bytes stay.
-            let stock = payload(PES21);
-            let name_at = u32::from_le_bytes(stock[16..20].try_into().unwrap()) as usize;
-            assert!(name_at < PES21_AREA, "premise: the name before the chunk");
-            let name_len = stock[name_at..].iter().position(|&byte| byte == 0).unwrap();
-            assert_eq!(written[16..20], stock[16..20], "the name's offset");
+            assert_eq!(written[16..20], bare[16..20], "the name's offset");
             assert_eq!(
-                written[name_at..name_at + name_len],
-                stock[name_at..name_at + name_len]
+                written[name_at..PES21_AREA],
+                bare[name_at..PES21_AREA],
+                "the name"
             );
             let back = read(&written).unwrap();
             assert_eq!(back.texture(1).unwrap().to_rgba().unwrap(), tex001);

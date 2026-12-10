@@ -45,10 +45,10 @@ each line saying what it waits on.
   job (`driver`, machinery already built: its open steps are paused below).
 - `S1sharedevin`, the review round over the share's Devin lead setup (`SHAREDEVIN`) and its two
   later fixes.
-- The owed review rounds: `S1imagepathj` and `S1apkextrarev` in one round, and `REFIELD`'s
-  (`REFIELD/review`).
+- `REFIELD`'s owed review round (`REFIELD/review`). The SWE-2 round of `S1imagepathj` and
+  `S1apkextrarev` is ruled; their Neon round is next.
 - `PCEXTRA`: this PC's lane takes a job's extra-pass shards too, live on both lanes; its round,
-  `S1pcextra`, is ruled, and its fixes (`PCEXTRA/S1pcextra/s1pcextrafix`) are next.
+  `S1pcextra`, is ruled, and its fixes (`PCEXTRA/S1pcextra/s1pcextrafix`) are being built.
 
 **Started, paused** (low-consumption mode ended 2026-12-09: the items it held are open again,
 taken after `FLIGHTCTL` and `SWETRIO`, the maintainer's optimization items first, in the
@@ -3345,9 +3345,11 @@ and no phase closes with one outstanding.
       trusted. Fixed in `71c611f84`: the test compares both paths canonicalized, seen red from behind the
       junction before the fix and green after. The code is right as it is: in real use the
       resolved path is the one wanted.
-      - [~] **S1imagepathj** its review, at its shipped crate's tier (a SWE-2 loop, then
-        one Neon round): its first SWE-2 round running since 2026-12-10, with `S1apkextrarev`
-        (`.tmp/tests2_brief.md`, read in the worktree `review_tests2` at `0f01dd757`).
+      - [/] **S1imagepathj** its review, at its shipped crate's tier (a SWE-2 loop, then
+        one Neon round), with `S1apkextrarev`. Its SWE-2 round (`.tmp/tests2_brief.md`, read in
+        the worktree `review_tests2` at `0f01dd757`) is ruled 2026-12-10 (the rulings' "Round
+        TESTS2"): none accepted, so the loop ends; a naming nit in the `apk` test fixed. Its one
+        Neon round is next, over both commits and that fix.
     - [x] **WATCHDRIVE** 2026-12-09, the maintainer's ask: the watcher checks the free space
       of G:, where the worktrees and the mutation copies build, in place of C:. `watch.py`
       takes `--disk-drive` (C: unless given), and the lead's watcher runs with
@@ -3458,9 +3460,8 @@ and no phase closes with one outstanding.
         asserted, since a blend over a transparent one gives the pixel back unchanged (its
         first place, (1, 1), let the blend pass); the doc names `name_in_tail`. Both wrong
         versions red (`.tmp/lead/apkextra_perturb.py`).
-        - [~] **S1apkextrarev** its review, the tier of the code it tests (a SWE-2 loop, then one
-          Neon round): its first SWE-2 round running since 2026-12-10, with `S1imagepathj`'s
-          (`.tmp/tests2_brief.md`).
+        - [/] **S1apkextrarev** its review, the tier of the code it tests (a SWE-2 loop, then one
+          Neon round), in one round with `S1imagepathj`'s, where its state is kept.
     - [x] **SWETRIO** the launch and grouping of a SWE-2 review round as three runs at once
       (DECISIONS 2026-12-09): one command that copies the brief three times (`duck.py` names a
       run's outputs, the findings file included, after its brief), launches SWE-2.1 High and
@@ -12096,7 +12097,7 @@ points there.
     mutant lists; it prints a character outside cp1252 with the console's encoding, which raises. Also
     stale texts, a RUNBOOK and CONTRIBUTING sentence that states the map's selection before its exception,
     and no test of a sent job's extra shard run here.
-    - [ ] **s1pcextrafix** the round's accepted concerns, in one slice. This PC runs an extra shard as the
+    - [~] **s1pcextrafix** the round's accepted concerns, in one slice. This PC runs an extra shard as the
       VPS lane's `extra_script` does: the job's own `scripts/mutation/mutants.py --remote-extra <crate>
       --shard j/m --source <job>/source [--diff <job>/in.diff]` in a child process, from the job's source,
       inside `run_shard`'s build slot, refresh and run lock as now; its exit code is the shard's, and its
