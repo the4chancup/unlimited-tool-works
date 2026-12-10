@@ -131,6 +131,19 @@ fn origin(origins: &Origins, id: u32) -> u32 {
     origins.get(&id).copied().unwrap_or(id)
 }
 
+/// The ids of the trade `start` sits in, each holding the next one's record
+/// of the file and the last holding `start`'s: `start` alone when he holds
+/// his own.
+fn cycle_of(origins: &Origins, start: u32) -> Vec<u32> {
+    let mut cycle = vec![start];
+    let mut id = origin(origins, start);
+    while !cycle.contains(&id) {
+        cycle.push(id);
+        id = origin(origins, id);
+    }
+    cycle
+}
+
 /// Applies a trade of records to `origins`: every `(id, from)` of `took`
 /// now holds what `from` held. Every origin is read before the first
 /// write, since a trade's ids are its sources too.
@@ -552,7 +565,8 @@ impl Session {
     /// value of the record its player came from (or the team's file value),
     /// the player's or team's other changes kept; a group of moved players
     /// goes back on its places in the file through the trade a drag makes,
-    /// each player keeping what was edited on him. An error names the row's
+    /// the whole trade the group sits in (on every roster it spans), each
+    /// player keeping what was edited on him. An error names the row's
     /// player or team when its field no longer holds the row's new value
     /// (the row is stale: the model changed since the rows were read).
     pub(crate) fn put_back(&mut self, row: &PutBack) -> anyhow::Result<()> {
@@ -579,17 +593,16 @@ impl Session {
                 }
                 self.edit_entries(Vec::new(), vec![team]);
             }
-            // Each place takes back the record that came from it: the one
-            // on the place of the group whose origin is this place's id.
+            // The whole trade the group's first place sits in, read from
+            // `origins`, not the group's places: a trade no single roster
+            // holds whole keeps only one roster's places in its group
+            // (`moves`). Each id takes back his record from the one
+            // holding it, the id before him in the cycle.
             PutBack::Order(group) => {
-                let took = group
-                    .iter()
-                    .map(|place| {
-                        let holder = group.iter().find(|other| other.origin == place.id).expect(
-                            "a group is a cycle: one of its places holds each one's record",
-                        );
-                        (place.id, holder.id)
-                    })
+                let first = group.first().expect("a group holds a place");
+                let cycle = cycle_of(&self.origins, first.id);
+                let took = (0..cycle.len())
+                    .map(|at| (cycle[(at + 1) % cycle.len()], cycle[at]))
                     .collect();
                 self.trade_records(took);
             }
@@ -805,7 +818,8 @@ impl Session {
     /// roster holds every player of it — a player rostered on two teams
     /// (his club's and his national team's) joins the group of the team
     /// holding the whole trade, and a trade no single roster holds whole
-    /// keeps the places of the team its first player was found on.
+    /// keeps the places of the team its first player was found on (its
+    /// Put back still takes back the whole trade).
     fn moves(&self) -> Vec<(u32, Vec<MovedPlace>)> {
         let mut grouped: HashSet<u32> = HashSet::new();
         let mut moves = Vec::new();
@@ -818,12 +832,7 @@ impl Session {
                 // The whole cycle `start` sits in, walked before any
                 // team claims it: the places come from the roster that
                 // holds them all, not from the one `start` was found on.
-                let mut cycle = vec![start];
-                let mut id = origin(&self.origins, start);
-                while !grouped.contains(&id) && !cycle.contains(&id) {
-                    cycle.push(id);
-                    id = origin(&self.origins, id);
-                }
+                let cycle = cycle_of(&self.origins, start);
                 for &member in &cycle {
                     grouped.insert(member);
                 }

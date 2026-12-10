@@ -295,9 +295,10 @@ fn a_reload_and_save_records_the_read_again_and_keeps_its_bytes() {
     );
 }
 
-// This editor renamed a team; in game its short name and a player's
-// name changed — the written file holds this editor's team name, the
-// game's short name and the game's player name.
+// This editor renamed a team; in game its short name changed, and
+// nothing else — the written file holds this editor's team name and the
+// game's short name, and the history is cleared on the team's change
+// alone.
 #[test]
 fn a_reload_and_save_keeps_a_team_edit_and_the_games_team_change() {
     let mut session = told_apart("reload_team");
@@ -307,20 +308,16 @@ fn a_reload_and_save_keeps_a_team_edit_and_the_games_team_change() {
     let path = own_path(&session);
     game_writes(&path, |file| {
         file.team_mut(701).unwrap().short_name = "G".to_owned();
-        file.player_mut(70103).unwrap().name = "GAME".to_owned();
     });
 
-    session.reload_and_save(&path).expect("the reload and save");
+    let kept = session.reload_and_save(&path).expect("the reload and save");
 
     let written = EditFile::load(&path).expect("the written file reads");
     let team = written.team(701).expect("team 701 is in it");
     assert_eq!(team.name, "EDITOR FC", "this editor's team name");
     assert_eq!(team.short_name, "G", "the game's short name");
-    assert_eq!(
-        saved_player(&path, 70103).name,
-        "GAME",
-        "the game's player name"
-    );
+    assert!(!kept, "the game changed a team: the history is cleared");
+    assert!(!session.can_undo(), "no undo past the game's write");
 }
 
 // A player rostered on two teams (70101 on 701's and, once rostered
