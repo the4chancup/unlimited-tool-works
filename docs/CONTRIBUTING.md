@@ -727,8 +727,9 @@ Requirements:
   mutant on the changed lines, none for a crate in `EXCLUDED_CRATES`
   (`scripts/mutation/mutants.py`). Every job sent to the VPS selects each mutant's tests by line
   coverage, the extra kinds' mutants included (`scripts/mutation/coverage_map.py`,
-  `select_tests.py`): the VPS builds the job's coverage map, and this PC's shards select by
-  it too once it has come, so their survivors are rerun on the full suite when the job
+  `select_tests.py`): the VPS builds the job's coverage map, and this PC's cargo-mutants shards
+  (not its extra shards) select by it too once it has come, so their survivors are rerun on
+  the full suite when the job
   finishes; a job whose map fails runs the full suite on both (`RUNBOOK.md` "Mutation runs
   and the VPS"). Every survivor is
   triaged into one of three: a missing test (write it, or a worklog step), an equivalent mutant
