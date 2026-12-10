@@ -342,6 +342,41 @@ fn a_pes21_document_on_a_pes19_target_notes_and_caps() {
     assert_eq!(Some(&target.name), first.name.as_ref());
 }
 
+/// A foreign document's supported edit flag applies set to false: PES 17
+/// and PES 18 both store the abilities flag, so the false is written like
+/// any other value, with no note.
+#[test]
+fn a_foreign_supported_edit_flag_set_false_is_written() {
+    let (file, _) = open(PesVersion::Pes18);
+    let (team, slot) = first_slot(&file);
+    let id = team.roster[slot].player_id;
+    let mut section = PlayerSection::default();
+    section.edit_flags.abilities = Some(false);
+    let document = one_section(PesVersion::Pes17, slot, section);
+    let mut target_team = team.clone();
+    let mut players = file.players().to_vec();
+    players
+        .iter_mut()
+        .find(|player| player.id == id)
+        .expect("the rostered player")
+        .edit_flags
+        .abilities = true;
+
+    let notes = document
+        .apply(PesVersion::Pes18, &mut target_team, &mut players)
+        .expect("a supported foreign flag applies");
+
+    assert!(
+        notes.is_empty(),
+        "a supported flag notes nothing: {notes:?}"
+    );
+    let player = players
+        .iter()
+        .find(|player| player.id == id)
+        .expect("the rostered player");
+    assert!(!player.edit_flags.abilities, "the false is written");
+}
+
 /// A player's `edit_flags.base_copy` — stored only PES 15 to 18 — onto a
 /// PES 21 save is noted only when set: `false` drops note-free, `true`
 /// notes `NotInThisVersion` at the flag's path.

@@ -197,13 +197,12 @@ impl TeamToml {
     ///
     /// A key the target's schema lacks is a `NotInThisVersion` note when the
     /// document's `pes_version` differs from `to`, and a
-    /// `TeamTomlError::NotInThisVersion` when it matches or is absent. One
-    /// exception in a foreign document: a skill or COM style the document's
+    /// `TeamTomlError::NotInThisVersion` when it matches or is absent. Two
+    /// exceptions, in a foreign document. A skill or COM style the document's
     /// own version cannot store is dropped silently, the target's value
-    /// standing note-free — the document's array says nothing about it. In a
-    /// foreign document, an edit flag the target's version lacks is noted only
-    /// when set: a flag set to false marks nothing edited, so leaving it out
-    /// loses nothing.
+    /// standing note-free — the document's array says nothing about it. And
+    /// an edit flag the target's version lacks is noted only when set: a flag
+    /// set to false marks nothing edited, so leaving it out loses nothing.
     /// The instructions table is dropped silently on versions with no
     /// instruction block; an instruction the target cannot store becomes
     /// `Off` with a `NotEncodable` note.
@@ -964,6 +963,29 @@ mod tests {
                 "manager_id = {manager_id}"
             );
         }
+    }
+
+    /// A same-version document's unsupported edit flag is an error even
+    /// set to false: PES 18 stores no team strip flag, so its own document
+    /// cannot write one. The error leaves the team unchanged.
+    #[test]
+    fn a_same_version_unsupported_edit_flag_set_false_is_an_error() {
+        let (file, _) = open(PesVersion::Pes18);
+        let team = file.teams().first().expect("a team");
+        let doc = TeamToml::parse("pes_version = 18\n\n[team.edit_flags]\nstrip = false\n")
+            .expect("parses");
+        let mut target = team.clone();
+        let err = doc
+            .apply(PesVersion::Pes18, &mut target, &mut [])
+            .expect_err("a same-version unsupported flag is an error");
+        assert!(
+            matches!(
+                err,
+                TeamTomlError::NotInThisVersion { ref path } if path == "team.edit_flags.strip"
+            ),
+            "{err:?}"
+        );
+        assert_eq!(&target, team);
     }
 
     /// An edit flag a foreign document's target version lacks is noted only

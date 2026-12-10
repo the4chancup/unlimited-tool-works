@@ -77,17 +77,14 @@ fn a_file_of_another_version_lists_its_notes_in_words() {
             .iter()
             .any(|line| line.starts_with(&format!("- Warning {code} ")));
         assert_eq!(
-            lines.contains(&heading.to_owned()),
-            printed,
-            "{code}'s heading in {lines:#?}"
+            lines.iter().filter(|line| line.as_str() == heading).count(),
+            usize::from(printed),
+            "{code}'s heading once in {lines:#?}"
         );
+        if printed {
+            assert_no_catalog_text(&lines, [import_code(code)]);
+        }
     }
-    assert!(
-        !lines
-            .iter()
-            .any(|line| line.contains("The team file holds")),
-        "no catalog text drawn: {lines:#?}"
-    );
 
     // A team key's group is its subject alone, in the strong text colour.
     assert!(
@@ -123,6 +120,14 @@ fn a_file_of_another_version_lists_its_notes_in_words() {
             None => groups.push((key, 1)),
         }
     }
+    assert!(
+        groups
+            .iter()
+            .filter(|(key, _)| key.starts_with("import_key_not_in_version "))
+            .count()
+            > 1,
+        "premise: several Left out groups of one kind: {groups:#?}"
+    );
     let (stat, players) = groups
         .iter()
         .find_map(|(key, count)| {
@@ -202,7 +207,7 @@ fn a_tactics_keys_note_names_the_instruction_written_off() {
     assert_eq!(
         encode(PesVersion::Pes17, Instruction::WingBack),
         None,
-        "premise: PES 17 has no Wing Back"
+        "premise: PES 17 has no Wing-Back"
     );
     let mut team = team_entry(&source, CO);
     let stored = |instruction| AdvancedInstruction {
@@ -221,7 +226,7 @@ fn a_tactics_keys_note_names_the_instruction_written_off() {
 
     let lines = panel_lines(&mut window, &mut view);
     assert!(
-        lines.contains(&"Preset 1 attacking instructions: Wing Back".to_owned()),
+        lines.contains(&"Preset 1 attacking instructions: Wing-Back".to_owned()),
         "the subject and the instruction on one line: {lines:#?}"
     );
 }
@@ -425,6 +430,33 @@ fn every_empty_place_a_file_names_is_one_group() {
     );
 }
 
+/// The import note `Code` whose console code is `code`.
+fn import_code(code: &str) -> crate::messages::Code {
+    match code {
+        "import_key_not_in_version" => crate::messages::Code::ImportKeyNotInVersion,
+        "import_value_not_encodable" => crate::messages::Code::ImportValueNotEncodable,
+        "import_value_capped" => crate::messages::Code::ImportValueCapped,
+        "import_slot_empty" => crate::messages::Code::ImportSlotEmpty,
+        "import_text_cropped" => crate::messages::Code::ImportTextCropped,
+        _ => panic!("an import note code: {code}"),
+    }
+}
+
+/// No line of `lines` holds the catalog's `when` text of each `code`.
+fn assert_no_catalog_text(
+    lines: &[String],
+    codes: impl IntoIterator<Item = crate::messages::Code>,
+) {
+    for code in codes {
+        let message = crate::messages::message(code, Vec::new());
+        let (when, _) = crate::messages::when_and_effect(&message);
+        assert!(
+            !lines.iter().any(|line| line.contains(when)),
+            "no catalog text of {code:?} drawn: {lines:#?}"
+        );
+    }
+}
+
 /// The players' groups' headers, top to bottom.
 fn note_headers(window: &mut Headless, view: &mut SaveView) -> Vec<String> {
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
@@ -564,11 +596,12 @@ fn the_notes_head_by_what_happened_in_a_fixed_order() {
         order.windows(2).all(|pair| pair[0] < pair[1]),
         "each group under its own heading: {lines:#?}"
     );
-    assert!(
-        !lines
-            .iter()
-            .any(|line| line.contains("The team file holds")),
-        "no catalog text drawn: {lines:#?}"
+    assert_no_catalog_text(
+        &lines,
+        [
+            crate::messages::Code::ImportSlotEmpty,
+            crate::messages::Code::ImportKeyNotInVersion,
+        ],
     );
 
     for (heading, code) in [
@@ -687,9 +720,9 @@ fn a_long_team_key_line_wraps_instead_of_widening_the_panel() {
         .expect("the panel before the pick")
         .width();
 
-    // PES 19 stores False Winger and Wing Back; PES 17 lacks both, so
+    // PES 19 stores False Winger and Wing-Back; PES 17 lacks both, so
     // both are written off and named on the attacking instructions' line.
-    let line = "Preset 1 attacking instructions: False Winger, Wing Back";
+    let line = "Preset 1 attacking instructions: False Winger, Wing-Back";
     let font = egui::TextStyle::Body.resolve(&window.ctx.style_of(window.ctx.theme()));
     let one_line = window.ctx.fonts_mut(|fonts| {
         fonts
@@ -713,6 +746,18 @@ fn a_long_team_key_line_wraps_instead_of_widening_the_panel() {
     assert!(
         lines.iter().any(|drawn| drawn == line),
         "the whole line's text in {lines:#?}"
+    );
+    let (line_height, _, _) = window.frame(Vec::new(), |ui| {
+        ui.text_style_height(&egui::TextStyle::Body)
+    });
+    let painted = panel_nodes(&mut window, &mut view)
+        .into_iter()
+        .find(|node| node.role() == Role::Label && node.value() == Some(line))
+        .and_then(|node| node.bounds())
+        .expect("the note line is drawn");
+    assert!(
+        painted.height() >= 2.0 * f64::from(line_height) - 0.5,
+        "the line is painted on more than one row: {painted:?}"
     );
     let width_after = panel_node(&mut window, &mut view, Role::Window, TITLE)
         .and_then(|node| node.bounds())

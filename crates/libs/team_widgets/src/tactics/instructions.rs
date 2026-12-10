@@ -326,7 +326,7 @@ pub(crate) fn target_text(
 
 /// The instruction's text in the combo and its rows (the draft's
 /// `INSTRUCTION_LABEL`; `Off` reads "Unassigned").
-pub(super) fn instruction_label(instruction: Instruction) -> &'static str {
+pub fn instruction_label(instruction: Instruction) -> &'static str {
     match instruction {
         Instruction::Off => "Unassigned",
         Instruction::HugTheTouchline => "Hug the Touchline",

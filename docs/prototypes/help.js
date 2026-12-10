@@ -1533,7 +1533,7 @@ const BUILD_HELP = {
           "code": "import_key_not_in_version",
           "effect": "The key is dropped from the import, and the rest of the import is written.",
           "severity": "Warning",
-          "when": "The team file, from another PES version, holds a key the save's version does not store."
+          "when": "The team file, from another PES version, holds a key the save's version does not store (an edit flag counts only when set)."
         },
         {
           "code": "import_value_not_encodable",
