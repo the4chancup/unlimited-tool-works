@@ -10880,6 +10880,14 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- [ ] **CLGATE** 2026-12-10 open: a colour written from a literal (`Color32::WHITE` in a width measurement)
+  passed a slice's checks, the lead's review and the commit, and failed only the next checkpoint's colour gate
+  (`scripts/gates/colour_literals.py`), costing a pipeline rerun (fixed in `40119d2f6`). `scripts/commit.py`
+  runs the checkpoint's fast gates on a commit that changes a `.rs` file under `crates/`, but not this one: it
+  joins them, with its test and a SWE-2 round. The rerun then failed on a second slip of the same kind: a
+  `driver_test.py` fake built its `CompletedProcess` by hand (`41bf7ccbc`), which `mutants_test.py`'s
+  `Isolation` class refuses, and a commit of a mutation script test does not run that class (fixed in the
+  commit after `40119d2f6`); it joins the same list.
 - [x] **WSLPRIO** resolved 2026-12-06 — WSL's VM (`vmmem`, `vmwp.exe`) runs at normal priority whatever starts
   it, while every other job runs below normal, so the checkpoint's Linux gates competed with the maintainer's
   programs (read with the VM up: base priority 8 against `wsl.exe`'s 6). The maintainer's answer: the Linux gates

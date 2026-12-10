@@ -5022,12 +5022,12 @@ class Driver(unittest.TestCase):
         self.assertTrue(mutants.try_lock(guard))
         killed: list[str] = []
 
-        def taskkill(command, **_):
+        def taskkill(command, **kwargs):
             self.assertEqual(command[:4], ["taskkill", "/F", "/T", "/PID"])
             killed.append(command[4])
             if frees == "kill" and len(killed) == 1:
                 mutants.unlock(guard)
-            return subprocess.CompletedProcess(command, 128 if frees == "wait" else 0)
+            return completed(command, kwargs, 128 if frees == "wait" else 0)
 
         def wait(_seconds):
             if frees == "wait":
