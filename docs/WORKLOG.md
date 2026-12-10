@@ -44,7 +44,7 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The machinery's review rounds that low-consumption mode held, two at a time: now
-  `S1pausedmark`; `GATESFIRST` with `VPSHOLDLEFT`; and the share's four in one brief,
+  `S1pausedmark`; and the share's four in one brief,
   `S1watchdrive`, `S1devinlinks`, `S1duckone` and `WEIGHFIRST`'s. Beside them, `PCRECLAIM` (the VPS lane
   takes back a shard this PC can no longer be running), and the `apk` crate's two test gaps and
   one doc line (`S1apkextra`), made, their wrong versions waiting for the rounds to leave the tree.
@@ -52,9 +52,6 @@ each line saying what it waits on.
 **Started, paused** (low-consumption mode ended 2026-12-09: the items it held are open again,
 taken after `FLIGHTCTL` and `SWETRIO`, the maintainer's optimization items first, in the
 worklog's order)
-
-- The trimmed rules draft for the lead (`RULESTRIM`): written, waiting on the maintainer's
-  ruling on the questions page.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
   round ruled, its fixes (`s1ixnotesfix`) and Neon round held until low-consumption mode ends; the built
@@ -11980,7 +11977,7 @@ points there.
   from the clone it had patched; the script has not yet run through there
   - [ ] **review** its one SWE-2 round over `fbd1a3c2a` (the patch, `install_cargo_mutants.sh`, the
     CONTRIBUTING and DECISIONS lines), held until low-consumption mode ends
-- [/] **RULESTRIM** 2026-12-07: the lead's rules file (memory `RULES.md`, about a hundred dense lines,
+- [x] **RULESTRIM** 2026-12-07: the lead's rules file (memory `RULES.md`, about a hundred dense lines,
   nearly each added after an incident) is more than the lead keeps in view: that evening, answers to the
   maintainer went out without the Shakespeare readings, a rule that leaves no trace when skipped, and the
   lead's first fix was one more rule clause (taken back). The maintainer: "we really have too many rules
@@ -11988,8 +11985,8 @@ points there.
   clauses that only record an incident dropped, duplicates merged, rules a hook or script already
   enforces removed; nothing removed without the maintainer's ruling. Drafted 2026-12-10:
   `.tmp/lead/rulestrim/RULES_draft.md` (21 KB against 47 KB) and `what_goes.md` beside it, each dropped
-  clause with where it still lives; waits on the maintainer's ruling (questions page "A trimmed rules
-  file for the lead")
+  clause with where it still lives. The maintainer approved it as drafted on 2026-12-10, so it replaced
+  `RULES.md` that day, the old file kept beside it as `RULES.md.bak-2026-12-10`
 - [~] **PCRECLAIM** 2026-12-07, the maintainer ("Good idea"): the VPS lane takes back a shard this PC
   claimed and can no longer be running. Today a sent job's shard this PC took stays `shard-<k>.pc` on the
   VPS until this PC's driver starts again (`recover`, then `sync` returns it to `.todo`): with the PC off,
@@ -12014,8 +12011,20 @@ points there.
   watcher's restart probe shows it). Four tests, six wrong versions red on a copy
   (`.tmp/lead/pcreclaim_perturb.py`). Going live: this PC's driver restarts on the new code first (held,
   once its shard ends), then `just driver deploy`: a new VPS lane beside an old PC driver, which never
-  refreshes, would take back the PC's running shards.
+  refreshes, would take back the PC's running shards. Committed `4b6b99fce`; not live yet.
   - [ ] **S1pcreclaim** its one SWE-2 round.
+- [/] **SHAREDEVIN** 2026-12-10, the maintainer: claude-config-share carries a Devin Desktop lead's setup
+  too, as an optional part. The `devin-lead` part (now `optional = true`) ships Devin's global rules
+  (`windsurf_files`, a third root: ~/.codeium/windsurf), kept like `CLAUDE.md` when a user's own differs,
+  and `install.py` prints the hook lines for Devin's `config.json`; the live global rules name the
+  Claude Code folder as `.claude/` in the user's home, since `sync.py` refuses a user's path. The
+  repository keeps its name (the maintainer). Share commit `d73e945`: four tests, six wrong versions red
+  on a copy (`.tmp/lead/sharedevin_perturb.py`).
+  - [ ] **S1sharedevin** its one SWE-2 round, once the sharefour round has left the share's clone; it
+    also covers share commit `f5efd97`, which takes the foreground-wait refusals out of
+    `background_guard.py` (the maintainer, 2026-12-10: the patched harness now moves a running command
+    to the background when a message arrives), two wrong versions red on a copy
+    (`.tmp/lead/fgwait_perturb.py`).
 - [ ] **PCLOGON** 2026-12-07: this PC's mutation driver does not start at logon (no scheduled task, Startup
   entry or Run key; RUNBOOK "The mutation driver's rolling job" has the lead start it detached), so after a
   restart the PC lane is off until a session starts it; the maintainer believed it started at logon.
@@ -12043,8 +12052,9 @@ points there.
   versions red (`.tmp/lead/hlperturb/list.py`, on a copy); the watcher probes `.tmp/lead/stale_hold_probe.py`,
   which prints that line or "none". No driver restart or `just driver deploy` is owed: only `status`
   changed, which runs as a process of its own
-  - [~] **review** its one SWE-2 round, with `GATESFIRST`'s, running since 2026-12-10
-    (`.tmp/gatesfirst_brief.md`)
+  - [x] **review** its one SWE-2 round, with `GATESFIRST`'s (`.tmp/gatesfirst_brief.md`), ruled 2026-12-10
+    (the rulings' "Round GATESFIRST"): its one accepted concern, an unheld lane's status line no
+    test asserted, fixed in the round's fix slice; the stale `hold-pc` left unnamed (edge case)
 - [x] built (2026-12-07, `513fcccd2`) — **GATESFIRST** 2026-12-07, the maintainer: "make sure that gates have priority over any queued shards,
   since that was a crucial aspect of the driver design". The driver claims queued jobs before the rolling one
   (`driver.claim`), and `remote_gates.py` holds the VPS lane and waits only for the running shard; but
@@ -12064,8 +12074,11 @@ points there.
   (`.tmp/lead/gatesfirst_perturb.py`); RUNBOOK, the `pipeline` recipe's comment, `mutants.remote_refusal`'s
   docstring and the dev cycle chart's Gates step say the new order. Seen working in `mcheck5`: its Linux
   gates held the VPS lane from the run's start and ended before its diff jobs' results
-  - [~] **review** its one SWE-2 round, with `VPSHOLDLEFT`'s, running since 2026-12-10
-    (`.tmp/gatesfirst_brief.md`)
+  - [x] **review** its one SWE-2 round, with `VPSHOLDLEFT`'s (`.tmp/gatesfirst_brief.md`), ruled 2026-12-10
+    (the rulings' "Round GATESFIRST"): six accepted, fixed in one slice with no round of its
+    own. The gates' output now goes to the log as bytes (decoded and printed as text, a character cp1252
+    lacks ended the relay thread and could hang the run), the tests assert the pipe's keywords and the
+    waiting file after a failed checkpoint, and RUNBOOK and two comments say the VPS lane alone waits
 - [x] built (2026-12-07, the maintainer's yes, "Let's give it a try": claude-config-share `24a545e`, pushed)
   — **WEIGHFIRST** 2026-12-07, the overseer's note (firing 60): `S1n1cic1fix` was written and reported as 7
   accepted, 1 rejected before any acceptance was weighed; `WEIGHGATE`'s hook then fired at the turn's end, one

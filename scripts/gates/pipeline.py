@@ -66,11 +66,15 @@ def start_remote_gates() -> tuple[subprocess.Popen, threading.Thread]:
     of its output after `GATES_PREFIX`, so that the checkpoint's own output beside it stays
     readable."""
     process = subprocess.Popen(REMOTE_GATES, cwd=GATE, stdout=subprocess.PIPE,
-                               stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")
+                               stderr=subprocess.STDOUT)
 
     def relay() -> None:
+        # Bytes in, bytes out: printed as text, a character the log's encoding lacks (cp1252
+        # in a detached run's) would end this thread, and the gates would then hang on a
+        # full pipe.
         for line in process.stdout:
-            print(GATES_PREFIX + line, end="", flush=True)
+            sys.stdout.buffer.write(GATES_PREFIX.encode() + line)
+            sys.stdout.buffer.flush()
 
     thread = threading.Thread(target=relay)
     thread.start()
@@ -98,7 +102,8 @@ def main(argv: list[str]) -> int:
     if git(GATE, "status", "--porcelain"):
         sys.exit(f"the gate worktree is not clean: {GATE}")
     # The Linux gates fail on a VM that will not start, and refuse a remote that is busy or
-    # short of disk, but only once they start, after the checkpoint: ask first.
+    # short of disk, but only once they start, after the checkpoint in WSL and beside it on
+    # the VPS: ask first.
     if not local and not remote:
         if subprocess.run(["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "true"]).returncode != 0:
             sys.exit("WSL will not start (above); `just pipeline --remote` runs the Linux gates on the VPS")
@@ -128,8 +133,8 @@ def main(argv: list[str]) -> int:
         git(GATE, "checkout", "-q", "--detach", head)
         print(f"gating {head[:8]} in {GATE}", flush=True)
         # Started after the checkpoint, the VPS's gates waited for every shard of its mutation
-        # jobs; started beside it, their hold on the driver's VPS lane keeps those shards and
-        # every other queued one waiting until they end.
+        # jobs; started beside it, their hold keeps the driver's VPS lane from starting those
+        # shards or any other until they end (this PC's lane still takes them).
         gates = start_remote_gates() if remote else None
         # WSL's gates build here after the checkpoint, so only a run without them frees its slot.
         env = {**os.environ, "STUDIO_PIPELINE_WAITING": str(WAITING)} if remote or local else None

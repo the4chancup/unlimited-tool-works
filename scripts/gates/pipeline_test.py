@@ -11,6 +11,7 @@ from unittest import mock
 import pipeline
 
 HEAD = "0123456789abcdef"
+GATES_OUTPUT = "running `just gates` on bonfire\ntest x ... ✕ failed\n".encode()
 
 
 class Main(unittest.TestCase):
@@ -53,15 +54,17 @@ class Main(unittest.TestCase):
         def popen(command, **kwargs):
             """A process started as `run` records a step, whose wait is recorded as
             `["wait", *command]`, with whether the waiting file stood then in
-            `self.freed_at_wait`."""
+            `self.freed_at_wait`, and its keywords in `self.popen_kwargs`. Its output holds
+            a character cp1252 lacks, as a failing gate's quoted source can."""
             started = run(command, **kwargs)
+            self.popen_kwargs = kwargs
 
             def wait():
                 commands.append(["wait", *command])
                 self.freed_at_wait = self.waiting.exists()
                 return started.returncode
 
-            return mock.Mock(stdout=io.StringIO("running `just gates` on bonfire\n"), wait=wait)
+            return mock.Mock(stdout=io.BytesIO(GATES_OUTPUT), wait=wait)
 
         def git(where, *args):
             commands.append(["git", *args])
@@ -100,6 +103,7 @@ class Main(unittest.TestCase):
             except SystemExit as stop:
                 code = stop.code
         printed = "".join(c.args[0] for c in out.write.call_args_list)
+        self.relayed = b"".join(c.args[0] for c in out.buffer.write.call_args_list)
         self.host = host
         return code, commands, printed
 
@@ -163,8 +167,8 @@ class Main(unittest.TestCase):
 
     def test_remote_starts_the_linux_gates_on_the_vps_beside_the_checkpoint(self) -> None:
         """Started first, so their hold on the VPS lane keeps the checkpoint's queued shards
-        waiting, and waited for once the checkpoint ends; their output is printed under its
-        prefix."""
+        waiting, and waited for once the checkpoint ends; their output, stderr included,
+        reaches the log as the bytes they printed, each line under its prefix."""
         code, commands, printed = self.run_main(["--remote"])
         self.assertEqual(code, 0)
         self.assertEqual(self.steps(commands), [["just", "gates-remote"], ["just", "checkpoint"]])
@@ -174,7 +178,11 @@ class Main(unittest.TestCase):
                            commands.index(["just", "checkpoint"]))
         self.assertEqual(self.cwd["just gates-remote"], self.gate)
         self.assertEqual(self.marked, [True, True], "the marker stands while each step runs")
-        self.assertIn(pipeline.GATES_PREFIX + "running `just gates` on bonfire\n", printed)
+        prefix = pipeline.GATES_PREFIX.encode()
+        self.assertEqual(self.relayed, b"".join(prefix + line
+                                                for line in GATES_OUTPUT.splitlines(keepends=True)))
+        self.assertIs(self.popen_kwargs["stdout"], subprocess.PIPE)
+        self.assertIs(self.popen_kwargs["stderr"], subprocess.STDOUT)
         self.assertNotIn(self.WSL_START, commands)
         self.host.assert_called_once()
         self.assertEqual(self.locked_at_refusal, [pipeline.mutants.REMOTE_LOCK])
@@ -185,6 +193,7 @@ class Main(unittest.TestCase):
         code, commands, printed = self.run_main(["--remote"], fail="just checkpoint")
         self.assertEqual(code, 1)
         self.assertIn(["wait", "just", "gates-remote"], commands)
+        self.assertTrue(self.freed_at_wait, "only the VPS's gates are left, building nothing here")
         self.assertIn("`just checkpoint` failed", printed)
         self.assertNotIn("passed", printed)
         self.assertFalse(self.marker.exists())

@@ -70,9 +70,10 @@ VPS (`just gates-remote`): it first waits for another remote gates run from this
 unit is running or it is short of disk. A shard the VPS lane is running is no reason for the
 pipeline's check to refuse: `just gates-remote` holds the lane and waits for the shard to end,
 its own refusal still covering one the lane starts after the wait's last poll. The remote
-gates start beside the checkpoint, not after it, so their hold keeps every queued shard
-waiting until they end, the checkpoint's own mutation jobs among them: started after it, they
-waited for each of those shards. Their lines come in among the checkpoint's, each after
+gates start beside the checkpoint, not after it: their hold keeps the VPS lane from starting
+any queued shard until they end, the checkpoint's own mutation jobs among them, while this
+PC's lane still takes them. Started after the checkpoint, the gates had to wait for each of
+those shards. Their lines come in among the checkpoint's, each after
 `linux gates | `; the run waits for both, and fails when either does.
 When neither WSL nor the VPS can take the Linux gates, `just pipeline --local` runs the
 checkpoint alone; the Linux gates it leaves owed go on the handover until a full `just

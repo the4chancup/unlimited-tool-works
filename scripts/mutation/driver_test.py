@@ -4830,6 +4830,8 @@ class Driver(unittest.TestCase):
         self.assertEqual(driver.main(["driver.py", "status", "--lane", "vps"]), 0)
         self.assertNotEqual(self.ssh_calls, [])
         self.assertNotIn(job.name, self.out.getvalue())
+        self.assertIn(", not held\n", self.out.getvalue(), "no hold file on the VPS")
+        self.assertNotIn("held by", self.out.getvalue())
 
     def test_hold_then_release_each_lane(self):
         self.fake_vps()
