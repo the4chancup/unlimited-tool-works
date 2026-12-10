@@ -55,12 +55,11 @@ fn the_heads_stand_once_over_their_boxes() {
     }
 }
 
-// The grid spans the dialog's content width: its right edge — the Bound
-// team ID column's, half a column past its head's centre — stands at the
-// content's right edge, the modal's 13-point margin and stroke in from
-// its outer bounds.
+// The grid shares the dialog's body as the draft's table does: the heads
+// (and, by the test above, their boxes) centred where the draft centres
+// them, the Slot labels 4 in, the dialog kept at its 360 points.
 #[test]
-fn the_grid_reaches_the_contents_right_edge() {
+fn the_grid_shares_the_body_as_the_drafts_table_does() {
     let path = fixture(PesVersion::Pes17, "kit_slot_grid_width");
     let mut view = SaveView::new();
     view.open(&path);
@@ -77,20 +76,50 @@ fn the_grid_reaches_the_contents_right_edge() {
         "the dialog keeps its 360 points, not {}",
         outer.width()
     );
-    let content_right = f64::from(outer.right()) - 13.0;
-
-    let number_head = label_bounds(&nodes, "Number");
-    let bound_head = label_bounds(&nodes, "Bound team ID");
-    // The two value columns are one width `gap` apart: their centres stand
-    // a column and a gap apart, so the column is the centres' distance less
-    // the grid's 8-point gap, and the grid's right edge half a column past
-    // the Bound team ID head's centre.
-    let column = centre_x(bound_head) - centre_x(number_head) - 8.0;
-    let grid_right = centre_x(bound_head) + column / 2.0;
-    assert!(
-        (grid_right - content_right).abs() <= 1.0,
-        "the grid's right edge {grid_right} at the content's {content_right}"
+    // The draft's `width:100%` table: each column its widest cell plus 8
+    // points of padding, scaled up to the body's width (the dialog's 360
+    // less its 13-point margin and stroke each side), the Slot labels 4 in.
+    let left = f64::from(outer.left()) + 13.0;
+    let body = f64::from(outer.width()) - 26.0;
+    let mut text = |text: &str| -> f64 {
+        let mut width = 0.0;
+        window.frame(Vec::new(), |ui| {
+            width = f64::from(
+                egui::WidgetText::from(text)
+                    .into_galley(ui, None, f32::INFINITY, egui::FontSelection::Default)
+                    .size()
+                    .x,
+            );
+        });
+        width
+    };
+    let boxes = right_of_label(&nodes, "Slot 1", Role::SpinButton);
+    let first = boxes[0].bounds().expect("slot 1's Number box");
+    let box_width = first.x1 - first.x0;
+    let natural = [
+        text("Slot 10"),
+        text("Number").max(box_width),
+        text("Bound team ID").max(box_width),
+    ];
+    let scale = body / natural.iter().map(|n| n + 8.0).sum::<f64>();
+    let [slot, number, bound] = natural.map(|n| (n + 8.0) * scale);
+    let (number_centre, bound_centre) = (
+        left + slot + number / 2.0,
+        left + slot + number + bound / 2.0,
     );
+
+    let slot_label = label_bounds(&nodes, "Slot 1");
+    assert!(
+        (slot_label.x0 - left - 4.0).abs() <= 1.0,
+        "the Slot labels 4 in from the body's left {left}: {slot_label:?}"
+    );
+    for (name, centre) in [("Number", number_centre), ("Bound team ID", bound_centre)] {
+        let head = label_bounds(&nodes, name);
+        assert!(
+            (centre_x(head) - centre).abs() <= 1.0,
+            "{name}'s head centred at the draft's {centre}: {head:?}"
+        );
+    }
 }
 
 // The Kit slot assignments dialog (the team view's `Kit slots…` button):

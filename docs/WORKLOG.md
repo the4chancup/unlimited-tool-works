@@ -43,8 +43,7 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
-  width (`STATWIDTH`), its `build`: the dialogs, the panels and Reload and Save merged; the built window
-  seen beside the draft (`look`) next.
+  width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round next.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2129,8 +2128,21 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         files that clicked the old `Save`, and kept the file read again in the repro journal, a gap the
         lead's review found. Two resumes of the rework died at once on a Devin server error ("capacity issues
         with this serving model", 2026-12-10 ~17:32, nothing changed); the third, at 18:13, ran
-      - [~] **look** the built dialogs and panels beside the draft
-      - [ ] **S1seruled** the build's SWE-2 round over the three merges, then its Neon round (`N1seruled`)
+      - [x] **look** 2026-12-10, a release build of `74b46b3cc` on the maintainer's PES 2017 and PES 2019 saves,
+        read only (captures in `.tmp/look_seruled/`, the draft's in `.tmp/draft_shots/20261210-183445-…`): Set
+        and Add, Copy/swap stats' line, the picture dialog's taken name, the Comparator's 570 points and its
+        refusal, the team file panel's Apply before and after, and the stats column on both versions match the
+        draft. Two differences, fixed by the lead in the next commit after `841e60e2e`: the kit slots grid's
+        equal value columns (the draft's table shares the width by each column's widest cell), and the
+        Comparator's pick prompt kept under a refusal. Not reached in the built window, their texts held by
+        tests: Fix database's notice (no damaged save to hand), a rules file's import again, and Reload and
+        Save's question (it needs the save's own PES running)
+      - [ ] **LOOKOLD** two older differences the look met, outside this build, each owed a questions card with
+        both pictures: Copy/swap stats' window has a ✕ in its title bar the draft lacks (`b_copy.png`), and the
+        Comparator picks the second save with `Pick…` and a file dialog where the draft has a dropdown of the
+        saves found (`b_cmp.png`; the draft's since 2026-10-25)
+      - [ ] **S1seruled** the build's SWE-2 round over the three merges and the look's fixes, then its Neon round
+        (`N1seruled`)
 24. [~] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
     wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version
@@ -10886,8 +10898,8 @@ points there.
   runs the checkpoint's fast gates on a commit that changes a `.rs` file under `crates/`, but not this one: it
   joins them, with its test and a SWE-2 round. The rerun then failed on a second slip of the same kind: a
   `driver_test.py` fake built its `CompletedProcess` by hand (`41bf7ccbc`), which `mutants_test.py`'s
-  `Isolation` class refuses, and a commit of a mutation script test does not run that class (fixed in the
-  commit after `40119d2f6`); it joins the same list.
+  `Isolation` class refuses, and a commit of a mutation script test does not run that class (fixed in
+  `841e60e2e`); it joins the same list.
 - [x] **WSLPRIO** resolved 2026-12-06 — WSL's VM (`vmmem`, `vmwp.exe`) runs at normal priority whatever starts
   it, while every other job runs below normal, so the checkpoint's Linux gates competed with the maintainer's
   programs (read with the VM up: base priority 8 against `wsl.exe`'s 6). The maintainer's answer: the Linux gates

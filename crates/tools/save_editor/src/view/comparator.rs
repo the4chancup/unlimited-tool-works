@@ -441,7 +441,8 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                     );
                 }
                 None => {
-                    if comparator.picked.is_none() {
+                    // A refusal already says what to pick.
+                    if comparator.picked.is_none() && comparator.refused.is_none() {
                         ui.weak("Pick a save of the same version to compare against.");
                     }
                 }

@@ -486,33 +486,48 @@ fn kit_slots(
     // from a 3-digit value to a 6-digit one. The heads name the two value
     // columns once, over their boxes (`labelled_by` keeps each box findable
     // by its column's name); the Slot labels stay left. The grid spans the
-    // dialog's body (`modal_body_min_width`), the Slot column its labels'
-    // width and the two value columns the rest, each cell's widget centred
-    // in it. No column floor: the Slot column keeps its labels' width (the
-    // boxes' would make it 51).
+    // dialog's body (`modal_body_min_width`), shared as a browser shares the
+    // draft's `width:100%` table: each column its widest cell (the Slot
+    // labels, a head or a box) plus the cells' padding, all scaled up to the
+    // body's width. Equal value columns would stand the Number box 14
+    // points left of the draft's. The grid's gap stands for the padding,
+    // half of it before the Slot labels; each value cell's widget is centred.
     ui.spacing_mut().interact_size.x = KIT_BOX_WIDTH;
-    let content_width = modal_body_min_width(ui.style());
-    let slot_width = text_width(ui, &format!("Slot {}", slots.len()));
     let gap = ui.spacing().item_spacing.x;
-    let value_width = ((content_width - slot_width - 2.0 * gap) / 2.0).max(KIT_BOX_WIDTH);
+    let natural = [
+        text_width(ui, &format!("Slot {}", slots.len())),
+        text_width(ui, KIT_NUMBER_LABEL).max(KIT_BOX_WIDTH),
+        text_width(ui, BOUND_TEAM_LABEL).max(KIT_BOX_WIDTH),
+    ];
+    let scale = modal_body_min_width(ui.style()) / natural.iter().map(|n| n + gap).sum::<f32>();
+    let [slot_width, number_width, bound_width] = natural.map(|n| (n + gap) * scale - gap);
+    let slot_cell = |ui: &mut egui::Ui, label: &str| {
+        padded_cell(
+            ui,
+            gap / 2.0,
+            slot_width + gap / 2.0,
+            text_width(ui, label),
+            |ui| ui.weak(label),
+        )
+    };
     egui::Grid::new("team kit slots")
         .min_col_width(0.0)
         .spacing(egui::vec2(gap, FIELD_SPACING))
         .show(ui, |ui| {
             ui.allocate_space(egui::vec2(0.0, 0.0));
             let number_head =
-                centred_cell(ui, value_width, text_width(ui, KIT_NUMBER_LABEL), |ui| {
+                centred_cell(ui, number_width, text_width(ui, KIT_NUMBER_LABEL), |ui| {
                     ui.weak(KIT_NUMBER_LABEL)
                 });
             let bound_head =
-                centred_cell(ui, value_width, text_width(ui, BOUND_TEAM_LABEL), |ui| {
+                centred_cell(ui, bound_width, text_width(ui, BOUND_TEAM_LABEL), |ui| {
                     ui.weak(BOUND_TEAM_LABEL)
                 });
             ui.end_row();
             for (index, kit) in slots.iter().enumerate() {
-                ui.weak(format!("Slot {}", index + 1));
+                slot_cell(ui, &format!("Slot {}", index + 1));
                 let low = kit.binding % 64;
-                centred_cell(ui, value_width, KIT_BOX_WIDTH, |ui| {
+                centred_cell(ui, number_width, KIT_BOX_WIDTH, |ui| {
                     number_field(
                         ui,
                         session,
@@ -531,7 +546,7 @@ fn kit_slots(
                     )
                 })
                 .labelled_by(number_head.id);
-                centred_cell(ui, value_width, KIT_BOX_WIDTH, |ui| {
+                centred_cell(ui, bound_width, KIT_BOX_WIDTH, |ui| {
                     number_field(
                         ui,
                         session,
@@ -564,18 +579,29 @@ fn text_width(ui: &egui::Ui, text: &str) -> f32 {
         .x
 }
 
-/// `add`'s widget centred in a `width`-point cell of the kit slots' grid:
-/// the pads make the cell `width` wide — the column's share — while the
-/// widget keeps its own width inside it.
+/// `add`'s `widget`-point-wide widget centred in a `width`-point cell of
+/// the kit slots' grid.
 fn centred_cell(
     ui: &mut egui::Ui,
     width: f32,
     widget: f32,
     add: impl FnOnce(&mut egui::Ui) -> egui::Response,
 ) -> egui::Response {
+    padded_cell(ui, ((width - widget) * 0.5).max(0.0), width, widget, add)
+}
+
+/// `add`'s `widget`-point-wide widget `left` points into a `width`-point
+/// cell of the kit slots' grid: the pads make the cell `width` wide — the
+/// column's share — while the widget keeps its own width inside it.
+fn padded_cell(
+    ui: &mut egui::Ui,
+    left: f32,
+    width: f32,
+    widget: f32,
+    add: impl FnOnce(&mut egui::Ui) -> egui::Response,
+) -> egui::Response {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
-        let left = ((width - widget) * 0.5).max(0.0);
         ui.add_space(left);
         let response = add(ui);
         ui.add_space((width - widget - left).max(0.0));

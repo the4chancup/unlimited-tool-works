@@ -15,6 +15,10 @@ fn a_refused_pick_clears_the_held_result() {
         "the refusal's literal: {lines:?}"
     );
     assert!(
+        !lines.iter().any(|line| line.starts_with("Pick a save")),
+        "the refusal says what to pick, so the prompt goes: {lines:?}"
+    );
+    assert!(
         !lines.iter().any(|line| line == "Team 734 /lit/"),
         "the landed result's rows are gone: {lines:?}"
     );
