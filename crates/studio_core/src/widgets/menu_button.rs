@@ -118,12 +118,15 @@ mod tests {
 
     use super::*;
 
-    /// The widget a `frame`'s toolbar holds: `menu_button`, or a plain "Team"
-    /// button whose menu `menu_above` opens (the Compile arrow's pair), or
-    /// one whose menu `context_menu` opens on a right-click.
+    /// The widget a `frame`'s toolbar holds: `menu_button`, alone or inside
+    /// a `toolbar` (whose `MenuBar` brings its own menu configuration), or
+    /// a plain "Team" button whose menu `menu_above` opens (the Compile
+    /// arrow's pair), or one whose menu `context_menu` opens on a
+    /// right-click.
     #[derive(Clone, Copy)]
     enum Widget {
         MenuButton,
+        ToolbarMenu,
         MenuAbove,
         ContextMenu,
     }
@@ -160,6 +163,12 @@ mod tests {
         let mut output = ctx.run_ui(input, |ui| match widget {
             Widget::MenuButton => {
                 let inner = menu_button(ui, "Team", &mut contents);
+                returned = inner.inner;
+                button = Some(inner.response);
+            }
+            Widget::ToolbarMenu => {
+                let inner =
+                    crate::widgets::toolbar(ui, |ui| menu_button(ui, "Team", &mut contents)).inner;
                 returned = inner.inner;
                 button = Some(inner.response);
             }
@@ -398,11 +407,6 @@ mod tests {
         drawn
     }
 
-    /// A `menu_button` menu clicked open on the "Team ⏷" button.
-    fn open_button<R>(ctx: &egui::Context, contents: impl FnMut(&mut egui::Ui) -> R) -> Drawn<R> {
-        open_on_click(ctx, Widget::MenuButton, "Team \u{23f7}", contents)
-    }
-
     /// A `menu_above` menu clicked open on the "Team" button.
     fn open_above<R>(ctx: &egui::Context, contents: impl FnMut(&mut egui::Ui) -> R) -> Drawn<R> {
         open_on_click(ctx, Widget::MenuAbove, "Team", contents)
@@ -472,15 +476,21 @@ mod tests {
     // ST-COMBO-03
     #[test]
     fn a_toolbar_menu_is_160_wide_with_its_frame() {
-        let ctx = themed();
-        let drawn = open_button(&ctx, |ui| ui.button("Undo").clicked());
-        let menu = ctx
-            .memory(|memory| memory.area_rect(drawn.button.id.with("popup")))
-            .expect("the open menu's area");
-        assert!(
-            (menu.width() - 160.0).abs() <= 0.5,
-            "the menu is 160 wide with its frame: {menu:?}"
-        );
+        // Every toolbar's menus sit in its `MenuBar`; a panel's own menu
+        // (the tactics' Copy/swap) stands alone.
+        for widget in [Widget::ToolbarMenu, Widget::MenuButton] {
+            let ctx = themed();
+            let drawn = open_on_click(&ctx, widget, "Team \u{23f7}", |ui| {
+                ui.button("Undo").clicked()
+            });
+            let menu = ctx
+                .memory(|memory| memory.area_rect(drawn.button.id.with("popup")))
+                .expect("the open menu's area");
+            assert!(
+                (menu.width() - 160.0).abs() <= 0.5,
+                "the menu is 160 wide with its frame: {menu:?}"
+            );
+        }
     }
 
     // ST-COMBO-03

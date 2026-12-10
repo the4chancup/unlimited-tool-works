@@ -140,28 +140,36 @@ fn a_groups_unshared_card_shows_the_mixed_mark() {
         assert_eq!(com(&view, id, 0), own, "{id}'s Trickster is his own");
     }
 
-    // Past the undo's merge pause, the next click gives the card to
-    // every one, as a second undo step whichever member it writes first.
-    wait_out(&mut window, &mut view, RUN_PAUSE);
-    action_click(&mut window, &mut view, checkbox("Double Touch"));
+    // Two quick clicks, within the undo's merge pause, on Heading, which
+    // 72210 holds: the first takes it from every member, the second gives
+    // it to every one, each its own undo step. The give writes 72210
+    // first, whom the take changed, so a kept run would merge it into the
+    // take; Double Touch's take left 72210 alone, and its give would
+    // start an entry of its own whatever the pause.
+    action_click(&mut window, &mut view, checkbox("Heading"));
     for id in [72210, 72212, 72217] {
-        assert!(skill(&view, id, 28), "{id} holds Double Touch");
+        assert!(!skill(&view, id, 6), "{id} lost Heading");
+    }
+    action_click(&mut window, &mut view, checkbox("Heading"));
+    for id in [72210, 72212, 72217] {
+        assert!(skill(&view, id, 6), "{id} holds Heading");
     }
 
     // Each click its own undo step: the first Ctrl+Z takes back the
-    // give alone, the next the take.
+    // give alone, the next the take, the third Double Touch's take.
     ctrl_z(&mut window, &mut view);
     for id in [72210, 72212, 72217] {
-        assert!(!skill(&view, id, 28), "{id} back to no Double Touch");
+        assert!(!skill(&view, id, 6), "{id} back to no Heading");
+    }
+    ctrl_z(&mut window, &mut view);
+    for (id, own) in [(72210, true), (72212, false), (72217, true)] {
+        assert_eq!(skill(&view, id, 6), own, "{id}'s own Heading back");
     }
     ctrl_z(&mut window, &mut view);
     assert!(skill(&view, 72217, 28), "72217's own Double Touch back");
-    for id in [72210, 72212] {
-        assert!(!skill(&view, id, 28), "{id} still lacks it");
-    }
     assert!(
         !view.session.as_ref().unwrap().can_undo(),
-        "the two clicks were two undo entries"
+        "the three clicks were three undo entries"
     );
 
     // Heading — mixed over a flag 72210 holds and 72212 lacks: the
@@ -178,8 +186,8 @@ fn a_groups_unshared_card_shows_the_mixed_mark() {
     // A mixed card in each of the other panels is just as live —
     // Scissors Feint under Tricks, Trickster under COM playing styles:
     // the click takes it from every member there too. Long Ranger, a
-    // COM style none hold, ticks on for every one (the four clicks
-    // merge into one undo entry, not undone here).
+    // COM style none hold, ticks on for every one (each click its own
+    // undo entry, not undone here).
     action_click(&mut window, &mut view, checkbox("Scissors Feint"));
     for id in [72210, 72212, 72217] {
         assert!(!skill(&view, id, 0), "{id} lost Scissors Feint");
