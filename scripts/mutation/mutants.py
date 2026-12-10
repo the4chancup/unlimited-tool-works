@@ -1398,8 +1398,9 @@ def extra_run_record() -> Path:
     return ROOT / "extra_mutants.out" / "run.json"
 
 
-def record_extra_run(crate: str, counts: dict, seconds: float) -> None:
-    path = extra_run_record()
+def record_extra_run(crate: str, counts: dict, seconds: float, out: Path | None = None) -> None:
+    """Write `extra_run_record`, or `run.json` in `out` when given."""
+    path = out / "run.json" if out is not None else extra_run_record()
     path.parent.mkdir(exist_ok=True)
     temp = path.with_name(path.name + ".tmp")
     temp.write_text(
@@ -1502,11 +1503,30 @@ def main(argv: list[str]) -> int:
         else:
             print(usage)
             return 1
-    _, counts, seconds = extra_mutants.run_crate(
-        argv[2], list(EXTRA_KINDS), selection=selection,
-        lines=lines, shard=shard, source=source, jobs=REMOTE_EXTRA_JOBS,
+    return extra_shard(
+        argv[2], selection=selection, lines=lines, shard=shard, source=source,
+        jobs=REMOTE_EXTRA_JOBS,
     )
-    record_extra_run(argv[2], counts, seconds)
+
+
+def extra_shard(
+    crate: str, *, shard: tuple[int, int] | None, source: Path | None,
+    lines: dict[str, set[int]] | None = None, selection: Path | None = None,
+    jobs: int = JOBS, out: Path | None = None,
+) -> int:
+    """A mutation driver job's extra shard: the `EXTRA_KINDS` mutants of
+    `crate` in `shard`'s share, run on copies of `source` (`run_crate`), its
+    output and its run record (`record_extra_run`) in `out`, the
+    `extra_mutants.out/` of the tree this script runs from when None. The VPS
+    lane runs it through `--remote-extra`, this PC's lane directly. Returns 1
+    when a mutant went untested, else 0."""
+    import extra_mutants  # deferred: extra_mutants imports this module
+
+    _, counts, seconds = extra_mutants.run_crate(
+        crate, list(EXTRA_KINDS), selection=selection,
+        lines=lines, shard=shard, source=source, jobs=jobs, out=out,
+    )
+    record_extra_run(crate, counts, seconds, out)
     return 1 if counts["untested"] else 0
 
 

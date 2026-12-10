@@ -739,7 +739,7 @@ Requirements:
   run cannot vouch for: `cargo-mutants` rewrites operators, a `!`, match arms and guards, a field, and a
   function's whole return value; it never edits a literal or removes a method call. So a
   whole-crate run also runs five such kinds (`EXTRA_KINDS` in `scripts/mutation/mutants.py`,
-  listed by `crates/dev/extra_mutants`), as its job's extra shards on the VPS (a few minutes
+  listed by `crates/dev/extra_mutants`), as its job's extra shards (a few minutes
   per crate and about twenty for `team_compiler` before `call` joined them: `call` alone took
   ten minutes for `export_grid`'s 72 mutants, and makes hundreds in the largest crates),
   their survivors in the same lists tagged with
@@ -751,10 +751,9 @@ Requirements:
   message sent, a shape painted); `bool`
   flips a `true`/`false` argument or struct field, the flags that land in a written file and
   that cargo-mutants never touches. A diff run runs them too, over the lines the diff
-  changed, as its jobs' extra shards on the VPS: a crate with extra mutants on those lines
+  changed, as its jobs' extra shards: a crate with extra mutants on those lines
   gets a job even with no cargo-mutants mutant, unless it is in `mutants.EXCLUDED_CRATES`, and a job that could not be sent to the VPS
-  runs on this PC without its extra shards; when it had any, its `result.json` lists the
-  dropped pass among the untested mutants, and it ends with exit 1. Their survivors join the
+  runs on this PC, its extra shards included. Their survivors join the
   same `mutants.diff/missed_all.txt`.
   An equivalent extra mutant goes into
   `.cargo/extra_mutants.toml` with its reason, matched by path, kind and whole description (no
