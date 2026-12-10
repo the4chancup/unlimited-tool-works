@@ -36,6 +36,7 @@ scripts; the extra kinds' `glob.translate` came in 3.13).
 """
 
 import contextlib
+import errno
 import io
 import json
 import os
@@ -1375,9 +1376,11 @@ def move_results(folder: Path, target: Path) -> None:
     """`folder.rename(target)`, a PermissionError retried for up to
     MOVE_RETRY_SECONDS: a handle on a results folder (the antivirus, an
     indexer) releases shortly after a run ends, and a move denied once left a
-    run's later crates unstarted. Any other error raises at once; still denied
-    past the bound raises a RuntimeError naming both folders, chained to the
-    last PermissionError."""
+    run's later crates unstarted. A target on another drive, which a rename
+    cannot reach (a gate worktree under a temp folder linked to another drive
+    than the driver's results), is copied instead (`copy_across_drives`). Any other
+    error raises at once; still denied past the bound raises a RuntimeError
+    naming both folders, chained to the last PermissionError."""
     deadline = time.monotonic() + MOVE_RETRY_SECONDS
     while True:
         try:
@@ -1390,6 +1393,38 @@ def move_results(folder: Path, target: Path) -> None:
                     f"after {MOVE_RETRY_SECONDS} s"
                 ) from error
             time.sleep(0.5)
+        except OSError as error:
+            if error.errno != errno.EXDEV:
+                raise
+            copy_across_drives(folder, target)
+            return
+
+
+def copy_across_drives(folder: Path, target: Path) -> None:
+    """`move_results` where a rename cannot go: `folder` copied to
+    `<target>.partial`, the copy's files compared with the source's by path and
+    size, renamed to `target` (one drive), and only then `folder` removed. A copy
+    that differs is removed and raises a RuntimeError, the source untouched. A
+    `.partial` left by a copy cut short is removed first: its source is still
+    whole."""
+    partial = target.with_name(target.name + ".partial")
+    if partial.exists():
+        remove_tree(partial)
+    shutil.copytree(folder, partial)
+    if file_sizes(partial) != file_sizes(folder):
+        remove_tree(partial)
+        raise RuntimeError(f"copying {folder} to {partial}: the copy differs from its source")
+    partial.rename(target)
+    remove_tree(folder)
+
+
+def file_sizes(root: Path) -> dict[str, int]:
+    """Each file under `root`, by its path relative to it, and its size."""
+    return {
+        path.relative_to(root).as_posix(): path.stat().st_size
+        for path in root.rglob("*")
+        if path.is_file()
+    }
 
 
 def extra_run_record() -> Path:

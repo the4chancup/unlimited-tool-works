@@ -9,11 +9,13 @@ timeout. The mutation driver's own tests are in `driver_test.py`.
 Run by `just test` (`python scripts/mutation/mutants_test.py`)."""
 import ast
 import contextlib
+import errno
 import io
 import json
 import math
 import os
 import re
+import shutil
 import signal
 import stat
 import subprocess
@@ -3232,6 +3234,70 @@ class MoveResults(unittest.TestCase):
                 mutants.move_results(folder, Path(tmp) / "mutants.diff")
             self.assertEqual(calls[0], 1)
             clock.sleep.assert_not_called()
+
+    def results_on_another_drive(self, tmp: str) -> tuple[Path, Path]:
+        """A results folder holding a nested file, and its target; returns (folder, target)."""
+        folder = Path(tmp) / "mutants.out"
+        (folder / "shard-0").mkdir(parents=True)
+        (folder / "missed.txt").write_text("a survivor\n", encoding="utf-8")
+        (folder / "shard-0" / "outcomes.json").write_text("{}\n", encoding="utf-8")
+        return folder, Path(tmp) / "mutants.diff"
+
+    def cross_drive_rename(self, source: Path):
+        """A `Path.rename` that refuses to move `source` as Windows refuses a move to
+        another drive (WinError 17, errno EXDEV) and moves anything else for real."""
+        real = Path.rename
+
+        def rename(self, target):
+            if self == source:
+                raise OSError(errno.EXDEV, "The system cannot move the file to a different disk drive")
+            return real(self, target)
+
+        return rename
+
+    def test_a_move_across_drives_copies_checks_and_removes_the_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder, target = self.results_on_another_drive(tmp)
+            with mock.patch.object(Path, "rename", self.cross_drive_rename(folder)):
+                mutants.move_results(folder, target)
+            self.assertFalse(folder.exists(), "the source removed once copied")
+            self.assertEqual((target / "missed.txt").read_text(encoding="utf-8"), "a survivor\n")
+            self.assertEqual((target / "shard-0" / "outcomes.json").read_text(encoding="utf-8"), "{}\n")
+            self.assertFalse((Path(tmp) / "mutants.diff.partial").exists())
+
+    def test_a_copy_a_cut_short_move_left_is_replaced(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder, target = self.results_on_another_drive(tmp)
+            left = Path(tmp) / "mutants.diff.partial"
+            left.mkdir()
+            (left / "missed.txt").write_text("half", encoding="utf-8")
+            (left / "stale.txt").write_text("from the cut-short copy", encoding="utf-8")
+            with mock.patch.object(Path, "rename", self.cross_drive_rename(folder)):
+                mutants.move_results(folder, target)
+            self.assertEqual(sorted(p.name for p in target.iterdir()), ["missed.txt", "shard-0"])
+            self.assertEqual((target / "missed.txt").read_text(encoding="utf-8"), "a survivor\n")
+
+    def test_a_copy_that_differs_from_its_source_fails_and_keeps_the_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder, target = self.results_on_another_drive(tmp)
+            real_copy = shutil.copytree
+
+            # shutil's own recursion calls the patched name too: only the top copy is cut.
+            def short_copy(source, destination, *args, **kwargs):
+                real_copy(source, destination, *args, **kwargs)
+                if Path(destination).name == "mutants.diff.partial":
+                    (Path(destination) / "missed.txt").write_text("a surv", encoding="utf-8")
+
+            with (
+                mock.patch.object(Path, "rename", self.cross_drive_rename(folder)),
+                mock.patch.object(mutants.shutil, "copytree", short_copy),
+                self.assertRaises(RuntimeError) as raised,
+            ):
+                mutants.move_results(folder, target)
+            self.assertIn(str(folder), str(raised.exception))
+            self.assertEqual((folder / "missed.txt").read_text(encoding="utf-8"), "a survivor\n")
+            self.assertFalse(target.exists())
+            self.assertFalse((Path(tmp) / "mutants.diff.partial").exists())
 
 
 class DiffRun(unittest.TestCase):
