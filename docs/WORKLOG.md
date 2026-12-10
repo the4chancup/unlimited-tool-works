@@ -12057,7 +12057,8 @@ points there.
   the processes under it, and waits for `guard.lock` to be free; the second of the restart steps in RUNBOOK's
   driver section uses it. On the real process list it named the driver alone, not its shells or `low_priority.py`
   (`.tmp/lead/driverstop_find.py`); seven wrong versions red (`.tmp/lead/driverstop_perturb.py`); the
-  driver's tests pass on Windows and in WSL.
+  driver's tests pass on Windows and in WSL. Used at the restart that loaded it (2026-12-10 13:26, the
+  lane held and idle): it killed the driver alone, pid 32672, and the lock was free at once.
   - [ ] **S1driverstop** its one SWE-2 round (a script)
 - [x] **WSLWORKTREE** 2026-12-10: `just test-wsl` refuses every worktree since they moved to G:
   (`4cc-studio-temp`): `wsl_tests.py` says a worktree's git folder on C: "has no relative form and its tests
@@ -12151,11 +12152,18 @@ points there.
     in silence, as it did for this round; the guard's text called a refused wait a loop when it needs
     none; three tests were missing (the Devin hook events and matchers, the foreground watcher's refusal,
     the exclusion of a brief inside the tree). Six wrong versions red (`.tmp/lead/sharedevin_fix_perturb.py`).
-- [ ] **PCLOGON** 2026-12-07: this PC's mutation driver does not start at logon (no scheduled task, Startup
+- [/] **PCLOGON** 2026-12-07: this PC's mutation driver does not start at logon (no scheduled task, Startup
   entry or Run key; RUNBOOK "The mutation driver's rolling job" has the lead start it detached), so after a
   restart the PC lane is off until a session starts it; the maintainer believed it started at logon.
-  The maintainer, 2026-12-10: yes, add a logon start (a Startup-folder script like the memory logger's,
-  waiting for the network). Scripts: one SWE-2 round
+  The maintainer, 2026-12-10: yes, add a logon start (a Startup-folder script like the memory logger's).
+  Built the same day: `utw_mutation_driver.vbs` in the Startup folder runs `just driver run` hidden through
+  Git Bash, from the main tree, its log `.tmp/driver_pc.log`, the earlier one kept as `driver_pc.prev.log`,
+  and "exit N" appended at its end. It does not wait for the network, as first proposed: the driver
+  already rides out a VPS it cannot reach ("its jobs wait until it answers"). Run by hand at the restart
+  that loaded `DRIVERSTOP` (`just driver stop` killed the driver alone, then the file started it again):
+  the old log was kept, the new one began, the driver ran below normal, and the held lane went on once
+  released. Not seen yet: an actual logon
+  - [ ] **S1pclogon** its one SWE-2 round (the file and RUNBOOK's sentence), with the next script round
 - [x] **VPSRUSTUP** 2026-12-07: `mcheck4`'s Linux gates failed five of `commit_test.py`'s tests, new
   since the last Linux gates: each builds a repository under the temp folder, where the VPS's rustup
   had no default toolchain, so rustfmt could not start and `commit.py` read that as a file rustfmt
