@@ -35,7 +35,7 @@ pub fn apply_player(entry: &mut PlayerEntry, row: &PlayerDiff) -> Result<(), App
 
 /// `apply_player` without the old-value check: the row's new value is set
 /// whatever the entry holds — the write of a save the game rewrote under
-/// the editor, where the entry's held value is not the row's old.
+/// the editor, where the entry's held value need not be the row's old.
 pub fn overwrite_player(entry: &mut PlayerEntry, row: &PlayerDiff) -> Result<(), ApplyError> {
     player_row(entry, row, false)
 }

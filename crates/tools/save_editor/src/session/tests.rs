@@ -895,12 +895,13 @@ fn a_trade_on_two_rosters_groups_both_places_and_puts_them_back() {
     );
 }
 
-// A trade no single roster holds whole — 70101, on 701's and 702's
-// rosters, traded on each — is grouped under 701 with 701's places alone,
-// and its Put back takes back the whole trade, 702's player included.
-#[test]
-fn a_trade_spanning_two_rosters_is_put_back_whole() {
-    let mut session = told_apart("put_back_spanning");
+/// `told_apart` with team 702's slot 0 rostered to 70101, its slot-1
+/// player renamed and saved, then the two moves that make a trade no
+/// single roster holds whole: 701's slots 0 and 1, then 702's. Returns
+/// the session, the 702 slot-1 player's id, and the three players' ids
+/// with their names before the moves.
+fn trade_spanning_two_rosters(test: &str) -> (Session, u32, Vec<(u32, String)>) {
+    let mut session = told_apart(test);
     let mut team = session.file().team(702).unwrap().clone();
     team.roster[0].player_id = 70101;
     session.edit_team(1, team);
@@ -918,6 +919,15 @@ fn a_trade_spanning_two_rosters_is_put_back_whole() {
     );
     session.move_player(701, 0, 1);
     session.move_player(702, 0, 1);
+    (session, other, names)
+}
+
+// A trade no single roster holds whole — 70101, on 701's and 702's
+// rosters, traded on each — is grouped under 701 with 701's places alone,
+// and its Put back takes back the whole trade, 702's player included.
+#[test]
+fn a_trade_spanning_two_rosters_is_put_back_whole() {
+    let (mut session, other, names) = trade_spanning_two_rosters("put_back_spanning");
 
     let changes = session.unsaved_changes().unwrap();
     assert_eq!(

@@ -18,6 +18,19 @@ fn saved_player(path: &Path, id: u32) -> PlayerEntry {
         .clone()
 }
 
+/// The unsaved changes after a Reload and Save hold no player, team or
+/// move row: the write made the merged model the baseline.
+fn assert_no_unsaved_changes(session: &Session) {
+    let changes = session.unsaved_changes().expect("the unsaved changes read");
+    assert!(
+        changes.players.is_empty(),
+        "player rows: {:?}",
+        changes.players
+    );
+    assert!(changes.teams.is_empty(), "team rows: {:?}", changes.teams);
+    assert!(changes.moves.is_empty(), "move rows: {:?}", changes.moves);
+}
+
 // The game changed one player's name in Edit mode, this
 // editor another player's stat — the written file holds both, and the
 // undo history is cleared, redo stack included (an undo restores whole
@@ -54,6 +67,7 @@ fn a_reload_and_save_keeps_both_sides_changes_and_clears_the_history() {
         "the editor's stat"
     );
     assert!(!session.is_dirty(), "the written model is the baseline");
+    assert_no_unsaved_changes(&session);
 }
 
 // One field changed both in game and here: the file holds this editor's
@@ -115,6 +129,7 @@ fn a_reload_and_save_with_nothing_from_the_game_keeps_the_history() {
     let before = session.file().player(70102).unwrap().clone();
     let mut edited = before.clone();
     edited.stats.speed = edited.stats.speed.wrapping_add(1);
+    let written_speed = edited.stats.speed;
     session.edit_player(1, edited);
     let path = own_path(&session);
     let players = session.file().players().to_vec();
@@ -131,11 +146,20 @@ fn a_reload_and_save_with_nothing_from_the_game_keeps_the_history() {
     );
     assert_eq!(written.teams(), teams.as_slice(), "the same teams");
     assert!(session.can_undo(), "Undo still undoes the last edit");
+    let mut edited = session.file().player(70102).unwrap().clone();
+    edited.stats.speed = edited.stats.speed.wrapping_add(1);
+    session.edit_player(1, edited);
+    assert!(session.undo());
+    assert_eq!(
+        session.file().player(70102).unwrap().stats.speed,
+        written_speed,
+        "one Undo returns to the written value"
+    );
     assert!(session.undo());
     assert_eq!(
         session.file().player(70102).unwrap(),
         &before,
-        "the edit undone"
+        "a second Undo returns to before"
     );
 }
 
@@ -175,6 +199,7 @@ fn a_reload_and_save_replays_the_move_and_keeps_the_games_change() {
     );
     assert_eq!(saved_player(&path, 70102).name, "P01", "the move's record");
     assert_eq!(saved_player(&path, 70103).name, "GAME", "the game's change");
+    assert_no_unsaved_changes(&session);
 }
 
 // Save as while the game runs: the opened file's bytes are unchanged,
@@ -309,6 +334,7 @@ fn a_reload_and_save_keeps_a_team_edit_and_the_games_team_change() {
     assert_eq!(team.short_name, "G", "the game's short name");
     assert!(!kept, "the game changed a team: the history is cleared");
     assert!(!session.can_undo(), "no undo past the game's write");
+    assert_no_unsaved_changes(&session);
 }
 
 // A player rostered on two teams (70101 on 701's and, once rostered
@@ -346,5 +372,135 @@ fn a_reload_and_save_trades_a_player_on_two_rosters() {
         "P01",
         "the slot-1 player holds 70101's record"
     );
+    assert_eq!(saved_player(&path, 70103).name, "GAME", "the game's change");
+}
+
+// A shirt number belongs to the player his slot holds here: when the
+// game swaps two roster slots, the number lands on the slot that holds
+// its player in the file read again, and the other player keeps the
+// game's number.
+#[test]
+fn a_reload_and_save_writes_a_number_onto_its_player_after_a_transfer() {
+    let mut session = told_apart("reload_number_transfer");
+    let path = own_path(&session);
+    let team = session.file().team(701).unwrap().clone();
+    let player = team.roster[2].player_id;
+    let other = team.roster[3].player_id;
+    let other_number = team.roster[3].number;
+    assert_ne!(player, 0, "premise: slot 2 is filled");
+    assert_ne!(other, player, "premise: slot 3 holds another player");
+    assert_ne!(
+        team.roster[2].number, other_number,
+        "premise: the two numbers differ"
+    );
+    let mut edited = team.clone();
+    edited.roster[2].number = edited.roster[2].number.wrapping_add(1);
+    let number = edited.roster[2].number;
+    session.edit_team(1, edited);
+    game_writes(&path, |file| {
+        file.team_mut(701).unwrap().roster.swap(2, 3);
+    });
+
+    session.reload_and_save(&path).expect("the reload and save");
+
+    let written = EditFile::load(&path).expect("the written file reads");
+    let team = written.team(701).expect("team 701 is in it");
+    assert_eq!(team.roster[2].player_id, other, "the swapped player");
+    assert_eq!(team.roster[2].number, other_number, "the game's number");
+    assert_eq!(team.roster[3].player_id, player, "the number's player");
+    assert_eq!(team.roster[3].number, number, "the editor's number");
+}
+
+// The same number edit, but the game took its player off the team: the
+// merge refuses naming the player and the team, writes nothing and leaves
+// the session dirty.
+#[test]
+fn a_reload_and_save_refuses_a_number_whose_player_left_the_team() {
+    let mut session = told_apart("reload_number_missing");
+    let path = own_path(&session);
+    let team = session.file().team(701).unwrap().clone();
+    let player = team.roster[2].player_id;
+    let outsider = session
+        .file()
+        .players()
+        .iter()
+        .map(|player| player.id)
+        .find(|id| !team.roster.iter().any(|slot| slot.player_id == *id))
+        .expect("a player team 701 does not hold");
+    let mut edited = team.clone();
+    edited.roster[2].number = edited.roster[2].number.wrapping_add(1);
+    session.edit_team(1, edited);
+    game_writes(&path, |file| {
+        file.team_mut(701).unwrap().roster[2].player_id = outsider;
+    });
+    let game_bytes = std::fs::read(&path).unwrap();
+
+    let error = session
+        .reload_and_save(&path)
+        .expect_err("the merge refuses");
+
+    let message = format!("{error:#}");
+    assert!(
+        message.contains(&format!("player {player} on team 701")),
+        "the error names the player and the team: {message}"
+    );
+    assert_eq!(
+        std::fs::read(&path).unwrap(),
+        game_bytes,
+        "the file holds what the game wrote"
+    );
+    assert!(session.is_dirty(), "the session is still dirty");
+}
+
+// A roster slot this editor filled and numbered in one team edit: the
+// player row lands first, so the number finds him on the slot the team
+// holds him in.
+#[test]
+fn a_reload_and_save_numbers_a_player_placed_and_numbered_here() {
+    let mut session = told_apart("reload_place_number");
+    let mut team = session.file().team(702).unwrap().clone();
+    team.roster[0].player_id = 70101;
+    team.roster[0].number = team.roster[0].number.wrapping_add(1);
+    let number = team.roster[0].number;
+    session.edit_team(1, team);
+    let path = own_path(&session);
+    game_writes(&path, |file| {
+        file.player_mut(70103).unwrap().name = "GAME".to_owned();
+    });
+
+    session.reload_and_save(&path).expect("the reload and save");
+
+    let written = EditFile::load(&path).expect("the written file reads");
+    let team = written.team(702).expect("team 702 is in it");
+    assert_eq!(team.roster[0].player_id, 70101, "the placed player");
+    assert_eq!(team.roster[0].number, number, "this editor's number");
+    assert_eq!(saved_player(&path, 70103).name, "GAME", "the game's change");
+}
+
+// A trade no single roster holds whole: the merge reads the moved
+// records from the origins, so the player the unsaved changes' group
+// leaves out still gets his record.
+#[test]
+fn a_reload_and_save_replays_a_trade_no_roster_holds_whole() {
+    let (mut session, other, _) = trade_spanning_two_rosters("reload_spanning");
+    let expected: Vec<(u32, String)> = [70101, 70102, other]
+        .map(|id| (id, session.file().player(id).unwrap().name.clone()))
+        .to_vec();
+    let moves = session.unsaved_changes().unwrap().moves;
+    assert_eq!(moves.len(), 1, "premise: one group: {moves:?}");
+    assert!(
+        moves[0].1.iter().all(|place| place.id != other),
+        "premise: the group leaves out the 702 player"
+    );
+    let path = own_path(&session);
+    game_writes(&path, |file| {
+        file.player_mut(70103).unwrap().name = "GAME".to_owned();
+    });
+
+    session.reload_and_save(&path).expect("the reload and save");
+
+    for (id, name) in expected {
+        assert_eq!(saved_player(&path, id).name, name, "{id}'s record");
+    }
     assert_eq!(saved_player(&path, 70103).name, "GAME", "the game's change");
 }
