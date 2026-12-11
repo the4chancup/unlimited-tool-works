@@ -6351,7 +6351,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               day), since on PES 2021 the wider column had squeezed the Ability stats column until both
               Awareness labels wrapped (`.tmp/lead/look_widths/`, run by `.tmp/lead/look_widths.py`: wrapped
               on the committed draft in a 1280-wide window, none after the fix at any of the three window
-              sizes). The Ability stats labels no longer wrap at all. Next the code, a sidekick slice
+              sizes). The Ability stats labels no longer wrap at all. The wider column then left the row 3
+              points past the view's right edge (the view's content 966 wide in its 963); the maintainer
+              took the room from the card panels' two columns, 10 apart instead of 14 (DECISIONS that day),
+              after which the content is 963 again at every size. Next the code, a sidekick slice, with the
+              card columns' gap in it
             - [x] **S1statnamesfox** its SWE-2.1 round over `7618a558d`, ruled 2026-12-06
               (`.tmp/lead/rulings_statnames.md`): 2 accepted, none of reach (a), so the SWE loop ends: the stats' doc
               comments no longer copy the games' names in brackets (they point at `stat_name`), and the plan's

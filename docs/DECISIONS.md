@@ -21904,3 +21904,13 @@ named Conditioning", where the column widened on PES 2021 saves only; that entry
 Why: the panels keep one layout whichever save is open, as the Ability stats column already does
 for the widest stat name any version gives.
 Plan: plans/save_editor.md "Editing UI" (the pairs' label column, and the Ability stats paragraph).
+
+## 2026-12-11 — save_editor — The card panels' two columns stand 10 apart, giving General info Conditioning's room
+Decision (the maintainer): the two checkbox columns of the Skills, Tricks (or Free cards) and COM
+playing styles panels stand 10 points apart, not 14. The second halves' label column of General
+info and Main stats, as wide as Conditioning on every version, left those panels 3 points short of
+their room, so the Stats screen's row ran 3 points past the view's right edge; of the gaps that
+could give the room, the maintainer chose this one.
+Why: the alternatives were spacings inside General info and Main stats themselves (the 18 points
+between their halves, a label's 20 from its box, the 54-point boxes).
+Plan: plans/save_editor.md "Editing UI" (Skills' columns); the draft's `.skcols`.

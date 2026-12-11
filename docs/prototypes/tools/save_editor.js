@@ -470,7 +470,9 @@ input[type=checkbox]:indeterminate:not(:disabled) { box-shadow: inset 0 0 0 1px 
 .pcols #pos-grid { flex: 1; justify-content: center; }
 /* The skills' and COM styles' second columns start at the same x: one
    column width for both panels (and the values' pairs under them). */
-.skcols { display: flex; gap: 14px; align-items: flex-start; }
+/* The columns 10 apart: at 14 the Skills column left General info too little room for its
+   second halves' label column, as wide as Conditioning on every version. */
+.skcols { display: flex; gap: 10px; align-items: flex-start; }
 /* The checkboxes' 14-point squares 8 apart: each 18-point row 4 from the next. */
 .skcols > .col { width: 158px; flex: none; gap: 4px; }
 /* A disabled card's wrapper as tall as its checkbox: inline-block, its line

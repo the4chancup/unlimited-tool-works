@@ -862,7 +862,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
      rows and in Ability stats.
   2. **Skills**, the Cards used badge in its header, the version's skills (up to 41,
      version-gated) but the active ruleset's tricks or free cards, as checkboxes in two columns
-     filled column by column.
+     filled column by column. The columns stand 10 points apart, in every panel of cards: at 14
+     the Skills column left General info too little room for Conditioning's label column, and
+     the screen ran past the view's right edge.
 
      Under it **Tricks**, the skills the ruleset's `tricks` card group names, in the game's
      order, two columns filled the same way: a member weighs a skill against the card limit,
