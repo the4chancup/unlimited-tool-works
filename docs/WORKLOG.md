@@ -2237,7 +2237,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         - [x] **b2fix** the round's fixes, by the lead, 2026-12-11: the Applied line kept with the team applied
           onto, the width test's two premises asserted, three docs read against the code. The Applied line's
           wrong version red (`.tmp/lead/b2fix_perturb.py`); the crate's 1387 tests, clippy and fmt pass
-        - [ ] **S2seruledb2** `_b2_`'s second SWE-2 round, over `b2fix`
+        - [ ] **S2seruledb2** `_b2_`'s second SWE-2 round, over `b2fix` (`d8c364b5a`): brief
+          `.tmp/seruled_b2r2_brief.md`, in the worktree `4cc-studio-temp/review_seruledb2`; it starts when the
+          Devin sessions free
         - [~] **S1seruleds1a** the round's part `_s1a_`, `s1`'s Fix database and Set and Add
           (`.tmp/seruled_s1a_brief.md`), started 2026-12-11 04:36
 24. [/] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
