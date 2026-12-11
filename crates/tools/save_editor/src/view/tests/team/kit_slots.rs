@@ -141,12 +141,21 @@ fn the_kit_slots_dialog_opens_edits_and_closes() {
         "the dialog's title"
     );
     let before = team_entry(&view, 734).kit_slots.expect("PES 17 kit slots");
+    assert_ne!(
+        before[0].number, before[1].number,
+        "premise: a box drawing slot 1's number on slot 2's row shows"
+    );
     // Slot 2's row, so an edit written to the first slot shows: Number and
     // Bound team ID, in x order.
     let number = right_of_label(&nodes, "Slot 2", Role::SpinButton)
         .first()
         .copied()
         .expect("slot 2's Number");
+    assert_eq!(
+        number.value(),
+        Some(before[1].number.to_string()).as_deref(),
+        "slot 2's box shows its own number"
+    );
     click(&mut window, number, &mut view);
     window.frame(vec![egui::Event::Text("9".to_owned())], |ui| {
         show(ui, &mut view, &|| Vec::new())
@@ -159,6 +168,14 @@ fn the_kit_slots_dialog_opens_edits_and_closes() {
     assert_eq!(after[1].number, 9);
     assert_ne!(before[1].number, 9, "premise: a real change");
     assert_eq!(after[0], before[0], "slot 1 untouched");
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert_eq!(
+        right_of_label(&nodes, "Slot 2", Role::SpinButton)
+            .first()
+            .and_then(|node| node.value()),
+        Some("9"),
+        "slot 2's box shows the edit"
+    );
 
     // Close closes the dialog (its title gone, the button back in reach).
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));

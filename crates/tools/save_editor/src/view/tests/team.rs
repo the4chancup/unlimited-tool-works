@@ -515,8 +515,10 @@ fn every_kit_slots_box_is_one_width_that_shows_six_digits() {
 #[test]
 fn the_bound_team_id_shows_binding_over_64_and_an_edit_keeps_the_low_bits() {
     let path = fixture(PesVersion::Pes17, "team_kit_slots");
-    // Give slot 1 a binding with low bits set: the edit must keep them.
-    // The strip flag clear, so a kit-slot edit's setting it shows.
+    // Give slot 2 a binding with low bits set: the edit must keep them.
+    // Slot 1's differs in both parts, so an edit written to the first
+    // slot, or one keeping the first slot's low bits, shows. The strip
+    // flag clear, so a kit-slot edit's setting it shows.
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes17)).unwrap();
     let slots = file
         .team_mut(701)
@@ -524,8 +526,9 @@ fn the_bound_team_id_shows_binding_over_64_and_an_edit_keeps_the_low_bits() {
         .kit_slots
         .as_mut()
         .expect("PES 17 kit slots");
-    slots[0].binding = 701 * 64 + 5;
-    let binding = slots[0].binding;
+    slots[0].binding = 702 * 64 + 2;
+    slots[1].binding = 701 * 64 + 5;
+    let binding = slots[1].binding;
     file.team_mut(701).unwrap().edit_flags.strip = Some(false);
     file.save(&path).unwrap();
 
@@ -549,12 +552,12 @@ fn the_bound_team_id_shows_binding_over_64_and_an_edit_keeps_the_low_bits() {
     );
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
 
-    // Slot 1's row: the weak "Slot 1" label's row holds Number and Bound
+    // Slot 2's row: the weak "Slot 2" label's row holds Number and Bound
     // team ID, in x order.
     let slot_label = nodes
         .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some("Slot 1"))
-        .expect("the Slot 1 row");
+        .find(|node| node.role() == Role::Label && node.value() == Some("Slot 2"))
+        .expect("the Slot 2 row");
     let row_y = slot_label.bounds().expect("bounds").y0;
     let mut controls: Vec<&accesskit::Node> = nodes
         .iter()
@@ -589,7 +592,7 @@ fn the_bound_team_id_shows_binding_over_64_and_an_edit_keeps_the_low_bits() {
         |ui| show(ui, &mut view, &|| Vec::new()),
     );
     assert_eq!(
-        team_entry(&view, 701).kit_slots.expect("kit slots")[0].number,
+        team_entry(&view, 701).kit_slots.expect("kit slots")[1].number,
         9
     );
     assert_eq!(
@@ -617,10 +620,11 @@ fn the_bound_team_id_shows_binding_over_64_and_an_edit_keeps_the_low_bits() {
     );
     let slots = team_entry(&view, 701).kit_slots.expect("kit slots");
     assert_eq!(
-        slots[0].binding,
+        slots[1].binding,
         702 * 64 + binding % 64,
         "the low bits are kept as stored"
     );
+    assert_eq!(slots[0].binding, 702 * 64 + 2, "slot 1 untouched");
     assert_eq!(
         team_entry(&view, 701).edit_flags.strip,
         Some(true),
@@ -639,7 +643,7 @@ fn the_bound_team_id_shows_binding_over_64_and_an_edit_keeps_the_low_bits() {
     );
     let slots = team_entry(&view, 701).kit_slots.expect("kit slots");
     assert_eq!(
-        slots[0].binding,
+        slots[1].binding,
         262143 * 64 + binding % 64,
         "past the top the id is 262143, the low bits still kept"
     );
