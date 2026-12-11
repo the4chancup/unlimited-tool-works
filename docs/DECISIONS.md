@@ -21750,3 +21750,28 @@ lose a change the member made; the refusal leaves the member to undo the number 
 back.
 Plan: plans/save_editor.md#Writing a save while its game runs (the paragraph "Reload and Save reads
 the opened file again") edited.
+
+## 2026-12-11 — team_compiler — on PES 18-21 a model's `.model` parts are converted one by one again, and their merge tolerates float noise and a missing parent
+Decision (the lead, fixing a defect a count found): on PES 18-21 each `.model` part of a face, boots or gloves model
+is converted on its own, as before the 2026-12-07 entry, which this replaces: the parts are no longer merged as
+`.model`s first. The FMDL merge (`fmdl::ops::merge`) then accepts a bone two parts share when its world positions
+agree within `1e-4` per component (the tolerance of the pre-Fox merge, `pes_model::ops::merge`) and either its
+parents' names agree, its local positions agreeing within the same tolerance, or it is a root in one part, the
+other part's parent being kept. The skeletons the parts bring are merged by bone name, a part that brings none
+counting as bringing the standard body skeleton, the one the game binds it to: a bone two of them list must agree
+within the same tolerance. This replaces the 2026-10-09 rule that skeletons are
+the same only when their bytes are, which held while no export reached a tolerance; skeletons that are byte-identical
+are still written as they are.
+Why: after the 2026-12-07 fix, 35 of the 129 pre-Fox exports compiled for PES 21 were still refused with
+`skl_merge_conflict` (`n1cic2count`). In 69 of the 90 refusals the parts had stayed apart because their `.mtl`
+files sit in different subfolders, and 15 came from the `.model` merge itself, which compares the parts' source
+poses, some up to 2.3 apart. Converted one by one, retargeting puts every bone posed off the target's table onto
+it, and every remaining disagreement over all 35 exports is under `3.3e-5` in world position, or a bone one part
+leaves without its parent (140 of 175), never two different parents. Of the skeleton conflicts, 19 of 21 are an
+unskinned part's one-bone skeleton beside parts that bring none. A tolerance of `1e-4` is far below the smallest
+difference between two versions' skeletons (`0.0042`), so the merge still refuses parts made for different
+skeletons, which is why the 2026-12-07 entry kept it exact. Grouping the `.model` parts by the model's name alone
+instead, across `.mtl` folders, added 746 `model_material_undefined` errors, since a part's materials are only in
+its own `.mtl`.
+Plan: no plan edit needed: the spec's merge constraint (`aesthetics_export/player_folders.md`, `skl_merge_conflict`'s
+row in `team_compiler/messages.md`) changes with the fix slice, `n1cic2`.

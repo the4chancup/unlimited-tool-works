@@ -42,8 +42,8 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its first step, a count of which parts meet in each
-  conflicting merge (`n1cic2count`), runs on a sidekick.
+- The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
+  merge (`n1cic2count`) is done, and the fix is designed from it (`n1cic2design`): its slice is briefed next.
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
@@ -10404,14 +10404,37 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   brief's Settled says both exports' Common `.model` files sit directly in `Common/` and shared
                   `Boots/` and `Gloves/` folders hold `.fmdl` only, and it rules whether the group key's source and
                   `.mtl`-folder halves stay (no real export splits a group by them)
-                  - [~] **n1cic2count** the first step, one sidekick run (SWE-2 Flash), its report only, nothing
-                    merged: a throwaway trace in `model.rs` and a rerun of the 35 exports' compiles, classing each of
-                    the 90 conflict lines by the parts that met (a group beside a hand-split part, a lone part whose
-                    group key differs, a native FMDL part), plus a what-if keyed on the output model's name alone.
-                    Running since 2026-12-11 in `4cc-studio-temp/sk_n1cic2` (brief `.tmp/n1cic2count.md`, the lead's
-                    copy `.tmp/lead/n1cic2count_brief.md`; cases `.tmp/lead/n1cic2_cases.tsv`). Its run stopped on a
-                    service error after classing all 90 lines, its report partly written
-                    (`.tmp/n1cic2count.notes.md`); the same session is resumed to finish it
+                  - [x] **n1cic2count** the first step, one sidekick run (SWE-2 Flash), its report only, nothing
+                    merged: done 2026-12-11 in `4cc-studio-temp/sk_n1cic2` (brief `.tmp/n1cic2count.md`; report
+                    `.tmp/n1cic2count.notes.md` and `.tmp/n1cic2count_r1.notes.md`, after a service error cut the
+                    first run; tally `.tmp/n1cic2tally.txt`; a throwaway trace in `model.rs` under `N1CIC2_TRACE`).
+                    All 90 lines classed by the parts that met:
+                    - 34 two lone parts, 31 a group beside a lone part, 4 two groups: each split from the others by
+                      the `.mtl`-folder half of the group key alone (`body/`, `kit/`, `realkit/` subfolders each with
+                      its `.mtl`), so that half does split real exports, against `S1n1cic1fix-3`'s premise; the bone
+                      disagrees by float noise (up to about 1e-7) or is a root in one part and parented in the
+                      other at the same place; 11 of these lines are `skeleton=differs`, a bone in one part's `.skl`
+                      and not in the other's;
+                    - 6 a hand-split part beside a group, float noise or a parent missing;
+                    - 15 inside one group: the `.model` merge `n1cic1fix` added refuses bone matrices that differ
+                      by up to 2.3, real differences (the Loves the Game folder). PES 17 merges only boots as
+                      `.model`s, so these exports compile there: the 10 compiled for PES 17 give no
+                      `skl_merge_conflict` (`.tmp/pes17/jobs/`).
+                    A key on the output model's name alone (the what-if) leaves 37 of the 90 and adds 746
+                    `model_material_undefined` lines (a part's materials are not in another folder's `.mtl`), so the
+                    `.mtl`-folder half stays
+                  - [x] **n1cic2design** the fix's design: applied 2026-12-11 (`DECISIONS.md`, its team_compiler entry of
+                    that day): the `.model` grouping goes, each part converting alone;
+                    the FMDL merge accepts a shared bone within `1e-4` in world position whose parents agree or which
+                    is a root in one part; the parts' skeletons merge by bone name within the same tolerance, a
+                    part with none counting as bringing the standard body skeleton. Its premise measured by the same sidekick session (`.tmp/n1cic2count_r2.md`,
+                    report `.tmp/n1cic2count_r2.notes.md`, tally `.tmp/n1cic2nogroup_tally.txt`): converted alone,
+                    the 35 exports give 196 conflicts, every bone one under `3.3e-5` in world position, 140 a root
+                    against a parent and none two different parents; 19 of 21 skeleton conflicts an unskinned part's
+                    one-bone skeleton beside parts with none, the other 2 float noise
+                  - [ ] **n1cic2fix** the fix slice (SWE-2 Flash): the design above, `S1n1cic1fix`'s fixes that
+                    still apply once the grouping goes (the three stale texts), the spec texts, and a recount of the
+                    35 exports. Next, briefed by the lead
                 - [x] **S1n1cic1fix** its SWE-2.1 round over `9f55c276e`'s diff, the first of its loop: ruled
                   2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
                   `.tmp/lead/rulings_compilein.md` section "S1n1cic1fix"): 6 accepted (three stale texts, two test
