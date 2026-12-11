@@ -42,11 +42,10 @@ each line saying what it waits on.
   job (`driver`, machinery already built: its open steps are paused below).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
-- The stall watch's fix for runs started with a relative config path: its SWE-2.1 round (`S1findrun`), cut
-  off by Devin's free-model limit, runs again since the limit reset.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`), cut off the same way, runs again too.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
-  the build's changes follow.
+  the build's changes follow, the first two with sidekicks: the windows' title bar colour (`WINBAR`), and the
+  Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`).
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2811,10 +2810,14 @@ and no phase closes with one outstanding.
   savefile review, `gate-for-a-review-catch` in `HELPGATE` (the gate removed, `LEAD.md` "Prevention"
   and the global rules saying when a gate is owed), `handover-gate-back` in `HANDOVERGATE2`.
   The build's changes, besides the Conditioning name, which is `CONDNAME`'s:
-  - [ ] **WINBAR** a window's title bar in the player list's colour (`core/gui.md` "Windows"), for every
+  - [~] **WINBAR** a window's title bar in the player list's colour (`core/gui.md` "Windows"), for every
     `egui::Window`: the Help window, the Comparator, Copy/swap stats, Live AATF. The ✕ is built already.
     A sidekick slice, drafted (`docs/prototypes/index.html`'s `.modal-bg.floating .window .title` and
-    `.help-win .title-row`, `save_editor.js`'s `.panel .title`)
+    `.help-win .title-row`, `save_editor.js`'s `.panel .title`). Briefed 2026-12-11 (`.tmp/brief_winbar.md`
+    in `4cc-studio-temp/sk_winbar`, branch `sk/winbar`, SWE-2 Flash): one `studio_core` helper shows every
+    window with the colour set for its title bar alone, and clippy refuses egui's own `Window::show`. Its first
+    run met Devin's free-model limit before its first step and was resumed at the reset
+    (`brief_winbar_go.md`). `CMPLIST` waits for its merge, both touching `comparator.rs`
   - [ ] **CMPLIST** the Comparator's Second save list in place of `Pick…` (`save_editor.md` "Comparator";
     the draft's `secondSaveCombo` and `cmpChoices`). A sidekick slice
 - [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
@@ -2833,7 +2836,18 @@ and no phase closes with one outstanding.
   Max resume, right after both SWE-2.1 resumes ran. The maintainer's answer the same evening: the limit
   is hourly and hidden, apart from the login's daily and weekly quotas, which are for paid models only;
   and another session's Devin runs count toward the runs at a time, raised from two to three on trial to
-  see whether the hourly limit holds (the review skill's `accounts.md`)
+  see whether the hourly limit holds (the review skill's `accounts.md`).
+  Every refusal names its reset at :01 past a UTC hour, so the limit reads as a budget per clock hour.
+  Hits are counted from 19:00 local only: the earlier ones were helped by the other PC's runs (the
+  maintainer, 2026-12-11). Hours in local time: 20:01-21:01, 4 runs cut off about 20:41 (`S1findrun`'s
+  SWE-2.1, `S1gamesave`'s three), with two trio rounds and the overseer running; 21:01-22:01, 3
+  (`S1gamesave`'s two resumes at 21:28, `WINBAR`'s first run at 21:58); 22:01-23:01, none by 22:25 with three
+  runs at once (`WINBAR`, `cobfix2`, `S1gamesave`'s second Flash Max resume, which finished). The overseer's SWE-2.1 half draws on the same budget in every hour, being a free model like the others
+  (the maintainer, 2026-12-11), though it does not count toward the runs at a time.
+  Each new hour with a hit is added here. If the hits keep coming, a review round steps down from the trio to one or
+  two SWE runs per round (the maintainer, 2026-12-11: "Depending on how quickly the hourly limit is hit, we
+  might even need to step down from the trio review to a single or dual SWE review per run"), which is the
+  maintainer's call on these counts
 - [/] **FINDRUN** the stall watch (`duck/devin_watch.py`'s `find_run`) missed a Devin run started with a
   relative `--config` path, found 2026-12-11: it resolved the path against its own folder, so for the
   review resumed by hand (`S1n1cic2fix`'s SWE-2.1 run) it took the run's child `acp` process, which has no
@@ -2841,16 +2855,31 @@ and no phase closes with one outstanding.
   relative path resolves against the run's own folder. Checked on the live run only (red before, the
   refusal; green after, the run found with its session); no test holds `find_run`. As a review tool's
   change after a wrong result in real use, it owes one SWE-2.1 round (`S1findrun`)
-  - [~] **S1findrun** that round, over `28981a7`'s diff: briefed 2026-12-11 (`.tmp/s1findrun.md` in
-    `4cc-studio-temp/review_findrun`, a worktree of claude-config-share at `28981a7`); its trio ran
-    2026-12-11 evening (log `.tmp/s1findrun.md.trio.log` there): both Flash Max runs reported, the SWE-2.1
-    run was cut off by Devin's free-model limit after writing seven concerns, to be resumed once the limit
-    resets
+  - [x] **S1findrun** that round, over `28981a7`'s diff: ruled 2026-12-11 in `.tmp/duck_rulings.md`
+    under its round's heading: 5 of 13 accepted, no second round (a review tool's surface gets one)
+  - [x] **s1findrunfix** its fixes, claude-config-share `b9325e1` 2026-12-11: paths compared resolved (a junction
+    gives the scratch worktrees two spellings); `find_run`'s docstring corrected (the `acp` child shares only
+    the config path); `session_of` matches the run's model too (a review round's runs share a folder, and
+    the SWE-2.1 run was given a Flash Max session: red on the old code, green on the new); the CPU bar a
+    rate, so `watch.py`'s 120-second poll no longer counts a waiting run as working; the texts say "no more
+    CPU than a waiting run". Checked live: a sidekick run in a junctioned worktree, missed through the other
+    spelling by the old code (red) and found through both by the new; a search run's own session found by
+    its model. No test holds `find_run` or `session_of`; the watcher's test script passes
 - [ ] **SONNETSK** Claude Sonnet 5.5 tried as a sidekick (the maintainer, 2026-12-11: "we should evaluate
   using Sonnet as a sidekick"), through `claude -p` (`run_claude_sidelead.py` with `claude-sonnet-5-5`) in a
   worktree of its own, on a slice SWE-2 Flash would otherwise take, `ANSWERS1211`'s first. A per-slice tally
   in memory (landed first time or not, rework findings, lead fixes, brief errors it caught, minutes, the
-  Claude weekly usage it took), reported at the trial's end beside Flash's record
+  Claude weekly usage it took), reported at the trial's end beside Flash's record. It should have taken the
+  first slice: `WINBAR` and `cobfix2` went to SWE-2 Flash first (the maintainer, 2026-12-11: "that should
+  have come before calling more SWE sidekicks"). Settled by letting both finish and running `WINBAR` on
+  Sonnet too, from the same brief, as a direct comparison (`4cc-studio-temp/sk_winbar_sonnet`, branch
+  `sk/winbar_sonnet`, started 2026-12-11 22:17); Sonnet then takes the next slices (`CMPLIST`, `CONDNAME`'s
+  code)
+- [ ] **SIDENAME** `run_claude_sidelead.py` renamed for what it runs: a sidekick on a brief, the `sidekick`
+  skill's Claude route, not a side-lead (that setup is dormant). The maintainer, 2026-12-11: "Rename it later.
+  Names define us." The rename reaches the script, its settings file's name, the skills that name it, the
+  hooks that recognise the launch (`background_guard.py`, `launchcheck.py`), its output folder
+  (`.tmp/sidelead/`) and claude-config-share, in one commit
 - [ ] **DEVINDB** the Devin CLI's old sessions deleted, those over a month old (the maintainer, 2026-12-11,
   `devin-old-sessions`): the record that held them was 37 GB on C: on 2026-12-04. It needs every Devin run
   ended and Devin Desktop closed, so it waits for a moment with no review, sidekick or overseer firing,
@@ -2871,7 +2900,7 @@ and no phase closes with one outstanding.
   (`.tmp/lead/rulings_gamefiles.md`) and its fixes made by the lead (claude-config-share `8ea69e2` and
   `9b7912f`, 33 tests, each of eight wrong versions red, `.tmp/lead/watchgapfix_perturb.py`), installed
   with `install.py watch`
-- [ ] **HANDOVERGATE2** 2026-12-09: the check that the lead reads the handover after a compaction, back as
+- [/] **HANDOVERGATE2** 2026-12-09: the check that the lead reads the handover after a compaction, back as
   a hook of its own. The first one (`handovergate`, 2026-11-29) lived in `karpathy_gate.py`, which
   claude-config-share `05c12de` removed on 2026-11-30 with the hook that held calls until
   `karpathy-guidelines` was invoked again (the maintainer had asked for that hook to go); the handover
@@ -2879,7 +2908,13 @@ and no phase closes with one outstanding.
   `RULES.md` and `LEAD.md`, then worked (a docs-only commit) without reading the handover until the
   overseer's firing 102 pointed it out, and after the next compaction the same day the handover went
   unread for an hour of work, two launches included, until firing 112. The maintainer's yes came
-  2026-12-11 (`handover-gate-back`): built next, with one SWE-2.1 round
+  2026-12-11 (`handover-gate-back`): built next, with one SWE-2.1 round. Built 2026-12-11 (claude-config-share
+  `ccb1f88`) as `must_read_guard.py`, for every file a project's `must_read.txt` lists, the handover being
+  this project's one: at each session start the files are owed, a whole Read pays each, and Bash, Write and
+  Edit are refused while one is owed. Its tests pass and four wrong versions fail them; live, a Bash call was
+  refused while the handover was owed and allowed once it was read. The start hook fires live at the next
+  compaction
+  - [ ] **S1mustread** its SWE-2 round (`swe_trio.py`), over `ccb1f88`: waits for a free Devin run (three go)
 - [/] **compactfloor** written 2026-11-29, applying waits: `devin-patches-main`'s
   `patch_agent_compact.py` keeps each session's last `usage_update` (`used`, and
   `_meta["_claude/model"]`, which claude-agent-acp 0.113.0 attaches) and answers a sentinel under
@@ -9348,11 +9383,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         2026-12-11 settle both (DECISIONS that day): a side event shares the main cup's install, so the
         multi-CPK bins walk starts at the bins CPK itself; and cups do disable a referees export, so coB-7
         is real, of reach (a)
-      - [ ] **cobfix2** those two fixes, one slice on SWE-2 Flash in a worktree of its own: the bins walk, and
+      - [~] **cobfix2** those two fixes, one slice on SWE-2 Flash in a worktree of its own: the bins walk, and
         coB-7's held fix (`.tmp/lead/cob7_held.patch`, which no longer applies to main's `compile.rs`, so the
         sidekick carries its change over by hand), each with its spec text in `team_compiler/pipeline.md`
         and a test seen red first. Only the multi-CPK walk changes: a single-CPK or Midcup compile keeps
-        skipping its own CPK (the maintainer, 2026-12-11: "Single-CPK is called that for a reason")
+        skipping its own CPK (the maintainer, 2026-12-11: "Single-CPK is called that for a reason").
+        Briefed 2026-12-11 (`.tmp/brief_cobfix2.md` in `4cc-studio-temp/sk_cobfix2`, branch `sk/cobfix2`), after
+        a SWE-2 search for every text stating either behaviour (`.tmp/cobfix2_texts.md.findings.md` in
+        `4cc-studio-temp/review_cobfix2`): the spec, RD-59 and the help's sentence change with it, and two
+        scenarios join (TC-OUT-20, TC-DEP-18: the held test's TC-DEP-15 names another scenario now). Its
+        CHANGELOG lines are the lead's at the merge
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
