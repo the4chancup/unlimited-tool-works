@@ -131,6 +131,8 @@
   on PES 2021, which calls it Conditioning.
 - **All tools**: the sidebar no longer opens over a window: Help and a tool's windows now stay
   on top of it.
+- **All tools**: the title bar of the window in front, such as Help or the Save editor's
+  Comparator, is now dark like the lists, no longer grey.
 - **Save editor**: a PES 2017 Texport now carries the 4cc clover as its thumbnail, in place of
   the game's own picture.
 - **Save editor and Ruleset editor**: the cards no free allowance covers are now called

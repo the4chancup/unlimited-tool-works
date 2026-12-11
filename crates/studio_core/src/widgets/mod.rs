@@ -18,7 +18,8 @@
 //! and checkboxes (`FIELD_SPACING`, `CHECKBOX_SPACING`, `checkbox_row`) and of a
 //! grid of text rows (`TEXT_ROW_SPACING`), and the resting edge a widget
 //! painting its own state draws (`at_rest`, `resting_edge`) or a row
-//! takes out, painting the picked one's edge (`row`).
+//! takes out, painting the picked one's edge (`row`), and the floating
+//! window whose title bar takes the player list's colour (`show_window`).
 //! Where they sit in a tool's view is that tool's choice; the widgets
 //! themselves know no tool.
 
@@ -39,6 +40,7 @@ mod test_support;
 mod text_box;
 mod toolbar;
 mod wheel;
+mod window;
 
 pub use choice::{
     RADIO_EDGE, checkbox, checkbox_mixed, checkbox_row, checkbox_without_text, radio, radio_value,
@@ -63,6 +65,7 @@ pub use wheel::{
     cycle_choice, number_arrows, number_wheel_steps, set_inverted, step_choice, step_number,
     wheel_steps,
 };
+pub use window::show_window;
 
 /// The row spacing of a grid of text rows (the help's Messages table, the Save
 /// editor's changes table): the drafts' 2 points above and below each row's text.

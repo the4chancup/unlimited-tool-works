@@ -816,14 +816,14 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         interchange.refresh(file, team, key, session.recorder());
     }
     let mut open = true;
-    let action = comparator::panel_window(
+    let window = comparator::panel_window(
         ui,
         "Team file interchange",
         "save_editor_interchange",
         comparator::PANEL_WIDTH,
     )
-    .open(&mut open)
-    .show(ui.ctx(), |ui| {
+    .open(&mut open);
+    let action = studio_core::widgets::show_window(ui.ctx(), window, |ui| {
         contents(ui, interchange, file, target, version, locked, unsaved)
     })
     .and_then(|response| response.inner)
