@@ -606,6 +606,21 @@ mod tests {
         );
     }
 
+    // Exactly `POSITION_TOLERANCE` apart is not less than it: a conflict. From 0, so the
+    // difference holds no rounding.
+    #[test]
+    fn a_shared_bone_exactly_the_position_tolerance_apart_conflicts() {
+        let first = posed_part(&[("shared", None, [0.0; 4], [0.0; 4])]);
+        let mut second = posed_part(&[("shared", None, [0.0; 4], [0.0; 4])]);
+        second.bones[0].world_position[0] = POSITION_TOLERANCE;
+        assert_eq!(
+            merge(&[first, second]),
+            Err(MergeError::SkeletonConflict {
+                name: "shared".to_owned()
+            })
+        );
+    }
+
     // A bone one part leaves a root and the other parents: the merged bone takes the
     // parented part's parent and positions, whichever part comes first — here the parts'
     // world positions differ by `1e-3`, inside the tolerance, so whose is kept is visible.

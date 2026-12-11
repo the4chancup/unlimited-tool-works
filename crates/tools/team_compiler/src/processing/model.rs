@@ -1919,6 +1919,12 @@ mod tests {
         // they merge.
         let mut parts = pair(2.9e-3);
         assert!(merged_skeleton(&mut parts, body).is_ok());
+        // Exactly the tolerance apart is not less than it: a conflict too.
+        let mut parts = pair(POSITION_TOLERANCE);
+        assert!(
+            merged_skeleton(&mut parts, body).is_err(),
+            "exactly the tolerance apart conflicts"
+        );
         // `3.1e-3` apart is a real difference: `skl_merge_conflict`.
         let mut parts = pair(3.1e-3);
         let Err(failure) = merged_skeleton(&mut parts, body) else {

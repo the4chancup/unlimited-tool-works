@@ -42,15 +42,15 @@ each line saying what it waits on.
   job (`driver`, machinery already built: its open steps are paused below).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
-- The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, and its fixes
-  (`s1gamesavefix`) are made on Sonnet, the lead's review of them next.
+- The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
+  (`s1gamesavefix`) merged, and the loop's second round (`S2gamesave`) is running.
+- The Save editor's ruled part `s2`'s kit slots dialog and stats column has its Astra round (`A1seruledb1`)
+  running.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
-  (`S1cobfix2`) is running. The Comparator's Second save list (`CMPLIST`) is being built on Sonnet, whose trial as a
-  sidekick (`SONNETSK`) runs.
-- The must-read guard's SWE-2 round (`S1mustread`), the hook that holds a session's work until it has read its
-  handover: the round has ended, its rulings next.
+  (`S1cobfix2`) has run, its grouping to finish after the free-model limit's reset. The Comparator's Second save
+  list (`CMPLIST`) is being built on Sonnet, whose trial as a sidekick (`SONNETSK`) runs.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -65,8 +65,8 @@ each line saying what it waits on.
   (`A1seruled`), one per part: the core's ruled and its fixes merged (`a1c1fix`), their SWE-2 loop ended
   (`S1a1c1fix`); Astra's second round on the core (`A2seruledc1`) ruled and fixed (`a2c1fix`), which ends the
   core's reviews; the other parts' rounds are briefed and run one at a time: the window's (`A1seruledc2`) ruled
-  and its closing fixes made (`a1c2fix`), then `A1seruledb1`, `A1seruledb2`, `A1seruleds1b` and
-  `A1seruleds1ac`. The maintainer's ruling that only a write to the game's own save is checked while its
+  and its closing fixes made (`a1c2fix`), the kit slots dialog's (`A1seruledb1`) ruled, its two tests next
+  (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) running, then `A1seruleds1b` and `A1seruleds1ac`. The maintainer's ruling that only a write to the game's own save is checked while its
   PES runs is merged, its SWE-2 round next (`GAMESAVE`).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
@@ -2335,14 +2335,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             holds the dialog's labels to its title and sentence; the pending look copies SE-GUI-21. Four
             wrong versions red (`.tmp/lead/a1c2fix_perturb.py`); the crate's tests, clippy, fmt, the text
             gates and the drafts' help pass (`.tmp/lead/a1c2fix_verify.log`)
-          - [ ] **A1seruledb1** `s2`'s kit slots dialog and stats column: the build's part (`c68919430`) and the
-            fixes since (`40119d2f6`, `31ab9ed1c`, `fa158af5f`), about 510 new lines; brief `.tmp/a1seruledb1.md`
-            in `4cc-studio-temp/review_a1seruledb1` (a worktree at `a66e17a07`, the diffs and the part's rulings
-            beside it). It starts after `A1seruledc2`
-          - [ ] **A1seruledb2** `s2`'s Comparator, terms and Apply: the build's part (`c68919430`) and the fixes
+          - [x] **A1seruledb1** `s2`'s kit slots dialog and stats column: the build's part (`c68919430`) and the
+            fixes since, its Astra round (GPT-6.3's first) over `a66e17a07` in `4cc-studio-temp/review_a1seruledb1`,
+            run 2026-12-11 23:46 and ruled 2026-12-12 (the rulings' "Round A1seruledb1"): 2 accepted, both tests
+            passing on wrong code, 4 rejected, so the loop ends. The Codex CLI 0.177.1 warns at the start that the
+            thread asks a human for approval, which `codex exec` rejects (no such line under 0.172); the run read
+            on regardless
+            - [ ] **a1seruledb1fix** the round's two tests, by the lead, owing no round: the binding edit driven on
+              Slot 2 with Slot 1 untouched, and the Number edit's box read before and after
+          - [~] **A1seruledb2** `s2`'s Comparator, terms and Apply: the build's part (`c68919430`) and the fixes
             since (`31ab9ed1c`, `d8c364b5a`, `b319e1abe`), about 420 new lines; brief `.tmp/a1seruledb2.md` in
             `4cc-studio-temp/review_a1seruledb2` (a worktree at `a66e17a07`, the diffs and the part's rulings
-            beside it). It starts after `A1seruledb1`
+            beside it). Running on Astra since 2026-12-12 00:00, the slot's five-hour window at 15%, its weekly
+            at 54%
           - [ ] **A1seruleds1b** `s1`'s picture dialog and Copy/swap stats: the build's part (`5f80dd92b`) and the
             fixes since (`72e54d47e`, `0ce6b36ff`), about 410 new lines; brief `.tmp/a1seruleds1b.md` in
             `4cc-studio-temp/review_a1seruleds1b` (a worktree at `a66e17a07`, the diffs and the part's rulings
@@ -2379,17 +2384,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             ended 2026-12-11 with no grouping, so the lead grouped them by hand. Ruled 2026-12-11 (the rulings'
             "Round S1gamesave"): 8 accepted, one of them reach (a), a relative `--out` naming the game's save
             never checked; 3 rejected. So the loop goes on
-          - [/] **s1gamesavefix** the round's fixes, a sidekick slice: `is_game_save` takes the path made
-            absolute, `EDIT.bin` named for PES 2015 in the help, the CHANGELOG and the plan, the doc comments
-            given the game's-own-save condition, and five tests (a relative `--out` refused, a plain `--out`
-            for `apply-patch`, PES 2015's file name, nothing written while the question waits, `--base` the
-            game's save with a plain `--out`). Briefed 2026-12-11: `.tmp/brief_s1gamesavefix.md` in
-            `4cc-studio-temp/sk_s1gamesavefix` (branch `sk/s1gamesavefix` at `bcebb65c0`); its sidekick runs on
-            Sonnet (`SONNETSK`'s trial) from 22:46 to about 23:25; its report `.tmp/s1gamesavefix.notes.md` there
-            (summary `.tmp/sidelead/sk_s1gamesavefix.result.md`), its diff for the lead's review next. It left
-            test 4a (a relative `--out` refused) out on the brief's stop condition, since `check_aatf.rs`'s tests
-            read the current folder, and recommends adding it: its text is in the notes, seen red then green
-          - [ ] **S2gamesave** the loop's second SWE-2.1 round, over `s1gamesavefix`
+          - [x] **s1gamesavefix** the round's fixes, a sidekick slice on Sonnet (`SONNETSK`), merged 2026-12-11
+            (`b15ea3e41`, merge `1dc6f707d`): `is_game_save` takes the path made absolute, `EDIT.bin` named for
+            PES 2015 in the help, the CHANGELOG and the plan, the doc comments given the game's-own-save
+            condition, and five tests. The lead added the relative-`--out` test the sidekick had left out on the
+            brief's stop condition (`check_aatf.rs`'s tests read the current folder, but for names neither
+            folder holds), seen red on the old `is_game_save`, and reflowed three text lines. Checks:
+            `.tmp/lead_verify.log` in `4cc-studio-temp/sk_s1gamesavefix` (the three crates' tests, clippy, fmt,
+            the changelog, the doc readers, the draft help)
+          - [~] **S2gamesave** the loop's second SWE-2.1 round, over the merge `1dc6f707d`: brief
+            `.tmp/s2gamesave.md` in `4cc-studio-temp/review_gamesave2` (a worktree at that merge), running since
+            2026-12-12 00:01, the 23:01 UTC hour's SWE-2.1 run
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
@@ -2870,7 +2875,15 @@ and no phase closes with one outstanding.
   SWE-2.1, `S1gamesave`'s three), with two trio rounds and the overseer running; 21:01-22:01, 3
   (`S1gamesave`'s two resumes at 21:28, `WINBAR`'s first run at 21:58); 22:01-23:01, none, with the
   hour's one SWE-2.1 run (`S1mustread`'s, from 22:40, with its two Flash Max reviews) and the Flash runs
-  (`WINBAR`, `cobfix2`, `S1gamesave`'s second Flash Max resume) beside the overseer. The overseer's SWE-2.1 half draws on the same budget in every hour, being a free model like the others
+  (`WINBAR`, `cobfix2`, `S1gamesave`'s second Flash Max resume) beside the overseer; 23:01-00:01, 1 at
+  23:43 (`S1cobfix2`'s grouping, a Flash Max run, after the hour's SWE-2.1 review and its two Flash Max
+  ones had ended), with the overseer running and a light SWE-2.1 run of the maintainer's own (the
+  maintainer, 2026-12-11). `freeusage.py --at 23:43`: 8.7M SWE-2.1 prompt tokens of this PC's reviews
+  (5.4M of them `S1mustread`'s, started 22:40 and still going at 23:01; its exports in
+  `claude-config-share-temp` were outside the script's roots until then), 1.4M of the overseer's,
+  0.92M of the maintainer's run (its stats: 119K input, 802K cached), and 34M of Flash: about 11M of
+  SWE-2.1 in all, past the estimate, and about 5.6M without the run carried over. So a SWE-2.1 run
+  still going at :01 is the new hour's one start (`accounts.md`). The overseer's SWE-2.1 half draws on the same budget in every hour, being a free model like the others
   (the maintainer, 2026-12-11), though it does not count toward the runs at a time.
   Each new hour with a hit is added here. If the hits keep coming, a review round steps down from the trio to one or
   two SWE runs per round (the maintainer, 2026-12-11: "Depending on how quickly the hourly limit is hit, we
@@ -2960,9 +2973,11 @@ and no phase closes with one outstanding.
   Edit are refused while one is owed. Its tests pass and four wrong versions fail them; live, a Bash call was
   refused while the handover was owed and allowed once it was read. The start hook fires live at the next
   compaction
-  - [/] **S1mustread** its SWE-2 round (`swe_trio.py`), over `ccb1f88`: ran 2026-12-11 22:40 to about 23:20 in a
-    worktree of the share at that commit, `claude-config-share-temp/review_mustread`; its rulings next, from
-    `.tmp/s1mustread.grouped.md` there with the three findings files
+  - [x] **S1mustread** its SWE-2 round (`swe_trio.py`), over `ccb1f88`, ruled 2026-12-11 (the rulings' "Round
+    S1mustread"): 8 accepted, none on a real input, 10 rejected; a hook gets one round. Fixed by the lead in
+    claude-config-share `00430d7`: a subagent's Read pays nothing, PowerShell and NotebookEdit are held too, the
+    refusal names every kind of start, and five tests close the gaps; seven wrong versions fail them
+    (`.tmp/lead/mustread_perturb.py`)
 - [/] **compactfloor** written 2026-11-29, applying waits: `devin-patches-main`'s
   `patch_agent_compact.py` keeps each session's last `usage_update` (`used`, and
   `_meta["_claude/model"]`, which claude-agent-acp 0.113.0 attaches) and answers a sentinel under
@@ -9449,9 +9464,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         two CHANGELOG lines under Fixes (both bugs shipped in 0.0.2). Checks: `.tmp/cobfix2_verify.log` there
         (the crate's 1787 tests, clippy, fmt, the acceptance report, the draft help). Merged 2026-12-11
         (`f3dfaf3e9`, merge `d6de38982`)
-        - [~] **S1cobfix2** its first SWE-2 round (a trio), over the merge; the Compiler writes the game's
-          files, so a SWE-2 loop, then Astra. Running since 2026-12-11 23:04 (`.tmp/s1cobfix2.md` in
-          `4cc-studio-temp/review_cobfix2r`, at `d6de38982`), the 23:01 hour's SWE-2.1 run
+        - [/] **S1cobfix2** its first SWE-2 round (a trio), over the merge; the Compiler writes the game's
+          files, so a SWE-2 loop, then Astra. Ran 2026-12-11 from 23:04 (`.tmp/s1cobfix2.md` in
+          `4cc-studio-temp/review_cobfix2r`, at `d6de38982`), the 23:01 hour's SWE-2.1 run; the three reviews
+          ended, and their grouping (`s1cobfix2_group.log` there) stopped on the free-model limit (`FREELIMIT`),
+          to be resumed after the reset, then ruled
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
@@ -10336,12 +10353,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         Fox merge's rule; the tolerance's doc and spec no longer say every version difference lies
                         past it. Checks: the `team_compiler` and `fmdl` tests, clippy and the text gates pass
                         (`.tmp/lead/s2n1fix_verify.log`), fmt after one test line was wrapped
-                    - [ ] **E2FBSURV** the two mutants the checkpoint at `e2fb477d` missed, both `<` made `<=` in
-                      the merge's position tolerance (`.tmp/pipeline_e2fb477d.log`, `mutants.diff/missed_all.txt`):
-                      `fmdl`'s `within_tolerance` (`ops/merge.rs`) and `team_compiler`'s `merge_skeletons`
-                      (`processing/model.rs`, its transform check). Each gets a test at the boundary, a difference
-                      of exactly `POSITION_TOLERANCE`, or is ruled equivalent with its reason. Found by the overseer's
-                      firing 186, which named the stale checkpoint line
+                    - [x] **E2FBSURV** the two mutants the checkpoint at `e2fb477d` missed, both `<` made `<=` in
+                      the merge's position tolerance: `fmdl`'s `within_tolerance` (`ops/merge.rs`) and
+                      `team_compiler`'s `merge_skeletons` (`processing/model.rs`). Each now has a test at the
+                      boundary, two bones exactly `POSITION_TOLERANCE` apart from 0 (so no rounding), which
+                      conflict; both tests were seen red on the `<=` versions, by the lead, 2026-12-12. Checks:
+                      `.tmp/lead/e2fb_verify.log` (both crates' tests, clippy, fmt)
+                      - [ ] **S1e2fbsurv** its one SWE-2 round, two tests by the lead with no sidekick
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
                       merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
                       MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High
