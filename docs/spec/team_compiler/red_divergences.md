@@ -947,7 +947,8 @@ check on record), or **Records disagree** (the repository states two different t
   or `bins`.
 - **Ours:** walks the actual `DpFileList.bin` from the bottom up over every listed CPK,
   starting just below the run's own output CPK, for both the working bins and the Common
-  texture lookup.
+  texture lookup; in multi-CPK mode the working bins' walk starts at the bins CPK itself
+  (`pipeline.md` "Bins accumulation").
 - **Why:** the bottom of the list has the highest PES loading priority; a bins CPK not
   named `midcup` is still read by the game, so the name filter misses real sources.
 - **Evidence:** The game reads the list's last CPK first, so Red's order by name is an

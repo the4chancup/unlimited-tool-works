@@ -432,6 +432,44 @@ fn a_listed_cpk_missing_from_download_is_dpfilelist_cpk_missing_and_the_cpk_is_i
     assert_installed(&sandbox, &twin);
 }
 
+// TC-DEP-18
+#[test]
+fn a_disabled_refs_export_writes_no_refs_cpk_so_the_list_needs_none() {
+    let sandbox = Sandbox::new("deploy_disabled_refs");
+    install_pes(&sandbox);
+    // The installed list lacks the referees' CPK, which a disabled refs export does not
+    // write either.
+    let names: Vec<String> = official_names()
+        .into_iter()
+        .filter(|name| name != "4cc_18_referees.cpk")
+        .collect();
+    install_list(&sandbox, &names);
+    let refs_cpk = sandbox.root.join("PES/download/4cc_18_referees.cpk");
+    let refs_before = fs::read(&refs_cpk).unwrap();
+    sandbox.write("exports/refs Cup/NO_USE", b"");
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile"]);
+
+    let lines = run.messages();
+    assert!(
+        lines
+            .iter()
+            .all(|line| !line.contains("dpfilelist_outdated")),
+        "{lines:#?}"
+    );
+    assert!(
+        lines.contains(&"refs Cup: Info export_disabled [DropExport] ()".to_owned()),
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
+    assert_eq!(
+        fs::read(&refs_cpk).unwrap(),
+        refs_before,
+        "no refs CPK is installed"
+    );
+    assert!(!sandbox.root.join("output/4cc_18_referees.cpk").exists());
+}
+
 // TC-DEP-08
 #[test]
 fn a_list_lacking_the_cpk_the_official_one_names_is_dpfilelist_outdated_and_stops_the_run() {

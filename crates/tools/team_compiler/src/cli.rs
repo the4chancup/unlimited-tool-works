@@ -381,9 +381,9 @@ fn check_memory_cap(percent: f32) -> Result<(), CliError> {
 
 /// The CPKs a compile in `mode` writes, from the settings only `compile` reads: one CPK named
 /// `cpk_name`, or in multi-CPK mode the bins CPK and the teams parts. Beside them, the name of
-/// the refs CPK, `refs_cpk_name`, which a run holding a refs export writes too. Only a normal
-/// compile writes either, so test and sideload mode ignore `multicpk_mode` and have no refs CPK
-/// name.
+/// the refs CPK, `refs_cpk_name`, which a run holding a refs export that is not disabled
+/// writes too. Only a normal compile writes either, so test and sideload mode ignore
+/// `multicpk_mode` and have no refs CPK name.
 /// Refused: a name that is not a valid CPK name, naming its setting; a teams stem that is the
 /// bins CPK's own; and a refs CPK name that is a CPK of the team side (`shared_with_team_side`).
 /// The teams stem is not checked otherwise: a stem no slot has gives no slot, and the first team

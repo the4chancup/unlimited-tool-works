@@ -198,5 +198,6 @@ Two folders beside the settings file change what goes into the CPK:
 | `placeholder.cpk` | The empty CPK written for an entry of that list that has none |
 | `referees_fox/`, `referees_prefox/` | The files of the referees CPK, each at its path in it (PES 2018 to 2021, and PES 2015 to 2017) |
 
-The team colors, kit colors and kit configs build on those of the CPKs that `DpFileList.bin` lists
-before the one being compiled, so the teams this compile does not touch keep theirs.
+The team colors, kit colors and kit configs build on those of the CPKs that `DpFileList.bin`
+lists before the one being compiled, and in multi-CPK mode on those of the bins CPK itself, so
+the teams this compile does not touch keep theirs.

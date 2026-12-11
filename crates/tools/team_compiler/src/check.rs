@@ -15,9 +15,9 @@ use crate::validation::{ValidationPass, run_budget, run_pool, validation_pass};
 
 /// The `check` command: validation, each export reported between its start and its end.
 /// Textures for links and installed portraits are looked up in the installed CPKs `compile`
-/// would use, with the refs CPK passed over when the exports hold a refs export, as `compile`
-/// passes it over. Returns the worst severity reported; an exports folder that cannot be read
-/// is an error.
+/// would use, with the refs CPK passed over when the exports hold a refs export that is not
+/// disabled, as `compile` passes it over. Returns the worst severity reported; an exports
+/// folder that cannot be read is an error.
 pub(crate) fn run(inputs: &RunInputs, ctx: &ToolContext) -> anyhow::Result<Option<Severity>> {
     let mut events = RunEvents::new(ctx, inputs.timestamps);
     let discovery = reader::discover(&inputs.exports_root, &inputs.exports)?;
@@ -45,15 +45,13 @@ pub(crate) fn run(inputs: &RunInputs, ctx: &ToolContext) -> anyhow::Result<Optio
 
 /// `check`'s validation of `sources`: textures for links and installed portraits looked up in
 /// the installed CPKs `compile` would use, the refs CPK passed over when the sources hold a
-/// refs export.
+/// refs export that is not disabled.
 pub(crate) fn validate(
     inputs: &RunInputs,
     sources: Vec<ExportSource>,
 ) -> anyhow::Result<ValidationPass> {
-    let refs_name = sources
-        .iter()
-        .any(ExportSource::is_referees)
-        .then_some(inputs.settings.refs_cpk_name.as_str());
+    let refs_name =
+        reader::holds_referees(&sources).then_some(inputs.settings.refs_cpk_name.as_str());
     let installed = installed::installed_paths(
         &inputs.common.pes_folder(),
         inputs.settings.boundary_cpk_name(),

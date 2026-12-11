@@ -25,7 +25,7 @@ use crate::check::validate;
 use crate::cli;
 use crate::compile;
 use crate::messages::{Code, tool_message};
-use crate::reader::{self, ExportSource, SourceKind};
+use crate::reader::{self, SourceKind};
 use crate::validation::{CheckedSource, KitMenu};
 
 /// What a check's thread hands back: the rows and the run-scoped findings, or the text of
@@ -132,7 +132,7 @@ fn check_rows(ctx: &ToolContext) -> Outcome {
     let inputs = cli::check_inputs(ctx).map_err(|error| error.to_string())?;
     let discovery = reader::discover(&inputs.exports_root, &inputs.exports)
         .map_err(|error| format!("{error:#}"))?;
-    let referees = discovery.sources.iter().any(ExportSource::is_referees);
+    let referees = reader::holds_referees(&discovery.sources);
     let mut list: Vec<Message> = discovery
         .skipped
         .iter()

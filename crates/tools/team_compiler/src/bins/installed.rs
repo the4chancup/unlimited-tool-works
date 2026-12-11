@@ -6,10 +6,13 @@
 //! bundled base when none does or the walk cannot be made (no PES folder, no list, a list not
 //! naming the run's CPK). In
 //! multi-CPK mode the run's own CPK is the bins CPK, whose installed copy the walk opens
-//! first: it holds each team's shared-IDs record, which the run's output replaces. The walk
+//! first: it supplies the working bins and the loose kit configs as the CPKs below it do,
+//! since both cups played on one install write that one CPK, and it holds each team's
+//! shared-IDs record, which the run's output replaces. The walk
 //! passes over the installed refs CPK when the run writes one,
 //! since the run replaces it. The same walk keeps every entry path of the CPKs below the
-//! boundary, for the lookups of installed textures and portraits. `check` makes the
+//! boundary, for the lookups of installed textures and portraits; the bins CPK's own paths
+//! are not among them. `check` makes the
 //! same walk, reading no bin. On PES 15-17 it also gathers the loose kit configs
 //! (`WorkingBins::loose_kit_configs`).
 
@@ -209,17 +212,6 @@ struct Wanted {
     found: Option<String>,
 }
 
-/// Where a CPK the walk opens sits in the list against the run's own.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Place {
-    /// The boundary CPK itself, a multi-CPK run's bins CPK: it supplies the shared-IDs
-    /// records alone, its bins and loose kit configs being the previous output's, which the
-    /// run replaces.
-    Boundary,
-    /// A CPK listed before the boundary, which supplies every bin the walk looks for.
-    Below,
-}
-
 /// The bins a run compiling `cpk_stem` for `version` builds on, taken from the installed
 /// CPKs of the PES folder `pes_folder`, passing over the refs CPK `refs` when the run writes
 /// one. A bin none of them holds comes from its bundled base in the run's `templates`. Also
@@ -228,9 +220,9 @@ enum Place {
 /// `bin_source` per bin found or bundled, and `dpfilelist_missing` when the folder has no list
 /// (an Error when the run `deploys`, a Warning when not). `multicpk` is the run writing the
 /// parts layout: `cpk_stem` is then the bins CPK's stem and the walk starts at
-/// the installed CPK of its name itself, so each team's shared-IDs record it holds comes
-/// through to the output replacing it. A list, a CPK or a bin that cannot be read is the
-/// error: the run stops rather than build on an older copy.
+/// the installed CPK of its name itself, so the bins, the loose kit configs and each team's
+/// shared-IDs record it holds come through to the output replacing it. A list, a CPK or a
+/// bin that cannot be read is the error: the run stops rather than build on an older copy.
 pub(crate) fn working_bins(
     pes_folder: &Path,
     cpk_stem: &CpkStem,
@@ -258,12 +250,10 @@ pub(crate) fn working_bins(
     let mut messages = Vec::new();
     let mut bins = WorkingBins::bundled(version, templates);
     let mut shared_ids = BTreeMap::new();
-    let walked = walk(pes_folder, cpk_stem, refs, multicpk, |cpk, name, place| {
-        if place == Place::Below {
-            take_bins(cpk, name, &mut wanted, &mut bins)?;
-            if gathers_loose_kit_configs {
-                take_loose_kit_configs(cpk, &mut bins.loose_kit_configs)?;
-            }
+    let walked = walk(pes_folder, cpk_stem, refs, multicpk, |cpk, name| {
+        take_bins(cpk, name, &mut wanted, &mut bins)?;
+        if gathers_loose_kit_configs {
+            take_loose_kit_configs(cpk, &mut bins.loose_kit_configs)?;
         }
         take_shared_ids(cpk, &mut shared_ids)
     })?;
@@ -320,13 +310,9 @@ pub(crate) fn installed_paths(
         }
     };
     let mut shared_ids = BTreeMap::new();
-    match walk(
-        pes_folder,
-        &cpk_stem,
-        refs.as_ref(),
-        multicpk,
-        |cpk, _, _| take_shared_ids(cpk, &mut shared_ids),
-    ) {
+    match walk(pes_folder, &cpk_stem, refs.as_ref(), multicpk, |cpk, _| {
+        take_shared_ids(cpk, &mut shared_ids)
+    }) {
         Ok(Walk::Walked(paths)) => InstalledPaths::Known(WalkedCpks { paths, shared_ids }),
         Ok(Walk::NotMade | Walk::NoList(_)) => InstalledPaths::Unknown,
         Err(unreadable) => {
@@ -345,19 +331,18 @@ type InstalledCpk = CpkArchive<BufReader<File>>;
 
 /// Walks every CPK `pes_folder`'s `download/DpFileList.bin` lists before `cpk_stem`'s, nearest
 /// first, keeping every entry path of each, folded, and calling `take` on each with its listed
-/// name and `Place`: the lookups of installed textures and portraits need every path, so the
-/// walk does not stop once the bins are found. With `from_boundary` (a multi-CPK run, whose
-/// boundary is the bins CPK), the boundary CPK itself is walked first as `Place::Boundary`,
-/// for the shared-IDs records that start there; its paths are not kept for the lookups, since
-/// it is not listed before the run's. A listed CPK with no file is passed over, and so is the
-/// refs CPK `refs` when given;
+/// name: the lookups of installed textures and portraits need every path, so the walk does
+/// not stop once the bins are found. With `from_boundary` (a multi-CPK run, whose boundary is
+/// the bins CPK), the boundary CPK itself is walked first; its paths are not kept for the
+/// lookups, since it is not listed before the run's. A listed CPK with no file is passed over,
+/// and so is the refs CPK `refs` when given;
 /// one that cannot be opened, or that `take` fails on, is the error, naming that CPK.
 fn walk(
     pes_folder: &Path,
     cpk_stem: &CpkStem,
     refs: Option<&CpkStem>,
     from_boundary: bool,
-    mut take: impl FnMut(&mut InstalledCpk, &str, Place) -> anyhow::Result<()>,
+    mut take: impl FnMut(&mut InstalledCpk, &str) -> anyhow::Result<()>,
 ) -> Result<Walk, Unreadable> {
     if !pes_folder.is_dir() {
         return Ok(Walk::NotMade);
@@ -376,7 +361,7 @@ fn walk(
     if from_boundary {
         let path = download.join(&own);
         if let Some(mut cpk) = open_cpk(&path)? {
-            take(&mut cpk, &own, Place::Boundary).map_err(|error| Unreadable { path, error })?;
+            take(&mut cpk, &own).map_err(|error| Unreadable { path, error })?;
         }
     }
     for name in list[..position].iter().rev() {
@@ -394,7 +379,7 @@ fn walk(
                 .iter()
                 .map(|entry| vtree::fold_name(&entry.path)),
         );
-        take(&mut cpk, name, Place::Below).map_err(|error| Unreadable { path, error })?;
+        take(&mut cpk, name).map_err(|error| Unreadable { path, error })?;
     }
     Ok(Walk::Walked(paths))
 }
@@ -1258,36 +1243,34 @@ mod tests {
     }
 
     #[test]
-    fn in_multi_cpk_mode_no_bin_comes_from_the_bins_cpk_itself() {
-        let temp = scratch("installed_multicpk_boundary");
+    fn in_multi_cpk_mode_the_bins_cpk_supplies_the_working_bins_first() {
+        let temp = scratch("installed_multicpk_bins");
         let pes = temp.path();
-        // The parts layout's boundary is the bins CPK; the teams parts are listed after it.
+        // A lower CPK's TeamColor.bin (L), the bins CPK's own (B), and a teams part listed
+        // after the boundary, which the walk never reaches.
         install_list(
             pes,
             &["4cc_06_gameplay.cpk", "4cc_08_bins.cpk", "4cc_41_teams.cpk"],
         );
-        let gameplay_texture = paths::common_texture(Engine::Fox, 714, "gameplay");
+        let lower_color = team_color_bin(0x11);
+        let bins_color = team_color_bin(0x22);
         install_cpk(
             pes,
             "4cc_06_gameplay.cpk",
-            &[
-                (paths::UNI_COLOR, &uni_color_bin(6)),
-                (&gameplay_texture, b"gameplay"),
-            ],
+            &[(paths::TEAM_COLOR, &lower_color)],
         );
-        // The installed bins CPK, which the run's output replaces: a UniColor and a texture
-        // of its own, which are not built on.
+        // The bins CPK's texture is no entry of a CPK listed before the run's: the lookups
+        // do not see it.
         let bins_texture = paths::common_texture(Engine::Fox, 714, "bins");
         install_cpk(
             pes,
             "4cc_08_bins.cpk",
-            &[
-                (paths::UNI_COLOR, &uni_color_bin(8)),
-                (&bins_texture, b"bins"),
-            ],
+            &[(paths::TEAM_COLOR, &bins_color), (&bins_texture, b"bins")],
         );
         let stem = CpkStem::new("4cc_08_bins").unwrap();
 
+        // Multi-CPK mode: the bins CPK is the boundary, walked first, so its TeamColor.bin
+        // supplies the working bin over the lower CPK's.
         let (bins, installed, messages) = working_bins(
             pes,
             &stem,
@@ -1298,30 +1281,25 @@ mod tests {
             &Templates::embedded(),
         )
         .unwrap();
-        assert_eq!(
-            bins.uni_color.into_bytes(),
-            uni_color_bin(6),
-            "the bins CPK's own UniColor is the previous output's: taken from below"
-        );
+        assert_eq!(bins.team_color.into_bytes(), bins_color);
         assert_eq!(
             messages,
             [
-                source("TeamColor.bin", "bundled"),
-                source("UniColor.bin", "4cc_06_gameplay.cpk"),
+                source("TeamColor.bin", "4cc_08_bins.cpk"),
+                source("UniColor.bin", "bundled"),
                 source("UniformParameter.bin", "bundled"),
             ]
         );
-        // The boundary CPK is not a CPK listed before the run's: its paths are not the
-        // texture lookup's.
         assert_eq!(
             installed,
-            InstalledPaths::Known(WalkedCpks::from(HashSet::from([
-                vtree::fold_name(paths::UNI_COLOR),
-                vtree::fold_name(&gameplay_texture),
-            ])))
+            InstalledPaths::Known(WalkedCpks::from(HashSet::from([vtree::fold_name(
+                paths::TEAM_COLOR
+            ),]))),
+            "the lower CPK's entries alone: the bins CPK's are not the lookups'"
         );
 
-        // The same install in single-CPK mode: nothing is taken from the run's own CPK.
+        // A run whose own CPK is the bins CPK's name, not in multi-CPK mode: its own CPK is
+        // skipped, and the lower CPK's TeamColor.bin supplies the working bin.
         let (bins, _, messages) = working_bins(
             pes,
             &stem,
@@ -1332,12 +1310,12 @@ mod tests {
             &Templates::embedded(),
         )
         .unwrap();
-        assert_eq!(bins.uni_color.into_bytes(), uni_color_bin(6));
+        assert_eq!(bins.team_color.into_bytes(), lower_color);
         assert_eq!(
             messages,
             [
-                source("TeamColor.bin", "bundled"),
-                source("UniColor.bin", "4cc_06_gameplay.cpk"),
+                source("TeamColor.bin", "4cc_06_gameplay.cpk"),
+                source("UniColor.bin", "bundled"),
                 source("UniformParameter.bin", "bundled"),
             ]
         );

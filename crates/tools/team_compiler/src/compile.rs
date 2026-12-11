@@ -5,11 +5,11 @@
 //! thread commits the batches in manifest order.
 //!
 //! At the end the CPK is installed into the game's `download/` or promoted from staging to the
-//! output folder: in multi-CPK mode, the bins CPK and the teams parts; with a refs export, the
-//! refs CPK too; in test and sideload mode, the loose tree promoted to its place. The staging
-//! is discarded instead when writing or promoting it fails, when a team does not fit the teams
-//! parts, or when an export's file changes while it is read, so the previous CPK stays as it
-//! was.
+//! output folder: in multi-CPK mode, the bins CPK and the teams parts; with a refs export that
+//! is not disabled, the refs CPK too; in test and sideload mode, the loose tree promoted to
+//! its place. The staging is discarded instead when writing or promoting it fails, when a
+//! team does not fit the teams parts, or when an export's file changes while it is read, so
+//! the previous CPK stays as it was.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -122,10 +122,10 @@ pub(crate) enum CpkLayout {
 
 impl CpkLayout {
     /// The run's first CPK in the list's order, which is the bins CPK in multi-CPK mode. The
-    /// working-bin walk reads the CPKs below it, plus the boundary itself for shared-IDs records
-    /// in multi-CPK mode; the lookups of installed textures and portraits use the paths below
-    /// it. Every part the run writes replaces the one installed under its name, so the lookups
-    /// leave those installed copies out.
+    /// working-bin walk reads the CPKs below it, plus the boundary itself first in multi-CPK
+    /// mode; the lookups of installed textures and portraits use the paths below it. Every
+    /// part the run writes replaces the one installed under its name, so the lookups leave
+    /// those installed copies out.
     pub(crate) fn boundary(&self) -> &CpkStem {
         match self {
             CpkLayout::Single { name, .. } => name,
@@ -135,7 +135,7 @@ impl CpkLayout {
 
     /// The CPKs the run writes, in the order they are installed and promoted: the one CPK, or
     /// the bins CPK, then the `official` list's teams slots by number (`parts::slots`); then
-    /// the refs CPK `refs`, when the run holds a refs export.
+    /// the refs CPK `refs`, when the run holds a refs export that is not disabled.
     pub(crate) fn cpks(&self, official: &[String], refs: Option<&CpkStem>) -> Vec<CpkStem> {
         let mut cpks = match self {
             CpkLayout::Single { name, .. } => vec![name.clone()],
@@ -165,15 +165,16 @@ impl CpkLayout {
 }
 
 /// Compiles every export validation keeps into the CPKs of `layout` (`<name>.cpk`, or the
-/// bins CPK and the teams parts), and a refs export into the refs CPK `refs_name` when there
-/// is one (a normal `mode`'s alone), installed into the PES folder's `download/` when `mode`
-/// deploys and the checks made before any export is read pass, else into `<output_folder>`
-/// (in sideload `mode`, into the PES folder's `livecpk/` as loose files; in test `mode`, into
-/// `<output_folder>/test_output/`), after the files of the data directory's `overrides/`
-/// folder unless in test mode, reported as events, then collects the compiled exports' notes
-/// into `<output_folder>/teamnotes.txt`. Its resources are the embedded ones or the data
-/// directory's `templates/` files replacing them (`templates`), and its bins are built on those
-/// of the installed CPKs listed before its first but the refs CPK (`bins::installed`). Returns
+/// bins CPK and the teams parts), and a refs export that is not disabled into the refs CPK
+/// `refs_name` when there is one (a normal `mode`'s alone), installed into the PES folder's
+/// `download/` when `mode` deploys and the checks made before any export is read pass, else
+/// into `<output_folder>` (in sideload `mode`, into the PES folder's `livecpk/` as loose
+/// files; in test `mode`, into `<output_folder>/test_output/`), after the files of the data
+/// directory's `overrides/` folder unless in test mode, reported as events, then collects the
+/// compiled exports' notes into `<output_folder>/teamnotes.txt`. Its resources are the
+/// embedded ones or the data directory's `templates/` files replacing them (`templates`), and
+/// its bins are built on those of the installed CPKs the walk reads, the boundary itself first
+/// in multi-CPK mode, listed before its first but the refs CPK (`bins::installed`). Returns
 /// the worst severity reported: a `templates/` file or an installed bin that cannot be read, an
 /// installed `DpFileList.bin` that does not list the run's CPKs, an output that cannot be written
 /// or put in place, a team the parts cannot take, or an export file that changes while the run
@@ -194,8 +195,9 @@ pub(crate) fn run(
     let Some(templates) = templates::read_reported(ctx, &mut events) else {
         return Ok(events.worst());
     };
-    // Listed before the preflight: whether the run holds a refs export, and so writes the refs
-    // CPK, is known from the exports' names before any file is read.
+    // Listed before the preflight: whether the run holds a refs export that is not disabled,
+    // and so writes the refs CPK, is known from the sources' names and root listings before
+    // any export is validated.
     let discovery = reader::discover(&inputs.exports_root, &inputs.exports)?;
     for path in &discovery.skipped {
         events.message(tool_message(
@@ -206,7 +208,7 @@ pub(crate) fn run(
         ));
     }
     let sources = discovery.sources;
-    let refs = refs_name.filter(|_| sources.iter().any(ExportSource::is_referees));
+    let refs = refs_name.filter(|_| reader::holds_referees(&sources));
     let download = if mode.deploys() {
         let official = templates.official_list();
         let (download, messages) = deploy::preflight(
@@ -258,11 +260,11 @@ pub(crate) fn run(
 
 /// The findings about the game's `DpFileList.bin` that a normal compile, installing (no
 /// `--no-deploy`), would report in its preflight, for the CPKs it would install: the layout
-/// `inputs`' settings give that mode (the refs CPK only when `referees`, a refs export being
-/// among them), its CPK file names checked by `deploy::list_findings` in the PES folder's
-/// `download/` against the official list `data_dir`'s templates give. Empty when the settings
-/// or the templates are refused, or the list is missing or unreadable, because the Compile
-/// run reports each of those itself.
+/// `inputs`' settings give that mode (the refs CPK only when `referees`, a refs export that is
+/// not disabled being among them), its CPK file names checked by `deploy::list_findings` in
+/// the PES folder's `download/` against the official list `data_dir`'s templates give. Empty
+/// when the settings or the templates are refused, or the list is missing or unreadable,
+/// because the Compile run reports each of those itself.
 pub(crate) fn list_findings(
     inputs: &RunInputs,
     referees: bool,
@@ -290,10 +292,11 @@ pub(crate) fn list_findings(
 /// `layout`'s boundary but the refs CPK `refs` the run replaces, or the bundled bases in
 /// `templates`, and the entry paths of the installed CPKs walked, for the lookups of installed
 /// textures and portraits, with the walk's findings reported first. In multi-CPK mode the
-/// boundary is the bins CPK, whose installed copy the shared-IDs records' walk starts at. A
-/// file of the walk that cannot be read is `installed_bin_unreadable`, Fatal, and `None`: the
-/// run stops before any export is read, the previous CPK kept, rather than build on an older
-/// copy that its CPK, loaded above it, would put back for every team.
+/// boundary is the bins CPK, whose installed copy the walk starts at, for the working bins
+/// and the shared-IDs records alike. A file of the walk that cannot be read is
+/// `installed_bin_unreadable`, Fatal, and `None`: the run stops before any export is read,
+/// the previous CPK kept, rather than build on an older copy that its CPK, loaded above it,
+/// would put back for every team.
 fn working_bins(
     inputs: &RunInputs,
     layout: &CpkLayout,
