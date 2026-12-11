@@ -1453,7 +1453,9 @@ version's save.
 
   The window then shows the file as written, the game's changes included, and the notice
   reads `<file> read again and saved with your changes`, then Save's `(the replaced file is
-  kept once as <file>.bak)` when the write replaced a file. When the file read again holds what this editor last opened or wrote, the
+  kept once as <file>.bak)` when the write replaced a file. Under Save as…, where the file read
+  again is the opened one and the file written the new one, it names both: `<opened file> read
+  again and saved as <new file> with your changes`. When the file read again holds what this editor last opened or wrote, the
   game wrote nothing, and the undo history stays as after any Save. When the game changed
   it, the history is cleared: an undo restores whole records, and an entry older than the
   game's changes would write its record back over them.

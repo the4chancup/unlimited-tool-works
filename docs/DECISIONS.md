@@ -21701,3 +21701,14 @@ Why: the maintainer's ruling. The extra pass was asked for Neon's own eye, since
 as a quirky model that may see what the other reviewers missed, and its whole-module parts are
 larger than one Astra round can hold.
 Plan: RUNBOOK.md "Review rounds" and the dev cycle chart's Neon step.
+
+## 2026-12-11 — save_editor — Reload and Save under Save as names the file read again and the file written
+Decision: under Save as…, the notice after Reload and Save names both files: `<opened file> read
+again and saved as <new file> with your changes`, then Save's `.bak` clause for the new file when the
+write replaced one. Under Save it keeps `<file> read again and saved with your changes`.
+Why: under Save as the file read again is the opened one and the file written the new one; the
+ruled wording, `<file> read again`, named the new file and so claimed a read that did not happen
+(review round S1seruledc2, concern 3). Naming the new file alone would hide where the game's changes
+came from.
+Plan: plans/save_editor.md#Writing a save while its game runs (the paragraph "The window then shows
+the file as written") edited.

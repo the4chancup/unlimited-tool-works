@@ -3492,7 +3492,12 @@ function dlgGameRunning(then, path = S.path) {
     h("p", {}, "If you changed anything in the game's Edit mode, leave Edit mode first: "
       + "Reload and Save reads the game's changes and adds yours."),
     [button("Reload and Save", () => {
-      closeWindow(); writeSave(path, "read again and saved with your changes"); if (then) then(); render(); }),
+      // Under Save as the file read again is the opened one, the file written the new one.
+      const opened = S.path;
+      closeWindow();
+      writeSave(path, path === opened ? "read again and saved with your changes"
+        : "read again and saved as " + path.split("\\").pop() + " with your changes", opened);
+      if (then) then(); render(); }),
      button("Cancel", closeWindow)]);
 }
 function saveFile(then) {
@@ -3500,8 +3505,9 @@ function saveFile(then) {
   writeSave(S.path);
   if (then) then();
 }
-// `done` words the notice: "saved", or Reload and Save's "read again and saved with your changes".
-function writeSave(path, done = "saved") {
+// `done` words the notice after `read`'s name: "saved", or Reload and Save's "read again and
+// saved with your changes" (under Save as, `read` the opened file and `done` naming `path`).
+function writeSave(path, done = "saved", read = path) {
   S.path = path;
   markOrigins(S.save.teams);
   S.baseline = JSON.stringify(S.save.teams);
@@ -3511,7 +3517,7 @@ function writeSave(path, done = "saved") {
     for (const p of t.players) S.basePlayers[t.id + ":" + p.slot] = JSON.stringify(p);
     S.baseTeams[t.id] = JSON.stringify({ ...t, players: undefined });
   }
-  publishNotice(path.split("\\").pop() + " " + done + " (the replaced file is kept once as " + path.split("\\").pop() + ".bak)", null, "success");
+  publishNotice(read.split("\\").pop() + " " + done + " (the replaced file is kept once as " + path.split("\\").pop() + ".bak)", null, "success");
   pushRecent(path);
 }
 function saveAs() {
