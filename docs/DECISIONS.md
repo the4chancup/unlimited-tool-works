@@ -21723,3 +21723,13 @@ Why: once Save has written the changes, the line's second sentence is untrue, an
 with the panel still open is the panels' usual course (review round S2seruledb2, concern 4).
 Plan: plans/save_editor.md#Read-only aesthetics (the patch panel's paragraph "The preview is
 recomputed") and #Interchange formats in the UI (the paragraph "The section boxes read") edited.
+
+## 2026-12-11 — save_editor — Copy/swap stats' line keeps its tallest height
+Decision: the line under Copy/swap stats' grid keeps the tallest height it has taken since the
+window opened, so a result shorter than the wrapped sentence before it leaves Copy and Swap where
+they were.
+Why: the sentence wraps to several lines under the grid, a result usually takes one, and the
+buttons rose by the difference after the first Copy, out from under the pointer of a member about
+to press again (review round S1seruleds1b, concern 2).
+Plan: plans/save_editor.md, the Copy/swap stats bullet "Neither closes the window" and SE-GUI-78
+edited.

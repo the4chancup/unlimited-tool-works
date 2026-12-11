@@ -42,8 +42,8 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The Save editor's dialog build gets its SWE-2 round's part on the picture dialog and Copy/swap stats
-  (`S1seruleds1b`, under `SERULED` below).
+- The Save editor's dialog build gets its SWE-2 round's part on the rules file import (`S1seruleds1c`, under
+  `SERULED` below).
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`), one or two per Codex window: the failed Make's
@@ -52,8 +52,8 @@ each line saying what it waits on.
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
-  window (`_c2_`) ruled twice, its loop ended (`S2seruledc2`) and its fixes merged; `_b1_`, `_b2_` (twice) and
-  `_s1a_` ruled and fixed; `_s1b_` running (above); `_s1c_` next.
+  window (`_c2_`) ruled twice, its loop ended (`S2seruledc2`) and its fixes merged; `_b1_`, `_b2_` (twice),
+  `_s1a_` and `_s1b_` ruled and fixed; `_s1c_` running (above); `_s1b_`'s second round (`S2seruleds1b`) next.
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 - The roadmap's refusal of an open item named as being worked on (`NOWMARK`, in the issues): built; its SWE-2
   round waits for the Devin sessions `S1seruled` holds.
@@ -2246,8 +2246,21 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           stands only while the save holds unsaved changes (plan and DECISIONS 2026-12-11), a test per panel
           saves after Apply; the width test's rows premise reads a difference row. Three wrong versions red
           (`.tmp/lead/b2r2_perturb.py`); the crate's 1388 tests, clippy and fmt pass
-        - [~] **S1seruleds1b** the round's part `_s1b_`, `s1`'s picture dialog and Copy/swap stats
-          (`.tmp/seruled_s1b_brief.md`), started 2026-12-11 05:18
+        - [ ] **b2r2look** the built window after Apply then Save, in the team file panel and the patch panel:
+          the Applied line gone and the "already holds" line in its place, captured through `gui.py`; only the
+          tests have read it so far. With the next release build `SERULED` makes (`A1seruled`'s fixes)
+        - [x] **S1seruleds1b** the round's part `_s1b_`, `s1`'s picture dialog and Copy/swap stats
+          (`.tmp/seruled_s1b_brief.md`). Ruled 2026-12-11 (the rulings' "Round S1seruleds1b"): 5 accepted, one a
+          real input (after the first Copy, Copy/swap stats' buttons rose from under the pointer, by the lines
+          the wrapped sentence had over the result), 2 nits; a second round is owed (`S2seruleds1b`)
+        - [x] **s1bfix** the round's fixes, by the lead, 2026-12-11: Copy/swap stats' line keeps its tallest
+          height, in the build and the draft (plan, SE-GUI-78, DECISIONS 2026-12-11; the draft captured by
+          `.tmp/lead/look_copyline.py`); its test reads Copy's bounds; the picture dialog's lookup tested past a
+          change; the plan's stale bullet and two docstrings. Two wrong versions red (`.tmp/lead/s1b_perturb.py`);
+          the crate's 1388 tests, clippy and fmt pass
+        - [ ] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix`; brief to write once `_s1c_` is ruled
+        - [~] **S1seruleds1c** the round's part `_s1c_`, `s1`'s rules file import (`.tmp/seruled_s1c_brief.md`),
+          started 2026-12-11 05:47
         - [x] **S1seruleds1a** the round's part `_s1a_`, `s1`'s Fix database and Set and Add
           (`.tmp/seruled_s1a_brief.md`). Ruled 2026-12-11 (the rulings' "Round S1seruleds1a"): 7 accepted, none
           on a real input (four test gaps, three texts), 1 nit, 1 rejected, so its loop ends

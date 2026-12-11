@@ -127,6 +127,37 @@ fn a_file_dropped_into_the_folder_after_the_dialog_opened_stays_untinted() {
         !tinted(&mut scene, name_box(&nodes).bounds().expect("bounds")),
         "the lookup is not per frame: the box stays untinted"
     );
+
+    // After a change of name the lookup is not per frame either: g.png,
+    // free when typed, dropped into the folder afterwards, leaves the box
+    // untinted; back to f.png, the change looks again and tints it.
+    type_number(
+        &mut scene.window,
+        &mut scene.tool.view,
+        name_box(&nodes),
+        "g.png",
+    );
+    scene.draw();
+    std::fs::write(folder.join("g.png"), b"not the picture").unwrap();
+    for _ in 0..3 {
+        scene.draw();
+    }
+    let nodes = scene.draw();
+    assert!(
+        !tinted(&mut scene, name_box(&nodes).bounds().expect("bounds")),
+        "no lookup per frame after a change"
+    );
+    type_number(
+        &mut scene.window,
+        &mut scene.tool.view,
+        name_box(&nodes),
+        "f.png",
+    );
+    let nodes = scene.draw();
+    assert!(
+        tinted(&mut scene, name_box(&nodes).bounds().expect("bounds")),
+        "the name's change looks again"
+    );
 }
 
 // SE-GUI-86

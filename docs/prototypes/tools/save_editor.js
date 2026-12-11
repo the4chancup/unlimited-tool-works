@@ -4574,13 +4574,16 @@ function drawCopyStats() {
       h("tr", {}, h("td", {}, "Destination"), h("td", {}, teamCombo(w.dst)), h("td", {}, playerCombo(w.dst)))),
     // The last copy or swap, so a window that stays open shows what it did; until
     // the first, what Copy and Swap move (P71). It wraps at the grid's width
-    // rather than widening the window (width 0, min-width 100%).
-    h("div", { id: "copy-stats-line", style: "min-height:18px; width:0; min-width:100%" },
+    // rather than widening the window (width 0, min-width 100%), and keeps the
+    // tallest height it has taken (`w.room`), so a one-line result after the
+    // wrapped sentence leaves the buttons where they were.
+    h("div", { id: "copy-stats-line", style: "min-height:" + Math.max(18, w.room || 0) + "px; width:0; min-width:100%" },
       weak(w.line || "Copies height, weight, stats, positions, playing style, stronger foot and hand, skills and COM styles."))),
     [button("Copy", () => act(false), { disabled: !!why, title: why }),
      button("Swap", () => act(true), { disabled: !!why, title: why }),
      button("Close", () => { copyWin = null; closeWindow(); })], "copy-stats");
   document.querySelector("#overlay .modal-bg").classList.add("floating");
+  w.room = Math.max(w.room || 0, document.getElementById("copy-stats-line").offsetHeight);
   // The title bar drags the window, as the built one's does; where it was dropped is kept
   // across the redraws.
   const win = document.querySelector("#overlay .window");

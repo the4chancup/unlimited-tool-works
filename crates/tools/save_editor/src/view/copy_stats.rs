@@ -65,6 +65,11 @@ pub(crate) struct CopySwap {
     /// The last Copy/Swap's result, the weak line under the grid; until
     /// the first action it says what they move.
     line: String,
+    /// The line's tallest wrapped height since the window opened, kept as
+    /// its least height: a shorter line after a taller one (a one-line
+    /// result after the wrapped sentence) leaves the buttons under the
+    /// pointer where they were.
+    line_room: f32,
     /// The two combos' text widths and the session revision they were
     /// measured at: worked out once per revision over every cup team —
     /// measuring 4,600 players' labels each frame is too slow, and only
@@ -89,6 +94,7 @@ impl CopySwap {
             destination: pick,
             seen: Some(selected),
             line: String::new(),
+            line_room: 0.0,
             widths: None,
         }
     }
@@ -352,9 +358,8 @@ pub(crate) fn window(ui: &mut egui::Ui, view: &mut SaveView) {
             // The last action's result, and until the first, what they
             // move: wrapped at the grid's edge so a long line does not
             // widen the window.
-            let line_height = ui.text_style_height(&egui::TextStyle::Body);
             ui.scope(|ui| {
-                ui.set_min_height(line_height);
+                ui.set_min_height(dialog.line_room);
                 ui.set_max_width(grid.response.rect.width());
                 let text = if dialog.line.is_empty() {
                     "Copies height, weight, stats, positions, playing style, stronger foot \
@@ -362,7 +367,8 @@ pub(crate) fn window(ui: &mut egui::Ui, view: &mut SaveView) {
                 } else {
                     dialog.line.as_str()
                 };
-                ui.add(egui::Label::new(egui::RichText::new(text).weak()).wrap());
+                let label = ui.add(egui::Label::new(egui::RichText::new(text).weak()).wrap());
+                dialog.line_room = dialog.line_room.max(label.rect.height());
             });
             // The picks name roster slots; the players written are the
             // ones the slots hold this frame, 0 for an unresolved pick

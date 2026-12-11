@@ -653,7 +653,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
     shows what it did. Until the first, the line says what they move, more than the ratings
     a member copies for: `Copies height, weight, stats, positions, playing style, stronger
     foot and hand, skills and COM styles.`. The line wraps under the grid rather than
-    widening the window ("Window widths", `core/gui.md` "Other UI components").
+    widening the window ("Window widths", `core/gui.md` "Other UI components"), and keeps
+    the tallest height it has taken since the window opened, so a shorter result after the
+    wrapped sentence does not move Copy and Swap from under the pointer.
   - While the window is open, the list's selection moving (a click, Up or Down, a team row
     giving its first player) sets the destination: the source is chosen once, the
     destination per copy. Ctrl+C and Ctrl+V work under it as they do without it.
@@ -1935,7 +1937,7 @@ Win32 original hurt the most):
     names, so a team's picture has one name whichever dialog wrote it;
   - the checkbox "With each preset's settings beside its row", which leaves the file name as
     it is: a member needs one kind of picture, so after a change of mind the new kind replaces
-    the old one in the folder (the replace question asks first). It is unticked at first and remembered as the folder is, shared by both dialogs, since a
+    the old one in the folder. It is unticked at first and remembered as the folder is, shared by both dialogs, since a
     member who wants the settings in a picture wants them in the next one too;
   - the checkbox "Portraits", which starts as the formation bar's Portraits is each time the
     dialog opens. A change here is this picture's alone and is never written back to the
@@ -3659,7 +3661,8 @@ SE-GUI-78  GIVEN the save open on player A of team 701
                 the line `Copies height, weight, stats, …` under the grid, wrapped at the
                 grid's width when longer, and the view under it still takes clicks; WHEN the
                 Source's player dropdown is set to B and Copy is clicked THEN A holds B's
-                field set, the window is still open, as wide as before, and its line reads
+                field set, the window is still open, as wide as before with Copy where it
+                was, and its line reads
                 `Copied B's stats to A.`, and one Undo restores A; WHEN player C's row is
                 then clicked in the list THEN the Destination is C, and a second Copy writes C without the window reopened;
                 WHEN Swap is clicked THEN B and C hold each other's field set as one undo
