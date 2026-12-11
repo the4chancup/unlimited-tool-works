@@ -1,8 +1,8 @@
 //! The unsaved-changes prompt (SE-GUI-05): a dirty session's close or open
 //! meets "Unsaved changes" over the table of what would be written or lost,
 //! and each of its three answers does what it says. The Edit-mode question
-//! the window's Save asks first while the save's own PES runs (SE-GUI-21's
-//! window rule) is covered here too.
+//! the window's Save asks first when it writes the game's own save and its
+//! PES runs (SE-GUI-21's window rule) is covered here too.
 
 use pes_savefile::model::channel_to_show;
 use studio_core::{ShellRequest, StudioTool, ToolContext};

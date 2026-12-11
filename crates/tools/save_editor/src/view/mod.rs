@@ -245,9 +245,10 @@ pub(crate) struct SaveView {
     /// The toolbar's list of unsaved changes while it is open (SE-GUI-43):
     /// its rows, computed once at open.
     changes_list: Option<changes_popup::ChangesList>,
-    /// The running-game question a Save or Save as first asks while the
-    /// save's own PES runs: its Reload and Save is `reload_and_save`,
-    /// its Cancel writes nothing (SE-GUI-21's window rule).
+    /// The running-game question a Save or Save as first asks when the
+    /// file it writes is the game's own save and that PES runs
+    /// (`session::writes_running_game_save`): its Reload and Save is
+    /// `reload_and_save`, its Cancel writes nothing (SE-GUI-21's window rule).
     edit_mode_question: Option<EditModeQuestion>,
     /// The ask to close the window, set by the File menu's `Exit` and by
     /// `go_on` running `Pending::Close` — the close prompt's Discard or
@@ -1755,8 +1756,8 @@ pub(super) fn reload_now(view: &mut SaveView, target: &Path) -> bool {
 
 /// `write_now`'s and `reload_now`'s shared tail: a written file's recent
 /// entry and notice, a failure's refusal.
-/// - `target`: the file written and read again, which the notice and the
-///   recent entry name.
+/// - `target`: the file written, which the notice and the recent entry name;
+///   Reload and Save read it again first.
 /// - `done`: what the write did, in the notice's words.
 fn write_settled(
     view: &mut SaveView,

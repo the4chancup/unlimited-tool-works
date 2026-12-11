@@ -83,6 +83,7 @@ fn a_save_as_onto_the_games_save_asks_and_reads_it_again() {
     let copy = fixture(PesVersion::Pes21, "save_as_onto_game_copy");
     let game = crate::test_support::game_save(PesVersion::Pes21, "save_as_onto_game_save");
     let copy_bytes = std::fs::read(&copy).unwrap();
+    let game_bytes = std::fs::read(&game).unwrap();
     let mut view = edited_view(&copy, &game);
     let mut window = Headless::new();
 
@@ -90,6 +91,11 @@ fn a_save_as_onto_the_games_save_asks_and_reads_it_again() {
     assert!(
         view.edit_mode_question.is_some(),
         "premise: the question waits on the game's save"
+    );
+    assert_eq!(
+        std::fs::read(&game).unwrap(),
+        game_bytes,
+        "nothing written while the question waits"
     );
     // The game changes a player in its save while the question waits.
     game_writes(&game, |file| {
