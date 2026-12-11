@@ -1766,10 +1766,12 @@ pub(super) fn reload_now(view: &mut SaveView, target: &Path) -> bool {
 }
 
 /// `write_now`'s and `reload_now`'s shared tail: a written file's recent
-/// entry and notice (`done` words what the write did, `head` the file
-/// the notice opens with — the target for a plain write, the opened file
-/// for a Save as's Reload and Save — `target` the `.bak` clause's), a
-/// failure's refusal.
+/// entry and notice, a failure's refusal.
+/// - `head`: the file the notice opens with, the target for a plain write
+///   and the opened file for a Save as's Reload and Save.
+/// - `target`: the file written, which the recent entry and the `.bak`
+///   clause name.
+/// - `done`: what the write did, in the notice's words.
 fn write_settled(
     view: &mut SaveView,
     head: &Path,

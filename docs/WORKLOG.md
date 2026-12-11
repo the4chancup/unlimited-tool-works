@@ -42,7 +42,8 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- Reload and Save's window gets its second SWE-2 round, over its fixes (`S2seruledc2`, under `SERULED` below).
+- The Save editor's dialog build gets its SWE-2 round's part on the kit slots dialog and the stats column
+  (`S1seruledb1`, under `SERULED` below).
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`), one or two per Codex window: the failed Make's
@@ -51,7 +52,7 @@ each line saying what it waits on.
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
-  window (`_c2_`) ruled and its fixes merged (`c2wfix`), its second round running (above).
+  window (`_c2_`) ruled twice, its loop ended (`S2seruledc2`) and its fixes merged; the next part running (above).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 - The roadmap's refusal of an open item named as being worked on (`NOWMARK`, in the issues): built; its SWE-2
   round waits for the Devin sessions `S1seruled` holds.
@@ -2216,9 +2217,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           nits. The lead's review: the whole diff read, each ruling against its test, the three wrong versions red
           in its report, the crates' 1514 tests, clippy and fmt rerun in its worktree. The notice's wording is on
           `ui_decisions.html` (`saveas-reload-notice`)
-        - [~] **S2seruledc2** the window's second SWE-2 round, over `c2wfix` (owed: five accepted, two on a real
+        - [x] **S2seruledc2** the window's second SWE-2 round, over `c2wfix` (owed: five accepted, two on a real
           input): brief `.tmp/seruled_c2r2_brief.md`, in the worktree `4cc-studio-temp/review_seruledc2w` at
-          `bea053b98`; started 2026-12-11 03:16
+          `bea053b98`. Ruled 2026-12-11 (the rulings' "Round S2seruledc2"): 2 accepted, both tests passing on
+          wrong code, 2 nits, so the window's SWE-2 loop ends and `s3`'s paid round is `A1seruled`. The lead's
+          fixes, which owe no round: the Save as test's target exists beforehand and its `.bak` clause is
+          asserted; a case saves as the same name in another folder; two docs. Two wrong versions red
+          (`.tmp/lead/s2c2_perturb.py`), the crate's 1386 tests, clippy and fmt pass
+        - [~] **S1seruledb1** the round's part `_b1_`, `s2`'s kit slots and stats column with the look's fixes
+          (`.tmp/seruled_b1_brief.md`), started 2026-12-11 03:45
 24. [/] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
     wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version

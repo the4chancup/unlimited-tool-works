@@ -1,48 +1,69 @@
 //! The running-game question under the File menu (SE-GUI-21's window
 //! rule): Save as asks it first while the save's own PES runs, and its
-//! Reload and Save writes the picked target.
+//! Reload and Save writes the picked target; a written Reload and Save
+//! resolves the selection's members again.
 
 use super::super::player::answer_stat_dialog;
 use super::*;
 use crate::test_support::game_writes;
 
+/// The save's own PES, PES 2021, running.
+fn pes21_running() -> Vec<RunningPes> {
+    vec![RunningPes {
+        version: PesVersion::Pes21,
+        exe: None,
+    }]
+}
+
+/// The running-game question's Reload and Save pressed.
+fn answer_reload_and_save(window: &mut Headless, view: &mut SaveView) {
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &pes21_running));
+    let reload = centre(modal_button(
+        &pairs,
+        "PES 2021 is running",
+        "Reload and Save",
+    ));
+    press_release(window, reload, |ui| show(ui, view, &pes21_running));
+}
+
+/// File > Save as pressed while PES 2021 runs.
+fn press_save_as(window: &mut Headless, view: &mut SaveView) {
+    let nodes = open_menu(window, view, "File", "Save as\u{2026}");
+    let save_as = centre(menu_item(&nodes, "Save as\u{2026}"));
+    press_release(window, save_as, |ui| show(ui, view, &pes21_running));
+}
+
 // Save as with the save's own PES running asks the
 // running-game question first; its Reload and Save writes to the Save as
-// target, with the write's notice.
+// target, an older file there kept as its `.bak`, with the write's notice.
 // SE-GUI-21, SE-GUI-26
 #[test]
 fn save_as_with_the_game_running_asks_then_writes_the_target() {
     let path = fixture(PesVersion::Pes21, "save_as_running");
     let original = std::fs::read(&path).unwrap();
     let target = path.parent().unwrap().join("target_EDIT00000000");
-    let running_own = || {
-        vec![RunningPes {
-            version: PesVersion::Pes21,
-            exe: None,
-        }]
-    };
+    std::fs::write(&target, b"an older copy").unwrap();
     let mut view = edited_view(&path, &target);
     let mut window = Headless::new();
 
-    let nodes = open_menu(&mut window, &mut view, "File", "Save as\u{2026}");
-    let save_as = centre(menu_item(&nodes, "Save as\u{2026}"));
-    press_release(&mut window, save_as, |ui| show(ui, &mut view, &running_own));
-    assert!(!target.exists(), "nothing written while the question waits");
-    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &running_own));
-    let reload = centre(modal_button(
-        &pairs,
-        "PES 2021 is running",
-        "Reload and Save",
-    ));
-    press_release(&mut window, reload, |ui| show(ui, &mut view, &running_own));
+    press_save_as(&mut window, &mut view);
+    assert_eq!(
+        std::fs::read(&target).unwrap(),
+        b"an older copy",
+        "nothing written while the question waits"
+    );
+    answer_reload_and_save(&mut window, &mut view);
 
     let reopened = Session::open(&target, Recorder::default())
         .expect("the question's Reload and Save wrote the target");
     assert_eq!(reopened.file().player(70101).unwrap().basic.height, 170);
-    // The file read again is the opened one; the file written the target.
+    // The file read again is the opened one; the file written, and the
+    // `.bak` kept beside it, the target's.
     let opened = path.file_name().unwrap().to_string_lossy().into_owned();
-    let expected =
-        format!("{opened} read again and saved as target_EDIT00000000 with your changes");
+    let expected = format!(
+        "{opened} read again and saved as target_EDIT00000000 with your changes \
+         (the replaced file is kept once as target_EDIT00000000.bak)"
+    );
     assert_eq!(
         view.notice
             .as_ref()
@@ -54,6 +75,27 @@ fn save_as_with_the_game_running_asks_then_writes_the_target() {
         std::fs::read(&path).unwrap(),
         original,
         "the opened file is unchanged"
+    );
+    assert_eq!(view.save_path(), Some(target.as_path()));
+}
+
+// Save as under the opened file's own name, in another folder, is a Save
+// as still: the notice names the file written after "saved as".
+// SE-GUI-21, SE-GUI-26
+#[test]
+fn save_as_under_the_same_name_in_another_folder_reads_saved_as() {
+    let path = fixture(PesVersion::Pes21, "save_as_running_same_name");
+    let target = path.parent().unwrap().join("copies").join("EDIT00000000");
+    std::fs::create_dir(target.parent().unwrap()).unwrap();
+    let mut view = edited_view(&path, &target);
+    let mut window = Headless::new();
+
+    press_save_as(&mut window, &mut view);
+    answer_reload_and_save(&mut window, &mut view);
+
+    assert_eq!(
+        view.notice.as_ref().map(|notice| notice.text.as_str()),
+        Some("EDIT00000000 read again and saved as EDIT00000000 with your changes"),
     );
     assert_eq!(view.save_path(), Some(target.as_path()));
 }
@@ -90,15 +132,9 @@ fn a_reload_and_save_resolves_the_members_against_the_games_roster() {
         b != 0 && b != a,
         "premise: 702's first slot holds another player"
     );
-    let running_own = || {
-        vec![RunningPes {
-            version: PesVersion::Pes21,
-            exe: None,
-        }]
-    };
     let mut window = Headless::new();
     // A frame resolves the members for the selection before the game writes.
-    window.frame(Vec::new(), |ui| show(ui, &mut view, &running_own));
+    window.frame(Vec::new(), |ui| show(ui, &mut view, &pes21_running));
 
     // The game's trade: the two roster slots exchange their players.
     game_writes(&path, |file| {
@@ -111,18 +147,12 @@ fn a_reload_and_save_resolves_the_members_against_the_games_roster() {
     // Save asks the question; its Reload and Save writes the file read
     // again, the trade included.
     window.frame(vec![key(egui::Key::S, egui::Modifiers::CTRL, true)], |ui| {
-        show(ui, &mut view, &running_own)
+        show(ui, &mut view, &pes21_running)
     });
-    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &running_own));
-    let reload = centre(modal_button(
-        &pairs,
-        "PES 2021 is running",
-        "Reload and Save",
-    ));
-    press_release(&mut window, reload, |ui| show(ui, &mut view, &running_own));
+    answer_reload_and_save(&mut window, &mut view);
     // The answered question's modal layer holds the shortcuts until one
     // more frame has drawn without it.
-    window.frame(Vec::new(), |ui| show(ui, &mut view, &running_own));
+    window.frame(Vec::new(), |ui| show(ui, &mut view, &pes21_running));
     assert_eq!(
         view.session.as_ref().unwrap().slot_player(701, 0),
         Some(b),
@@ -135,9 +165,9 @@ fn a_reload_and_save_resolves_the_members_against_the_games_roster() {
     // Ctrl+B's Bump dialog writes through the selection's members; its
     // line names the member it opened on, whichever player that is.
     window.frame(vec![key(egui::Key::B, egui::Modifiers::CTRL, true)], |ui| {
-        show(ui, &mut view, &running_own)
+        show(ui, &mut view, &pes21_running)
     });
-    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &running_own));
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &pes21_running));
     let line = pairs
         .iter()
         .find_map(|(_, node)| {

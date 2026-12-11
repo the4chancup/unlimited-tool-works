@@ -613,6 +613,8 @@ row is edited afterwards.
 | 2026-12-11 | One home for a fact | SWE-2 rounds | A comment in a helper every save-writing checkbox calls stated the outcome of the one-flag box its test pressed, not of Base copy, which writes eight flags (a review round of shipped code) | 4: the fix reads the comment against each caller of the helper | |
 | 2026-12-11 | A test must fail for its reason | Astra rounds | The checkbox test's last check compared a state that two presses bring back to the start, so an Undo that restored nothing passed; and it pressed a tick first, so a seal on ticks alone passed (a review round of shipped code) | 2: the fix's wrong versions, run red through `perturb_check.py` before the commit | |
 | 2026-12-11 | One home for a fact | Astra rounds | The checkbox seal's comment, corrected once already, still named an outcome that depends on the player's other flags | 1: the comment now states only the outcome every box and every state share | |
+| 2026-12-11 | A test must fail for its reason | SWE-2 rounds | The Save as test of Reload and Save's notice wrote to a new file, so a notice naming the wrong file as the `.bak` passed (a review round of shipped code) | 2: the target exists beforehand and the `.bak` clause is asserted, its wrong version run red through `perturb_check.py` | |
+| 2026-12-11 | A test must fail for its reason | SWE-2 rounds | The same test's target had another name than the opened save, so telling Save as apart by the file's name alone passed (a review round of shipped code) | 2: a case under the same name in another folder, its wrong version run red through `perturb_check.py` | |
 
 ## The review
 
