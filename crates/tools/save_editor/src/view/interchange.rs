@@ -232,9 +232,10 @@ pub(super) struct Interchange {
     /// The picked file staged onto the target and the key it was staged
     /// for; `Err` is a squad file that does not read against the target.
     staged: Option<(StageKey, Result<Staged, String>)>,
-    /// `Session::revision` right after Apply's edit: the Applied line
-    /// stands while the save is still in it.
-    applied: Option<u64>,
+    /// `Session::revision` right after Apply's edit, and the team applied
+    /// onto: the Applied line stands while the save is still in it and
+    /// that team is the target.
+    applied: Option<(u64, u32)>,
     /// Whether the picked file's refusal is already in the journal: a
     /// refusal records once per pick, not once per refresh.
     refusal_recorded: bool,
@@ -885,7 +886,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                     );
                 }
                 session.edit_entries(import.players.clone(), vec![import.team.clone()]);
-                interchange.applied = Some(session.revision());
+                interchange.applied = Some((session.revision(), import.team.id));
             }
         }
         Some(Action::SelectTeam(id)) => {
@@ -952,8 +953,9 @@ fn texport_bytes(session: &Session, id: u32) -> anyhow::Result<Vec<u8>> {
 
 /// The window's contents: the export row and a separator, the target and
 /// the pick row, then once a file is staged its intro line, a squad file's
-/// pairing, the section choices, the refusal or the notes, `Apply`, then
-/// the Applied line or the line saying the team already holds the file. A
+/// pairing, the section choices with `Apply` ending their row, the refusal
+/// or the notes, then the Applied line or the line saying the team already
+/// holds the file. A
 /// file that does not read is its refusal alone.
 fn contents(
     ui: &mut egui::Ui,
@@ -1133,13 +1135,13 @@ fn contents(
                 "Import notes ({} file onto a {version} save)",
                 staged.version.unwrap_or(version)
             ));
-            // Under the notes: the line Apply leaves.
+            // Under the notes: the line under them.
             let room = room_at_cursor(ui, rows_under(ui, 0, 1));
             notes(ui, &import.notes, version, room.min(LIST_HEIGHT));
         }
         Ok(_) => {}
     }
-    if interchange.applied == Some(revision) {
+    if interchange.applied == Some((revision, team.id)) {
         ui.label(format!(
             "Applied {}. The changes stay unsaved until you click Save.",
             file_name(&picked.path)

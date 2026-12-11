@@ -3,7 +3,8 @@
 //! a member reads a row against the view it jumps to. So a label or scale
 //! changed in a view changes the row with it. A field no view draws is
 //! named in words from the report's name, its stored values kept
-//! (`field_words` over `messages::diff_fields`). The same terms word the
+//! (`field_words` over `messages::diff_fields`), but an edit flag's
+//! (`Edited…`), which reads on or off. The same terms word the
 //! unsaved-changes table's team rows (`team_row_terms`) and the `diff`
 //! report's text.
 

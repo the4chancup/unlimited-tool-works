@@ -39,6 +39,38 @@ fn the_unsaved_sentence_shows_only_on_the_applied_line() {
     );
 }
 
+/// The Applied line belongs to the team the file was applied onto: with
+/// another team selected the panel shows none, and back on the first,
+/// the save unchanged since, it stands again.
+#[test]
+fn the_applied_line_stands_only_under_the_team_applied_onto() {
+    let (mut view, mut window) = open_on(PesVersion::Pes19, "interchange_applied_team", THREE);
+    let co = export(&view, CO);
+    picked(&mut window, &mut view, "co.toml", co.as_bytes());
+    apply(&mut window, &mut view);
+    let applied = "Applied co.toml. The changes stay unsaved until you click Save.".to_owned();
+    let lines = panel_lines(&mut window, &mut view);
+    assert!(
+        lines.contains(&applied),
+        "premise: applied onto /3/: {lines:#?}"
+    );
+
+    view.selected = Some(Selection::Team(CM));
+    let lines = panel_lines(&mut window, &mut view);
+    assert!(
+        lines.iter().any(|line| line.starts_with("Sections")),
+        "premise: the file staged onto another team: {lines:#?}"
+    );
+    assert!(
+        !lines.iter().any(|line| line.starts_with("Applied")),
+        "no Applied line under a team the file was not applied onto: {lines:#?}"
+    );
+
+    view.selected = Some(Selection::Team(THREE));
+    let lines = panel_lines(&mut window, &mut view);
+    assert!(lines.contains(&applied), "back on /3/: {lines:#?}");
+}
+
 /// Apply ends the Sections row at its right edge, its centre on the
 /// Sections label's line — not beside the boxes on a row of its own.
 #[test]

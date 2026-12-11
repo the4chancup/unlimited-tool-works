@@ -42,8 +42,8 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The Save editor's dialog build gets its SWE-2 round's part on the Comparator, the terms and Apply
-  (`S1seruledb2`, under `SERULED` below).
+- The Save editor's dialog build gets its SWE-2 round's part on Fix database and Set and Add (`S1seruleds1a`,
+  under `SERULED` below).
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`), one or two per Codex window: the failed Make's
@@ -2230,8 +2230,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           under one global id, measured once and not per player; the dialog's edit test edits Slot 2; two
           docstrings read against the code. The wrong version red (`.tmp/lead/s1b1_perturb.py`), the crate's 1386
           tests, clippy and fmt pass
-        - [~] **S1seruledb2** the round's part `_b2_`, `s2`'s Comparator, terms and Apply
-          (`.tmp/seruled_b2_brief.md`), started 2026-12-11 04:15
+        - [x] **S1seruledb2** the round's part `_b2_`, `s2`'s Comparator, terms and Apply
+          (`.tmp/seruled_b2_brief.md`). Ruled 2026-12-11 (the rulings' "Round S1seruledb2"): 5 accepted, one a
+          real input (a file applied onto a team, then another team selected: its panel read "Applied <file>"
+          too), 1 nit, 3 rejected; a second round is owed (`S2seruledb2`)
+        - [x] **b2fix** the round's fixes, by the lead, 2026-12-11: the Applied line kept with the team applied
+          onto, the width test's two premises asserted, three docs read against the code. The Applied line's
+          wrong version red (`.tmp/lead/b2fix_perturb.py`); the crate's 1387 tests, clippy and fmt pass
+        - [ ] **S2seruledb2** `_b2_`'s second SWE-2 round, over `b2fix`
+        - [~] **S1seruleds1a** the round's part `_s1a_`, `s1`'s Fix database and Set and Add
+          (`.tmp/seruled_s1a_brief.md`), started 2026-12-11 04:36
 24. [/] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
     wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version
@@ -11063,7 +11071,18 @@ points there.
   `S1perturbenc` left `[ ]` while the Now block called it running (the overseer's firing 161). The script
   refused an item turned `[~]` that the Now block did not name, but not the converse
   - [ ] **S1nowmark** the fix's one SWE-2 round (a script: one round, never a second), after `S1seruled`'s
-    parts free the Devin sessions
+    parts free the Devin sessions; it covers `TAILGUARD`'s hook too
+- [/] **TAILGUARD** 2026-12-11, fixed the same day: the Bash guard hook (`~/.claude/tools/background_guard.py`,
+  claude-config-share `d22d02f`) now refuses a chain that pipes into `tail` with no `set -o pipefail` before the
+  pipe; two tests, five wrong versions red (`.tmp/lead/tailguard_perturb.py`). What happened: the written rule
+  broke three times after the overseer named it once (its firings 158 and 163), so a failed command before the
+  pipe could read as a success to what followed. Its review round is `S1nowmark`'s
+- [x] **VSLINK** 2026-12-11, closed the same day: the update ended at 04:42 and the next build linked. From
+  about 04:35 every test build failed to link, `rust-lld` unable to open
+  `kernel32.lib` and the Windows SDK's other libraries, though they are on disk (`Windows Kits/10/Lib/10.0.26100.0`).
+  The cause found: a Visual Studio update began at 04:34 (`setup.exe`, `msiexec.exe`; the Application log's
+  `MsiInstaller` events install its packages), and while it ran rustc could not locate the SDK. Nothing to change:
+  a build failing so is tried again once the update ends
 - [x] **CLGATE** 2026-12-10, fixed the same day: `scripts/commit.py` now runs the colour gate on a commit changing a
   `.rs` file under `crates/`, and `mutants_test.py`'s `Isolation` class on one changing `scripts/mutation/fakes.py` or a
   test beside it; three tests seen red, six wrong versions red (`.tmp/lead/clgate_perturb.py`), `commit_test.py`

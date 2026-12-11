@@ -441,7 +441,9 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                     );
                 }
                 None => {
-                    // A refusal already says what to pick.
+                    // A refusal stands in the prompt's place: a save of
+                    // another version's, which says what to pick, or the
+                    // picked file's open error.
                     if comparator.picked.is_none() && comparator.refused.is_none() {
                         ui.weak("Pick a save of the same version to compare against.");
                     }

@@ -524,11 +524,22 @@ fn the_panel_stays_570_wide_with_a_refusal_and_with_rows() {
         );
     };
     width(&pairs);
+    let lines = window_lines(&mut window, &mut view, "Comparator");
+    assert!(
+        lines.iter().any(|line| line == "Team 734 /lit/"),
+        "premise: the rows listed: {lines:?}"
+    );
 
     // A save of another version picked: the refusal shows, the width holds.
     let dir = scratch_of(&view);
     pick(&mut window, &mut view, picked_pes21(&dir));
-    window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let lines = window_lines(&mut window, &mut view, "Comparator");
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.starts_with("The picked save is a PES 2021 save")),
+        "premise: the refusal shown: {lines:?}"
+    );
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let rect = comparator_frame(&pairs);
     assert!(
