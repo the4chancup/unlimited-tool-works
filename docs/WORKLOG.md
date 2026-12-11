@@ -43,6 +43,7 @@ each line saying what it waits on.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The stall watch's fix for runs started with a relative config path: its SWE-2.1 round (`S1findrun`) runs.
+- The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) runs.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2363,9 +2364,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           versions, `.tmp/lead/gamesave_perturb.py`); the changelog's unreleased Reload and Save line now
           names the game's own save. Merged 2026-12-11 (`50d7ea473`, merge `443832409`). Then its SWE-2
           loop, then Astra
-          - [ ] **S1gamesave** the slice's first SWE-2.1 round (the trio), over its merge: brief
+          - [~] **S1gamesave** the slice's first SWE-2.1 round (the trio), over its merge: brief
             `.tmp/s1gamesave.md` in `4cc-studio-temp/review_gamesave` (a worktree at `443832409`, the
-            sidekick's brief beside it); it starts when `S1findrun`'s trio ends, two Devin sessions at a time
+            sidekick's brief beside it); its trio runs since 2026-12-11 20:35 (log `.tmp/s1gamesave.md.trio.log`
+            there)
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
@@ -2785,6 +2787,13 @@ and no phase closes with one outstanding.
     tests the round found missing, run by `just test` now. Passes on Windows and Linux
     (WSL). The page's Noticed buttons stand at the right of their rows (`5df0062c`, the
     maintainer's ask);
+- [ ] **ANSWERS1211** the maintainer's eight answers on `questions.html`, 2026-12-11 evening (verbatim in
+  `.tmp/lead/answers_2026-12-11.md`): `form-conditioning`, `copyswap-close-cross` (with black title bars for
+  windows, drafted first), `copyswap-width`, `copyswap-position`, `comparator-second-save`,
+  `astra-last-rounds`, `swe-runs-limit`, `held-branches-into-findings`. Each is checked against the code
+  and the plan first, a reason against it taken to the maintainer with its evidence (the answers are open
+  to discussion), then applied: the plan edited, a DECISIONS entry, the card removed, the items waiting
+  on it released
 - [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
   runs, found 2026-12-11: the overseer's firings 175 and 176 got no answer from their SWE-2.1 halves, and
   the `n1cic2count` sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half
