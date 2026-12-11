@@ -43,7 +43,10 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
-  merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) runs.
+  merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
+- The maintainer's ruling that only a write to the game's own save is checked while its PES runs
+  (`GAMESAVE`): its sidekick runs.
+
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
@@ -59,7 +62,7 @@ each line saying what it waits on.
   core's reviews; the other parts' rounds are briefed and run one at a time: the window's (`A1seruledc2`) ruled
   and its closing fixes made (`a1c2fix`), then `A1seruledb1`, `A1seruledb2`, `A1seruleds1b` and
   `A1seruleds1ac`. The maintainer's ruling that only a write to the game's own save is checked while its
-  PES runs is briefed as a slice (`GAMESAVE`).
+  PES runs is being built (`GAMESAVE`, above).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
@@ -2352,7 +2355,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             (`5f80dd92b`) and the fixes since (`f63505c5b`, `aeac6df7a`), about 300 new lines; brief
             `.tmp/a1seruleds1ac.md` in `4cc-studio-temp/review_a1seruleds1ac` (a worktree at `a66e17a07`, the
             diffs and the parts' rulings beside it). It starts after `A1seruleds1b`
-        - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
+        - [~] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
           game runs" and SE-GUI-26 edited): the window's question, the session's refusal, the command line's
           and the Compiler's refusal take the file written, checked against `pes_savefile::discover_savefiles`;
@@ -2361,8 +2364,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           Compiler's refusal and the help change with it. A sidekick slice, Tier 1 (it writes the member's
           save): a SWE-2 loop, then Astra. Briefed 2026-12-11: `.tmp/gamesave.md` in `4cc-studio-temp/sk_gamesave`
           (branch `sk/gamesave` at `9925e55d5`; the lead's copy `.tmp/lead/gamesave_brief.md`); the game's save
-          recognized by its path's shape (`pes_savefile::discovery::is_game_save`), no new probe. It launches
-          (SWE-2 Flash, `--allow` the brief's files) when a Devin session frees, before `S1findrun` `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
+          recognized by its path's shape (`pes_savefile::discovery::is_game_save`), no new probe. Its sidekick
+          (SWE-2 Flash) runs since 2026-12-11 19:13 (log `.tmp/gamesave.md.run.log` there)
+        - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
         - [x] **s1br2fix** the round's fixes, by the lead, 2026-12-11; owes no round: the picture dialog's lookup
@@ -10539,12 +10543,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         unchanged from the earlier count, and on PES 19 six exports now report findings the
                         refusal had stopped before (`fmdl_texture_not_found`, `bone_slot_dropped`), as PES 21
                         reports them (`.tmp/lead/rows_cmp.py`)
-                    - [/] **S2n1cic2fix** the loop's second SWE-2.1 round (the trio), over `716b3e08b`, run
-                      2026-12-11 in `4cc-studio-temp/review_n1cic2fix` at `2f6eb5c83` (brief
-                      `.tmp/s2n1cic2fix.md`, log `.tmp/s2n1cic2fix.trio.log`): the first Flash Max run ended with
-                      its findings; `FREELIMIT` cut off the SWE-2.1 run and the second Flash Max run, both resumed
-                      once it lifted (`.tmp/resume_s2.sh`, logs `.tmp/s2n1cic2fix_{swe21,flashmax2}_r1.run.log`);
-                      then the three grouped by hand and ruled; then `N1n1cic` on Astra over both fixes
+                    - [x] **S2n1cic2fix** the loop's second SWE-2.1 round (the trio), over `716b3e08b`: ruled
+                      2026-12-11 (in `4cc-studio-temp/review_n1cic2fix` at `2f6eb5c83`, brief
+                      `.tmp/s2n1cic2fix.md`; `FREELIMIT` cut off two of the three runs, resumed once it lifted, so
+                      the three findings files were grouped by hand; rulings `.tmp/lead/rulings_compilein.md`
+                      section "S2n1cic2fix"). 3 accepted, none on a real input whose outcome changes, so the
+                      SWE-2.1 loop ends; the review owed is `N1n1cic` on Astra over both fixes
+                      - [x] **s2n1cic2fixfix** its fixes, the lead's, owing no round: the skeleton merge keeps the
+                        parented listing's transform against a root, as the spec's shared-bone rule says, its test
+                        pinning the transform in both orders (two wrong versions red,
+                        `.tmp/lead/s2n1fix_perturb.py`); three spec sentences no longer give the pre-Fox merge the
+                        Fox merge's rule; the tolerance's doc and spec no longer say every version difference lies
+                        past it. Checks: the `team_compiler` and `fmdl` tests, clippy and the text gates pass
+                        (`.tmp/lead/s2n1fix_verify.log`), fmt after one test line was wrapped
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
                       merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
                       MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High

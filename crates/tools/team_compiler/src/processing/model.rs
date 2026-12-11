@@ -578,10 +578,10 @@ pub(super) fn package(
 /// binds it to
 /// (`spec/model_conversion/conversion.md` "Skeleton retargeting and bone conformance").
 /// Skeletons that are byte-identical are kept as they are; any other mix is read as
-/// `SklFile`s and merged by bone name (`merge_skeletons`), a bone two of them list agreeing
-/// within `fmdl::ops::merge::POSITION_TOLERANCE` on every translation and rotation component
-/// and on its parent by the FMDL merge's shared-bone rule. Any other disagreement is
-/// `skl_merge_conflict`.
+/// `SklFile`s and merged by bone name (`merge_skeletons`), a bone two of them list differing
+/// by less than `fmdl::ops::merge::POSITION_TOLERANCE` on every translation and rotation
+/// component and agreeing on its parent by the FMDL merge's shared-bone rule. Any other
+/// disagreement is `skl_merge_conflict`.
 fn merged_skeleton(
     parts: &mut [Part],
     body_skeleton: &[u8],
@@ -603,18 +603,19 @@ fn merged_skeleton(
 
 /// The skeletons `skeletons` merged by bone name (`merged_skeleton`): the bones of each in
 /// turn, a bone's first listing kept with its parent remapped by name, so the merged
-/// skeleton holds every bone any of them lists. A bone two of them list must agree within
-/// `fmdl::ops::merge::POSITION_TOLERANCE` on every translation and rotation component, and
-/// their parents must be named alike or one a root — a root against a parent takes the
-/// parented one's, as the FMDL merge's shared-bone rule has it; two different parent names
-/// are `skl_merge_conflict`. A skeleton that does not read fails the task as a model that
-/// does not. The result is written by `SklFile::new` and its writer.
+/// skeleton holds every bone any of them lists. A bone two of them list must differ by less
+/// than `fmdl::ops::merge::POSITION_TOLERANCE` on every translation and rotation component,
+/// and their parents must be named alike or one a root. A root against a parent keeps the
+/// parented listing, its parent and its transform, as the FMDL merge's shared-bone rule
+/// takes the parented part's parent and positions; two different parent names are
+/// `skl_merge_conflict`. A skeleton that does not read fails the task as a model that does
+/// not. The result is written by `SklFile::new` and its writer.
 fn merge_skeletons(skeletons: &[&[u8]]) -> Result<Vec<u8>, TaskFailure> {
     let mut files = Vec::with_capacity(skeletons.len());
     for bytes in skeletons {
         files.push(SklFile::read(bytes)?);
     }
-    // The merged bones in first-seen order: each entry's (file, bone) of the first listing
+    // The merged bones in first-seen order: each entry's (file, bone) of the listing kept
     // and the parent name the listings agree on.
     let mut order: Vec<(usize, usize)> = Vec::new();
     let mut indices: HashMap<&str, usize> = HashMap::new();
@@ -643,7 +644,10 @@ fn merge_skeletons(skeletons: &[&[u8]]) -> Result<Vec<u8>, TaskFailure> {
                     }
                     match (parents[merged].as_deref(), parent_name()) {
                         (a, b) if a == b => {}
-                        (None, Some(name)) => parents[merged] = Some(name.to_owned()),
+                        (None, Some(name)) => {
+                            parents[merged] = Some(name.to_owned());
+                            order[merged] = (file_index, bone_index);
+                        }
                         (Some(_), None) => {}
                         _ => return Err(skeleton_conflict()),
                     }
@@ -1946,13 +1950,14 @@ mod tests {
     }
 
     // A bone one skeleton leaves a root and the other parents merges, in either order, the
-    // merged bone's parent the parented one's — the FMDL merge's shared-bone rule.
+    // merged bone's parent and transform the parented one's — the FMDL merge's shared-bone
+    // rule. The two transforms differ inside the tolerance, so which one is kept shows.
     #[test]
-    fn a_root_against_a_parented_bone_merges_taking_the_parented_parent() {
+    fn a_root_against_a_parented_bone_merges_taking_the_parented_parent_and_transform() {
         let templates = Templates::embedded();
         let body = templates.body_skeleton();
         let root_only = test_skeleton(&[("shared", None, 0.0)]);
-        let parented = test_skeleton(&[("root", None, 0.0), ("shared", Some(0), 0.0)]);
+        let parented = test_skeleton(&[("root", None, 0.0), ("shared", Some(0), 1e-3)]);
         for (first, second) in [(root_only.clone(), parented.clone()), (parented, root_only)] {
             let mut parts = [skeleton_part(Some(first)), skeleton_part(Some(second))];
             let merged = merged_skeleton(&mut parts, body)
@@ -1963,6 +1968,13 @@ mod tests {
                 merged_parent_name(&merged, "shared").as_deref(),
                 Some("root")
             );
+            let file = SklFile::read(&merged).unwrap();
+            let shared = file
+                .bones
+                .iter()
+                .find(|bone| bone.name == "shared")
+                .unwrap();
+            assert_eq!(shared.translation, [1e-3, 0.0, 0.0]);
         }
     }
 

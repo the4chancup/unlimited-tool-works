@@ -427,8 +427,9 @@ The merge is not an IR operation: the Compiler calls it directly to assemble mul
 models and to bake Common-linked models into player FMDLs on Fox targets, where the engine cannot
 load models from the Common folder (see "Common model links and model merging" in the
 [Compiler spec](../team_compiler/README.md)). The pre-Fox counterpart is
-`pes_model::ops::merge`, native over `Model` + `MaterialSet` (see "`pes_model::ops::merge`" in
-the [Libraries spec](../libs/format_crates.md)), which follows the same rules.
+`pes_model::ops::merge`, native over `Model` + `MaterialSet`, which shares only the shape: it
+compares a shared bone's twelve matrix floats within its own `1e-4` and has no parent rule (see
+"`pes_model::ops::merge`" in the [Libraries spec](../libs/format_crates.md)).
 
 ### Conversion routing
 

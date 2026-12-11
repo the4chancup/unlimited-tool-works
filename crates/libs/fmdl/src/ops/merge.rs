@@ -20,9 +20,9 @@ use crate::model::{Bone, Mesh, MeshGroup, Model};
 /// agrees: the tolerance under which the conversion's retargeting counts a
 /// bone as unmoved (`model_convert`'s `MOVED_TOLERANCE`), so parts converted
 /// from different versions whose shared bones differ by less merge — PES
-/// 16-17's right leg sits `1.855e-4` off PES 21's. Real version differences
-/// lie past it (the deltoids `0.008` to `0.25` between versions, PES 19's
-/// toe tips `0.12`), so parts sharing such a bone are still refused.
+/// 16-17's right leg sits `1.855e-4` off PES 21's. Parts sharing a bone
+/// that two versions place further apart (the deltoids `0.008` to `0.25`,
+/// PES 19's toe tips `0.12`) are still refused.
 pub const POSITION_TOLERANCE: f32 = 3e-3;
 
 /// Whether every component of `a` and `b` differs by less than [`POSITION_TOLERANCE`].
@@ -95,9 +95,9 @@ pub fn merge(parts: &[Model]) -> Result<Model, MergeError> {
         }
 
         // Bone union: identity of a bone is its name; a shared bone's
-        // `world_position` must agree within `POSITION_TOLERANCE`, and its
-        // parents must be named alike with `local_position` within the same
-        // tolerance — or it is a root in one part and parented in the
+        // `world_position`s must differ by less than `POSITION_TOLERANCE`, and
+        // its parents must be named alike with `local_position`s less than it
+        // apart too — or it is a root in one part and parented in the
         // other, the merged bone taking the parented one's parent (re-pointed
         // below) and positions.
         let mut bone_remap = vec![usize::MAX; part.bones.len()];

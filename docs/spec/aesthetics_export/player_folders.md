@@ -417,8 +417,9 @@ every extra part has to be merged into one of those. Pre-Fox needs none of it: t
 player-specific folders:
 
 - Multiple boots models are merged into one. On Fox this is `fmdl` mesh merging. On pre-Fox it is
-  `pes_model::ops::merge`, the native counterpart with the same rules over the `.model` + `.mtl`
-  pair (see "`pes_model::ops::merge`" in the Library crates spec), the one pre-Fox merge case.
+  `pes_model::ops::merge`, the native counterpart over the `.model` + `.mtl` pair, with its own
+  bone rule (see "`pes_model::ops::merge`" in the Library crates spec), the one pre-Fox merge
+  case.
 - Gloves go to `glove_l`/`glove_r` folders on Fox, and to one player-exclusive gloves folder,
   unmerged, on pre-Fox (see "ingame_face marker").
 
@@ -583,11 +584,11 @@ out (`messages.md`).
 
 On PES 18-21 every part of one output model (face, boots, gloves) is an FMDL when it merges,
 a `.model` part being converted on its own first. `fmdl::ops::merge` accepts a bone two parts
-share when every component of its `world_position` is less than `3e-3` apart — the tolerance
-under which the conversion's retargeting counts a bone as unmoved, so a part converted from
-another version keeps the pose the retargeting left it in and still merges, while a real
-version difference (the deltoids `0.008` to `0.25` between versions) still conflicts. Its
-parents must then agree: either both parts name the same parent, their `local_position`s less
+share when every component of its `world_position` is less than `3e-3` apart, the tolerance
+under which the conversion's retargeting counts a bone as unmoved. So a part converted from
+another version keeps the pose the retargeting left it in and still merges, while parts
+sharing a bone that two versions place `3e-3` or more apart (the deltoids, `0.008` to `0.25`)
+still conflict. Its parents must then agree: either both parts name the same parent, their `local_position`s less
 than `3e-3` apart too, or one part leaves the bone a root and the other parents it, and the
 merged bone takes the parented part's parent and positions, whichever part comes first. Two
 different parent names, or a position `3e-3` or more apart, are a conflict.
