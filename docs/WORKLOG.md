@@ -54,7 +54,8 @@ each line saying what it waits on.
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
   window (`_c2_`) ruled twice, its loop ended (`S2seruledc2`) and its fixes merged; `_b1_`, `_b2_` (twice),
   `_s1a_`, `_s1b_` (twice) and `_s1c_` ruled and fixed, every part's loop ended; its Astra rounds
-  (`A1seruled`), one per part: the core's ruled, its fixes (`a1c1fix`) next.
+  (`A1seruled`), one per part: the core's ruled and its fixes merged (`a1c1fix`), their SWE-2 loop
+  (`S1a1c1fix`) next.
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
@@ -2272,10 +2273,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             A1seruledc1"): 5 accepted, one a real input (a shirt number changed here and a transfer in the game's
             Edit mode on the same team: the merge writes the number by roster slot, onto the player who came),
             2 nits, 11 rejected; Astra's loop goes on. Its window: 0 to 49% (weekly 26 to 34%), seven minutes
-          - [ ] **a1c1fix** the round's fixes, one slice for a sidekick (Tier 1 code): a number row resolved by the
-            player its slot held here, refused naming him when the team no longer holds him; three tests that
-            passed on wrong merges (A1seruledc1-12 to -14); two docs and two nits. The rulings give each fix. Then
-            a SWE-2 loop over it, then `A2seruledc1`
+          - [x] **a1c1fix** the round's fixes, by a sidekick, merged 2026-12-11 (branch `sk/a1c1fix`): a shirt
+            number changed here is written onto the place holding its player in the file read again, after the
+            team's other rows, and the merge refuses naming the player and the team when the game took him off
+            it (plan and DECISIONS 2026-12-11); three new tests, the three tests that passed on wrong merges
+            (A1seruledc1-12 to -14) made to fail on them, two docs and two nits. Eight wrong versions red
+            (`.tmp/a1c1fix_perturb.py` in the worktree); the two crates' 1895 tests, clippy and fmt pass
+          - [ ] **S1a1c1fix** the fix's SWE-2 loop (Tier 1 code), its first round; then `A2seruledc1`
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
@@ -11139,8 +11143,9 @@ points there.
   and the rounds `S1seruleds1c`, `S2seruleds1b` and `S1nowmark` each had a waiter of their own beside it;
   `duck.py`'s log (an Astra round, `A1seruledc1`) the same, as it printed nothing until its reviewer ended.
   `swe_trio.py`'s stdout is now line-buffered, so the log holds the launch checks from the start, and `duck.py`
-  prints and flushes a start line (claude-config-share `e016355`, `4898452`); their 41 tests pass. From the
-  next run on, the run's log goes to the watcher
+  prints and flushes a start line (claude-config-share `e016355`, `4898452`); their 41 tests pass. The
+  sidekick's launcher, `devin_sidekick.py`, the same: `a1c1fix`'s run had a waiter of its own, and the launcher
+  now prints a start line too (`8d750ec`). From the next run on, the run's log goes to the watcher
   - [ ] **S1triolog** the fix's one SWE-2 round, with the next review round of a review tool
 - [x] **VSLINK** 2026-12-11, closed the same day: the update ended at 04:42 and the next build linked. From
   about 04:35 every test build failed to link, `rust-lld` unable to open

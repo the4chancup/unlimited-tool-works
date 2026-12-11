@@ -29,6 +29,7 @@ use pes_savefile::interchange::team_toml::{ImportNote, TeamToml};
 use pes_savefile::model::{PlayerEntry, TeamEntry};
 use pes_savefile::ops::apply::{apply_player, apply_team, overwrite_player, overwrite_team};
 use pes_savefile::ops::compare::{PlayerDiff, TeamDiff, compare_players, compare_teams};
+use pes_savefile::schema::fields::RosterField;
 use pes_savefile::schema::ingame_face::IngameFaceField;
 use pes_savefile::schema::schema_for;
 use pes_version::PesVersion;
@@ -74,10 +75,10 @@ pub(crate) struct UnsavedChanges {
     pub(crate) players: Vec<(u32, Vec<PlayerDiff>)>,
     /// `(team id, the team's diffs)`, in record order.
     pub(crate) teams: Vec<(u32, Vec<TeamDiff>)>,
-    /// `(team id, one group's places in roster order)`: the places whose
-    /// players traded records among themselves, one entry per group (a
-    /// drag from place 04 to 07 is a group of four, a second, separate
-    /// swap a second group), teams in record order.
+    /// `(team id, one group's places in roster order)`: the places on the
+    /// team `Session::moves` groups the trade under; a cycle no roster
+    /// holds whole keeps one team's places only, so a group can leave out
+    /// a place of the trade. The whole trade is the cycle of `origins`.
     pub(crate) moves: Vec<(u32, Vec<MovedPlace>)>,
 }
 
@@ -885,7 +886,7 @@ impl Session {
     /// path), then makes `path` the session's file, where the next Save
     /// writes, and the current model the baseline. The open undo entry is
     /// sealed: a write is a boundary, so the next edit is its own undo
-    /// step and one Undo never goes back past the save. `edit_mode_closed`
+    /// step, never merged into one made before the save. `edit_mode_closed`
     /// lets the write go ahead while the save's own PES runs (the command
     /// line's `--edit-mode-closed`; the window's running-game dialog's
     /// Reload and Save is `reload_and_save`, which does not come through
@@ -918,7 +919,10 @@ impl Session {
     /// `moved_record` of the read file's records — the origin's as the
     /// source, his own for the slot's part — then every player and team
     /// row through `overwrite_player` and `overwrite_team`, this
-    /// editor's value winning a field both changed), and the merged
+    /// editor's value winning a field both changed; a shirt number is
+    /// written onto the slot that holds its player in the file read
+    /// again, and a merge whose team no longer holds him fails naming him
+    /// and the team), and the merged
     /// model is written to `path` as `save_to` writes — the same `.bak`,
     /// the `wrote` step — the running-game refusal skipped, the dialog
     /// having asked. The journal records the read-again as an open of
@@ -1003,8 +1007,47 @@ impl Session {
             let Some(team) = reread.team_mut(*id) else {
                 return Err(anyhow!("the file read again has no team {id}"));
             };
+            let mut numbers = Vec::new();
             for diff in diffs {
-                overwrite_team(team, diff).with_context(|| format!("team {id}"))?;
+                if let TeamDiff::Roster {
+                    field: RosterField::Number(slot),
+                    old,
+                    new,
+                } = diff
+                {
+                    numbers.push((*slot, *old, *new));
+                } else {
+                    overwrite_team(team, diff).with_context(|| format!("team {id}"))?;
+                }
+            }
+            for (slot, old, new) in numbers {
+                let player_id = self
+                    .file
+                    .team(*id)
+                    .and_then(|team| team.roster.get(usize::from(slot)))
+                    .map_or(0, |slot| slot.player_id);
+                let target = if player_id == 0 {
+                    slot
+                } else {
+                    team.roster
+                        .iter()
+                        .position(|held| held.player_id == player_id)
+                        .map(|index| {
+                            u8::try_from(index).expect("a roster holds fewer than 256 slots")
+                        })
+                        .ok_or_else(|| {
+                            anyhow!("the file read again has no player {player_id} on team {id}")
+                        })?
+                };
+                overwrite_team(
+                    team,
+                    &TeamDiff::Roster {
+                        field: RosterField::Number(target),
+                        old,
+                        new,
+                    },
+                )
+                .with_context(|| format!("team {id}"))?;
             }
         }
         // The merge's journal rows, recorded only now that it has

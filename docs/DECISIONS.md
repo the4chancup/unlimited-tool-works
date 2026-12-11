@@ -21733,3 +21733,18 @@ buttons rose by the difference after the first Copy, out from under the pointer 
 to press again (review round S1seruleds1b, concern 2).
 Plan: plans/save_editor.md, the Copy/swap stats bullet "Neither closes the window" and SE-GUI-78
 edited.
+
+## 2026-12-11 — save_editor — Reload and Save writes a shirt number onto its player, and refuses when the game took him off the team
+Decision: a shirt number changed in this editor is written, by Reload and Save, onto the roster place
+that holds its player in the file read again. When the game's Edit mode took that player off the
+team, Reload and Save writes nothing, and its `Save refused` message names the player's and the
+team's IDs. A number on an empty place is written by place. Every other roster field stays written
+by place.
+Why: a number is a field of the roster place, not of the player record, so written by place it
+lands on whoever the game put there (a transfer in Edit mode) while the player it was meant for keeps
+the game's number (review round A1seruledc1, concern 1). With the player gone from the team no place
+there is his: writing by place would number someone else, and dropping the number silently would
+lose a change the member made; the refusal leaves the member to undo the number or put the player
+back.
+Plan: plans/save_editor.md#Writing a save while its game runs (the paragraph "Reload and Save reads
+the opened file again") edited.

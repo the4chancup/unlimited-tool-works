@@ -1448,7 +1448,11 @@ version's save.
   or last written, a move replayed as the same trade of records. Not the undo history's
   entries: an entry made before an earlier write is already in the file, and replayed it
   would put back a field the game changed since. A field changed both in game and here takes this editor's value, since the member
-  is saving here. There is no plain Save beside it: reading the file again changes nothing
+  is saving here. A shirt number changed here is the player's, not his roster place's: when the
+  game moved him to another place on the team, the number goes with him. When the game took him
+  off the team, Reload and Save writes nothing and its `Save refused` message names the player's
+  and the team's IDs, because written by place the number would go to whoever holds that place
+  now. There is no plain Save beside it: reading the file again changes nothing
   when the game wrote nothing, and keeps the game's changes when it did, those written before
   this Save included (Edit mode left while the save was open here), which a plain Save would
   write over. Nor does the dialog send the member to Data Management > Load: a step in the
