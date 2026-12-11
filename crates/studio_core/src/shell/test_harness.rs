@@ -183,12 +183,12 @@ impl StudioTool for StubTool {
             ctx.open_help(HelpTarget::message(&code));
         }
         if let Some(rect) = *self.calls.floating.lock().unwrap() {
-            egui::Window::new("Floating")
+            let floating = egui::Window::new("Floating")
                 .fixed_rect(rect)
-                .collapsible(false)
-                .show(ui.ctx(), |ui| {
-                    ui.label("A tool's floating window.");
-                });
+                .collapsible(false);
+            crate::widgets::show_window(ui.ctx(), floating, |ui| {
+                ui.label("A tool's floating window.");
+            });
         }
     }
     fn tick(&mut self, ctx: &ToolContext) {

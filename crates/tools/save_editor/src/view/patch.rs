@@ -294,16 +294,17 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         patch.refresh(session.file(), revision, session.recorder());
     }
     let mut open = true;
-    let action = comparator::panel_window(
+    let window = comparator::panel_window(
         ui,
         "Apply aesthetics patch",
         "save_editor_patch",
         comparator::PANEL_WIDTH,
     )
-    .open(&mut open)
-    .show(ui.ctx(), |ui| contents(ui, patch, unsaved))
-    .and_then(|response| response.inner)
-    .flatten();
+    .open(&mut open);
+    let action =
+        studio_core::widgets::show_window(ui.ctx(), window, |ui| contents(ui, patch, unsaved))
+            .and_then(|response| response.inner)
+            .flatten();
     if !open {
         *panel = None;
     }

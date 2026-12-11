@@ -263,193 +263,192 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         false
     };
     let mut open = true;
-    panel_window(ui, "Comparator", "save_editor_comparator", COMPARATOR_WIDTH)
+    let window = panel_window(ui, "Comparator", "save_editor_comparator", COMPARATOR_WIDTH)
         .min_width(min_window_width(ui))
-        .open(&mut open)
-        .show(ui.ctx(), |ui| {
-            // One line: the label, the path truncated to the room the
-            // buttons leave, the buttons at the row's right — a real
-            // save's path once wrapped the buttons onto a line of their
-            // own.
-            ui.horizontal_top(|ui| {
-                ui.weak("Second save ");
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                    if let Some((picked_path, picked)) = &comparator.picked
-                        && ui
-                            .button("Export\u{2026}")
-                            .on_hover_text(
-                                "Write the differences the Show row picks to a text file, \
+        .open(&mut open);
+    studio_core::widgets::show_window(ui.ctx(), window, |ui| {
+        // One line: the label, the path truncated to the room the
+        // buttons leave, the buttons at the row's right — a real
+        // save's path once wrapped the buttons onto a line of their
+        // own.
+        ui.horizontal_top(|ui| {
+            ui.weak("Second save ");
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+                if let Some((picked_path, picked)) = &comparator.picked
+                    && ui
+                        .button("Export\u{2026}")
+                        .on_hover_text(
+                            "Write the differences the Show row picks to a text file, \
                                  for every team, whatever the Team dropdown shows",
-                            )
-                            .clicked()
-                        && let Some(path) = export_dialog("diff.txt")
-                    {
-                        let picked = (picked_path.as_path(), picked);
-                        match write_report(&path, session, picked, comparator.scope) {
-                            Ok(()) => {
-                                *notice = Some(Notice {
-                                    text: format!("{} written", interchange::file_name(&path)),
-                                    kind: NoticeKind::Success,
-                                    action: None,
-                                });
-                                comparator.exported = Some(path);
+                        )
+                        .clicked()
+                    && let Some(path) = export_dialog("diff.txt")
+                {
+                    let picked = (picked_path.as_path(), picked);
+                    match write_report(&path, session, picked, comparator.scope) {
+                        Ok(()) => {
+                            *notice = Some(Notice {
+                                text: format!("{} written", interchange::file_name(&path)),
+                                kind: NoticeKind::Success,
+                                action: None,
+                            });
+                            comparator.exported = Some(path);
+                        }
+                        Err(error) => {
+                            *refusal = Some(Refusal {
+                                title: "Cannot export the differences",
+                                message: format!("{error:#}"),
+                            });
+                        }
+                    }
+                }
+                if ui.button("Pick\u{2026}").clicked() {
+                    surrender_focus(ui);
+                    if let Some(path) = open_save_dialog() {
+                        comparator.exported = None;
+                        match Session::open_for_comparison(&path, session.recorder().clone()) {
+                            Ok(picked) if picked.version() == file.version() => {
+                                comparator.picked = Some((path, picked));
+                                comparator.refused = None;
+                            }
+                            Ok(picked) => {
+                                comparator.picked = None;
+                                comparator.comparison.reset();
+                                let refused = mismatch_refusal(picked.version(), file.version());
+                                journal::refused(&path, session.recorder(), &refused);
+                                comparator.refused = Some(refused);
                             }
                             Err(error) => {
-                                *refusal = Some(Refusal {
-                                    title: "Cannot export the differences",
-                                    message: format!("{error:#}"),
-                                });
+                                comparator.picked = None;
+                                comparator.comparison.reset();
+                                comparator.refused = Some(format!("{error:#}"));
                             }
                         }
                     }
-                    if ui.button("Pick\u{2026}").clicked() {
-                        surrender_focus(ui);
-                        if let Some(path) = open_save_dialog() {
-                            comparator.exported = None;
-                            match Session::open_for_comparison(&path, session.recorder().clone()) {
-                                Ok(picked) if picked.version() == file.version() => {
-                                    comparator.picked = Some((path, picked));
-                                    comparator.refused = None;
-                                }
-                                Ok(picked) => {
-                                    comparator.picked = None;
-                                    comparator.comparison.reset();
-                                    let refused =
-                                        mismatch_refusal(picked.version(), file.version());
-                                    journal::refused(&path, session.recorder(), &refused);
-                                    comparator.refused = Some(refused);
-                                }
-                                Err(error) => {
-                                    comparator.picked = None;
-                                    comparator.comparison.reset();
-                                    comparator.refused = Some(format!("{error:#}"));
-                                }
-                            }
-                        }
-                    }
-                    match &comparator.picked {
-                        Some((path, _)) => {
-                            ui.add(
-                                egui::Label::new(
-                                    egui::RichText::new(path.display().to_string()).monospace(),
-                                )
-                                .truncate(),
-                            );
-                        }
-                        None => {
-                            ui.weak("(none)");
-                        }
-                    }
-                });
-            });
-            if let Some(refused) = &comparator.refused {
-                ui.colored_label(ui.visuals().error_fg_color, refused.as_str());
-            }
-            if comparator.picked.is_some() {
-                ui.horizontal_wrapped(|ui| {
-                    ui.weak("Show ");
-                    for (scope, label) in [
-                        (None, "All"),
-                        (Some(DiffScope::Gameplay), "Gameplay"),
-                        (Some(DiffScope::Aesthetics), "Aesthetics"),
-                    ] {
-                        // A chip is a row, not a control (`row`), whose
-                        // edge `row` paints over the picked one's blue at
-                        // rest.
-                        let chip = studio_core::widgets::row(
-                            ui,
-                            comparator.scope == scope,
-                            egui::Button::selectable(comparator.scope == scope, label),
-                        );
-                        if chip.clicked() {
-                            comparator.scope = scope;
-                            surrender_focus(ui);
-                        }
-                    }
-                    ui.weak(" Team ");
-                    player_list::team_selector(
-                        ui,
-                        &mut comparator.filter_team,
-                        None,
-                        file,
-                        "save_editor_comparator_team",
-                        true,
-                    );
-                });
-            }
-            if let Some(path) = &comparator.exported {
-                ui.weak(format!("{} written", path.display()));
-            }
-            // Above the list, so a member scrolled deep in the rows still
-            // sees that they are the previous result's.
-            if comparing {
-                ui.weak("Comparing\u{2026}");
-            }
-            match &comparator.comparison.result {
-                Some((_, Ok(lines))) if lines.is_empty() => {
-                    ui.weak("No differences.");
                 }
-                Some((_, Ok(lines))) => {
-                    let shown = shown(lines, comparator.filter_team);
-                    if shown.is_empty() {
-                        ui.weak("No differences in this team.");
-                    } else {
-                        let clicked = egui::ScrollArea::vertical()
-                            .id_salt("save_editor_comparator_rows")
-                            .auto_shrink([false, false])
-                            .show_rows(
-                                ui,
-                                ui.text_style_height(&egui::TextStyle::Body),
-                                shown.len(),
-                                |ui, range| {
-                                    let mut clicked = None;
-                                    for i in range {
-                                        if let Some(player) = line(ui, shown[i]) {
-                                            clicked = Some(player);
-                                        }
-                                    }
-                                    clicked
-                                },
+                match &comparator.picked {
+                    Some((path, _)) => {
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(path.display().to_string()).monospace(),
                             )
-                            .inner;
-                        if let Some(player) = clicked {
-                            // A listed row's team is one of the open
-                            // file's.
-                            let team_tactics = file
-                                .team(player.team_id)
-                                .map(|entry| &entry.tactics)
-                                .expect("a listed row's team is in the open file");
-                            *reveal_selected = Some(aatf_check::select_player(
-                                player,
-                                &mut aatf_check::ListPick {
-                                    selected,
-                                    group,
-                                    team,
-                                    team_category,
-                                    filter,
-                                },
-                                team_tactics,
-                                tactics,
-                            ));
-                        }
+                            .truncate(),
+                        );
+                    }
+                    None => {
+                        ui.weak("(none)");
                     }
                 }
-                Some((_, Err(error))) => {
-                    ui.colored_label(
-                        ui.visuals().error_fg_color,
-                        format!("The comparison failed: {error}"),
+            });
+        });
+        if let Some(refused) = &comparator.refused {
+            ui.colored_label(ui.visuals().error_fg_color, refused.as_str());
+        }
+        if comparator.picked.is_some() {
+            ui.horizontal_wrapped(|ui| {
+                ui.weak("Show ");
+                for (scope, label) in [
+                    (None, "All"),
+                    (Some(DiffScope::Gameplay), "Gameplay"),
+                    (Some(DiffScope::Aesthetics), "Aesthetics"),
+                ] {
+                    // A chip is a row, not a control (`row`), whose
+                    // edge `row` paints over the picked one's blue at
+                    // rest.
+                    let chip = studio_core::widgets::row(
+                        ui,
+                        comparator.scope == scope,
+                        egui::Button::selectable(comparator.scope == scope, label),
                     );
+                    if chip.clicked() {
+                        comparator.scope = scope;
+                        surrender_focus(ui);
+                    }
                 }
-                None => {
-                    // A refusal stands in the prompt's place: a save of
-                    // another version's, which says what to pick, or the
-                    // picked file's open error.
-                    if comparator.picked.is_none() && comparator.refused.is_none() {
-                        ui.weak("Pick a save of the same version to compare against.");
+                ui.weak(" Team ");
+                player_list::team_selector(
+                    ui,
+                    &mut comparator.filter_team,
+                    None,
+                    file,
+                    "save_editor_comparator_team",
+                    true,
+                );
+            });
+        }
+        if let Some(path) = &comparator.exported {
+            ui.weak(format!("{} written", path.display()));
+        }
+        // Above the list, so a member scrolled deep in the rows still
+        // sees that they are the previous result's.
+        if comparing {
+            ui.weak("Comparing\u{2026}");
+        }
+        match &comparator.comparison.result {
+            Some((_, Ok(lines))) if lines.is_empty() => {
+                ui.weak("No differences.");
+            }
+            Some((_, Ok(lines))) => {
+                let shown = shown(lines, comparator.filter_team);
+                if shown.is_empty() {
+                    ui.weak("No differences in this team.");
+                } else {
+                    let clicked = egui::ScrollArea::vertical()
+                        .id_salt("save_editor_comparator_rows")
+                        .auto_shrink([false, false])
+                        .show_rows(
+                            ui,
+                            ui.text_style_height(&egui::TextStyle::Body),
+                            shown.len(),
+                            |ui, range| {
+                                let mut clicked = None;
+                                for i in range {
+                                    if let Some(player) = line(ui, shown[i]) {
+                                        clicked = Some(player);
+                                    }
+                                }
+                                clicked
+                            },
+                        )
+                        .inner;
+                    if let Some(player) = clicked {
+                        // A listed row's team is one of the open
+                        // file's.
+                        let team_tactics = file
+                            .team(player.team_id)
+                            .map(|entry| &entry.tactics)
+                            .expect("a listed row's team is in the open file");
+                        *reveal_selected = Some(aatf_check::select_player(
+                            player,
+                            &mut aatf_check::ListPick {
+                                selected,
+                                group,
+                                team,
+                                team_category,
+                                filter,
+                            },
+                            team_tactics,
+                            tactics,
+                        ));
                     }
                 }
             }
-        });
+            Some((_, Err(error))) => {
+                ui.colored_label(
+                    ui.visuals().error_fg_color,
+                    format!("The comparison failed: {error}"),
+                );
+            }
+            None => {
+                // A refusal stands in the prompt's place: a save of
+                // another version's, which says what to pick, or the
+                // picked file's open error.
+                if comparator.picked.is_none() && comparator.refused.is_none() {
+                    ui.weak("Pick a save of the same version to compare against.");
+                }
+            }
+        }
+    });
     if !open {
         *panel = None;
     }

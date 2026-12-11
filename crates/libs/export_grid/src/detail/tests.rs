@@ -362,14 +362,13 @@ impl Scene {
                     .should_close();
             }
             if let Some(rect) = help {
-                *help_clicked |= egui::Window::new("Help")
-                    .fixed_rect(*rect)
-                    .show(ui.ctx(), |ui| {
-                        ui.add(egui::TextEdit::singleline(help_text));
-                        ui.button("Its button").clicked()
-                    })
-                    .and_then(|inner| inner.inner)
-                    .unwrap_or(false);
+                let help = egui::Window::new("Help").fixed_rect(*rect);
+                *help_clicked |= studio_core::widgets::show_window(ui.ctx(), help, |ui| {
+                    ui.add(egui::TextEdit::singleline(help_text));
+                    ui.button("Its button").clicked()
+                })
+                .and_then(|inner| inner.inner)
+                .unwrap_or(false);
             }
             response
         })

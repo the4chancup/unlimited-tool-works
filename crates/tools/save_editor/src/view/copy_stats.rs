@@ -319,87 +319,87 @@ pub(crate) fn window(ui: &mut egui::Ui, view: &mut SaveView) {
     let mut open = true;
     let mut close = false;
     let screen = ui.ctx().content_rect();
-    egui::Window::new(studio_core::theme::window_title_text("Copy/swap stats"))
+    let window = egui::Window::new(studio_core::theme::window_title_text("Copy/swap stats"))
         .id(egui::Id::unique("save_editor_copy_stats"))
         .pivot(egui::Align2::CENTER_BOTTOM)
         .default_pos(egui::pos2(screen.center().x, screen.bottom() - BOTTOM_GAP))
         .collapsible(false)
         .resizable(false)
-        .open(&mut open)
-        .show(ui.ctx(), |ui| {
-            let widths = dialog.widths(ui, session);
-            let grid = egui::Grid::new("save_editor_copy_stats_grid")
-                .num_columns(3)
-                .spacing(egui::vec2(ui.spacing().item_spacing.x, FIELD_SPACING))
-                .show(ui, |ui| {
-                    ui.label("");
-                    ui.weak("Team");
-                    ui.weak("Player");
-                    ui.end_row();
-                    pick_row(
-                        ui,
-                        session,
-                        "save_editor_copy_stats_source",
-                        "Source",
-                        &mut dialog.source,
-                        widths,
-                    );
-                    ui.end_row();
-                    pick_row(
-                        ui,
-                        session,
-                        "save_editor_copy_stats_destination",
-                        "Destination",
-                        &mut dialog.destination,
-                        widths,
-                    );
-                    ui.end_row();
-                });
-            // The last action's result, and until the first, what they
-            // move: wrapped at the grid's edge so a long line does not
-            // widen the window.
-            ui.scope(|ui| {
-                ui.set_min_height(dialog.line_room);
-                ui.set_max_width(grid.response.rect.width());
-                let text = if dialog.line.is_empty() {
-                    "Copies height, weight, stats, positions, playing style, stronger foot \
+        .open(&mut open);
+    studio_core::widgets::show_window(ui.ctx(), window, |ui| {
+        let widths = dialog.widths(ui, session);
+        let grid = egui::Grid::new("save_editor_copy_stats_grid")
+            .num_columns(3)
+            .spacing(egui::vec2(ui.spacing().item_spacing.x, FIELD_SPACING))
+            .show(ui, |ui| {
+                ui.label("");
+                ui.weak("Team");
+                ui.weak("Player");
+                ui.end_row();
+                pick_row(
+                    ui,
+                    session,
+                    "save_editor_copy_stats_source",
+                    "Source",
+                    &mut dialog.source,
+                    widths,
+                );
+                ui.end_row();
+                pick_row(
+                    ui,
+                    session,
+                    "save_editor_copy_stats_destination",
+                    "Destination",
+                    &mut dialog.destination,
+                    widths,
+                );
+                ui.end_row();
+            });
+        // The last action's result, and until the first, what they
+        // move: wrapped at the grid's edge so a long line does not
+        // widen the window.
+        ui.scope(|ui| {
+            ui.set_min_height(dialog.line_room);
+            ui.set_max_width(grid.response.rect.width());
+            let text = if dialog.line.is_empty() {
+                "Copies height, weight, stats, positions, playing style, stronger foot \
                      and hand, skills and COM styles."
-                } else {
-                    dialog.line.as_str()
-                };
-                let label = ui.add(egui::Label::new(egui::RichText::new(text).weak()).wrap());
-                dialog.line_room = dialog.line_room.max(label.rect.height());
-            });
-            // The picks name roster slots; the players written are the
-            // ones the slots hold this frame, 0 for an unresolved pick
-            // (`copy_stats`/`swap_stats` ignore one).
-            let source = dialog.source.player_id(session).unwrap_or(0);
-            let destination = dialog.destination.player_id(session).unwrap_or(0);
-            let same = source == destination;
-            modal_buttons(ui, |ui| {
-                if ui.button("Close").clicked() {
-                    close = true;
-                }
-                if add_enabled(ui, !same, egui::Button::new("Swap"))
-                    .on_disabled_hover_text(SAME_PLAYER_TIP)
-                    .clicked()
-                {
-                    session.swap_stats(source, destination);
-                    let source = player_name(session.file(), source);
-                    let destination = player_name(session.file(), destination);
-                    dialog.line = format!("Swapped the stats of {source} and {destination}.");
-                }
-                if add_enabled(ui, !same, egui::Button::new("Copy"))
-                    .on_disabled_hover_text(SAME_PLAYER_TIP)
-                    .clicked()
-                {
-                    session.copy_stats(destination, source);
-                    let source = player_name(session.file(), source);
-                    let destination = player_name(session.file(), destination);
-                    dialog.line = format!("Copied {source}'s stats to {destination}.");
-                }
-            });
+            } else {
+                dialog.line.as_str()
+            };
+            let label = ui.add(egui::Label::new(egui::RichText::new(text).weak()).wrap());
+            dialog.line_room = dialog.line_room.max(label.rect.height());
         });
+        // The picks name roster slots; the players written are the
+        // ones the slots hold this frame, 0 for an unresolved pick
+        // (`copy_stats`/`swap_stats` ignore one).
+        let source = dialog.source.player_id(session).unwrap_or(0);
+        let destination = dialog.destination.player_id(session).unwrap_or(0);
+        let same = source == destination;
+        modal_buttons(ui, |ui| {
+            if ui.button("Close").clicked() {
+                close = true;
+            }
+            if add_enabled(ui, !same, egui::Button::new("Swap"))
+                .on_disabled_hover_text(SAME_PLAYER_TIP)
+                .clicked()
+            {
+                session.swap_stats(source, destination);
+                let source = player_name(session.file(), source);
+                let destination = player_name(session.file(), destination);
+                dialog.line = format!("Swapped the stats of {source} and {destination}.");
+            }
+            if add_enabled(ui, !same, egui::Button::new("Copy"))
+                .on_disabled_hover_text(SAME_PLAYER_TIP)
+                .clicked()
+            {
+                session.copy_stats(destination, source);
+                let source = player_name(session.file(), source);
+                let destination = player_name(session.file(), destination);
+                dialog.line = format!("Copied {source}'s stats to {destination}.");
+            }
+        });
+    });
     if close || !open {
         view.copy_swap = None;
     }

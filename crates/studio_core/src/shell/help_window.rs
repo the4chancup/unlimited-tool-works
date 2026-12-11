@@ -171,7 +171,7 @@ impl HelpWindow {
         // pinned detail window would lift it over Help; while Help is open its layer is
         // moved to the top of `Order::Middle` on every frame, not only on `open`.
         egui_ctx.move_to_top(egui::LayerId::new(egui::Order::Middle, id));
-        egui::Window::new(crate::theme::window_title_text(HELP_LABEL))
+        let window = egui::Window::new(crate::theme::window_title_text(HELP_LABEL))
             .id(id)
             .default_rect(egui::Rect::from_center_size(screen.center(), size))
             .collapsible(false)
@@ -180,8 +180,8 @@ impl HelpWindow {
             // count the outer box, frame margins and title bar included.
             .min_width(420.0)
             .min_height(200.0)
-            .open(&mut open)
-            .show(egui_ctx, |ui| self.contents(ui));
+            .open(&mut open);
+        crate::widgets::show_window(egui_ctx, window, |ui| self.contents(ui));
         self.open = open;
     }
 
@@ -1869,13 +1869,13 @@ mod tests {
     #[test]
     fn help_stays_on_top_of_the_window_it_covers() {
         assert_help_stays_above("cover", |ui| {
-            egui::Window::new("Cover")
+            let cover = egui::Window::new("Cover")
                 .id(egui::Id::unique("cover"))
                 .fixed_pos(egui::pos2(560.0, 420.0))
-                .default_size(egui::vec2(300.0, 210.0))
-                .show(ui.ctx(), |ui| {
-                    ui.label("the window over the help");
-                });
+                .default_size(egui::vec2(300.0, 210.0));
+            crate::widgets::show_window(ui.ctx(), cover, |ui| {
+                ui.label("the window over the help");
+            });
         });
     }
 

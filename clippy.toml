@@ -5,6 +5,9 @@
 # enabled one's, and now draw the resting edge a live control gets; every view draws the
 # suite's, which dims the text and takes the edge out. Only `widgets/enabled.rs`, which
 # builds on egui's, calls these.
+# egui fills the title bar of the window in front with its grey; every floating window is shown
+# through the suite's, which fills it with the player list's colour. Only `widgets/window.rs`,
+# which builds on egui's, calls `Window::show`.
 disallowed-methods = [
     { path = "egui::Ui::checkbox", reason = "draw studio_core::widgets::checkbox, the suite's blue one" },
     { path = "egui::Ui::radio", reason = "draw studio_core::widgets::radio, the suite's blue one" },
@@ -22,4 +25,5 @@ disallowed-methods = [
     { path = "egui::Response::context_menu", reason = "draw studio_core::widgets::context_menu, whose entries meet and which is at least 160 wide" },
     { path = "egui::Response::container_context_menu", reason = "draw studio_core::widgets::context_menu, whose entries meet and which is at least 160 wide" },
     { path = "egui::Popup::context_menu", reason = "draw studio_core::widgets::context_menu, whose entries meet and which is at least 160 wide" },
+    { path = "egui::Window::show", reason = "show it with studio_core::widgets::show_window, whose title bar takes the player list's colour" },
 ]

@@ -447,7 +447,7 @@ fn window(ui: &egui::Ui, listing: &Listing<'_>) -> WindowFrame {
     let mut open = true;
     let mut docked = false;
     let mut copied = false;
-    let clicked = egui::Window::new((
+    let window = egui::Window::new((
         studio_core::theme::window_title_text("Live AATF"),
         // Room for the dock icon in the title's own row, so egui centres
         // the title in the room the two buttons leave rather than the close
@@ -464,8 +464,8 @@ fn window(ui: &egui::Ui, listing: &Listing<'_>) -> WindowFrame {
     // title bar interaction, so the dock icon would never be drawn.
     .drag_area(egui::WindowDrag::TitleBar)
     .resizable(true)
-    .open(&mut open)
-    .show(ui.ctx(), |ui| {
+    .open(&mut open);
+    let clicked = studio_core::widgets::show_window(ui.ctx(), window, |ui| {
         docked = title_bar_buttons(ui, id, slot);
         // The count line, Copy to clipboard at its right end (under the
         // title bar's close button).
