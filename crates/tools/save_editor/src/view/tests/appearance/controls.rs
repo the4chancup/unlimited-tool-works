@@ -1540,28 +1540,33 @@ fn the_edit_flag_checkboxes_write_their_flags_and_leave_their_neighbours() {
     }
 }
 
-// Two quick presses of one checkbox, within the undo's merge pause, are
-// two undo steps: a run kept across them would merge the second into the
-// first, and the entry, back where it started, would leave nothing to undo.
+// Quick presses of one checkbox, within the undo's merge pause, are an
+// undo step each, a tick and an untick alike: a run kept across them
+// would merge a press into the one before, and Undo could not take back
+// the last press alone.
 #[test]
-fn two_quick_presses_of_a_checkbox_are_two_undo_steps() {
+fn quick_presses_of_a_checkbox_are_an_undo_step_each() {
     let path = fixture_player(PesVersion::Pes21, "appearance_flag_twice", flag_starts);
     let (mut view, mut window) = unlocked_appearance(&path);
-    let before = player_entry(&view, 70101);
+    let face = |view: &SaveView| player_entry(view, 70101).edit_flags.face;
 
-    click_flag(&mut window, &mut view, "Face", false);
-    click_flag(&mut window, &mut view, "Face", true);
+    for shown in [false, true, false] {
+        click_flag(&mut window, &mut view, "Face", shown);
+    }
+    assert!(face(&view), "premise: three presses leave Face on");
 
-    assert_eq!(
-        player_entry(&view, 70101).edit_flags,
-        before.edit_flags,
-        "premise: the second press takes Face back"
-    );
-    assert_eq!(undo_entries(&mut window, &mut view), 2, "two undo steps");
-    assert_eq!(
-        player_entry(&view, 70101).edit_flags,
-        before.edit_flags,
-        "the two undos restore the flags"
+    for (step, expected) in [false, true, false].into_iter().enumerate() {
+        ctrl_z(&mut window, &mut view);
+        assert_eq!(
+            face(&view),
+            expected,
+            "Undo {} takes back one press",
+            step + 1
+        );
+    }
+    assert!(
+        !view.session.as_ref().unwrap().can_undo(),
+        "three presses, three undo steps"
     );
 }
 

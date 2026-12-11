@@ -37,7 +37,26 @@ the box; your marks stay in this browser. When you're done, press <b>Copy my ans
 bottom and paste the text into the chat.</p>
 <ul id="toc"></ul>
 
-<p>Nothing waiting.</p>
+<section class="entry" id="saveas-reload-notice">
+  <h3>The notice after Reload and Save under Save as names both files</h3>
+  <p class="from">From: the lead, 2026-12-11. DECISIONS 2026-12-11 "Reload and Save under Save as names the file
+  read again and the file written"; plan: save_editor.md, "Writing a save while its game runs".</p>
+  <p>When you choose Save as while the save's game is running, Reload and Save reads the opened file again and
+  writes the new one. The notice you ruled, <code>&lt;file&gt; read again and saved with your changes</code>,
+  named the new file there, as if it had been read again. It now names both. Under plain Save it reads as
+  before.</p>
+  <div class="shots">
+    <figure><img src="img/saveas_notice_chosen.png" alt="The notice naming both files"><figcaption>Chosen: both
+    files named</figcaption></figure>
+    <figure><img src="img/saveas_notice_passed.png" alt="The notice naming the new file as read again">
+    <figcaption>Passed over: the new file named as read again</figcaption></figure>
+  </div>
+  <div class="options">
+    <label class="opt"><input type="radio" value="keep"><b>Keep it</b></label>
+    <label class="opt"><input type="radio" value="change"><b>Change it</b></label>
+  </div>
+  <textarea class="own" placeholder="How to change it, or a note (optional)"></textarea>
+</section>
 
 <div class="picks">
   <button id="copy">Copy my answers</button>

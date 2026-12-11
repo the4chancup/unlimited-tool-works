@@ -1266,9 +1266,8 @@ fn checkbox(
             set(player, value);
         });
         // Sealed: a run kept within `RUN_PAUSE` would merge a second
-        // quick press into the first: Base copy's two presses would undo
-        // as one, and a one-flag box's entry, back where it started,
-        // would be dropped with nothing left to undo.
+        // quick press into the first, and Undo could not take back the
+        // second press alone.
         session.seal();
     }
 }

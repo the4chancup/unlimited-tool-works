@@ -42,8 +42,7 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- Reload and Save's window gets its review round's fixes from a sidekick (`c2wfix`, under `SERULED` below).
-
+- Reload and Save's window gets its second SWE-2 round, over its fixes (`S2seruledc2`, under `SERULED` below).
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`), one or two per Codex window: the failed Make's
@@ -52,8 +51,8 @@ each line saying what it waits on.
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
-  window (`_c2_`) ruled, its fixes (`c2wfix`) with a sidekick (above), then a second round (`S2seruledc2`).
-  A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 round ruled, its Astra round `A1chkrun` next.
+  window (`_c2_`) ruled and its fixes merged (`c2wfix`), its second round running (above).
+  A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
   round ruled and its fixes merged, the last `s1a1ixfix`. The same pass over the Save editor's other dialogs, windows and side panels
@@ -2208,9 +2207,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           3 rejected. The buttons were drawn Cancel first, against the draft, and the window's help said nothing
           of it. The Save as notice's wording decided (DECISIONS 2026-12-11), the plan and the draft edited
           (captured by `.tmp/lead/look_c2wfix.py`)
-        - [~] **c2wfix** the window round's fixes as one slice, a SWE-2 Flash sidekick started 2026-12-11 02:47:
-          brief `.tmp/c2wfix.md` in its worktree `4cc-studio-temp/sk_c2wfix` (branch `sk/c2wfix` at `7b75c276d`)
-        - [ ] **S2seruledc2** the window's second SWE-2 round, over `c2wfix` (owed: five accepted, two on a real input)
+        - [x] **c2wfix** the window round's fixes as one slice, merged 2026-12-11 (`95c7974f9`, merge `bea053b98`;
+          SWE-2 Flash, landed first time; brief and report in `4cc-studio-temp/sk_c2wfix/.tmp/`): the Save as
+          notice naming both files, the members looked up again after a written Reload and Save, Reload and Save
+          drawn before Cancel, the window help's section "Saving while the game runs", the test comment, and the
+          nits. The lead's review: the whole diff read, each ruling against its test, the three wrong versions red
+          in its report, the crates' 1514 tests, clippy and fmt rerun in its worktree. The notice's wording is on
+          `ui_decisions.html` (`saveas-reload-notice`)
+        - [~] **S2seruledc2** the window's second SWE-2 round, over `c2wfix` (owed: five accepted, two on a real
+          input): brief `.tmp/seruled_c2r2_brief.md`, in the worktree `4cc-studio-temp/review_seruledc2w` at
+          `bea053b98`; started 2026-12-11 03:16
 24. [/] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
     wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version
@@ -11013,7 +11019,13 @@ points there.
     2026-12-11 (the rulings' "Round S1chkrun"): 1 accepted, 1 rejected, so the loop ends. The accepted one,
     the seal's comment stating only a one-flag box's outcome (Base copy's two presses would undo as one), is
     fixed by the lead in the same commit as this line and owes no round
-  - [ ] **A1chkrun** its Astra round (Neon set aside), with the next `NEON` round's Codex window
+  - [x] **A1chkrun** its Astra round (Neon set aside): brief `.tmp/a1chkrun_brief.md` in the worktree
+    `4cc-studio-temp/review_chkrun` at `ec1d366fb`, the diff given as `.tmp/a1chkrun.diff` there. Ruled
+    2026-12-11 (the rulings' "Round A1chkrun"): 3 accepted, none on a real input, so `CHKRUN`'s reviews are done.
+    Fixed by the lead in the same commit as this line, owing no round: the test presses Face three times and
+    checks it after each Undo (red on an unsealed press, a settled one and a seal on a tick only,
+    `.tmp/lead/chkrun_perturb.py`), and the seal's comment states only what holds for every box: Undo could
+    not take back the second press alone
 - [x] **PERTURBENC** 2026-12-10, fixed the same day (`0fadc4625`): `scripts/review/perturb_check.py` run with a
   label, its output redirected to a file, died with a `UnicodeEncodeError` printing the test's output: on Windows a
   redirected stdout takes the ANSI code page (cp1252), which has no box-drawing characters, and nextest prints them.
