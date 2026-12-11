@@ -49,8 +49,9 @@ each line saying what it waits on.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
-  (`S1cobfix2`) has run, its grouping to finish after the free-model limit's reset. The Comparator's Second save
-  list (`CMPLIST`) is being built on Sonnet, whose trial as a sidekick (`SONNETSK`) runs.
+  (`S1cobfix2`) has run, its rulings next. The Comparator's Second save list (`CMPLIST`) is merged, built on
+  Sonnet, whose trial as a sidekick (`SONNETSK`) runs; its last slice, the Conditioning name's code, is briefed
+  next.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -66,7 +67,8 @@ each line saying what it waits on.
   (`S1a1c1fix`); Astra's second round on the core (`A2seruledc1`) ruled and fixed (`a2c1fix`), which ends the
   core's reviews; the other parts' rounds are briefed and run one at a time: the window's (`A1seruledc2`) ruled
   and its closing fixes made (`a1c2fix`), the kit slots dialog's (`A1seruledb1`) ruled, its two tests next
-  (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) running, then `A1seruleds1b` and `A1seruleds1ac`. The maintainer's ruling that only a write to the game's own save is checked while its
+  (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) run and its rulings next, then `A1seruleds1b` and
+  `A1seruleds1ac`. The maintainer's ruling that only a write to the game's own save is checked while its
   PES runs is merged, its SWE-2 round next (`GAMESAVE`).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
@@ -2343,11 +2345,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             on regardless
             - [ ] **a1seruledb1fix** the round's two tests, by the lead, owing no round: the binding edit driven on
               Slot 2 with Slot 1 untouched, and the Number edit's box read before and after
-          - [~] **A1seruledb2** `s2`'s Comparator, terms and Apply: the build's part (`c68919430`) and the fixes
+          - [/] **A1seruledb2** `s2`'s Comparator, terms and Apply: the build's part (`c68919430`) and the fixes
             since (`31ab9ed1c`, `d8c364b5a`, `b319e1abe`), about 420 new lines; brief `.tmp/a1seruledb2.md` in
             `4cc-studio-temp/review_a1seruledb2` (a worktree at `a66e17a07`, the diffs and the part's rulings
-            beside it). Running on Astra since 2026-12-12 00:00, the slot's five-hour window at 15%, its weekly
-            at 54%
+            beside it). Ran on Astra 2026-12-12 00:00 to about 00:20 (the slot's five-hour window 15% to 38%,
+            weekly 54% to 58%): 14 concerns in `.tmp/a1seruledb2.report.md` there, its rulings next; two (8,
+            9) read the Comparator's old pick row, which `CMPLIST` replaces, so they are ruled against its merge
           - [ ] **A1seruleds1b** `s1`'s picture dialog and Copy/swap stats: the build's part (`5f80dd92b`) and the
             fixes since (`72e54d47e`, `0ce6b36ff`), about 410 new lines; brief `.tmp/a1seruleds1b.md` in
             `4cc-studio-temp/review_a1seruleds1b` (a worktree at `a66e17a07`, the diffs and the part's rulings
@@ -2844,14 +2847,16 @@ and no phase closes with one outstanding.
     there (2115 tests of `studio_core`, `save_editor` and `export_grid`, clippy, fmt, wasm). Merged
     2026-12-11 (`6334fa46f`, merge `937afa49e`)
     - [ ] **S1winbar** its first SWE-2 round (a trio) over the merge, then Astra's round (shipped code)
-  - [~] **CMPLIST** the Comparator's Second save list in place of `Pick…` (`save_editor.md` "Comparator";
-    the draft's `secondSaveCombo` and `cmpChoices`). A sidekick slice on Sonnet (`SONNETSK`). Its code map
-    is done (`.tmp/cmplist_map.findings.md`, from `4cc-studio-temp/map_cmplist`); the maintainer's fact that
-    an install holds one save per version (DECISIONS 2026-12-11) settles which game save it lists.
-    Briefed 2026-12-11 (`.tmp/brief_cmplist.md` in `4cc-studio-temp/sk_cmplist`, branch `sk/cmplist` at
-    `b7ca0526a`), running on Sonnet since 23:13: the dropdown as the draft has it (`(pick a save)`, the listed
-    saves, `Browse…`), the list built when it opens, the wheel stepping it, and SE-GUI-13 gaining the list's
-    clause
+  - [x] **CMPLIST** the Comparator's Second save list in place of `Pick…` (`save_editor.md` "Comparator";
+    the draft's `secondSaveCombo` and `cmpChoices`), a sidekick slice on Sonnet (`SONNETSK`), merged
+    2026-12-12 (`fc59784f6`, merge `06f7160a6`): the dropdown as the draft has it, the list built when it
+    opens, the wheel stepping it, SE-GUI-13's clause. Two departures from the brief, accepted on the
+    sidekick's evidence: the closed width is at least `(pick a save)` and `Browse…` (egui's `width` is only
+    a minimum, `.truncate()` keeps it in the row), and a chosen row closes the list (egui closes it on a
+    pointer click alone, so an accessibility click held the comparison off). Its report
+    `.tmp/brief_cmplist.notes.md` in `4cc-studio-temp/sk_cmplist`; the lead's checks `.tmp/lead_verify.log`
+    there (the crate's tests, clippy, fmt) and its CHANGELOG line. Then its SWE-2 loop, then Astra
+    - [ ] **S1cmplist** its first SWE-2.1 round, over the merge, in a free SWE-2.1 hour
 - [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
   runs, found 2026-12-11: the overseer's firings 175 and 176 got no answer from their SWE-2.1 halves, and
   the `n1cic2count` sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half
@@ -2883,7 +2888,12 @@ and no phase closes with one outstanding.
   `claude-config-share-temp` were outside the script's roots until then), 1.4M of the overseer's,
   0.92M of the maintainer's run (its stats: 119K input, 802K cached), and 34M of Flash: about 11M of
   SWE-2.1 in all, past the estimate, and about 5.6M without the run carried over. So a SWE-2.1 run
-  still going at :01 is the new hour's one start (`accounts.md`). The overseer's SWE-2.1 half draws on the same budget in every hour, being a free model like the others
+  still going at :01 is the new hour's one start (`accounts.md`). The maintainer's caution the same
+  night: cached and uncached tokens weigh very differently on usage. Weighted, cached at a tenth, this
+  PC's SWE-2.1 runs give the 19:01 hour (passed) about 2.3M and the 21:01 hour (refused at 21:27) about
+  1.05M, so on this PC's runs alone no such weight fits: either cached tokens weigh near half, or usage
+  this PC cannot see (another PC's runs, the maintainer's own) filled the 21:01 hour. Open; the routing
+  holds either way. The overseer's SWE-2.1 half draws on the same budget in every hour, being a free model like the others
   (the maintainer, 2026-12-11), though it does not count toward the runs at a time.
   Each new hour with a hit is added here. If the hits keep coming, a review round steps down from the trio to one or
   two SWE runs per round (the maintainer, 2026-12-11: "Depending on how quickly the hourly limit is hit, we
