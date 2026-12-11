@@ -42,6 +42,7 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
+- The import notes' paid review fixes get their SWE-2 round (`S1a1ixnotesfix`, under `IXNOTES` below).
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -54,7 +55,7 @@ each line saying what it waits on.
   next part (`_c2_`) waits for two free Devin sessions, after `S1a1ixnotesfix` and `S1perturbenc`.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
-  round ruled, its fixes merged (`s1ixnotesfix`), its Astra round (`A1ixnotes`) ruled, its fixes (`a1ixnotesfix`) merged, their SWE-2 round (`S1a1ixnotesfix`) next; the built
+  round ruled, its fixes merged (`s1ixnotesfix`), its Astra round (`A1ixnotes`) ruled, its fixes (`a1ixnotesfix`) merged, their SWE-2 round (`S1a1ixnotesfix`) running; the built
   window's `look` matches the draft, its two differences ruled. The same pass over the Save editor's other dialogs, windows and side panels
   (`SEDIALOGS`) is done but for its draft's review round; the maintainer accepted all ten proposals (P66 to P75),
   which `SERULED` has applied to the draft and is building (above); the drafts' review round
@@ -2085,9 +2086,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       rerun, the seven wrong versions red in its report. The commit gate found the draft's help copy of the catalog
       text stale; `just draft-help` regenerated it. Its contradictions: the plan's `Wing Back` was fixed on main
       after its base (`5e8f4c9b7`); the change is in `note_row`, not `note_rows`
-      - [ ] **S1a1ixnotesfix** its SWE-2 subloop, over `92ccc166a`: brief `.tmp/s1a1ixnotesfix_brief.md`, in the
-        worktree `4cc-studio-temp/review_s1a1ix` at `952547e1e`; launched after `S2seruledc1`'s round frees the
-        Devin sessions
+      - [~] **S1a1ixnotesfix** its SWE-2 subloop, over `92ccc166a`: brief `.tmp/s1a1ixnotesfix_brief.md`, in the
+        worktree `4cc-studio-temp/review_s1a1ix` at `952547e1e`; started 2026-12-11 01:08
 22. [/] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
     (the maintainer's ask, 2026-12-07: "Do the same pass over every other dialog and window of the save editor, and
     propose any improvements you think might be needed, with before and after pictures", then "Side panels too").
