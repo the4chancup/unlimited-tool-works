@@ -47,7 +47,7 @@ each line saying what it waits on.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
-  (`S1cobfix2`) is running. The Comparator's Second save list (`CMPLIST`) is being briefed, for Sonnet, whose trial as a
+  (`S1cobfix2`) is running. The Comparator's Second save list (`CMPLIST`) is being built on Sonnet, whose trial as a
   sidekick (`SONNETSK`) runs.
 - The must-read guard's SWE-2 round (`S1mustread`), the hook that holds a session's work until it has read its
   handover.
@@ -83,7 +83,7 @@ each line saying what it waits on.
   (`A1e`, `A1c`, `A1d`) and the Save editor's code (`A1ha`) done; the last three (the Save editor's tests,
   the widgets, the shell) wait on the maintainer's choice of route, after `A1hb` was cut off with no report.
   The last checkpoint passed at
-  `aeac6df7`, Linux gates included. The
+  `e2fb477d`, Linux gates included (`.tmp/pipeline_e2fb477d.log`), with two mutants missed (`E2FBSURV`). The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, is named so on that version (the maintainer, 2026-12-11), drafted, its
@@ -2839,7 +2839,11 @@ and no phase closes with one outstanding.
   - [~] **CMPLIST** the Comparator's Second save list in place of `Pick…` (`save_editor.md` "Comparator";
     the draft's `secondSaveCombo` and `cmpChoices`). A sidekick slice on Sonnet (`SONNETSK`). Its code map
     is done (`.tmp/cmplist_map.findings.md`, from `4cc-studio-temp/map_cmplist`); the maintainer's fact that
-    an install holds one save per version (DECISIONS 2026-12-11) settles which game save it lists
+    an install holds one save per version (DECISIONS 2026-12-11) settles which game save it lists.
+    Briefed 2026-12-11 (`.tmp/brief_cmplist.md` in `4cc-studio-temp/sk_cmplist`, branch `sk/cmplist` at
+    `b7ca0526a`), running on Sonnet since 23:13: the dropdown as the draft has it (`(pick a save)`, the listed
+    saves, `Browse…`), the list built when it opens, the wheel stepping it, and SE-GUI-13 gaining the list's
+    clause
 - [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
   runs, found 2026-12-11: the overseer's firings 175 and 176 got no answer from their SWE-2.1 halves, and
   the `n1cic2count` sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half
@@ -2861,8 +2865,9 @@ and no phase closes with one outstanding.
   Hits are counted from 19:00 local only: the earlier ones were helped by the other PC's runs (the
   maintainer, 2026-12-11). Hours in local time: 20:01-21:01, 4 runs cut off about 20:41 (`S1findrun`'s
   SWE-2.1, `S1gamesave`'s three), with two trio rounds and the overseer running; 21:01-22:01, 3
-  (`S1gamesave`'s two resumes at 21:28, `WINBAR`'s first run at 21:58); 22:01-23:01, none by 22:25 with three
-  runs at once (`WINBAR`, `cobfix2`, `S1gamesave`'s second Flash Max resume, which finished). The overseer's SWE-2.1 half draws on the same budget in every hour, being a free model like the others
+  (`S1gamesave`'s two resumes at 21:28, `WINBAR`'s first run at 21:58); 22:01-23:01, none, with the
+  hour's one SWE-2.1 run (`S1mustread`'s, from 22:40, with its two Flash Max reviews) and the Flash runs
+  (`WINBAR`, `cobfix2`, `S1gamesave`'s second Flash Max resume) beside the overseer. The overseer's SWE-2.1 half draws on the same budget in every hour, being a free model like the others
   (the maintainer, 2026-12-11), though it does not count toward the runs at a time.
   Each new hour with a hit is added here. If the hits keep coming, a review round steps down from the trio to one or
   two SWE runs per round (the maintainer, 2026-12-11: "Depending on how quickly the hourly limit is hit, we
@@ -2910,7 +2915,9 @@ and no phase closes with one outstanding.
   have come before calling more SWE sidekicks"). Settled by letting both finish and running `WINBAR` on
   Sonnet too, from the same brief, as a direct comparison (`4cc-studio-temp/sk_winbar_sonnet`, branch
   `sk/winbar_sonnet`, started 2026-12-11 22:17); Sonnet's was merged. Sonnet then takes the next slices
-  (`CMPLIST`, `CONDNAME`'s code)
+  (`CMPLIST`, `CONDNAME`'s code). The trial runs to its end whatever Claude's weekly pace; after it,
+  implementation stays on SWE-2 Flash, with Sonnet the fallback for a slice the hourly free-model limit stops
+  (the maintainer, 2026-12-11, answering the overseer's firing 186; the routing in `accounts.md`)
 - [ ] **SIDENAME** `run_claude_sidelead.py` renamed for what it runs: a sidekick on a brief, the `sidekick`
   skill's Claude route, not a side-lead (that setup is dormant). The maintainer, 2026-12-11: "Rename it later.
   Names define us." The rename reaches the script, its settings file's name, the skills that name it, the
@@ -6451,8 +6458,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               took the room from the card panels' two columns, 10 apart instead of 14 (DECISIONS that day),
               after which the content is 963 again at every size. On a save of any other version the labels
               then start 20 points into the column, as near their boxes as before (the maintainer, DECISIONS
-              that day; `.tmp/lead/look_widths/shift_*`). Next the code, a sidekick slice, with the card
-              columns' gap and the labels' place in it
+              that day; `.tmp/lead/look_widths/shift_*`). Next the code, a sidekick slice on Sonnet, with the
+              card columns' gap and the labels' place in it, briefed after `CMPLIST`'s merge, since both may
+              meet in the Comparator's tests. A SWE-2 search maps its code since 2026-12-11 23:18
+              (`.tmp/condname_map.findings.md`)
             - [x] **S1statnamesfox** its SWE-2.1 round over `7618a558d`, ruled 2026-12-06
               (`.tmp/lead/rulings_statnames.md`): 2 accepted, none of reach (a), so the SWE loop ends: the stats' doc
               comments no longer copy the games' names in brackets (they point at `stat_name`), and the plan's
@@ -10323,6 +10332,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         Fox merge's rule; the tolerance's doc and spec no longer say every version difference lies
                         past it. Checks: the `team_compiler` and `fmdl` tests, clippy and the text gates pass
                         (`.tmp/lead/s2n1fix_verify.log`), fmt after one test line was wrapped
+                    - [ ] **E2FBSURV** the two mutants the checkpoint at `e2fb477d` missed, both `<` made `<=` in
+                      the merge's position tolerance (`.tmp/pipeline_e2fb477d.log`, `mutants.diff/missed_all.txt`):
+                      `fmdl`'s `within_tolerance` (`ops/merge.rs`) and `team_compiler`'s `merge_skeletons`
+                      (`processing/model.rs`, its transform check). Each gets a test at the boundary, a difference
+                      of exactly `POSITION_TOLERANCE`, or is ruled equivalent with its reason. Found by the overseer's
+                      firing 186, which named the stale checkpoint line
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
                       merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
                       MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High
