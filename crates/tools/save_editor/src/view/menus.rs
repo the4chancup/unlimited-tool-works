@@ -380,7 +380,6 @@ pub(crate) fn savefile_menu(ui: &mut egui::Ui, view: &mut SaveView) {
         if add_enabled(ui, unlocked, egui::Button::new("Fix database"))
             .on_disabled_hover_text(OWNERSHIP_TIP)
             .clicked()
-            && let Some(session) = view.session.as_mut()
         {
             let repairs = fix_database_repairs(session.file());
             session.fix_database();
@@ -875,7 +874,7 @@ const SENTENCE_FIELD_GAP: f32 = 12.0;
 
 /// The number dialog while `view.stat_num` holds one (the draft's
 /// `dlgNum`): the line and, on its row at the dialog's right edge, the field
-/// inside the operation's range, then Cancel and the operation's button;
+/// inside the operation's range, then the operation's button and Cancel;
 /// the button applies and closes
 /// (a Bump's N stays as `view.bump`), Cancel or Escape closes.
 pub(crate) fn stat_num_dialog(ui: &mut egui::Ui, view: &mut SaveView) {

@@ -1,15 +1,18 @@
 //! The stat number dialogs' buttons (SE-GUI-92): Set all stats' reads
-//! Set, Bump all stats' reads Add, each beside Cancel — never OK.
+//! Set, Bump all stats' reads Add, each left of Cancel — never OK.
 
 use super::*;
 
-/// The buttons inside the open number dialog titled `title`, its labels.
+/// The buttons inside the open number dialog titled `title`, their labels
+/// left to right.
 fn dialog_buttons(pairs: &[(accesskit::NodeId, accesskit::Node)], title: &str) -> Vec<String> {
-    super::prompt::dialog_nodes(pairs, title)
+    let mut buttons: Vec<(f64, String)> = super::prompt::dialog_nodes(pairs, title)
         .into_iter()
         .filter(|node| node.role() == Role::Button)
-        .filter_map(|node| node.label().map(str::to_owned))
-        .collect()
+        .filter_map(|node| Some((node.bounds()?.x0, node.label()?.to_owned())))
+        .collect();
+    buttons.sort_by(|a, b| a.0.total_cmp(&b.0));
+    buttons.into_iter().map(|(_, label)| label).collect()
 }
 
 // SE-GUI-92
@@ -26,17 +29,6 @@ fn the_number_dialogs_button_says_what_it_does() {
         choose(&mut window, &mut view, "Player", item);
         let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
         let buttons = dialog_buttons(&pairs, title);
-        assert!(
-            buttons.iter().any(|label| label == button),
-            "{title}: {buttons:?}"
-        );
-        assert!(
-            buttons.iter().any(|label| label == "Cancel"),
-            "{title}: {buttons:?}"
-        );
-        assert!(
-            !buttons.iter().any(|label| label == "OK"),
-            "{title}: {buttons:?}"
-        );
+        assert_eq!(buttons, [button, "Cancel"], "{title}");
     }
 }

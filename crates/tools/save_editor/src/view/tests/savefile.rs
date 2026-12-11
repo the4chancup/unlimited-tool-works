@@ -74,7 +74,11 @@ fn fix_database_repairs_the_save_at_once_and_one_undo_restores_it() {
         node_labeled(&nodes, Role::Button, "Fix database"),
         &mut view,
     );
-    window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert!(
+        !pairs.iter().any(|(_, node)| node.role() == Role::Dialog),
+        "no dialog opens"
+    );
     assert_eq!(
         view.notice.as_ref().map(|notice| notice.text.as_str()),
         Some(
@@ -207,6 +211,10 @@ fn fix_database_repairs_the_save_at_once_and_one_undo_restores_it() {
 fn the_fix_database_notice_names_only_the_repairs_the_save_has() {
     for (version, notice) in [
         (PesVersion::Pes21, "Database fixed: visual flags cleared"),
+        (
+            PesVersion::Pes18,
+            "Database fixed: base copies repaired, visual flags cleared",
+        ),
         (
             PesVersion::Pes17,
             "Database fixed: base copies repaired, visual and strip flags cleared, kit slots \

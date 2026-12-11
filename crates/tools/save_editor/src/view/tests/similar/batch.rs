@@ -34,6 +34,9 @@ fn assert_bumped(view: &SaveView, before: &[PlayerEntry], members: &[u32], by: u
     }
 }
 
+/// /gd/'s place 11, between two of the group's places and outside it.
+const OUTSIDER: u32 = 72211;
+
 /// The PES 2021 fixture with `edit` applied, opened with the /gd/ group
 /// selected (`select_gd_group`) and its window made.
 fn edited_gd_group(test: &str, edit: impl FnOnce(&mut EditFile)) -> (SaveView, Headless) {
@@ -249,6 +252,18 @@ fn set_stats_and_set_all_stats_write_every_member() {
         "the cell's writes were one undo entry"
     );
 
+    // A teammate outside the group, whose stats a write past the group
+    // would change.
+    assert_eq!(
+        view.session.as_ref().unwrap().slot_player(722, 10),
+        Some(OUTSIDER),
+        "premise: place 11 is {OUTSIDER}"
+    );
+    let outsider = player_entry(&view, OUTSIDER);
+    assert_ne!(
+        outsider.stats.attacking_prowess, 80,
+        "premise: Set to 80 would change {OUTSIDER}"
+    );
     run_stat_dialog(
         &mut window,
         &mut view,
@@ -261,6 +276,11 @@ fn set_stats_and_set_all_stats_write_every_member() {
         assert_abilities(&entry, 80);
         assert_eq!(entry.name, before.name, "{id}'s name stays his own");
     }
+    assert_eq!(
+        player_entry(&view, OUTSIDER),
+        outsider,
+        "{OUTSIDER}, outside the group, is unchanged"
+    );
     // The closed dialog's modal layer holds the shortcuts until it has
     // drawn once.
     draw(&mut window, &mut view);
@@ -303,6 +323,7 @@ fn bump_all_stats_moves_each_member_from_his_own() {
         "premise: each member has his own name"
     );
 
+    let outsider = player_entry(&view, OUTSIDER);
     run_stat_dialog(
         &mut window,
         &mut view,
@@ -311,6 +332,11 @@ fn bump_all_stats_moves_each_member_from_his_own() {
         "2",
     );
     assert_bumped(&view, &before, &members, 2);
+    assert_eq!(
+        player_entry(&view, OUTSIDER),
+        outsider,
+        "{OUTSIDER}, outside the group, is unchanged"
+    );
 
     // The closed dialog's modal layer holds the shortcuts until it has
     // drawn once.

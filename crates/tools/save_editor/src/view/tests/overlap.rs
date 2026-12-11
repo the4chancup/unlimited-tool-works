@@ -546,8 +546,8 @@ fn prompts(version: PesVersion) -> Screens {
     ]
 }
 
-/// The ruleset picker's three dialogs: an import's errors, an import
-/// replacing an earlier one, and an imported row's removal.
+/// The ruleset picker's two dialogs: an import's errors and an imported
+/// row's removal.
 fn ruleset_dialogs(version: PesVersion) -> Screens {
     let official = aatf::official_file();
     let renamed = official.replacen("name: \"4cc Autumn 26\"", "name: \"4cc Autumn 25\"", 1);

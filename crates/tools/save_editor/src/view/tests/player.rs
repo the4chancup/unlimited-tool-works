@@ -144,7 +144,7 @@ fn set_and_bump_stats_write_every_ability_as_one_undoable_edit() {
         &set_line(&name),
         "90",
     );
-    // The repaint egui runs after the OK click's frame: the closed
+    // The repaint egui runs after the Set click's frame: the closed
     // dialog's modal layer holds the shortcuts until it has drawn.
     draw(&mut window, &mut view);
     window.frame(vec![key(egui::Key::B, egui::Modifiers::CTRL, true)], |ui| {
