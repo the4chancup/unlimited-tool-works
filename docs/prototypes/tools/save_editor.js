@@ -4552,9 +4552,8 @@ function drawCopyStats() {
     // A side takes its new team's first player.
     side.slot = String(teamOf(side).players[0].slot);
   });
-  const playerCombo = side => combo(teamOf(side).players.map(q =>
-      [String(q.slot), String(q.slot).padStart(2, "0") + " " + displayName(q.name)]),
-    side.slot, v => { side.slot = v; });
+  const playerOption = q => [String(q.slot), String(q.slot).padStart(2, "0") + " " + displayName(q.name)];
+  const playerCombo = side => combo(teamOf(side).players.map(playerOption), side.slot, v => { side.slot = v; });
   const src = playerOf(w.src), dst = playerOf(w.dst);
   const why = src === dst ? "The source and the destination are the same player" : null;
   const act = swap => {
@@ -4583,6 +4582,14 @@ function drawCopyStats() {
      button("Swap", () => act(true), { disabled: !!why, title: why }),
      button("Close", () => { copyWin = null; closeWindow(); })], "copy-stats");
   document.querySelector("#overlay .modal-bg").classList.add("floating");
+  // The Player combos are as wide as the longest player of every team, as the built ones
+  // are, so picking another team never changes the window's width ("Window widths").
+  const grid = document.getElementById("copy-stats-grid");
+  const widest = combo(teams.flatMap(x => x.players.map(playerOption)), null, () => {});
+  grid.parentNode.append(widest);
+  const room = widest.offsetWidth + "px";
+  widest.remove();
+  grid.querySelectorAll("tr td:nth-child(3) select").forEach(s => { s.style.width = room; });
   w.room = Math.max(w.room || 0, document.getElementById("copy-stats-line").offsetHeight);
   // The title bar drags the window, as the built one's does; where it was dropped is kept
   // across the redraws.

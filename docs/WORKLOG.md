@@ -2263,8 +2263,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           the first Copy. The case the fix is for is not reached in the build: its window is about 560 points
           wide, so the sentence takes one line there, while the draft's is about 400 and wraps
           (`.tmp/lead/look_copyline/`); the 2026-12-10 look met the same width (`b_copy.png`)
-          - [ ] **COPYWIDTH** that width difference, about 160 points and never ruled: a questions card with
-            both pictures
+          - [x] **COPYWIDTH** that width difference, 2026-12-11, no card owed: the build's Player combos are as
+            wide as the longest player of every cup team in the open save (`measure_widths`), the plan's
+            "Window widths"; the draft's took their own team's names, so its window changed width with the
+            team (396 to 469 points on the sample). The lead fixed the draft to the plan's rule (469 on every
+            team, `.tmp/lead/look_copywidth.py`); the rest of the difference is the save's names
         - [/] **A1seruled** the build's paid rounds on Astra (Neon set aside), one per part sized for one
           round (about 500 new lines at most, two small parts together): `s3`'s core, Tier 1, its Astra
           loop with a SWE-2 loop after each round; `s3`'s window, Tier 1 the same; then one round each for
