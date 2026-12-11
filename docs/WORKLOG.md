@@ -2829,7 +2829,11 @@ and no phase closes with one outstanding.
   login drew on the limit beside these, which has stopped, so runs go on as usual. Met again at 20:41 by
   `S1findrun`'s SWE-2.1 run and all three of `S1gamesave`'s, with only this PC's two trios and the overseer
   running: so this PC's own runs can reach it too. Those runs are resumed once it resets; whether it keeps
-  recurring is watched before the next round is sized
+  recurring is watched before the next round is sized. Met again at 21:28 by `S1gamesave`'s first Flash
+  Max resume, right after both SWE-2.1 resumes ran. The maintainer's answer the same evening: the limit
+  is hourly and hidden, apart from the login's daily and weekly quotas, which are for paid models only;
+  and another session's Devin runs count toward the runs at a time, raised from two to three on trial to
+  see whether the hourly limit holds (the review skill's `accounts.md`)
 - [/] **FINDRUN** the stall watch (`duck/devin_watch.py`'s `find_run`) missed a Devin run started with a
   relative `--config` path, found 2026-12-11: it resolved the path against its own folder, so for the
   review resumed by hand (`S1n1cic2fix`'s SWE-2.1 run) it took the run's child `acp` process, which has no
@@ -2842,6 +2846,16 @@ and no phase closes with one outstanding.
     2026-12-11 evening (log `.tmp/s1findrun.md.trio.log` there): both Flash Max runs reported, the SWE-2.1
     run was cut off by Devin's free-model limit after writing seven concerns, to be resumed once the limit
     resets
+- [ ] **SONNETSK** Claude Sonnet 5.5 tried as a sidekick (the maintainer, 2026-12-11: "we should evaluate
+  using Sonnet as a sidekick"), through `claude -p` (`run_claude_sidelead.py` with `claude-sonnet-5-5`) in a
+  worktree of its own, on a slice SWE-2 Flash would otherwise take, `ANSWERS1211`'s first. A per-slice tally
+  in memory (landed first time or not, rework findings, lead fixes, brief errors it caught, minutes, the
+  Claude weekly usage it took), reported at the trial's end beside Flash's record
+- [ ] **DEVINDB** the Devin CLI's old sessions deleted, those over a month old (the maintainer, 2026-12-11,
+  `devin-old-sessions`): the record that held them was 37 GB on C: on 2026-12-04. It needs every Devin run
+  ended and Devin Desktop closed, so it waits for a moment with no review, sidekick or overseer firing,
+  when the maintainer is asked to close Desktop; by an audited script with a dry run that counts the
+  sessions and their size first, and a backup of the record kept until Devin opens it again
 - [ ] **WLHEADS** the lead's edits broke the worklog's item structure twice on 2026-12-11, both reaching a
   commit: items glued onto the line before them (`c9fc334fd`, mended at 18:32), then an Edit whose old text
   ended in the next item's head, `S2seruleds1b`, and whose new text left it out (`9925e55d5`, mended with
@@ -5742,8 +5756,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         PC's lane held and no cargo running (log `20/k5d20.run.log`): no answer. PES 2020's Import Team opens on a
         first-use tutorial whose list holds only the game's `import_tutorial.ted`; three completions, one followed by
         a save, never brought the WEPES files into the list (shot `082_after_tutorial3_file_list.png`, read by the
-        lead). The save was restored (`saves.py restore 20`), the copied file deleted. Waits on the maintainer: the
-        questions card "PES 2020's Import Team stuck on its tutorial". PES 2021
+        lead). The save was restored (`saves.py restore 20`), the copied file deleted. The maintainer's answer
+        (2026-12-11): they had never used it, then got past the tutorial themselves, which needed the game run
+        with no DLC and letting it make a new Edit file of the real teams; both are reverted, the tutorial's
+        completion stays in the system file, and Import Team now lists the custom `.ted` files. So the PES 2020
+        run goes again as briefed, minus the tutorial. PES 2021
         prepared the same day (`.tmp/k5d/21/`): its live save holds no cup team (a vanilla one), so the run first puts
         `base/`, a copy of the save folder's newest cup save (`EDIT00000000.bak`), in its place by `saves.py put`;
         `renamed/` is that copy with 701's first player `QUADS ONLY` renamed `QUADS ONLZ` (the diff's only line), and
@@ -5752,8 +5769,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         ran 2026-12-07 on the same hold (log `21/k5d21.run.log`, findings `21/run/findings.md`): no answer. On
         entering Edit the game refused the put cup save, "Unable to load because data is from different version"
         (shot `006_edit_entry.png`, read by the lead); nothing was created or imported, the live save restored.
-        Waits on the maintainer: the questions card "A PES 2021 cup save this PC's game loads". This PC's lane
-        was released after the run
+        The maintainer's answer (2026-12-11): VGL26's save, which they copied to the save folder. Not found
+        there or anywhere else by the lead that evening (the PES 2021 save folder holds no file created that
+        day, and the only `EDIT00000000_VGL26` copies are older ones in `.tmp/` and `C:\Data\4cc\Saves`): its
+        place asked of the maintainer, then the PES 2021 run goes again on it. This PC's lane was released after
+        the run
       - [x] k5e PES 2015-2017 Texports in the panel (no extension; on PES 2015-2017 the dialog
         opens on All files). Landed `81daabdb` (Opus sidekick); checked in PES 2017 2026-10-30
       - [x] k5f Texport export on PES 2017, from the open save (DECISIONS "PES 2017 Texports
@@ -9287,8 +9307,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **sfF** `interchange/` `texport`, `legacy`, `aesthetics_patch` with their goldens and tests (about
         260 KB), brief `.tmp/sfF.md` in `review_savefile`. Ruled 2026-12-06: every file read; 5 of 8 accepted, none
         of reach (a), so its loop ends (four tests that pass on wrong code, a member-facing error naming 4ccEditor);
-        sfF-1 parked on `docs/maintainer/questions.html` "A squad file imported onto another team": a `.4ccs` imported onto
-        another team makes its players copy the source team's faces, as 4ccEditor's import does
+        sfF-1 (a `.4ccs` imported onto another team makes its players copy the source team's faces, as 4ccEditor's
+        import does) rejected 2026-12-11 on the maintainer's answer: a squad file goes back onto its own team only
+        (DECISIONS that day)
       - [x] **sffix** `sfF`'s accepted fixes (sfF-2 to sfF-7), one slice on SWE-2 Flash, landed with one lead fix
         (`8a66f4dc8`, merge `0fc9c2f47`): the round trips edit the last slot and player, so a writer stopping after
         the first fails (two wrong versions added). Fifteen wrong versions red by `perturb_check.py`; `pes_savefile`
@@ -9328,7 +9349,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **cobfix2** those two fixes, one slice on SWE-2 Flash in a worktree of its own: the bins walk, and
         coB-7's held fix (`.tmp/lead/cob7_held.patch`, which no longer applies to main's `compile.rs`, so the
         sidekick carries its change over by hand), each with its spec text in `team_compiler/pipeline.md`
-        and a test seen red first
+        and a test seen red first. Whether a single-CPK or Midcup compile also builds on its own CPK's bins
+        waits on the maintainer (`questions.html` `bins-own-cpk`); the multi-CPK walk does not wait
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable

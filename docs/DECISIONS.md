@@ -21924,3 +21924,12 @@ Why: the column's width keeps the panels' layout the same on every save; the lab
 each label as near its box as before, not 20 points further from it on most saves.
 Plan: plans/save_editor.md "Editing UI" (the pairs' label column); plans/core/gui.md "Widths
 across versions".
+
+## 2026-12-11 — save_editor — A squad file is imported onto its own team only, so its face ids stay as they are
+Decision (the maintainer): a 4ccEditor squad file (`.4ccs`) always goes back onto the team it was
+exported from. The import keeps taking each player's face-copy id as the file holds it, with no
+remapping: a player who copies nobody holds his own id, which carries the source team's number, so
+only an import onto another team would make him copy a source team player's face.
+Why: the case the savefile review's sfF-1 raised needs an import no cup makes; remapping the ids
+would add code for it.
+Plan: plans/save_editor.md "Interchange formats in the UI" (Legacy import).

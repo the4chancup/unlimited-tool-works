@@ -80,16 +80,18 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <h3>The last three Astra rounds of 0.0.3</h3>
   <p class="from">From: worklog REL003/converge/review</p>
   <p>Three parts of 0.0.3's converge still owe their Astra round: the Save editor's tests, the
-  widgets and the shell. The first of them was cut off ten minutes in, with no report, and the
-  chat says why. At that rate Codex cannot run the three as they are sized.</p>
-  <p>Until you answer, Codex runs the review rounds of the Save editor's dialog changes, one at a time. Once you pick a Codex
-  route, these three go first, since 0.0.3 is the next release.</p>
+  shell and the widgets. Their diffs are 555 KB, 405 KB and 750 KB, where one Astra round on
+  Codex reads about 100 KB of diff: the Save editor's tests' round ran out of room ten minutes
+  in, with no report, on 2026-12-06.</p>
+  <p>You answered "On Codex, as it frees up", but at these sizes Codex cannot run them whole.
+  Until you answer again, Codex runs the review rounds of the Save editor's dialog changes, one
+  at a time.</p>
   <p class="ask">How should these three rounds run?</p>
   <div class="options">
-    <label class="opt"><input type="radio" value="Codex, later"><b>On Codex, as it frees up</b>
-      <div class="note">The rounds wait, and 0.0.3's cut with them.</div></label>
+    <label class="opt"><input type="radio" value="split"><b>On Codex, each part cut into rounds of about 100 KB</b>
+      <div class="note">About seventeen rounds in all.</div></label>
+    <label class="opt"><input type="radio" value="unread only"><b>On Codex, only the code no paid round has read yet</b></label>
     <label class="opt"><input type="radio" value="Astra through Devin"><b>Astra through Devin</b></label>
-    <label class="opt"><input type="radio" value="split"><b>On Codex, each part cut into smaller rounds</b></label>
   </div>
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
@@ -114,23 +116,6 @@ text into the chat. The answered ones then leave this page, and each answer goes
     <label class="opt"><input type="radio" value="known, see note"><b>Yes</b>
       <div class="note">Say below which files, or how to tell.</div></label>
     <label class="opt"><input type="radio" value="not known"><b>No</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
-</section>
-
-<h2>This PC</h2>
-
-<section class="entry" id="devin-old-sessions">
-  <h3>Devin's old sessions on C:</h3>
-  <p class="from">From: a look at the overseer's failed run (2026-12-04)</p>
-  <p>The Devin CLI keeps every session it ran, reviews and sidekicks included, in one file that has grown to 37 GB
-  on C:. Nearly half of the sessions are over a month old. Deleting them needs every Devin run ended and Devin Desktop closed, since the
-  file is in use until then. A deleted session can no longer be opened or resumed. The reports it wrote are files of their own, and stay.</p>
-  <p class="ask">May the old sessions go?</p>
-  <div class="options" data-q="sessions">
-    <label class="opt"><input type="radio" value="older than a month"><b>Delete those over a month old</b></label>
-    <label class="opt"><input type="radio" value="older than a week"><b>Delete those over a week old</b></label>
-    <label class="opt"><input type="radio" value="keep"><b>Keep them all</b></label>
   </div>
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
@@ -168,120 +153,8 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
-<h2>The Save editor's imports</h2>
+<h2>This PC and the agents' tools</h2>
 
-<section class="entry" id="squad-file-other-team">
-  <h3>A squad file imported onto another team</h3>
-  <p class="from">From: worklog NEON, the savefile review's sfF-1</p>
-  <p>A 4ccEditor squad file (<code>.4ccs</code>) holds, for each player, the id of the player
-  whose face and hair he copies. A player who copies nobody holds his own id there, and that id
-  carries his team's number: in a file exported from team 713, it is 713 followed by his slot.</p>
-  <p>Imported back onto team 713, in any save, those ids are the players' own again, so nothing
-  changes. Imported onto another team, say 714, every player who copied nobody is set to copy a
-  team 713 player, and PES 2021 shows that player's face over his own. 4ccEditor's import does
-  the same (its "Data fix" menu clears such copies afterwards). The Save editor lets you pick
-  any team to import onto.</p>
-  <p class="ask">Is a squad file ever imported onto a team other than the one it was exported
-  from?</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="own team only"><b>No: a squad file always goes back onto its own team</b></label>
-    <label class="opt"><input type="radio" value="sometimes another team"><b>Yes, sometimes</b>
-      <div class="note">Say below when, if you know (a cup whose save gives the team another
-      number, for example).</div></label>
-    <label class="opt"><input type="radio" value="not known"><b>I don't know</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
-</section>
-
-<section class="entry" id="pes20-import-tutorial">
-  <h3>PES 2020's Import Team stuck on its tutorial</h3>
-  <p class="from">From: worklog k5d, the game's own import of the Save editor's Texports</p>
-  <p>To check that PES 2020 imports a Texport the Save editor writes, a run opened Edit &gt;
-  Import/Export &gt; Import Team on this PC's PES 2020 (7 Dec). The file list held only the
-  game's tutorial file, <code>import_tutorial.ted</code>, and not the files in the WEPES folder
-  (the run's copy and the <code>team3.ted</code> already there). The run went through the
-  tutorial three times, once followed by a save from the Edit menu, and the list still held only
-  the tutorial file. Your save was put back afterwards.</p>
-  <div class="shots">
-    <figure><img src="img/pes20-import-tutorial.png" alt="PES 2020's Import Team file list">
-      <figcaption>The list after the third time through the tutorial</figcaption></figure>
-  </div>
-  <p class="ask">Has PES 2020's Import Team ever listed your own files on this PC?</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="yes, how below"><b>Yes</b>
-      <div class="note">Say below how you got past the tutorial.</div></label>
-    <label class="opt"><input type="radio" value="never got past it"><b>No, it never got past the tutorial</b></label>
-    <label class="opt"><input type="radio" value="never used"><b>I have never used Import Team on PES 2020</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
-</section>
-
-<section class="entry" id="pes21-cup-save">
-  <h3>A PES 2021 cup save this PC's game loads</h3>
-  <p class="from">From: worklog k5d, the game's own import of the Save editor's Texports</p>
-  <p>The same check on PES 2021 needs a save holding the cup's teams. The live save in the PES
-  2021 save folder holds none (it matches <code>EDIT00000000_vanilla</code> in size), so the run
-  put the newest cup save there, <code>EDIT00000000.bak</code> (25 Oct), for the check (7 Dec).
-  The game refused it on entering Edit, and the live save was put back afterwards.</p>
-  <div class="shots">
-    <figure><img src="img/pes21-save-other-version.png" alt="PES 2021's refusal of the cup save">
-      <figcaption>PES 2021 on entering Edit with <code>EDIT00000000.bak</code> in place</figcaption></figure>
-  </div>
-  <p class="ask">Which PES 2021 save holding the cup's teams does this PC's game load?</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="named below"><b>This one</b>
-      <div class="note">Name it below, with where it is.</div></label>
-    <label class="opt"><input type="radio" value="none here"><b>None on this PC</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
-</section>
-
-
-<section class="entry" id="commit-message-login">
-  <h3>Should an unpushed commit's message be reworded before the push</h3>
-  <p class="from">From: the lead, 2026-12-10</p>
-  <p>The message of <code>41bf7ccbc</code> (<code>driver stop</code>'s tests) names a Devin login, which no
-  tracked text may name. It is not pushed. It cannot be amended, because two branches start from it: a
-  reword means rewriting history from that commit on, which you do yourself, as with commit trailers.</p>
-  <p class="ask">Reword it before the push?</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="I will reword it"><b>Yes, I'll reword it</b></label>
-    <label class="opt"><input type="radio" value="leave it"><b>No, push it as it is</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
-</section>
-
-<section class="entry" id="devin-daily-quota">
-  <h3>Which Devin runs may spend the daily quota</h3>
-  <p class="from">From: the lead, 2026-12-10</p>
-  <p>On the Devin login now in use, SWE-2.1 and Flash runs draw on a daily quota, which they
-  never did on the login used before (the figures are in the review skill's
-  <code>accounts.md</code>). The overseer's SWE-2.1 checks, the review rounds and the
-  sidekicks all spend it. Until you answer, these runs go on as the rules say: free models never wait.</p>
-  <p class="ask">Which runs should spend it?</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="all"><b>All of them, as now</b></label>
-    <label class="opt"><input type="radio" value="no overseer"><b>Reviews and sidekicks only</b>
-      <div class="note">The overseer runs on Opus alone until the other login is back.</div></label>
-  </div>
-  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
-</section>
-
-<section class="entry" id="devin-sessions-other-work">
-  <h3>Does another session's Devin run count toward the two at a time</h3>
-  <p class="from">From: the lead, 2026-12-11</p>
-  <p>The Devin login now in use runs two Devin sessions at a time, and a review round takes both.
-  You ruled that the overseer's checks do not count. Late on 2026-12-10, another session's in-game
-  run (the PES 2017 corner test) held the next review rounds back. From 22:59 to 23:20
-  on 2026-12-10, three sessions ran at once, that run beside a review round, and all three
-  finished.</p>
-  <p class="ask">Do another session's Devin runs count toward the two?</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="yes"><b>Yes: wait for them</b></label>
-    <label class="opt"><input type="radio" value="no"><b>No: start beside them</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
-</section>
 
 <section class="entry" id="devin-tail-guard">
   <h3>Should a Devin lead's commands get the same pipe check</h3>
@@ -329,6 +202,27 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <div class="options">
     <label class="opt"><input type="radio" value="no"><b>No, as built</b></label>
     <label class="opt"><input type="radio" value="yes"><b>Yes</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
+<h2>The Compiler's bins</h2>
+
+<section class="entry" id="bins-own-cpk">
+  <h3>Which compiles build their bins on what their own CPK holds</h3>
+  <p class="from">From: worklog coB and cobfix2, your answer on a side event's bins (2026-12-11)</p>
+  <p>You said a bins CPK is always built on the bins the present bins CPK holds, as a Midcup
+  compile does. In multi-CPK mode the bins have a CPK of their own, which both cups' compiles
+  write, and that CPK will now be built on what it holds.</p>
+  <p>A single-CPK compile writes its bins into the cup's own CPK, and a Midcup compile into the
+  Midcup's CPK. Both build them on the bins of the CPKs below their own and never read what
+  their own CPK holds: if they did, a team's row copied once from a lower CPK would stay after
+  that lower CPK is compiled again.</p>
+  <p class="ask">Should a single-CPK or Midcup compile also build on the bins its own CPK
+  holds?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="multi-CPK only"><b>No, only the multi-CPK bins CPK</b></label>
+    <label class="opt"><input type="radio" value="every compile"><b>Yes, every compile</b></label>
   </div>
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>

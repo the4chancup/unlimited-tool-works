@@ -3268,8 +3268,9 @@ function cardBadges(p, t) {
 }
 
 // ---- Savefile discovery (spec/pes_savefile/codec.md "Savefile discovery") ----
-// The real folders under this machine's Documents\KONAMI, one EDIT per version;
-// 19+ sit under an account folder.
+// The folders under this machine's Documents\KONAMI, one EDIT per version;
+// 19+ sit under an account folder. Both account folders are generic, nobody's
+// own account (the maintainer, 2026-11-30: DRAFTACCOUNT in the worklog).
 const DOCS = "C:\\Data\\Documents\\KONAMI";
 const DISCOVERED = [
   ["2015", null], ["2016", null], ["2017", null], ["2018", null],

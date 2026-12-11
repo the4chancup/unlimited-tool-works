@@ -2744,7 +2744,10 @@ the editor exposes them as:
   (`Warning import_key_not_in_version (path=players.03.positions.stronger_hand)`), is the CLI's form, not
   the dialog's words.
 - **Legacy import**: `.4ccs` and `.4cct` open through the same import dialog,
-  read-only.
+  read-only. A squad file goes back onto the team it was exported from: a player who copies
+  no one's face holds his own id, which carries that team's number, and the import takes the
+  ids as they are. Imported onto another team, those players would copy the source team's
+  faces, as with 4ccEditor's import, but no cup imports a squad file that way.
 - **Picking the file**: the import's file dialog has two filters, "Team files" (`.toml`,
   `.4ccs`, `.4cct`, `.ted`) and "All files", and opens on the first. On a PES 2015-2017 save
   "All files" comes first, since those games name a Texport `TEXPORT0000000N`, with no
