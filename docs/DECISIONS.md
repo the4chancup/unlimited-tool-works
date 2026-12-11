@@ -21712,3 +21712,14 @@ ruled wording, `<file> read again`, named the new file and so claimed a read tha
 came from.
 Plan: plans/save_editor.md#Writing a save while its game runs (the paragraph "The window then shows
 the file as written") edited.
+
+## 2026-12-11 — save_editor — a Save ends the Applied line, as an edit does
+Decision: the team file panel's `Applied <file>. The changes stay unsaved until you click Save.` and
+the patch panel's `Applied. The changes stay unsaved until you click Save.` stand only while the save
+holds unsaved changes. After Save, each panel shows the line it shows when the save already holds
+what was picked: `The team already holds every value of the chosen sections.`, or `The save already
+holds every value this patch writes.`
+Why: once Save has written the changes, the line's second sentence is untrue, and Apply then Save
+with the panel still open is the panels' usual course (review round S2seruledb2, concern 4).
+Plan: plans/save_editor.md#Read-only aesthetics (the patch panel's paragraph "The preview is
+recomputed") and #Interchange formats in the UI (the paragraph "The section boxes read") edited.

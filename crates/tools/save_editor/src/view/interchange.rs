@@ -233,8 +233,8 @@ pub(super) struct Interchange {
     /// for; `Err` is a squad file that does not read against the target.
     staged: Option<(StageKey, Result<Staged, String>)>,
     /// `Session::revision` right after Apply's edit, and the team applied
-    /// onto: the Applied line stands while the save is still in it and
-    /// that team is the target.
+    /// onto: the Applied line stands while the save is still in it,
+    /// unsaved, and that team is the target.
     applied: Option<(u64, u32)>,
     /// Whether the picked file's refusal is already in the journal: a
     /// refusal records once per pick, not once per refresh.
@@ -798,6 +798,9 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         return;
     };
     let revision = session.revision();
+    // The Applied line says the changes stay unsaved, so a Save ends it
+    // as an edit does: it is keyed on the revision only while unsaved.
+    let unsaved = session.is_dirty().then_some(revision);
     let file = session.file();
     let version = file.version();
     let target = target.and_then(|id| file.team(id));
@@ -821,7 +824,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     )
     .open(&mut open)
     .show(ui.ctx(), |ui| {
-        contents(ui, interchange, file, target, version, locked, revision)
+        contents(ui, interchange, file, target, version, locked, unsaved)
     })
     .and_then(|response| response.inner)
     .flatten();
@@ -964,7 +967,7 @@ fn contents(
     target: Option<&TeamEntry>,
     version: PesVersion,
     locked: bool,
-    revision: u64,
+    unsaved: Option<u64>,
 ) -> Option<Action> {
     let Some(team) = target else {
         ui.label("Pick a team row to export or import.");
@@ -1141,7 +1144,7 @@ fn contents(
         }
         Ok(_) => {}
     }
-    if interchange.applied == Some((revision, team.id)) {
+    if unsaved.is_some_and(|revision| interchange.applied == Some((revision, team.id))) {
         ui.label(format!(
             "Applied {}. The changes stay unsaved until you click Save.",
             file_name(&picked.path)

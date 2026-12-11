@@ -631,6 +631,8 @@ row is edited afterwards.
 | 2026-12-11 | Take the sibling's whole contract | SWE-2 rounds | The number dialog's docstring gave its buttons in the order the code adds them, while the button row adds from the right, the trap the running-game question fell into (a review round of shipped code) | 2: the order now asserted by the dialog's test, the docstring read against it | |
 | 2026-12-11 | A test must fail for its reason | SWE-2 rounds | The number dialogs' button test checked which labels the row holds, not their order (a review round of shipped code) | 2: the labels compared left to right, the reversed order run red | |
 | 2026-12-11 | Search, don't recall | SWE-2 rounds | The ruleset picker's Replace dialog went and a test helper's doc still counted three dialogs (a review round of shipped code) | 4: the fix read the doc against the screens the helper draws | |
+| 2026-12-11 | A test must fail for its reason | SWE-2 rounds | The lead's own fix gave the Comparator's width test a premise for "rows listed" that read the team heading, which shows with no row at all; the fix's wrong versions covered the code it changed, not its new premise (a review round of shipped code) | 2: the premise reads a difference row, run red; a fix's wrong versions now include one per premise it adds | |
+| 2026-12-11 | Walk every path | SWE-2 rounds | After Apply then Save, the team file and patch panels still said the changes stay unsaved: the line was keyed on the save's revision, which a Save does not move (a review round of shipped code) | 2: a test per panel of Save after Apply | |
 
 ## The review
 

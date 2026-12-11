@@ -526,7 +526,7 @@ fn the_panel_stays_570_wide_with_a_refusal_and_with_rows() {
     width(&pairs);
     let lines = window_lines(&mut window, &mut view, "Comparator");
     assert!(
-        lines.iter().any(|line| line == "Team 734 /lit/"),
+        lines.iter().any(|line| line == "Height 185 \u{2192} 183"),
         "premise: the rows listed: {lines:?}"
     );
 

@@ -59,7 +59,7 @@ pub(super) struct Patch {
     /// alone tells an edit, an undo or another save opened.
     preview: Option<(u64, Result<Preview, PatchError>)>,
     /// The save's revision right after Apply's edit: the Applied line
-    /// stands while the save is still at it.
+    /// stands while the save is still at it, unsaved.
     applied: Option<u64>,
     /// Whether the loaded file's refusal is already in the journal: a
     /// refusal records once per pick, not once per preview.
@@ -283,6 +283,9 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         return;
     };
     let revision = session.revision();
+    // The Applied line says the changes stay unsaved, so a Save ends it
+    // as an edit does: it is keyed on the revision only while unsaved.
+    let unsaved = session.is_dirty().then_some(revision);
     // A preview is a save clone, the patch applied and a comparison per
     // player: recomputed on every frame of a slider drag or of typing, it
     // would slow the edit down, so it waits for the gesture's end.
@@ -298,7 +301,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         comparator::PANEL_WIDTH,
     )
     .open(&mut open)
-    .show(ui.ctx(), |ui| contents(ui, patch, revision))
+    .show(ui.ctx(), |ui| contents(ui, patch, unsaved))
     .and_then(|response| response.inner)
     .flatten();
     if !open {
@@ -356,7 +359,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
 /// summary and `Apply`; a refusal in the error colour in place of the
 /// rest; the skips in the warning colour; the table, or the weak line an
 /// empty one leaves when the patch writes a player of this save.
-fn contents(ui: &mut egui::Ui, patch: &mut Patch, revision: u64) -> Option<Action> {
+fn contents(ui: &mut egui::Ui, patch: &mut Patch, unsaved: Option<u64>) -> Option<Action> {
     let mut action = None;
     // The preview, or the refusal's text after the path.
     let shown: Option<(&Path, Result<&mut Preview, String>)> = match &patch.loaded {
@@ -396,11 +399,13 @@ fn contents(ui: &mut egui::Ui, patch: &mut Patch, revision: u64) -> Option<Actio
                 // A patch writing no player of this save draws no weak
                 // line: its warnings say it all.
                 if preview.writes {
-                    ui.weak(if patch.applied == Some(revision) {
-                        "Applied. The changes stay unsaved until you click Save."
-                    } else {
-                        "The save already holds every value this patch writes."
-                    });
+                    ui.weak(
+                        if unsaved.is_some_and(|revision| patch.applied == Some(revision)) {
+                            "Applied. The changes stay unsaved until you click Save."
+                        } else {
+                            "The save already holds every value this patch writes."
+                        },
+                    );
                 }
             } else if let Some(player) = table(ui, preview) {
                 action = Some(Action::Select(player));

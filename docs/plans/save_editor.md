@@ -2462,7 +2462,7 @@ aesthetics** but through the switch:
   preview drawn, since recomputing it every frame would slow the edit, and Apply recomputes a
   preview so held before it writes, never a list an edit since made stale. So after Apply the
   list is empty and `Applied. The changes stay unsaved until you click Save.` stands in its place until
-  the next change. A patch whose values the save already holds lists nothing and says so, and
+  the next change or Save, which make it untrue. A patch whose values the save already holds lists nothing and says so, and
   Apply is disabled whenever the list is empty. An undo of the Apply brings the list back.
 
   Patches apply cleanly in sequence: a midcup patch carries only the teams it recompiled and
@@ -2685,8 +2685,8 @@ the editor exposes them as:
   and tactics sections (the comparator's Gameplay scope and the command line's `--gameplay`
   split the fields differently and keep their name). Apply ends their row, at its right edge,
   above the notes. Once applied, `Applied <file>. The changes stay unsaved until you click
-  Save.` stands under it; before that no line says so, since nothing has changed yet (the
-  patch panel says it after Apply too).
+  Save.` stands under it until the next change or Save; before that no line says so, since
+  nothing has changed yet (the patch panel says it after Apply too).
 
   The warning list draws one heading per note code, saying what happened to what is listed
   under it, with the save's version: `Skipped: the team has no player in these places`,

@@ -114,6 +114,37 @@ fn an_edit_after_apply_takes_the_applied_line_away() {
     );
 }
 
+// SE-GUI-18
+#[test]
+fn a_save_after_apply_takes_the_applied_line_away() {
+    let (mut view, mut window) = open_save(PesVersion::Pes21, "patch_applied_save");
+    let text = patch_text(
+        PesVersion::Pes21,
+        ALLOCATION_SCHEME_VERSION,
+        vec![co_block(&view)],
+    );
+    previewed(&mut window, &mut view, &text);
+    let apply = panel_button(&mut window, &mut view, "Apply").expect("the Apply button");
+    click(&mut window, &apply, &mut view);
+    assert_eq!(
+        panel_lines(&mut window, &mut view)[3..],
+        ["Applied. The changes stay unsaved until you click Save."],
+        "premise: the Applied line stands"
+    );
+
+    window.frame(vec![key(egui::Key::S, egui::Modifiers::CTRL, true)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    assert!(
+        !view.session.as_ref().unwrap().is_dirty(),
+        "premise: the save was written"
+    );
+    assert_eq!(
+        panel_lines(&mut window, &mut view)[3..],
+        ["The save already holds every value this patch writes."]
+    );
+}
+
 #[test]
 fn a_patch_opened_after_an_apply_says_the_save_holds_it() {
     let (mut view, mut window) = open_save(PesVersion::Pes21, "patch_reopened_after_apply");

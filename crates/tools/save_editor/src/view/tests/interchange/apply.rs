@@ -14,7 +14,8 @@ fn bounds_of(
 
 /// Before Apply no line says the changes stay unsaved; after it the
 /// Applied line reads `Applied <file>. The changes stay unsaved until you
-/// click Save.` — the sentence shows when it is true.
+/// click Save.`, and a Save takes it away — the sentence shows when it is
+/// true.
 #[test]
 fn the_unsaved_sentence_shows_only_on_the_applied_line() {
     let (mut view, mut window) = open_on(PesVersion::Pes19, "interchange_unsaved_line", THREE);
@@ -35,6 +36,21 @@ fn the_unsaved_sentence_shows_only_on_the_applied_line() {
     assert_eq!(
         lines.last().map(String::as_str),
         Some("Applied co.toml. The changes stay unsaved until you click Save."),
+        "{lines:#?}"
+    );
+
+    // Saved, the changes no longer stay unsaved: the team holds the file.
+    window.frame(vec![key(egui::Key::S, egui::Modifiers::CTRL, true)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    assert!(
+        !view.session.as_ref().unwrap().is_dirty(),
+        "premise: the save was written"
+    );
+    let lines = panel_lines(&mut window, &mut view);
+    assert_eq!(
+        lines.last().map(String::as_str),
+        Some("The team already holds every value of the chosen sections."),
         "{lines:#?}"
     );
 }
