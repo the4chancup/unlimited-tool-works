@@ -42,7 +42,7 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- `perturb_check.py`'s UTF-8 output gets its one SWE-2 round (`S1perturbenc`, under `PERTURBENC` in the issues).
+- Reload and Save's window gets its SWE-2 round (`S1seruled`'s part `_c2_`, under `SERULED` below).
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -52,8 +52,8 @@ each line saying what it waits on.
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); the
-  next part (`_c2_`) waits for two free Devin sessions, after `S1perturbenc`. A plain checkbox's undo fix
-  (`CHKRUN`, in the issues) waits for its SWE-2 round, `S1chkrun`.
+  next part (`_c2_`) is running (above). A plain checkbox's undo fix (`CHKRUN`, in the issues) waits for its
+  SWE-2 round, `S1chkrun`, after `_c2_`.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
   round ruled and its fixes merged, the last `s1a1ixfix`. The same pass over the Save editor's other dialogs, windows and side panels
@@ -2119,7 +2119,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     - [ ] **S1sedialogs** held with `SERULED`'s build: the draft's one SWE-2 round (a draft, as `S1exdraft`), over `01398598b` (the name cut and
       shirt number lowered on import, `panel=aatf`), `1ef55ddd3` (the panel's headings), `SERULED`'s draft
       commits (`77e4ddcd8`, and the Save as question's) and `STATWIDTH`'s (`c055f38f7`)
-23. [/] **SERULED** The maintainer's rulings on P66 to P75 (2026-12-07), applied to the plan, DECISIONS and the
+23. [~] **SERULED** The maintainer's rulings on P66 to P75 (2026-12-07), applied to the plan, DECISIONS and the
     Save editor draft, the cards moved to "Ruled earlier"; then built in three slices (`build`). All ten accepted, five with
     the maintainer's changes (DECISIONS 2026-12-07 has each). P66's "PES 20xx is running" dialog offers Reload
     and Save and Cancel, the maintainer's idea and then their choice of buttons: it reads the save again, with
@@ -2172,11 +2172,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         maintainer: Copy/swap stats' window has a ✕ in its title bar the draft lacks (`b_copy.png`), and the
         Comparator picks the second save with `Pick…` and a file dialog where the draft has a dropdown of the
         saves found (`b_cmp.png`; the draft's since 2026-10-25)
-      - [/] **S1seruled** the build's SWE-2 round over the three merges and the look's fixes, then its Astra round
+      - [~] **S1seruled** the build's SWE-2 round over the three merges and the look's fixes, then its Astra round
         (`A1seruled`); `s3` writes the member's save, so its parts take Tier 1's loops (SWE-2, then Astra). The
         citation audit's flags were ruled first (`6ce71fd00`). Five parts, each a `swe_trio.py` round in the
         worktree `4cc-studio-temp/review_seruled` at `6ce71fd00`, one at a time (a round holds two Devin
-        sessions): `s3`'s core (`.tmp/seruled_c1_brief.md`, started 19:35), `s3`'s window (`_c2_`), `s2`'s kit
+        sessions): `s3`'s core (`.tmp/seruled_c1_brief.md`, started 19:35), `s3`'s window (`_c2_`, started
+        2026-12-11 02:15, its surface unchanged since `6ce71fd00`), `s2`'s kit
         slots and stats column with the look's fixes (`_b1_`), `s2`'s Comparator, terms and Apply (`_b2_`), then
         `s1` in three (`_s1a_` Fix database and Set and Add, `_s1b_` the picture dialog and Copy/swap stats,
         `_s1c_` the rules file import); `S1xdrive`'s round ran after `_c1_` (ruled). `_c1_` ruled 2026-12-10
@@ -11004,9 +11005,14 @@ points there.
   The file it perturbed was put back (asserted), but the run was lost (`a1warnmenufix`'s first wrong version, rerun
   with `PYTHONIOENCODING=utf-8`). The script now writes UTF-8; a test runs it redirected with no UTF-8 setting,
   seen red with the fix taken out, passing on Windows and Linux
-  - [ ] **S1perturbenc** its one SWE-2 round (a review tool, after a wrong result in real use): brief
-    `.tmp/s1perturbenc_brief.md`, a trio in a worktree `4cc-studio-temp/review_perturbenc` at `2cb8c868c`, after
-    `S1a1ixnotesfix`'s round frees the Devin sessions
+  - [x] **S1perturbenc** its one SWE-2 round (a review tool, after a wrong result in real use): brief
+    `.tmp/s1perturbenc_brief.md`, in the worktree `4cc-studio-temp/review_perturbenc` at `2cb8c868c`. Ruled
+    2026-12-11 (the rulings' "Round S1perturbenc"): 4 accepted, 1 nit, 2 rejected
+  - [x] **perturbencfix** the round's fixes, by the lead; owes no round. 2026-12-11: the test forces cp1252
+    (it no longer rests on the machine's Python), runs the script with and without a label (the failing
+    test's panic line in the RED line carries the box character), and shares its scene with `check`; the
+    entry point's comment names the locale's encoding. Red by hand with the fix taken out (both runs) and
+    with it in the labelled print alone (the unlabelled run); passes on Windows and Linux
 - [x] **CLGATE** 2026-12-10, fixed the same day: `scripts/commit.py` now runs the colour gate on a commit changing a
   `.rs` file under `crates/`, and `mutants_test.py`'s `Isolation` class on one changing `scripts/mutation/fakes.py` or a
   test beside it; three tests seen red, six wrong versions red (`.tmp/lead/clgate_perturb.py`), `commit_test.py`

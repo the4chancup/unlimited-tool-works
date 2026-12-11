@@ -25,21 +25,29 @@ TEST = (
 )
 
 
+def scene(root: Path, test_source: str, test: str) -> Path:
+    """`guarded.py`, `guarded_test.py` holding `test_source`, and a list whose one perturbation,
+    `flip`, breaks `guarded.py` for `test`, written in `root`: the list's path."""
+    (root / "guarded.py").write_text(GUARDED, encoding="utf-8")
+    (root / "guarded_test.py").write_text(test_source, encoding="utf-8")
+    listed = root / "perturbations.py"
+    listed.write_text(
+        f"ROOT = {str(root)!r}\n"
+        f"COMMAND = [{sys.executable!r}, 'guarded_test.py']\n"
+        f"PERTURBATIONS = [('flip', 'guarded.py', 'return 1', 'return 2', {test!r})]\n",
+        encoding="utf-8",
+    )
+    return listed
+
+
 class PerturbCheck(unittest.TestCase):
     def check(self, test: str) -> tuple[int, str]:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "guarded.py").write_text(GUARDED, encoding="utf-8")
-            (root / "guarded_test.py").write_text(TEST, encoding="utf-8")
-            (root / "perturbations.py").write_text(
-                f"ROOT = {str(root)!r}\n"
-                f"COMMAND = [{sys.executable!r}, 'guarded_test.py']\n"
-                f"PERTURBATIONS = [('flip', 'guarded.py', 'return 1', 'return 2', {test!r})]\n",
-                encoding="utf-8",
-            )
+            listed = scene(root, TEST, test)
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
-                code = perturb_check.main(["perturb_check.py", str(root / "perturbations.py")])
+                code = perturb_check.main(["perturb_check.py", str(listed)])
             self.assertEqual((root / "guarded.py").read_text(encoding="utf-8"), GUARDED)
             return code, out.getvalue()
 
@@ -48,35 +56,28 @@ class PerturbCheck(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("RED   flip", out)
 
-    def test_a_label_run_redirected_prints_a_tests_box_drawing_characters(self):
-        """A labelled run prints the test's output, here a line of nextest's box drawing, to a
-        pipe with no UTF-8 setting in the environment: Windows gives the pipe its ANSI code
-        page, which has no such character, so a print not made UTF-8 raises there."""
+    def test_a_redirected_run_prints_a_tests_box_drawing_characters(self):
+        """A run's RED line carries the failing test's panic line, and a labelled run prints the
+        test's whole output too, here holding nextest's box drawing, to a pipe set to cp1252 (a
+        Western Windows' ANSI code page, which a redirected stdout takes), which has no such
+        character: a print not made UTF-8 raises. Both runs, so the fix cannot sit in the
+        labelled print alone."""
+        # Raw bytes: the test's own stdout is cp1252 too, and a print of the character would
+        # fail there, before the script under test reads it.
         box_test = TEST.replace(
-            "import unittest\n", "import sys, unittest\nsys.stdout.buffer.write('\\u2500\\n'.encode())\n"
+            "import unittest\n",
+            "import sys, unittest\nsys.stdout.buffer.write('thread \\u2500 panicked at x\\n'.encode())\n",
         )
-        env = {key: value for key, value in os.environ.items()
-               if key not in ("PYTHONIOENCODING", "PYTHONUTF8")}
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / "guarded.py").write_text(GUARDED, encoding="utf-8")
-            (root / "guarded_test.py").write_text(box_test, encoding="utf-8")
-            (root / "perturbations.py").write_text(
-                f"ROOT = {str(root)!r}\n"
-                f"COMMAND = [{sys.executable!r}, 'guarded_test.py']\n"
-                "PERTURBATIONS = [('flip', 'guarded.py', 'return 1', 'return 2', "
-                "'GuardedTest.test_value')]\n",
-                encoding="utf-8",
-            )
-            run = subprocess.run(
-                [sys.executable, "-B", str(Path(perturb_check.__file__)),
-                 str(root / "perturbations.py"), "flip"],
-                capture_output=True, env=env, timeout=120,
-            )
-        self.assertEqual(run.returncode, 0, run.stderr.decode("utf-8", "replace"))
-        out = run.stdout.decode("utf-8")
-        self.assertIn("─", out)
-        self.assertIn("RED   flip", out)
+        env = dict(os.environ, PYTHONIOENCODING="cp1252", PYTHONUTF8="0")
+        for labels in ([], ["flip"]):
+            with self.subTest(labels=labels), tempfile.TemporaryDirectory() as tmp:
+                listed = scene(Path(tmp), box_test, "GuardedTest.test_value")
+                run = subprocess.run(
+                    [sys.executable, "-B", str(Path(perturb_check.__file__)), str(listed), *labels],
+                    capture_output=True, env=env, timeout=120,
+                )
+                self.assertEqual(run.returncode, 0, run.stderr.decode("utf-8", "replace"))
+                self.assertIn("RED   flip: thread ─ panicked at x", run.stdout.decode("utf-8"))
 
     def test_a_test_that_does_not_pass_unperturbed_proves_nothing(self):
         # A misspelt or missing test exits nonzero without running: it read as caught.
