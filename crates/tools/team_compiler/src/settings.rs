@@ -31,7 +31,7 @@ pub(crate) struct TeamCompilerSettings {
     /// The CPK, without `.cpk`, that holds the bins and the overrides in multi-CPK mode.
     pub(crate) bins_cpk_name: String,
     /// The CPK, without `.cpk`, that holds the referees of a normal compile whose exports
-    /// include a refs export, in single and multi-CPK mode alike.
+    /// hold a refs export that is not disabled, in single and multi-CPK mode alike.
     pub(crate) refs_cpk_name: String,
     /// Whether every DDS a PES 15-17 run emits is WESYS-zlibbed (`compresses_dds`).
     pub(crate) dds_compression: DdsCompression,

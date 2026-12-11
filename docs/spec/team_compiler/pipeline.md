@@ -1537,10 +1537,15 @@ not a serial scheduling requirement.
   anything with higher priority: this keeps each compilation idempotent even after newer midcup
   CPKs are added further down the list.
 
-  One exception: in multi-CPK mode the walk for the shared-IDs records starts at the bins CPK
-  itself (`bins_cpk_name`), so a compile replacing `4cc_08_bins.cpk` keeps the records it
-  holds. A multi-CPK compile rebuilds each compiled team's record from its export, so only a
-  team no export compiles keeps its installed record.
+  One exception: in multi-CPK mode the walk starts at the bins CPK itself (`bins_cpk_name`),
+  for the working bins as for the shared-IDs records. Both cups played on one install, the
+  main cup and a side event compiling into `teams2`, write that one CPK, so a compile
+  replacing `4cc_08_bins.cpk` builds on what it holds: each compiled team's colours, kits and
+  record are rebuilt from its export, and every other team keeps its own, the other cup's
+  teams included. Its entries are not used for the texture and portrait lookups, which still
+  start below it. A single-CPK or Midcup compile still skips its own CPK: reading it would
+  keep a row it once copied from a lower CPK after that CPK is compiled again with a newer
+  one.
 
   Each bin is taken from the first CPK the walk finds it in, with the supplying CPK reported;
   the bundled bases only serve from-scratch compiles. A bin no CPK of the walk holds comes from
@@ -1610,17 +1615,20 @@ not a serial scheduling requirement.
    In normal mode referee content routes to its own CPK named by `refs_cpk_name`, separate from
    those team targets; `refs_cpk_name` affects only normal CPK mode (test mode writes referee
    content per export, sideload at its game paths in `livecpk\`: "Output-mode artifact
-   routing"). The refs CPK is one of the run's CPKs when the run holds a refs export (known from
-   the export's name, before any file is read), in single and multi-CPK mode alike, after the
-   others. The preflight judges it with them, and it is written, with the referee template
+   routing"). The refs CPK is one of the run's CPKs when the run holds a refs export that is
+   not disabled (known from the export's name and its `NO_USE` marker, before any of its files
+   is read), in single and multi-CPK mode alike, after the others. The preflight judges it
+   with them, and it is written, with the referee template
    tree, only when the refs export commits something, as the single CPK is written only when
-   something commits.
+   something commits. A refs export disabled by `NO_USE` counts as absent here as everywhere:
+   the run writes and checks no refs CPK for it, and a deploying run does not ask
+   `DpFileList.bin` to name one.
 
    The refs CPK is not the walk's boundary: it holds no working bin, and taking it as the
    earliest CPK would put every CPK listed between it and the team CPK (stadiums, parts,
    midcups) out of the walk. So the walk passes over the installed CPK of its name instead,
-   when the run holds a refs export (the run replaces it, and a refs export's `.common` texture
-   link is therefore never satisfied by an installed texture).
+   when the run holds a refs export that is not disabled (the run replaces it, and a refs
+   export's `.common` texture link is therefore never satisfied by an installed texture).
 
    The refs export's entries never go into the team CPK, the teams parts or the bins CPK. The
    team side is written only when a team export commits something, there are overrides, or, on
@@ -1687,9 +1695,9 @@ not a serial scheduling requirement.
      test and sideload mode write their loose files as they do without it.
    - **The run's first CPK is its boundary.** The working-bin walk and the installed texture
      lookup start below the earliest CPK the run writes in the list's order (the refs CPK
-     aside: step 5), which is the bins CPK in the official list (its shared-IDs records at the
-     bins CPK itself, above), since every part the run writes replaces the one installed under
-     its name.
+     aside: step 5), which is the bins CPK in the official list (its working bins and
+     shared-IDs records at the bins CPK itself, above), since every part the run writes
+     replaces the one installed under its name.
    - **The overrides go into the bins CPK.** An entry at an override's path is left out
      whichever CPK it would have gone to, so an override replaces a team's file as it does in a
      single CPK.
@@ -1996,7 +2004,8 @@ not a serial scheduling requirement.
     install is available. The reader already exists for the bins walk; the upgrade only
     copies the bundled file.
 - **Destination writability preflight**: for every planned destination (the single CPK, or
-  every teams slot plus the bins CPK in multi-CPK mode, plus the refs CPK, under `download/`):
+  every teams slot plus the bins CPK in multi-CPK mode, plus the refs CPK when the run writes
+  one, under `download/`):
   if the file exists, open it for writing without truncating; if not, create and remove a probe
   file in its folder. The deployment stage re-checks regardless; the preflight makes its
   failures rare, not impossible.
@@ -2382,7 +2391,8 @@ Resolved decisions:
   before "fetch the latest installed bins and update those" was a thing, and skipping bins
   updates is never useful now that recompiles patch the current cup state.
 - **Working-bin lookup follows `DpFileList.bin`**: the download folder's DpFileList is walked
-  from the bottom up, starting just below the compiler's own output CPK, and each bin comes
+  from the bottom up, starting just below the compiler's own output CPK (at the bins CPK
+  itself in multi-CPK mode: "Bins accumulation"), and each bin comes
   from the first CPK the walk finds it in, with the supplying CPK reported. The bundled bases
   only serve from-scratch compiles (see "Bins accumulation").
 

@@ -2,8 +2,8 @@
 //! files first, then task batches in manifest order whatever order they arrive in, a player
 //! folder's group decided as one once its textures batch is in, then the bins. In multi-CPK
 //! mode the batches' entries go to the teams parts instead, a team at a time (`parts`). In a
-//! normal run holding a refs export, that export's entries go to the refs CPK instead, followed
-//! by the referee template tree (`Referees`).
+//! normal run holding a refs export that is not disabled, that export's entries go to the refs
+//! CPK instead, followed by the referee template tree (`Referees`).
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};

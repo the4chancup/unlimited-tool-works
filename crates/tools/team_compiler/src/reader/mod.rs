@@ -44,6 +44,22 @@ impl ExportSource {
     }
 }
 
+/// Whether the sources hold a `/refs/` export that is not disabled, which decides whether the
+/// run writes, checks and passes over a refs CPK. `is_referees` reads the export's name alone,
+/// so it counts a disabled refs export too. Only `/refs/` sources are listed (a
+/// folder's entries, a `.zip`'s central directory; a `.7z`'s listing decompresses nothing); a
+/// source that cannot be listed counts as enabled, its failure reported where the reader
+/// routes it.
+pub(crate) fn holds_referees(sources: &[ExportSource]) -> bool {
+    sources
+        .iter()
+        .filter(|source| source.is_referees())
+        .any(|source| match list(source) {
+            Ok(listed) => !is_disabled(&listed.listing),
+            Err(_) => true,
+        })
+}
+
 /// What an export source is, which decides how it is read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SourceKind {
@@ -560,6 +576,41 @@ mod tests {
         let routes = route(&sources);
         assert!(matches!(routes[0], Route::Validate { .. }), "{routes:?}");
         assert_eq!(routes[1], Route::Disabled);
+    }
+
+    #[test]
+    fn holds_referees_counts_a_refs_source_only_when_it_is_not_disabled() {
+        let temp = scratch("reader_holds_referees");
+        let root = temp.path();
+        let write = |relative: &str| {
+            let path = root.join(relative);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "").unwrap();
+        };
+        write("co Midcup Team/notes.txt");
+        write("refs On/players.txt");
+
+        // An enabled refs export alone.
+        let sources = discover(root, &[]).unwrap().sources;
+        assert!(holds_referees(&sources));
+
+        // The same export disabled by a root NO_USE.
+        write("refs On/NO_USE");
+        let sources = discover(root, &[]).unwrap().sources;
+        assert!(!holds_referees(&sources));
+        fs::remove_file(root.join("refs On/NO_USE")).unwrap();
+
+        // A disabled refs export beside the enabled one.
+        write("refs Off/NO_USE");
+        write("refs Off/players.txt");
+        let sources = discover(root, &[]).unwrap().sources;
+        assert!(holds_referees(&sources));
+
+        // No refs source at all.
+        let sources = discover(root, &[root.join("co Midcup Team")])
+            .unwrap()
+            .sources;
+        assert!(!holds_referees(&sources));
     }
 
     #[test]

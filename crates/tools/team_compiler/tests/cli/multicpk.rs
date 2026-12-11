@@ -10,10 +10,10 @@ use std::path::Path;
 
 use uniparam::UniformParameter;
 
-use crate::bins::dpfl_bytes;
+use crate::bins::{dpfl_bytes, install_cpk, install_names};
 use crate::common::{Run, Sandbox};
 use crate::compile::{cpk_entries, kit_texture, pes21_settings, tracer_player_file};
-use crate::compile_exports::{TEAM_COLOR, UNI_COLOR, UNIFORM_PARAMETER};
+use crate::compile_exports::{TEAM_COLOR, UNI_COLOR, UNIFORM_PARAMETER, bundled_team_color};
 use crate::deploy::{install_pes, templates_folder, tracer_copy};
 use crate::patch_written;
 use crate::referees::{REFEREE_CONFIGS, REFS, write_refs_with_marker};
@@ -323,6 +323,51 @@ fn a_second_slot_run_is_filled_by_its_own_stem_and_the_first_is_left_alone() {
     let part = cpk_entries(&sandbox.root.join("output/4cc_51_teams2.cpk"));
     for team in ["u0702g1", "u0707g1", "u0714g1"] {
         assert!(part.contains_key(&kit_texture(team)), "{team}");
+    }
+}
+
+// TC-OUT-20
+#[test]
+fn a_teams2_compile_keeps_the_main_cups_teams_in_the_bins_cpk() {
+    let sandbox = sandbox_with("multicpk_teams2_bins", &EXPORTS);
+    sandbox.write(
+        "data/templates/DpFileList.bin",
+        &dpfl_bytes(&["4cc_08_bins.cpk", "4cc_41_teams.cpk", "4cc_51_teams2.cpk"]),
+    );
+    // The main cup's installed bins CPK: team 730's row in colors no export of this run
+    // sets, which the compile must carry into the bins CPK it writes.
+    install_names(
+        &sandbox,
+        &["4cc_08_bins.cpk", "4cc_41_teams.cpk", "4cc_51_teams2.cpk"],
+    );
+    let mut installed_color = bundled_team_color();
+    let row = (730 - 100) * 16;
+    installed_color[row + 4..row + 16].copy_from_slice(&[0x5a; 12]);
+    install_cpk(
+        &sandbox,
+        "4cc_08_bins.cpk",
+        &[(TEAM_COLOR, &installed_color)],
+    );
+    let settings = multicpk_settings(&sandbox, "teams_cpk_name = \"teams2\"\n");
+
+    let run = compile(&sandbox, &settings);
+
+    assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
+    let written = cpk_entries(&sandbox.root.join("output/4cc_08_bins.cpk"));
+    let team_color = &written[TEAM_COLOR];
+    assert_eq!(
+        team_color[row..row + 16],
+        installed_color[row..row + 16],
+        "team 730's row is the installed bins CPK's, unchanged"
+    );
+    // Each compiled team's row is its export's colors.txt: #c11200 and #414141.
+    for team in [702, 707, 714] {
+        let row = (team - 100) * 16;
+        assert_eq!(
+            team_color[row + 4..row + 10],
+            [0xc1, 0x12, 0x00, 0x41, 0x41, 0x41],
+            "team {team}'s row is its export's"
+        );
     }
 }
 
