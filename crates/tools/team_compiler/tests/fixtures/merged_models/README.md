@@ -2,8 +2,9 @@
 
 Real member-export files for the PES 18-21 `.model` parts merge: the face folder `Faces/XXX03 - Gym Rat` of the
 4CCTANGIBLES Aesthetics Export (2026 winter cup), whose `parts_rat.model` and `uniform_rat.model` both become
-`fcl_hair`. Converted one by one, the two parts' shared bones disagreed at `dsk_hip` only by float noise and a
-missing parent, inside the FMDL merge's tolerance and root rule, so the face compiles on PES 21. The folder's
+`fcl_hair`. Converted one by one, the two parts' shared bones disagreed at `dsk_hip` only by
+float noise; `sk_chest` was a root in one part and parented in the other. Both are inside the
+FMDL merge's tolerance and root rule, so the face compiles on PES 21. The folder's
 `boots.model` is not copied: it is the boots package's part, not the face's.
 
 | File | Size | What it is |

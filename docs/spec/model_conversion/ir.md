@@ -409,12 +409,12 @@ applied, never byte for byte (see "Testing: IR roundtrips").
 
 `fmdl` also owns **multi-FMDL mesh merging**:
 
-- bone lists unioned by name: a bone two parts share must agree within `1e-4`
+- bone lists unioned by name: a bone two parts share must agree to less than `3e-3`
   (`POSITION_TOLERANCE`) on every `world_position` component, its parents named alike with
-  `local_position` within the same tolerance — or one part leaving it a root, the merged bone
-  then taking the parented part's parent and positions, whichever part comes first; a shared
-  bone's bounding box is the union of the parts' boxes, since a bone's box covers every
-  vertex weighted to it; per-mesh bone groups remapped;
+  `local_position` less than `3e-3` per component too — or one part leaving it a root, the
+  merged bone then taking the parented part's parent and positions, whichever part comes
+  first; a shared bone's bounding box is the union of the parts' boxes, since a bone's box
+  covers every vertex weighted to it; per-mesh bone groups remapped;
 - meshes and mesh groups concatenated;
 - materials merged by name (same-name materials with differing definitions rejected);
 - buffers and headers rebuilt.

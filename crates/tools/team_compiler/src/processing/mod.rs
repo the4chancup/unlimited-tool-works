@@ -827,6 +827,15 @@ mod tests {
     /// `kind`'s files read from the tracer folder, each file at a path of `replacements`
     /// replaced by the bytes given with it, processed for PES 21 in no group.
     fn run_with(kind: TaskKind, replacements: &[(&str, &[u8])]) -> TaskBatch {
+        run_with_for(kind, PesVersion::Pes21, replacements)
+    }
+
+    /// `run_with` for the target `version`.
+    fn run_with_for(
+        kind: TaskKind,
+        version: PesVersion,
+        replacements: &[(&str, &[u8])],
+    ) -> TaskBatch {
         let mut files: TaskFiles = kind
             .files()
             .into_iter()
@@ -838,7 +847,7 @@ mod tests {
         for (path, bytes) in replacements {
             files.insert(ScopePath::new(path).unwrap(), bytes.to_vec());
         }
-        process(kind, PesVersion::Pes21, None, files)
+        process(kind, version, None, files)
     }
 
     #[test]
@@ -2942,6 +2951,34 @@ mod tests {
             packed_model(&package, "boots.fmdl").meshes.len(),
             2 * tracer_model("boots.fmdl").meshes.len()
         );
+    }
+
+    #[test]
+    fn a_part_with_no_skeleton_counts_as_the_target_version_s_body_skeleton() {
+        // For PES 19 a part bringing PES 19's `body.skl` beside one bringing none: the
+        // none counts as PES 19's body skeleton too, so the two agree and the package
+        // packs PES 19's, not the template's PES 21 one the parts would conflict with.
+        let pes19 = model_convert::skeletons::skeletons(PesVersion::Pes19).body_skl_bytes;
+        let skl = format!("{PLAYER}/kit_boots.skl");
+        let folder = player_with(
+            vec![
+                named(&format!("{PLAYER}/kit_boots.fmdl"), "boots.fmdl"),
+                named(&skl, "fcl_hair.skl"),
+                named(&format!("{PLAYER}/a_boots.fmdl"), "boots.fmdl"),
+            ],
+            Vec::new(),
+        );
+        let batch = run_with_for(boots(folder), PesVersion::Pes19, &[(&skl, pes19)]);
+        assert!(
+            !batch
+                .messages
+                .iter()
+                .any(|message| message.code.code == "skl_merge_conflict"),
+            "{:?}",
+            batch.messages
+        );
+        let package = FpkFile::read(&batch.entries[0].1).unwrap();
+        assert_eq!(package.get("boots.skl").unwrap(), pes19);
     }
 
     #[test]

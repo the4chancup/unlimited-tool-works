@@ -561,8 +561,8 @@ pub enum MergeError {
   - and by at least `2.0e-4`, up to `0.5`, where the bind pose really differs (the gloves'
     forearm and hand bones, the shadow model, the special hair types' face bones).
 
-  So `1e-4` sits in the gap. Exact comparison, the first answer and `fmdl`'s rule, cannot
-  merge two Konami kit parts.
+  So `1e-4` sits in the gap. Exact comparison, the first answer, cannot merge two Konami kit
+  parts.
 
   Each mesh's `bone_group` is remapped to the union; per-vertex bone indices index the group and
   do not change.
