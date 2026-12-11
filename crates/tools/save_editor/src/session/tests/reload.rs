@@ -394,7 +394,8 @@ fn a_reload_and_save_writes_a_number_onto_its_player_after_a_transfer() {
         "premise: the two numbers differ"
     );
     let mut edited = team.clone();
-    edited.roster[2].number = edited.roster[2].number.wrapping_add(1);
+    // Unlike both numbers, so each slot's assertion below tells them apart.
+    edited.roster[2].number = team.roster[2].number.max(other_number) + 1;
     let number = edited.roster[2].number;
     session.edit_team(1, edited);
     game_writes(&path, |file| {
@@ -429,6 +430,7 @@ fn a_reload_and_save_refuses_a_number_whose_player_left_the_team() {
         .expect("a player team 701 does not hold");
     let mut edited = team.clone();
     edited.roster[2].number = edited.roster[2].number.wrapping_add(1);
+    let number = edited.roster[2].number;
     session.edit_team(1, edited);
     game_writes(&path, |file| {
         file.team_mut(701).unwrap().roster[2].player_id = outsider;
@@ -450,6 +452,49 @@ fn a_reload_and_save_refuses_a_number_whose_player_left_the_team() {
         "the file holds what the game wrote"
     );
     assert!(session.is_dirty(), "the session is still dirty");
+    assert_eq!(
+        session.file().team(701).unwrap().roster[2].number,
+        number,
+        "the session keeps the number"
+    );
+    assert!(session.undo(), "the number's edit is still undoable");
+    assert_eq!(
+        session.file().team(701).unwrap().roster[2].number,
+        team.roster[2].number,
+        "Undo restores the old number"
+    );
+}
+
+// A number on a slot empty here has no player to follow: it is written by
+// slot, not onto the first empty slot of the file read again.
+#[test]
+fn a_reload_and_save_writes_an_empty_slots_number_by_slot() {
+    let mut session = told_apart("reload_number_empty");
+    let path = own_path(&session);
+    let team = session.file().team(701).unwrap().clone();
+    let empty: Vec<usize> = team
+        .roster
+        .iter()
+        .enumerate()
+        .filter(|(_, slot)| slot.player_id == 0)
+        .map(|(index, _)| index)
+        .collect();
+    assert!(empty.len() >= 2, "premise: two empty slots: {empty:?}");
+    let (first, last) = (empty[0], empty[empty.len() - 1]);
+    let mut edited = team.clone();
+    edited.roster[last].number = team.roster[first].number.max(team.roster[last].number) + 1;
+    let number = edited.roster[last].number;
+    session.edit_team(1, edited);
+
+    session.reload_and_save(&path).expect("the reload and save");
+
+    let written = EditFile::load(&path).expect("the written file reads");
+    let written = written.team(701).expect("team 701 is in it");
+    assert_eq!(written.roster[last].number, number, "the numbered slot");
+    assert_eq!(
+        written.roster[first].number, team.roster[first].number,
+        "the first empty slot keeps its number"
+    );
 }
 
 // A roster slot this editor filled and numbered in one team edit: the
@@ -459,6 +504,10 @@ fn a_reload_and_save_refuses_a_number_whose_player_left_the_team() {
 fn a_reload_and_save_numbers_a_player_placed_and_numbered_here() {
     let mut session = told_apart("reload_place_number");
     let mut team = session.file().team(702).unwrap().clone();
+    assert_ne!(
+        team.roster[0].player_id, 70101,
+        "premise: the edit places him"
+    );
     team.roster[0].player_id = 70101;
     team.roster[0].number = team.roster[0].number.wrapping_add(1);
     let number = team.roster[0].number;

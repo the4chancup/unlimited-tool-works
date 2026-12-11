@@ -21736,7 +21736,9 @@ edited.
 
 ## 2026-12-11 — save_editor — Reload and Save writes a shirt number onto its player, and refuses when the game took him off the team
 Decision: a shirt number changed in this editor is written, by Reload and Save, onto the roster place
-that holds its player in the file read again. When the game's Edit mode took that player off the
+that holds its player in the file read again, once this editor's other changes to the team are
+written onto it (a player placed and numbered here is found where he was placed). When the game's
+Edit mode took that player off the
 team, Reload and Save writes nothing, and its `Save refused` message names the player's and the
 team's IDs. A number on an empty place is written by place. Every other roster field stays written
 by place.

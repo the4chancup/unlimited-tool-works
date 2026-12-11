@@ -920,9 +920,9 @@ impl Session {
     /// source, his own for the slot's part — then every player and team
     /// row through `overwrite_player` and `overwrite_team`, this
     /// editor's value winning a field both changed; a shirt number is
-    /// written onto the slot that holds its player in the file read
-    /// again, and a merge whose team no longer holds him fails naming him
-    /// and the team), and the merged
+    /// written, after its team's other rows, onto the slot that holds its
+    /// player then, an empty slot's by slot, and a merge whose team no
+    /// longer holds him fails naming him and the team), and the merged
     /// model is written to `path` as `save_to` writes — the same `.bak`,
     /// the `wrote` step — the running-game refusal skipped, the dialog
     /// having asked. The journal records the read-again as an open of
@@ -1025,7 +1025,7 @@ impl Session {
                     .file
                     .team(*id)
                     .and_then(|team| team.roster.get(usize::from(slot)))
-                    .map_or(0, |slot| slot.player_id);
+                    .map_or(0, |held| held.player_id);
                 let target = if player_id == 0 {
                     slot
                 } else {

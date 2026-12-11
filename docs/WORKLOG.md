@@ -42,7 +42,6 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The fix of Reload and Save's shirt numbers gets its SWE-2 round (`S1a1c1fix`, under `SERULED`).
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
@@ -2283,11 +2282,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           - [x] **a1c1fix** the round's fixes, by a sidekick, merged 2026-12-11 (branch `sk/a1c1fix`): a shirt
             number changed here is written onto the place holding its player in the file read again, after the
             team's other rows, and the merge refuses naming the player and the team when the game took him off
-            it (plan and DECISIONS 2026-12-11); three new tests, the three tests that passed on wrong merges
-            (A1seruledc1-12 to -14) made to fail on them, two docs and two nits. Eight wrong versions red
+            it (plan and DECISIONS 2026-12-11); four new tests, the merges' tests that passed on wrong
+            merges (A1seruledc1-12 to -14) made to fail on them, two docs and two nits. Eight wrong versions red
             (`.tmp/a1c1fix_perturb.py` in the worktree); the two crates' 1895 tests, clippy and fmt pass
-          - [~] **S1a1c1fix** the fix's SWE-2 loop (Tier 1 code), its first round started 2026-12-11 09:06
-            (brief `.tmp/s1a1c1fix_brief.md`, worktree `4cc-studio-temp/review_s1a1c1fix`); then `A2seruledc1`
+          - [x] **S1a1c1fix** the fix's SWE-2 loop (Tier 1 code), brief `.tmp/s1a1c1fix_brief.md`. Ruled
+            2026-12-11 (the rulings' "Round S1a1c1fix"): 5 accepted, none a real input, 3 nits, 1 rejected, so the
+            loop ends after one round
+          - [x] **s1a1c1fixfix** the loop's closing fixes, by the lead, 2026-12-11: tests of a number on an empty
+            slot and of the session's undo after a refusal, the transfer test's numbers told apart, a premise, the
+            merge's docstring and the DECISIONS entry read against its order. Three wrong versions red
+            (`.tmp/lead/s1a1c1fix_perturb.py`); the crate's 1393 tests, clippy and fmt pass
+          - [ ] **A2seruledc1** Astra's second round on `s3`'s core, over `a1c1fix` and its closing fixes; its
+            Settled list carries the A1seruledc1 rejections' gaps and S1a1c1fix-G9's
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
