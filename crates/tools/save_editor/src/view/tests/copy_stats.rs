@@ -826,8 +826,8 @@ fn the_window_closes_on_close_and_on_its_title_bar_button() {
 
 // The window's width is its grid's, held while the member works: each
 // combo is its widest option plus the combo's chrome and the line under
-// it wraps at the grid, so a longer pick or a long line moves neither
-// the window nor the buttons under the pointer.
+// it wraps at the grid, so a longer pick or a long line neither widens
+// the window nor moves the buttons sideways under the pointer.
 #[test]
 fn the_window_holds_its_width_while_the_picks_and_the_line_change() {
     let path = fixture(PesVersion::Pes21, "copy_window_width");

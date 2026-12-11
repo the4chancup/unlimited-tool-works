@@ -42,8 +42,8 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The Save editor's dialog build gets the second SWE-2 round over Copy/swap stats' and the picture dialog's fixes
-  (`S2seruleds1b`, under `SERULED` below).
+- The roadmap's refusal of an open item named as being worked on gets its SWE-2 round (`S1nowmark`, under
+  `NOWMARK` in the issues).
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`), one or two per Codex window: the failed Make's
@@ -53,11 +53,9 @@ each line saying what it waits on.
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
   window (`_c2_`) ruled twice, its loop ended (`S2seruledc2`) and its fixes merged; `_b1_`, `_b2_` (twice),
-  `_s1a_`, `_s1b_` and `_s1c_` ruled and fixed, `_s1a_`'s and `_s1c_`'s loops ended; `_s1b_`'s second round
-  (`S2seruleds1b`) running (above).
+  `_s1a_`, `_s1b_` (twice) and `_s1c_` ruled and fixed, every part's loop ended; its Astra round
+  (`A1seruled`) is next.
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
-- The roadmap's refusal of an open item named as being worked on (`NOWMARK`, in the issues): built; its SWE-2
-  round waits for the Devin sessions `S1seruled` holds.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
   round ruled and its fixes merged, the last `s1a1ixfix`. The same pass over the Save editor's other dialogs, windows and side panels
@@ -73,7 +71,7 @@ each line saying what it waits on.
   (`A1e`, `A1c`, `A1d`) and the Save editor's code (`A1ha`) done; the last three (the Save editor's tests,
   the widgets, the shell) wait on the maintainer's choice of route, after `A1hb` was cut off with no report.
   The last checkpoint passed at
-  `3a741777`, Linux gates included. The
+  `aeac6df7`, Linux gates included. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, waits on the maintainer (`CONDNAME`); the
@@ -2262,9 +2260,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         - [ ] **s1blook** the built Copy/swap stats dialog before and after the first Copy, beside the draft,
           captured through `gui.py`: Copy stays where it was; only the tests and the draft's capture have read
           it so far. With `b2r2look`, on the same release build
-        - [~] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
-          `.tmp/seruled_s1br2_brief.md`, in the worktree `4cc-studio-temp/review_seruleds1b`; started 2026-12-11
-          07:21
+        - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
+          `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
+          a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
+        - [x] **s1br2fix** the round's fixes, by the lead, 2026-12-11; owes no round: the picture dialog's lookup
+          tested past a Browse pick; two docstrings and a test comment. The wrong version red
+          (`.tmp/lead/s1br2_perturb.py`); the crate's 1388 tests, clippy and fmt pass
         - [x] **S1seruleds1c** the round's part `_s1c_`, `s1`'s rules file import (`.tmp/seruled_s1c_brief.md`).
           Ruled 2026-12-11 (the rulings' "Round S1seruleds1c"): 4 accepted, none on a real input (two test gaps,
           two plan texts), 2 nits, 10 rejected, so its loop ends
@@ -11110,13 +11111,19 @@ points there.
   two days, each reaching a committed roadmap: waiting work shown as active, a merged fix left `[/]`, and
   `S1perturbenc` left `[ ]` while the Now block called it running (the overseer's firing 161). The script
   refused an item turned `[~]` that the Now block did not name, but not the converse
-  - [ ] **S1nowmark** the fix's one SWE-2 round (a script: one round, never a second), after `S1seruled`'s
-    parts free the Devin sessions; it covers `TAILGUARD`'s hook too
+  - [~] **S1nowmark** the fix's one SWE-2 round (a script: one round, never a second), started 2026-12-11 08:16
+    in the worktree `review_nowmark`; it covers `TAILGUARD`'s hook too
 - [/] **TAILGUARD** 2026-12-11, fixed the same day: the Bash guard hook (`~/.claude/tools/background_guard.py`,
   claude-config-share `d22d02f`) now refuses a chain that pipes into `tail` with no `set -o pipefail` before the
   pipe; two tests, five wrong versions red (`.tmp/lead/tailguard_perturb.py`). What happened: the written rule
   broke three times after the overseer named it once (its firings 158 and 163), so a failed command before the
   pipe could read as a success to what followed. Its review round is `S1nowmark`'s
+- [/] **TRIOLOG** 2026-12-11, fixed the same day: a SWE-2 round's log (`swe_trio.py`, started detached) stayed
+  empty until the round ended, since Python buffers a redirected stdout until exit, so the watcher refused it
+  and the rounds `S1seruleds1c`, `S2seruleds1b` and `S1nowmark` each had a waiter of their own beside it. The
+  script's stdout is now line-buffered, so the log holds the launch checks from the start (claude-config-share);
+  its 10 tests pass. From the next round on, the round's log goes to the watcher
+  - [ ] **S1triolog** the fix's one SWE-2 round, with the next review round of a review tool
 - [x] **VSLINK** 2026-12-11, closed the same day: the update ended at 04:42 and the next build linked. From
   about 04:35 every test build failed to link, `rust-lld` unable to open
   `kernel32.lib` and the Windows SDK's other libraries, though they are on disk (`Windows Kits/10/Lib/10.0.26100.0`).

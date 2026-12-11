@@ -1,8 +1,8 @@
 //! The Team menu's "Save a picture of the formations…" dialog (the draft's
 //! `dlgPictureSave`): the folder and the file name on one grid, the
 //! settings, Portraits and grain boxes under it, and Save, which writes
-//! the PNG — before it, the File name box takes the warning tint and a
-//! hover when the name is already in the folder — and raises a notice
+//! the PNG — ahead of the write, the File name box takes the warning tint
+//! and a hover when the name is already in the folder — and raises a notice
 //! with an Open folder action.
 //! Its folder row, its boxes and its write are the range dialog's too
 //! (`range`).
@@ -83,8 +83,8 @@ impl PictureDialog {
 }
 
 /// The dialog while `view.picture` holds one. Save writes the picture —
-/// before it, the File name box takes the warning tint and a hover when
-/// the name is already in the folder — and a written picture closes the
+/// ahead of the write, the File name box takes the warning tint and a
+/// hover when the name is already in the folder — and a written picture closes the
 /// dialog, keeps its
 /// folder in `view.formation_pictures_folder` and raises the success
 /// notice, and a failed one keeps the dialog open behind an error

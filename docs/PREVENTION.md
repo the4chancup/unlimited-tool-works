@@ -640,6 +640,7 @@ row is edited afterwards.
 | 2026-12-11 | A test must fail for its reason | SWE-2 rounds | The picture dialog's "never per frame" lookup was tested before the first change of name only, so a dialog looking every frame after one passed (a review round of shipped code) | 2: the test extended past a change, its wrong version run red | |
 | 2026-12-11 | A test must fail for its reason | SWE-2 rounds | The rules file import's re-import tests picked the bytes the copy already held, so a skipped write, or the earlier copy kept under the new name, passed (a review round of shipped code) | 2: the picks differ from the copy, both wrong versions run red | |
 | 2026-12-11 | One home for a fact | SWE-2 rounds | The plan's import scenario and notices paragraph keyed the short "replacing the earlier import" notice on the file name alone, while the code needs the description to match too (a review round of shipped code) | 4: the review round, which caught it; the fix's texts read against each of the notice's cases | |
+| 2026-12-11 | A test must fail for its reason | SWE-2 rounds | The picture dialog's lookup test was extended past a change of name only, while its record holds the folder too, so a dialog looking every frame after a Browse pick passed (a review round of shipped code) | 2: the test extended past a Browse pick, its wrong version run red | |
 
 ## The review
 

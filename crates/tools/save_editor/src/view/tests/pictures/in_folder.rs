@@ -158,6 +158,25 @@ fn a_file_dropped_into_the_folder_after_the_dialog_opened_stays_untinted() {
         tinted(&mut scene, name_box(&nodes).bounds().expect("bounds")),
         "the name's change looks again"
     );
+
+    // After a Browse pick too: a folder without f.png, which gets one
+    // afterwards, leaves the box untinted.
+    let empty = scene.dir.join("empty");
+    std::fs::create_dir_all(&empty).unwrap();
+    let nodes = scene.browse(&empty);
+    assert!(
+        !tinted(&mut scene, name_box(&nodes).bounds().expect("bounds")),
+        "premise: the picked folder holds no f.png"
+    );
+    std::fs::write(empty.join("f.png"), b"not the picture").unwrap();
+    for _ in 0..3 {
+        scene.draw();
+    }
+    let nodes = scene.draw();
+    assert!(
+        !tinted(&mut scene, name_box(&nodes).bounds().expect("bounds")),
+        "no lookup per frame after a Browse pick"
+    );
 }
 
 // SE-GUI-86
