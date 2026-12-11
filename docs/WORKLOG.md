@@ -42,6 +42,8 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
+- The Save editor draft's dialog changes since 7 Dec get their one SWE-2 round (`S1sedialogs`, under
+  `SEDIALOGS`).
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
@@ -52,15 +54,16 @@ each line saying what it waits on.
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
   window (`_c2_`) ruled twice, its loop ended (`S2seruledc2`) and its fixes merged; `_b1_`, `_b2_` (twice),
   `_s1a_`, `_s1b_` (twice) and `_s1c_` ruled and fixed, every part's loop ended; its Astra rounds
-  (`A1seruled`), one per part: the core's ruled and its fixes merged (`a1c1fix`), their SWE-2 loop
-  running.
+  (`A1seruled`), one per part: the core's ruled and its fixes merged (`a1c1fix`), their SWE-2 loop ended
+  (`S1a1c1fix`); Astra's second round on the core (`A2seruledc1`) is briefed and waits for the reviewer to be
+  free (13:25).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
   round ruled and its fixes merged, the last `s1a1ixfix`. The same pass over the Save editor's other dialogs, windows and side panels
-  (`SEDIALOGS`) is done but for its draft's review round; the maintainer accepted all ten proposals (P66 to P75),
-  which `SERULED` has applied to the draft and is building (above); the drafts' review round
-  (`S1sedialogs`) comes with that build.
+  (`SEDIALOGS`) is done but for its draft's review round (`S1sedialogs`, being worked on, above); the
+  maintainer accepted all ten proposals (P66 to P75), which `SERULED` has applied to the draft and built
+  (above).
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
   is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
@@ -2098,7 +2101,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         wrong version (a false flag written with no note) red in both tests (`.tmp/lead/s1a1ixfix_perturb.py`);
         the draft captured by `.tmp/lead/look_ixnotesfix.py`, both tooltips in the catalog's words; both
         crates' 1886 tests, clippy and fmt pass
-22. [/] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
+22. [~] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
     (the maintainer's ask, 2026-12-07: "Do the same pass over every other dialog and window of the save editor, and
     propose any improvements you think might be needed, with before and after pictures", then "Side panels too").
     Each surface read against the `spolsky` skill's checks 1 to 5, captured from the draft by
@@ -2117,10 +2120,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     formation pictures for a range of teams, Unsaved changes, Multi-team AATF, Live AATF's dock and window, the rules
     file's two refusals, Remove an imported ruleset (an × in a dropdown is easy to hit, so it keeps its question),
     the patch panel. Left as minor, no card: the boots and gloves dialog's two groups differ in width
-    - [ ] **S1sedialogs** held with `SERULED`'s build: the draft's one SWE-2 round (a draft, as `S1exdraft`), over `01398598b` (the name cut and
+    - [~] **S1sedialogs** the draft's one SWE-2 round (a draft, as `S1exdraft`), started 2026-12-11 11:42, brief
+      `.tmp/s1sedialogs_brief.md`, worktree `4cc-studio-temp/review_sedialogs`; over `01398598b` (the name cut and
       shirt number lowered on import, `panel=aatf`), `1ef55ddd3` (the panel's headings), `SERULED`'s draft
-      commits (`77e4ddcd8`, and the Save as question's) and `STATWIDTH`'s (`c055f38f7`)
-23. [~] **SERULED** The maintainer's rulings on P66 to P75 (2026-12-07), applied to the plan, DECISIONS and the
+      commits (`77e4ddcd8`, and the Save as question's), `STATWIDTH`'s (`c055f38f7`), the Applied lines ending
+      at Save (`af7c1ce9f`) and Copy/swap stats' one width (`a0e7d0c58`)
+23. [/] **SERULED** The maintainer's rulings on P66 to P75 (2026-12-07), applied to the plan, DECISIONS and the
     Save editor draft, the cards moved to "Ruled earlier"; then built in three slices (`build`). All ten accepted, five with
     the maintainer's changes (DECISIONS 2026-12-07 has each). P66's "PES 20xx is running" dialog offers Reload
     and Save and Cancel, the maintainer's idea and then their choice of buttons: it reads the save again, with
@@ -2262,11 +2267,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           the first Copy. The case the fix is for is not reached in the build: its window is about 560 points
           wide, so the sentence takes one line there, while the draft's is about 400 and wraps
           (`.tmp/lead/look_copyline/`); the 2026-12-10 look met the same width (`b_copy.png`)
-          - [x] **COPYWIDTH** that width difference, 2026-12-11, no card owed: the build's Player combos are as
-            wide as the longest player of every cup team in the open save (`measure_widths`), the plan's
-            "Window widths"; the draft's took their own team's names, so its window changed width with the
-            team (396 to 469 points on the sample). The lead fixed the draft to the plan's rule (469 on every
-            team, `.tmp/lead/look_copywidth.py`); the rest of the difference is the save's names
+          - [/] **COPYWIDTH** that width difference: questions cards `copyswap-width` and `copyswap-position`,
+            waiting for the maintainer. The build's Player combos are as wide as the longest player of every
+            cup team in the open save (`measure_widths`); the draft's took their own team's names, so its
+            window changed width with the team (396 to 469 points on the sample). The lead changed the draft
+            to one width (`a0e7d0c58`, 469 on every team, `.tmp/lead/look_copywidth.py`) before asking: the card
+            asks to keep or undo it. That the rest of the gap is the save's names is inferred, never measured
+            on the same names, though that commit's message states it as fact. The build's labels also carry
+            the registered position, the draft's not (since `30b1109c2`)
         - [/] **A1seruled** the build's paid rounds on Astra (Neon set aside), one per part sized for one
           round (about 500 new lines at most, two small parts together): `s3`'s core, Tier 1, its Astra
           loop with a SWE-2 loop after each round; `s3`'s window, Tier 1 the same; then one round each for
@@ -2292,8 +2300,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             slot and of the session's undo after a refusal, the transfer test's numbers told apart, a premise, the
             merge's docstring and the DECISIONS entry read against its order. Three wrong versions red
             (`.tmp/lead/s1a1c1fix_perturb.py`); the crate's 1393 tests, clippy and fmt pass
-          - [ ] **A2seruledc1** Astra's second round on `s3`'s core, over `a1c1fix` and its closing fixes; its
-            Settled list carries the A1seruledc1 rejections' gaps and S1a1c1fix-G9's
+          - [ ] **A2seruledc1** Astra's second round on `s3`'s core, over `a1c1fix` and its closing fixes: brief
+            `.tmp/a2seruledc1.md` in `4cc-studio-temp/review_a2seruledc1` (a worktree at `7710145b1`, the diff
+            and the rulings beside it), its Settled list carrying the A1seruledc1 rejections' gaps and
+            S1a1c1fix-G9's; it starts when the reviewer is free (13:25)
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
@@ -2811,6 +2821,13 @@ and no phase closes with one outstanding.
     each note, how many of its items rest on a `THINK` line (the slicer's last paragraph
     of each thought section) and whether those held up, reported once a few notes have
     come;
+    - [ ] **NOTELAG** a note reaches the lead up to an hour after it is written, found 2026-12-11. Cause
+      found: the hook shows it at the lead's next tool call, and a lead idle between turns makes its next
+      call when the watcher wakes it, up to an hour later (firing 170, 09:45, read at 10:41; 171, 10:35, at
+      11:41; 172, 11:25, at 11:44). The next firing's window then closes before the lead has read the last
+      note, so firing 172 called 171 lost and its items unanswered. Fix not chosen yet: the watcher waking
+      the lead on a new note (one more wake an hour), or the hook recording when it showed each note, so a
+      firing does not judge an item the lead has not seen;
     - [x] **S1livemodels** 2026-11-28 one SWE-2.1 High round over `--models` (claude-config-share
       `a360b21`), as for any script of the lead's own (rulings
       `.tmp/lead/cycle/rulings_s1livemodels.md`): 6 of 8 accepted, none changing a real

@@ -117,6 +117,51 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="copyswap-width">
+  <h3>Copy/swap stats: how wide its window is</h3>
+  <p class="from">From: worklog COPYWIDTH, met in the look at the built Save editor on 11 Dec</p>
+  <p>On your PES 2017 save the built Copy/swap stats window is about 560 points wide. The draft's,
+  on its sample save, is 469. In both, each dropdown is as wide as the longest name among every
+  cup team's, so the window keeps one width whichever team is picked. I have not checked whether
+  the gap is only the names (your save's are longer than the sample's): the two were never shown
+  the same names.</p>
+  <p>Until 11 Dec the draft's Player dropdowns took the width of their own team's names, so the
+  window changed width with the team picked (396 to 469 points on the sample). Going by the
+  plan's rule that a window keeps one width, I changed the draft to match the build (commit
+  <code>a0e7d0c58</code>) without asking you first.</p>
+  <div class="shots">
+    <figure><img src="img/copywidth-built.png" alt="The built Copy/swap stats window, about 560 points wide">
+      <figcaption>Built, on your save: about 560</figcaption></figure>
+    <figure><img src="img/copywidth-draft.png" alt="The draft's Copy/swap stats window, 469 points wide">
+      <figcaption>Draft, on its sample: 469</figcaption></figure>
+  </div>
+  <p class="ask">How wide should Copy/swap stats be?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="one width"><b>One width, fitting the longest names, as built</b>
+      <div class="note">The draft keeps the change.</div></label>
+    <label class="opt"><input type="radio" value="follows the team"><b>As wide as the picked team's names</b>
+      <div class="note">The window changes width with the team; the draft's change is undone and
+      the build changes.</div></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
+<section class="entry" id="copyswap-position">
+  <h3>Copy/swap stats: a player's position in the Player dropdown</h3>
+  <p class="from">From: worklog COPYWIDTH, met in the look at the built Save editor on 11 Dec</p>
+  <p>The built Player dropdown shows each player's registered position between his place and his
+  name (<b>01 GK REINFORCE EINS</b>), as the player list does. The draft's shows the place and
+  the name (<b>01 QUADS ONLY</b>). The pictures are those of the card above.</p>
+  <p class="ask">Should the Player dropdown show the position?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="position"><b>Yes, as built</b>
+      <div class="note">The draft gets the position.</div></label>
+    <label class="opt"><input type="radio" value="no position"><b>No, as in the draft</b>
+      <div class="note">The build drops it.</div></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <section class="entry" id="comparator-second-save">
   <h3>The Comparator's second save: a file dialog or a list</h3>
   <p class="from">From: worklog LOOKOLD, met in the look at the dialogs you ruled on 7 Dec</p>
