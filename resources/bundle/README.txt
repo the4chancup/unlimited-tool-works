@@ -57,7 +57,7 @@ Exports in the old format need upgrading once before they compile here.
 
 1. Put the old exports in the old_exports folder: folders, .zip or .7z files.
 2. Drag your PES savefile onto quick_upgrade.bat. The savefile is the file named
-   EDIT00000000, in the game's save folder under Documents\KONAMI.
+   EDIT00000000 (EDIT.bin on PES 2015), in the game's save folder under Documents\KONAMI.
 3. The upgraded exports land in the exports folder, and the window says why for each export
    that was not upgraded.
 4. Then move the upgraded old exports out of old_exports, or the next run lists them as not

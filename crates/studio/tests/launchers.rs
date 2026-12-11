@@ -139,7 +139,7 @@ fn upgrade_without_a_dropped_file_says_how_to_drop_and_writes_nothing() {
     let stdout = stdout(&output);
     for line in [
         "To upgrade the exports in old_exports, drag your PES savefile onto quick_upgrade.bat.",
-        "The savefile is the file named EDIT00000000, in the game's save folder under Documents\\KONAMI.",
+        "The savefile is the file named EDIT00000000 (EDIT.bin on PES 2015), in the game's save folder under Documents\\KONAMI.",
         "Nothing was upgraded.",
     ] {
         assert!(stdout.contains(line), "{line}: {stdout}");

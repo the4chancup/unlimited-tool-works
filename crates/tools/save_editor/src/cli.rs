@@ -59,7 +59,7 @@ enum SaveEditorCommand {
 /// `check-aatf <save> [--teams <list>] [--rules <file|name>]`.
 #[derive(Debug, Args)]
 struct CheckAatfArgs {
-    /// The save to read (EDIT00000000).
+    /// The save to read (EDIT00000000, EDIT.bin on PES 2015).
     save: PathBuf,
     /// Only these teams, comma-separated ids and inclusive ranges (701,705-710). Without it,
     /// every team of the save in the cup range (701 to 920) is checked.
@@ -75,7 +75,7 @@ struct CheckAatfArgs {
 /// `export-teams-list <save> [--yes]`.
 #[derive(Debug, Args)]
 struct ExportTeamsListArgs {
-    /// The save whose teams are merged in (EDIT00000000).
+    /// The save whose teams are merged in (EDIT00000000, EDIT.bin on PES 2015).
     save: PathBuf,
     /// Write the merged list instead of only printing what would change.
     #[arg(long)]
@@ -108,7 +108,8 @@ struct DiffArgs {
 struct ApplyArgs {
     /// The Team TOML or aesthetics patch to apply.
     file: PathBuf,
-    /// The save to read (EDIT00000000), which is never written unless it is also --out.
+    /// The save to read (EDIT00000000, EDIT.bin on PES 2015), which is never written unless it
+    /// is also --out.
     #[arg(long, value_name = "SAVE")]
     base: PathBuf,
     /// Where the patched save goes. An existing file there is kept as <out>.bak when it is
@@ -134,7 +135,7 @@ struct UnpackSessionArgs {
 #[derive(Debug, Args)]
 #[command(group = ArgGroup::new("selection").required(true).args(["team", "all_teams"]))]
 struct ExportTomlArgs {
-    /// The save to read (EDIT00000000).
+    /// The save to read (EDIT00000000, EDIT.bin on PES 2015).
     save: PathBuf,
     /// The one team to write, by id.
     #[arg(long, value_name = "ID", requires = "out")]

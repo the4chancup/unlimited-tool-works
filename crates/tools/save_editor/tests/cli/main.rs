@@ -172,6 +172,25 @@ impl WritingCommand {
         );
     }
 
+    /// With the save's own game running and no flag, the command run with its `--base` a plain
+    /// copy of the game's save (`BASE`) and its `--out` the game's save is refused as an
+    /// in-place write is: what the game writes back is `--out`, wherever `--base` is. Both
+    /// files are left as they were.
+    fn assert_refused_from_a_plain_base_while_its_game_runs(&self) {
+        let sandbox = self.prepare("plain_base");
+        fs::copy(sandbox.path(GAME_SAVE), sandbox.path("BASE")).unwrap();
+        let mut args = (self.args)(&sandbox);
+        let base = args.iter().position(|arg| arg == "--base").unwrap() + 1;
+        args[base] = sandbox.arg("BASE");
+        let read = |output| fs::read(sandbox.path(output)).unwrap();
+        let before = [read(GAME_SAVE), read("BASE")];
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        sandbox
+            .run_with_running(own_game_runs, &args)
+            .assert_refused(2, &["PES 2021", "--edit-mode-closed"]);
+        assert_eq!([read(GAME_SAVE), read("BASE")], before, "{}", self.name);
+    }
+
     /// With the save's own game running and `--edit-mode-closed`, the command writes what it
     /// writes with no game running.
     fn assert_written_given_edit_mode_closed(&self) {

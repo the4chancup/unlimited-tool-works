@@ -12,9 +12,9 @@ modified, and an upgrade writes a complete new export or nothing.
 
 **Who wears which boots and gloves**
 
-A team export takes `--savefile`, naming the save (`EDIT00000000`) that says
-which player wears which boots and gloves, or `--loose` to guess the wearer of
-each boots or gloves folder from its ID alone. A referee export (a name whose
+A team export takes `--savefile`, naming the save (`EDIT00000000`, `EDIT.bin`
+on PES 2015) that says which player wears which boots and gloves, or `--loose`
+to guess the wearer of each boots or gloves folder from its ID alone. A referee export (a name whose
 first word is `refs`) takes neither.
 
 With `--loose` each boots or gloves folder goes to the player at its ID's

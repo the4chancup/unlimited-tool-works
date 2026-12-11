@@ -292,6 +292,12 @@ fn a_write_to_a_plain_out_is_written_while_the_game_runs() {
 
 // SE-CLI-03
 #[test]
+fn a_write_from_a_plain_base_onto_the_games_save_is_refused_while_it_runs() {
+    IMPORT_TOML.assert_refused_from_a_plain_base_while_its_game_runs();
+}
+
+// SE-CLI-03
+#[test]
 fn a_write_goes_ahead_while_its_pes_runs_given_edit_mode_closed() {
     IMPORT_TOML.assert_written_given_edit_mode_closed();
 }

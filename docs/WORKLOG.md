@@ -43,14 +43,15 @@ each line saying what it waits on.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
-  (`s1gamesavefix`) merged, and the loop's second round (`S2gamesave`) is running.
+  (`s1gamesavefix`) merged, and the loop's second round (`S2gamesave`) is ruled, which ends it; its fixes
+  are made, Astra's round next.
 - The Save editor's ruled part `s2`: Astra's rounds over its kit slots dialog (`A1seruledb1`) and its
   Comparator and Apply (`A1seruledb2`) are ruled, the first's tests added (`a1seruledb1fix`), the second's
   fixes next, after `CONDNAME`'s merge.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
-  (`S1cobfix2`) has run, its rulings next. The Comparator's Second save list (`CMPLIST`) is merged, built on
+  (`S1cobfix2`) is ruled, its fixes next. The Comparator's Second save list (`CMPLIST`) is merged, built on
   Sonnet, whose trial as a sidekick (`SONNETSK`) runs; its last slice, the Conditioning name's code
   (`CONDNAME`), is being built.
 
@@ -2402,9 +2403,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             folder holds), seen red on the old `is_game_save`, and reflowed three text lines. Checks:
             `.tmp/lead_verify.log` in `4cc-studio-temp/sk_s1gamesavefix` (the three crates' tests, clippy, fmt,
             the changelog, the doc readers, the draft help)
-          - [~] **S2gamesave** the loop's second SWE-2.1 round, over the merge `1dc6f707d`: brief
-            `.tmp/s2gamesave.md` in `4cc-studio-temp/review_gamesave2` (a worktree at that merge), running since
-            2026-12-12 00:01, the 23:01 UTC hour's SWE-2.1 run
+          - [x] **S2gamesave** the loop's second SWE-2.1 round, over the merge `1dc6f707d`: brief
+            `.tmp/s2gamesave.md` in `4cc-studio-temp/review_gamesave2` (a worktree at that merge), run 2026-12-12
+            from 00:01 and ruled that night (the rulings' "Round S2gamesave"): 4 accepted, none a real input, a
+            nit fixed, 2 rejected, so the SWE loop ends
+            - [x] **s2gamesavefix** the round's fixes, by the lead, owing no round, done 2026-12-12: PES 2015's
+              `EDIT.bin` named beside `EDIT00000000` in the bundle's upgrade instructions, the Export upgrader's
+              `--savefile` texts, the Save editor's commands' `--help`,
+              the Compiler's settings spec, the Save editor's spec and the glossary (a search of every text
+              naming the save, `.tmp/duck_rulings.md`), the exception moved next to the name it qualifies, and a
+              test per command of a plain `--base` written onto the game's save while it runs, each seen failing
+              on a check made only for an in-place write (`.tmp/lead/s2gs_red.log`). Checks:
+              `.tmp/lead/s2gsfix_verify.log` and `s2gsfix_verify2.log` (the Save editor's, the Export
+              upgrader's and `studio`'s tests, clippy, fmt, the drafts' help written again)
+          - [ ] **A1gamesave** Astra's round over the game's own save rule and its fixes, after `s2gamesavefix`
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
@@ -9483,11 +9495,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         two CHANGELOG lines under Fixes (both bugs shipped in 0.0.2). Checks: `.tmp/cobfix2_verify.log` there
         (the crate's 1787 tests, clippy, fmt, the acceptance report, the draft help). Merged 2026-12-11
         (`f3dfaf3e9`, merge `d6de38982`)
-        - [/] **S1cobfix2** its first SWE-2 round (a trio), over the merge; the Compiler writes the game's
+        - [x] **S1cobfix2** its first SWE-2 round (a trio), over the merge; the Compiler writes the game's
           files, so a SWE-2 loop, then Astra. Ran 2026-12-11 from 23:04 (`.tmp/s1cobfix2.md` in
-          `4cc-studio-temp/review_cobfix2r`, at `d6de38982`), the 23:01 hour's SWE-2.1 run; the three reviews
-          ended, and their grouping (`s1cobfix2_group.log` there) stopped on the free-model limit (`FREELIMIT`),
-          to be resumed after the reset, then ruled
+          `4cc-studio-temp/review_cobfix2r`, at `d6de38982`); its grouping stopped on the free-model limit
+          (`FREELIMIT`), so the lead grouped and ruled it by hand 2026-12-12 (the rulings' "Round S1cobfix2"):
+          3 accepted, two of them real inputs, a nit fixed, 2 rejected; fewer than five, so the SWE loop ends
+          - [ ] **s1cobfix2fix** the round's fixes, one sidekick slice owing no round: in multi-CPK mode the bins
+            CPK's own PES 15-17 loose kit configs and shared-IDs records are carried into the bins CPK that
+            replaces it, unless the run writes its own (a second compile on PES 17 otherwise drops the patched
+            configs of absent kit slots, and a side event's compile drops the main cup's records), and
+            `compile::run`'s doc gives the walk's real order
+          - [ ] **A1cobfix2** Astra's round over `cobfix2` and `s1cobfix2fix`, after the fix's merge
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable

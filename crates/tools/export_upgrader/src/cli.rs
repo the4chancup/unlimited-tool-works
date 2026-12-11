@@ -42,7 +42,7 @@ pub(crate) struct UpgradeArgs {
     /// .zip and .7z files), in name order, after the ones named.
     #[arg(long, value_name = "DIR")]
     pub(crate) all: Option<PathBuf>,
-    /// The save (EDIT00000000) that says which player wears which
+    /// The save (EDIT00000000, EDIT.bin on PES 2015) that says which player wears which
     /// boots and gloves.
     #[arg(long, value_name = "EDIT", conflicts_with = "loose")]
     pub(crate) savefile: Option<PathBuf>,

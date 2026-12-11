@@ -17,7 +17,7 @@ if "%exit_code%"=="0" (exit /b 0) else (exit /b 1)
 
 :nodrop
 echo To upgrade the exports in old_exports, drag your PES savefile onto quick_upgrade.bat.
-echo The savefile is the file named EDIT00000000, in the game's save folder under Documents\KONAMI.
+echo The savefile is the file named EDIT00000000 (EDIT.bin on PES 2015), in the game's save folder under Documents\KONAMI.
 echo Nothing was upgraded.
 pause
 exit /b 2

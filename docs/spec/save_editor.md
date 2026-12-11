@@ -5,7 +5,7 @@
 4ccEditor (`Tools_4cc/4ccEditor`, the official repository's `origin/master`; its Autumn 26
 edition, 2026-10-20, merged the Tactics tab and Texport import from the fork in
 `Tools_4cc/4ccEditor-1`) is a raw Win32 C++ application that edits PES save files
-(`EDIT00000000`) for PES 2015–2021.
+(`EDIT00000000`, `EDIT.bin` on PES 2015) for PES 2015–2021.
 
 The local `master` carries two of the maintainer's own experiments upstream does not have (the
 "Make everyone else Messi" team action, out of scope), so read the official code through
