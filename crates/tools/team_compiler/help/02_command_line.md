@@ -48,9 +48,11 @@ export's root adds the players' names.
 After an install, or with `--mode sideload`, the patch is applied to your save, and the save you
 had is kept beside it as `EDIT00000000.bak`. To apply it to another save, use `UTW save-editor apply-patch`.
 
-While that PES version is running, close its Edit mode and add `--edit-mode-closed`: leaving Edit mode
+While that PES version is running and the savefile is its own save (`EDIT00000000` in its folder
+under `Documents\KONAMI`), close its Edit mode and add `--edit-mode-closed`: leaving Edit mode
 after a change there writes the game's own copy over the save. The next time you open Edit mode it
-reads the new save, with no need to restart the game.
+reads the new save, with no need to restart the game. A savefile at any other path is written
+without the flag.
 
 **Settings**
 

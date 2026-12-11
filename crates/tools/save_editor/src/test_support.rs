@@ -135,6 +135,22 @@ pub(crate) fn assert_write_refused(
     );
 }
 
+/// `version`'s fixture save at the path discovery finds the game's own save at
+/// under `test`'s scratch folder (`<scratch>/KONAMI/<game folder>/[<digits>/]save/<file>`),
+/// for the tests of the running-game check, which asks only about that file.
+pub(crate) fn game_save(version: pes_version::PesVersion, test: &str) -> PathBuf {
+    let layout = pes_savefile::discovery::save_layout(version);
+    let mut path = scratch(test).join("KONAMI").join(layout.game_folder);
+    if layout.account_folders {
+        path.push("444444444444444444");
+    }
+    path.push("save");
+    path.push(layout.file_name);
+    std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+    std::fs::write(&path, pes_savefile::fixture_save(version)).expect("seed");
+    path
+}
+
 /// The game's own write of the save at `path`: the file read again,
 /// `change` applied to it through `pes_savefile` as the game leaving
 /// Edit mode would, written back.

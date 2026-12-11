@@ -33,6 +33,22 @@ pub(crate) fn install_save(sandbox: &Sandbox, version: PesVersion) -> PathBuf {
     path
 }
 
+/// `version`'s fixture save at the path discovery finds the game's own save at under the
+/// sandbox root — the only savefile path the running-game check asks about.
+pub(crate) fn install_game_save(sandbox: &Sandbox, version: PesVersion) -> PathBuf {
+    let layout = pes_savefile::discovery::save_layout(version);
+    let mut relative = format!("KONAMI/{}", layout.game_folder);
+    if layout.account_folders {
+        relative.push_str("/444444444444444444");
+    }
+    relative.push_str(&format!("/save/{}", layout.file_name));
+    let path = sandbox.root.join(&relative);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let file = EditFile::from_bytes(&fixture_save(version)).unwrap();
+    fs::write(&path, file.to_bytes(&TEST_SALT).unwrap()).unwrap();
+    path
+}
+
 /// A `settings.toml` holding one motion key, for `/xx/ Full Name`'s slot 05, the export
 /// completed.
 fn motion_export(sandbox: &Sandbox, export: &str) {
@@ -676,22 +692,28 @@ fn a_sideload_run_with_its_game_running_writes_the_savefile_only_given_edit_mode
 
     let sandbox = Sandbox::new("savefile_sideload_running");
     sandbox.write("PES/PES2021.exe", b"the game");
-    let save = install_save(&sandbox, PesVersion::Pes21);
+    // The configured savefile is the game's own save: the path the check asks about.
+    let save = install_game_save(&sandbox, PesVersion::Pes21);
+    let settings = format!(
+        "{}[compiler]\nsavefile_path = '{}'\n",
+        pes21_settings(&sandbox),
+        save.display()
+    );
     let before = fs::read(&save).unwrap();
     motion_export(&sandbox, "co Full Motions");
     let sideload = ["compile", "--mode", "sideload"];
     let written = format!(
         "Info savefile_written [Keep] (path={}, teams=714)",
-        sandbox.display("save/EDIT00000000")
+        save.display()
     );
 
     // Its own game running, no flag: the save is skipped, the patch written naming no CPK.
-    let run = sandbox.run_with_running(&pes21_settings(&sandbox), &sideload, pes21_running);
+    let run = sandbox.run_with_running(&settings, &sideload, pes21_running);
     let lines = run.messages();
     assert_eq!(run.exit_code(), 0, "{lines:#?}");
     let skipped = format!(
         "Warning savefile_skipped_pes_running [Keep] (path={}, version=PES 2021, flag=--edit-mode-closed)",
-        sandbox.display("save/EDIT00000000")
+        save.display()
     );
     assert!(lines.contains(&skipped), "{lines:#?}");
     assert!(
@@ -704,17 +726,52 @@ fn a_sideload_run_with_its_game_running_writes_the_savefile_only_given_edit_mode
     // The flag is the member's word that Edit mode is closed: the save is written.
     let mut flagged = sideload.to_vec();
     flagged.push("--edit-mode-closed");
-    let run = sandbox.run_with_running(&pes21_settings(&sandbox), &flagged, pes21_running);
+    let run = sandbox.run_with_running(&settings, &flagged, pes21_running);
     let lines = run.messages();
     assert_eq!(run.exit_code(), 0, "{lines:#?}");
     assert!(lines.contains(&written), "{lines:#?}");
     assert_ne!(fs::read(&save).unwrap(), before, "the save is written");
 
     // Another version's game never writes this save back: written without the flag.
-    let run = sandbox.run_with_running(&pes21_settings(&sandbox), &sideload, pes19_running);
+    let run = sandbox.run_with_running(&settings, &sideload, pes19_running);
     let lines = run.messages();
     assert_eq!(run.exit_code(), 0, "{lines:#?}");
     assert!(lines.contains(&written), "{lines:#?}");
+}
+
+// A configured savefile at any other path is no file the game writes back:
+// with the target's PES running and no flag it is written.
+// TC-SAV-17
+#[test]
+fn a_sideload_run_writes_a_savefile_at_a_plain_path_while_its_game_runs() {
+    fn pes21_running() -> Vec<RunningPes> {
+        vec![RunningPes {
+            version: PesVersion::Pes21,
+            exe: None,
+        }]
+    }
+
+    let sandbox = Sandbox::new("savefile_sideload_running_plain");
+    sandbox.write("PES/PES2021.exe", b"the game");
+    let save = install_save(&sandbox, PesVersion::Pes21);
+    let before = fs::read(&save).unwrap();
+    motion_export(&sandbox, "co Full Motions");
+    let sideload = ["compile", "--mode", "sideload"];
+
+    let run = sandbox.run_with_running(&pes21_settings(&sandbox), &sideload, pes21_running);
+    let lines = run.messages();
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
+    assert!(
+        lines.iter().any(|line| line.contains("savefile_written")),
+        "{lines:#?}"
+    );
+    assert!(
+        lines
+            .iter()
+            .all(|line| !line.contains("savefile_skipped_pes_running")),
+        "{lines:#?}"
+    );
+    assert_ne!(fs::read(&save).unwrap(), before, "the save is written");
 }
 
 // The other modes the game loads nothing of (`spec/team_compiler/pipeline.md` "6.

@@ -867,7 +867,7 @@ fn opening_anothers_save_writes_the_first_then_opens_the_picked() {
     // The same with the question between (the probe reporting the save's
     // own PES): the prompt's Save asks it, its Reload and Save writes and
     // opens the picked save.
-    let first = fixture(PesVersion::Pes21, "prompt_open_save_q_first");
+    let first = crate::test_support::game_save(PesVersion::Pes21, "prompt_open_save_q_first");
     let other = fixture(PesVersion::Pes21, "prompt_open_save_q_second");
     let running_own = || {
         vec![RunningPes {

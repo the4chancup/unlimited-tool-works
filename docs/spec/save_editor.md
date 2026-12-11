@@ -293,7 +293,9 @@ Rules every command shares:
   creates a whole EDIT.
 
   While the PES of that save's version is running (the source save's version, read before
-  anything is written), a command that writes a save writes only when given
+  anything is written) and `--out` is that version's own save — `EDIT00000000` (`EDIT.bin`
+  on PES 15) in its folder under `Documents\KONAMI`, the shape discovery finds, under any
+  root — a command that writes a save writes only when given
   `--edit-mode-closed`, the member's word that the game's Edit mode is closed. The game writes
   the save it holds over the file when the member leaves Edit mode after changing anything
   there. So a write made while Edit mode is open is lost then unless Edit mode's Load reads it
@@ -306,9 +308,10 @@ Rules every command shares:
   without a word, and the warning would come after it.
 
   A running PES of another version needs no flag, because a game only ever writes its own
-  version's save; refusing on any running game would refuse every edit of another version's
-  save, and a copy of one, for no protection. The compiler's savefile step follows the same
-  rule (`team_compiler/pipeline.md`, `savefile_skipped_pes_running`).
+  version's save; a write to any other file needs none either, the game writing back only its
+  own save. Refusing on the version alone would refuse every edit of a copy for no protection.
+  The compiler's savefile step follows the same rule (`team_compiler/pipeline.md`,
+  `savefile_skipped_pes_running`).
 
 The commands:
 
@@ -465,10 +468,11 @@ SE-CLI-02  withdrawn: restated as SE-CLI-03, the save written while its game run
            when the command is given --edit-mode-closed (step 8.9l5a)
 SE-CLI-03  GIVEN a running PES of the save's version (the tests' running-PES probe)
            WHEN import-toml or apply-patch is run on that save
-           THEN without --edit-mode-closed nothing is written, the exit code is 2 and the
-                message names the game and the flag; with it, --out is written as with no
-                game running; with only a PES of another version running, the command writes
-                without the flag
+           THEN with --out the game's own save and no --edit-mode-closed, nothing is written,
+                the exit code is 2 and the message names the game and the flag; with the
+                flag, --out is written as with no game running; with --out another file, or
+                with only a PES of another version running, the command writes without the
+                flag
 ```
 
 **Team TOML**

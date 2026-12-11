@@ -74,7 +74,7 @@ struct CompileArgs {
     /// Build the CPKs into the output folder without installing them.
     #[arg(long)]
     no_deploy: bool,
-    /// The game's Edit mode is closed: write the savefile even while its PES runs.
+    /// The game's Edit mode is closed: write the game's own save even while its PES runs.
     #[arg(long)]
     edit_mode_closed: bool,
 }

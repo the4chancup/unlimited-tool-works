@@ -47,10 +47,11 @@
   **Select all similar players** button, under the player list, opens a window that selects
   the players like the selected one (a tier's, say), and Ctrl+click adds a row to the
   selection or takes it out.
-- **Save editor**: saving while the save's own PES runs now offers Reload and Save, which reads
-  the save again and writes your unsaved changes onto it, so what you changed in the game's Edit
-  mode is kept. Where both changed one value, the Save editor's wins. Leave Edit mode before you
-  click it.
+- **Save editor**: saving the game's own save (`EDIT00000000` in its folder under
+  `Documents\KONAMI`) while its PES runs now offers Reload and Save, which reads the save again
+  and writes your unsaved changes onto it, so what you changed in the game's Edit mode is kept.
+  Where both changed one value, the Save editor's wins. Leave Edit mode before you click it. Any
+  other file is saved at once.
 - **Save editor**: Fix database now runs at once, with no question first, and the status bar
   says what it repaired. Ctrl+Z undoes it.
 - **Save editor**: Save a picture of the formations now shows, before you save, that its file

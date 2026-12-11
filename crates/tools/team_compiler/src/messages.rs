@@ -516,7 +516,8 @@ pub(crate) enum Code {
     /// `path` when a configured path names nothing, and `command`, the save editor's
     /// `apply-patch` for applying it by hand); the patch is the run's only savefile output.
     SavefileMissing,
-    /// Savefile changes pending, the compile target's PES running and `compile` not given
+    /// Savefile changes pending, the compile target's PES running, the file written that
+    /// version's own save (`is_game_save`) and `compile` not given
     /// `--edit-mode-closed` (a PES of another version does not count; context: `path`,
     /// `version`, `flag`): the game writes the save it holds over this one when the member
     /// leaves Edit mode after changing anything there; applied by the next compile given the

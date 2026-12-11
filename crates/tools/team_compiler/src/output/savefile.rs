@@ -3,7 +3,9 @@
 //! just wrote to the local savefile through `AestheticsPatch::apply`: the compiler has no
 //! second savefile write path, so the local result and the savefile builder's later
 //! `apply-patch` are the same bytes by construction. The save is skipped while the compile
-//! target's PES runs, unless the run was given `--edit-mode-closed`: the game writes the
+//! target's PES runs and the file written is that version's own save
+//! (`pes_savefile::discovery::is_game_save`, the shape discovery finds under
+//! Documents\KONAMI), unless the run was given `--edit-mode-closed`: the game writes the
 //! save it holds over the file when the member leaves Edit mode after changing anything
 //! there, so a write made with it closed stands. Every outcome is a finding.
 
@@ -68,10 +70,14 @@ pub(crate) fn locate(
     }
 }
 
-/// Only the target version's game counts, as in the Save editor's writing commands
-/// (`spec/save_editor.md` "Writing a save"): another version's never writes this save back.
-fn target_running(running: &[RunningPes], version: PesVersion) -> bool {
+/// Only the target version's game running counts, and only when `path`, the
+/// file written, is that version's own save (`is_game_save`, the shape
+/// discovery finds under Documents\KONAMI): another version's game never
+/// writes this save back, and no game writes another file
+/// (`spec/save_editor.md` "Writing a save").
+fn target_running(running: &[RunningPes], version: PesVersion, path: &Path) -> bool {
     running.iter().any(|game| game.version == version)
+        && pes_savefile::discovery::is_game_save(path, version)
 }
 
 /// The savefile failure that ends the deployment transaction: `update` reports every other
@@ -128,7 +134,7 @@ pub(crate) fn update(
             path.clone()
         }
     };
-    if !edit_mode_closed && target_running(running, patch.pes_version) {
+    if !edit_mode_closed && target_running(running, patch.pes_version, &path) {
         report(
             events,
             Code::SavefileSkippedPesRunning,
@@ -321,23 +327,37 @@ mod tests {
     }
 
     #[test]
-    fn target_running_counts_only_the_target_version() {
+    fn target_running_counts_only_a_write_to_the_running_games_own_save() {
         let running = |version| vec![RunningPes { version, exe: None }];
+        let own = Path::new(
+            "KONAMI/eFootball PES 2021 SEASON UPDATE/444444444444444444/save/EDIT00000000",
+        );
+        let plain = Path::new("save/EDIT00000000");
         assert!(target_running(
             &running(PesVersion::Pes21),
-            PesVersion::Pes21
+            PesVersion::Pes21,
+            own
         ));
         assert!(!target_running(
             &running(PesVersion::Pes19),
-            PesVersion::Pes21
+            PesVersion::Pes21,
+            own
         ));
-        assert!(!target_running(&[], PesVersion::Pes21));
+        assert!(!target_running(
+            &running(PesVersion::Pes21),
+            PesVersion::Pes21,
+            plain
+        ));
+        assert!(!target_running(&[], PesVersion::Pes21, own));
     }
 
     #[test]
     fn update_skips_the_save_while_the_target_runs() {
         let temp = scratch("savefile_pes_running");
-        let save = temp.path().join("EDIT00000000");
+        let save = temp
+            .path()
+            .join("KONAMI/eFootball PES 2021 SEASON UPDATE/444444444444444444/save/EDIT00000000");
+        fs::create_dir_all(save.parent().unwrap()).unwrap();
         fs::write(&save, pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
         let before = fs::read(&save).unwrap();
         let running = [RunningPes {

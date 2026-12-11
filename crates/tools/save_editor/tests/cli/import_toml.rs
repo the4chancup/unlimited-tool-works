@@ -7,7 +7,7 @@ use pes_savefile::EditFile;
 use pes_savefile::interchange::team_toml::TeamToml;
 use pes_version::PesVersion;
 
-use crate::{Sandbox, WritingCommand, payload, payload_after};
+use crate::{GAME_SAVE, Sandbox, WritingCommand, own_game_runs, payload, payload_after};
 
 /// Team `/co/`, 714 in the PES 21 fixture, whose slot 3 is player 71403.
 const CO: u32 = 714;
@@ -255,12 +255,12 @@ fn a_team_the_save_lacks_or_a_document_with_no_id_is_refused() {
 const IMPORT_TOML: WritingCommand = WritingCommand {
     name: "import_running",
     setup: |sandbox| {
-        sandbox.fixture(PesVersion::Pes21, "EDIT");
+        sandbox.fixture(PesVersion::Pes21, GAME_SAVE);
         let text = format!("[team]\nid = {CO}\n\n[players.03]\nname = \"PATCH\"\n");
         fs::write(sandbox.path("co.toml"), text).unwrap();
     },
     args: |sandbox| {
-        let edit = sandbox.arg("EDIT");
+        let edit = sandbox.arg(GAME_SAVE);
         let file = sandbox.arg("co.toml");
         vec![
             "import-toml".to_owned(),
@@ -271,7 +271,7 @@ const IMPORT_TOML: WritingCommand = WritingCommand {
             edit,
         ]
     },
-    saves: &["EDIT"],
+    saves: &[GAME_SAVE],
     files: &[],
 };
 
@@ -279,6 +279,32 @@ const IMPORT_TOML: WritingCommand = WritingCommand {
 #[test]
 fn a_write_is_refused_while_the_saves_own_pes_runs() {
     IMPORT_TOML.assert_refused_while_its_game_runs();
+}
+
+// `--out` at any other path is no file the game writes back: with the
+// save's own PES running and no flag it is written.
+// SE-CLI-03
+#[test]
+fn a_write_to_a_plain_out_is_written_while_the_game_runs() {
+    let sandbox = Sandbox::new("import_running_plain_out");
+    sandbox.fixture(PesVersion::Pes21, "EDIT");
+    fs::write(
+        sandbox.path("co.toml"),
+        format!("[team]\nid = {CO}\n\n[players.03]\nname = \"PATCH\"\n"),
+    )
+    .unwrap();
+    let args = [
+        "import-toml".to_owned(),
+        sandbox.arg("co.toml"),
+        "--base".to_owned(),
+        sandbox.arg("EDIT"),
+        "--out".to_owned(),
+        sandbox.arg("OUT"),
+    ];
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let run = sandbox.run_with_running(own_game_runs, &args);
+    assert_eq!(run.exit_code(), 0, "{:?}", run.messages());
+    assert!(sandbox.path("OUT").exists(), "the plain --out was written");
 }
 
 // SE-CLI-03

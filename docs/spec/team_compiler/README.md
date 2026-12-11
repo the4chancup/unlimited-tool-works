@@ -2854,13 +2854,14 @@ TC-SAV-16  GIVEN a PES 21 savefile present and an export whose settings.toml set
            THEN no savefile_ finding is reported, the savefile is byte-identical, and each exit
                 code is 0
 TC-SAV-17  GIVEN a running PES of the compile target's version (the tests' running-PES probe)
-                 with a savefile present
+                 with the game's own savefile present
            WHEN the export is compiled in sideload mode
            THEN without --edit-mode-closed the patch is written naming no CPK,
                 savefile_skipped_pes_running is reported naming the game and the flag, the
                 savefile is byte-identical, and the exit code is 0; with it, the savefile is
                 written (savefile_written); with no PES of the target's version running (none at
-                all, or only another version's), it is written without the flag
+                all, or only another version's), or a configured savefile at another path, it
+                is written without the flag
 ```
 
 **Shared IDs across a Midcup**
