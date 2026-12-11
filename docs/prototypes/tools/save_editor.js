@@ -3388,7 +3388,7 @@ function openSave(key, path) {
   S.picker = null; S.changesPop = false;
   S.panel = null;
   S.cmp = { second: null, refused: null, scope: "all", team: "all" };
-  S.pat = { loaded: false, refused: null, applied: false, skipped: [] };
+  S.pat = { loaded: false, refused: null, applied: null, skipped: [] };
   // The interchange panel: the picked file, the section choices, the last
   // apply's note, the session's Texport export (a team snapshot the import
   // side reads back).
@@ -3487,7 +3487,7 @@ function teamOf(p) { return curSave().teams.find(t => t.players.includes(p)); }
 // Edit mode. Cancel writes nothing. Another version's game asks nothing. The
 // draft holds no game, so its file read again is the one it opened.
 // sample wording: the dialog's text and the notice.
-function dlgGameRunning(then, path = S.path) {
+function dlgGameRunning(then, path = S.path, back = null) {
   dlg("game-running", "PES 20" + version() + " is running",
     h("p", {}, "If you changed anything in the game's Edit mode, leave Edit mode first: "
       + "Reload and Save reads the game's changes and adds yours."),
@@ -3498,16 +3498,20 @@ function dlgGameRunning(then, path = S.path) {
       writeSave(path, path === opened ? "read again and saved with your changes"
         : "read again and saved as " + path.split("\\").pop() + " with your changes", opened);
       if (then) then(); render(); }),
-     button("Cancel", closeWindow)]);
+     // Under the unsaved-changes prompt, Cancel returns to it (`back`), its action still pending.
+     button("Cancel", () => { closeWindow(); if (back) back(); })]);
 }
-function saveFile(then) {
-  if (D.gameRunning) return dlgGameRunning(then);
+function saveFile(then, back = null) {
+  if (D.gameRunning) return dlgGameRunning(then, S.path, back);
   writeSave(S.path);
   if (then) then();
 }
 // `done` words the notice after `read`'s name: "saved", or Reload and Save's "read again and
 // saved with your changes" (under Save as, `read` the opened file and `done` naming `path`).
 function writeSave(path, done = "saved", read = path) {
+  // The `.bak` clause only when the write replaced a file: the draft knows no file on disk
+  // but the open save, so a Save as onto another name writes a new one.
+  const replaced = path === S.path;
   S.path = path;
   markOrigins(S.save.teams);
   S.baseline = JSON.stringify(S.save.teams);
@@ -3517,7 +3521,8 @@ function writeSave(path, done = "saved", read = path) {
     for (const p of t.players) S.basePlayers[t.id + ":" + p.slot] = JSON.stringify(p);
     S.baseTeams[t.id] = JSON.stringify({ ...t, players: undefined });
   }
-  publishNotice(read.split("\\").pop() + " " + done + " (the replaced file is kept once as " + path.split("\\").pop() + ".bak)", null, "success");
+  publishNotice(read.split("\\").pop() + " " + done + (replaced
+    ? " (the replaced file is kept once as " + path.split("\\").pop() + ".bak)" : ""), null, "success");
   pushRecent(path);
 }
 function saveAs() {
@@ -3712,7 +3717,7 @@ function drawUnsavedPrompt(then) {
   const after = () => { closeWindow(); if (dirty()) drawUnsavedPrompt(then); else then(); };
   window_("Unsaved changes", h("div", {},
     changesTable(false, after)),
-    [button("Save", () => { closeWindow(); saveFile(then); render(); }),
+    [button("Save", () => { closeWindow(); saveFile(then, () => drawUnsavedPrompt(then)); render(); }),
      button("Discard", () => { closeWindow(); then(); render(); }),
      button("Cancel", closeWindow)], "unsaved-changes");
 }
@@ -4747,12 +4752,18 @@ function fixDatabase() {
     }
   });
 }
-// sample wording: the notice on PES 2017; the editor names only the repairs the open save's
-// version has (PES 2021: "Database fixed: visual flags cleared").
+// The notice names only the repairs the open save's records carry, as the editor's does: the
+// base copies where the records hold the flag (PES 15 to 18), the strip flag and the kit slots
+// where the teams hold them (PES 17), the visual flags on every version.
 function runFixDb() {
+  const teams = curSave().teams, repairs = [];
+  if (teams.some(t => t.players.some(p => p.edit_flags.base_copy !== undefined)))
+    repairs.push("base copies repaired");
+  repairs.push(teams.some(t => t.edit_flags && t.edit_flags.strip !== undefined)
+    ? "visual and strip flags cleared" : "visual flags cleared");
+  if (teams.some(t => t.kit_slots)) repairs.push("kit slots reset");
   fixDatabase();
-  publishNotice("Database fixed: base copies repaired, visual and strip flags cleared, kit slots reset",
-    null, "success");
+  publishNotice("Database fixed: " + repairs.join(", "), null, "success");
   render();
 }
 function renderView(center) {
@@ -8478,17 +8489,21 @@ function cmpPick(key) {
 // The rows the panel shows: empty for a self-compare (the sample save against
 // itself differs nowhere) or another save the draft carries no run of.
 function cmpRows() {
+  return cmpScopeRows().filter(r =>
+    S.cmp.team === "all" || Math.floor(r[0] / 100) === Number(S.cmp.team));
+}
+// The rows the Show row picks over every team: Export's, whatever the Team dropdown shows.
+function cmpScopeRows() {
   if (S.cmp.second !== "autumn24q") return [];
   return DIFF17.filter(r =>
-    (S.cmp.scope === "all" || (S.cmp.scope === "aesthetics") === (r[4] === "a"))
-    && (S.cmp.team === "all" || Math.floor(r[0] / 100) === Number(S.cmp.team)));
+    S.cmp.scope === "all" || (S.cmp.scope === "aesthetics") === (r[4] === "a"));
 }
 // A row's report line: the fields rebuild it; the stored line is carried
 // only where they cannot (the extract script keeps it then).
 const diffLine = r => r.length > 5 ? r[5]
   : `- Info player_diff (player=${r[0]}, field=${r[1]}, old=${r[2]}, new=${r[3]})`;
 function cmpExport() {
-  return cmpRows().map(diffLine).join("\n");
+  return cmpScopeRows().map(diffLine).join("\n");
 }
 function comparatorPanel() {
   const c = h("div", {},
@@ -8501,7 +8516,7 @@ function comparatorPanel() {
           S.cmp.second, v => v && cmpPick(v)),
         S.cmp.second ? button("Export", () => {
           S.cmp.exportText = cmpExport();
-          publishNotice("Diff exported: the report's lines for the " + cmpRows().length + " rows shown", null, "success");
+          publishNotice("diff.txt written", null, "success");
           render();
         }, { title: "Write the differences the Show row picks to a text file, for every team, whatever the Team dropdown shows" }) : null)),
     S.cmp.refused ? h("div", { class: "row err", id: "cmp-refused" }, S.cmp.refused) : null,
@@ -9360,7 +9375,7 @@ function liveCopy() {
 // second team, 714, is not in the PES 21 sample).
 // sample wording: the panel's own labels.
 function patOpen() {
-  S.pat.loaded = true; S.pat.applied = false;
+  S.pat.loaded = true; S.pat.applied = null;
   if (PATCH21.pes_version !== version()) {
     S.pat.refused = PATCH21.path + ": the patch is for PES 20" + PATCH21.pes_version
       + ", the save is PES 20" + version();
@@ -9378,9 +9393,27 @@ function patApply() {
       if (p) putStored(p, field, n);
     }
   });
-  S.pat.applied = true;
+  // The save as Apply left it: the Applied line stands only while the save is still that.
+  S.pat.applied = snapshot();
+}
+// The preview: the patch's rows whose value the save does not hold yet, recomputed from the
+// save each draw, so an edit or an undo since Apply shows what is left to write.
+function patPending() {
+  const targets = {};
+  for (const t of curSave().teams) for (const p of t.players) targets[p.id] = p;
+  return PATCH21.rows.filter(([pid, field, , n]) => {
+    const p = targets[pid];
+    if (!p) return false;
+    const written = clone(p);
+    putStored(written, field, n);
+    return JSON.stringify(written) !== JSON.stringify(p);
+  });
 }
 function patchPanel() {
+  const shown = S.pat.loaded && !S.pat.refused;
+  const pending = shown ? patPending() : [];
+  // Applied and nothing changed since, the save still unsaved: the Applied line.
+  const applied = shown && S.pat.applied === snapshot() && dirty();
   const c = h("div", {},
     h("div", { class: "row" },
       button("Open patch\u2026", () => { patOpen(); render(); }),
@@ -9391,9 +9424,9 @@ function patchPanel() {
               + t.players.map(s => String(s).padStart(2, "0")).join(", "))
             .join("; "))
         : null,
-      S.pat.loaded && !S.pat.refused
+      shown
         ? button("Apply", () => { patApply(); render(); },
-            { disabled: S.pat.applied })
+            { disabled: !pending.length })
         : null));
   if (S.pat.refused)
     c.append(h("div", { class: "row err", id: "pat-refused" }, S.pat.refused));
@@ -9402,16 +9435,15 @@ function patchPanel() {
       c.append(h("div", { class: "row warn pat-skipped" },
         "Team " + t.id + " " + t.name + " is not in this save: its players are skipped."));
   // Applied, the preview has nothing left to show: the save holds the new
-  // values, so the list gives way to the Applied line (an undo brings it back
-  // in the app, whose preview is the open save's against the patch's).
-  // The unsaved-changes table's columns (changesTable): Item, Old value, New
-  // value, the item the player's name and the field's label; the item cell's
-  // click selects the player.
-  if (S.pat.loaded && !S.pat.refused && !S.pat.applied) {
+  // values, so the list gives way to the Applied line, and an undo of the
+  // Apply brings it back. The unsaved-changes table's columns (changesTable):
+  // Item, Old value, New value, the item the player's name and the field's
+  // label; the item cell's click selects the player.
+  if (shown && pending.length) {
     const players = curSave().teams.flatMap(t => t.players);
     const table = h("table", { class: "grid", id: "pat-rows" },
       h("tr", {}, h("th", {}, "Item"), h("th", {}, "Old value"), h("th", {}, "New value")));
-    for (const [pid, field, o, n] of PATCH21.rows) {
+    for (const [pid, field, o, n] of pending) {
       const p = players.find(q => q.id === pid);
       const d = diffRowDraw(field, o, n);
       table.append(h("tr", {},
@@ -9423,11 +9455,12 @@ function patchPanel() {
     }
     c.append(h("div", { style: "max-height:400px; overflow:auto" }, table));
   }
-  // The Applied line stands while the save holds unsaved changes; after Save the save holds
-  // what the patch writes.
-  if (S.pat.applied) c.append(h("div", { class: "row" }, weak(dirty()
-    ? "Applied. The changes stay unsaved until you click Save."
-    : "The save already holds every value this patch writes.")));
+  // The Applied line stands until the next change or Save; with nothing left to write
+  // otherwise, the save already holds the patch.
+  if (applied)
+    c.append(h("div", { class: "row" }, weak("Applied. The changes stay unsaved until you click Save.")));
+  else if (shown && !pending.length)
+    c.append(h("div", { class: "row" }, weak("The save already holds every value this patch writes.")));
   return c;
 }
 
@@ -9453,7 +9486,7 @@ function patchPanel() {
 // [tactics] goes with tactics.
 // sample wording: the panel's labels and notes.
 const NAME_MAX = v => v <= 19 ? 46 : 61;
-const SHIRT_MAX = v => v <= 19 ? 18 : 61;
+const SHIRT_MAX = v => v === 16 ? 16 : v <= 19 ? 18 : 61;
 const NUMBER_MAX = v => v <= 18 ? 255 : 65535;
 // Custom skin (7) exists on PES 15 to 17 only.
 const CUSTOM_SKIN = v => v <= 17;
@@ -9577,18 +9610,20 @@ function ixWarnings(d) {
   const pp = slot => "players." + String(slot).padStart(2, "0");
   const tacSrc = d.format === "4cct" ? d.cct.tactics
     : (d.format === "toml" || d.format === "ted") ? d.model.tactics : null;
+  // A section left out is dropped before the import reads it, so its keys are never noted.
+  const s = { ...S.ix.sections, aesthetics: S.ix.sections.aesthetics && aesUnlocked() };
   if (foreign && d.format !== "4ccs") {
     if (d.format !== "4cct") {
       const team = d.model;
-      if (v < 17 && team.manager_id !== undefined && team.manager_id !== null)
+      if (s.gameplay && v < 17 && team.manager_id !== undefined && team.manager_id !== null)
         warn("import_key_not_in_version (path=team.manager_id)");
-      if (v !== 17 && team.kit_slots)
+      if (s.aesthetics && v !== 17 && team.kit_slots)
         warn("import_key_not_in_version (path=team.kit_slots)");
       // An edit flag left out is noted only when set: a false one marks
       // nothing edited, so leaving it out loses nothing.
-      if (v < 20 && team.edit_flags && team.edit_flags.stadium === true)
+      if (s.gameplay && v < 20 && team.edit_flags && team.edit_flags.stadium === true)
         warn("import_key_not_in_version (path=team.edit_flags.stadium)");
-      if (v !== 17 && team.edit_flags && team.edit_flags.strip === true)
+      if (s.aesthetics && v !== 17 && team.edit_flags && team.edit_flags.strip === true)
         warn("import_key_not_in_version (path=team.edit_flags.strip)");
     }
     if (S.ix.sections.tactics && tacSrc)
@@ -9607,10 +9642,9 @@ function ixWarnings(d) {
     const key = pp(slot);
     if (!dst) { warn("import_slot_empty (slot=" + String(slot).padStart(2, "0") + ")"); continue; }
     if (!foreign) continue;
-    const s = { ...S.ix.sections, aesthetics: S.ix.sections.aesthetics && aesUnlocked() };
-    // Only PES 2015 to 2018 saves store the base copy flag; noted when set,
-    // as the team's flags are.
-    if ((s.gameplay || s.aesthetics) && v >= 19
+    // Only PES 2015 to 2018 saves store the base copy flag, which goes with
+    // the aesthetics; noted when set, as the team's flags are.
+    if (s.aesthetics && v >= 19
       && src.edit_flags && src.edit_flags.base_copy === true)
       warn("import_key_not_in_version (path=" + key + ".edit_flags.base_copy)");
     if (s.gameplay) {
@@ -9995,9 +10029,10 @@ function interchangePanel() {
   const refusal = ixRefusal(d);
   // A .4ccs with more records than the roster is refused whatever the
   // choices. Any other refusal comes from a chosen section's keys (a team
-  // name too long comes with gameplay, a number out of range with
-  // aesthetics), so the choices stay drawn: unticking that section is how
-  // the member imports the rest.
+  // name too long for the save, with Stats), so the choices stay drawn above
+  // it: unticking that section is how the member imports the rest. No sample
+  // file carries one, so ixRefusal computes none; the branch below is where
+  // it is drawn.
   if (d.format === "4ccs" && d.legacy.players.length > t.players.length) {
     c.append(h("div", { class: "row err", id: "ix-refused" }, refusal));
     return c;
@@ -10023,7 +10058,11 @@ function interchangePanel() {
   c.append(h("div", { class: "row" }, "Sections ",
     held.map(k => sec(k, labels[k])),
     h("span", { style: "margin-left:auto" },
-      button("Apply", () => { ixApply(d); S.ix.applied = d.label; render(); },
+      button("Apply", () => {
+        ixApply(d);
+        S.ix.applied = { label: d.label, team: t.id, at: snapshot() };
+        render();
+      },
         { disabled: !!refusal || !chosen || unchanged }))));
   if (refusal)
     c.append(h("div", { class: "row err", id: "ix-refused" }, refusal));
@@ -10060,9 +10099,11 @@ function interchangePanel() {
     }
   }
   // The changes are said to stay unsaved once there are changes (P75), as the
-  // patch panel says it after Apply, and only until Save writes them.
-  if (S.ix.applied && dirty())
-    c.append(h("div", { class: "row" }, "Applied " + S.ix.applied + ". The changes stay unsaved until you click Save."));
+  // patch panel says it after Apply: under the team the file went onto, until
+  // the next change or Save.
+  const a = S.ix.applied;
+  if (a && a.team === t.id && a.at === snapshot() && dirty())
+    c.append(h("div", { class: "row" }, "Applied " + a.label + ". The changes stay unsaved until you click Save."));
   else if (unchanged)
     c.append(h("div", { class: "row" }, "The team already holds every value of the chosen sections."));
   return c;

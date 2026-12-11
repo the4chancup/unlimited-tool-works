@@ -42,8 +42,6 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The Save editor draft's dialog changes since 7 Dec get their one SWE-2 round (`S1sedialogs`, under
-  `SEDIALOGS`).
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
@@ -61,9 +59,8 @@ each line saying what it waits on.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
   round ruled and its fixes merged, the last `s1a1ixfix`. The same pass over the Save editor's other dialogs, windows and side panels
-  (`SEDIALOGS`) is done but for its draft's review round (`S1sedialogs`, being worked on, above); the
-  maintainer accepted all ten proposals (P66 to P75), which `SERULED` has applied to the draft and built
-  (above).
+  (`SEDIALOGS`) is done, its draft's review round ruled and fixed (`s1sedialogsfix`); the maintainer accepted
+  all ten proposals (P66 to P75), which `SERULED` has applied to the draft and built (above).
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
   is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
@@ -2101,7 +2098,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         wrong version (a false flag written with no note) red in both tests (`.tmp/lead/s1a1ixfix_perturb.py`);
         the draft captured by `.tmp/lead/look_ixnotesfix.py`, both tooltips in the catalog's words; both
         crates' 1886 tests, clippy and fmt pass
-22. [~] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
+22. [x] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
     (the maintainer's ask, 2026-12-07: "Do the same pass over every other dialog and window of the save editor, and
     propose any improvements you think might be needed, with before and after pictures", then "Side panels too").
     Each surface read against the `spolsky` skill's checks 1 to 5, captured from the draft by
@@ -2120,11 +2117,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     formation pictures for a range of teams, Unsaved changes, Multi-team AATF, Live AATF's dock and window, the rules
     file's two refusals, Remove an imported ruleset (an × in a dropdown is easy to hit, so it keeps its question),
     the patch panel. Left as minor, no card: the boots and gloves dialog's two groups differ in width
-    - [~] **S1sedialogs** the draft's one SWE-2 round (a draft, as `S1exdraft`), started 2026-12-11 11:42, brief
-      `.tmp/s1sedialogs_brief.md`, worktree `4cc-studio-temp/review_sedialogs`; over `01398598b` (the name cut and
-      shirt number lowered on import, `panel=aatf`), `1ef55ddd3` (the panel's headings), `SERULED`'s draft
-      commits (`77e4ddcd8`, and the Save as question's), `STATWIDTH`'s (`c055f38f7`), the Applied lines ending
-      at Save (`af7c1ce9f`) and Copy/swap stats' one width (`a0e7d0c58`)
+    - [x] **S1sedialogs** the draft's one SWE-2 round (a draft, as `S1exdraft`), brief
+      `.tmp/s1sedialogs_brief.md`, over `01398598b` (the name cut and shirt number lowered on import,
+      `panel=aatf`), `1ef55ddd3` (the panel's headings), `SERULED`'s draft commits (`77e4ddcd8`, and the Save as
+      question's), `STATWIDTH`'s (`c055f38f7`), the Applied lines ending at Save (`af7c1ce9f`) and Copy/swap
+      stats' one width (`a0e7d0c58`). Ruled 2026-12-11 (the rulings' "Round S1sedialogs"): 10 accepted, one in
+      part, 5 rejected as states no sample reaches
+    - [x] **s1sedialogsfix** the round's fixes, by the lead, 2026-12-11: Fix database's notice names the save's
+      own repairs; the patch preview recomputed from the save, the Applied lines ending at the next change and
+      kept to the team applied onto; Save as's `.bak` clause only over a replaced file; the Comparator's Export
+      over every team, its notice `diff.txt written`; team keys noted only with their section; PES 2016's
+      16-letter shirt name; Cancel under the unsaved-changes prompt returning to it; a stale comment.
+      `.tmp/lead/sedialogs_checks.py` plays the first four (11 checks pass); the rest were read, not played
 23. [/] **SERULED** The maintainer's rulings on P66 to P75 (2026-12-07), applied to the plan, DECISIONS and the
     Save editor draft, the cards moved to "Ruled earlier"; then built in three slices (`build`). All ten accepted, five with
     the maintainer's changes (DECISIONS 2026-12-07 has each). P66's "PES 20xx is running" dialog offers Reload
@@ -9142,7 +9146,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   listed among its notes, in place of refusing the file (DECISIONS 2026-11-15 "A shirt number past the
   target's range is clamped"). Built on the branch `sk/shirtnum` (`8020e2eb1`,
   now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), which merges after 0.0.3's cut: `gbfg_vgl27.ted` imports into a PES 2017 save,
-  its 420 and 450 written as 255
+  its 420 and 450 written as 255. At its merge, the capped-value catalog text (the "Lowered to fit" heading's
+  tooltip) is checked to name shirt numbers (S1sedialogs-G10)
   - [x] **S1shirtnum** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: three accepted, fixed in `633aef440`. Then
     the batched Astra round
 - [ ] after 0.0.2 (the maintainer, 2026-11-15): docstrings: every doc comment of the codebase reread under the Shakespeare rule's
