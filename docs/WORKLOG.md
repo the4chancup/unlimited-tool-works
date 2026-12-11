@@ -2258,7 +2258,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           `.tmp/lead/look_copyline.py`); its test reads Copy's bounds; the picture dialog's lookup tested past a
           change; the plan's stale bullet and two docstrings. Two wrong versions red (`.tmp/lead/s1b_perturb.py`);
           the crate's 1388 tests, clippy and fmt pass
-        - [ ] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix`; brief to write once `_s1c_` is ruled
+        - [ ] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
+          `.tmp/seruled_s1br2_brief.md`, in the worktree `4cc-studio-temp/review_seruleds1b`; it starts when
+          `_s1c_`'s round frees the Devin sessions
         - [~] **S1seruleds1c** the round's part `_s1c_`, `s1`'s rules file import (`.tmp/seruled_s1c_brief.md`),
           started 2026-12-11 05:47
         - [x] **S1seruleds1a** the round's part `_s1a_`, `s1`'s Fix database and Set and Add
