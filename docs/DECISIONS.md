@@ -21895,3 +21895,12 @@ Why: the check cost a `studio` build on every catalog commit to catch a slip tha
 once; a gate pays only for a failure that comes back.
 Plan: no plan edit: `docs/LEAD.md` "Prevention", `docs/CONTRIBUTING.md`'s help paragraph and
 `scripts/commit.py`'s docstring changed with the gate's removal.
+
+## 2026-12-11 — save_editor — The second halves' label column is as wide as Conditioning on every version
+Decision (the maintainer): the label column of General info's and Main stats' second halves keeps
+one width on every PES version, as wide as PES 2021's "Conditioning", the longest label any
+version gives it. This replaces the earlier entry of the same day, "On a PES 2021 save, Form is
+named Conditioning", where the column widened on PES 2021 saves only; that entry's naming stands.
+Why: the panels keep one layout whichever save is open, as the Ability stats column already does
+for the widest stat name any version gives.
+Plan: plans/save_editor.md "Editing UI" (the pairs' label column, and the Ability stats paragraph).

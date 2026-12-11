@@ -436,7 +436,7 @@ input[type=checkbox]:indeterminate:not(:disabled) { box-shadow: inset 0 0 0 1px 
 .pcols .gen { padding-left: 6px; padding-right: 6px; }
 /* Every label 20 points from its box at least: the ability stats' label cells pad 14 on
    their right, the box's cell 6 on its left. */
-[data-panel=ability-stats] table.stats-grid td.ilabel { padding-right: 14px; }
+[data-panel=ability-stats] table.stats-grid td.ilabel { padding-right: 14px; white-space: nowrap; }
 [data-panel=ability-stats] table.stats-grid tr.sizer { visibility: collapse; }
 /* The three columns' titles on one line: Skills' row is as tall as its Cards
    left badge, which centres the title 3 points lower than a bare title, so
@@ -456,9 +456,8 @@ input[type=checkbox]:indeterminate:not(:disabled) { box-shadow: inset 0 0 0 1px 
    a bare title does. */
 .pcols .phead.captained { margin: -1.5px 0; display: flex; align-items: center;
   justify-content: space-between; }
-.pcols .phead.captained > .pair { display: grid; grid-template-columns: 52px 54px;
+.pcols .phead.captained > .pair { display: grid; grid-template-columns: 72px 54px;
   column-gap: 20px; align-items: center; margin-right: 6px; }
-.pcols .phead.captained.cond > .pair { grid-template-columns: 72px 54px; }
 .pcols .phead.captained .box { display: flex; justify-content: center; align-items: center;
   width: 54px; height: 18px; }
 .pcols .gen { padding-top: 3px; }
@@ -505,14 +504,13 @@ input[type=checkbox]:indeterminate:not(:disabled) { box-shadow: inset 0 0 0 1px 
 .gen .pair { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .gen .pair input[type=number], .gen .pair .box { width: 54px; box-sizing: border-box; flex: none; }
 /* The second half's pairs: the box just after a label column as wide as
-   the half's longest label, "Accuracy" (51.75 in the draft's font), the two
-   at the half's right edge, so its labels stand as near their boxes as the
-   longest allows, one left edge in both panels. Live AATF's cross sits left
-   of the label, in the gap between the halves. */
-.gen .pairs > .pair:nth-child(even) { display: grid; grid-template-columns: 52px 54px;
+   the longest label any version gives the half, PES 2021's "Conditioning"
+   for Form (71.83 in the draft's font), so the column keeps one width on
+   every version; the two at the half's right edge, one left edge in both
+   panels. Live AATF's cross sits left of the label, in the gap between the
+   halves. */
+.gen .pairs > .pair:nth-child(even) { display: grid; grid-template-columns: 72px 54px;
   column-gap: 20px; justify-content: end; }
-/* PES 2021 names Form Conditioning (CONDNAME), the half's longest label there (71.83). */
-.gen .pairs.cond > .pair:nth-child(even) { grid-template-columns: 72px 54px; }
 .gen .pairs > .pair:nth-child(even) .boxed { display: contents; }
 .gen .pairs > .pair:nth-child(even) > .gl { grid-column: 1; grid-row: 1; }
 .gen .pairs > .pair:nth-child(even) input[type=number],
@@ -5446,17 +5444,17 @@ function generalPanel(p, team) {
       h("div", { class: "combos" },
         ...counted("Name", "name", p.name, nameIn, unescName, fieldMark(p, "name")),
         ...counted("Shirt name", "shirt", p.shirt_name, shirtIn, t => t)),
-      h("div", { class: "pairs" + (formLabel() === "Form" ? "" : " cond") },
+      h("div", { class: "pairs" },
         num("Shirt number", p2 => p2.number, (x, v) => x.number = v),
         num("Age", p2 => p2.age, (x, v) => x.age = v, "age")),
       h("div", { class: "combos" }, gl("Nation"), nation))), "general");
   // Captain in the title's row, over the second column (`.phead.captained`).
   // The weak foot's two share one label: "Weak Foot: Usage", then "Accuracy".
   const main = named(h("div", { class: "col" },
-    h("div", { class: "row phead captained" + (formLabel() === "Form" ? "" : " cond") }, strong("Main stats"),
+    h("div", { class: "row phead captained" }, strong("Main stats"),
       h("div", { class: "pair" }, gl("Captain"), h("span", { class: "box" }, captain))),
     h("div", { class: "gen" },
-      h("div", { class: "pairs" + (formLabel() === "Form" ? "" : " cond") },
+      h("div", { class: "pairs" },
         num("Height", p2 => p2.height, (x, v) => x.height = v, "height"),
         num("Weight", p2 => p2.weight, (x, v) => x.weight = v, "weight"),
         small("Injury Resistance", "Injury Resistance",

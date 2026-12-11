@@ -738,9 +738,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
        box, so its box starts at the x those rows' fields start at; the second ending at the
        panel's right margin, the halves taking the room between). Each box is 54 points wide:
        on the first half at the half's right edge, on the second just after a label column as
-       wide as the second halves' longest label in either panel ("Accuracy", or
-       "Conditioning" on a PES 2021 save, below), the two at the
-       half's right edge, so a short label (Age, Form) stands as near its box as the longest
+       wide as the longest label any version gives the second halves of either panel (PES
+       2021's "Conditioning" for Form, below), so the column keeps one width on every
+       version, as the Ability stats' does; the two at the half's right edge, so a short label (Age, Form) stands as near its box as the longest
        allows, every second-half label of both panels at one x.
      - Then Nation, a combo of the open save's version's nations, each entry `ID - NAME`
        (`231 - SAN MARINO`, the game's own spelling, in its capitals), ordered by ID, so
@@ -909,8 +909,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
      PES 2021's screen also calls Form Conditioning, and so does the Save editor on a PES 2021
      save, wherever it names Form: the Main stats panel, the Squad screen's column, the AATF
      rows' rule column and sentences, and the changes lists, `stat_name` giving the name. The
-     second halves' label column of General info and Main stats then takes Conditioning's
-     width, so their labels and boxes keep one x on that version.
+     second halves' label column of General info and Main stats is as wide as Conditioning on
+     every version, so the panels do not change their layout from one save to another.
 
      The labels are left-aligned in one column starting at one x and the numbers in another,
      as General info's are. A short label such as Jump then stands far from its number, which

@@ -6345,8 +6345,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               Form's label before the draft edit; then the code, with `stat_name` giving it and the fixed labels
               (`abilities::SMALL_STATS`, `team_widgets`' rule column) reading it. The maintainer ruled
               Conditioning 2026-12-11 (`ANSWERS1211`; DECISIONS that day). Drafted the same evening: the draft's
-              `formLabel`, and the second halves' label column of General info and Main stats 72 points wide on
-              PES 2021 (Conditioning measures 71.83), Captain's label with them. Next the code, a sidekick slice
+              `formLabel`, and the second halves' label column of General info and Main stats 72 points wide
+              (Conditioning measures 71.83), Captain's label with them. First on PES 2021 alone; the maintainer
+              then asked for one width on every version (`core/gui.md` "Widths across versions"; DECISIONS that
+              day), since on PES 2021 the wider column had squeezed the Ability stats column until both
+              Awareness labels wrapped (`.tmp/lead/look_widths/`, run by `.tmp/lead/look_widths.py`: wrapped
+              on the committed draft in a 1280-wide window, none after the fix at any of the three window
+              sizes). The Ability stats labels no longer wrap at all. Next the code, a sidekick slice
             - [x] **S1statnamesfox** its SWE-2.1 round over `7618a558d`, ruled 2026-12-06
               (`.tmp/lead/rulings_statnames.md`): 2 accepted, none of reach (a), so the SWE loop ends: the stats' doc
               comments no longer copy the games' names in brackets (they point at `stat_name`), and the plan's
