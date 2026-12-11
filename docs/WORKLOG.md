@@ -10334,7 +10334,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     contradiction. Verified (`.tmp/lead/s2cicfixb_verify.log`), committed `c0328650c`, merged
                     `716fd0251`
               - [ ] **S3ciC** the group's third SWE-2.1 round, over the code as `s2cicfix` leaves it, owed because
-                S2ciC-b-1 reached real exports
+                S2ciC-b-1 reached real exports; held for low-consumption mode, which ended 2026-12-10, so it runs
+                next
               - [ ] **N2ciC** Neon's second round over the group, after the SWE-2.1 loop (`S3ciC`) ends
             - [x] **ciCcount** `N1ciC-1`'s count: done 2026-12-07, which ruled `N1ciC-1` accepted (a)
               (`.tmp/lead/rulings_compilein.md`). `.tmp/lead/ciccount.py`
@@ -10378,9 +10379,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   before), none newly refused; 73 bone conflicts and 17 `skeleton=differs` left, under 38 distinct player
                   folders. No compile logs `model_conversion_failed`, so the probe's 1294 failures reach no real
                   compile. The 35 are `n1cic2`
-                - [ ] **n1cic2** the 35 pre-Fox exports still refused on PES 21 after `n1cic1fix`: a new investigation and slice, unless the maintainer answers
-                  `docs/maintainer/questions.html` "The 35 pre-Fox exports PES 18-21 still refuses" otherwise. The
-                  lead's
+                - [ ] **n1cic2** the 35 pre-Fox exports still refused on PES 21 after `n1cic1fix`: a new investigation
+                  and slice. Held for low-consumption mode, which ended 2026-12-10; its card and the review rounds'
+                  went 2026-12-11, their question being what runs before the switch. The lead's
                   reading, from the code and one folder, unverified: a part kept out of a group (a hand-split face
                   part, whose hands go to the gloves, or a part whose textures resolve from another folder) is still
                   converted alone and meets the merged group in the exact FMDL merge. Example: 4CCTANGIBLES' "09 -
@@ -10397,9 +10398,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   gaps, a field no input varies), 2 rejected as edge cases, none on a real input, so the SWE-2.1
                   loop ends. Its fixes ride with `n1cic2`, which reworks the same code. The Neon round owed is
                   `N1n1cic`
-                - [ ] **N1n1cic** Neon's round over `n1cic1fix` and `n1cic2` together, after `n1cic2` merges (the
-                  lead's default, named on `docs/maintainer/questions.html` "Which review rounds run before
-                  low-consumption mode": one paid round over both fixes)
+                - [ ] **N1n1cic** Neon's round over `n1cic1fix` and `n1cic2` together, after `n1cic2` merges: one
+                  paid round over both fixes, on Astra while Neon is set aside
                 - [x] **n1cicinv** the investigation, one sidekick run (SWE-2 Flash), its report only, nothing
                   merged: done 2026-12-07 (report `.tmp/n1cicinv.notes.md` in `4cc-studio-temp/sk_n1cicinv`, a
                   throwaway probe calling the real `convert_part` on all 85 exports). Of 618 first conflicts per
