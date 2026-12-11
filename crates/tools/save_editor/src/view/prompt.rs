@@ -3,7 +3,8 @@
 //! close or an open would write or lose, met by the window's close, Close
 //! save or one of the File menu's opens. The save's running-game question
 //! (`edit_mode_dialog`) shares the module: the window's Save and Save as
-//! ask it first while the save's own PES runs (SE-GUI-21's window rule).
+//! ask it first when the file they write is the game's own save and its PES
+//! runs (`session::writes_running_game_save`, SE-GUI-21's window rule).
 //! So does `confirm`, the question a dialog asks before it removes a file.
 
 use std::collections::{HashMap, HashSet};
@@ -120,8 +121,8 @@ pub(super) struct TableResponse {
 /// The prompt's buttons.
 #[derive(Debug)]
 enum Answer {
-    /// Writes the save first (the running-game question first when the
-    /// save's own PES runs), then goes on.
+    /// Writes the save first (the running-game question first when it
+    /// writes the game's own save and that PES runs), then goes on.
     Save,
     /// Goes on without writing.
     Discard,
@@ -428,9 +429,9 @@ pub(super) fn roster_for<'a>(
 /// answers. Cancel — the button, Esc or a click on the backdrop — closes
 /// it and changes nothing; Discard goes on at once; Save writes first
 /// and goes on only once the file is written (the running-game question
-/// first when the save's own PES runs). A row's X puts that change back
-/// alone, the prompt open a row shorter — or, the last row's, runs the
-/// pending action as a clean save's prompt would.
+/// first when it writes the game's own save and that PES runs). A row's X
+/// puts that change back alone, the prompt open a row shorter — or, the
+/// last row's, runs the pending action as a clean save's prompt would.
 pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, running: &dyn Fn() -> Vec<RunningPes>) {
     let Some(prompt) = view.prompt.as_mut() else {
         return;

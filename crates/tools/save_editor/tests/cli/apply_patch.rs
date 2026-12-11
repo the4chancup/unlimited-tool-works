@@ -513,6 +513,15 @@ fn a_patch_is_refused_while_the_saves_own_pes_runs() {
     APPLY_PATCH.assert_refused_while_its_game_runs();
 }
 
+// `--out` at any other path is no file the game writes back: with the
+// save's own PES running and no flag the copy is written and the game's
+// save stays as it was.
+// SE-CLI-03
+#[test]
+fn a_patch_to_a_plain_out_is_written_while_the_game_runs() {
+    APPLY_PATCH.assert_plain_out_written_while_its_game_runs();
+}
+
 // SE-CLI-03
 #[test]
 fn a_patch_is_written_while_its_pes_runs_given_edit_mode_closed() {

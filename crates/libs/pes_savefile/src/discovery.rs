@@ -53,12 +53,14 @@ pub fn save_layout(version: PesVersion) -> SaveLayout {
 /// under any root: its components end with `KONAMI`, the version's game
 /// folder, where the version keeps account folders one folder of ASCII
 /// digits (the same test discovery applies), `save` and the save's file
-/// name. Names compare ASCII-case-insensitively, as Windows paths do. Pure:
-/// it reads no file. The shape, not the Documents folder, is what counts —
-/// a test's scratch tree and a member's moved Documents folder keep it.
+/// name. Names compare ASCII-case-insensitively, as Windows paths do. A
+/// relative path is taken from the current folder. Reads no file. The shape,
+/// not the Documents folder, is what counts — a test's scratch tree and a
+/// member's moved Documents folder keep it.
 pub fn is_game_save(path: &Path, version: PesVersion) -> bool {
     let layout = save_layout(version);
-    let names: Vec<&std::ffi::OsStr> = path
+    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    let names: Vec<&std::ffi::OsStr> = absolute
         .components()
         .filter_map(|component| match component {
             std::path::Component::Normal(name) => Some(name),
@@ -343,6 +345,12 @@ mod tests {
             .join("save")
             .join("EDIT00000000");
         assert!(is_game_save(&p17, PesVersion::Pes17));
+        // PES 15's save is `EDIT.bin`, and `EDIT00000000` beside it is no save.
+        let p15 = Path::new("KONAMI")
+            .join("Pro Evolution Soccer 2015")
+            .join("save");
+        assert!(is_game_save(&p15.join("EDIT.bin"), PesVersion::Pes15));
+        assert!(!is_game_save(&p15.join("EDIT00000000"), PesVersion::Pes15));
 
         for (path, version) in [
             // The digits folder PES 21 needs is missing.

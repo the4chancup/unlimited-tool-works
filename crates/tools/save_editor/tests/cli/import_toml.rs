@@ -281,30 +281,13 @@ fn a_write_is_refused_while_the_saves_own_pes_runs() {
     IMPORT_TOML.assert_refused_while_its_game_runs();
 }
 
-// `--out` at any other path is no file the game writes back: with the
-// save's own PES running and no flag it is written.
+// `--out` at any other path is no file the game writes back, even with
+// `--base` the game's own save: with the save's own PES running and no
+// flag the copy is written and the game's save stays as it was.
 // SE-CLI-03
 #[test]
 fn a_write_to_a_plain_out_is_written_while_the_game_runs() {
-    let sandbox = Sandbox::new("import_running_plain_out");
-    sandbox.fixture(PesVersion::Pes21, "EDIT");
-    fs::write(
-        sandbox.path("co.toml"),
-        format!("[team]\nid = {CO}\n\n[players.03]\nname = \"PATCH\"\n"),
-    )
-    .unwrap();
-    let args = [
-        "import-toml".to_owned(),
-        sandbox.arg("co.toml"),
-        "--base".to_owned(),
-        sandbox.arg("EDIT"),
-        "--out".to_owned(),
-        sandbox.arg("OUT"),
-    ];
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let run = sandbox.run_with_running(own_game_runs, &args);
-    assert_eq!(run.exit_code(), 0, "{:?}", run.messages());
-    assert!(sandbox.path("OUT").exists(), "the plain --out was written");
+    IMPORT_TOML.assert_plain_out_written_while_its_game_runs();
 }
 
 // SE-CLI-03
@@ -317,4 +300,43 @@ fn a_write_goes_ahead_while_its_pes_runs_given_edit_mode_closed() {
 #[test]
 fn a_write_goes_ahead_while_only_another_versions_pes_runs() {
     IMPORT_TOML.assert_written_while_another_version_runs();
+}
+
+/// Puts the process's current folder back when dropped, also when the test panics.
+struct CurrentFolder(std::path::PathBuf);
+
+impl Drop for CurrentFolder {
+    fn drop(&mut self) {
+        std::env::set_current_dir(&self.0).unwrap();
+    }
+}
+
+// Run from the save's folder, a relative `--out` naming the game's save is
+// that save: refused while its PES runs, the save unchanged. The current
+// folder is the process's, so `check_aatf.rs`'s relative `--rules` lookups
+// may run meanwhile; they find no file there either, as in the crate folder.
+// SE-CLI-03
+#[test]
+fn a_relative_out_naming_the_games_save_is_refused_while_the_game_runs() {
+    let sandbox = Sandbox::new("import_running_relative_out");
+    (IMPORT_TOML.setup)(&sandbox);
+    let game = sandbox.path(GAME_SAVE);
+    let before = payload(&game);
+    let run = {
+        let _back = CurrentFolder(std::env::current_dir().unwrap());
+        std::env::set_current_dir(game.parent().unwrap()).unwrap();
+        sandbox.run_with_running(
+            own_game_runs,
+            &[
+                "import-toml",
+                &sandbox.arg("co.toml"),
+                "--base",
+                "EDIT00000000",
+                "--out",
+                "EDIT00000000",
+            ],
+        )
+    };
+    run.assert_refused(2, &["PES 2021", "--edit-mode-closed"]);
+    assert_eq!(payload(&game), before, "the game's save is unchanged");
 }

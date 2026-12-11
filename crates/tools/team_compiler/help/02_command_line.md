@@ -46,13 +46,14 @@ the save and not in the CPKs: each player's appearance and motions, from his `se
 export's root adds the players' names.
 
 After an install, or with `--mode sideload`, the patch is applied to your save, and the save you
-had is kept beside it as `EDIT00000000.bak`. To apply it to another save, use `UTW save-editor apply-patch`.
+had is kept beside it with `.bak` added to its name (`EDIT00000000.bak`, or `EDIT.bin.bak` on PES
+2015). To apply it to another save, use `UTW save-editor apply-patch`.
 
 While that PES version is running and the savefile is its own save (`EDIT00000000` in its folder
-under `Documents\KONAMI`), close its Edit mode and add `--edit-mode-closed`: leaving Edit mode
-after a change there writes the game's own copy over the save. The next time you open Edit mode it
-reads the new save, with no need to restart the game. A savefile at any other path is written
-without the flag.
+under `Documents\KONAMI`, or `EDIT.bin` on PES 2015), close its Edit mode and add
+`--edit-mode-closed`: leaving Edit mode after a change there writes the game's own copy over the
+save. The next time you open Edit mode it reads the new save, with no need to restart the game. A
+savefile at any other path is written without the flag.
 
 **Settings**
 

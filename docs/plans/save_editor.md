@@ -1440,9 +1440,9 @@ undone again (with nothing changed, leaving Edit mode leaves the file alone). So
 The tool therefore tells the member, before writing, how to keep the write rather than
 refusing. We do not refuse, as the first rule did on the belief that the game writes its save
 back when it exits: that made a member close the whole game for every edit, which Load makes
-unnecessary. A PES reads and writes only its own save: `EDIT00000000` in its folder under
-`Documents\KONAMI` (the files `pes_savefile::discover_savefiles` finds for its version, one per
-account where the version keeps account folders). So only a write to that file is checked: a
+unnecessary. A PES reads and writes only its own save: `EDIT00000000` (`EDIT.bin` on PES 15) in
+its folder under `Documents\KONAMI` (the files `pes_savefile::discover_savefiles` finds for its
+version, one per account where the version keeps account folders). So only a write to that file is checked: a
 write to any other file, or while only a PES of another version runs, asks nothing, since no
 game ever writes that file.
 

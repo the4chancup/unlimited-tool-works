@@ -146,6 +146,32 @@ impl WritingCommand {
         }
     }
 
+    /// With the save's own game running and no flag, the command run with its `--out` a plain
+    /// path (`OUT`, in place of the game's save) writes that path and leaves its `--base`, the
+    /// game's own save, as it was.
+    fn assert_plain_out_written_while_its_game_runs(&self) {
+        let sandbox = self.prepare("plain_out");
+        let base = payload(&sandbox.path(GAME_SAVE));
+        let mut args = (self.args)(&sandbox);
+        let out = args.iter().position(|arg| arg == "--out").unwrap() + 1;
+        args[out] = sandbox.arg("OUT");
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let run = sandbox.run_with_running(own_game_runs, &args);
+        assert_eq!(run.exit_code(), 0, "{}: {:?}", self.name, run.messages());
+        assert_ne!(
+            payload(&sandbox.path("OUT")),
+            base,
+            "{}: the plain --out was written",
+            self.name
+        );
+        assert_eq!(
+            payload(&sandbox.path(GAME_SAVE)),
+            base,
+            "{}: the game's save is unchanged",
+            self.name
+        );
+    }
+
     /// With the save's own game running and `--edit-mode-closed`, the command writes what it
     /// writes with no game running.
     fn assert_written_given_edit_mode_closed(&self) {

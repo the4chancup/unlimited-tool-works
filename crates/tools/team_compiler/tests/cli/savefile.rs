@@ -1,7 +1,8 @@
 //! The savefile update (`spec/team_compiler/pipeline.md` "6. Post-processing"): a deployed or
 //! sideloaded run applies the `aesthetics_patch.toml` it just wrote to the local
-//! savefile (`pes_savefile`'s `apply`), skipped while the target's PES runs unless the run
-//! was given `--edit-mode-closed`, and never when the game loads nothing of the run.
+//! savefile (`pes_savefile`'s `apply`), skipped while the target's PES runs and the file is its
+//! own save (`pes_savefile::discovery::is_game_save`) unless the run was given
+//! `--edit-mode-closed`, and never when the game loads nothing of the run.
 
 use std::fs;
 use std::path::PathBuf;
