@@ -21944,3 +21944,12 @@ and `quick_compile.bat`, a stopgap until the window covers the compile, would ot
 the built-in defaults until the window's first start.
 Why: early releases need extra care while parts of the program are not ready.
 Plan: plans/core/distribution.md "Data location: asked on first run".
+
+## 2026-12-11 — pes_savefile — A member's install holds one save per PES version
+Decision (the maintainer, a fact about real use): in 4cc nobody keeps several PES accounts, and
+Steam copies are not used, so discovery finds at most one game save per PES version. Where the
+work needs the game's own save of a version (the Comparator's Second save list), it takes that
+one save. Code is not added for several account folders holding saves, and a review concern
+that needs them is rejected. Discovery's all-digit account folders (2026-10-29) stay as built.
+Why: code for an input that never occurs is bloat.
+Plan: plans/save_editor.md "Comparator (gameplay + aesthetics)".

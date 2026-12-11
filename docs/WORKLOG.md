@@ -45,8 +45,10 @@ each line saying what it waits on.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, and its fixes
   (`s1gamesavefix`) are being made.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
-  the build's changes follow, the first two with sidekicks: the windows' title bar colour (`WINBAR`), and the
-  Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), merged.
+  the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`),
+  and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
+  (`S1cobfix2`) is running. The Comparator's Second save list (`CMPLIST`) is being briefed, for Sonnet, whose trial as a
+  sidekick (`SONNETSK`) runs.
 - The must-read guard's SWE-2 round (`S1mustread`), the hook that holds a session's work until it has read its
   handover.
 
@@ -2822,16 +2824,22 @@ and no phase closes with one outstanding.
   savefile review, `gate-for-a-review-catch` in `HELPGATE` (the gate removed, `LEAD.md` "Prevention"
   and the global rules saying when a gate is owed), `handover-gate-back` in `HANDOVERGATE2`.
   The build's changes, besides the Conditioning name, which is `CONDNAME`'s:
-  - [~] **WINBAR** a window's title bar in the player list's colour (`core/gui.md` "Windows"), for every
-    `egui::Window`: the Help window, the Comparator, Copy/swap stats, Live AATF. The ✕ is built already.
-    A sidekick slice, drafted (`docs/prototypes/index.html`'s `.modal-bg.floating .window .title` and
-    `.help-win .title-row`, `save_editor.js`'s `.panel .title`). Briefed 2026-12-11 (`.tmp/brief_winbar.md`
-    in `4cc-studio-temp/sk_winbar`, branch `sk/winbar`, SWE-2 Flash): one `studio_core` helper shows every
-    window with the colour set for its title bar alone, and clippy refuses egui's own `Window::show`. Its first
-    run met Devin's free-model limit before its first step and was resumed at the reset
-    (`brief_winbar_go.md`). `CMPLIST` waits for its merge, both touching `comparator.rs`
-  - [ ] **CMPLIST** the Comparator's Second save list in place of `Pick…` (`save_editor.md` "Comparator";
-    the draft's `secondSaveCombo` and `cmpChoices`). A sidekick slice
+  - [x] **WINBAR** a window's title bar in the player list's colour (`core/gui.md` "Windows"), for every
+    `egui::Window`: the Help window, the Comparator, Copy/swap stats, Live AATF. Briefed 2026-12-11
+    (`.tmp/brief_winbar.md`): one `studio_core` helper, `widgets::show_window`, shows every window with the
+    colour set for its title bar alone, and clippy refuses egui's own `Window::show`. Run twice from one brief,
+    on SWE-2 Flash (`4cc-studio-temp/sk_winbar`) and on Sonnet (`sk_winbar_sonnet`, `SONNETSK`); both landed
+    every deliverable with its red runs, and Sonnet's was merged for its stronger tests. Both met the same
+    two errors in the brief's tests (the window's fade-in needs time between frames; the title bar is not
+    under half of a one-label window), premises the brief had read from egui's source without running
+    them (M6). The lead added the CHANGELOG line. Checks: `.tmp/winbar_verify.log` and `winbar_verify2.log`
+    there (2115 tests of `studio_core`, `save_editor` and `export_grid`, clippy, fmt, wasm). Merged
+    2026-12-11 (`6334fa46f`, merge `937afa49e`)
+    - [ ] **S1winbar** its first SWE-2 round (a trio) over the merge, then Astra's round (shipped code)
+  - [~] **CMPLIST** the Comparator's Second save list in place of `Pick…` (`save_editor.md` "Comparator";
+    the draft's `secondSaveCombo` and `cmpChoices`). A sidekick slice on Sonnet (`SONNETSK`). Its code map
+    is done (`.tmp/cmplist_map.findings.md`, from `4cc-studio-temp/map_cmplist`); the maintainer's fact that
+    an install holds one save per version (DECISIONS 2026-12-11) settles which game save it lists
 - [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
   runs, found 2026-12-11: the overseer's firings 175 and 176 got no answer from their SWE-2.1 halves, and
   the `n1cic2count` sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half
@@ -2893,7 +2901,7 @@ and no phase closes with one outstanding.
     CPU than a waiting run". Checked live: a sidekick run in a junctioned worktree, missed through the other
     spelling by the old code (red) and found through both by the new; a search run's own session found by
     its model. No test holds `find_run` or `session_of`; the watcher's test script passes
-- [ ] **SONNETSK** Claude Sonnet 5.5 tried as a sidekick (the maintainer, 2026-12-11: "we should evaluate
+- [~] **SONNETSK** Claude Sonnet 5.5 tried as a sidekick (the maintainer, 2026-12-11: "we should evaluate
   using Sonnet as a sidekick"), through `claude -p` (`run_claude_sidelead.py` with `claude-sonnet-5-5`) in a
   worktree of its own, on a slice SWE-2 Flash would otherwise take, `ANSWERS1211`'s first. A per-slice tally
   in memory (landed first time or not, rework findings, lead fixes, brief errors it caught, minutes, the
@@ -2901,8 +2909,8 @@ and no phase closes with one outstanding.
   first slice: `WINBAR` and `cobfix2` went to SWE-2 Flash first (the maintainer, 2026-12-11: "that should
   have come before calling more SWE sidekicks"). Settled by letting both finish and running `WINBAR` on
   Sonnet too, from the same brief, as a direct comparison (`4cc-studio-temp/sk_winbar_sonnet`, branch
-  `sk/winbar_sonnet`, started 2026-12-11 22:17); Sonnet then takes the next slices (`CMPLIST`, `CONDNAME`'s
-  code)
+  `sk/winbar_sonnet`, started 2026-12-11 22:17); Sonnet's was merged. Sonnet then takes the next slices
+  (`CMPLIST`, `CONDNAME`'s code)
 - [ ] **SIDENAME** `run_claude_sidelead.py` renamed for what it runs: a sidekick on a brief, the `sidekick`
   skill's Claude route, not a side-lead (that setup is dormant). The maintainer, 2026-12-11: "Rename it later.
   Names define us." The rename reaches the script, its settings file's name, the skills that name it, the
@@ -9428,8 +9436,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         two CHANGELOG lines under Fixes (both bugs shipped in 0.0.2). Checks: `.tmp/cobfix2_verify.log` there
         (the crate's 1787 tests, clippy, fmt, the acceptance report, the draft help). Merged 2026-12-11
         (`f3dfaf3e9`, merge `d6de38982`)
-        - [ ] **S1cobfix2** its first SWE-2 round (a trio), over the merge, in an hour with no SWE-2.1 run yet;
-          the Compiler writes the game's files, so a SWE-2 loop, then Astra
+        - [~] **S1cobfix2** its first SWE-2 round (a trio), over the merge; the Compiler writes the game's
+          files, so a SWE-2 loop, then Astra. Running since 2026-12-11 23:04 (`.tmp/s1cobfix2.md` in
+          `4cc-studio-temp/review_cobfix2r`, at `d6de38982`), the 23:01 hour's SWE-2.1 run
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
