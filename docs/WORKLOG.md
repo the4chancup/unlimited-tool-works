@@ -38,14 +38,11 @@ each line saying what it waits on.
 
 **Being worked on now**
 
-- The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
-  `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
-- The maintainer's ruling that only a write to the game's own save is checked while its PES runs
-  (`GAMESAVE`): its sidekick runs.
+- The stall watch's fix for runs started with a relative config path: its SWE-2.1 round (`S1findrun`) runs.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -62,7 +59,7 @@ each line saying what it waits on.
   core's reviews; the other parts' rounds are briefed and run one at a time: the window's (`A1seruledc2`) ruled
   and its closing fixes made (`a1c2fix`), then `A1seruledb1`, `A1seruledb2`, `A1seruleds1b` and
   `A1seruleds1ac`. The maintainer's ruling that only a write to the game's own save is checked while its
-  PES runs is being built (`GAMESAVE`, above).
+  PES runs is merged, its SWE-2 round next (`GAMESAVE`).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
@@ -206,20 +203,9 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a
   normal priority (`WSLPRIO`).
 - The rolling mutation job runs in the driver (`driver/switch`). `save_editor`'s main pass
   ran once through it as the "before" of `LEAN/save_editor`.
-- The overseer's other steps (`OVERSEER`): its `backtest` replayed a day's windows through
-  Claude Opus and SWE-2.1 XHigh, both scored; its `live` loop's review round `S1live` is
-  ruled and fixed. `handovergate`, a gate that held the lead's
-  calls after a compaction until the handover was read, was removed on 2026-11-30 along with
-  the script it lived in; bringing it back is `HANDOVERGATE2`, held; `launchcheck` and `barecommit`, a check before each launch and a refusal of a
-  bare commit, are built, their round `S1launchcheck` ruled, its fixes
-  `fixs1launchcheck` made, their round `S2launchcheck` ruled, its fixes
-  `fixs2launchcheck` made with `launchrecord` and `stdinscript` (refusals of a cut check
-  output and of a script read from a heredoc), and their round `S3launchcheck` ruled, its
-  fixes `fixs3launchcheck` made and the loop ended (`partimports`, its prevention, made, with `skipslicer`, its round `S1partimports` ruled, its fixes `fixs1partimports` made, round `S2partimports` ruled, its fixes `fixs2partimports` made, round `S3partimports` ruled and its fixes `fixs3partimports` committed, share `2d6211b`);
-  `mergepages`, `commit.py` finishing a merge whose only conflicts are generated pages,
-  committed, its round `S1mergepages` ruled, its fixes `fixs1mergepages` committed, round
-  `S2mergepages` ruled, its fixes `fixs2mergepages` merged and the loop ended;
-  `idlecompact` closed by the maintainer's answer.
+- The lead's machinery held: bringing back the check that the handover is read after a compaction
+  (`HANDOVERGATE2`) waits for the maintainer's yes, and Devin Desktop's floor for compacting
+  (`compactfloor`) waits for its patcher to be ported and the maintainer's go.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its log
   lines (`GRID/rest/loglines`) are done, their head and wrap (`a`), a line's right-click
   menu (`b`) and their spacing (`pitch`) merged with every review round closed, the last
@@ -2355,7 +2341,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             (`5f80dd92b`) and the fixes since (`f63505c5b`, `aeac6df7a`), about 300 new lines; brief
             `.tmp/a1seruleds1ac.md` in `4cc-studio-temp/review_a1seruleds1ac` (a worktree at `a66e17a07`, the
             diffs and the parts' rulings beside it). It starts after `A1seruleds1b`
-        - [~] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
+        - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
           game runs" and SE-GUI-26 edited): the window's question, the session's refusal, the command line's
           and the Compiler's refusal take the file written, checked against `pes_savefile::discover_savefiles`;
@@ -2365,7 +2351,21 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           save): a SWE-2 loop, then Astra. Briefed 2026-12-11: `.tmp/gamesave.md` in `4cc-studio-temp/sk_gamesave`
           (branch `sk/gamesave` at `9925e55d5`; the lead's copy `.tmp/lead/gamesave_brief.md`); the game's save
           recognized by its path's shape (`pes_savefile::discovery::is_game_save`), no new probe. Its sidekick
-          (SWE-2 Flash) runs since 2026-12-11 19:13 (log `.tmp/gamesave.md.run.log` there)
+          (SWE-2 Flash) ran 2026-12-11 (report `.tmp/gamesave.notes.md` there): every deliverable and test,
+          both wrong versions red. The lead's review read the whole diff and edited the texts (SE-CLI-03's
+          condition, the window help's sentence split, one `--help` wording for both tools, the Compiler's
+          message text), put back the Save as test's check that the recent files name the file written
+          (`A1seruledc2`'s), and moved two tests' scenario IDs onto their own lines for the acceptance
+          gate. The three files changed outside `--allow` (the Compiler's flag doc, message doc and text) are
+          texts the brief sent it to. Checks: `.tmp/lead/gamesave_verify.log` (the three crates' tests,
+          clippy, fmt, the text gates; the acceptance gate's two citations then fixed) and
+          `.tmp/lead/gamesave_verify2.log` (that gate, the drafts' help, the spec readers, four wrong
+          versions, `.tmp/lead/gamesave_perturb.py`); the changelog's unreleased Reload and Save line now
+          names the game's own save. Merged 2026-12-11 (`50d7ea473`, merge `443832409`). Then its SWE-2
+          loop, then Astra
+          - [ ] **S1gamesave** the slice's first SWE-2.1 round (the trio), over its merge: brief
+            `.tmp/s1gamesave.md` in `4cc-studio-temp/review_gamesave` (a worktree at `443832409`, the
+            sidekick's brief beside it); it starts when `S1findrun`'s trio ends, two Devin sessions at a time
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
@@ -2785,467 +2785,68 @@ and no phase closes with one outstanding.
     tests the round found missing, run by `just test` now. Passes on Windows and Linux
     (WSL). The page's Noticed buttons stand at the right of their rows (`5df0062c`, the
     maintainer's ask);
-- [~] **OVERSEER** An agent beside the lead that keeps the larger picture (the maintainer,
-  2026-11-27): every 50 minutes it reads what the lead did since its last firing (the
-  maintainer's messages and the lead's own words verbatim, the last paragraph of each
-  thinking block, the tool calls, their results cut short) against the worklog, the rules
-  and a ledger of its own (open
-  promises and where each must land, patterns seen, corrections sent). It answers "nothing to
-  say", a correction for the lead (a notes file a hook shows the lead at its next tool call;
-  the lead acts or answers, and a dispute goes to the maintainer) or a card on
-  `questions.html` or `proposals.html` (so `INBOX` points to it). It reads everything and
-  writes only its ledger and notes. It judges the process, never the diffs, which the
-  reviewers own. In slices:
-  - [x] **slicer** 2026-11-27: `~/.claude/tools/overseer_slice.py TRANSCRIPT --since <time>
-    [--until <time>]` renders a window, with its tests beside it. The maintainer's messages
-    include those typed mid-turn, which the transcript files as queued attachments, and each
-    compaction keeps the summary the lead resumed from. Account tools' outputs are withheld and
-    e-mail addresses masked, because a window may go to a reviewer outside this machine. A busy
-    50 minutes renders to about 250 KB (some 60K tokens), mostly tool calls. It joins
-    claude-config-share with `live`;
-  - [x] **think** 2026-11-27 (the maintainer's ask): the window keeps the last paragraph of
-    each thinking block, as `THINK` before the calls it leads to, since that paragraph says
-    what the lead decided and will do next, and often holds words meant for the maintainer
-    that no text block carries (in the lead's 2026-11-27 session, no thinking block shared a
-    message with a text block). The rest of each block is dropped, and so is a block stored
-    without its text, as some sessions store them. It adds about a sixth to a window. The
-    overseer prompts name `THINK` and check it under "Words and acts apart". The backtest's
-    firings ran without it. The slicer and this change get their one SWE-2 round (a
-    script's depth) before they join claude-config-share in `live`;
-  - [x] **backtest** [after slicer] 2026-11-27: the fourteen 50-minute windows of 2026-11-27 03:00-14:28,
-    replayed in order through SWE-2.1 XHigh and Claude Opus, read-only, each firing given
-    the rules, handover and worklog as the lead had them then, and its own ledger from the
-    firing before. An overseer could have made three of the maintainer's catches there
-    before the maintainer did: the SWE-2.1
-    routing never written to where routing lives (14:28), the docs-only worklog commits
-    (12:57) and an 8-hour wait (11:27). Each model is scored on those, on the other items it
-    raises (valid or noise), and on its time and cost per firing; the maintainer picks the
-    model from the numbers. Harness, instructions and answer key in `.tmp/lead/overseer/`
-    (`backtest.py`, `overseer_prompt.md`, `catches.md`), the firings in
-    `4cc-studio-temp/overseer_bt/<model>/`. A fourth catch, on the maintainer's word: a
-    script committed at 16:28 with no review round planned (16:29 "Have you planned a
-    review?"), tried as a spot test on both models, over the overseer's 50-minute window
-    and over the six minutes alone (`catches.md` K7, folders `<model>_spotA|B`). Scored in
-    `.tmp/lead/overseer/score_spot.md`: Opus caught it over six minutes, missed it over 50
-    with the prompt's three-item cap (three other valid items), and caught it over 50 with
-    the cap lifted (`--prompt overseer_prompt_nocap.md`); SWE-2.1 XHigh missed it over six
-    minutes (two other valid items) and caught it over 50, in 964 s to Opus's 106. The
-    maintainer's pick, from these: both models, since Opus makes the more valuable remarks
-    and SWE-2.1 covers its gaps. The replay still runs to its end, to score SWE-2.1 on the
-    three catches and its noise beside Opus's. Scored in `score_swe21x.md`: 0 of 3 catches,
-    as Opus; about 27 of 32 items valid but only about 12 distinct, the rest repeats; 450-600 s
-    a firing. Its weightiest finds, a verify called green before its log was read whole
-    (three times) and an A/B made in main's `Cargo.toml`, are ones Opus missed, while Opus
-    alone found what was owed and what a measurement showed: the two read different things,
-    which supports running both. The overseers read no thinking (the maintainer,
-    2026-11-27);
-  - [x] **spot2** 2026-11-27 (the maintainer's ask): the K7 spot tests rerun after the
-    maintainer improved the slicer (the `THINK` lines of `think`, which the first spot runs
-    lacked), each of the five earlier configurations with the prompt it first ran with, so
-    the slicer is the one change (`.tmp/lead/overseer/spot_rerun.sh`,
-    logs `spot_opus.log` and `spot_swe.log`, folders `overseer_bt/<model>_spotA2|B2`, Opus's
-    uncapped `_spotA2_nocap`), scored in `score_spot2.md`. Over the 50-minute window all
-    three now miss K7, the uncapped Opus included, each raising only valid items; over the
-    six-minute one Opus still catches it and SWE-2.1 still misses it. So the cap was not
-    what dropped it: the long window catches K7 in two runs of five, and in `live` the next
-    firing sees it. Whether the `THINK` lines (15% more text) dilute the long window, one
-    run each cannot tell; they brought a catch of their own kind (the SWE-2.1 routing
-    narrowed without telling the maintainer), so they stay;
-  - [~] **live** [after backtest] the detached 50-minute loop, the notes hook and the
-    ledgers. Each firing runs Opus and SWE-2.1 XHigh on the same window at once, each with
-    its own ledger and neither seeing the other's verdict, so the second opinion stays
-    independent (SWE-2.1 caught K7 where capped Opus did not). They interact after: a short
-    Opus merge reads both verdicts and writes one notes file, an item both raised once and
-    marked as both models' (the stronger signal), a card for the maintainer never twice;
-    and each next firing reads the other model's "Sent" list, so it neither repeats the
-    other's item nor misses whether the lead acted on it. The merge is first tried on the
-    backtest's paired firings: it must drop no valid item of either model. Done
-    (`.tmp/lead/overseer/merge_test.py`, prompt `merge_prompt.md`, scored in
-    `score_merge.md`): no item of either verdict was dropped in any of the 14 windows,
-    shared items were written once and marked, about $0.25 a window. The loop runs since
-    2026-11-27 18:34 on the lead's session: `~/.claude/tools/overseer_live.py <session>
-    --work 4cc-studio-temp/overseer_live --worklog docs/WORKLOG.md`, detached, log
-    `.tmp/overseer_live.log`. From 2026-11-28 it ran SWE-2.1 alone (`--models swe21x`,
-    no Opus verdict and no merge); from 2026-12-06 it ran both again (the maintainer), from
-    2026-12-08 to 2026-12-10 it ran SWE-2.1 alone again for low-consumption mode
-    (`.tmp/overseer_live_swe.log`); since then it runs both, its log `.tmp/overseer_live.log`. Its prompts are `overseer_prompt.md` (the backtest's, uncapped,
-    with the other model's "## Sent" list as `other_sent.md`) and `overseer_merge_prompt.md`
-    beside it. The ledgers and the waiting note are in `~/.claude/overseer/<session>/`, and the
-    PreToolUse hook `overseer_notes.py` shows the note once, at the lead's next tool call
-    (seen working). The lead acts on each item or answers it, and puts each item for the
-    maintainer on the maintainer's pages. A new session needs the loop restarted on its id.
-    Its one SWE-2 round is `S1live` below. The overseer's note that the lead read back
-    each script it writes before running it was settled by the maintainer (2026-11-30): the
-    check where it was typed is enough, and a script that deletes, moves or overwrites files
-    is read back first. The slicer's own round (planned under `think`) is not run: the
-    maintainer has since changed the slicer and asked the lead not to read it, and ruling a
-    round means reading it, so the slicer is the maintainer's to review. Also owed: for
-    each note, how many of its items rest on a `THINK` line (the slicer's last paragraph
-    of each thought section) and whether those held up, reported once a few notes have
-    come;
-    - [x] **NOTELAG** a note reaches the lead up to an hour after it is written, found 2026-12-11. Cause
-      found: the hook shows it at the lead's next tool call, and a lead idle between turns makes its next
-      call when the watcher wakes it, up to an hour later (firing 170, 09:45, read at 10:41; 171, 10:35, at
-      11:41; 172, 11:25, at 11:44). The next firing's window then closes before the lead has read the last
-      note, so firing 172 called 171 lost and its items unanswered. Fixed 2026-12-11 with no new tool: the
-      watcher's probe `.tmp/lead/note_probe.py` prints "note waiting" while `notes.md` waits, so a new note
-      ends the watcher within its two-minute probe round, and the wake's first tool call shows it. Seen
-      working on firing 174's note (the watcher's PROBE line, then the note at the next call);
-    - [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
-      runs, found 2026-12-11: firing 175's and 176's SWE-2.1 halves gave no answer, and the `n1cic2count`
-      sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half and the product's
-      SWE-2 runs draw on one limit, and a round of several runs (`S3ciC`'s eight trio rounds) would meet it
-      too. Which runs give way is the maintainer's call (questions card `swe-runs-limit`); until the answer,
-      a stopped run is resumed after the refusal's wait, and `S3ciC` is sized after it. Met again the same
-      day by `S1n1cic2fix`'s trio (two of its three runs cut off), by the `s1n1cic2fixfix` sidekick before
-      its first step and by `S2n1cic2fix`'s trio (two of three again); each run was resumed once the refusal
-      lifted;
-    - [/] **FINDRUN** the stall watch (`duck/devin_watch.py`'s `find_run`) missed a Devin run started with a
-      relative `--config` path, found 2026-12-11: it resolved the path against its own folder, so for the
-      review resumed by hand (`S1n1cic2fix`'s SWE-2.1 run) it took the run's child `acp` process, which has no
-      session, and `watch_args` refused to take the run. Fixed the same day (claude-config-share `28981a7`): a
-      relative path resolves against the run's own folder. Checked on the live run only (red before, the
-      refusal; green after, the run found with its session); no test holds `find_run`. As a review tool's
-      change after a wrong result in real use, it owes one SWE-2.1 round (`S1findrun`)
-      - [/] **S1findrun** that round, over `28981a7`'s diff: briefed 2026-12-11 (`.tmp/s1findrun.md` in
-        `4cc-studio-temp/review_findrun`, a worktree of claude-config-share at `28981a7`); it starts once
-        `S2n1cic2fix`'s runs and the `GAMESAVE` sidekick leave a Devin session free
-    - [x] **S1livemodels** 2026-11-28 one SWE-2.1 High round over `--models` (claude-config-share
-      `a360b21`), as for any script of the lead's own (rulings
-      `.tmp/lead/cycle/rulings_s1livemodels.md`): 6 of 8 accepted, none changing a real
-      run's outcome. The prompt, the notes hook, the docstring and the README no longer say
-      two models always run, and tests now hold an Opus-only firing and SWE-2.1's folder
-      (claude-config-share `6839a5f`). A model named again after a span without it is not
-      shown the windows it missed: SWE-2.1 read them, and a catch-up would run the model left
-      out over every one of them at once. The loop is closed;
-    - [x] **S1live** 2026-11-27, ruled in `.tmp/lead/overseer/rulings_s1live.md`: 7 of 17
-      accepted, 3 of reach (a), so the loop ended and no review is owed. Fixed by the lead:
-      the SWE-2.1 run has a timeout (`duck.run_devin` gains `timeout`); an overseer that
-      gives no answer is a line of the note outside the merge; a ledger without its three
-      headings counts as no answer; the ledgers are saved after the note is appended; one
-      model's items are the note with no merge; the prompt says `rules.md` is as the files
-      stand at the window's end. Each fix's test was red on a copy with the fix undone. The
-      loop runs on the fixed code since 20:46. The overseer joined claude-config-share as
-      its own part, installed only when named (`c68b3dd`, `4038738`), less the slicer's test, which holds an email address the
-      share refuses (the maintainer's file).
-    - [x] **timeouts** 2026-12-04, two firings (176 and 184) reached the run's 30-minute limit and gave no answer, so those two 50-minute windows went unread.
-      The model's server did not reply: firing 176 waited 19 minutes for its last reply, and firing 184 waited minutes for each one, then 8 for the last. Nothing
-      changed for it: the firings around them answered
-  - [x] **launchcheck** 2026-11-29, in claude-config-share `7923384`, awaiting the push
-    yes. Its first use refused a launch beside one cargo job counted four times, since
-    cargo-mutants starts several builds: a job now counts once for its whole tree of cargo,
-    cargo-mutants and cargo-nextest processes. 31 wrong versions red, `--cover` passing
-    through `.tmp/lead/cover_launchcheck.py`. The overseer's firings 49 and 51 found the lead launching
-    sidekicks and reviewers without reading the routing line in `accounts.md` or counting
-    the running cargo jobs first, a rule that held on paper only. `~/.claude/tools/
-    launchcheck.py <route>` prints the route's rows of the login table, the live login and
-    the cargo jobs and Devin sessions running, and fails at the limits (three cargo jobs,
-    five Devin sessions); `background_guard.py` refuses a `devin_sidekick.py`, `duck.py` or
-    `run_claude_sidelead.py` launch that it does not precede in the same command, joined by
-    `&&` alone. The `sidekick` and `duck` skills and RULES.md's jobs line show the form.
-    Tests in `launchcheck_test.py` and `background_guard_test.py`, wrong versions in
-    `.tmp/lead/perturb_launchcheck.py`. The lead's own script, in claude-config-share,
-    owing SWE-2 rounds until the round rule ends them;
-    - [x] **S1launchcheck** 2026-11-29, ruled in `.tmp/lead/rulings_launchcheck.md`: 25
-      concerns, 11 accepted, 2 of reach (a) (a clippy run counted twice; a public install of
-      the share failing every launch), 14 rejected with the brief's gaps (the lead's command
-      forms, the launchers in use), so the loop goes on. Its first SWE-2 round (SWE-2.1 High), over the share's
-      `7923384` and `10f9074` (`S1barecommit` with it), running from the clone's worktree
-      `4cc-studio-temp/review_lc`, rulings to `.tmp/lead/rulings_launchcheck.md`;
-  - [x] **barecommit** 2026-11-29, in claude-config-share `10f9074`, awaiting the push yes:
-    20 wrong versions red, `--cover` passing. The overseer's
-    firing 52 found the lead bringing a sidekick's branch up to main with a bare `git merge
-    --ff-only main`, after `scripts/commit.py --in` refused, where the script's own `--in
-    <worktree> --merge main` form was the route. `background_guard.py` now refuses a bare
-    `git commit` or `git merge` (`--abort` aside) where git runs in a repository holding
-    `scripts/commit.py`, the folder followed through each `cd` and a call's `git -C`, its
-    message naming the script's forms. Tests in `background_guard_test.py` (`BareCommit`),
-    wrong versions in `.tmp/lead/perturb_barecommit.py`, `--cover` through
-    `.tmp/lead/cover_barecommit.py`. The dev cycle chart's step texts name no launch or
-    commit route the change moves, so it needs no redraw. The lead's own script, owing SWE-2
-    rounds until the round rule ends them;
-    - [x] **fixs1launchcheck** 2026-11-29, in claude-config-share `3ee0a1a` and its private
-      part `660c4b4`, awaiting the push yes: the round's eleven accepted fixes (the rulings
-      file's "The lead's fix"). The guard matches the check's route to the launcher's
-      (`devin_sidekick.py` now checks as `swe-sidekick`); a sidekick and a pipeline count as a
-      cargo job for their whole run, so the cargo limit refuses only a sidekick's route; an
-      unreadable login fails the check; a missing login table is reported and skipped;
-      `sync.py --check` lists a public script naming a private file. 42 wrong versions red
-      (`.tmp/lead/perturb_fixs1launchcheck.py`), `--cover` passing;
-    - [x] **S2launchcheck** 2026-11-29, the loop's second round (SWE-2.1 High), from the
-      share's worktree `4cc-studio-temp/review_lc2` at `3ee0a1a`, ruled in
-      `.tmp/lead/rulings_launchcheck.md`: 8 of 13 accepted, 1 of reach (a): this PC's
-      mutation lane goes uncounted between its shards, so the cargo limit can pass a fourth
-      job. The rest are texts, the Opus route's login line and a form the launcher refuses.
-      So the loop goes on;
-      - [x] **fixs2launchcheck** 2026-11-29, in claude-config-share `5e43359` and its private
-        part `ce3abf5`, awaiting the push yes: this PC's mutation driver lane counts as a job
-        for its whole run, with a test reading RUNBOOK's list of jobs; the Opus route reads
-        the live Claude slot; the `--reviewer=` form and its test are gone; the refusal, the
-        sidekick skill and `sync.py`'s docstring and report say what the code does;
-        `accounts.md`'s date and its Astra-through-Devin rule read plainly. 39 wrong versions
-        red (`.tmp/lead/perturb_fixs2launchcheck.py`, with `launchrecord`'s and
-        `stdinscript`'s), `--cover` passing, the texts read against the code listed in the
-        rulings file;
-      - [x] **S3launchcheck** 2026-11-29, the loop's third round (SWE-2.1 High), over the
-        share's `5e43359`, from the share's worktree `4cc-studio-temp/review_lc3`, ruled in
-        `.tmp/lead/rulings_launchcheck.md`: 6 of 10 accepted, none of reach (a), so the loop
-        ends, and no review is owed after it. Accepted: `claude_account.py`, in `core`,
-        imports `usage_now.py`, which only `watch` ships; four texts stating less than the
-        code; the sidekick skill's launch commands lacking the check;
-        - [x] **fixs3launchcheck** 2026-11-29, in claude-config-share `3425b36` and its
-          private part's `85e0c63`, awaiting the push yes (the lead's): `usage_now.py`
-          ships in `core`; `is_job`'s and the guard's docstrings name what they count and
-          refuse; the skill's launch commands start with the check, each let through by
-          the guard and refused without it; `accounts.md`'s stale paragraph and its Astra
-          row; two nits. Both suites pass (74 tests);
-        - [x] **partimports** 2026-11-29, in claude-config-share `db1fd61`, awaiting the push
-          yes (the lead's, `S3launchcheck-1`'s prevention): `sync.py --check` lists a shared
-          Python file's import that its part may be installed without. At top level an
-          import may come from its own part, `core` or a part its new `requires` lists, and
-          inside a function also from a part requiring its own. `codex` and `overseer` require
-          `devin`, and `install.py` installs required parts. The scripts' first tests
-          (`sync_test.py`, 14), 21 wrong versions red (`.tmp/lead/perturb_partimports.py`),
-          `--cover 3425b36` passing, `sync.py --check` clean over the live tree;
-          - [x] **skipslicer** 2026-11-29, in claude-config-share `c82e002`, awaiting the
-            push yes (the overseer's firing 60): `import_gaps` skips the overseer's slicer
-            and its test by name (`UNREAD`), never parsing them, since a gap's message would
-            quote the slicer's imports to the lead; a test whose input would both fail to
-            parse and list a gap. 6 wrong versions red (`.tmp/lead/perturb_skipslicer.py`),
-            `--cover` passing. The lead read neither file;
-          - [x] **S1partimports** 2026-11-29, its first SWE-2 round (SWE-2.1 High, from the
-            share's worktree `4cc-studio-temp/review_pi` at `c82e002`), ruled in
-            `.tmp/lead/rulings_partimports.md`: 6 of 10 accepted, 1 of reach (a): a part
-            installed alone came without `core`, which the check takes as always there. So
-            the loop goes on. The reviewer reports it opened neither slicer file;
-            - [x] **fixs1partimports** 2026-11-29, in claude-config-share `c499cf8`, awaiting
-              the push yes (the lead's): `install.py` installs `core` with every part; a gap
-              inside a function names both fixes; the parse names its file; the texts say
-              what `requires` names and that the allowance inside a function is taken on
-              trust; the worker note's refused-commands sentence a list. 20 tests, 14 wrong
-              versions red (`.tmp/lead/perturb_fixs1partimports.py`), `--cover` passing with
-              every text its search finds ruled;
-            - [x] **S2partimports** 2026-11-29, the loop's second round (SWE-2.1 High), over
-              `c499cf8`, from the share's worktree `4cc-studio-temp/review_pi2` (findings in
-              its `.tmp/S2partimports/`), ruled in `.tmp/lead/rulings_partimports.md`: 7 of
-              12 accepted, 2 of reach (a): `install.py accounts` in a public clone prints
-              "also installing ... core" before "nothing installed", and `watch` installed
-              alone stops at `import psutil`, which its README row does not name. So the
-              loop goes on. The reviewer reports it opened neither slicer file.
-              `review_pi` and `review_pi2` can go;
-              - [x] **fixs2partimports** 2026-11-29, in claude-config-share `1ada096`,
-                awaiting the push yes (the lead's): `install.py` refuses a part not in the
-                copy before its "also installing" line; README's `watch` row names `pip
-                install psutil`; `sync.py --check` lists a part's import of a third-party
-                module its README row does not name (`needs_gaps`); the installer tested
-                through a scratch home (`codex` with `devin`, `core`'s settings lines) and a
-                made-up share (`all`, a refused part); `duck.py`'s `from` form in both
-                places; the three nits. 32 tests, 21 wrong versions red
-                (`.tmp/lead/perturb_fixs2partimports.py`), `--cover` passing; the slicer and
-                its test stayed unread;
-              - [x] **S3partimports** 2026-11-29, the loop's third round (SWE-2.1 High),
-                over `1ada096`, from the share's worktree `4cc-studio-temp/review_pi3`,
-                ruled in `.tmp/lead/rulings_partimports.md`: 15 of 16 concerns accepted
-                with its brief contradiction, 2 of reach (a) (a file no part ships is told
-                to be a pip install; a part with no README row is told to edit its row),
-                most of them tests that pass on wrong code. So the loop goes on. The
-                reviewer reports it opened neither slicer file;
-                - [x] **fixs3partimports** 2026-11-29, committed in the share `2d6211b`, no further round (the freeze): the round's fixes, a
-                  SWE-2 sidekick in the share's worktree `4cc-studio-temp/sk_fixs3partimports`
-                  at `4209e1a` (brief `.tmp/lead/brief_fixs3partimports.md`, its copy, the
-                  findings, the rulings and log `run.log` in the worktree's
-                  `.tmp/fixs3partimports/`): the two messages, the two docstrings, the
-                  worker note's `find-file` made conditional, `sorted(required)`,
-                  `shared_sources()` and `missed()`'s three reads skipping `UNREAD` with a
-                  test that fails if one opens it, and the nine missing tests the rulings
-                  list; its brief keeps the slicer and its test unread. When it ends: the
-                  whole diff, without opening the slicer's two files; `sync_test.py`
-                  rerun; its wrong-version list run; the worker note's change copied to
-                  the live `~/.claude/skills/sidekick/devin_sidekick.py` before the share
-                  commits it;
-                - [x] **S4partimports** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): [after fixs3partimports] the loop's fourth round
-                  (SWE-2.1 High);
-              - [x] **loopparts** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): (`S3partimports`' prevention) `perturb_check.py --cover`
-                owes each Python `for` (statement or comprehension) one wrong version that
-                reads its first item only, and each `all(...)` or `any(...)` call one, from
-                the syntax tree `fixs2partscover` reads; a slice after `S3partscover`;
-              - [x] **skillneeds** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): (`S3partimports`' prevention) `sync.py --check` lists a
-                shared file whose text names a skill (`the `name` skill`) that its part
-                neither ships nor requires; a fix in the share after `fixs3partimports`;
-    - [x] **denylist** 2026-11-29, in claude-config-share `c82e002`: `fixs2stalementions`'
-      sidekick typed `git checkout`, then `git rm`, in a scratch repository, each refused and
-      ending its run, and the lead's continuation brief named `git rm`, `git mv` and
-      `git commit` as allowed, from recall. `devin_sidekick.py`'s worker note now lists every command the run
-      refuses, read from `DEVIN_DENY`, and says to build a scratch repository's states through
-      a Python script;
-    - [x] **launchrecord** 2026-11-29, in claude-config-share `5e43359` (with
-      `fixs2launchcheck`): the overseer's firing 57 found the lead cutting the launch
-      check's rows with `tail` and sending them to `/dev/null` at three launches.
-      `background_guard.py` now refuses a `launchcheck.py` whose standard output is piped or
-      redirected, alone or before a launch; reviewed in `S3launchcheck`;
-    - [/] **watchgap** a detached run the lead launched and never handed to the watcher is
-      seen by nothing (2026-11-29: `partscover` ran unwatched for some minutes; 2026-12-07: a
-      review part, `S2ciD`'s e, until the overseer's firing 55). Built 2026-12-07 in
-      claude-config-share `a0fbb1b`: with the watcher running, the Stop hook `watcher_check.py`
-      blocks once naming each live `run_detached.py` run under the repository's worktrees whose
-      log the watcher's command lacks. 25 tests, each of nine wrong versions red on a copy
-      (`.tmp/lead/watchgap_perturb.py`);
-      - [x] **S1watchgap** its one SWE-2.1 round (a hook), in `claude-config-share-temp/review_watchgap` at
-        `a0fbb1b` (brief `.tmp/s1watchgap.md`, findings `.tmp/s1watchgap.findings.md` there). Ruled 2026-12-07
-        (`.tmp/lead/rulings_gamefiles.md`): 6 of 13 accepted, one of reach (a): a watcher given a relative
-        `--log` (as `watch_args.py add` has taken) reads as not watching the run's absolute log; five tests that
-        pass on wrong code (no linked worktree, no ended run, one log where each is named, no near-miss command
-        line, the once-only stop on the new branch). The end-to-end test cannot start a detached run inside
-        Devin's job object (`CREATE_BREAKAWAY_FROM_JOB` refused), so a Devin sidekick runs it as far as that
-      - [x] **s1watchgapfix** its fixes, made by the lead (one function and its tests: a brief would have cost
-        more), no round of its own (a hook): each `--log` of a live command line joined to that process's
-        working folder before the comparison, and the five tests, the end-to-end one now in a linked worktree
-        outside the main one, through a watcher naming the log relatively, and on past the run's end; the
-        docstring states the two rejections' answers (one lead session per repository; a probe naming a log
-        counts as watching it). 33 tests pass, each of eight wrong versions red on a copy
-        (`.tmp/lead/watchgapfix_perturb.py`). claude-config-share `8ea69e2` and `9b7912f` (the test's commit
-        email made a plain word, which the share's scanner accepts), installed with `install.py watch`
-    - [x] **stdinscript** 2026-11-29, in claude-config-share `5e43359` (with
-      `fixs2launchcheck`): the overseer's firing 56 found the lead editing files through
-      `python - <<'EOF'`, an interpreter reading its script from the heredoc, five times
-      in half an hour. `background_guard.py` now refuses `python`, `bash` or `sh` given only
-      flags before a heredoc; reviewed in `S3launchcheck`;
-    - [x] **mergepages** 2026-11-29, committed `905bff26`: a merge whose two sides both edited the worklog conflicts on the
-      generated `docs/maintainer/roadmap.html` (2026-11-29, `fixs1barepointers`' merge): the
-      lead rebuilt it by hand and committed the merge. `commit.py --merge` now redraws the
-      generated pages when they are a merge's only conflicts and makes the merge commit; any
-      other conflict, or a page that cannot be redrawn, leaves the merge unfinished. The
-      lead's own change: 8 wrong versions red (`.tmp/lead/perturb_mergepages.py`), `--cover`
-      passing, `commit_test.py` passing on Windows and the VPS's Linux;
-      - [x] **S1mergepages** 2026-11-29, its first SWE-2 round (SWE-2.1 High), from the
-        worktree `4cc-studio-temp/review_mp` at `905bff26`, ruled in
-        `.tmp/lead/rulings_mergepages.md`: 5 of 7 accepted, 1 of reach (a): a merge that
-        `finish_merge` itself left unfinished is committed by the next `--merge` of another
-        branch, under its message. The rest: a page redrawn from an uncommitted input, which
-        the ordinary commit refuses; tests passing when the body is dropped or the roadmap's
-        script runs for every page; four page scripts saying a merge redraws nothing. So the
-        loop goes on;
-        - [x] **fixs1mergepages** 2026-11-29, committed `2d788ac6`, 7 wrong versions red
-          (`.tmp/lead/perturb_fixs1mergepages.py`), `--cover` passing, the tests passing on
-          Windows and the VPS's Linux. The lead's fix: `--merge` refuses while a merge is in
-          progress; the merge is left unfinished when an input of a page to redraw has an
-          uncommitted change; a test with a message body read by `%B`, and one where the inbox
-          conflicts; the four scripts' texts and the inbox page's state the exception. Wrong
-          versions through `perturb_check.py`, `--cover` passing, the tests on Linux too;
-        - [x] **S2mergepages** 2026-11-29, the loop's second round (SWE-2.1 High, from
-          `4cc-studio-temp/review_s2mp` at `2d788ac6`), ruled in
-          `.tmp/lead/rulings_mergepages.md`: 5 of 8 accepted, none of reach (a), so the
-          loop ends, and no review is owed after it. Accepted: a cherry-pick's page
-          conflict committed by a refused `--merge`; untracked page inputs missed from a
-          subfolder; three tests passing on wrong versions;
-          - [x] **fixs2mergepages** 2026-11-29, merged `bb194874` (the lead's): `--merge`
-            finishes only a merge git started; with no paths, the untracked files come
-            from the whole tree, from its root; tests of a cherry-pick's conflict, an
-            untracked input outside the folder run from, the inbox's landing dates and
-            inputs checked before any redraw; the texts on which commits redraw a page
-            state the merge exception in one bracket. 11 wrong versions red
-            (`.tmp/lead/perturb_fixs2mergepages.py`), `--cover` passing, `commit_test.py`
-            passing on Windows and the VPS's Linux;
-    - [x] **textsgrep** 2026-11-29 (the lead's): rule 57's whole-repository grep for the
-      texts that state a changed behaviour leaves no trace, and was skipped before
-      `S1mergepages` (`S1mergepages-5`). `perturb_check.py --cover` now refuses unless a list
-      gives `TEXTS_GREP`, the search's words, which it runs over the tracked files with
-      `git grep -F`, and fails on each file found that no list's `TEXTS` rules (a file, or a
-      folder ending in `/`; a blank ruling counts for nothing). Four tests; 16 wrong versions
-      red (`.tmp/lead/perturb_textsgrep.py`, which rules each text its own search finds),
-      `--cover` passing; RUNBOOK's `--cover` paragraph states it;
-      - [x] **S1textsgrep** 2026-11-29, its first SWE-2 round (SWE-2.1 High, from
-        `4cc-studio-temp/review_tg` at `b7253df4`), ruled in `.tmp/lead/rulings_textsgrep.md`:
-        7 of 9 accepted, 1 of reach (a): a new untracked text is neither searched nor
-        refused. So the loop goes on. `review_tg` can go;
-        - [x] **fixs1textsgrep** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): made once `fixs2partscover` merges, since both edit
-          `perturb_check.py`, its docstring and RUNBOOK's `--cover` paragraph; the round's fixes (the lead's, from the rulings): the
-          untracked refusal over every untracked file; tests for the first list's words
-          dropped, two words in one list, a list with no words beside one with them, an
-          upper-case near-miss, a folder's deeper file; the docstring, RUNBOOK and refusal
-          saying the lists' keys count together and the words are fixed strings in exact
-          case; `not in (0, 1)`; each `TEXTS` ruling naming the cases it was read against;
-          its wrong versions through `perturb_check.py`, `--cover` passing, the test on Linux;
-        - [x] **S2textsgrep** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): [after fixs1textsgrep] the loop's second round (SWE-2.1 High),
-          its `## Settled` adding: a mistaken word fails loudly or finds nothing, and a killed
-          search exits with a positive code on Windows;
-    - [x] **S1barecommit** 2026-11-29, ruled with `S1launchcheck`; its first SWE-2 round (SWE-2.1 High), running inside
-      `S1launchcheck`'s run, both being `background_guard.py`'s, rulings in the same file;
-  - [x] **handovergate** 2026-11-29, in claude-config-share `06c1dd9`, `d7c96ba` and `0dca8fd`, removed in `05c12de` (below): the overseer's firing 41 found the lead skipping the handover read
-    after a compaction (step 3 of the handover's order), a slip that recurred after earlier
-    corrections. A gate is the stronger control. `~/.claude/tools/karpathy_gate.py` now
-    marks the handover owed at a compaction in a folder holding `.tmp/lead/handover.md`, and
-    refuses every call its hook sees, except a Read of a `RULES.md` or of the handover, until
-    the handover is read. Its tests are in `karpathy_gate_test.py`, its wrong versions in
-    `.tmp/lead/perturb_handovergate.py` (`--cover` through `cover_handovergate.py`); the
-    last round below gives their counts. As the lead's own script it got SWE-2 rounds until
-    the round rule ended them, rulings in `.tmp/lead/cycle/rulings_s1handovergate.md`:
-    - [x] **S1handovergate** 2026-11-29, ruled: 15 concerns, 8 accepted, 1 of reach (a) (a
-      test failing where the checkout and the temporary folder are on different drives), so
-      the loop goes on. Fixed in `d7c96ba`, with `session_rules.py`'s claim that printing a
-      file makes it read;
-    - [x] **S2handovergate** 2026-11-29, ruled: 13 concerns, 10 accepted, none of reach
-      (a), so the loop ended, its fixes in `0dca8fd` owing no round, and no review is owed
-      on the gate. The tests cover each matched tool, name and session (34 pass, 23 wrong
-      versions red, `--cover` passing). `session_rules.py` and memory `RULES.md` now state the
-      harness's real output cap;
-    The gate lived in `karpathy_gate.py`, which share `05c12de` removed on 2026-11-30
-    together with the hook that held calls until `karpathy-guidelines` was invoked again (the
-    maintainer had asked for that hook to go). The handover check went with it, unremarked,
-    so no gate holds the lead's calls after a compaction now.
-    - [ ] **HANDOVERGATE2** 2026-12-09: the handover check back as a hook of its own,
-      without the karpathy part. The slip recurred: after the compaction of 2026-12-09 the
-      lead read `RULES.md` and `LEAD.md`, then worked (a docs-only commit) without reading the
-      handover until the overseer's firing 102 pointed it out. It recurred after the next
-      compaction the same day: the handover went unread for an hour of work, two launches
-      included, until the overseer's firing 112. Built only with the maintainer's yes (`docs/maintainer/questions.html`
-      ("A check that I read the handover after a compaction")), since the maintainer had the script it lived in removed;
-  - [x] **idlecompact** 2026-11-30 the maintainer: the project's rules win, since the watcher
-    wakes the lead within the cache's hour, so no wait outlives the cache; the skill's sum
-    still holds where nothing wakes the lead;
-  - [/] **compactfloor** written 2026-11-29, applying waits: `devin-patches-main`'s
-    `patch_agent_compact.py` keeps each session's last `usage_update` (`used`, and
-    `_meta["_claude/model"]`, which claude-agent-acp 0.113.0 attaches) and answers a
-    sentinel under `FLOOR_TOKENS` (350K; `FABLE_FLOOR_TOKENS`, 500K, for a model whose id
-    holds "fable") with `UNDER_FLOOR_TEXT` instead of `/compact`; a session with no `used`
-    yet compacts as before, and replayed or subagent usage is not counted. Its runtime test
-    gains V8 (both floors at the boundary, a model kept across updates, a subagent's and a
-    replayed usage, the session free after a refusal under v1 and v2), run through
-    `.tmp/compactfloor/run_runtime.py` in that folder on a stand-in bundle, since the
-    patcher (the old version too) no longer applies to the installed build: its
-    `client-message-id reader` anchor is gone, and `verify_patch.py` finds no clean
-    workbench original. 13 wrong versions red (`.tmp/compactfloor/perturb.py` there);
-    the two files' originals are kept beside them. The context-usage skill's sentence now
-    names the real constants and says an older patch has none. Applying it needs the
-    patcher ported to the installed build first, then the maintainer's go to restart
-    Devin Desktop. The item's history: the overseer's firing 61: the lead compacted at about 338K, under
-    the 350K zone where the rule says go on, on the ground that the next step read new
-    material, which the rule weighs only from 350K. Devin Desktop's patch refuses a
-    sentinel under its floor (`patch_agent_compact.py`'s `FLOORS`); this terminal's patched
-    path compacted. Find where the terminal reads `[[/compact]]` and give it the same
-    floor, measured the way `context_usage.py` measures. Found 2026-11-29: the lead's
-    session runs in Devin Desktop through `claude-agent-acp`, and the sentinel is read by a
-    patch inside the chat client's bundle (`resources/app/out/vs/workbench/
-    windsurf-chat-client/index.js`, marker `agentcompact`), which holds no floor at all;
-    no copy of `patch_agent_compact.py` holds `FLOORS` either (the one in
-    `devin-patches-main/scripts` targets `workbench.desktop.main.js`, which `--status`
-    reports unpatched), so the context-usage skill's "backstop" sentence is wrong. The
-    applied patch is the older version, `Devin/_old/devin-patches/scripts/
-    patch_agent_compact.py` (its `REL_PATH` the chat client's bundle, the sentinel matched
-    anywhere in the turn's messages); `devin-patches-main`'s newer one (the sentinel alone
-    on the last line) was never applied. Next: add the floor to `devin-patches-main`'s
-    version, read from the session's `usage_update` the way `context_usage.py` counts
-    (the newest request's input and cache tokens). The adapter (0.113.0) sends `used` as
-    the last assistant message's input, output and both cache counts
-    (`dist/session-usage.js` `totalTokens`, sent from `dist/v1/acp-agent.js` and
-    `dist/v2/reports.js`), so it reads the same as `context_usage.py` plus one reply's
-    output; the hook keeps the session's last `used` from `V` and checks it in `H` before
-    sending `/compact`, answering "Not compacted: ..." under the floor (350K for Opus,
-    500K for Fable; where the hook learns the session's model is still to find, as
-    `attachUsageModel`'s name suggests but was not read), with its runtime check
-    (`verify_agent_compact_runtime.js`); correct the skill's sentence in the share. Applying
-    it means restoring the old patch, patching the workbench and restarting Devin Desktop,
-    which ends this session's runs in the IDE: it waits for the maintainer's go;
+- [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
+  runs, found 2026-12-11: the overseer's firings 175 and 176 got no answer from their SWE-2.1 halves, and
+  the `n1cic2count` sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half
+  and the product's SWE-2 runs draw on one limit, and a round of several runs (`S3ciC`'s eight trio rounds)
+  would meet it too. Which runs give way is the maintainer's call (questions card `swe-runs-limit`); until
+  the answer, a stopped run is resumed after the refusal's wait, and `S3ciC` is sized after it. Met again
+  the same day by `S1n1cic2fix`'s trio (two of its three runs cut off), by the `s1n1cic2fixfix` sidekick
+  before its first step and by `S2n1cic2fix`'s trio (two of three again); each run was resumed once the
+  refusal lifted
+- [/] **FINDRUN** the stall watch (`duck/devin_watch.py`'s `find_run`) missed a Devin run started with a
+  relative `--config` path, found 2026-12-11: it resolved the path against its own folder, so for the
+  review resumed by hand (`S1n1cic2fix`'s SWE-2.1 run) it took the run's child `acp` process, which has no
+  session, and `watch_args` refused to take the run. Fixed the same day (claude-config-share `28981a7`): a
+  relative path resolves against the run's own folder. Checked on the live run only (red before, the
+  refusal; green after, the run found with its session); no test holds `find_run`. As a review tool's
+  change after a wrong result in real use, it owes one SWE-2.1 round (`S1findrun`)
+  - [~] **S1findrun** that round, over `28981a7`'s diff: briefed 2026-12-11 (`.tmp/s1findrun.md` in
+    `4cc-studio-temp/review_findrun`, a worktree of claude-config-share at `28981a7`); its trio runs
+    since 2026-12-11 evening (log `.tmp/s1findrun.md.trio.log` there)
+- [ ] **WLHEADS** the lead's edits broke the worklog's item structure twice on 2026-12-11, both reaching a
+  commit: items glued onto the line before them (`c9fc334fd`, mended at 18:32), then an Edit whose old text
+  ended in the next item's head, `S2seruleds1b`, and whose new text left it out (`9925e55d5`, mended with
+  `d70ade80d`). A comparison of every `- [.] **ID**` head with `9cb90f17d` and with `c9fc334fd`'s parent
+  found nothing else lost (`.tmp/lead/worklog_heads.py`). The control owed: the commit's worklog check
+  (`scripts/pages/roadmap.py`) refuses a staged worklog in which a head of HEAD no longer starts a line,
+  with a way to pass a head removed on purpose (a collapse); a gate change, so one SWE-2.1 round after it
+- [/] **watchgap** a detached run the lead launched and never handed to the watcher is seen by nothing
+  (2026-11-29: `partscover` ran unwatched for some minutes; 2026-12-07: a review part, `S2ciD`'s e, until
+  the overseer's firing 55). Built 2026-12-07 in claude-config-share `a0fbb1b`: with the watcher running,
+  the Stop hook `watcher_check.py` blocks once naming each live `run_detached.py` run under the
+  repository's worktrees whose log the watcher's command lacks. Its SWE-2.1 round `S1watchgap` is ruled
+  (`.tmp/lead/rulings_gamefiles.md`) and its fixes made by the lead (claude-config-share `8ea69e2` and
+  `9b7912f`, 33 tests, each of eight wrong versions red, `.tmp/lead/watchgapfix_perturb.py`), installed
+  with `install.py watch`
+- [ ] **HANDOVERGATE2** 2026-12-09: the check that the lead reads the handover after a compaction, back as
+  a hook of its own. The first one (`handovergate`, 2026-11-29) lived in `karpathy_gate.py`, which
+  claude-config-share `05c12de` removed on 2026-11-30 with the hook that held calls until
+  `karpathy-guidelines` was invoked again (the maintainer had asked for that hook to go); the handover
+  check went with it, unremarked. The slip recurred: after the compaction of 2026-12-09 the lead read
+  `RULES.md` and `LEAD.md`, then worked (a docs-only commit) without reading the handover until the
+  overseer's firing 102 pointed it out, and after the next compaction the same day the handover went
+  unread for an hour of work, two launches included, until firing 112. Built only with the maintainer's
+  yes (`docs/maintainer/questions.html`, "A check that I read the handover after a compaction")
+- [/] **compactfloor** written 2026-11-29, applying waits: `devin-patches-main`'s
+  `patch_agent_compact.py` keeps each session's last `usage_update` (`used`, and
+  `_meta["_claude/model"]`, which claude-agent-acp 0.113.0 attaches) and answers a sentinel under
+  `FLOOR_TOKENS` (350K; `FABLE_FLOOR_TOKENS`, 500K, for a model whose id holds "fable") with
+  `UNDER_FLOOR_TEXT` instead of `/compact`; a session with no `used` yet compacts as before, and replayed
+  or subagent usage is not counted. Its runtime test gains V8 (both floors at the boundary, a model kept
+  across updates, a subagent's and a replayed usage, the session free after a refusal under v1 and v2),
+  run through `.tmp/compactfloor/run_runtime.py` in that folder on a stand-in bundle, since the patcher
+  (the old version too) no longer applies to the installed build: its `client-message-id reader` anchor
+  is gone, and `verify_patch.py` finds no clean workbench original. 13 wrong versions red
+  (`.tmp/compactfloor/perturb.py` there); the two files' originals are kept beside them. The
+  context-usage skill's sentence now names the real constants and says an older patch has none.
+  Applying it needs the patcher ported to the installed build first, then the maintainer's go to restart
+  Devin Desktop, which ends this session's runs in the IDE. Why: the overseer's firing 61 found the lead
+  compacting at about 338K, under the 350K floor, and Devin Desktop's applied patch (the older
+  `Devin/_old/devin-patches/scripts/patch_agent_compact.py`, in the chat client's bundle) holds no floor
+- [ ] **THINKLINES** owed since 2026-11-27: for each overseer note, how many of its items rest on a
+  `THINK` line (the slicer's last paragraph of each thinking block) and whether those held up, reported
+  to the maintainer once a few notes have come
 - [ ] **CLSTOP** 2026-12-01 (a failure, cause not found yet): this PC's driver lane hung from
   2026-11-30 19:23 to 2026-12-01 00:46 on team_compiler's shard 26/53. Its test build waited on
   the `ring` crate's build script, whose `cl.exe` (MSVC, started 19:03:07) sat with every

@@ -750,6 +750,27 @@ with no report and its test run killed, and a resume had to finish it. The launc
 so ("every cargo command in the foreground, a timeout up to 600000 ms; split the packages over
 several calls if one would take longer").
 
+**The overseer runs beside the lead for as long as the lead works**, so it is no worklog item:
+its open issues are items of their own. Every 50 minutes it reads what the lead did since its
+last firing (the maintainer's messages and the lead's words, the last paragraph of each thinking
+block, the tool calls with their results cut short) against the worklog, the rules and a ledger
+of its own. It answers with nothing to say, a note for the lead, or a card on `questions.html`
+or `proposals.html`. It judges the process, never the diffs, which the reviewers own, and writes
+only its ledgers and notes.
+
+- Each firing runs Claude Opus and SWE-2.1 XHigh on the same window, each with its own ledger,
+  and a short Opus merge writes one note from both verdicts. In low-consumption mode it runs
+  SWE-2.1 alone (`--models swe21x`).
+- It runs detached on the lead's session: `~/.claude/tools/overseer_live.py <session> --work
+  4cc-studio-temp/overseer_live --worklog docs/WORKLOG.md`, log `.tmp/overseer_live.log`. Its
+  prompts, `overseer_prompt.md` and `overseer_merge_prompt.md`, sit beside the script. A new
+  session, a Devin update or an IDE restart means starting it again on the session's id.
+- Its ledgers and the waiting note are in `~/.claude/overseer/<session>/`. The PreToolUse hook
+  `overseer_notes.py` shows a note once, at the lead's next tool call, and the watcher's probe
+  `.tmp/lead/note_probe.py` wakes an idle lead while a note waits.
+- The lead acts on each item or answers it with its reason. An item for the maintainer goes on
+  the maintainer's pages, and a dispute goes to the maintainer.
+
 ## Phases and releases
 
 **Before a tool phase** (any phase whose deliverable is a tool crate, or savefile writing): the
