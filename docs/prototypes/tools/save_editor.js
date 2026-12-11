@@ -9416,7 +9416,11 @@ function patchPanel() {
     }
     c.append(h("div", { style: "max-height:400px; overflow:auto" }, table));
   }
-  if (S.pat.applied) c.append(h("div", { class: "row" }, weak("Applied. The changes stay unsaved until you click Save.")));
+  // The Applied line stands while the save holds unsaved changes; after Save the save holds
+  // what the patch writes.
+  if (S.pat.applied) c.append(h("div", { class: "row" }, weak(dirty()
+    ? "Applied. The changes stay unsaved until you click Save."
+    : "The save already holds every value this patch writes.")));
   return c;
 }
 
@@ -10049,8 +10053,8 @@ function interchangePanel() {
     }
   }
   // The changes are said to stay unsaved once there are changes (P75), as the
-  // patch panel says it after Apply.
-  if (S.ix.applied)
+  // patch panel says it after Apply, and only until Save writes them.
+  if (S.ix.applied && dirty())
     c.append(h("div", { class: "row" }, "Applied " + S.ix.applied + ". The changes stay unsaved until you click Save."));
   else if (unchanged)
     c.append(h("div", { class: "row" }, "The team already holds every value of the chosen sections."));

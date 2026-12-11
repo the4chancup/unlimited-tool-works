@@ -45,9 +45,9 @@ each line saying what it waits on.
 - The fix of Reload and Save's shirt numbers gets its SWE-2 round (`S1a1c1fix`, under `SERULED`).
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
-- The paid rounds owed to Neon run on Astra one by one (`NEON`), one or two per Codex window: the failed Make's
+- The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
-  merged (`a1warnmenufix`); the next waits for the next Codex window.
+  merged (`a1warnmenufix`); the next waits for the reviewer to be free.
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
@@ -2245,9 +2245,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           stands only while the save holds unsaved changes (plan and DECISIONS 2026-12-11), a test per panel
           saves after Apply; the width test's rows premise reads a difference row. Three wrong versions red
           (`.tmp/lead/b2r2_perturb.py`); the crate's 1388 tests, clippy and fmt pass
-        - [ ] **b2r2look** the built window after Apply then Save, in the team file panel and the patch panel:
-          the Applied line gone and the "already holds" line in its place, captured through `gui.py`; only the
-          tests have read it so far. With the next release build `SERULED` makes (`A1seruled`'s fixes)
+        - [x] **b2r2look** 2026-12-11, a release build of `c8dbfa6d6` on a copy of the maintainer's PES 2017 save
+          (captures in `.tmp/look_b2r2/shots/`, 05, 06, 10 and 11): in both panels the Applied line stands after
+          Apply and the "already holds" line takes its place after Save. The draft kept the Applied line after
+          Save; the lead fixed it in the next commit (captures in `.tmp/look_b2r2/draft/`, by
+          `.tmp/lead/look_b2r2_draft.py`)
         - [x] **S1seruleds1b** the round's part `_s1b_`, `s1`'s picture dialog and Copy/swap stats
           (`.tmp/seruled_s1b_brief.md`). Ruled 2026-12-11 (the rulings' "Round S1seruleds1b"): 5 accepted, one a
           real input (after the first Copy, Copy/swap stats' buttons rose from under the pointer, by the lines
@@ -2257,11 +2259,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           `.tmp/lead/look_copyline.py`); its test reads Copy's bounds; the picture dialog's lookup tested past a
           change; the plan's stale bullet and two docstrings. Two wrong versions red (`.tmp/lead/s1b_perturb.py`);
           the crate's 1388 tests, clippy and fmt pass
-        - [ ] **s1blook** the built Copy/swap stats dialog before and after the first Copy, beside the draft,
-          captured through `gui.py`: Copy stays where it was; only the tests and the draft's capture have read
-          it so far. With `b2r2look`, on the same release build
-        - [/] **A1seruled** the build's paid rounds on Astra (Neon set aside), one per part sized for one Codex
-          window (about 500 new lines at most, two small parts together): `s3`'s core, Tier 1, its Astra
+        - [x] **s1blook** 2026-12-11, the same build (captures 15 and 16 there): Copy stays where it was after
+          the first Copy. The case the fix is for is not reached in the build: its window is about 560 points
+          wide, so the sentence takes one line there, while the draft's is about 400 and wraps
+          (`.tmp/lead/look_copyline/`); the 2026-12-10 look met the same width (`b_copy.png`)
+          - [ ] **COPYWIDTH** that width difference, about 160 points and never ruled: a questions card with
+            both pictures
+        - [/] **A1seruled** the build's paid rounds on Astra (Neon set aside), one per part sized for one
+          round (about 500 new lines at most, two small parts together): `s3`'s core, Tier 1, its Astra
           loop with a SWE-2 loop after each round; `s3`'s window, Tier 1 the same; then one round each for
           `s2`'s kit slots and stats column (`_b1_`), `s2`'s Comparator, terms and Apply (`_b2_`), `s1`'s picture
           dialog and Copy/swap stats (`_s1b_`), and `s1`'s Fix database, Set and Add with the rules file import
@@ -2271,7 +2276,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             `0ce6b36ff`, the diffs and the SWE rulings beside it). Ruled 2026-12-11 (the rulings' "Round
             A1seruledc1"): 5 accepted, one a real input (a shirt number changed here and a transfer in the game's
             Edit mode on the same team: the merge writes the number by roster slot, onto the player who came),
-            2 nits, 11 rejected; Astra's loop goes on. Its window: 0 to 49% (weekly 26 to 34%), seven minutes
+            2 nits, 11 rejected; Astra's loop goes on
           - [x] **a1c1fix** the round's fixes, by a sidekick, merged 2026-12-11 (branch `sk/a1c1fix`): a shirt
             number changed here is written onto the place holding its player in the file read again, after the
             team's other rows, and the merge refuses naming the player and the team when the game took him off
