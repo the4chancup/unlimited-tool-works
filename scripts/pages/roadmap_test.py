@@ -74,6 +74,13 @@ One line per piece of work in flight.
 ## Log
 """
 
+# The fixture above with its "### Now" block in two paragraphs, naming `c` as being worked on
+# and `ab` as paused, both marked `[ ]`: `c` at line 23, `ab` at line 21.
+NOW = WORKLOG.replace(
+    "- First thing in flight.\n- Second thing, over\n  two lines.\n",
+    "**Being worked on now**\n\n- First thing `c`.\n\n**Started, paused**\n\n"
+    "- Second thing `ab`.\n")
+
 TODAY = "2026-11-23"
 
 
@@ -376,6 +383,35 @@ class Steps(unittest.TestCase):
         new = head.replace("- [ ] **R1** an issue.", "- [~] **R1** an issue.")
         self.assertEqual([p.split(" ")[:2] for p in roadmap.unnamed_running(head, new)],
                          [["55:", "R1"]])
+
+    def test_an_open_item_named_as_being_worked_on_is_a_problem(self) -> None:
+        self.assertEqual(roadmap.idle_named(NOW),
+                         ["23: TOP/c is marked `[ ]`, and the \"Being worked on now\" paragraph "
+                          "names `c`: mark it `[~]`, or take it out of that paragraph"])
+        # Marked in progress it passes, and `ab`, open but named only as paused, is left alone.
+        self.assertEqual(roadmap.idle_named(NOW.replace("- [ ] **c**", "- [~] **c**")), [])
+
+    def test_a_path_names_the_item_its_last_part_is(self) -> None:
+        named = NOW.replace("First thing `c`", "First thing `TOP/c`")
+        self.assertEqual([p.split(" ")[:2] for p in roadmap.idle_named(named)],
+                         [["23:", "TOP/c"]])
+
+    def test_a_code_naming_no_item_or_an_item_marked_otherwise_is_left_alone(self) -> None:
+        # `just roadmap` names no item; `b` is `[ ]` at the top level but `[x]` under TOP.
+        for code in ("`just roadmap`", "`b`"):
+            named = NOW.replace("First thing `c`", f"First thing {code}")
+            self.assertEqual(roadmap.idle_named(named), [])
+
+    def test_a_now_block_without_the_paragraph_names_nothing(self) -> None:
+        # `c`, open, is cited in another item's text below the block.
+        cited = WORKLOG.replace("open nested bullet.", "open nested bullet, as `c`.")
+        self.assertEqual(roadmap.idle_named(cited), [])
+
+    def test_each_open_item_a_code_names_is_a_problem(self) -> None:
+        both = NOW.replace("First thing `c`", "First thing `b`").replace(
+            "- [x] **b** done sub bullet", "- [ ] **b** done sub bullet")
+        self.assertEqual([p.split(" ")[:2] for p in roadmap.idle_named(both)],
+                         [["22:", "TOP/b"], ["35:", "b"]])
 
     def test_the_real_worklog_breaks_no_convention(self) -> None:
         text = Path("docs/WORKLOG.md").read_text(encoding="utf-8")
@@ -888,6 +924,13 @@ class Main(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("19: TOP/c is now in progress", out)
         self.assertEqual(self.run_main(turned, ("--check",), head=turned)[0], 0)
+
+    def test_main_refuses_an_open_item_named_as_being_worked_on(self) -> None:
+        code, out, page = self.run_main(NOW, ("--check",), head=NOW)
+        self.assertEqual(code, 1)
+        self.assertIn("23: TOP/c is marked `[ ]`", out)
+        ran = NOW.replace("- [ ] **c**", "- [~] **c**")
+        self.assertEqual(self.run_main(ran, ("--check",), head=ran)[0], 0)
 
     def test_head_worklog_is_the_committed_one_not_the_working_copy(self) -> None:
         here = os.getcwd()

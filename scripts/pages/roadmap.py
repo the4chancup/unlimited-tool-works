@@ -11,6 +11,8 @@ comes back to its step), so a wrong dependency fails when it is written, not at 
 It also refuses one that turns any of its items `[~]` (being worked on) while its "### Now" block,
 the summary read before the items, does not name the item's code in backticks; an item already
 `[~]` at HEAD is left alone. Kept in step by memory alone, that block fell behind the items.
+For the same reason it refuses a block whose "Being worked on now" paragraph names an item
+still marked `[ ]`.
 `scripts/commit.py` runs it for every commit that changes the worklog, this script or
 `roadmap_layout.js` (a merge only when its conflicts are generated pages alone, this one
 among them) and puts the page in that commit; `just roadmap` runs it from the repository root between such commits. The
@@ -256,12 +258,12 @@ def now_codes(text: str) -> set[str]:
     return codes
 
 
-def running(text: str) -> list[tuple[int, tuple[str, str], str]]:
-    """Every item of the worklog in progress (`[~]`), wherever it stands ("Where the work
-    stands", a phase's or a release's steps, the issues), as its line, its key and its ID. The
-    key is the heading above the item and its path of IDs, so one item has one key at HEAD and
-    in the commit. Nesting is by indentation, as in `steps`; an item with no checkbox and ID
-    neither counts nor holds one below it."""
+def items(text: str) -> list[tuple[int, tuple[str, str], str, str]]:
+    """Every item of the worklog, wherever it stands ("Where the work stands", a phase's or a
+    release's steps, the issues), as its line, its key, its ID and its mark. The key is the
+    heading above the item and its path of IDs, so one item has one key at HEAD and in the
+    commit. Nesting is by indentation, as in `steps`; an item with no checkbox and ID neither
+    counts nor holds one below it."""
     found, stack, section = [], [], ""
     for number, line in enumerate(text.splitlines(), start=1):
         if line.startswith("#"):
@@ -280,9 +282,45 @@ def running(text: str) -> list[tuple[int, tuple[str, str], str]]:
             stack.pop()
         path = f"{stack[-1][1]}/{head['id']}" if stack else head["id"]
         stack.append((indent, path))
-        if head["mark"] == "~":
-            found.append((number, (section, path), head["id"]))
+        found.append((number, (section, path), head["id"], head["mark"]))
     return found
+
+
+def running(text: str) -> list[tuple[int, tuple[str, str], str]]:
+    """The worklog's items in progress (`[~]`), as `items` gives them, without the mark."""
+    return [(line, key, code) for line, key, code, mark in items(text) if mark == "~"]
+
+
+def being_worked(text: str) -> list[str]:
+    """The codes the "### Now" block's "Being worked on now" paragraph names in backticks:
+    the lines from its bold title to the next bold title or heading. Empty when the block
+    has no such paragraph."""
+    lines = text.splitlines()
+    start = heading(lines, "### Now")
+    title = next((i for i in range(start + 1, len(lines))
+                  if lines[i].startswith(("### ", "**Being worked on now**"))), len(lines))
+    if title == len(lines) or lines[title].startswith("### "):
+        return []
+    end = next((i for i in range(title + 1, len(lines))
+                if lines[i].startswith(("**", "### "))), len(lines))
+    return CODE.findall("\n".join(lines[title + 1:end]))
+
+
+def idle_named(text: str) -> list[str]:
+    """The items still open (`[ ]`) that the "Being worked on now" paragraph names, each as a
+    problem naming its line. A code names the items whose ID is its last part (`d4/d4b` names
+    `d4b`). A code that names no item (a command, a file) is left alone, and so is one that
+    names an item marked otherwise: the same ID under another parent may be the one meant."""
+    found = items(text)
+    problems = []
+    for code in dict.fromkeys(being_worked(text)):
+        named = [(line, key, mark) for line, key, item_id, mark in found
+                 if item_id == code.rsplit("/", 1)[-1]]
+        if all(mark == " " for _, _, mark in named):
+            problems += [f"{line}: {key[1]} is marked `[ ]`, and the \"Being worked on now\" "
+                         f"paragraph names `{code}`: mark it `[~]`, or take it out of that "
+                         "paragraph" for line, key, _ in named]
+    return problems
 
 
 def unnamed_running(old: str | None, new: str) -> list[str]:
@@ -823,7 +861,7 @@ def main(argv: list[str]) -> None:
     with open(WORKLOG, encoding="utf-8") as f:
         text = f.read()
     roadmap = parse(text)
-    problems = roadmap.problems + unnamed_running(head_worklog(), text)
+    problems = roadmap.problems + unnamed_running(head_worklog(), text) + idle_named(text)
     if problems:
         print("\n".join(problems))
         sys.exit(1)

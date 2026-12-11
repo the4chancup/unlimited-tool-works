@@ -53,6 +53,8 @@ each line saying what it waits on.
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
   window (`_c2_`) ruled and its fixes merged (`c2wfix`), its second round running (above).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
+- The roadmap's refusal of an open item named as being worked on (`NOWMARK`, in the issues): built; its SWE-2
+  round waits for the Devin sessions `S1seruled` holds.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
   round ruled and its fixes merged, the last `s1a1ixfix`. The same pass over the Save editor's other dialogs, windows and side panels
@@ -11040,12 +11042,15 @@ points there.
     test's panic line in the RED line carries the box character), and shares its scene with `check`; the
     entry point's comment names the locale's encoding. Red by hand with the fix taken out (both runs) and
     with it in the labelled print alone (the unlabelled run); passes on Windows and Linux
-- [ ] **NOWMARK** 2026-12-11, open: the worklog's item marks lagged the work three times in two days, each
-  reaching a committed roadmap: waiting work shown as active, a merged fix left `[/]`, and `S1perturbenc` left
-  `[ ]` while the Now block called it running (commit `3318f1229`; the overseer's firing 161). `roadmap.py`
-  refuses an item turned `[~]` that the Now block does not name, but not the converse. Fix: it also refuses a
-  commit whose "Being worked on now" paragraph names in backticks an item marked `[ ]`, with a test of each
-  side (named and `[ ]`, named and `[~]`)
+- [/] **NOWMARK** 2026-12-11, fixed the same day: `roadmap.py` now also refuses a commit whose "Being worked on
+  now" paragraph names in backticks an item marked `[ ]` (when every item of that ID is `[ ]`: the same ID under
+  another parent may be the one meant); six tests, six wrong versions red (`.tmp/lead/nowmark_perturb.py`), the
+  tests passing on Windows and Linux. What happened: the worklog's item marks lagged the work three times in
+  two days, each reaching a committed roadmap: waiting work shown as active, a merged fix left `[/]`, and
+  `S1perturbenc` left `[ ]` while the Now block called it running (the overseer's firing 161). The script
+  refused an item turned `[~]` that the Now block did not name, but not the converse
+  - [ ] **S1nowmark** the fix's one SWE-2 round (a script: one round, never a second), after `S1seruled`'s
+    parts free the Devin sessions
 - [x] **CLGATE** 2026-12-10, fixed the same day: `scripts/commit.py` now runs the colour gate on a commit changing a
   `.rs` file under `crates/`, and `mutants_test.py`'s `Isolation` class on one changing `scripts/mutation/fakes.py` or a
   test beside it; three tests seen red, six wrong versions red (`.tmp/lead/clgate_perturb.py`), `commit_test.py`
