@@ -21775,3 +21775,22 @@ instead, across `.mtl` folders, added 746 `model_material_undefined` errors, sin
 its own `.mtl`.
 Plan: no plan edit needed: the spec's merge constraint (`aesthetics_export/player_folders.md`, `skl_merge_conflict`'s
 row in `team_compiler/messages.md`) changes with the fix slice, `n1cic2`.
+
+## 2026-12-11 — team_compiler — the merges of a model's converted parts use the conversion's own tolerance, `3e-3`
+Decision (the lead, after the recount): the FMDL merge and the merge of the parts' skeletons (the earlier
+2026-12-11 team_compiler entry) accept a shared bone within `3e-3` per component instead of `1e-4`. That is the
+tolerance under which the conversion's retargeting counts a bone as unmoved (`model_convert`'s `MOVED_TOLERANCE`).
+The rest of that entry stands, and the pre-Fox merge (`pes_model::ops::merge`) does not change.
+Why: with `1e-4`, 2 of the 35 exports were still refused on PES 21 (`n1cic2recount`). In each, a part converted
+from a PES 16-17 model keeps that version's right-leg pose, `1.855e-4` off PES 21's, because the retargeting
+leaves a bone that close where it is; the merge then refused what the conversion had counted as the same pose.
+The earlier entry's count missed this because its trace saw only each merge's first conflict, so its "under
+`3.3e-5`" holds for first conflicts only. Its `0.0042` is the smallest difference between two versions' skeleton
+tables in `model_convert`; the bundled `body.skl` files differ at single bones by `1.2e-4` to `8e-4` (right leg,
+hems, hips). At `3e-3` both exports compile with no `skl_merge_conflict`. Parts made for different skeletons are
+still refused wherever they share a bone a version moved (deltoids differ by `0.008` to `0.25` between versions,
+PES 19's toe tips by `0.12`), and parts that share only bones within `3e-3` merge, a difference the conversion
+already treats as the same pose, Konami's own files included.
+Plan: no plan edit needed: the spec texts stating `1e-4` (`aesthetics_export/player_folders.md`,
+`skl_merge_conflict`'s row in `team_compiler/messages.md`, `model_conversion/ir.md`,
+`plans/model_conversion/gltf.md`) change with the slice that applies it (`n1cic2`).

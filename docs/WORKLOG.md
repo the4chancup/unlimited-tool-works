@@ -43,7 +43,7 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
-  merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged, and its recount of the 35 exports runs (`n1cic2recount`).
+  merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is briefed next.
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
@@ -10444,11 +10444,45 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     true again (every part goes through `convert_part`), -2 and -7 rewritten, -5, -6 and -8 gone
                     with the grouping. Four unit tests in `processing/mod.rs` and the CLI helper
                     `conflicting_boots` pinned a skeleton beside none and now pin a moved bone
-                    - [~] **n1cic2recount** the recount: the 35 exports compiled for PES 21 with the merged
-                      code, running since 2026-12-11 in `4cc-studio-temp/sk_n1cic2fix` (`.tmp/recount.sh`, rows
-                      `.tmp/count/rows.tsv`)
-                    - [ ] **S1n1cic2fix** its SWE-2.1 round, the first of its loop, after the recount; then
-                      `N1n1cic` on Astra over both fixes
+                    - [x] **n1cic2recount** the recount, done 2026-12-11: the 35 exports compiled for PES 21 with
+                      the merged code in `4cc-studio-temp/sk_n1cic2fix` (`.tmp/recount.sh`, rows
+                      `.tmp/count/rows.tsv`, logs `.tmp/count/jobs/`): 31 give no `skl_merge_conflict`; 4 give one
+                      each, two exports each in folder and `.7z` form: 4CCCERN 2024 Spring's "11 - Goal Cascade
+                      Scenario" (`skeleton=differs`: a part's full 7176-byte skeleton beside a part with none, now
+                      compared with the body skeleton) and MMRR's "14 - rabilol full body" (`bone=sk_foot_r`, a bone
+                      the count's trace never reached, as it stopped at `sk_foot_l`, the first conflict)
+                    - [/] **n1cic2rest** the two exports left, traced 2026-12-11; the change rides with
+                      `s1n1cic2fixfix`, the round's fix slice over the same code. Decided (`DECISIONS.md`, the
+                      team_compiler entry "use the conversion's own tolerance"): both merges accept a shared bone
+                      within `3e-3`, the conversion's `MOVED_TOLERANCE`; at `3e-3` both exports compile with no
+                      `skl_merge_conflict` (`.tmp/trace3/jobs/` in the fix's worktree). How: a throwaway trace (`TRACE2` lines in the worktree's
+                      `merge.rs` and `model.rs`, never committed) compiles them again (`.tmp/trace2.sh`, logs
+                      `.tmp/trace2/jobs/`), to tell a real skeleton difference, which the design refuses on purpose,
+                      from a case the rule misses. Found: both are PES 16-17 skeletons against PES 21's, whose right
+                      leg chain differs by `1.855e-4` (`resources/skeletons/`, `.tmp/lead/skl_cmp.py`): Goal Cascade's
+                      `sk_thigh_r` in the part's own skeleton against the body skeleton, rabilol's `sk_foot_r` a root
+                      in one part and parented in the other, `1.84e-4` apart. The conversion's retargeting leaves a
+                      bone within `MOVED_TOLERANCE` (`3e-3`, `model_convert` `skeletons/retarget`) at its own pose, so
+                      the merges' `1e-4` refuses what the conversion counted as unmoved; the count missed it because
+                      its trace saw only each merge's first conflict. Real version differences sit past `3e-3`
+                      (deltoids `0.008`-`0.25`, toe tips `0.12`). A rerun with the merges at `3e-3` (`.tmp/trace3.sh`)
+                      checks that nothing further refuses them
+                    - [x] **S1n1cic2fix** its SWE-2.1 round (the trio), the first of its loop: ruled 2026-12-11
+                      (findings `4cc-studio-temp/review_n1cic2fix/.tmp/s1n1cic2fix_*.md.findings.md`, rulings
+                      `.tmp/lead/rulings_compilein.md` section "S1n1cic2fix"): 8 accepted, one of reach (a), a part
+                      with no skeleton compared with PES 21's body skeleton on PES 18-19 too; the others three test
+                      gaps and four wrong facts in texts; 4 rejected. `FREELIMIT` cut off two of its three runs,
+                      resumed once it lifted (`.tmp/resume2.sh`), and the lead grouped the three by hand. A second
+                      round is owed (`S2n1cic2fix`)
+                    - [~] **s1n1cic2fixfix** the round's fix slice, being briefed, carrying `n1cic2rest`'s `3e-3` too: the target
+                      version's body skeleton for a part with none (PES 18 and 19 embed theirs), the tests and texts
+                      the rulings name, and a recount of the 35 exports for PES 21 and PES 19
+                    - [ ] **S2n1cic2fix** the loop's second SWE-2.1 round, over that slice; then `N1n1cic` on Astra
+                      over both fixes
+                    - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
+                      merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
+                      MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High
+                      (in-game driving), after the fix's last slice merges; `n1cic2` stays open until it is done
                 - [x] **S1n1cic1fix** its SWE-2.1 round over `9f55c276e`'s diff, the first of its loop: ruled
                   2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
                   `.tmp/lead/rulings_compilein.md` section "S1n1cic1fix"): 6 accepted (three stale texts, two test
