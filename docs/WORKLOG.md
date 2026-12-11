@@ -43,7 +43,7 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
-  merge (`n1cic2count`) is done, and the fix is designed from it (`n1cic2design`): its slice is briefed next.
+  merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged, and its recount of the 35 exports runs (`n1cic2recount`).
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
@@ -6303,9 +6303,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `63e1cf92a`. Then the batched Astra round
       - [x] **parts** the three merge conflicts name the two models that disagree, and
         `model_conversion_failed` its stage (`2a7e9427d`, merged into `sk/findings`). `S1findings` reviews it with
-        the others. Main has since merged a model's `.model` parts before their conversion (`n1cic1fix`, and
-        `n1cic2` after it): when `sk/findings` merges, a part that stands for such a group must name the group's
-        files, not only its first part's, or the conflict points the member at a file that may not be at fault
+        the others. Main has since merged a model's `.model` parts before their conversion (`n1cic1fix`), and
+        `n1cic2fix` takes that merge out again: if `sk/findings` merges before it, a part that stands for such a
+        group must name the group's files, not only its first part's
     - [x] 8.22i 2026-11-12 (`88c91de1`): `upgrade <export>...` (P20), built as 0.0.2-upgall
     - [ ] 8.22j the upgrader's view items (P18's pair, P19's dialog, P32-P36;
       `plans/export_upgrader.md` "GUI"), with the view (8.10), drafted first (8.17b) → verify:
@@ -10432,9 +10432,23 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     the 35 exports give 196 conflicts, every bone one under `3.3e-5` in world position, 140 a root
                     against a parent and none two different parents; 19 of 21 skeleton conflicts an unskinned part's
                     one-bone skeleton beside parts with none, the other 2 float noise
-                  - [ ] **n1cic2fix** the fix slice (SWE-2 Flash): the design above, `S1n1cic1fix`'s fixes that
-                    still apply once the grouping goes (the three stale texts), the spec texts, and a recount of the
-                    35 exports. Next, briefed by the lead
+                  - [x] **n1cic2fix** the fix slice (SWE-2 Flash): merged 2026-12-11, committed `4c958af20`,
+                    merged `0a650cfab`, with a changelog Fixes line; `just verify-slice` green
+                    (`.tmp/lead/n1cic2fix_verify.log`). The design above, `S1n1cic1fix`'s fixes that
+                    still apply once the grouping goes (the three stale texts), the spec texts. Built in `4cc-studio-temp/sk_n1cic2fix` (brief
+                    `.tmp/n1cic2fix.md`, the lead's copy `.tmp/lead/n1cic2fix_brief.md`; report
+                    `.tmp/n1cic2fix.notes.md`), each new test red first; the lead's review read the whole diff,
+                    checked with a throwaway test that PES 19's body skeleton beside PES 21's still refuses (22
+                    bones past `1e-4`, `.tmp/lead/skl_cmp.py`), and rewrote the merge paragraphs of
+                    `player_folders.md` and `skl_merge_conflict`'s row. `S1n1cic1fix`'s accepted concerns: -1 is
+                    true again (every part goes through `convert_part`), -2 and -7 rewritten, -5, -6 and -8 gone
+                    with the grouping. Four unit tests in `processing/mod.rs` and the CLI helper
+                    `conflicting_boots` pinned a skeleton beside none and now pin a moved bone
+                    - [~] **n1cic2recount** the recount: the 35 exports compiled for PES 21 with the merged
+                      code, running since 2026-12-11 in `4cc-studio-temp/sk_n1cic2fix` (`.tmp/recount.sh`, rows
+                      `.tmp/count/rows.tsv`)
+                    - [ ] **S1n1cic2fix** its SWE-2.1 round, the first of its loop, after the recount; then
+                      `N1n1cic` on Astra over both fixes
                 - [x] **S1n1cic1fix** its SWE-2.1 round over `9f55c276e`'s diff, the first of its loop: ruled
                   2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
                   `.tmp/lead/rulings_compilein.md` section "S1n1cic1fix"): 6 accepted (three stale texts, two test
