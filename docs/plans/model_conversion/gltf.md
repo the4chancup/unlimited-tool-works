@@ -101,8 +101,10 @@ pub enum MergeError {
 
 Rules (identical to the `fmdl` merge unless stated):
 
-- **Bones** are unioned by name; a bone present in several parts must have the same `matrix`
-  (and, when populated, the same positions) or the merge fails with `SkeletonConflict`. Each mesh's
+- **Bones** are unioned by name; a bone present in several parts must agree within `1e-4` per
+  component on its world position (and, when populated, its local position the same way), its
+  parents named alike — or one part leaving it a root, the merged bone taking the parented
+  one's — or the merge fails with `SkeletonConflict`, the `fmdl` merge's rule. Each mesh's
   `bone_group` and every vertex `bone_mapping` are remapped to the unioned indices. In practice
   pre-Fox parts share the standard body skeleton, so the union is the identity; the rule exists so a
   custom-skeleton part cannot be silently merged with a default-skeleton one.

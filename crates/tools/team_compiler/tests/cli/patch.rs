@@ -71,8 +71,8 @@ fn a_patch_that_settles_to_nothing_leaves_the_previous_cpk_and_patch_alone() {
     // All the patch has for him is his boots task's ID: a wrong-type key
     // refuses his settings.toml, holding his whole look back, and his
     // `ingame_face.toml` keeps the blank face out, so the failed task is the
-    // folder's whole work — two boots parts, one paired with a skeleton and
-    // one without, are `skl_merge_conflict`.
+    // folder's whole work — two boots parts, one paired with a skeleton posing a
+    // bone differently and one without, are `skl_merge_conflict`.
     sandbox.write(&format!("{folder}/settings.toml"), b"name = 5\n");
     sandbox.write(
         &format!("{folder}/ingame_face.toml"),

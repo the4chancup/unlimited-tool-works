@@ -515,11 +515,12 @@ Only two output destinations have SKL slots, both full-body-skeleton models: **`
 `fcl_hair_sim.skl` slot) and **`boots`** (the `boots.skl` slot). `face_high`, `hair_high`, and
 `oral` have no skeleton slot.
 
-- A custom SKL arriving at a destination replaces the template injection for that slot: if any
-  part merged into the destination brings a custom SKL, the template
-  `boots.skl`/`fcl_hair_sim.skl` is not injected and the custom one is renamed to the slot's
-  canonical name.
-- If no part brings a custom SKL, today's template injection stands.
+- A custom SKL arriving at a destination replaces the template injection for that slot: the
+  skeletons the parts bring are merged by bone name within the merge's tolerance (a part with
+  none counting as the body skeleton, "Merge constraint" below), and the merged skeleton is
+  written under the slot's canonical name, so the template
+  `boots.skl`/`fcl_hair_sim.skl` is not injected.
+- If no part brings a skeleton, today's template injection stands.
 - A custom SKL paired with a model that resolves to `face_high`/`hair_high`/`oral` has no slot to
   land in and is reported as a warning (`skl_no_slot`): a no-op file the user likely authored by
   mistake.
@@ -576,27 +577,25 @@ No loose `face_diff.xml` exists on that machine, so the test fixtures are encode
 engines use it differently to shape the face skeleton: converting one engine's diff into the
 other's is uninvestigated (worklog "Issues").
 
-**Merge constraint**: parts merged into one output FMDL must reference the same skeleton. A part
-with a custom SKL and a part using the default template skeleton reference different skeletons,
-as do two parts with different custom SKLs.
+**Merge constraint**: parts merged into one output FMDL must reference compatible skeletons;
+parts made for different skeletons fail loudly (`skl_merge_conflict`) and leave that package
+out (`messages.md`).
 
-"Same" is decided by **content hash** for two `.skl` files (identical bytes under different
-filenames are one skeleton), a skeleton the `.model` conversion writes included. A tolerance
-comparison, which would carry each skeleton's origin through the merge, buys nothing an export
-reaches (`DECISIONS.md` 2026-10-09), because:
+On PES 18-21 every part of one output model (face, boots, gloves) is an FMDL when it merges,
+a `.model` part being converted on its own first. `fmdl::ops::merge` accepts a bone two parts
+share when every component of its `world_position` is within `1e-4`, the same-bone tolerance
+of the pre-Fox merge (`pes_model::ops::merge`'s `BONE_MATRIX_TOLERANCE`, which its doc
+measures). Its parents must then agree: either both parts name the same parent, their
+`local_position`s within the same tolerance, or one part leaves the bone a root and the other
+parents it, and the merged bone takes the parented part's parent and positions, whichever part
+comes first. Two different parent names, or a position past the tolerance, are a conflict.
 
-- the conversion writes a skeleton only for a model keeping a bone outside the game's tables;
-- two skeletons of one output name meet only through a combined boots or gloves link;
-- a mismatch fails loudly (`skl_merge_conflict`).
-
-The pre-Fox native merge compares `.model` bone matrices within a measured `1e-4` per component
-(Library crates spec, "`pes_model::ops::merge`"). On PES 18-21, the `.model` parts of one output
-model are merged the same way before they are converted, and the merged model is converted once:
-converted one by one, a part without a bone's parent (a hair model without `sk_neck`) or a part
-posed a float's noise apart would give a shared bone another parent or position, which the FMDL
-merge, comparing them exactly, refuses. Parts whose textures resolve from different folders, and
-a hand-split part, are still converted one by one. A skeleton mismatch between merge parts is a
-hard error (`skl_merge_conflict`) that leaves that package out (`messages.md`).
+The skeletons the parts bring merge by bone name under the same tolerance, on every
+translation and rotation component and with the same parent rule. A part that brings none
+counts as bringing the standard body skeleton, the one the game binds such a part to
+(`spec/model_conversion/conversion.md` "Skeleton retargeting and bone conformance"). When the
+skeletons are byte-identical, as the same file under two names is (`DECISIONS.md`
+2026-10-09), those bytes are written as they are.
 
 **Kits** live in a `Kits/` folder with one subfolder per kit (this per-kit granularity also drives
 the GUI's per-kit grid cells). A kit folder's name starts with its **slot**, optionally followed

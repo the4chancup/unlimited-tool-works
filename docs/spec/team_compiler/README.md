@@ -894,7 +894,8 @@ TC-MOD-08  GIVEN Faces/Longhair/ holding hair_high.fmdl, linked by slot 05, whic
            THEN slot 05's face package holds face_high.fmdl and hair_high.fmdl, and no output
                 exists for Longhair on its own
 TC-MOD-09  GIVEN a folder holding a texture and two parts merged into one boots.fmdl, one paired
-           with a custom .skl and the other with none, or each with a different .skl beside it
+           with a .skl posing a bone the body skeleton has, moved by 1.0, and the other with
+           none (which counts as the body skeleton), or each with a different .skl beside it
            in its own directory (boots.fmdl and jessie/boots.fmdl); and another folder holding
            a texture and two parts that define material "skin" differently
            WHEN each export is compiled
@@ -1488,10 +1489,16 @@ TC-MOD-109 GIVEN slot 05 holding two parts of its fcl_hair model, m.fmdl and z/a
                 not in path order
 TC-MOD-110 GIVEN slot 05 holding two .model parts of its fcl_hair model and their .mtl, taken
            from a member export whose parts, converted one by one, disagreed at a shared bone
+           only by float noise and a missing parent
            WHEN the export is compiled for PES 21
-           THEN the parts are merged before their conversion: fmdl_merged is reported for
-                fcl_hair.fmdl, no skl_merge_conflict, and the packed fcl_hair.fmdl parents
-                sk_chest to sk_belly
+           THEN the parts convert one by one and their FMDLs merge within the tolerance and
+                root rule: fmdl_merged is reported for fcl_hair.fmdl, no skl_merge_conflict,
+                and the packed fcl_hair.fmdl parents sk_chest to sk_belly
+TC-MOD-111 GIVEN slot 05 holding the same two .model parts of its fcl_hair model, one with
+           its .mtl in the folder and the other with a copy of it in a kit/ subfolder
+           WHEN the export is compiled for PES 21
+           THEN one fcl_hair.fmdl is packed, fmdl_merged is reported for it once, and no
+                skl_merge_conflict
 ```
 
 **Textures**

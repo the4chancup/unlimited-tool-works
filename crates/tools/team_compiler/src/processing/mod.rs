@@ -811,6 +811,19 @@ mod tests {
         bytes
     }
 
+    /// The body skeleton with `pos_arm_target_01_l`'s translation moved by `amount`, a bone
+    /// no fixture model weights, so it disagrees with the body skeleton past the skeleton
+    /// merge's tolerance and nothing converts for it.
+    fn moved_body_skeleton(amount: f32) -> Vec<u8> {
+        let mut skl = fmdl::SklFile::read(Templates::embedded().body_skeleton()).unwrap();
+        skl.bones
+            .iter_mut()
+            .find(|bone| bone.name == "pos_arm_target_01_l")
+            .unwrap()
+            .translation[0] += amount;
+        skl.write()
+    }
+
     /// `kind`'s files read from the tracer folder, each file at a path of `replacements`
     /// replaced by the bytes given with it, processed for PES 21 in no group.
     fn run_with(kind: TaskKind, replacements: &[(&str, &[u8])]) -> TaskBatch {
@@ -1228,12 +1241,26 @@ mod tests {
         assert_eq!(face_count(&package, "glove_r.fmdl"), 8);
 
         // The tracer's left glove parents `sk_hand_l` to its forearm, which the split hand,
-        // pruned of its forearm, does not: parts on two skeletons, as for any merge.
-        let batch = run_hand_split(
-            hand_split_player(&["glove_l.fmdl"]),
-            ModelPackage::Gloves,
-            625,
-            &hand_split_body(),
+        // pruned of its forearm, does not — a root against a parented bone the merge now
+        // takes the parented one's of, so the glove's `sk_hand_l` is moved in world
+        // position instead: the parts then disagree past the tolerance, as for any merge.
+        let mut glove = Model::from_file(&FmdlFile::read(&authored).unwrap()).unwrap();
+        glove
+            .bones
+            .iter_mut()
+            .find(|bone| bone.name == "sk_hand_l")
+            .unwrap()
+            .world_position[0] += 1.0;
+        let moved = glove.to_file().unwrap().write();
+        let body_path = format!("{PLAYER}/body.fmdl");
+        let batch = run_with(
+            TaskKind::Models {
+                folder: hand_split_player(&["glove_l.fmdl"]),
+                package: ModelPackage::Gloves,
+                ids: vec![PackageKey::Id(625)],
+                kits: Vec::new(),
+            },
+            &[(&body_path, &hand_split_body()), (&glove_l, &moved)],
         );
         assert_eq!(
             one_message(&batch),
@@ -2829,7 +2856,8 @@ mod tests {
     }
 
     #[test]
-    fn parts_with_one_skeleton_pack_it_and_a_part_without_one_beside_one_with_is_a_conflict() {
+    fn parts_with_one_skeleton_pack_it_and_a_part_without_one_beside_a_differing_one_is_a_conflict()
+    {
         // One custom skeleton under both parts' names.
         let custom = other_skeleton();
         let kit_boots_skl = format!("{PLAYER}/kit_boots.skl");
@@ -2851,15 +2879,19 @@ mod tests {
         let package = FpkFile::read(&batch.entries[0].1).unwrap();
         assert_eq!(package.get("boots.skl").unwrap(), custom);
 
+        // A part without a skeleton counts as the body skeleton, so it conflicts only with
+        // a skeleton that disagrees with the body skeleton past the tolerance: the body
+        // skeleton with one bone moved by 1.0.
         let one = player_with(
             vec![
                 named(&format!("{PLAYER}/kit_boots.fmdl"), "boots.fmdl"),
-                named(&format!("{PLAYER}/kit_boots.skl"), "fcl_hair.skl"),
+                named(&kit_boots_skl, "fcl_hair.skl"),
                 named(&format!("{PLAYER}/a_boots.fmdl"), "boots.fmdl"),
             ],
             Vec::new(),
         );
-        let batch = run(boots(one));
+        let moved = moved_body_skeleton(1.0);
+        let batch = run_with(boots(one), &[(&kit_boots_skl, moved.as_slice())]);
         assert!(batch.entries.is_empty(), "{:?}", paths(&batch));
         assert_eq!(
             one_message(&batch),
@@ -2914,7 +2946,17 @@ mod tests {
 
     #[test]
     fn parts_disagreeing_on_a_bone_or_a_material_fail_the_package_with_the_conflict_s_code() {
-        // The tracer's left glove as a boots part: its `sk_forearm_l` differs from the boots'.
+        // The tracer's left glove as a boots part, its `sk_forearm_l` a root beside the
+        // boots' parented one — which the merge now takes the parented one's of — its world
+        // position moved by 1.0 instead: the parts then disagree past the tolerance.
+        let mut glove = tracer_model("glove_l.fmdl");
+        glove
+            .bones
+            .iter_mut()
+            .find(|bone| bone.name == "sk_forearm_l")
+            .unwrap()
+            .world_position[0] += 1.0;
+        let moved = glove.to_file().unwrap().write();
         let bone = player_with(
             vec![
                 named(&format!("{PLAYER}/kit_boots.fmdl"), "boots.fmdl"),
@@ -2922,7 +2964,8 @@ mod tests {
             ],
             Vec::new(),
         );
-        let batch = run(boots(bone));
+        let a_boots = format!("{PLAYER}/a_boots.fmdl");
+        let batch = run_with(boots(bone), &[(&a_boots, moved.as_slice())]);
         assert!(batch.entries.is_empty(), "{:?}", paths(&batch));
         assert_eq!(
             one_message(&batch),
@@ -3811,7 +3854,8 @@ mod tests {
         let package = FpkFile::read(&batch.entries[0].1).unwrap();
         assert_eq!(package.get("fcl_hair_sim.skl").unwrap(), custom);
 
-        // A hair part without a skeleton beside one with is a conflict.
+        // A hair part without a skeleton counts as the body skeleton, so beside one whose
+        // skeleton disagrees with the body skeleton past the tolerance it is a conflict.
         let mixed = player_with(
             vec![
                 named(&format!("{PLAYER}/face_diff.bin"), "face_diff.bin"),
@@ -3822,7 +3866,11 @@ mod tests {
             ],
             Vec::new(),
         );
-        let batch = run(face(mixed));
+        let moved = moved_body_skeleton(1.0);
+        let batch = run_with(
+            face(mixed),
+            &[(&format!("{PLAYER}/fcl_hair.skl"), moved.as_slice())],
+        );
         assert!(batch.entries.is_empty(), "{:?}", paths(&batch));
         assert_eq!(
             one_message(&batch),
