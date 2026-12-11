@@ -21914,3 +21914,13 @@ could give the room, the maintainer chose this one.
 Why: the alternatives were spacings inside General info and Main stats themselves (the 18 points
 between their halves, a label's 20 from its box, the 54-point boxes).
 Plan: plans/save_editor.md "Editing UI" (Skills' columns); the draft's `.skcols`.
+
+## 2026-12-11 — save_editor — On a save other than PES 2021, the second halves' labels stand 20 points into their column
+Decision (the maintainer): the second halves' label column of General info and Main stats keeps
+Conditioning's width on every version, but on a save of any version but PES 2021 its labels (Age,
+Weight, Form, Accuracy, and Captain above them) start 20 points into it, where Accuracy, that
+version's longest, needs them. They then stand as near their boxes as before the column widened.
+Why: the column's width keeps the panels' layout the same on every save; the labels' place keeps
+each label as near its box as before, not 20 points further from it on most saves.
+Plan: plans/save_editor.md "Editing UI" (the pairs' label column); plans/core/gui.md "Widths
+across versions".

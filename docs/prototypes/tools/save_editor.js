@@ -513,6 +513,11 @@ input[type=checkbox]:indeterminate:not(:disabled) { box-shadow: inset 0 0 0 1px 
    halves. */
 .gen .pairs > .pair:nth-child(even) { display: grid; grid-template-columns: 72px 54px;
   column-gap: 20px; justify-content: end; }
+/* A save whose Form is named Form (every version but PES 2021, .cond) has "Accuracy" (51.75)
+   as its longest label: the labels stand 20 points into the column, as near their boxes as on
+   PES 2021, the room left of them empty. Captain's label moves with them. */
+.gen .pairs:not(.cond) > .pair:nth-child(even) > .gl,
+.pcols .phead.captained:not(.cond) > .pair > .gl { margin-left: calc(72px - 52px); }
 .gen .pairs > .pair:nth-child(even) .boxed { display: contents; }
 .gen .pairs > .pair:nth-child(even) > .gl { grid-column: 1; grid-row: 1; }
 .gen .pairs > .pair:nth-child(even) input[type=number],
@@ -5446,17 +5451,17 @@ function generalPanel(p, team) {
       h("div", { class: "combos" },
         ...counted("Name", "name", p.name, nameIn, unescName, fieldMark(p, "name")),
         ...counted("Shirt name", "shirt", p.shirt_name, shirtIn, t => t)),
-      h("div", { class: "pairs" },
+      h("div", { class: "pairs" + (formLabel() === "Form" ? "" : " cond") },
         num("Shirt number", p2 => p2.number, (x, v) => x.number = v),
         num("Age", p2 => p2.age, (x, v) => x.age = v, "age")),
       h("div", { class: "combos" }, gl("Nation"), nation))), "general");
   // Captain in the title's row, over the second column (`.phead.captained`).
   // The weak foot's two share one label: "Weak Foot: Usage", then "Accuracy".
   const main = named(h("div", { class: "col" },
-    h("div", { class: "row phead captained" }, strong("Main stats"),
+    h("div", { class: "row phead captained" + (formLabel() === "Form" ? "" : " cond") }, strong("Main stats"),
       h("div", { class: "pair" }, gl("Captain"), h("span", { class: "box" }, captain))),
     h("div", { class: "gen" },
-      h("div", { class: "pairs" },
+      h("div", { class: "pairs" + (formLabel() === "Form" ? "" : " cond") },
         num("Height", p2 => p2.height, (x, v) => x.height = v, "height"),
         num("Weight", p2 => p2.weight, (x, v) => x.weight = v, "weight"),
         small("Injury Resistance", "Injury Resistance",

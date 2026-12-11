@@ -740,8 +740,11 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
        on the first half at the half's right edge, on the second just after a label column as
        wide as the longest label any version gives the second halves of either panel (PES
        2021's "Conditioning" for Form, below), so the column keeps one width on every
-       version, as the Ability stats' does; the two at the half's right edge, so a short label (Age, Form) stands as near its box as the longest
-       allows, every second-half label of both panels at one x.
+       version, as the Ability stats' does; the two at the half's right edge. The labels start
+       where the open save's own longest second-half label needs them (Conditioning on PES
+       2021, Accuracy on every other version, 20 points further right), so they stand as near
+       their boxes on every version, the room left of them empty, and every second-half label
+       of both panels, Captain's included, starts at one x.
      - Then Nation, a combo of the open save's version's nations, each entry `ID - NAME`
        (`231 - SAN MARINO`, the game's own spelling, in its capitals), ordered by ID, so
        typing an ID's digits in it finds that nation, where the number box it replaces
