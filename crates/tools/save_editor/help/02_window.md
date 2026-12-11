@@ -18,6 +18,13 @@ With the filter box empty, drag a player row onto another row of his team to mov
 that slot. The shirt number and the in-game face and hairstyle belong to the slot, so they
 stay where they were, but his skin and iris colors move with him.
 
+**Saving while the game runs**
+
+While the game this save belongs to is running, Save and Save as first ask you to leave the game's
+Edit mode if you changed anything there: leaving it makes the game write its own copy over the
+save. **Reload and Save** then reads the save again, with what the game wrote, and saves it with
+your changes added. Where you changed the same thing in both, your change here wins.
+
 **Editing several players**
 
 Ctrl+click on a player row adds it to the selection or takes it out. An edit then reaches

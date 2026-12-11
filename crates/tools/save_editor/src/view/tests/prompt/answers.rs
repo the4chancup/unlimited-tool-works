@@ -268,6 +268,27 @@ fn the_question_says_how_to_keep_the_write() {
     assert!(!button("Save"), "no plain Save beside Reload and Save");
 }
 
+// The question's buttons read in order, Reload and Save then Cancel, as
+// every sibling dialog draws them: `modal_buttons` adds from the right,
+// so Cancel is added first and stands at the row's right edge.
+#[test]
+fn the_questions_buttons_read_reload_and_save_then_cancel() {
+    let path = fixture(PesVersion::Pes21, "question_button_order");
+    let mut view = dirty_view(&path);
+    view.edit_mode_question = Some(EditModeQuestion {
+        game: PesVersion::Pes21,
+        target: path.clone(),
+    });
+    let mut window = Headless::new();
+    let pairs = question_nodes_with(&mut window, &mut view, &|| Vec::new());
+    let reload = modal_button(&pairs, "PES 2021 is running", "Reload and Save");
+    let cancel = modal_button(&pairs, "PES 2021 is running", "Cancel");
+    assert!(
+        reload.bounds().expect("bounds").x0 < cancel.bounds().expect("bounds").x0,
+        "Reload and Save stands left of Cancel"
+    );
+}
+
 // A window close asked while the Open prompt waits retargets
 // it — the answer goes toward the close, the picker never runs.
 // SE-GUI-05
@@ -352,8 +373,9 @@ fn a_refused_write_under_the_question_keeps_the_prompt_and_shows_the_refusal() {
     };
     let mut window = Headless::new();
 
-    // A directory in the save's place: `EditFile::save`'s copy to `.bak`
-    // fails on every OS, so the write refuses.
+    // A directory in the save's place: `reload_and_save` reads the file
+    // again before writing, and the read fails on a directory, so the
+    // write refuses.
     std::fs::remove_file(&path).unwrap();
     std::fs::create_dir(&path).unwrap();
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &running_own));
