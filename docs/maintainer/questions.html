@@ -509,6 +509,25 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="devin-tail-guard">
+  <h3>Should a Devin lead's commands get the same pipe check</h3>
+  <p class="from">From: the lead, 2026-12-11</p>
+  <p>When a chain of commands pipes into <code>tail</code>, the agent sees <code>tail</code>'s exit
+  status, so a build or test that failed before the pipe reads as a success. A Claude lead has a
+  hook that refuses such a chain unless it starts with <code>set -o pipefail &amp;&amp;</code>, and
+  it refused several of mine today. A Devin lead has no such hook: it keeps the rule only because
+  the rules file says so. No Devin lead has run since the rule was written. A Devin hook would be a
+  new script, and the last Devin hook that reused a Claude hook's code broke when that code
+  changed.</p>
+  <p class="ask">Should a Devin lead get the same refusal?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="now"><b>Yes, now</b></label>
+    <label class="opt"><input type="radio" value="after a miss"><b>Only once a Devin lead misses it</b></label>
+    <label class="opt"><input type="radio" value="no"><b>No</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <section class="entry" id="windhawk-builds">
   <h3>Has Windhawk been set to leave build processes alone</h3>
   <p class="from">From: worklog CLSTOP</p>

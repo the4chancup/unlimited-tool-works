@@ -42,8 +42,8 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The Save editor's dialog build gets its SWE-2 round's part on the rules file import (`S1seruleds1c`, under
-  `SERULED` below).
+- The Save editor's dialog build gets the second SWE-2 round over Copy/swap stats' and the picture dialog's fixes
+  (`S2seruleds1b`, under `SERULED` below).
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`), one or two per Codex window: the failed Make's
@@ -53,7 +53,8 @@ each line saying what it waits on.
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
   window (`_c2_`) ruled twice, its loop ended (`S2seruledc2`) and its fixes merged; `_b1_`, `_b2_` (twice),
-  `_s1a_` and `_s1b_` ruled and fixed; `_s1c_` running (above); `_s1b_`'s second round (`S2seruleds1b`) next.
+  `_s1a_`, `_s1b_` and `_s1c_` ruled and fixed, `_s1a_`'s and `_s1c_`'s loops ended; `_s1b_`'s second round
+  (`S2seruleds1b`) running (above).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 - The roadmap's refusal of an open item named as being worked on (`NOWMARK`, in the issues): built; its SWE-2
   round waits for the Devin sessions `S1seruled` holds.
@@ -2258,11 +2259,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           `.tmp/lead/look_copyline.py`); its test reads Copy's bounds; the picture dialog's lookup tested past a
           change; the plan's stale bullet and two docstrings. Two wrong versions red (`.tmp/lead/s1b_perturb.py`);
           the crate's 1388 tests, clippy and fmt pass
-        - [ ] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
-          `.tmp/seruled_s1br2_brief.md`, in the worktree `4cc-studio-temp/review_seruleds1b`; it starts when
-          `_s1c_`'s round frees the Devin sessions
-        - [~] **S1seruleds1c** the round's part `_s1c_`, `s1`'s rules file import (`.tmp/seruled_s1c_brief.md`),
-          started 2026-12-11 05:47
+        - [ ] **s1blook** the built Copy/swap stats dialog before and after the first Copy, beside the draft,
+          captured through `gui.py`: Copy stays where it was; only the tests and the draft's capture have read
+          it so far. With `b2r2look`, on the same release build
+        - [~] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
+          `.tmp/seruled_s1br2_brief.md`, in the worktree `4cc-studio-temp/review_seruleds1b`; started 2026-12-11
+          07:21
+        - [x] **S1seruleds1c** the round's part `_s1c_`, `s1`'s rules file import (`.tmp/seruled_s1c_brief.md`).
+          Ruled 2026-12-11 (the rulings' "Round S1seruleds1c"): 4 accepted, none on a real input (two test gaps,
+          two plan texts), 2 nits, 10 rejected, so its loop ends
+        - [x] **s1cfix** the round's fixes, by the lead, 2026-12-11; owes no round: the plan's import scenario and
+          notices paragraph give both notice forms, the spec and a docstring read against the code; the import
+          test's re-imports pick other bytes than the copy holds. Three wrong versions red
+          (`.tmp/lead/s1c_perturb.py`); the crate's 1388 tests, clippy and fmt pass
         - [x] **S1seruleds1a** the round's part `_s1a_`, `s1`'s Fix database and Set and Add
           (`.tmp/seruled_s1a_brief.md`). Ruled 2026-12-11 (the rulings' "Round S1seruleds1a"): 7 accepted, none
           on a real input (four test gaps, three texts), 1 nit, 1 rejected, so its loop ends

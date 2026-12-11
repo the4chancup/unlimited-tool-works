@@ -330,17 +330,20 @@ fn a_clean_file_is_copied_listed_and_picked_and_a_reimport_replaces_it() {
         rows_with(&["4cc Autumn 25 corrected"])
     );
 
-    // The same file picked again: the notice says it replaces the
-    // earlier import, and still one row.
+    // A second correction keeping the file name and description: the
+    // copy rewritten, the notice saying it replaces the earlier import,
+    // and still one row.
+    let again = format!("{corrected}\n// The cup's second correction.\n");
     stub_picker(
         &mut tool,
-        Some(picked(&dir.join("v3"), "autumn25.4ccrules", &corrected)),
+        Some(picked(&dir.join("v3"), "autumn25.4ccrules", &again)),
     );
     click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
     assert!(
         !dialog_up(&tool_frame(&mut window, &mut tool, &ctx, Vec::new())),
         "no question"
     );
+    assert_eq!(std::fs::read_to_string(&copy).unwrap(), again);
     assert_eq!(
         notices(&requests),
         ["4cc Autumn 25 corrected imported, replacing the earlier import."]
@@ -352,8 +355,9 @@ fn a_clean_file_is_copied_listed_and_picked_and_a_reimport_replaces_it() {
         "one row"
     );
 
-    // A file of another name whose description the import has: the
-    // notice names that import, its copy deleted, one row the new
+    // A file of another name whose description the import has, holding
+    // other bytes than its copy: the notice names that import, its copy
+    // deleted, the new copy the picked file's bytes, one row the new
     // file's.
     stub_picker(
         &mut tool,
@@ -374,6 +378,10 @@ fn a_clean_file_is_copied_listed_and_picked_and_a_reimport_replaces_it() {
     assert!(
         !dir.join("rules").join("autumn25.4ccrules").exists(),
         "the other name's copy is gone"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("rules").join("fixed.4ccrules")).unwrap(),
+        corrected
     );
     let pairs = open_dropdown(&mut window, &mut tool, &ctx);
     assert_eq!(

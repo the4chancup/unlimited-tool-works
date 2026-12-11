@@ -666,8 +666,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   when the write replaced a file: a Save as onto a new name reads `<file> saved`), Output
   rosters to TSV, the two Generate actions and each team file export (`<file> written`, with
   its detail after: `(team 701 as a PES 2021 Texport)`), the Comparator's Export (`<file>
-  written`, SE-GUI-13), an imported ruleset (`<label> imported.`, naming an earlier import it replaced: `<label>
-  imported, replacing the earlier import.`), the
+  written`, SE-GUI-13), an imported ruleset (`<label> imported.`; when it replaced earlier imports,
+  `<label> imported, replacing <label> (<file>).`, several joined by ` and `, or `<label> imported,
+  replacing the earlier import.` when the one it replaced had its own name and description), the
   Multi-team AATF and Live AATF copies, and Ctrl+C and Ctrl+V (below). The draft's
   `publishNotice` calls are the list; an action added later gets its notice with it.
 - **No view draws the tool's name** (`core/gui.md` "Window title": the title bar carries it),
@@ -3415,11 +3416,12 @@ SE-GUI-15  GIVEN the PES 17 save open and no ruleset imported
                 was; WHEN it picks a clean file named like no built-in THEN the file is copied
                 into the data folder's `rules/`, listed under a separator with an × after its
                 text (a description longer than any built-in's ends before the ×) and picked;
-                WHEN a file of the same name is imported again THEN it replaces the earlier
-                import with no question, the notice reading `<label> imported, replacing the
-                earlier import.`, and one row remains; WHEN a file of another name whose
-                description an earlier import has is imported THEN the notice names the
-                import it replaced, `<label> imported, replacing <label> (<file>).`; WHEN a file named like a
+                WHEN a file of the same name and description is imported again THEN it
+                replaces the earlier import with no question, the notice reading `<label>
+                imported, replacing the earlier import.`, and one row remains; WHEN any other
+                file whose name or description an earlier import has is imported THEN the
+                notice names each import it replaced, `<label> imported, replacing <label>
+                (<file>).`, several joined by ` and `; WHEN a file named like a
                 built-in is imported THEN it is refused naming the built-in; WHEN the imported
                 row's × is clicked and the confirmation accepted THEN its copy is deleted, its
                 row gone, and the ruleset is the first built-in; GIVEN no data folder WHEN a

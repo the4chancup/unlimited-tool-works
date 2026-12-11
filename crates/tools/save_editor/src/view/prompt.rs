@@ -4,8 +4,7 @@
 //! save or one of the File menu's opens. The save's running-game question
 //! (`edit_mode_dialog`) shares the module: the window's Save and Save as
 //! ask it first while the save's own PES runs (SE-GUI-21's window rule).
-//! So does `confirm`, the question a dialog asks before it replaces or
-//! removes a file.
+//! So does `confirm`, the question a dialog asks before it removes a file.
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
