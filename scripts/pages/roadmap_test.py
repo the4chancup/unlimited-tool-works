@@ -75,11 +75,13 @@ One line per piece of work in flight.
 """
 
 # The fixture above with its "### Now" block in two paragraphs, naming `c` as being worked on
-# and `ab` as paused, both marked `[ ]`: `c` at line 23, `ab` at line 21.
+# and `ab` as paused, both marked `[ ]`: `c` at line 23, `ab` at line 21. Shaped like the real
+# block: `c` is not on the paragraph's first line, and the paused title follows the last
+# bullet with no blank line and carries text of its own, here a code.
 NOW = WORKLOG.replace(
     "- First thing in flight.\n- Second thing, over\n  two lines.\n",
-    "**Being worked on now**\n\n- First thing `c`.\n\n**Started, paused**\n\n"
-    "- Second thing `ab`.\n")
+    "**Being worked on now**\n\n- First thing.\n- Second thing `c`.\n"
+    "**Started, paused** (`ab` first)\n\n- Third thing `ab`.\n")
 
 TODAY = "2026-11-23"
 
@@ -388,18 +390,29 @@ class Steps(unittest.TestCase):
         self.assertEqual(roadmap.idle_named(NOW),
                          ["23: TOP/c is marked `[ ]`, and the \"Being worked on now\" paragraph "
                           "names `c`: mark it `[~]`, or take it out of that paragraph"])
-        # Marked in progress it passes, and `ab`, open but named only as paused, is left alone.
-        self.assertEqual(roadmap.idle_named(NOW.replace("- [ ] **c**", "- [~] **c**")), [])
+        # Marked in progress, or paused, it passes, and `ab`, open but named only as paused, is
+        # left alone.
+        for mark in ("~", "/"):
+            self.assertEqual(roadmap.idle_named(NOW.replace("- [ ] **c**", f"- [{mark}] **c**")),
+                             [])
 
     def test_a_path_names_the_item_its_last_part_is(self) -> None:
-        named = NOW.replace("First thing `c`", "First thing `TOP/c`")
-        self.assertEqual([p.split(" ")[:2] for p in roadmap.idle_named(named)],
-                         [["23:", "TOP/c"]])
+        # Its own path or another's, a code names the items whose ID is its last part.
+        for code in ("`TOP/c`", "`a/c`"):
+            named = NOW.replace("Second thing `c`", f"Second thing {code}")
+            self.assertEqual([p.split(" ")[:2] for p in roadmap.idle_named(named)],
+                             [["23:", "TOP/c"]])
+
+    def test_an_open_issue_named_as_being_worked_on_is_a_problem(self) -> None:
+        issue = NOW.replace("- open (2026-11-23) — two.", "- [ ] **ISS** an issue.").replace(
+            "Second thing `c`", "Second thing `ISS`")
+        self.assertEqual([p.split(" ")[:2] for p in roadmap.idle_named(issue)],
+                         [["59:", "ISS"]])
 
     def test_a_code_naming_no_item_or_an_item_marked_otherwise_is_left_alone(self) -> None:
         # `just roadmap` names no item; `b` is `[ ]` at the top level but `[x]` under TOP.
         for code in ("`just roadmap`", "`b`"):
-            named = NOW.replace("First thing `c`", f"First thing {code}")
+            named = NOW.replace("Second thing `c`", f"Second thing {code}")
             self.assertEqual(roadmap.idle_named(named), [])
 
     def test_a_now_block_without_the_paragraph_names_nothing(self) -> None:
@@ -408,7 +421,7 @@ class Steps(unittest.TestCase):
         self.assertEqual(roadmap.idle_named(cited), [])
 
     def test_each_open_item_a_code_names_is_a_problem(self) -> None:
-        both = NOW.replace("First thing `c`", "First thing `b`").replace(
+        both = NOW.replace("Second thing `c`", "Second thing `b`").replace(
             "- [x] **b** done sub bullet", "- [ ] **b** done sub bullet")
         self.assertEqual([p.split(" ")[:2] for p in roadmap.idle_named(both)],
                          [["22:", "TOP/b"], ["35:", "b"]])

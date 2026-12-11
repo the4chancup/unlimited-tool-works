@@ -11,8 +11,8 @@ comes back to its step), so a wrong dependency fails when it is written, not at 
 It also refuses one that turns any of its items `[~]` (being worked on) while its "### Now" block,
 the summary read before the items, does not name the item's code in backticks; an item already
 `[~]` at HEAD is left alone. Kept in step by memory alone, that block fell behind the items.
-For the same reason it refuses a block whose "Being worked on now" paragraph names an item
-still marked `[ ]`.
+For the same reason it refuses a block whose "Being worked on now" paragraph names a code
+whose every item is still marked `[ ]`.
 `scripts/commit.py` runs it for every commit that changes the worklog, this script or
 `roadmap_layout.js` (a merge only when its conflicts are generated pages alone, this one
 among them) and puts the page in that commit; `just roadmap` runs it from the repository root between such commits. The
@@ -293,7 +293,7 @@ def running(text: str) -> list[tuple[int, tuple[str, str], str]]:
 
 def being_worked(text: str) -> list[str]:
     """The codes the "### Now" block's "Being worked on now" paragraph names in backticks:
-    the lines from its bold title to the next bold title or heading. Empty when the block
+    the lines from its bold title to the next bold title or `### ` heading. Empty when the block
     has no such paragraph."""
     lines = text.splitlines()
     start = heading(lines, "### Now")

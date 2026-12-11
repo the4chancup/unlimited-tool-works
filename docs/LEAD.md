@@ -13,7 +13,7 @@ closed step to one line (ID, date, commit, what it delivered), update "Current s
 (its "Now" block too, read line by line against the items whose state the step changed: it is
 the summary read before the items, and `scripts/pages/roadmap.py` refuses a commit that turns an
 item `[~]` without naming its code there in backticks, and one whose "Being worked on now"
-paragraph names an item still marked `[ ]`), commit (`python scripts/commit.py <message file>`, the only way to commit or merge: it checks
+paragraph names a code whose every item is still marked `[ ]`), commit (`python scripts/commit.py <message file>`, the only way to commit or merge: it checks
 the message first). Once a release exists, a change a
 member would notice gets its `CHANGELOG.md` `[Unreleased]` line, unless its tool is one no
 release has presented yet (`CONTRIBUTING.md` "Commits"; `just changelog` checks).

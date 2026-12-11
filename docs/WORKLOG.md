@@ -42,8 +42,7 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The roadmap's refusal of an open item named as being worked on gets its SWE-2 round (`S1nowmark`, under
-  `NOWMARK` in the issues).
+- The fix of Reload and Save's shirt numbers gets its SWE-2 round (`S1a1c1fix`, under `SERULED`).
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`), one or two per Codex window: the failed Make's
@@ -55,7 +54,7 @@ each line saying what it waits on.
   window (`_c2_`) ruled twice, its loop ended (`S2seruledc2`) and its fixes merged; `_b1_`, `_b2_` (twice),
   `_s1a_`, `_s1b_` (twice) and `_s1c_` ruled and fixed, every part's loop ended; its Astra rounds
   (`A1seruled`), one per part: the core's ruled and its fixes merged (`a1c1fix`), their SWE-2 loop
-  (`S1a1c1fix`) next.
+  running.
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
@@ -2279,7 +2278,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             it (plan and DECISIONS 2026-12-11); three new tests, the three tests that passed on wrong merges
             (A1seruledc1-12 to -14) made to fail on them, two docs and two nits. Eight wrong versions red
             (`.tmp/a1c1fix_perturb.py` in the worktree); the two crates' 1895 tests, clippy and fmt pass
-          - [ ] **S1a1c1fix** the fix's SWE-2 loop (Tier 1 code), its first round; then `A2seruledc1`
+          - [~] **S1a1c1fix** the fix's SWE-2 loop (Tier 1 code), its first round started 2026-12-11 09:06
+            (brief `.tmp/s1a1c1fix_brief.md`, worktree `4cc-studio-temp/review_s1a1c1fix`); then `A2seruledc1`
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
@@ -11124,20 +11124,27 @@ points there.
     test's panic line in the RED line carries the box character), and shares its scene with `check`; the
     entry point's comment names the locale's encoding. Red by hand with the fix taken out (both runs) and
     with it in the labelled print alone (the unlabelled run); passes on Windows and Linux
-- [/] **NOWMARK** 2026-12-11, fixed the same day: `roadmap.py` now also refuses a commit whose "Being worked on
+- [x] **NOWMARK** 2026-12-11, fixed and reviewed the same day: `roadmap.py` now also refuses a commit whose "Being worked on
   now" paragraph names in backticks an item marked `[ ]` (when every item of that ID is `[ ]`: the same ID under
   another parent may be the one meant); six tests, six wrong versions red (`.tmp/lead/nowmark_perturb.py`), the
   tests passing on Windows and Linux. What happened: the worklog's item marks lagged the work three times in
   two days, each reaching a committed roadmap: waiting work shown as active, a merged fix left `[/]`, and
   `S1perturbenc` left `[ ]` while the Now block called it running (the overseer's firing 161). The script
   refused an item turned `[~]` that the Now block did not name, but not the converse
-  - [~] **S1nowmark** the fix's one SWE-2 round (a script: one round, never a second), started 2026-12-11 08:16
-    in the worktree `review_nowmark`; it covers `TAILGUARD`'s hook too
-- [/] **TAILGUARD** 2026-12-11, fixed the same day: the Bash guard hook (`~/.claude/tools/background_guard.py`,
+  - [x] **S1nowmark** the fix's one SWE-2 round, over `TAILGUARD`'s hook too. Ruled 2026-12-11 (the rulings'
+    "Round S1nowmark"): 9 accepted (2 in part), none on a real input: two docstrings and `docs/LEAD.md` said less
+    than the code's rule, and the test fixture lacked the real Now block's shape (several bullets, the paused
+    title right after them with text of its own, issue items named); 13 rejected, mostly shell shapes the lead
+    never writes, or refusals in the safe direction
+  - [x] **s1nowmarkfix** the round's fixes, by the lead, 2026-12-11; owes no round: the fixture shaped like the
+    real block, four tests, the texts; the guard gets a `||` case (claude-config-share `cf958eb`). Seven wrong
+    versions red (`.tmp/lead/s1nowmark_perturb.py`, `guard_perturb.py` on a copy of the hook); the roadmap's 76
+    tests pass on Windows and Linux, the guard's 47
+- [x] **TAILGUARD** 2026-12-11, fixed and reviewed the same day: the Bash guard hook (`~/.claude/tools/background_guard.py`,
   claude-config-share `d22d02f`) now refuses a chain that pipes into `tail` with no `set -o pipefail` before the
   pipe; two tests, five wrong versions red (`.tmp/lead/tailguard_perturb.py`). What happened: the written rule
   broke three times after the overseer named it once (its firings 158 and 163), so a failed command before the
-  pipe could read as a success to what followed. Its review round is `S1nowmark`'s
+  pipe could read as a success to what followed. Its review round was `S1nowmark`'s
 - [/] **TRIOLOG** 2026-12-11, fixed the same day: a SWE-2 round's log (`swe_trio.py`, started detached) stayed
   empty until the round ended, since Python buffers a redirected stdout until exit, so the watcher refused it
   and the rounds `S1seruleds1c`, `S2seruleds1b` and `S1nowmark` each had a waiter of their own beside it;
@@ -11145,7 +11152,8 @@ points there.
   `swe_trio.py`'s stdout is now line-buffered, so the log holds the launch checks from the start, and `duck.py`
   prints and flushes a start line (claude-config-share `e016355`, `4898452`); their 41 tests pass. The
   sidekick's launcher, `devin_sidekick.py`, the same: `a1c1fix`'s run had a waiter of its own, and the launcher
-  now prints a start line too (`8d750ec`). From the next run on, the run's log goes to the watcher
+  now prints a start line too (`8d750ec`). The first round after the fix (`S1a1c1fix`) logged its launch
+  checks from the start, and its log went to the watcher
   - [ ] **S1triolog** the fix's one SWE-2 round, with the next review round of a review tool
 - [x] **VSLINK** 2026-12-11, closed the same day: the update ended at 04:42 and the next build linked. From
   about 04:35 every test build failed to link, `rust-lld` unable to open
