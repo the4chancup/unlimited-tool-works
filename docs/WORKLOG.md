@@ -42,6 +42,8 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
+- The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its first step, a count of which parts meet in each
+  conflicting merge (`n1cic2count`), runs on a sidekick.
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
@@ -2859,6 +2861,12 @@ and no phase closes with one outstanding.
       watcher's probe `.tmp/lead/note_probe.py` prints "note waiting" while `notes.md` waits, so a new note
       ends the watcher within its two-minute probe round, and the wake's first tool call shows it. Seen
       working on firing 174's note (the watcher's PROBE line, then the note at the next call);
+    - [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
+      runs, found 2026-12-11: firing 175's and 176's SWE-2.1 halves gave no answer, and the `n1cic2count`
+      sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half and the product's
+      SWE-2 runs draw on one limit, and a round of several runs (`S3ciC`'s eight trio rounds) would meet it
+      too. Which runs give way is the maintainer's call (questions card `swe-runs-limit`); until the answer,
+      a stopped run is resumed after the refusal's wait, and `S3ciC` is sized after it;
     - [x] **S1livemodels** 2026-11-28 one SWE-2.1 High round over `--models` (claude-config-share
       `a360b21`), as for any script of the lead's own (rulings
       `.tmp/lead/cycle/rulings_s1livemodels.md`): 6 of 8 accepted, none changing a real
@@ -6295,7 +6303,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `63e1cf92a`. Then the batched Astra round
       - [x] **parts** the three merge conflicts name the two models that disagree, and
         `model_conversion_failed` its stage (`2a7e9427d`, merged into `sk/findings`). `S1findings` reviews it with
-        the others
+        the others. Main has since merged a model's `.model` parts before their conversion (`n1cic1fix`, and
+        `n1cic2` after it): when `sk/findings` merges, a part that stands for such a group must name the group's
+        files, not only its first part's, or the conflict points the member at a file that may not be at fault
     - [x] 8.22i 2026-11-12 (`88c91de1`): `upgrade <export>...` (P20), built as 0.0.2-upgall
     - [ ] 8.22j the upgrader's view items (P18's pair, P19's dialog, P32-P36;
       `plans/export_upgrader.md` "GUI"), with the view (8.10), drafted first (8.17b) → verify:
@@ -10334,8 +10344,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     contradiction. Verified (`.tmp/lead/s2cicfixb_verify.log`), committed `c0328650c`, merged
                     `716fd0251`
               - [ ] **S3ciC** the group's third SWE-2.1 round, over the code as `s2cicfix` leaves it, owed because
-                S2ciC-b-1 reached real exports; held for low-consumption mode, which ended 2026-12-10, so it runs
-                next
+                S2ciC-b-1 reached real exports; held for low-consumption mode, which ended 2026-12-10, it runs once
+                `n1cic2` merges, since that fix reworks code its parts read: eight trio rounds, the part briefs
+                rewritten from `s2cic_*.md` in `4cc-studio-temp/review_cic2/.tmp/` (their line ranges moved, the
+                Settled list updated for the skeleton fix); how many runs go at once waits on `FREELIMIT`
               - [ ] **N2ciC** Neon's second round over the group, after the SWE-2.1 loop (`S3ciC`) ends
             - [x] **ciCcount** `N1ciC-1`'s count: done 2026-12-07, which ruled `N1ciC-1` accepted (a)
               (`.tmp/lead/rulings_compilein.md`). `.tmp/lead/ciccount.py`
@@ -10379,7 +10391,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   before), none newly refused; 73 bone conflicts and 17 `skeleton=differs` left, under 38 distinct player
                   folders. No compile logs `model_conversion_failed`, so the probe's 1294 failures reach no real
                   compile. The 35 are `n1cic2`
-                - [ ] **n1cic2** the 35 pre-Fox exports still refused on PES 21 after `n1cic1fix`: a new investigation
+                - [~] **n1cic2** the 35 pre-Fox exports still refused on PES 21 after `n1cic1fix`: a new investigation
                   and slice. Held for low-consumption mode, which ended 2026-12-10; its card and the review rounds'
                   went 2026-12-11, their question being what runs before the switch. The lead's
                   reading, from the code and one folder, unverified: a part kept out of a group (a hand-split face
@@ -10392,6 +10404,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   brief's Settled says both exports' Common `.model` files sit directly in `Common/` and shared
                   `Boots/` and `Gloves/` folders hold `.fmdl` only, and it rules whether the group key's source and
                   `.mtl`-folder halves stay (no real export splits a group by them)
+                  - [~] **n1cic2count** the first step, one sidekick run (SWE-2 Flash), its report only, nothing
+                    merged: a throwaway trace in `model.rs` and a rerun of the 35 exports' compiles, classing each of
+                    the 90 conflict lines by the parts that met (a group beside a hand-split part, a lone part whose
+                    group key differs, a native FMDL part), plus a what-if keyed on the output model's name alone.
+                    Running since 2026-12-11 in `4cc-studio-temp/sk_n1cic2` (brief `.tmp/n1cic2count.md`, the lead's
+                    copy `.tmp/lead/n1cic2count_brief.md`; cases `.tmp/lead/n1cic2_cases.tsv`). Its run stopped on a
+                    service error after classing all 90 lines, its report partly written
+                    (`.tmp/n1cic2count.notes.md`); the same session is resumed to finish it
                 - [x] **S1n1cic1fix** its SWE-2.1 round over `9f55c276e`'s diff, the first of its loop: ruled
                   2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
                   `.tmp/lead/rulings_compilein.md` section "S1n1cic1fix"): 6 accepted (three stale texts, two test

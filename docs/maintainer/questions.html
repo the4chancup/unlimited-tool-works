@@ -208,6 +208,27 @@ text into the chat. The answered ones then leave this page, and each answer goes
 
 <h2>Other questions</h2>
 
+<section class="entry" id="swe-runs-limit">
+  <h3>Which SWE runs give way at Devin's limit</h3>
+  <p class="from">From: worklog FREELIMIT</p>
+  <p>Devin refuses SWE-2 runs for a few minutes once enough have run, under its limit for free
+  models. On 2026-12-11 it cut off the overseer's SWE-2.1 half twice and a sidekick once. The
+  overseer's SWE-2.1 firings and the work's own SWE-2 runs (sidekicks, review rounds) count
+  against the same limit, so the next large review, eight rounds of three runs each, would meet
+  it often.</p>
+  <p>Until you answer, a run that is cut off is resumed once the wait is over.</p>
+  <p class="ask">Which runs should give way?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="overseer"><b>The overseer's SWE-2.1 half</b>
+      <div class="note">The overseer runs on Opus alone.</div></label>
+    <label class="opt"><input type="radio" value="product runs"><b>The work's runs</b>
+      <div class="note">Review rounds run one reviewer at a time instead of three.</div></label>
+    <label class="opt"><input type="radio" value="neither"><b>Neither</b>
+      <div class="note">Runs are cut off and resumed, as now.</div></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <section class="entry" id="held-branches-into-findings">
   <h3>Which held branches join the findings branch</h3>
   <p class="from">From: worklog HELDA1/one</p>
