@@ -458,6 +458,7 @@ input[type=checkbox]:indeterminate:not(:disabled) { box-shadow: inset 0 0 0 1px 
   justify-content: space-between; }
 .pcols .phead.captained > .pair { display: grid; grid-template-columns: 52px 54px;
   column-gap: 20px; align-items: center; margin-right: 6px; }
+.pcols .phead.captained.cond > .pair { grid-template-columns: 72px 54px; }
 .pcols .phead.captained .box { display: flex; justify-content: center; align-items: center;
   width: 54px; height: 18px; }
 .pcols .gen { padding-top: 3px; }
@@ -510,6 +511,8 @@ input[type=checkbox]:indeterminate:not(:disabled) { box-shadow: inset 0 0 0 1px 
    of the label, in the gap between the halves. */
 .gen .pairs > .pair:nth-child(even) { display: grid; grid-template-columns: 52px 54px;
   column-gap: 20px; justify-content: end; }
+/* PES 2021 names Form Conditioning (CONDNAME), the half's longest label there (71.83). */
+.gen .pairs.cond > .pair:nth-child(even) { grid-template-columns: 72px 54px; }
 .gen .pairs > .pair:nth-child(even) .boxed { display: contents; }
 .gen .pairs > .pair:nth-child(even) > .gl { grid-column: 1; grid-row: 1; }
 .gen .pairs > .pair:nth-child(even) input[type=number],
@@ -737,7 +740,10 @@ table.grid.stats-grid td { padding: 3px 6px; }
 /* The Comparator keeps one width in every state, the one its rows and its Show row need
    (P74): a window whose width follows its state reads as unpolished. */
 #panel-comparator { width: 570px; }
-.panel .title { color: var(--strong); font-size: 14px; margin-bottom: 6px;
+/* The title bar across the window's top in the player list's fill, not egui's grey
+   (gui.md "Windows"). */
+.panel .title { color: var(--strong); font-size: 14px; margin: -8px -12px 6px; padding: 6px 12px;
+  background: var(--extreme); border-radius: 2px 2px 0 0;
   display: flex; justify-content: space-between; align-items: center; }
 /* Centred in the room the close button leaves, as egui's title bar draws it. */
 .panel .title .title-text { flex: 1; text-align: center; }
@@ -2851,9 +2857,11 @@ const STAT_NAMES = {
   18: { heading: "Header", body_control: "Strength On the Ball" },
   19: { heading: "Header", body_control: "Unwavering Balance", catching: "GK Catch" },
   20: FOX_LATE_NAMES,
-  21: FOX_LATE_NAMES,
+  // PES 2021's Edit screen calls Form Conditioning (CONDNAME).
+  21: { ...FOX_LATE_NAMES, form: "Conditioning" },
 };
 const statLabel = s => STAT_NAMES[version()]?.[s] || STAT_LABEL[s];
+const formLabel = () => STAT_NAMES[version()]?.form || "Form";
 
 // Palette indices are a choice of the palette's entries, never a free colour
 // picker (save_editor.md "Crate layout", the view/ bullet). The labels are the
@@ -3267,6 +3275,9 @@ const SAMPLE_PATH = {
   pes21: DISCOVERED[6].path,
   stock21: DISCOVERED[6].path,
 };
+// A backup of the PES 2017 save, the draft's one Comparator run (DIFF17), opened in an
+// earlier run, so it stands among the recent saves from the start.
+const AUTUMN_PATH = DOCS + "\\Pro Evolution Soccer 2017\\save\\backups\\EDIT00000000 - Autumn24Q";
 // A save made from the stock game, holding the game's own clubs alone (the
 // draft's samples carry cup teams only, so it carries none).
 SAVES.stock21 = { version: 21, teams: [] };
@@ -3296,7 +3307,7 @@ const S = { save: null, baseline: null, teamSel: "all", filter: "",
   // The selection: { team, slot } for a player row, { team } for a team row,
   // null for none (the view then shows the selector's first player).
   sel: null,
-  editAnyway: false, undo: [], redo: [], recents: [],
+  editAnyway: false, undo: [], redo: [], recents: [AUTUMN_PATH],
   // The colour picker: the open popup (its field's key, the shown colour it
   // opened on and the current one) and the session's recent colours.
   picker: null, recentColors: [],
@@ -3411,9 +3422,13 @@ function pushRecent(path) {
 // name. The build stores the version with the path at the open; every save
 // the draft opens is a discovered one, so it looks the version up.
 function recentLabel(path) {
-  const version = DISCOVERED.find(d => d.path === path).version;
-  const [folder, file] = path.split("\\").slice(-2);
-  return "[PES " + version + "] " + folder + "\\" + file;
+  return "[PES 20" + saveVersion(path) + "] " + folderAndFile(path);
+}
+const folderAndFile = path => path.split("\\").slice(-2).join("\\");
+// A save's version, as the build stores it with the path: the two digits.
+function saveVersion(path) {
+  const d = DISCOVERED.find(x => x.path === path);
+  return d ? Number(d.version) - 2000 : path === AUTUMN_PATH ? 17 : null;
 }
 // Opening another save with unsaved changes prompts first (SE-GUI-05); the
 // window-close half of the prompt is the shell's (index.html).
@@ -3916,7 +3931,7 @@ function fileMenu() {
     for (const path of S.recents) {
       const key = Object.entries(SAMPLE_PATH).find(([, p]) => p === path)?.[0];
       items.push([recentLabel(path), () =>
-        key ? requestOpen(key, path) : closeWindow(), false, path]);
+        key ? requestOpen(key, path) : dlgOpenSave({ path }), false, path]);
     }
   }
   items.push("-",
@@ -3945,7 +3960,7 @@ function welcomePanel() {
   });
   const recent = S.recents.map(path => {
     const key = Object.entries(SAMPLE_PATH).find(([, p]) => p === path)?.[0];
-    return entry(recentLabel(path), "", () => key ? requestOpen(key, path) : null, path);
+    return entry(recentLabel(path), "", () => key ? requestOpen(key, path) : dlgOpenSave({ path }), path);
   });
   // A heading's text starts where an entry's does: a button's 4-point padding.
   const aligned = text => h("div", { style: "padding: 0 4px" }, text);
@@ -4557,7 +4572,9 @@ function drawCopyStats() {
     // A side takes its new team's first player.
     side.slot = String(teamOf(side).players[0].slot);
   });
-  const playerOption = q => [String(q.slot), String(q.slot).padStart(2, "0") + " " + displayName(q.name)];
+  // Place, registered position and name, as the player list's rows read.
+  const playerOption = q => [String(q.slot),
+    String(q.slot).padStart(2, "0") + " " + q.positions.registered + " " + displayName(q.name)];
   const playerCombo = side => combo(teamOf(side).players.map(playerOption), side.slot, v => { side.slot = v; });
   const src = playerOf(w.src), dst = playerOf(w.dst);
   const why = src === dst ? "The source and the destination are the same player" : null;
@@ -4571,7 +4588,10 @@ function drawCopyStats() {
       : "Copied " + displayName(src.name) + "'s stats to " + displayName(dst.name) + ".";
     render();
   };
-  window_("Copy/swap stats", h("div", {},
+  const closeCopy = () => { copyWin = null; closeWindow(); };
+  // A window, so its title bar holds a ✕ beside the Close button (gui.md "Windows").
+  window_([h("span", { class: "title-text" }, "Copy/swap stats"),
+    button("✕", closeCopy, { frame0: true, title: "Close" })], h("div", {},
     h("table", { class: "grid", id: "copy-stats-grid" },
       h("tr", {}, h("td", {}), h("td", {}, weak("Team")), h("td", {}, weak("Player"))),
       h("tr", {}, h("td", {}, "Source"), h("td", {}, teamCombo(w.src)), h("td", {}, playerCombo(w.src))),
@@ -4585,7 +4605,7 @@ function drawCopyStats() {
       weak(w.line || "Copies height, weight, stats, positions, playing style, stronger foot and hand, skills and COM styles."))),
     [button("Copy", () => act(false), { disabled: !!why, title: why }),
      button("Swap", () => act(true), { disabled: !!why, title: why }),
-     button("Close", () => { copyWin = null; closeWindow(); })], "copy-stats");
+     button("Close", closeCopy)], "copy-stats");
   document.querySelector("#overlay .modal-bg").classList.add("floating");
   // The Player combos are as wide as the longest player of every team, as the built ones
   // are, so picking another team never changes the window's width ("Window widths").
@@ -4602,7 +4622,7 @@ function drawCopyStats() {
   const place = () => { win.style.transform = "translate(" + w.at[0] + "px," + w.at[1] + "px)"; };
   place();
   win.querySelector(".title").addEventListener("mousedown", e => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || e.target.closest("button")) return;
     const x0 = e.clientX - w.at[0], y0 = e.clientY - w.at[1];
     const move = ev => { w.at = [ev.clientX - x0, ev.clientY - y0]; place(); };
     const up = () => {
@@ -5142,7 +5162,7 @@ function lockGroupView(root, players) {
   // General info's and Main stats' boxes, by their labels: the two outside the set
   // (shirt number, age) always, the others when not shared.
   const pairs = { "Height": x => x.height, "Weight": x => x.weight,
-    "Injury Resistance": x => x.stats.injury_resistance, "Form": x => x.stats.form,
+    "Injury Resistance": x => x.stats.injury_resistance, [formLabel()]: x => x.stats.form,
     "Weak Foot: Usage": x => x.stats.weak_foot_usage, "Accuracy": x => x.stats.weak_foot_accuracy };
   root.querySelectorAll(".gen .pair").forEach(pair => {
     const get = pairs[pair.querySelector(".gl").textContent.trim()];
@@ -5426,22 +5446,22 @@ function generalPanel(p, team) {
       h("div", { class: "combos" },
         ...counted("Name", "name", p.name, nameIn, unescName, fieldMark(p, "name")),
         ...counted("Shirt name", "shirt", p.shirt_name, shirtIn, t => t)),
-      h("div", { class: "pairs" },
+      h("div", { class: "pairs" + (formLabel() === "Form" ? "" : " cond") },
         num("Shirt number", p2 => p2.number, (x, v) => x.number = v),
         num("Age", p2 => p2.age, (x, v) => x.age = v, "age")),
       h("div", { class: "combos" }, gl("Nation"), nation))), "general");
   // Captain in the title's row, over the second column (`.phead.captained`).
   // The weak foot's two share one label: "Weak Foot: Usage", then "Accuracy".
   const main = named(h("div", { class: "col" },
-    h("div", { class: "row phead captained" }, strong("Main stats"),
+    h("div", { class: "row phead captained" + (formLabel() === "Form" ? "" : " cond") }, strong("Main stats"),
       h("div", { class: "pair" }, gl("Captain"), h("span", { class: "box" }, captain))),
     h("div", { class: "gen" },
-      h("div", { class: "pairs" },
+      h("div", { class: "pairs" + (formLabel() === "Form" ? "" : " cond") },
         num("Height", p2 => p2.height, (x, v) => x.height = v, "height"),
         num("Weight", p2 => p2.weight, (x, v) => x.weight = v, "weight"),
         small("Injury Resistance", "Injury Resistance",
           x => x.stats.injury_resistance, (x, v) => x.stats.injury_resistance = v, 3, "injury_resistance"),
-        small("Form", "Form", x => x.stats.form, (x, v) => x.stats.form = v, 8, "form"),
+        small(formLabel(), formLabel(), x => x.stats.form, (x, v) => x.stats.form = v, 8, "form"),
         small("Weak Foot: Usage", "Weak Foot Usage",
           x => x.stats.weak_foot_usage, (x, v) => x.stats.weak_foot_usage = v, 4, "weak_foot_usage"),
         small("Accuracy", "Weak Foot Accuracy",
@@ -5646,7 +5666,7 @@ function squadColumns(team) {
     num("weight", "main", "Weight", p => p.weight, (p, x) => { p.weight = x; }, 0, 255, "weight"),
   ];
   // Drawn at the game's numbers, stored one lower, as the Main stats panel does.
-  for (const [key, label, max] of [["injury_resistance", "Injury Resistance", 3], ["form", "Form", 8],
+  for (const [key, label, max] of [["injury_resistance", "Injury Resistance", 3], ["form", formLabel(), 8],
       ["weak_foot_usage", "Weak Foot Usage", 4], ["weak_foot_accuracy", "Weak Foot Accuracy", 4]])
     cols.push(num(key, "main", label, p => p.stats[key] + 1, (p, x) => { p.stats[key] = x - 1; }, 1, max, key));
   cols.push({ key: "foot", group: "main", label: "Stronger foot", kind: "side",
@@ -8296,6 +8316,7 @@ for (const f of ["NeckLength", "NeckSize", "ShoulderHeight", "ShoulderWidth",
 // shape where the plan leaves it (the skill/COM names and position letters
 // are the view's terms for the bitfields).
 function fieldTerm(field) {
+  if (field === "Form") return T_num(formLabel(), 1);
   const t = FIELD_TERMS[field];
   if (t) return t;
   // Every other edit flag (Edited player, Edited abilities, ...) reads on and
@@ -8456,11 +8477,13 @@ function teamTextLines(team, rows) {
 // S.pat: the aesthetics patch (loaded, previewed, refused).
 // (Initialized in openSave: a panel's state is per-save.)
 S.panel = null;
-// The sample saves the comparator's second-save pick can name.
+// The files the Comparator can compare against: the PES 2017 backup, the game's PES 2017
+// save (the PES 2017 sample) and the game's PES 2021 save, picked through Browse... to show
+// the refusal.
 const SECOND_SAVES = [
-  { key: "autumn24q", label: "Autumn24Q EDIT00000000", version: 17 },
-  { key: "pes17", label: "the PES 2017 sample save", version: 17 },
-  { key: "pes21", label: "the PES 2021 sample save", version: 21 },
+  { key: "autumn24q", path: AUTUMN_PATH, version: 17 },
+  { key: "pes17", path: DISCOVERED[2].path, version: 17 },
+  { key: "pes21", path: DISCOVERED[6].path, version: 21 },
 ];
 function panelWindow(id, title, body) {
   const p = h("div", { class: "panel", id, "data-panel": S.panel + "-window" },
@@ -8475,6 +8498,24 @@ function panelWindow(id, title, body) {
 // second (new). A wrong-version pick is refused, the message saying what to
 // pick (P74); the command line keeps `diff`'s own sentence.
 // sample wording: the refusal's sentence, the controls' labels.
+// The Second save list (plans/save_editor.md "Comparator"): the game's own save of the
+// open save's version, then the recent saves of that version, newest first, the open
+// save left out; a file picked through Browse... stays in it while picked.
+function cmpChoices() {
+  const game = DISCOVERED.find(d => Number(d.version) - 2000 === version());
+  const picked = SECOND_SAVES.find(d => d.key === S.cmp.second);
+  const paths = [game && game.path, ...S.recents.filter(p => saveVersion(p) === version()),
+    picked && picked.path];
+  return [...new Set(paths)].filter(p => p && p !== S.path)
+    .map(p => SECOND_SAVES.find(d => d.path === p)).filter(Boolean);
+}
+// Browse...: the native file picker, here a list of the draft's files.
+function dlgCmpBrowse() {
+  dlg("cmp-browse", "Choose file", h("div", { class: "col" },
+    weak("The native file picker (rfd) opens here. The draft's files:"),
+    SECOND_SAVES.map(d => button(d.path, () => { closeWindow(); cmpPick(d.key); render(); }))),
+    [button("Cancel", closeWindow)]);
+}
 function cmpPick(key) {
   const d = SECOND_SAVES.find(x => x.key === key);
   if (!d) return;
@@ -8505,6 +8546,13 @@ const diffLine = r => r.length > 5 ? r[5]
 function cmpExport() {
   return cmpScopeRows().map(diffLine).join("\n");
 }
+function secondSaveCombo() {
+  const s = combo([[null, "(pick a save)"]].concat(cmpChoices().map(d => [d.key, folderAndFile(d.path)])),
+    S.cmp.second, v => v && cmpPick(v));
+  s.id = "cmp-second";
+  s.comboActions = [["Browse\u2026", dlgCmpBrowse, "Pick another save of this version"]];
+  return s;
+}
 function comparatorPanel() {
   const c = h("div", {},
     // The dropdown and Export end the row at its right edge, so the room the
@@ -8512,8 +8560,7 @@ function comparatorPanel() {
     h("div", { class: "row" },
       weak("Second save "),
       h("span", { class: "row", style: "margin-left:auto" },
-        combo([[null, "(pick a save)"]].concat(SECOND_SAVES.map(d => [d.key, d.label + " (PES " + d.version + ")"])),
-          S.cmp.second, v => v && cmpPick(v)),
+        secondSaveCombo(),
         S.cmp.second ? button("Export", () => {
           S.cmp.exportText = cmpExport();
           publishNotice("diff.txt written", null, "success");
@@ -8586,7 +8633,7 @@ const RULE_NAME = {
   TeamSetting: "Team setting", FormationShape: "Formation", Special: "Special rule",
   Custom: "Custom check", Unused: "Unused", UnusedChoice: "Unused choice",
   RosterOrder: "Roster order" };
-const ruleName = rule => RULE_NAME[rule] || rule;
+const ruleName = rule => rule === "Form" ? formLabel() : RULE_NAME[rule] || rule;
 // A hint names a valid value where the sentence would not (spec/aatf_rules.md
 // "The interpreter", Hints at a valid value): a list joined "a, b and c",
 // heights as inclusive ranges ("180", "up to 175", "175 to 210"). A tier's,
@@ -8622,7 +8669,7 @@ function violationSentence(rule, kv, sev) {
       ? statLabel(v("stat")) + " " + v("value") + ", just over the " + v("target") + " the rules allow"
       : bound(statLabel(v("stat")), v("value"), v("target"));
     case "StatTotal": return "the stats add up to " + v("total") + ", over the limit of " + v("limit");
-    case "Form": return "Form " + v("value") + ", where the rules want " + v("target");
+    case "Form": return formLabel() + " " + v("value") + ", where the rules want " + v("target");
     case "InjuryResistance": return bound("Injury Resistance", v("value"), v("max"));
     case "WeakFootUsage": return bound("Weak Foot Usage", v("value"), v("max"));
     case "WeakFootAccuracy": return bound("Weak Foot Accuracy", v("value"), v("max"));
@@ -9928,7 +9975,8 @@ function ixSubject(path) {
   const last = seg[seg.length - 1], parent = seg[seg.length - 2];
   const words = s => { const w = s.split("_").map(x => x === "id" ? "ID" : x).join(" ");
     return w.charAt(0).toUpperCase() + w.slice(1); };
-  if (parent === "stats") return ABILITY_STATS.includes(last) ? statLabel(last) : words(last);
+  if (parent === "stats") return ABILITY_STATS.includes(last) ? statLabel(last)
+    : last === "form" ? formLabel() : words(last);
   if (parent === "skills") return cardName(last);
   if (parent === "motion") return words(last) + " motion";
   if (parent === "edit_flags") return words(last) + " edit flag";

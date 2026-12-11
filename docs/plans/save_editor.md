@@ -639,13 +639,16 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
 
   **Copy/swap stats** is one Player menu entry, `Copy/swap stats…`, which opens a window of
   that name and not a dialog: non-modal, the view under it usable, dragged by its title bar,
-  opening low in the middle, clear of the player list and of the Ability stats column (the
+  whose ✕ closes it as its Close button does (`core/gui.md` "Windows"), opening low in the middle, clear of the player list and of the Ability stats column (the
   draft's `drawCopyStats`). A dialog closed after one copy and covered the list; copying one
   player's stats onto several, the usual job, was a reopening per player.
 
   - Two rows, Source and Destination, by two columns, Team and Player: four dropdowns. Both
     rows start on the selected player, or on the selected team's first player while a team's
-    page shows. A team dropdown changed takes that team's first player.
+    page shows. A team dropdown changed takes that team's first player. A player reads as
+    he does in the player list: place, registered position and name (`01 GK REINFORCE EINS`). Each
+    Player dropdown is as wide as the longest player of every cup team in the open save, so
+    the window keeps one width whichever team is picked.
   - Buttons Copy, Swap and Close. Copy and Swap are disabled while both rows name one
     player, their hover saying so ("The source and the destination are the same player").
     Neither closes the window. Each is one undo step and writes a line in the window
@@ -735,7 +738,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
        box, so its box starts at the x those rows' fields start at; the second ending at the
        panel's right margin, the halves taking the room between). Each box is 54 points wide:
        on the first half at the half's right edge, on the second just after a label column as
-       wide as the second halves' longest label in either panel ("Accuracy"), the two at the
+       wide as the second halves' longest label in either panel ("Accuracy", or
+       "Conditioning" on a PES 2021 save, below), the two at the
        half's right edge, so a short label (Age, Form) stands as near its box as the longest
        allows, every second-half label of both panels at one x.
      - Then Nation, a combo of the open save's version's nations, each entry `ID - NAME`
@@ -902,11 +906,11 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
        Awareness for `attacking_prowess`, `swerve`, `explosive_power`, `body_control` and
        `defensive_prowess`, and GK Awareness, GK Catching, GK Clearing, GK Reflexes and GK
        Reach for `goalkeeping`, `catching`, `clearing`, `reflexes` and `coverage`.
-     PES 2021's screen also calls Form Conditioning, while the Save editor says Form on every
-     version: whether it follows the game there is open (`docs/maintainer/questions.html`,
-     "Form on PES 2021: Form or Conditioning"). Following the game would rename Form in the Main
-     stats panel, the Squad screen's column, the AATF rows and the changes lists, and would
-     widen the Main stats' column of labels.
+     PES 2021's screen also calls Form Conditioning, and so does the Save editor on a PES 2021
+     save, wherever it names Form: the Main stats panel, the Squad screen's column, the AATF
+     rows' rule column and sentences, and the changes lists, `stat_name` giving the name. The
+     second halves' label column of General info and Main stats then takes Conditioning's
+     width, so their labels and boxes keep one x on that version.
 
      The labels are left-aligned in one column starting at one x and the numbers in another,
      as General info's are. A short label such as Jump then stands far from its number, which
@@ -2503,7 +2507,14 @@ What exists of this is in `spec/save_editor.md` "Comparator (gameplay + aestheti
 The panel over the spec's `diff` report:
 
 - Load a second save (same version); the panel lists per-team, per-player
-  differences. A save of another version is refused under the dropdown, saying what to pick:
+  differences. The Second save dropdown lists the game's own save of the open save's
+  version (`pes_savefile::discover_savefiles`), then the recent saves of that version
+  (`recent_files`, newest first), each once and the open save left out, each entry its folder
+  and file name (`backups\EDIT00000000 - VGL26`) with its full path in the tooltip; then,
+  under a separator, `Browse…`, which opens the file picker for any other file. A save picked
+  through it stays in the list while it is picked. The version comes from what each source
+  already holds (discovery's folder, the version `recent_files` stores), so listing reads no
+  save. A save of another version, which only `Browse…` can reach, is refused under the dropdown, saying what to pick:
   `The picked save is a PES 2021 save: pick a PES 2017 one.` (the command line keeps `diff`'s
   own sentence, naming both versions).
 - The panel keeps one width, 570 points, whatever it shows: the width its rows and its Show

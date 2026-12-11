@@ -21815,3 +21815,83 @@ promises ("reads the game's changes and adds yours").
 Plan: plans/save_editor.md#Writing a save while its game runs (its rule, the window bullet, the
 notice) and SE-GUI-26 edited, with the editor's summary bullet "Save to the game's own save". The spec
 texts of the command line's and the Compiler's refusal change with the slice that applies it.
+
+## 2026-12-11 — save_editor — On a PES 2021 save, Form is named Conditioning
+Decision (the maintainer): on a PES 2021 save the Save editor names Form Conditioning, as that
+game's Edit screen does, wherever it names Form: the Main stats panel, the Squad screen's column,
+the AATF rows' rule column and sentences, and the changes lists. The second halves' label column
+of General info and Main stats then takes Conditioning's width on that version, so their labels
+and boxes keep one x. The other versions keep Form. This replaces, for PES 2021, the 2026-10-29
+entry "PES 2017's stat names, read off its Edit screen", which gave Form its name on every version
+when only PES 2017's screen had been read.
+Why: every other stat is named as the open save's game names it, so a member reads the names his
+game shows; Form alone kept another name. Following the game costs a wider label column on PES
+2021 saves only.
+Plan: plans/save_editor.md "Editing UI" (the Ability stats paragraph, and the pairs' label column).
+
+## 2026-12-11 — gui, save_editor — A window's title bar holds a ✕ and takes the player list's colour
+Decision (the maintainer): a window that leaves the view under it usable (the Help window, the
+Comparator, Copy/swap stats, Live AATF) has a ✕ in its title bar, Copy/swap stats keeping its
+Close button beside it, and its title bar is filled with the player list's colour (`#0a0a0a` on
+the dark theme) instead of egui's grey. Modals keep their centred title with no bar.
+Why: Copy/swap stats is a window, so it takes the windows' styling, the ✕ included; the
+maintainer asked for the darker bar.
+Plan: plans/core/gui.md "Other UI components" (the Windows row); plans/save_editor.md "Copy/swap
+stats".
+
+## 2026-12-11 — save_editor — Copy/swap stats keeps one width, and its Player dropdown shows positions
+Decision (the maintainer): each Player dropdown of Copy/swap stats is as wide as the longest
+player of every cup team in the open save, so the window keeps one width whichever team is
+picked (the draft's change of 2026-12-11, `a0e7d0c58`, stays); and a player reads as the player
+list reads him, place, registered position and name (`01 GK REINFORCE EINS`), as built.
+Why: a window whose width follows its state reads as unpolished (`core/gui.md` "Window widths");
+the dropdown then names a player as the list beside it does.
+Plan: plans/save_editor.md "Copy/swap stats".
+
+## 2026-12-11 — save_editor — The Comparator's second save is picked from a list
+Decision (the maintainer): the Comparator's Second save dropdown lists the game's own save of
+the open save's version, then the recent saves of that version, newest first, each once and the
+open save left out; under a separator, `Browse…` opens the file picker for any other file, and a
+save picked through it stays in the list while it is picked. The built `Pick…` button and its
+file dialog go.
+Why: the game's save and the saves opened lately are then one click away, with no trip through
+the file dialog, while `Browse…` still reaches any file. The version comes from what each source
+already holds, so the list reads no save.
+Plan: plans/save_editor.md "Comparator (gameplay + aesthetics)".
+
+## 2026-12-11 — team_compiler — In multi-CPK mode the bins CPK is built on the bins it holds
+Decision (the maintainer): a side event is played on the same install as the main cup, with both
+cups' CPKs installed together, and a bins CPK is always built on the bins the present bins CPK
+holds. So in multi-CPK mode the walk for the installed bins starts at the bins CPK itself
+(`bins_cpk_name`), as the walk for the shared-IDs records already does: each compiled team's
+records are rebuilt from its export, and every other team keeps the records the bins CPK holds,
+so a side event's compile into `teams2` keeps the main cup's teams in `4cc_08_bins` and the main
+cup's keeps the side event's. A compile outside multi-CPK mode keeps Red's walk, starting just
+below its own CPK.
+Why: both cups' compiles write the one bins CPK, and a walk that skipped it rebuilt it with the
+compiling cup's teams alone, so each cup's compile took the other's colours and kits out of the
+game. A single-CPK or Midcup compile still skips its own CPK, because reading it would keep a row
+it once copied from a lower CPK after that CPK is compiled again with a newer one.
+Plan: no plan edit: the spec's `team_compiler/pipeline.md` "4. Per-export non-model steps" (the
+working bins' paragraph) changes with the fix slice (`cobfix2`).
+
+## 2026-12-11 — team_compiler — A referees export disabled by NO_USE leaves the referees CPK out
+Decision (the maintainer): cups do keep a referees export in the library with a `NO_USE` file, to
+leave the referees out of a compile. Such an export counts as absent everywhere: a deploying
+compile no longer checks that the game's `DpFileList.bin` names the referees CPK, nor stops when
+it does not (coB-7).
+Why: the export is left out on purpose, so the run writes no referees CPK, and refusing the
+compile over a list entry it will not use stopped a cup's whole compile.
+Plan: no plan edit: the spec text changes with the fix slice (`cobfix2`), which takes the held
+fix (`.tmp/lead/cob7_held.patch`) onto main.
+
+## 2026-12-11 — process — A slip met once gets no gate; the catalog commit's help check goes
+Decision (the maintainer): a one-time slip needs no gate, and a failing test is not real use. So
+`commit.py` no longer builds `studio` to compare the drafts' help with a changed message catalog
+(`scripts/gates/draft_help.py`, added 2026-12-07 after one catalog commit left `help.js` behind):
+the slip was met once and a review caught it before any run. A commit changing a help topic still
+needs `help.js` beside it, as before that gate. `LEAD.md` "Prevention" says when a gate is owed.
+Why: the check cost a `studio` build on every catalog commit to catch a slip that had happened
+once; a gate pays only for a failure that comes back.
+Plan: no plan edit: `docs/LEAD.md` "Prevention", `docs/CONTRIBUTING.md`'s help paragraph and
+`scripts/commit.py`'s docstring changed with the gate's removal.

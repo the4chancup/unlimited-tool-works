@@ -653,7 +653,11 @@
   .modal-bg.floating { background: none; pointer-events: none; align-items: flex-end;
     justify-content: center; padding: 0 0 56px 0; }
   .modal-bg.floating .window { pointer-events: auto; }
-  .modal-bg.floating .window .title { cursor: move; user-select: none; }
+  /* A window's title bar: across its top in the player list's fill, not egui's grey, its ✕
+     at the right (plans/core/gui.md "Windows"). */
+  .modal-bg.floating .window .title { cursor: move; user-select: none; display: flex; align-items: center;
+    margin: -8px -12px 8px; padding: 6px 12px; background: var(--extreme); border-radius: 2px 2px 0 0; }
+  .modal-bg.floating .window .title .title-text { flex: 1; text-align: center; }
   .notice-txt.success { color: var(--success); }
   .notice-txt.info { color: var(--link); }
   .notice-txt.warning { color: var(--warn); }
@@ -686,7 +690,8 @@
   .settings-body input[type=number] { width: 90px; }
   .help-win { position: fixed; z-index: 100; display: flex; flex-direction: column;
     max-width: none; min-width: 420px; min-height: 200px; padding: 0; resize: both; overflow: hidden; }
-  .help-win .title-row { display: flex; align-items: center; padding: 6px 12px 0; cursor: grab; user-select: none; }
+  .help-win .title-row { display: flex; align-items: center; padding: 6px 12px; cursor: grab; user-select: none;
+    background: var(--extreme); }
   .help-win .title-row .title { flex: 1; margin-bottom: 0; text-align: center; }
   .help-win .help-search { margin: 4px 12px 6px; }
   .help-win .help-body { flex: 1; display: flex; min-height: 0; border-top: 1px solid var(--stroke); }

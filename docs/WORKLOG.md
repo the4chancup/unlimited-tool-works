@@ -42,8 +42,11 @@ each line saying what it waits on.
   job (`driver`, machinery already built: its open steps are paused below).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
-- The stall watch's fix for runs started with a relative config path: its SWE-2.1 round (`S1findrun`) runs.
-- The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) runs.
+- The stall watch's fix for runs started with a relative config path: its SWE-2.1 round (`S1findrun`), cut
+  off by Devin's free-model limit, runs again since the limit reset.
+- The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`), cut off the same way, runs again too.
+- The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
+  the build's changes follow.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -79,7 +82,8 @@ each line saying what it waits on.
   `aeac6df7`, Linux gates included. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
-  merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, waits on the maintainer (`CONDNAME`); the
+  merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, is named so on that version (the maintainer, 2026-12-11), drafted, its
+  code next (`CONDNAME`); the
   Neon round over all the stat names' commits, `N1statnames`, is ruled (7 accepted, none on a real input), its
   fixes merged (`statnamesfix`), which ends the stat names' reviews.
 - The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
@@ -125,7 +129,7 @@ each line saying what it waits on.
   map (`gfmap`) done and its census (`gfcensus`) merged, its SWE-2.1 round (`S1gfcensus`) ruled, its fixes (`gfcensusfix`) merged, and Neon's round over `kit_config` (`N1gamefiles`) ruled: the codec moved real configs' Name Y, three decisions are applied and their fixes (`gfixa`) merged, their SWE-2.1 round (`S1gfixa`) ruled, its fixes (`gfixafix`) merged, and Neon's second round (`N2gamefiles`) ruled (one real input: the winter collar's comment), its fixes (`n2fix`) merged, their SWE-2.1 round (`S1n2fix`) ruled and its fixes (`s1n2fixfix`) merged, so
   Neon's third round (`N3gamefiles`) is ruled, which ends its loop; its fixes (`n3fix`) are merged, and the gate they
   call for (`HELPGATE`) and a fix to the sidekick launcher's resume (`FLASHCALL`) are committed, their round
-  (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed; the weighing gate for rulings (`WEIGHGATE`) is
+  (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed, the gate since removed on the maintainer's ruling; the weighing gate for rulings (`WEIGHGATE`) is
   committed, its round (`S1weighgate`) ruled and its fixes committed. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
   planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and a third round (`S3ciC`) is owed; the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` open), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
 with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a sidekick's slice are now a recipe (`VERIFYREC`), its SWE-2.1 round (`S1verifyrec`) ruled and its fixes made. A detached run the watcher does not watch now blocks the
@@ -204,8 +208,8 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a
   normal priority (`WSLPRIO`).
 - The rolling mutation job runs in the driver (`driver/switch`). `save_editor`'s main pass
   ran once through it as the "before" of `LEAN/save_editor`.
-- The lead's machinery held: bringing back the check that the handover is read after a compaction
-  (`HANDOVERGATE2`) waits for the maintainer's yes, and Devin Desktop's floor for compacting
+- The lead's machinery held: the check that the handover is read after a compaction
+  (`HANDOVERGATE2`) comes back, the maintainer said yes 2026-12-11, and Devin Desktop's floor for compacting
   (`compactfloor`) waits for its patcher to be ported and the maintainer's go.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its log
   lines (`GRID/rest/loglines`) are done, their head and wrap (`a`), a line's right-click
@@ -2172,9 +2176,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         Comparator's pick prompt kept under a refusal. Not reached in the built window, their texts held by
         tests: Fix database's notice (no damaged save to hand), a rules file's import again, and Reload and
         Save's question (it needs the save's own PES running)
-      - [ ] **LOOKOLD** two older differences the look met, outside this build, each on a questions card with
-        both pictures since 2026-12-10 (`copyswap-close-cross`, `comparator-second-save`), waiting for the
-        maintainer: Copy/swap stats' window has a ✕ in its title bar the draft lacks (`b_copy.png`), and the
+      - [x] **LOOKOLD** ruled by the maintainer 2026-12-11 (`ANSWERS1211`): the ✕ stays and the draft has it
+        now; the Comparator gets a list of saves, built in `CMPLIST`. They were two older differences the
+        look met, outside this build, each on a questions card with
+        both pictures since 2026-12-10 (`copyswap-close-cross`, `comparator-second-save`): Copy/swap stats' window has a ✕ in its title bar the draft lacks (`b_copy.png`), and the
         Comparator picks the second save with `Pick…` and a file dialog where the draft has a dropdown of the
         saves found (`b_cmp.png`; the draft's since 2026-10-25)
       - [/] **S1seruled** the build's SWE-2 round over the three merges and the look's fixes, then its Astra round
@@ -2266,8 +2271,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           the first Copy. The case the fix is for is not reached in the build: its window is about 560 points
           wide, so the sentence takes one line there, while the draft's is about 400 and wraps
           (`.tmp/lead/look_copyline/`); the 2026-12-10 look met the same width (`b_copy.png`)
-          - [/] **COPYWIDTH** that width difference: questions cards `copyswap-width` and `copyswap-position`,
-            waiting for the maintainer. The build's Player combos are as wide as the longest player of every
+          - [x] **COPYWIDTH** 2026-12-11, ruled by the maintainer (`ANSWERS1211`): one width, as built, and the
+            position in the Player dropdown, as built; the draft now shows the position. The build's Player combos are as wide as the longest player of every
             cup team in the open save (`measure_widths`); the draft's took their own team's names, so its
             window changed width with the team (396 to 469 points on the sample). The lead changed the draft
             to one width (`a0e7d0c58`, 469 on every team, `.tmp/lead/look_copywidth.py`) before asking: the card
@@ -2366,8 +2371,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           loop, then Astra
           - [~] **S1gamesave** the slice's first SWE-2.1 round (the trio), over its merge: brief
             `.tmp/s1gamesave.md` in `4cc-studio-temp/review_gamesave` (a worktree at `443832409`, the
-            sidekick's brief beside it); its trio runs since 2026-12-11 20:35 (log `.tmp/s1gamesave.md.trio.log`
-            there)
+            sidekick's brief beside it); its trio ran from 2026-12-11 20:35 (log `.tmp/s1gamesave.md.trio.log`
+            there) until Devin's free-model limit cut all three runs off (`FREELIMIT`), to be resumed once
+            the limit resets
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
@@ -2787,22 +2793,43 @@ and no phase closes with one outstanding.
     tests the round found missing, run by `just test` now. Passes on Windows and Linux
     (WSL). The page's Noticed buttons stand at the right of their rows (`5df0062c`, the
     maintainer's ask);
-- [ ] **ANSWERS1211** the maintainer's eight answers on `questions.html`, 2026-12-11 evening (verbatim in
-  `.tmp/lead/answers_2026-12-11.md`): `form-conditioning`, `copyswap-close-cross` (with black title bars for
-  windows, drafted first), `copyswap-width`, `copyswap-position`, `comparator-second-save`,
-  `astra-last-rounds`, `swe-runs-limit`, `held-branches-into-findings`. Each is checked against the code
-  and the plan first, a reason against it taken to the maintainer with its evidence (the answers are open
-  to discussion), then applied: the plan edited, a DECISIONS entry, the card removed, the items waiting
-  on it released
+- [~] **ANSWERS1211** the maintainer's eight answers on `questions.html`, 2026-12-11 evening (verbatim in
+  `.tmp/lead/answers_2026-12-11.md`): `form-conditioning`, `copyswap-close-cross` (with the windows' title
+  bars darker, in the player list's colour as the maintainer then said, not black), `copyswap-width`,
+  `copyswap-position`, `comparator-second-save`, `astra-last-rounds`, `swe-runs-limit`,
+  `held-branches-into-findings`. Each is checked against the code and the plan first, a reason against it
+  taken to the maintainer with its evidence (the answers are open to discussion), then applied: the plan
+  edited, a DECISIONS entry, the card removed, the items waiting on it released. Applied the same evening:
+  the four UI answers in `plans/save_editor.md`, `plans/core/gui.md` (its new Windows row), four DECISIONS
+  entries and the drafts (captures `.tmp/lead/look_answers/`); `held-branches-into-findings` and
+  `swe-runs-limit` in `HELDA1/one` and `FREELIMIT`; seven cards removed. `astra-last-rounds` went back to
+  the maintainer with its evidence: the three parts' diffs are 555 KB (the Save editor's tests), 405 KB
+  (the shell) and 750 KB (the widgets), where one Codex round reads about 100 KB of diff on GPT-6.2
+  (`accounts.md`), so "Codex, later" cannot run them as sized; its card stays until the maintainer rules.
+  Five more answers came later that evening, applied the same way: `side-event-bins` and
+  `disabled-referees-export` in `coB` (their fixes `cobfix2`), `worktree-per-fix-slice` in `NEON`'s
+  savefile review, `gate-for-a-review-catch` in `HELPGATE` (the gate removed, `LEAD.md` "Prevention"
+  and the global rules saying when a gate is owed), `handover-gate-back` in `HANDOVERGATE2`.
+  The build's changes, besides the Conditioning name, which is `CONDNAME`'s:
+  - [ ] **WINBAR** a window's title bar in the player list's colour (`core/gui.md` "Windows"), for every
+    `egui::Window`: the Help window, the Comparator, Copy/swap stats, Live AATF. The ✕ is built already.
+    A sidekick slice, drafted (`docs/prototypes/index.html`'s `.modal-bg.floating .window .title` and
+    `.help-win .title-row`, `save_editor.js`'s `.panel .title`)
+  - [ ] **CMPLIST** the Comparator's Second save list in place of `Pick…` (`save_editor.md` "Comparator";
+    the draft's `secondSaveCombo` and `cmpChoices`). A sidekick slice
 - [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
   runs, found 2026-12-11: the overseer's firings 175 and 176 got no answer from their SWE-2.1 halves, and
   the `n1cic2count` sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half
   and the product's SWE-2 runs draw on one limit, and a round of several runs (`S3ciC`'s eight trio rounds)
-  would meet it too. Which runs give way is the maintainer's call (questions card `swe-runs-limit`); until
-  the answer, a stopped run is resumed after the refusal's wait, and `S3ciC` is sized after it. Met again
+  would meet it too. A stopped run is resumed after the refusal's wait, and `S3ciC` is sized after the
+  limit is understood. Met again
   the same day by `S1n1cic2fix`'s trio (two of its three runs cut off), by the `s1n1cic2fixfix` sidekick
   before its first step and by `S2n1cic2fix`'s trio (two of three again); each run was resumed once the
-  refusal lifted
+  refusal lifted. The maintainer's answer the same evening: SWE runs started on another PC with the same
+  login drew on the limit beside these, which has stopped, so runs go on as usual. Met again at 20:41 by
+  `S1findrun`'s SWE-2.1 run and all three of `S1gamesave`'s, with only this PC's two trios and the overseer
+  running: so this PC's own runs can reach it too. Those runs are resumed once it resets; whether it keeps
+  recurring is watched before the next round is sized
 - [/] **FINDRUN** the stall watch (`duck/devin_watch.py`'s `find_run`) missed a Devin run started with a
   relative `--config` path, found 2026-12-11: it resolved the path against its own folder, so for the
   review resumed by hand (`S1n1cic2fix`'s SWE-2.1 run) it took the run's child `acp` process, which has no
@@ -2811,8 +2838,10 @@ and no phase closes with one outstanding.
   refusal; green after, the run found with its session); no test holds `find_run`. As a review tool's
   change after a wrong result in real use, it owes one SWE-2.1 round (`S1findrun`)
   - [~] **S1findrun** that round, over `28981a7`'s diff: briefed 2026-12-11 (`.tmp/s1findrun.md` in
-    `4cc-studio-temp/review_findrun`, a worktree of claude-config-share at `28981a7`); its trio runs
-    since 2026-12-11 evening (log `.tmp/s1findrun.md.trio.log` there)
+    `4cc-studio-temp/review_findrun`, a worktree of claude-config-share at `28981a7`); its trio ran
+    2026-12-11 evening (log `.tmp/s1findrun.md.trio.log` there): both Flash Max runs reported, the SWE-2.1
+    run was cut off by Devin's free-model limit after writing seven concerns, to be resumed once the limit
+    resets
 - [ ] **WLHEADS** the lead's edits broke the worklog's item structure twice on 2026-12-11, both reaching a
   commit: items glued onto the line before them (`c9fc334fd`, mended at 18:32), then an Edit whose old text
   ended in the next item's head, `S2seruleds1b`, and whose new text left it out (`9925e55d5`, mended with
@@ -2835,8 +2864,8 @@ and no phase closes with one outstanding.
   check went with it, unremarked. The slip recurred: after the compaction of 2026-12-09 the lead read
   `RULES.md` and `LEAD.md`, then worked (a docs-only commit) without reading the handover until the
   overseer's firing 102 pointed it out, and after the next compaction the same day the handover went
-  unread for an hour of work, two launches included, until firing 112. Built only with the maintainer's
-  yes (`docs/maintainer/questions.html`, "A check that I read the handover after a compaction")
+  unread for an hour of work, two launches included, until firing 112. The maintainer's yes came
+  2026-12-11 (`handover-gate-back`): built next, with one SWE-2.1 round
 - [/] **compactfloor** written 2026-11-29, applying waits: `devin-patches-main`'s
   `patch_agent_compact.py` keeps each session's last `usage_update` (`used`, and
   `_meta["_claude/model"]`, which claude-agent-acp 0.113.0 attaches) and answers a sentinel under
@@ -6314,9 +6343,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               CHANGELOG line claims every stat is named as the game names it. A UI change: the draft first (the
               Main stats' pair row Injury Resistance | Form gets a much wider label), DECISIONS searched for
               Form's label before the draft edit; then the code, with `stat_name` giving it and the fixed labels
-              (`abilities::SMALL_STATS`, `team_widgets`' rule column) reading it. Waits on the maintainer:
-              DECISIONS 2026-10-29 keeps Form's name on every version, and 2026-11-17 sizes Main stats'
-              second label column on Accuracy, so the question is on `docs/maintainer/questions.html` ("Form on PES 2021")
+              (`abilities::SMALL_STATS`, `team_widgets`' rule column) reading it. The maintainer ruled
+              Conditioning 2026-12-11 (`ANSWERS1211`; DECISIONS that day). Drafted the same evening: the draft's
+              `formLabel`, and the second halves' label column of General info and Main stats 72 points wide on
+              PES 2021 (Conditioning measures 71.83), Captain's label with them. Next the code, a sidekick slice
             - [x] **S1statnamesfox** its SWE-2.1 round over `7618a558d`, ruled 2026-12-06
               (`.tmp/lead/rulings_statnames.md`): 2 accepted, none of reach (a), so the SWE loop ends: the stats' doc
               comments no longer copy the games' names in brackets (they point at `stat_name`), and the plan's
@@ -9259,8 +9289,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **S1sffix/fix** the lead's fixes (a names-only test in `aesthetics_patch/tests/apply.rs`, the
             boots id's 14 bits flipped and the doc in `texport_golden.rs`), landed `90ef823cb` with
             `S1sfdfix/fix`: four wrong versions red by `perturb_check.py`; owes no round
-      Whether the fix slices share a worktree, as `HELDA1/one`'s did, is on `docs/maintainer/questions.html` "One
-      worktree per fix slice"; until it is answered each keeps its own.
+      Each fix slice keeps a worktree of its own (the maintainer, 2026-12-11: the merge only complicated
+      things, and `sk/findings`' worktrees may be split back too).
       The first brief had Neon read `b222d710`'s Appearance screen only for what reaches the crate; `sfG` reads it
       whole, and its look is checked by captures, not by review
     - [/] **compile-out** the Compiler's `output`, `compile` and `bins` (about 460 KB): what reaches the CPK and the
@@ -9278,10 +9308,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [/] **coB** `compile.rs` and `bins/`: 4 of 11 accepted, one of reach (a), so its loop ends unless coB-7
         becomes real. The (a): a multi-CPK promotion to the output folder renames CPK by CPK, so one held open
         leaves a mixed set. Also a side event's `teams2` compile rebuilds the shared bins CPK without the main cup's
-        teams, its fix waiting on `docs/maintainer/questions.html` "A side event's bins"; and two test gaps. coB-7
-        (a `/refs/` export disabled by `NO_USE` still makes a deploying run check the referees CPK and abort on a
-        list without it) was first ruled (a), then re-ruled on the overseer's note, since no disabled referees
-        export exists on this PC: it waits on "A disabled referees export" there
+        teams; and two test gaps. coB-7 (a `/refs/` export disabled by `NO_USE` still makes a deploying run
+        check the referees CPK and abort on a list without it) was first ruled (a), then re-ruled on the
+        overseer's note, since no disabled referees export exists on this PC. The maintainer's answers of
+        2026-12-11 settle both (DECISIONS that day): a side event shares the main cup's install, so the
+        multi-CPK bins walk starts at the bins CPK itself; and cups do disable a referees export, so coB-7
+        is real, of reach (a)
+      - [ ] **cobfix2** those two fixes, one slice on SWE-2 Flash in a worktree of its own: the bins walk, and
+        coB-7's held fix (`.tmp/lead/cob7_held.patch`, which no longer applies to main's `compile.rs`, so the
+        sidekick carries its change over by hand), each with its spec text in `team_compiler/pipeline.md`
+        and a test seen red first
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
@@ -9305,8 +9341,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             citing no scenario; the report's claim that its neighbours cite none was wrong). Its wrong version,
             the promotion called CPK by CPK, red by `perturb_check.py` on its assertion (the bins CPK replaced);
             `team_compiler` 1,038 + 682 and `studio` tests, clippy and fmt passed
-      - [ ] **coB2** a second Neon round over `cofix`'s diff, owed only if the answer on coB-7 makes it real (then
-        5 accepted, two of reach (a))
+      - [ ] **coB2** a second paid round over `cofix`'s diff with `cobfix2`'s, owed since the maintainer's answer
+        made coB-7 real (5 accepted, two of reach (a)); on Astra while Neon is set aside
     - [/] **textures** `ftex` and `dds_convert` (about 290 KB, one round): its census of the DDS, FTEX and image
       files on this PC (`.tmp/lead/tex_census.py`, log `tex_census.log`) ran 2026-12-06, its facts in the brief's
       Settled. Round `tx` ran 2026-12-06 in `4cc-studio-temp/review_textures` (at `ee759fbb7`; brief `.tmp/tx.md`,
@@ -10402,9 +10438,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 - [x] **HELPGATE** the control for `N3gamefiles-1`: `commit.py` runs `scripts/gates/draft_help.py`
                   (`studio`'s help test) for a commit changing a message catalog without `help.js`, and refuses
                   when it fails. Three tests, each wrong version red (`.tmp/lead/helpgate_perturb.py`), 78 tests
-                  green on Windows and Linux. Committed `c08ce3c4d`. The overseer asked whether a gate for a
-                  slip only a review caught needs the maintainer's yes: on `questions.html`
-                  (`gate-for-a-review-catch`)
+                  green on Windows and Linux. Committed `c08ce3c4d`. Removed 2026-12-11 on the maintainer's
+                  answer to the overseer's question (`gate-for-a-review-catch`): a slip met once needs no
+                  gate, and a failing test is not real use (DECISIONS that day); `commit.py`'s 79 tests pass on
+                  Windows and Linux without it
                   - [x] **S1helpgate** its one SWE-2.1 round, with `FLASHCALL`'s, in
                     `4cc-studio-temp/review_helpgate` at `c08ce3c4d`, ruled 2026-12-07
                     (`.tmp/lead/rulings_gamefiles.md`): 6 of 7 accepted, one of reach (a): three tools keep their
@@ -10453,13 +10490,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `sk/firstrun`, `sk/rulesundo`, `sk/music`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines).
     `sk/pitch` and `sk/portraits` change one file from different bases: the later of their two rounds asks whether both
     still work once merged
-  - [/] **HELDA1/one** the squad slices' five worktrees made one (the maintainer, 2026-12-06): `sk/firstrun`,
+  - [x] **HELDA1/one** 2026-12-11, ruled by the maintainer (`ANSWERS1211`): the four stay merged in
+    `sk/findings` and the six keep their own branches. The squad slices' five worktrees made one (the maintainer, 2026-12-06): `sk/firstrun`,
     `sk/aatfplayer`, `sk/shirtnum` and `sk/rulesundo`, built in them, are merged into `sk/findings` (merges
     `d26954c00` to `8ecc2f3cb`; one plan-text conflict kept the held branch's wording plus main's later sentence),
     and the four worktrees other than `sk_squad_s3b` are removed, their branches kept (C: from 46 to 124 GB free).
     The rounds above still read each slice's own range. The workspace tests on the merged `sk/findings` passed
-    2026-12-06 (`sk_squad_s3b/.tmp/one_tests.log`: 7,288 passed, none failed, 6 ignored). Whether the four stay merged and the six other held branches join is on
-    `docs/maintainer/questions.html` "Which held branches join the findings branch"
+    2026-12-06 (`sk_squad_s3b/.tmp/one_tests.log`: 7,288 passed, none failed, 6 ignored)
   - Before the held branches merge, `.tmp/lead/held_id_clash.py` lists any scenario ID that two unrelated ones add. On
     2026-12-05 it found none left once `sk/cttarget`'s SE-GUI-110, which `sk/pitch` also took, became 112 (`149c45a0a`)
 
