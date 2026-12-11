@@ -77,6 +77,11 @@ fn save_as_with_the_game_running_asks_then_writes_the_target() {
         "the opened file is unchanged"
     );
     assert_eq!(view.save_path(), Some(target.as_path()));
+    assert_eq!(
+        view.recents.first().map(|recent| recent.path.as_path()),
+        Some(target.as_path()),
+        "the recent files open with the file written, not the file read again"
+    );
 }
 
 // Save as under the opened file's own name, in another folder, is a Save
@@ -100,55 +105,59 @@ fn save_as_under_the_same_name_in_another_folder_reads_saved_as() {
     assert_eq!(view.save_path(), Some(target.as_path()));
 }
 
-// The game traded two players while the save was open: team 701's first
-// slot's player A for team 702's first slot's player B, each taking the
-// other's slot as the game's Edit mode makes a trade. Reload and Save
-// brings the game's roster into the session, and the selection's members
-// are resolved again against it: the next edit through them reaches the
-// player the slot now holds, not the one who left it.
+// The game traded two players while its question waited, as the member
+// leaves Edit mode with it up: team 701's first slot's player A for team
+// 702's first slot's player B, each taking the other's slot as the game's
+// Edit mode makes a trade. Reload and Save reads the file when it is
+// pressed, so the game's roster reaches the session, and the selection's
+// members, a group of 701's second slot (player C, untouched) and its
+// first, are resolved again against it: the next edit through them
+// reaches the players the slots now hold, not the one who left.
 // SE-GUI-21
 #[test]
 fn a_reload_and_save_resolves_the_members_against_the_games_roster() {
     let path = fixture(PesVersion::Pes21, "reload_and_save_members");
     let mut view = SaveView::new();
     view.open(&path);
-    view.selected = Some(Selection::Player(701, 0));
-    let a = view
-        .session
-        .as_ref()
-        .unwrap()
+    let session = view.session.as_ref().unwrap();
+    let a = session
         .slot_player(701, 0)
         .expect("premise: 701's first slot is rostered");
-    let b = view
-        .session
-        .as_ref()
-        .unwrap()
-        .file()
-        .team(702)
-        .unwrap()
-        .roster[0]
-        .player_id;
+    let c = session
+        .slot_player(701, 1)
+        .expect("premise: 701's second slot is rostered");
+    let b = session.file().team(702).unwrap().roster[0].player_id;
     assert!(
-        b != 0 && b != a,
-        "premise: 702's first slot holds another player"
+        b != 0 && b != a && b != c,
+        "premise: 702's first slot holds a third player"
+    );
+    view.selected = Some(Selection::Player(701, 1));
+    view.group = vec![(701, 1), (701, 0)];
+    assert!(
+        group_on(view.selected, &view.group),
+        "premise: the group is on"
     );
     let mut window = Headless::new();
     // A frame resolves the members for the selection before the game writes.
     window.frame(Vec::new(), |ui| show(ui, &mut view, &pes21_running));
 
-    // The game's trade: the two roster slots exchange their players.
+    // Save asks the question.
+    window.frame(vec![key(egui::Key::S, egui::Modifiers::CTRL, true)], |ui| {
+        show(ui, &mut view, &pes21_running)
+    });
+    assert!(
+        view.edit_mode_question.is_some(),
+        "premise: the question waits"
+    );
+    // The game's trade, while the question waits: the two roster slots
+    // exchange their players.
     game_writes(&path, |file| {
         let a_id = file.team(701).unwrap().roster[0].player_id;
         let b_id = file.team(702).unwrap().roster[0].player_id;
         file.team_mut(701).unwrap().roster[0].player_id = b_id;
         file.team_mut(702).unwrap().roster[0].player_id = a_id;
     });
-
-    // Save asks the question; its Reload and Save writes the file read
-    // again, the trade included.
-    window.frame(vec![key(egui::Key::S, egui::Modifiers::CTRL, true)], |ui| {
-        show(ui, &mut view, &pes21_running)
-    });
+    // Its Reload and Save writes the file read again, the trade included.
     answer_reload_and_save(&mut window, &mut view);
     // The answered question's modal layer holds the shortcuts until one
     // more frame has drawn without it.
@@ -160,6 +169,7 @@ fn a_reload_and_save_resolves_the_members_against_the_games_roster() {
     );
     let a_before = player_entry(&view, a);
     let b_before = player_entry(&view, b);
+    let c_before = player_entry(&view, c);
     assert_ne!(a_before, b_before, "premise: two different players");
 
     // Ctrl+B's Bump dialog writes through the selection's members; its
@@ -181,7 +191,12 @@ fn a_reload_and_save_resolves_the_members_against_the_games_roster() {
     assert_ne!(
         player_entry(&view, b),
         b_before,
-        "the bump reached the player the slot now holds"
+        "the bump reached the player the traded slot now holds"
+    );
+    assert_ne!(
+        player_entry(&view, c),
+        c_before,
+        "the bump reached the group's untouched member"
     );
     assert_eq!(
         player_entry(&view, a),

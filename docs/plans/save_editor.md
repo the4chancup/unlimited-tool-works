@@ -1317,8 +1317,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
 
   In the table, the prompt's and the popup's alike, a colour's old and new values each draw a
   12-point swatch before its numbers, so the rows carry the colour typed rather than as text.
-- Save with the save's own PES running asks first ("Writing a save while its game runs",
-  below); another version's game asks nothing.
+- Save to the game's own save while its PES runs asks first ("Writing a save while its game
+  runs", below); any other file, and another version's game, ask nothing.
 - An open save keeps its own version in everything the editor does: its codec, its
   widgets' gating, the PES folder its portraits are read from (the folder of the save's
   version, "Set PES path") and the game whose running it asks about before a write. The
@@ -1431,19 +1431,24 @@ undone again (with nothing changed, leaving Edit mode leaves the file alone). So
 The tool therefore tells the member, before writing, how to keep the write rather than
 refusing. We do not refuse, as the first rule did on the belief that the game writes its save
 back when it exits: that made a member close the whole game for every edit, which Load makes
-unnecessary. A PES of another version asks nothing, since a game only writes its own
-version's save.
+unnecessary. A PES reads and writes only its own save: `EDIT00000000` in its folder under
+`Documents\KONAMI` (the files `pes_savefile::discover_savefiles` finds for its version, one per
+account where the version keeps account folders). So only a write to that file is checked: a
+write to any other file, or while only a PES of another version runs, asks nothing, since no
+game ever writes that file.
 
-- **The window.** Save, Save as… and the unsaved-changes prompt's Save, with the save's own PES
-  running, first show a dialog naming the game: `If you changed anything in the game's Edit
+- **The window.** Save, Save as… and the unsaved-changes prompt's Save, writing the game's own
+  save while its PES runs, first show a dialog naming the game: `If you changed anything in the game's Edit
   mode, leave Edit mode first: Reload and Save reads the game's changes and adds yours.` Its
   buttons are Reload and Save, and Cancel, which writes nothing (and, under the
   unsaved-changes prompt, keeps that prompt open). The dialog stays open while the member
   leaves Edit mode.
 
-  Reload and Save reads the opened file again, holding whatever the game wrote when Edit mode
-  was left, writes onto it each field the member changed in this editor, then writes the
-  result (to the new path under Save as…). The fields are the unsaved changes, the ones the
+  Reload and Save reads the file it writes, the game's own save, holding whatever the game
+  wrote when Edit mode was left, writes onto it each field the member changed in this editor,
+  then writes the result. Under Save that file is the one open. Under Save as… from another
+  file onto the game's save, it is the game's save: what the other file held beyond the fields
+  changed here does not come along. The fields are the unsaved changes, the ones the
   unsaved-changes prompt lists: each record compared field by field with the file as opened
   or last written, a move replayed as the same trade of records. Not the undo history's
   entries: an entry made before an earlier write is already in the file, and replayed it
@@ -1460,9 +1465,7 @@ version's save.
 
   The window then shows the file as written, the game's changes included, and the notice
   reads `<file> read again and saved with your changes`, then Save's `(the replaced file is
-  kept once as <file>.bak)` when the write replaced a file. Under Save as…, where the file read
-  again is the opened one and the file written the new one, it names both: `<opened file> read
-  again and saved as <new file> with your changes`. When the file read again holds what this editor last opened or wrote, the
+  kept once as <file>.bak)` when the write replaced a file. When the file read again holds what this editor last opened or wrote, the
   game wrote nothing, and the undo history stays as after any Save. When the game changed
   it, the history is cleared: an undo restores whole records, and an entry older than the
   game's changes would write its record back over them.
@@ -4257,9 +4260,11 @@ SE-GUI-26  GIVEN two PES 21 saves and one PES 19 save under the test's Documents
                 in `<test folder>/backups`, and still does after the editor is started again
                 from the same settings, and WHEN that folder no longer exists THEN in the
                 newest discovered save's again; WHEN Save as… writes a new
-                path THEN the file replaced, if any, is kept once as its .bak, and with the
-                save's own PES running SE-GUI-21's question asks first, its Reload and Save
-                writing the new path and leaving the opened file unchanged; WHEN Ctrl+Shift+S
+                path THEN the file replaced, if any, is kept once as its .bak; with the save's
+                own PES running, a new path outside the game's save folder is written with no
+                question, while the game's own save as the new path gets SE-GUI-21's question
+                first, its Reload and Save reading that save and writing it, the opened file
+                unchanged; WHEN Ctrl+Shift+S
                 is pressed with a save open, the Name field holding the keyboard, THEN the
                 Save as… picker opens
 SE-GUI-105 GIVEN the PES 2021 save open with one unsaved edit

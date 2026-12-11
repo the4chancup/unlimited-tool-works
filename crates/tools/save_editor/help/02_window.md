@@ -21,9 +21,10 @@ stay where they were, but his skin and iris colors move with him.
 **Saving while the game runs**
 
 While the game this save belongs to is running, Save and Save as first ask you to leave the game's
-Edit mode if you changed anything there: leaving it makes the game write its own copy over the
-save. **Reload and Save** then reads the save again, with what the game wrote, and saves it with
-your changes added. Where you changed the same thing in both, your change here wins.
+Edit mode if you changed anything there: leaving it makes the game write its own save. **Reload and
+Save** then reads the file open here again, with what the game wrote if that file is the game's own
+save, and saves it with your changes added. Where you changed the same thing in both, your change
+here wins.
 
 **Editing several players**
 

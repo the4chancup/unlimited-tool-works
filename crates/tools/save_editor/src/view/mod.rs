@@ -1735,30 +1735,24 @@ fn write_now(view: &mut SaveView, running: &dyn Fn() -> Vec<RunningPes>, target:
 /// again (`resolve_members_again`): the file read again holds whatever
 /// the game wrote, rosters included.
 pub(super) fn reload_now(view: &mut SaveView, target: &Path) -> bool {
+    let Some(session) = view.session.as_mut() else {
+        return false;
+    };
     // The notice opens with the file read again, the opened one — a
     // written Save as makes the target the session's path — so it is
-    // read before the write.
-    let opened = view.save_path().map(Path::to_path_buf);
+    // taken before the write.
+    let opened = session.path().to_path_buf();
     let replaced = target.exists();
-    let written = match view.session.as_mut() {
-        Some(session) => session.reload_and_save(target).map(|_| ()),
-        None => return false,
-    };
-    let done = match opened.as_deref() {
-        Some(opened) if opened != target => format!(
+    let written = session.reload_and_save(target).map(|_| ());
+    let done = if opened == target {
+        "read again and saved with your changes".to_owned()
+    } else {
+        format!(
             "read again and saved as {} with your changes",
             interchange::file_name(target)
-        ),
-        _ => "read again and saved with your changes".to_owned(),
+        )
     };
-    let written = write_settled(
-        view,
-        opened.as_deref().unwrap_or(target),
-        target,
-        replaced,
-        written,
-        &done,
-    );
+    let written = write_settled(view, &opened, target, replaced, written, &done);
     if written {
         resolve_members_again(view);
     }

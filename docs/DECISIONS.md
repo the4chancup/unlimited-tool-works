@@ -21794,3 +21794,24 @@ already treats as the same pose, Konami's own files included.
 Plan: no plan edit needed: the spec texts stating `1e-4` (`aesthetics_export/player_folders.md`,
 `skl_merge_conflict`'s row in `team_compiler/messages.md`, `model_conversion/ir.md`,
 `plans/model_conversion/gltf.md`) change with the slice that applies it (`n1cic2`).
+
+## 2026-12-11 — save_editor — only a write to the game's own save is checked while its PES runs
+Decision (the maintainer): the check made before writing a save while its own version's PES runs (the
+window's question, the session's refusal behind it, the command line's and the Compiler's refusal
+without `--edit-mode-closed`) runs only when the file written is the game's own save: `EDIT00000000` in
+that version's folder under `Documents\KONAMI`, as `pes_savefile::discover_savefiles` finds it. A write to
+any other file asks nothing. In the window that is Save of the game's own save, or Save as… onto it from
+another file; that Save as gets the same question (the maintainer: "checked, but not refused, instead
+prompted with the current dialog"), and its Reload and Save reads the game's save, the file it writes,
+not the file open, then writes the fields changed here onto it. Save as… to any other path writes at
+once. This replaces the 2026-12-11 entry "Reload and Save under Save as names the file read again and the
+file written": the file read again is now always the file written, so the notice names one file.
+Why: PES reads and saves only that file (the maintainer), so a write to another name or path can neither
+be overwritten by the game nor take in its changes, and asking about it, as the version-only check did,
+put a question and a Reload and Save before every write of a copy while the game ran. A different file
+saved onto the game's save is still overwritten by the game when Edit mode is left after a change, so it
+is asked about; reading the game's save there, the file the game wrote, is what the question's own text
+promises ("reads the game's changes and adds yours").
+Plan: plans/save_editor.md#Writing a save while its game runs (its rule, the window bullet, the
+notice) and SE-GUI-26 edited, with the editor's summary bullet "Save to the game's own save". The spec
+texts of the command line's and the Compiler's refusal change with the slice that applies it.

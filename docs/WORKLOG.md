@@ -43,7 +43,7 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
-  merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged and its recount of the 35 exports for PES 21 and 19 (`s1n1cic2recount2`) and the loop's second SWE-2.1 round (`S2n1cic2fix`) run.
+  merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) runs.
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
@@ -56,7 +56,9 @@ each line saying what it waits on.
   `_s1a_`, `_s1b_` (twice) and `_s1c_` ruled and fixed, every part's loop ended; its Astra rounds
   (`A1seruled`), one per part: the core's ruled and its fixes merged (`a1c1fix`), their SWE-2 loop ended
   (`S1a1c1fix`); Astra's second round on the core (`A2seruledc1`) ruled and fixed (`a2c1fix`), which ends the
-  core's reviews; the other parts' rounds are briefed and run one at a time (`A1seruledc2`, `A1seruledb1`, `A1seruledb2`, `A1seruleds1b`, `A1seruleds1ac`).
+  core's reviews; the other parts' rounds are briefed and run one at a time: the window's (`A1seruledc2`) ruled
+  and its closing fixes made (`a1c2fix`), then `A1seruledb1`, `A1seruledb2`, `A1seruleds1b` and
+  `A1seruleds1ac`.
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
@@ -2320,23 +2322,43 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             transfer test has the game renumber the moved player and numbers a second player; the merge tests'
             helper asks `compute_dirty`; a nit. Four wrong versions red (`.tmp/lead/a2c1fix_perturb.py`); the
             crate's 1393 tests, clippy and fmt pass
-          - [ ] **A1seruledc2** `s3`'s window: the build's view changes (`315162e58`) and the two SWE-2 rounds'
+          - [x] **A1seruledc2** `s3`'s window: the build's view changes (`315162e58`) and the two SWE-2 rounds'
             fixes (`95c7974f9`, `b4dc76055`), about 420 new lines; brief `.tmp/a1seruledc2.md` in
             `4cc-studio-temp/review_a1seruledc2` (a worktree at `a66e17a07`, the diffs and the window's rulings
-            beside it). It starts after `A2seruledc1`
+            beside it; the window's files unchanged since). Ruled 2026-12-11 (the rulings' "Round
+            A1seruledc2"): 6 accepted, none a real input (four tests that passed on wrong code, the help's
+            "the save" where a Save as copy is read, the pending look's "after a restart" against SE-GUI-21),
+            1 nit, 4 rejected, so Astra's loop on the window ends
+          - [x] **a1c2fix** the round's closing fixes, by the lead, 2026-12-11; owe no round: the help names the
+            file Reload and Save reads; the members test has the game's trade made while the question waits
+            and selects a group of two; the Save as test reads the recent files; the question's text test
+            holds the dialog's labels to its title and sentence; the pending look copies SE-GUI-21. Four
+            wrong versions red (`.tmp/lead/a1c2fix_perturb.py`); the crate's tests, clippy, fmt, the text
+            gates and the drafts' help pass (`.tmp/lead/a1c2fix_verify.log`)
           - [ ] **A1seruledb1** `s2`'s kit slots dialog and stats column: the build's part (`c68919430`) and the
             fixes since (`40119d2f6`, `31ab9ed1c`, `fa158af5f`), about 510 new lines; brief `.tmp/a1seruledb1.md`
             in `4cc-studio-temp/review_a1seruledb1` (a worktree at `a66e17a07`, the diffs and the part's rulings
-            beside it). It starts after `A1seruledc2`          - [ ] **A1seruledb2** `s2`'s Comparator, terms and Apply: the build's part (`c68919430`) and the fixes
+            beside it). It starts after `A1seruledc2`
+          - [ ] **A1seruledb2** `s2`'s Comparator, terms and Apply: the build's part (`c68919430`) and the fixes
             since (`31ab9ed1c`, `d8c364b5a`, `b319e1abe`), about 420 new lines; brief `.tmp/a1seruledb2.md` in
             `4cc-studio-temp/review_a1seruledb2` (a worktree at `a66e17a07`, the diffs and the part's rulings
-            beside it). It starts after `A1seruledb1`          - [ ] **A1seruleds1b** `s1`'s picture dialog and Copy/swap stats: the build's part (`5f80dd92b`) and the
+            beside it). It starts after `A1seruledb1`
+          - [ ] **A1seruleds1b** `s1`'s picture dialog and Copy/swap stats: the build's part (`5f80dd92b`) and the
             fixes since (`72e54d47e`, `0ce6b36ff`), about 410 new lines; brief `.tmp/a1seruleds1b.md` in
             `4cc-studio-temp/review_a1seruleds1b` (a worktree at `a66e17a07`, the diffs and the part's rulings
-            beside it). It starts after `A1seruledb2`          - [ ] **A1seruleds1ac** `s1`'s Fix database, Set and Add, and the rules file import: the build's parts
+            beside it). It starts after `A1seruledb2`
+          - [ ] **A1seruleds1ac** `s1`'s Fix database, Set and Add, and the rules file import: the build's parts
             (`5f80dd92b`) and the fixes since (`f63505c5b`, `aeac6df7a`), about 300 new lines; brief
             `.tmp/a1seruleds1ac.md` in `4cc-studio-temp/review_a1seruleds1ac` (a worktree at `a66e17a07`, the
-            diffs and the parts' rulings beside it). It starts after `A1seruleds1b`        - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
+            diffs and the parts' rulings beside it). It starts after `A1seruleds1b`
+        - [ ] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
+          2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
+          game runs" and SE-GUI-26 edited): the window's question, the session's refusal, the command line's
+          and the Compiler's refusal take the file written, checked against `pes_savefile::discover_savefiles`;
+          Reload and Save reads the file it writes, so a Save as onto the game's save from another file reads
+          the game's; the Save as notice names one file again; the spec texts of the command line's and the
+          Compiler's refusal and the help change with it. A sidekick slice, Tier 1 (it writes the member's
+          save): a SWE-2 loop, then Astra. It waits for a free Devin session `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
         - [x] **s1br2fix** the round's fixes, by the lead, 2026-12-11; owes no round: the picture dialog's lookup
@@ -2867,8 +2889,9 @@ and no phase closes with one outstanding.
       SWE-2 runs draw on one limit, and a round of several runs (`S3ciC`'s eight trio rounds) would meet it
       too. Which runs give way is the maintainer's call (questions card `swe-runs-limit`); until the answer,
       a stopped run is resumed after the refusal's wait, and `S3ciC` is sized after it. Met again the same
-      day by `S1n1cic2fix`'s trio (two of its three runs cut off) and by the `s1n1cic2fixfix` sidekick before
-      its first step; each run was resumed once the refusal lifted;
+      day by `S1n1cic2fix`'s trio (two of its three runs cut off), by the `s1n1cic2fixfix` sidekick before
+      its first step and by `S2n1cic2fix`'s trio (two of three again); each run was resumed once the refusal
+      lifted;
     - [/] **FINDRUN** the stall watch (`duck/devin_watch.py`'s `find_run`) missed a Devin run started with a
       relative `--config` path, found 2026-12-11: it resolved the path against its own folder, so for the
       review resumed by hand (`S1n1cic2fix`'s SWE-2.1 run) it took the run's child `acp` process, which has no
@@ -2876,7 +2899,9 @@ and no phase closes with one outstanding.
       relative path resolves against the run's own folder. Checked on the live run only (red before, the
       refusal; green after, the run found with its session); no test holds `find_run`. As a review tool's
       change after a wrong result in real use, it owes one SWE-2.1 round (`S1findrun`)
-      - [ ] **S1findrun** that round, over `28981a7`'s diff
+      - [/] **S1findrun** that round, over `28981a7`'s diff: briefed 2026-12-11 (`.tmp/s1findrun.md` in
+        `4cc-studio-temp/review_findrun`, a worktree of claude-config-share at `28981a7`); it starts when
+        `S2n1cic2fix`'s trio ends, which holds both Devin sessions
     - [x] **S1livemodels** 2026-11-28 one SWE-2.1 High round over `--models` (claude-config-share
       `a360b21`), as for any script of the lead's own (rulings
       `.tmp/lead/cycle/rulings_s1livemodels.md`): 6 of 8 accepted, none changing a real
@@ -10461,8 +10486,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       Scenario" (`skeleton=differs`: a part's full 7176-byte skeleton beside a part with none, now
                       compared with the body skeleton) and MMRR's "14 - rabilol full body" (`bone=sk_foot_r`, a bone
                       the count's trace never reached, as it stopped at `sk_foot_l`, the first conflict)
-                    - [/] **n1cic2rest** the two exports left, traced 2026-12-11; the change rides with
-                      `s1n1cic2fixfix`, the round's fix slice over the same code. Decided (`DECISIONS.md`, the
+                    - [x] **n1cic2rest** the two exports left, traced 2026-12-11; the change rode with
+                      `s1n1cic2fixfix`, the round's fix slice over the same code, and its recount
+                      (`s1n1cic2recount2`) compiles both with no conflict. Decided (`DECISIONS.md`, the
                       team_compiler entry "use the conversion's own tolerance"): both merges accept a shared bone
                       within `3e-3`, the conversion's `MOVED_TOLERANCE`; at `3e-3` both exports compile with no
                       `skl_merge_conflict` (`.tmp/trace3/jobs/` in the fix's worktree). How: a throwaway trace (`TRACE2` lines in the worktree's
@@ -10501,13 +10527,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       the merge's tolerance docs to the strict comparison ("less than", "or more") and TC-MOD-09's
                       wrap; the sidekick's one contradiction (`run_with` delegating to a new `run_with_for` rather
                       than taking a version itself) accepted as the shared helper the brief asked for
-                      - [~] **s1n1cic2recount2** its recount, running since 2026-12-11: `.tmp/recount_merged.sh`
-                        in `4cc-studio-temp/sk_n1cic2fix` (moved to `2f6eb5c83`, rows `.tmp/count/` for PES 21,
-                        `.tmp/count19/` for PES 19; the earlier counts renamed `_fix1`)
-                    - [~] **S2n1cic2fix** the loop's second SWE-2.1 round (the trio), over `716b3e08b`, running
-                      since 2026-12-11 in `4cc-studio-temp/review_n1cic2fix` at `2f6eb5c83` (brief
-                      `.tmp/s2n1cic2fix.md`, log `.tmp/s2n1cic2fix.trio.log`); then `N1n1cic` on Astra over both
-                      fixes
+                      - [x] **s1n1cic2recount2** its recount, done 2026-12-11: all 35 exports compile with no
+                        `skl_merge_conflict`, for PES 21 and for PES 19 (`.tmp/recount_merged.sh` in
+                        `4cc-studio-temp/sk_n1cic2fix` at `2f6eb5c83`, log `.tmp/recount_merged.run.log`, rows
+                        `.tmp/count/rows.tsv` for PES 21, `.tmp/count19/rows.tsv` for PES 19; the earlier counts
+                        renamed `_fix1`). The other findings are the same on both versions; on PES 21 they are
+                        unchanged from the earlier count, and on PES 19 six exports now report findings the
+                        refusal had stopped before (`fmdl_texture_not_found`, `bone_slot_dropped`), as PES 21
+                        reports them (`.tmp/lead/rows_cmp.py`)
+                    - [/] **S2n1cic2fix** the loop's second SWE-2.1 round (the trio), over `716b3e08b`, run
+                      2026-12-11 in `4cc-studio-temp/review_n1cic2fix` at `2f6eb5c83` (brief
+                      `.tmp/s2n1cic2fix.md`, log `.tmp/s2n1cic2fix.trio.log`): the first Flash Max run ended with
+                      its findings; `FREELIMIT` cut off the SWE-2.1 run and the second Flash Max run, to be resumed
+                      once it lifts (`.tmp/resume_s2.sh`), then the three grouped by hand; then `N1n1cic` on
+                      Astra over both fixes
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
                       merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
                       MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High
@@ -11238,7 +11271,8 @@ one of them means that page).
 
 - Reload and Save (P66): a save opened in the built window while PES 2017 runs on it, a field
   edited in each and the game's Edit mode left, then Save: its question, then Reload and Save,
-  the file written holding both edits, which the game reads after a restart; PES 2017
+  the file written holding both changes, which shows in game without a restart once Edit mode is
+  opened (SE-GUI-21); PES 2017
   (`E:\PES2017`); `SERULED`'s `look`; harness
 - The Friendlies compiled with `--legacy-ids` (`4cc_90_test.cpk` and the patched save), boots
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness. Held: `--legacy-ids` left

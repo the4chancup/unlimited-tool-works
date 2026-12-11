@@ -237,8 +237,9 @@ fn the_prompts_save_runs_the_window_save_first() {
 
 // SE-GUI-21's window rule: the running-game question says to leave the
 // game's Edit mode first — Reload and Save reads the game's changes and
-// adds this editor's — its answers Reload and Save and Cancel, no plain
-// Save beside them.
+// adds this editor's — and nothing more (no pointer to the game's Data
+// Management > Load, which P66 dropped), its answers Reload and Save and
+// Cancel, no plain Save beside them.
 #[test]
 fn the_question_says_how_to_keep_the_write() {
     let path = fixture(PesVersion::Pes21, "question_text");
@@ -249,15 +250,53 @@ fn the_question_says_how_to_keep_the_write() {
     });
     let mut window = Headless::new();
     let pairs = question_nodes_with(&mut window, &mut view, &|| Vec::new());
-    let nodes: Vec<accesskit::Node> = pairs.into_iter().map(|(_, node)| node).collect();
-    assert!(
-        label_value(
-            &nodes,
+    // The question's own labels: those under the lowest node holding both
+    // its title and its Reload and Save button, sorted.
+    let node = |id: &accesskit::NodeId| &pairs.iter().find(|(at, _)| at == id).unwrap().1;
+    let under = |root: accesskit::NodeId| {
+        let mut found = Vec::new();
+        let mut stack = vec![root];
+        while let Some(id) = stack.pop() {
+            found.push(id);
+            stack.extend(node(&id).children().iter().rev().copied());
+        }
+        found
+    };
+    let id_of = |role: Role, text: &str| {
+        pairs
+            .iter()
+            .find(|(_, node)| {
+                node.role() == role && (node.value() == Some(text) || node.label() == Some(text))
+            })
+            .map(|(id, _)| *id)
+            .unwrap()
+    };
+    let button = id_of(Role::Button, "Reload and Save");
+    let mut dialog = id_of(Role::Label, "PES 2021 is running");
+    while !under(dialog).contains(&button) {
+        dialog = pairs
+            .iter()
+            .find(|(_, parent)| parent.children().contains(&dialog))
+            .map(|(id, _)| *id)
+            .expect("the title and the button share an ancestor");
+    }
+    let mut labels: Vec<&str> = under(dialog)
+        .iter()
+        .map(node)
+        .filter(|node| node.role() == Role::Label)
+        .filter_map(|node| node.value())
+        .collect();
+    labels.sort_unstable();
+    assert_eq!(
+        labels,
+        [
             "If you changed anything in the game's Edit mode, leave Edit mode first: \
-             Reload and Save reads the game's changes and adds yours."
-        ),
-        "the question's sentence"
+             Reload and Save reads the game's changes and adds yours.",
+            "PES 2021 is running",
+        ],
+        "the question's title and its sentence, nothing more"
     );
+    let nodes: Vec<accesskit::Node> = pairs.into_iter().map(|(_, node)| node).collect();
     let button = |label: &str| {
         nodes
             .iter()
