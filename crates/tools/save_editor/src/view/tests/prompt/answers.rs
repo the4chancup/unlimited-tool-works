@@ -81,7 +81,7 @@ fn a_window_close_prompts_and_each_answer_does_what_it_says() {
     // With the probe reporting the save's own PES, Save opens the
     // question instead of writing (the field `Tool::new` fills with a
     // no-game stub under `cargo test`).
-    let path = fixture(PesVersion::Pes21, "prompt_close_question");
+    let path = crate::test_support::game_save(PesVersion::Pes21, "prompt_close_question");
     let original = std::fs::read(&path).unwrap();
     let mut tool = dirty_tool(&path);
     tool.running = || {
@@ -164,7 +164,7 @@ fn opening_another_save_prompts_and_each_answer_does_what_it_says() {
 // SE-GUI-05
 #[test]
 fn the_prompts_save_runs_the_window_save_first() {
-    let path = fixture(PesVersion::Pes21, "prompt_save_question");
+    let path = crate::test_support::game_save(PesVersion::Pes21, "prompt_save_question");
     let original = std::fs::read(&path).unwrap();
     let mut view = dirty_view(&path);
     prompt::open(&mut view, Pending::Close);
@@ -401,7 +401,7 @@ fn a_refused_write_under_the_prompt_shows_the_refusal_on_top() {
 // top.
 #[test]
 fn a_refused_write_under_the_question_keeps_the_prompt_and_shows_the_refusal() {
-    let path = fixture(PesVersion::Pes21, "prompt_question_refusal");
+    let path = crate::test_support::game_save(PesVersion::Pes21, "prompt_question_refusal");
     let mut view = dirty_view(&path);
     prompt::open(&mut view, Pending::Close);
     let running_own = || {

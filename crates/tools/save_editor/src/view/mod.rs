@@ -550,12 +550,12 @@ pub(crate) enum OwnBadge {
 }
 
 /// The running-game question while it is up: the game found running and
-/// the file its Reload and Save writes (the open file for Save, the
-/// picked one for Save as).
+/// the game's own save its Reload and Save reads again and writes (the
+/// open file for Save, the picked one for Save as onto it).
 struct EditModeQuestion {
     /// The save's own version, whose game runs.
     game: PesVersion,
-    /// Where the answered Reload and Save writes.
+    /// The file read again and written: the game's own save.
     target: PathBuf,
 }
 
@@ -1696,13 +1696,14 @@ fn save_as(view: &mut SaveView, running: &dyn Fn() -> Vec<RunningPes>) {
 }
 
 /// Writes the open save to `target`: the running-game question first while
-/// the save's own PES runs (its Reload and Save then writes to `target`),
+/// `target` is the game's own save and its PES runs (`session::
+/// writes_running_game_save`; its Reload and Save then writes to `target`),
 /// else the write. Answers whether the file was written.
 fn save_to(view: &mut SaveView, running: &dyn Fn() -> Vec<RunningPes>, target: PathBuf) -> bool {
     let Some(version) = view.session.as_ref().map(|session| session.version()) else {
         return false;
     };
-    if running().iter().any(|game| game.version == version) {
+    if crate::session::writes_running_game_save(&running(), version, &target) {
         view.edit_mode_question = Some(EditModeQuestion {
             game: version,
             target,
@@ -1723,36 +1724,29 @@ fn write_now(view: &mut SaveView, running: &dyn Fn() -> Vec<RunningPes>, target:
     let replaced = target.exists();
     let games = running();
     let written = session.save_to(target, &games, false);
-    write_settled(view, target, target, replaced, written, "saved")
+    write_settled(view, target, replaced, written, "saved")
 }
 
 /// `session.reload_and_save(target)` — the running-game dialog's Reload
 /// and Save, which asked first — with `write_now`'s handling: the recent
 /// file, the refusal, the `.bak` clause; the notice reads `read again and
-/// saved with your changes`, naming the opened file as read again and the
-/// target as written under Save as (`<opened> read again and saved as
-/// <target> with your changes`). A written file's members are resolved
+/// saved with your changes`, the file read again and the file written
+/// being `target` alike. A written file's members are resolved
 /// again (`resolve_members_again`): the file read again holds whatever
 /// the game wrote, rosters included.
 pub(super) fn reload_now(view: &mut SaveView, target: &Path) -> bool {
     let Some(session) = view.session.as_mut() else {
         return false;
     };
-    // The notice opens with the file read again, the opened one — a
-    // written Save as makes the target the session's path — so it is
-    // taken before the write.
-    let opened = session.path().to_path_buf();
     let replaced = target.exists();
     let written = session.reload_and_save(target).map(|_| ());
-    let done = if opened == target {
-        "read again and saved with your changes".to_owned()
-    } else {
-        format!(
-            "read again and saved as {} with your changes",
-            interchange::file_name(target)
-        )
-    };
-    let written = write_settled(view, &opened, target, replaced, written, &done);
+    let written = write_settled(
+        view,
+        target,
+        replaced,
+        written,
+        "read again and saved with your changes",
+    );
     if written {
         resolve_members_again(view);
     }
@@ -1761,21 +1755,17 @@ pub(super) fn reload_now(view: &mut SaveView, target: &Path) -> bool {
 
 /// `write_now`'s and `reload_now`'s shared tail: a written file's recent
 /// entry and notice, a failure's refusal.
-/// - `head`: the file the notice opens with, the target for a plain write
-///   and the opened file for a Save as's Reload and Save.
-/// - `target`: the file written, which the recent entry and the `.bak`
-///   clause name.
+/// - `target`: the file written and read again, which the notice and the
+///   recent entry name.
 /// - `done`: what the write did, in the notice's words.
 fn write_settled(
     view: &mut SaveView,
-    head: &Path,
     target: &Path,
     replaced: bool,
     written: anyhow::Result<()>,
     done: &str,
 ) -> bool {
-    let file = interchange::file_name(head);
-    let written_to = interchange::file_name(target);
+    let file = interchange::file_name(target);
     match written {
         Ok(()) => {
             view.refusal = None;
@@ -1787,7 +1777,7 @@ fn write_settled(
             file_menu::push_recent(&mut view.recents, target, version);
             view.notice = Some(Notice {
                 text: if replaced {
-                    format!("{file} {done} (the replaced file is kept once as {written_to}.bak)")
+                    format!("{file} {done} (the replaced file is kept once as {file}.bak)")
                 } else {
                     format!("{file} {done}")
                 },

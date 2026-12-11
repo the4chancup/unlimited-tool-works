@@ -952,17 +952,26 @@ fn a_trade_spanning_two_rosters_is_put_back_whole() {
 }
 
 #[test]
-fn refuse_while_running_refuses_only_the_saves_own_version() {
-    assert!(refuse_while_running(&[], PesVersion::Pes21, false).is_ok());
+fn refuse_while_running_refuses_only_a_write_to_the_games_own_save() {
     let game = |version| RunningPes { version, exe: None };
+    let own =
+        Path::new("KONAMI/eFootball PES 2021 SEASON UPDATE/444444444444444444/save/EDIT00000000");
+    let plain = Path::new("scratch/EDIT00000000");
+    assert!(refuse_while_running(&[], PesVersion::Pes21, own, false).is_ok());
     // Another version's game never writes this save.
-    assert!(refuse_while_running(&[game(PesVersion::Pes15)], PesVersion::Pes21, false).is_ok());
+    assert!(
+        refuse_while_running(&[game(PesVersion::Pes15)], PesVersion::Pes21, own, false).is_ok()
+    );
+    // A write to any other file needs no check, the version's game running or not.
+    assert!(
+        refuse_while_running(&[game(PesVersion::Pes21)], PesVersion::Pes21, plain, false).is_ok()
+    );
     let running = [game(PesVersion::Pes15), game(PesVersion::Pes21)];
-    let error = refuse_while_running(&running, PesVersion::Pes21, false).unwrap_err();
+    let error = refuse_while_running(&running, PesVersion::Pes21, own, false).unwrap_err();
     assert!(error.to_string().contains("PES 2021"), "{error}");
     assert!(error.to_string().contains("--edit-mode-closed"), "{error}");
     // The member's word that Edit mode is closed lets the write through.
-    assert!(refuse_while_running(&running, PesVersion::Pes21, true).is_ok());
+    assert!(refuse_while_running(&running, PesVersion::Pes21, own, true).is_ok());
 }
 
 #[test]

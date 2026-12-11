@@ -167,8 +167,10 @@ regular user should find and leave on. It is rejected together with `--mode test
 which have no deployment to skip.
 
 `--edit-mode-closed` is the member's word that the compile target's game has its Edit mode
-closed. With it, the savefile step writes the save even while that PES runs; without it, the
-step is skipped (`savefile_skipped_pes_running`; `pipeline.md` "6. Post-processing").
+closed. With it, the savefile step writes the save even while that PES runs and the savefile
+is that version's own save; without it, the step is skipped
+(`savefile_skipped_pes_running`; `pipeline.md` "6. Post-processing") — a `savefile_path` at
+any other path is written without it, no game writing that file back.
 
 - It is `compile`'s alone (`check` writes no save).
 - It has no settings counterpart, because a standing "yes" would answer a question about the
@@ -215,7 +217,8 @@ with its own run and does not require the GUI to be closed.
 no sideloading runtime exists for them. So is a sideload run whose `pes_folder_path` is not a
 folder. In sideload mode the bins land at their game paths inside `livecpk/` ("Output-mode
 artifact routing" under `pipeline.md` "Resolved decisions"). A sideload-mode run with PES open
-skips the savefile step unless given `--edit-mode-closed` (`savefile_skipped_pes_running`, see
+skips the savefile step when the savefile is that version's own save, unless given
+`--edit-mode-closed` (`savefile_skipped_pes_running`, see
 `pipeline.md` "Post-processing"): the model iteration lands through sideloading, and the
 savefile catches up on a compile given the flag or made with PES closed.
 

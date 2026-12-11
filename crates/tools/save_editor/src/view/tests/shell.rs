@@ -300,7 +300,7 @@ fn a_second_gesture_on_the_same_control_is_its_own_entry() {
 // SE-GUI-21 (the scenario is manual; this is its logic)
 #[test]
 fn save_asks_the_edit_mode_question_while_the_saves_own_pes_runs() {
-    let path = fixture(PesVersion::Pes21, "save_question");
+    let path = crate::test_support::game_save(PesVersion::Pes21, "save_question");
     let original = std::fs::read(&path).unwrap();
     let mut view = SaveView::new();
     view.open(&path);

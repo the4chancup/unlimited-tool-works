@@ -49,6 +49,50 @@ pub fn save_layout(version: PesVersion) -> SaveLayout {
     }
 }
 
+/// Whether `path` has the shape `discover_savefiles_in` finds for `version`,
+/// under any root: its components end with `KONAMI`, the version's game
+/// folder, where the version keeps account folders one folder of ASCII
+/// digits (the same test discovery applies), `save` and the save's file
+/// name. Names compare ASCII-case-insensitively, as Windows paths do. Pure:
+/// it reads no file. The shape, not the Documents folder, is what counts —
+/// a test's scratch tree and a member's moved Documents folder keep it.
+pub fn is_game_save(path: &Path, version: PesVersion) -> bool {
+    let layout = save_layout(version);
+    let names: Vec<&std::ffi::OsStr> = path
+        .components()
+        .filter_map(|component| match component {
+            std::path::Component::Normal(name) => Some(name),
+            _ => None,
+        })
+        .collect();
+    let named = |index: usize, expected: &str| {
+        names.get(index).is_some_and(|name| {
+            name.to_str()
+                .is_some_and(|n| n.eq_ignore_ascii_case(expected))
+        })
+    };
+    let digits = |index: usize| {
+        names.get(index).is_some_and(|name| {
+            name.to_str()
+                .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+        })
+    };
+    let mut at = names.len();
+    for expected in [layout.file_name, "save"] {
+        if at == 0 || !named(at - 1, expected) {
+            return false;
+        }
+        at -= 1;
+    }
+    if layout.account_folders {
+        if at == 0 || !digits(at - 1) {
+            return false;
+        }
+        at -= 1;
+    }
+    at >= 2 && named(at - 2, "KONAMI") && named(at - 1, layout.game_folder)
+}
+
 /// The candidates under `documents/KONAMI/...` for `version`, newest first.
 /// Pure over the given root so tests build a temp tree; the native caller
 /// passes `UserDirs::document_dir()`. Missing folders are an empty list, not
@@ -274,5 +318,64 @@ mod tests {
         // A missing KONAMI folder finds nothing.
         let other = temp_dir("empty");
         assert!(discover_savefiles_in(&other, PesVersion::Pes17).is_empty());
+    }
+
+    #[test]
+    fn is_game_save_matches_the_discovery_shape_under_any_root() {
+        let p21 = Path::new("Documents")
+            .join("KONAMI")
+            .join("eFootball PES 2021 SEASON UPDATE")
+            .join("444444444444444444")
+            .join("save")
+            .join("EDIT00000000");
+        assert!(is_game_save(&p21, PesVersion::Pes21));
+        // Another root, and another case in KONAMI or the game folder.
+        let moved = Path::new("D:/Moved")
+            .join("konami")
+            .join("EFOOTBALL PES 2021 SEASON UPDATE")
+            .join("123")
+            .join("SAVE")
+            .join("edit00000000");
+        assert!(is_game_save(&moved, PesVersion::Pes21));
+        // PES 17's flat layout: no account folder.
+        let p17 = Path::new("KONAMI")
+            .join("Pro Evolution Soccer 2017")
+            .join("save")
+            .join("EDIT00000000");
+        assert!(is_game_save(&p17, PesVersion::Pes17));
+
+        for (path, version) in [
+            // The digits folder PES 21 needs is missing.
+            (
+                Path::new("KONAMI/eFootball PES 2021 SEASON UPDATE/save/EDIT00000000"),
+                PesVersion::Pes21,
+            ),
+            // PES 17 has no account folder for one to sit in.
+            (
+                Path::new("KONAMI/Pro Evolution Soccer 2017/555555555555555555/save/EDIT00000000"),
+                PesVersion::Pes17,
+            ),
+            // An account folder that is no digits name.
+            (
+                Path::new("KONAMI/eFootball PES 2021 SEASON UPDATE/WEPES/save/EDIT00000000"),
+                PesVersion::Pes21,
+            ),
+            // Another version's game folder.
+            (
+                Path::new("KONAMI/eFootball PES 2020/444444444444444444/save/EDIT00000000"),
+                PesVersion::Pes21,
+            ),
+            // A backup of the save is no save.
+            (
+                Path::new(
+                    "KONAMI/eFootball PES 2021 SEASON UPDATE/444444444444444444/save/EDIT00000000.bak",
+                ),
+                PesVersion::Pes21,
+            ),
+            // A plain temp path.
+            (Path::new("scratch/EDIT00000000"), PesVersion::Pes21),
+        ] {
+            assert!(!is_game_save(path, version), "{path:?} {version:?}");
+        }
     }
 }

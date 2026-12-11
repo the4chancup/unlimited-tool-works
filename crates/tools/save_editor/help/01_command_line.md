@@ -17,9 +17,10 @@ UTW save-editor unpack-session <session zip> <folder>
 `--base` is the save a command reads and `--out` the one it writes, which can be the same file. The
 file that was at `--out` is kept beside it as `<file>.bak`.
 
-While the game is running, close its Edit mode and add `--edit-mode-closed`: leaving Edit mode after a
-change there writes the game's own copy over the save. The next time you open Edit mode it reads the
-new save, with no need to restart the game.
+When `--out` is the game's own save (`EDIT00000000` in its folder under `Documents\KONAMI`) and
+the game is running, close its Edit mode and add `--edit-mode-closed`: leaving Edit mode after a
+change there writes the game's own copy over the save. The next time you open Edit mode
+it reads the new save, with no need to restart the game. A write to any other file needs no flag.
 
 **Teams as Team TOML files**
 

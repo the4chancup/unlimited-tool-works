@@ -890,17 +890,18 @@ impl Session {
     /// lets the write go ahead while the save's own PES runs (the command
     /// line's `--edit-mode-closed`; the window's running-game dialog's
     /// Reload and Save is `reload_and_save`, which does not come through
-    /// here): refused only when that PES runs and it is `false` (the game
+    /// here): refused only when that PES runs, `path` is its own save
+    /// (`writes_running_game_save`) and it is `false` (the game
     /// writes its save back over ours when the member leaves Edit mode
-    /// after changing anything there); a game of another version does not
-    /// block it.
+    /// after changing anything there); a game of another version, or a
+    /// write to any other file, does not block it.
     pub(crate) fn save_to(
         &mut self,
         path: &Path,
         running: &[RunningPes],
         edit_mode_closed: bool,
     ) -> anyhow::Result<()> {
-        refuse_while_running(running, self.version(), edit_mode_closed)?;
+        refuse_while_running(running, self.version(), path, edit_mode_closed)?;
         self.write(path)?;
         self.path = path.to_path_buf();
         (self.baseline_players, self.baseline_teams) = baselines(&self.file);
@@ -911,9 +912,9 @@ impl Session {
     }
 
     /// Reload and Save's write (the running-game dialog's button, which
-    /// asked first): the session's own file — `self.path`, never `path`,
-    /// which under Save as is the new name — is read again, holding
-    /// whatever the save's game wrote when the member left its Edit mode.
+    /// asked first): `path`, the file it writes — under Save the session's
+    /// own, under Save as onto the game's save that save — is read again,
+    /// holding whatever the save's game wrote when the member left its Edit mode.
     /// This editor's unsaved changes are written onto it
     /// (`unsaved_changes`: each player holding another's record first, his id taking
     /// `moved_record` of the read file's records — the origin's as the
@@ -941,32 +942,27 @@ impl Session {
     /// kept. A file that cannot be read or does not parse is an error
     /// naming it: nothing written, the session unchanged.
     pub(crate) fn reload_and_save(&mut self, path: &Path) -> anyhow::Result<bool> {
-        let bytes = match std::fs::read(&self.path) {
+        let bytes = match std::fs::read(path) {
             Ok(bytes) => bytes,
             Err(error) => {
-                read_failed(&self.path, &self.recorder, &error, None);
+                read_failed(path, &self.recorder, &error, None);
                 return Err(anyhow::Error::new(error)
-                    .context(format!("{}: cannot read the save", self.path.display())));
+                    .context(format!("{}: cannot read the save", path.display())));
             }
         };
         let mut reread = match EditFile::from_bytes(&bytes) {
             Ok(file) => file,
             Err(error) => {
-                read_failed(
-                    &self.path,
-                    &self.recorder,
-                    &error,
-                    Some(bytes.as_slice().into()),
-                );
+                read_failed(path, &self.recorder, &error, Some(bytes.as_slice().into()));
                 return Err(anyhow::Error::new(error)
-                    .context(format!("{}: cannot read the save", self.path.display())));
+                    .context(format!("{}: cannot read the save", path.display())));
             }
         };
         // The file read again is a journal input like the open's; its
         // index is the read-again step's op, recorded below once the
         // merge has succeeded — a failed merge leaves no step.
         let read_again: Arc<[u8]> = bytes.into();
-        let input = keep_read_input(&self.recorder, &self.path, read_again.clone());
+        let input = keep_read_input(&self.recorder, path, read_again.clone());
         // The game wrote nothing when the file read again holds the
         // players and teams the baselines hold (the file as opened or
         // last written): what undo restores is those entries alone.
@@ -1064,7 +1060,7 @@ impl Session {
         let mut steps = vec![Step {
             line: format!(
                 "read {} again for Reload and Save ({}, {} bytes)",
-                self.path.display(),
+                path.display(),
                 reread.version(),
                 read_again.len()
             ),
@@ -1351,32 +1347,47 @@ fn baselines(file: &EditFile) -> (HashMap<u32, PlayerEntry>, HashMap<u32, TeamEn
     )
 }
 
-/// The refusal a writing operation makes while the PES of `version` runs and
-/// `edit_mode_closed` is not given (the command line's word that the game's
+/// Whether a write of `written` while `version`'s PES runs is checked: a PES
+/// of `version` runs and `written` is that version's own save, the file the
+/// game writes back over when the member leaves Edit mode
+/// (`pes_savefile::discovery::is_game_save`). The window's Save asks its
+/// question on this, `refuse_while_running` refuses on it: one rule, one
+/// place.
+pub(crate) fn writes_running_game_save(
+    running: &[RunningPes],
+    version: PesVersion,
+    written: &Path,
+) -> bool {
+    running.iter().any(|game| game.version == version)
+        && pes_savefile::discovery::is_game_save(written, version)
+}
+
+/// The refusal a writing operation makes while the PES of `version` runs,
+/// `written` is its own save and `edit_mode_closed` is not given (the
+/// command line's word that the game's
 /// Edit mode is closed; the window's running-game dialog's Reload and Save
 /// never reaches it): the game writes the save it holds over the file when
 /// the member leaves Edit mode
 /// after changing anything there, so a write made while it is open is lost
-/// unless Edit mode's Load reads it in first. A game of another version never
+/// unless Edit mode's Load reads it in first. A game of another version, or
+/// a write to any other file, never
 /// writes this save, so it does not refuse (`spec/save_editor.md` "CLI").
 pub(crate) fn refuse_while_running(
     running: &[RunningPes],
     version: PesVersion,
+    written: &Path,
     edit_mode_closed: bool,
 ) -> anyhow::Result<()> {
-    if edit_mode_closed {
+    if edit_mode_closed || !writes_running_game_save(running, version, written) {
         return Ok(());
     }
-    match running.iter().find(|game| game.version == version) {
-        Some(game) => Err(anyhow!(
-            "{} is running: the game writes the save it holds over the file when you leave \
-             its Edit mode after changing anything there, so nothing was written. Close the \
-             game's Edit mode, then run the command again with `--edit-mode-closed`. The save \
-             is then written, and opening Edit mode reads it in without restarting the game.",
-            game.version
-        )),
-        None => Ok(()),
-    }
+    Err(anyhow!(
+        "{} is running: the game writes the save it holds over the file when you leave \
+         its Edit mode after changing anything there, so nothing was written. Close the \
+         game's Edit mode, then run the command again with `--edit-mode-closed`. The save \
+         is then written, and opening Edit mode reads it in without restarting the game.",
+        version
+    ))
 }
 
 #[cfg(test)]

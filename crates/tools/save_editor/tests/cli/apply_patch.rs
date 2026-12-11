@@ -13,7 +13,7 @@ use pes_savefile::schema::schema_for;
 use pes_savefile::settings_toml::{AppearanceSettings, PlayerSettings, SettingKey};
 use pes_version::PesVersion;
 
-use crate::{Sandbox, WritingCommand, payload, payload_after};
+use crate::{GAME_SAVE, Sandbox, WritingCommand, payload, payload_after};
 
 /// Team `/co/`, 714 in the PES 21 fixture, whose slot 3 is player 71403.
 const CO: u32 = 714;
@@ -483,8 +483,8 @@ fn an_out_that_cannot_be_written_prints_only_the_failure() {
 const APPLY_PATCH: WritingCommand = WritingCommand {
     name: "patch_running",
     setup: |sandbox| {
-        sandbox.fixture(PesVersion::Pes21, "EDIT");
-        let save = EditFile::load(&sandbox.path("EDIT")).unwrap();
+        sandbox.fixture(PesVersion::Pes21, GAME_SAVE);
+        let save = EditFile::load(&sandbox.path(GAME_SAVE)).unwrap();
         let text = patch_text(
             PesVersion::Pes21,
             ALLOCATION_SCHEME_VERSION,
@@ -493,7 +493,7 @@ const APPLY_PATCH: WritingCommand = WritingCommand {
         fs::write(sandbox.path("patch.toml"), text).unwrap();
     },
     args: |sandbox| {
-        let edit = sandbox.arg("EDIT");
+        let edit = sandbox.arg(GAME_SAVE);
         vec![
             "apply-patch".to_owned(),
             sandbox.arg("patch.toml"),
@@ -503,7 +503,7 @@ const APPLY_PATCH: WritingCommand = WritingCommand {
             edit,
         ]
     },
-    saves: &["EDIT"],
+    saves: &[GAME_SAVE],
     files: &[],
 };
 

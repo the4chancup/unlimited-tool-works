@@ -1,7 +1,7 @@
 //! The running-game question under the File menu (SE-GUI-21's window
-//! rule): Save as asks it first while the save's own PES runs, and its
-//! Reload and Save writes the picked target; a written Reload and Save
-//! resolves the selection's members again.
+//! rule): Save and Save as ask it first only when they write the game's
+//! own save while its PES runs — a write to any other file goes through —
+//! and its Reload and Save reads and writes that save.
 
 use super::super::player::answer_stat_dialog;
 use super::*;
@@ -33,76 +33,94 @@ fn press_save_as(window: &mut Headless, view: &mut SaveView) {
     press_release(window, save_as, |ui| show(ui, view, &pes21_running));
 }
 
-// Save as with the save's own PES running asks the
-// running-game question first; its Reload and Save writes to the Save as
-// target, an older file there kept as its `.bak`, with the write's notice.
-// SE-GUI-21, SE-GUI-26
+// A save opened from a plain path is no file the game writes back: Save
+// with the save's own PES running writes at once and asks nothing.
+// SE-GUI-21
 #[test]
-fn save_as_with_the_game_running_asks_then_writes_the_target() {
-    let path = fixture(PesVersion::Pes21, "save_as_running");
-    let original = std::fs::read(&path).unwrap();
-    let target = path.parent().unwrap().join("target_EDIT00000000");
-    std::fs::write(&target, b"an older copy").unwrap();
-    let mut view = edited_view(&path, &target);
-    let mut window = Headless::new();
+fn a_save_of_a_plain_path_writes_at_once_while_the_game_runs() {
+    let path = fixture(PesVersion::Pes21, "save_plain_running");
+    let before = std::fs::read(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut edited = player_entry(&view, 70101);
+    edited.basic.height = 170;
+    view.session.as_mut().unwrap().edit_player(1, edited);
 
-    press_save_as(&mut window, &mut view);
-    assert_eq!(
-        std::fs::read(&target).unwrap(),
-        b"an older copy",
-        "nothing written while the question waits"
-    );
-    answer_reload_and_save(&mut window, &mut view);
-
-    let reopened = Session::open(&target, Recorder::default())
-        .expect("the question's Reload and Save wrote the target");
-    assert_eq!(reopened.file().player(70101).unwrap().basic.height, 170);
-    // The file read again is the opened one; the file written, and the
-    // `.bak` kept beside it, the target's.
-    let opened = path.file_name().unwrap().to_string_lossy().into_owned();
-    let expected = format!(
-        "{opened} read again and saved as target_EDIT00000000 with your changes \
-         (the replaced file is kept once as target_EDIT00000000.bak)"
-    );
-    assert_eq!(
-        view.notice
-            .as_ref()
-            .map(|notice| (notice.text.as_str(), notice.kind)),
-        Some((expected.as_str(), NoticeKind::Success)),
-        "the write's notice"
-    );
-    assert_eq!(
-        std::fs::read(&path).unwrap(),
-        original,
-        "the opened file is unchanged"
-    );
-    assert_eq!(view.save_path(), Some(target.as_path()));
-    assert_eq!(
-        view.recents.first().map(|recent| recent.path.as_path()),
-        Some(target.as_path()),
-        "the recent files open with the file written, not the file read again"
-    );
+    assert!(save(&mut view, &pes21_running), "the write went through");
+    assert!(view.edit_mode_question.is_none(), "no question asked");
+    assert_ne!(std::fs::read(&path).unwrap(), before, "the file wrote");
+    assert!(!view.session.as_ref().unwrap().is_dirty(), "the save wrote");
 }
 
-// Save as under the opened file's own name, in another folder, is a Save
-// as still: the notice names the file written after "saved as".
-// SE-GUI-21, SE-GUI-26
+// Save as from the game's own save to a plain path writes that path: the
+// question is asked only of the game's save, so it writes at once.
+// SE-GUI-21
 #[test]
-fn save_as_under_the_same_name_in_another_folder_reads_saved_as() {
-    let path = fixture(PesVersion::Pes21, "save_as_running_same_name");
-    let target = path.parent().unwrap().join("copies").join("EDIT00000000");
-    std::fs::create_dir(target.parent().unwrap()).unwrap();
+fn a_save_as_to_a_plain_path_writes_at_once_while_the_game_runs() {
+    let path = crate::test_support::game_save(PesVersion::Pes21, "save_as_to_plain");
+    let target = crate::test_support::scratch("save_as_to_plain_out").join("plain_EDIT00000000");
     let mut view = edited_view(&path, &target);
     let mut window = Headless::new();
 
     press_save_as(&mut window, &mut view);
+
+    assert!(
+        view.edit_mode_question.is_none(),
+        "no question asked of a plain path"
+    );
+    let reopened =
+        Session::open(&target, Recorder::default()).expect("the Save as target was written");
+    assert_eq!(reopened.file().player(70101).unwrap().basic.height, 170);
+}
+
+// Save as from a plain copy onto the game's own save asks the question;
+// its Reload and Save reads the game's save again — the game's own write
+// kept beside the member's edit — and writes it, the copy's bytes
+// unchanged and the notice naming the game's save.
+// SE-GUI-21, SE-GUI-26
+#[test]
+fn a_save_as_onto_the_games_save_asks_and_reads_it_again() {
+    let copy = fixture(PesVersion::Pes21, "save_as_onto_game_copy");
+    let game = crate::test_support::game_save(PesVersion::Pes21, "save_as_onto_game_save");
+    let copy_bytes = std::fs::read(&copy).unwrap();
+    let mut view = edited_view(&copy, &game);
+    let mut window = Headless::new();
+
+    press_save_as(&mut window, &mut view);
+    assert!(
+        view.edit_mode_question.is_some(),
+        "premise: the question waits on the game's save"
+    );
+    // The game changes a player in its save while the question waits.
+    game_writes(&game, |file| {
+        file.player_mut(70101).unwrap().name = "GAME".to_owned();
+    });
     answer_reload_and_save(&mut window, &mut view);
 
+    let reopened = Session::open(&game, Recorder::default())
+        .expect("the question's Reload and Save wrote the game's save");
+    let player = reopened.file().player(70101).unwrap();
+    assert_eq!(player.name, "GAME", "the game's change kept");
+    assert_eq!(player.basic.height, 170, "the member's edit kept");
+    assert_eq!(
+        std::fs::read(&copy).unwrap(),
+        copy_bytes,
+        "the opened copy is unchanged"
+    );
     assert_eq!(
         view.notice.as_ref().map(|notice| notice.text.as_str()),
-        Some("EDIT00000000 read again and saved as EDIT00000000 with your changes"),
+        Some(
+            "EDIT00000000 read again and saved with your changes \
+             (the replaced file is kept once as EDIT00000000.bak)"
+        ),
+        "the notice names the game's save"
     );
-    assert_eq!(view.save_path(), Some(target.as_path()));
+    assert_eq!(view.save_path(), Some(game.as_path()));
+    assert_eq!(
+        view.recents.first().map(|recent| recent.path.as_path()),
+        Some(game.as_path()),
+        "the recent files open with the file written, not the copy opened"
+    );
 }
 
 // The game traded two players while its question waited, as the member
@@ -116,7 +134,7 @@ fn save_as_under_the_same_name_in_another_folder_reads_saved_as() {
 // SE-GUI-21
 #[test]
 fn a_reload_and_save_resolves_the_members_against_the_games_roster() {
-    let path = fixture(PesVersion::Pes21, "reload_and_save_members");
+    let path = crate::test_support::game_save(PesVersion::Pes21, "reload_and_save_members");
     let mut view = SaveView::new();
     view.open(&path);
     let session = view.session.as_ref().unwrap();

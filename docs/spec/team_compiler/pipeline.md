@@ -2055,7 +2055,9 @@ not a serial scheduling requirement.
   previous backup. A missing savefile stays a warning (`savefile_missing`, naming the patch):
   even the DLC builder is expected to compile against a template save, to test the DLC in PES.
 
-  **While the compile target's PES runs, the savefile is written only when `compile` is given
+  **While the compile target's PES runs and the savefile is that version's own save — the
+  `EDIT00000000` (`EDIT.bin` on PES 15) in its folder under `Documents\KONAMI`, the shape
+  discovery finds, under any root — the savefile is written only when `compile` is given
   `--edit-mode-closed`**, in any output mode. PES writes the save it holds over the file when
   the member leaves Edit mode after changing anything there, so a write made while Edit mode is
   open is lost then unless Edit mode's **Load** reads it in first. One made with Edit mode
@@ -2084,8 +2086,8 @@ not a serial scheduling requirement.
 
   The compiler shares its words with the Save editor's writing commands, so the two read as one
   rule:
-  - the flag's `--help` line is "The game's Edit mode is closed: write the savefile even while
-    its PES runs.";
+  - the flag's `--help` line is "The game's Edit mode is closed: write the game's own save even
+    while its PES runs.";
   - the message names the game and the flag and says "Close the game's Edit mode, then <run>
     again with `--edit-mode-closed`. The save is then written, and opening Edit mode reads it
     in without restarting the game."
@@ -2096,8 +2098,9 @@ not a serial scheduling requirement.
   version-selector poll; the CLI performs it once, at the savefile stage. Only the target
   version's game counts, the Save editor's rule for its writing commands (`save_editor.md`
   "Writing a save"): the savefile is always the target's version (another is
-  `savefile_invalid`), and a game only writes back its own version's save, so a PES of another
-  version running leaves the step to run.
+  `savefile_invalid`), a game only writes back its own version's save, so a PES of another
+  version running leaves the step to run, and a configured `savefile_path` at any other path
+  is written without the flag, no game writing that file back.
 
   The savefile is likewise **skipped whenever the CPKs were not deployed**:
   - a degraded run promoted to `output/`;

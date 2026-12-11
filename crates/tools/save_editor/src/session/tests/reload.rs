@@ -218,10 +218,13 @@ fn a_reload_and_save_to_a_new_path_leaves_the_opened_file_alone() {
     let speed = edited.stats.speed;
     session.edit_player(1, edited);
     let target = opened.with_file_name("copy_EDIT00000000");
-    game_writes(&opened, |file| {
+    // The file written is the file read again: the target holds a copy of
+    // the opened save, and the game writes it while the question waits.
+    std::fs::copy(&opened, &target).unwrap();
+    game_writes(&target, |file| {
         file.player_mut(70101).unwrap().name = "GAME".to_owned();
     });
-    // The bytes the game's write left: Reload and Save to the new path
+    // The bytes the opened file holds: Reload and Save to the new path
     // must leave them alone.
     let opened_bytes = std::fs::read(&opened).unwrap();
 

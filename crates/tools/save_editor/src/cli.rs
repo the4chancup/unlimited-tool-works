@@ -115,7 +115,7 @@ struct ApplyArgs {
     /// written; apply-patch leaves --out as it was when it is --base and no player applied.
     #[arg(long, value_name = "SAVE")]
     out: PathBuf,
-    /// The game's Edit mode is closed: write the savefile even while its PES runs.
+    /// The game's Edit mode is closed: write the game's own save even while its PES runs.
     #[arg(long)]
     edit_mode_closed: bool,
 }
@@ -197,16 +197,18 @@ fn invalid(error: anyhow::Error) -> CliError {
     CliError::new(INVALID, error)
 }
 
-/// The refusal a writing command makes while the PES of the save's `version` runs and it was
-/// not given `--edit-mode-closed` (`edit_mode_closed`): the game writes the save it holds over
-/// the file when the member leaves its Edit mode after changing anything there. A game of
-/// another version never writes this save, so it does not refuse.
+/// The refusal a writing command makes while the PES of the save's `version` runs, `written`
+/// is its own save and it was not given `--edit-mode-closed` (`edit_mode_closed`): the game
+/// writes the save it holds over the file when the member leaves its Edit mode after changing
+/// anything there. A game of another version, or a write to any other file, never writes this
+/// save, so it does not refuse.
 fn refuse_while_running(
     running: &[RunningPes],
     version: PesVersion,
+    written: &Path,
     edit_mode_closed: bool,
 ) -> Result<(), CliError> {
-    session::refuse_while_running(running, version, edit_mode_closed).map_err(invalid)
+    session::refuse_while_running(running, version, written, edit_mode_closed).map_err(invalid)
 }
 
 /// Opens the save a command reads; an unreadable one is a refusal.
@@ -251,7 +253,12 @@ fn import_toml(
     report: &mut Report,
 ) -> Result<(), CliError> {
     let mut session = open(&args.base)?;
-    refuse_while_running(&running(), session.version(), args.edit_mode_closed)?;
+    refuse_while_running(
+        &running(),
+        session.version(),
+        &args.out,
+        args.edit_mode_closed,
+    )?;
     let text = read_text(&args.file)?;
     let document = TeamToml::parse(&text)
         .map_err(|error| invalid(anyhow!("{}: {error}", args.file.display())))?;
@@ -276,7 +283,12 @@ fn apply_patch(
     report: &mut Report,
 ) -> Result<(), CliError> {
     let mut session = open(&args.base)?;
-    refuse_while_running(&running(), session.version(), args.edit_mode_closed)?;
+    refuse_while_running(
+        &running(),
+        session.version(),
+        &args.out,
+        args.edit_mode_closed,
+    )?;
     let text = read_text(&args.file)?;
     let patch = AestheticsPatch::parse(&text)
         .map_err(|error| invalid(anyhow!("{}: {error}", args.file.display())))?;
@@ -668,15 +680,27 @@ mod tests {
     }
 
     #[test]
-    fn refuse_while_running_refuses_only_the_saves_own_version() {
+    fn refuse_while_running_refuses_only_a_write_to_the_games_own_save() {
         let game = |version| RunningPes { version, exe: None };
-        assert!(refuse_while_running(&[], PesVersion::Pes21, false).is_ok());
-        assert!(refuse_while_running(&[game(PesVersion::Pes15)], PesVersion::Pes21, false).is_ok());
-        let error =
-            refuse_while_running(&[game(PesVersion::Pes21)], PesVersion::Pes21, false).unwrap_err();
+        let own = Path::new(
+            "KONAMI/eFootball PES 2021 SEASON UPDATE/444444444444444444/save/EDIT00000000",
+        );
+        let plain = Path::new("scratch/EDIT00000000");
+        assert!(refuse_while_running(&[], PesVersion::Pes21, own, false).is_ok());
+        assert!(
+            refuse_while_running(&[game(PesVersion::Pes15)], PesVersion::Pes21, own, false).is_ok()
+        );
+        assert!(
+            refuse_while_running(&[game(PesVersion::Pes21)], PesVersion::Pes21, plain, false)
+                .is_ok()
+        );
+        let error = refuse_while_running(&[game(PesVersion::Pes21)], PesVersion::Pes21, own, false)
+            .unwrap_err();
         assert_eq!(error.exit_code, 2);
         assert!(error.error.to_string().contains("PES 2021"));
-        assert!(refuse_while_running(&[game(PesVersion::Pes21)], PesVersion::Pes21, true).is_ok());
+        assert!(
+            refuse_while_running(&[game(PesVersion::Pes21)], PesVersion::Pes21, own, true).is_ok()
+        );
     }
 
     #[test]

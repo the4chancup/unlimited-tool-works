@@ -43,6 +43,12 @@ fn payload_after(path: &Path, edit: impl FnOnce(&mut EditFile)) -> Vec<u8> {
         .payload
 }
 
+/// PES 21's save where the running game's own save sits under the sandbox root
+/// (`KONAMI\<game folder>\<digits>\save\EDIT00000000`): the only path the
+/// running-game check asks about, so the running-game tests write there.
+const GAME_SAVE: &str =
+    "KONAMI/eFootball PES 2021 SEASON UPDATE/444444444444444444/save/EDIT00000000";
+
 /// The running-game probe of a test where the save's own game, PES 2021, runs.
 fn own_game_runs() -> Vec<RunningPes> {
     vec![RunningPes {
