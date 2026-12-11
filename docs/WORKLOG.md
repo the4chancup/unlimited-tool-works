@@ -10976,16 +10976,19 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- [ ] **CHKRUN** 2026-12-10, open: a plain checkbox (any but the ability cards', which `a1warnmenufix` made
+- [x] **CHKRUN** 2026-12-10, fixed 2026-12-11: a plain checkbox (any but the ability cards', which `a1warnmenufix` made
   close their entry) pressed twice within
   `RUN_PAUSE` leaves nothing to undo, where `plans/save_editor.md` (the paragraph "One entry per gesture") says
   each press is its own step. The press settles its gesture but keeps the undo run (`view/mod.rs`, `edit_settled`'s
   `Settled`), so the second press under the same widget key merges into the first and the entry, back where it
   started, is removed (`session/undo.rs`, `push`). Found while fixing `a1warnmenufix`, whose group card click now
   closes its entry; `PREVENTION.md`'s row of 2026-12-10 on that click ("where every other checkbox press makes its
-  own") states the same wrong premise. Fix: a toggle's press (a checkbox, a radio) closes its undo entry, as the
-  card click does, while a run of steps to one value keeps merging, a stepper's clicks included (the plan's next
-  paragraph); a test presses a checkbox twice within the pause and expects two steps
+  own") states the same wrong premise. The fix: the Appearance view's checkboxes (the edit flags and the strip's,
+  through `appearance::checkbox`: besides the cards, the only checkboxes that write to the save) close their entry as the
+  card click does, while a run of steps to one value keeps merging. A radio pressed twice writes one value, so it
+  needs nothing. A test presses Face twice within the pause and finds two undo steps: red on the old code and
+  with a `settle` in place of the seal (`.tmp/lead/chkrun_perturb.py`); the crate's 1383 tests, clippy and fmt pass
+  - [ ] **S1chkrun** its SWE-2 round (shipped code the lead wrote: a SWE-2 loop, then one Astra round, `A1chkrun`)
 - [x] **PERTURBENC** 2026-12-10, fixed the same day (`0fadc4625`): `scripts/review/perturb_check.py` run with a
   label, its output redirected to a file, died with a `UnicodeEncodeError` printing the test's output: on Windows a
   redirected stdout takes the ANSI code page (cp1252), which has no box-drawing characters, and nextest prints them.

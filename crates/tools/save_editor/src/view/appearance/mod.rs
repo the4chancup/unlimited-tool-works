@@ -1249,7 +1249,8 @@ fn colour_rows(
 
 /// One checkbox pair, the label inside the widget (the edit flags'
 /// shape; `""` draws the bare box — the strip grid's checkboxes'). A
-/// change writes `set` through `edit_player` under the widget's id.
+/// change writes `set` through `edit_player` under the widget's id, as
+/// its own undo step.
 fn checkbox(
     ui: &mut egui::Ui,
     session: &mut Session,
@@ -1264,6 +1265,10 @@ fn checkbox(
         edit_player(session, player_id, response.id.value(), |player| {
             set(player, value);
         });
+        // Sealed: a run kept within `RUN_PAUSE` would merge a second
+        // quick press into the first, and the entry, back where it
+        // started, would be dropped with nothing left to undo.
+        session.seal();
     }
 }
 
