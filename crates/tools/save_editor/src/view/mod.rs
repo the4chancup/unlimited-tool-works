@@ -168,7 +168,10 @@ pub(crate) struct SaveView {
     /// player id while a save is open (a roster reorder trades the
     /// records between the ids, and `following_selection` moves the
     /// selection's and the group's slots to where they land), so
-    /// `members` cannot move under an unchanged selection.
+    /// `members` cannot move under an unchanged selection. Reload and
+    /// Save is the exception: it replaces the file with one the game
+    /// may have changed, rosters included, and resolves the members
+    /// again itself (`resolve_members_again`).
     members_for: (Option<Selection>, Vec<(u32, u8)>),
     /// The group's `GroupLocks` as last computed, with the session's
     /// `revision()` they were computed at: `refresh_members` drops them
@@ -1713,49 +1716,70 @@ fn save_to(view: &mut SaveView, running: &dyn Fn() -> Vec<RunningPes>, target: P
 /// `writeSave`); a written file goes to the top of the File menu's recent
 /// files and gets its notice, the `.bak` named when the write replaced a
 /// file.
-pub(super) fn write_now(
-    view: &mut SaveView,
-    running: &dyn Fn() -> Vec<RunningPes>,
-    target: &Path,
-) -> bool {
+fn write_now(view: &mut SaveView, running: &dyn Fn() -> Vec<RunningPes>, target: &Path) -> bool {
     let Some(session) = view.session.as_mut() else {
         return false;
     };
     let replaced = target.exists();
     let games = running();
     let written = session.save_to(target, &games, false);
-    write_settled(view, target, replaced, written, "saved")
+    write_settled(view, target, target, replaced, written, "saved")
 }
 
 /// `session.reload_and_save(target)` — the running-game dialog's Reload
 /// and Save, which asked first — with `write_now`'s handling: the recent
 /// file, the refusal, the `.bak` clause; the notice reads `read again and
-/// saved with your changes`.
+/// saved with your changes`, naming the opened file as read again and the
+/// target as written under Save as (`<opened> read again and saved as
+/// <target> with your changes`). A written file's members are resolved
+/// again (`resolve_members_again`): the file read again holds whatever
+/// the game wrote, rosters included.
 pub(super) fn reload_now(view: &mut SaveView, target: &Path) -> bool {
+    // The notice opens with the file read again, the opened one — a
+    // written Save as makes the target the session's path — so it is
+    // read before the write.
+    let opened = view.save_path().map(Path::to_path_buf);
     let replaced = target.exists();
     let written = match view.session.as_mut() {
         Some(session) => session.reload_and_save(target).map(|_| ()),
         None => return false,
     };
-    write_settled(
+    let done = match opened.as_deref() {
+        Some(opened) if opened != target => format!(
+            "read again and saved as {} with your changes",
+            interchange::file_name(target)
+        ),
+        _ => "read again and saved with your changes".to_owned(),
+    };
+    let written = write_settled(
         view,
+        opened.as_deref().unwrap_or(target),
         target,
         replaced,
         written,
-        "read again and saved with your changes",
-    )
+        &done,
+    );
+    if written {
+        resolve_members_again(view);
+    }
+    written
 }
 
 /// `write_now`'s and `reload_now`'s shared tail: a written file's recent
-/// entry and notice (`done` words it), a failure's refusal.
+/// entry and notice (`done` words what the write did, `head` the file
+/// the notice opens with — the target for a plain write, the opened file
+/// for a Save as's Reload and Save — `target` the `.bak` clause's), a
+/// failure's refusal.
 fn write_settled(
     view: &mut SaveView,
+    head: &Path,
     target: &Path,
     replaced: bool,
     written: anyhow::Result<()>,
     done: &str,
 ) -> bool {
-    let file = interchange::file_name(target);
+    let file = interchange::file_name(head);
+    let written_to = interchange::file_name(target);
     match written {
         Ok(()) => {
             view.refusal = None;
@@ -1767,7 +1791,7 @@ fn write_settled(
             file_menu::push_recent(&mut view.recents, target, version);
             view.notice = Some(Notice {
                 text: if replaced {
-                    format!("{file} {done} (the replaced file is kept once as {file}.bak)")
+                    format!("{file} {done} (the replaced file is kept once as {written_to}.bak)")
                 } else {
                     format!("{file} {done}")
                 },
@@ -2002,6 +2026,13 @@ fn refresh_members(view: &mut SaveView) {
     if view.members_for.0 == view.selected && view.members_for.1 == view.group {
         return;
     }
+    resolve_members_again(view);
+}
+
+/// `view.members` resolved again with no comparison — `refresh_members`'s
+/// resolve forced: Reload and Save replaces the file with one the game
+/// may have changed, rosters included, under an unchanged selection.
+fn resolve_members_again(view: &mut SaveView) {
     view.members = resolve_members(view);
     view.members_for = (view.selected, view.group.clone());
     view.group_locks = None;

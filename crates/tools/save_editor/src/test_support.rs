@@ -5,6 +5,8 @@ use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
+use pes_savefile::EditFile;
+
 pub(crate) mod cup_save;
 
 /// A fresh, empty scratch folder for `test` under the test binary's build folder
@@ -131,6 +133,15 @@ pub(crate) fn assert_write_refused(
             .is_empty(),
         "no output kept: {doc:?}"
     );
+}
+
+/// The game's own write of the save at `path`: the file read again,
+/// `change` applied to it through `pes_savefile` as the game leaving
+/// Edit mode would, written back.
+pub(crate) fn game_writes(path: &Path, change: impl FnOnce(&mut EditFile)) {
+    let mut file = EditFile::load(path).expect("the save reads");
+    change(&mut file);
+    file.save(path).expect("the game writes its save");
 }
 
 /// `name`'s bytes inside the zip at `path`.

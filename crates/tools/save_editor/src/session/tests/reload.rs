@@ -2,16 +2,7 @@
 //! the game's write, this editor's unsaved changes written onto it.
 
 use super::*;
-use crate::test_support::{journal_bundle, zip_entry};
-
-/// The game's own write of the save at `path`: the file read again,
-/// `change` applied to it through `pes_savefile` as the game leaving
-/// Edit mode would, written back.
-fn game_writes(path: &Path, change: impl FnOnce(&mut EditFile)) {
-    let mut file = EditFile::load(path).expect("the save reads");
-    change(&mut file);
-    file.save(path).expect("the game writes its save");
-}
+use crate::test_support::{game_writes, journal_bundle, zip_entry};
 
 /// `session`'s open file's path, saved for a `reload_and_save` call.
 fn own_path(session: &Session) -> std::path::PathBuf {

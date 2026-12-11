@@ -1019,23 +1019,23 @@ pub(super) fn edit_mode_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
              Reload and Save reads the game's changes and adds yours.",
         );
         modal_buttons(ui, |ui| {
-            if ui.button("Reload and Save").clicked() {
-                reload = true;
-            }
             if ui.button("Cancel").clicked() {
                 cancel = true;
+            }
+            if ui.button("Reload and Save").clicked() {
+                reload = true;
             }
         });
     });
     if reload {
-        if let Some(question) = view.edit_mode_question.take() {
-            reload_now(view, &question.target);
-        }
-        // A written file unblocks the pending action (a failed write's
-        // refusal keeps the prompt, as a cancelled question does).
-        if view.refusal.is_none()
-            && let Some(prompt) = view.prompt.take()
-        {
+        let written = view
+            .edit_mode_question
+            .take()
+            .is_some_and(|question| reload_now(view, &question.target));
+        // `reload_now` answers whether the file was written: only then
+        // does the prompt's pending action go on (a failed write keeps
+        // the prompt, as a cancelled question does).
+        if written && let Some(prompt) = view.prompt.take() {
             go_on(view, prompt.pending);
         }
     } else if cancel || response.should_close() {
