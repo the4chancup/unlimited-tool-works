@@ -813,9 +813,10 @@ fn a_save_of_another_version_is_refused_naming_both() {
             .any(|line| line == "The picked save is a PES 2021 save: pick a PES 2017 one."),
         "the refusal's literal text: {lines:?}"
     );
-    assert!(
-        lines.iter().any(|line| line == "(none)"),
-        "the pick dropped: {lines:?}"
+    assert_eq!(
+        second_save_text(&mut window, &mut view),
+        "(pick a save)",
+        "the pick dropped"
     );
     assert!(
         !lines

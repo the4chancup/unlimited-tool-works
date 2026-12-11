@@ -585,25 +585,28 @@ pub(super) fn request(view: &mut SaveView, pending: Pending) {
     }
 }
 
-/// A recent save's entry: its version in brackets, then its parent
-/// folder's name and its file name joined by the platform's separator
-/// (`[PES 2021] backups\EDIT00000000 - VGL26`); a path with no parent
-/// folder name reads `[<version>] <file name>`.
-fn recent_label(recent: &RecentSave) -> String {
-    let file = recent.path.file_name().map(|name| name.to_string_lossy());
-    let folder = recent
-        .path
+/// A save's parent folder's name and its file name joined by the
+/// platform's separator (`backups\EDIT00000000 - VGL26`); a path with no
+/// parent folder name reads as its file name alone.
+pub(super) fn folder_and_file(path: &Path) -> String {
+    let file = path.file_name().map(|name| name.to_string_lossy());
+    let folder = path
         .parent()
         .and_then(Path::file_name)
         .map(|folder| folder.to_string_lossy());
-    let tail = match (folder, file) {
+    match (folder, file) {
         (Some(folder), Some(file)) => {
             format!("{folder}{}{file}", std::path::MAIN_SEPARATOR_STR)
         }
         (_, Some(file)) => file.into_owned(),
-        _ => recent.path.display().to_string(),
-    };
-    format!("[{}] {tail}", recent.version)
+        _ => path.display().to_string(),
+    }
+}
+
+/// A recent save's entry: its version in brackets, then `folder_and_file`
+/// (`[PES 2021] backups\EDIT00000000 - VGL26`).
+fn recent_label(recent: &RecentSave) -> String {
+    format!("[{}] {}", recent.version, folder_and_file(&recent.path))
 }
 
 #[cfg(test)]

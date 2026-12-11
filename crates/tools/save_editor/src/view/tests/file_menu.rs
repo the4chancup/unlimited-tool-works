@@ -36,27 +36,39 @@ struct Tree {
     other: PathBuf,
 }
 
+/// The fixture save of `version` in the game's own layout under `documents`
+/// (`KONAMI/<game folder>[/<account>]/save/<file>`), its modification time
+/// `modified`; returns its path.
+pub(super) fn write_game_save(
+    documents: &Path,
+    version: PesVersion,
+    account: Option<&str>,
+    modified: SystemTime,
+) -> PathBuf {
+    let layout = save_layout(version);
+    let mut folder = documents.join("KONAMI").join(layout.game_folder);
+    if let Some(account) = account {
+        folder.push(account);
+    }
+    folder.push("save");
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join(layout.file_name);
+    std::fs::write(&path, fixture_save(version)).unwrap();
+    std::fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(modified)
+        .unwrap();
+    path
+}
+
 /// Builds the tree under `test`'s scratch folder.
 fn tree(test: &str) -> Tree {
     let dir = crate::test_support::scratch(test);
     let documents = dir.join("Documents");
     let save = |version: PesVersion, account: &str, modified: SystemTime| {
-        let layout = save_layout(version);
-        let folder = documents
-            .join("KONAMI")
-            .join(layout.game_folder)
-            .join(account)
-            .join("save");
-        std::fs::create_dir_all(&folder).unwrap();
-        let path = folder.join(layout.file_name);
-        std::fs::write(&path, fixture_save(version)).unwrap();
-        std::fs::File::options()
-            .write(true)
-            .open(&path)
-            .unwrap()
-            .set_modified(modified)
-            .unwrap();
-        path
+        write_game_save(&documents, version, Some(account), modified)
     };
     let now = SystemTime::now();
     let hour_ago = now - Duration::from_secs(3600);
@@ -86,7 +98,7 @@ fn tree(test: &str) -> Tree {
 }
 
 /// Discovery over `documents` for `view`, counting its calls.
-fn discover_counted(view: &mut SaveView, documents: &Path) -> Rc<Cell<usize>> {
+pub(super) fn discover_counted(view: &mut SaveView, documents: &Path) -> Rc<Cell<usize>> {
     let calls = Rc::new(Cell::new(0));
     let counter = Rc::clone(&calls);
     let documents = documents.to_path_buf();

@@ -59,6 +59,9 @@
   replaces the file with no question.
 - **Save editor**: importing a rules file whose name or description an earlier import has now
   replaces that import with no question, and the status bar names what it replaced.
+- **Save editor**: the Comparator's second save is now picked from a list of the game's own save
+  and your recent saves of the same PES version, in place of the Pick… button. Browse… at the
+  list's end opens any other file.
 
 ### New checks
 

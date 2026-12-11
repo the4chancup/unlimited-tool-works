@@ -3412,6 +3412,11 @@ SE-GUI-13  GIVEN the save open and a second save of the same version picked in t
                 too wide for its column cut with an ellipsis; a comparison with no field row
                 (players in one save alone) paints no head row;
            GIVEN a save of another version picked THEN it is refused naming both versions;
+           GIVEN the game's own save of the open save's version and recent saves of that version and
+                of another, the open save among them WHEN the Second save list opens THEN it lists
+                `(pick a save)`, the game's save, then the recent saves of that version, newest first,
+                each once and the open save left out, each as its folder and file name hovering its
+                full path, then `Browse…`, which picks any other file;
            GIVEN team 734 picked in the team filter WHEN another save is opened THEN the
                 filter reads All teams; WHEN the same path is picked again after the file changed on
                 disk THEN the panel lists the new differences; WHEN Export writes diff.txt

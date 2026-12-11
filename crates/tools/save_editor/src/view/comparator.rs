@@ -19,6 +19,7 @@ use pes_savefile::EditFile;
 use pes_savefile::model::names::display_name;
 use pes_savefile::ops::compare::{CompareError, DiffScope};
 use pes_version::PesVersion;
+use studio_core::widgets::{combo_label, combo_separator, step_choice, wheel_steps};
 use studio_core::{Notice, NoticeKind, Recorder};
 use team_widgets::violations::{
     RULE_COL, RULE_GAP, SWITCH_TOOLTIP, SelectedPlayer, drow_columns, player_head, player_head_job,
@@ -30,6 +31,8 @@ use crate::session::Session;
 use crate::session::cup::is_cup_team;
 use crate::session::journal;
 use crate::session::selection::TeamChoice;
+use crate::settings::RecentSave;
+use crate::view::file_menu::{Discover, folder_and_file};
 use crate::view::worker::{Pending, WorkerResult};
 use crate::view::{
     Panel, Refusal, SaveView, aatf_check, edit_settled, interchange, player_list,
@@ -53,8 +56,17 @@ const OLD_COL: f32 = 200.0;
 /// head (`Line::Columns`).
 static COLUMNS: Line = Line::Columns;
 
-/// The pick's Open dialog (`rfd` in the window, a stub in the tests — a
-/// native dialog cannot be driven headless; `SaveFileDialog`'s pattern).
+/// The Second save dropdown's first row, and its closed text while no save
+/// is picked.
+const PICK_A_SAVE: &str = "(pick a save)";
+
+/// The dropdown's last row, which opens the file dialog, and its tooltip.
+const BROWSE_ROW: &str = "Browse\u{2026}";
+const BROWSE_TOOLTIP: &str = "Pick another save of this version";
+
+/// The Second save list's `Browse…` dialog (`rfd` in the window, a stub in
+/// the tests — a native dialog cannot be driven headless; `SaveFileDialog`'s
+/// pattern).
 pub(crate) type OpenSaveDialog = Box<dyn FnMut() -> Option<PathBuf>>;
 
 /// A Save-file dialog: the suggested file name to the picked path
@@ -104,8 +116,12 @@ pub(super) struct Comparator {
     /// is the toolbar's own (`<path>: cannot open the save`).
     pub(super) picked: Option<(PathBuf, Session)>,
     /// The last pick's refusal — a save of another version or one that did
-    /// not open — drawn error-coloured under the pick row.
+    /// not open — drawn error-coloured under the Second save row.
     refused: Option<String>,
+    /// The Second save dropdown's saves while it is open, built when it
+    /// opens and dropped when it closes: finding them asks the file system,
+    /// which no frame does.
+    listed: Option<Vec<PathBuf>>,
     /// The Show row's scope (`None`: All).
     pub(super) scope: Option<DiffScope>,
     /// The Team combo's pick (`All`: every line). Narrows the drawn list
@@ -138,6 +154,7 @@ impl Comparator {
         Comparator {
             picked: None,
             refused: None,
+            listed: None,
             scope: None,
             filter_team: TeamChoice::All,
             exported: None,
@@ -214,7 +231,7 @@ pub(super) enum Line {
 }
 
 /// The window for one frame, while it is the open panel and a save is
-/// open: the pick row, the last pick's refusal, the Show row, the
+/// open: the Second save row, the last pick's refusal, the Show row, the
 /// `Comparing…` mark and the list. The reply is polled before a new run is
 /// decided on, so the frame that starts one draws `Comparing…` over the
 /// previous result. A closed panel starts no run.
@@ -233,6 +250,8 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         notice,
         open_save_dialog,
         export_dialog,
+        discover,
+        recents,
         focused,
         tactics,
         ..
@@ -267,10 +286,9 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         .min_width(min_window_width(ui))
         .open(&mut open);
     studio_core::widgets::show_window(ui.ctx(), window, |ui| {
-        // One line: the label, the path truncated to the room the
-        // buttons leave, the buttons at the row's right — a real
-        // save's path once wrapped the buttons onto a line of their
-        // own.
+        // One line: the label, the dropdown cut to the room Export
+        // leaves, Export at the row's right — a real save's path once
+        // wrapped the buttons onto a line of their own.
         ui.horizontal_top(|ui| {
             ui.weak("Second save ");
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
@@ -302,43 +320,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         }
                     }
                 }
-                if ui.button("Pick\u{2026}").clicked() {
-                    surrender_focus(ui);
-                    if let Some(path) = open_save_dialog() {
-                        comparator.exported = None;
-                        match Session::open_for_comparison(&path, session.recorder().clone()) {
-                            Ok(picked) if picked.version() == file.version() => {
-                                comparator.picked = Some((path, picked));
-                                comparator.refused = None;
-                            }
-                            Ok(picked) => {
-                                comparator.picked = None;
-                                comparator.comparison.reset();
-                                let refused = mismatch_refusal(picked.version(), file.version());
-                                journal::refused(&path, session.recorder(), &refused);
-                                comparator.refused = Some(refused);
-                            }
-                            Err(error) => {
-                                comparator.picked = None;
-                                comparator.comparison.reset();
-                                comparator.refused = Some(format!("{error:#}"));
-                            }
-                        }
-                    }
-                }
-                match &comparator.picked {
-                    Some((path, _)) => {
-                        ui.add(
-                            egui::Label::new(
-                                egui::RichText::new(path.display().to_string()).monospace(),
-                            )
-                            .truncate(),
-                        );
-                    }
-                    None => {
-                        ui.weak("(none)");
-                    }
-                }
+                second_save_dropdown(ui, comparator, session, discover, recents, open_save_dialog);
             });
         });
         if let Some(refused) = &comparator.refused {
@@ -451,6 +433,174 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     });
     if !open {
         *panel = None;
+    }
+}
+
+/// The Second save dropdown. Its width is at least that of `(pick a save)`
+/// and `Browse…` with the combo's chrome, and grows with the picked save's
+/// name up to the room the row leaves, where the name ends in an ellipsis
+/// (`ComboBox::truncate`: a combo in a row never cuts its text otherwise).
+/// The wheel over it closed steps through `(pick a save)` and the listed
+/// saves, the list built for that step alone; a step to `(pick a save)`
+/// changes nothing.
+fn second_save_dropdown(
+    ui: &mut egui::Ui,
+    comparator: &mut Comparator,
+    session: &Session,
+    discover: &Discover,
+    recents: &[RecentSave],
+    open_save_dialog: &mut OpenSaveDialog,
+) {
+    let picked = comparator.picked.as_ref().map(|(path, _)| path.clone());
+    let closed_text = picked
+        .as_deref()
+        .map_or_else(|| PICK_A_SAVE.to_owned(), folder_and_file);
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let text_width = |text: &str| {
+        ui.painter()
+            .layout_no_wrap(text.to_owned(), font.clone(), egui::Color32::PLACEHOLDER)
+            .size()
+            .x
+    };
+    let widest = [PICK_A_SAVE, BROWSE_ROW]
+        .into_iter()
+        .map(text_width)
+        .fold(0.0_f32, f32::max);
+    // The closed combo's chrome around its text: the button's padding on
+    // both sides, the gap and the arrow.
+    let chrome = {
+        let spacing = ui.spacing();
+        2.0 * spacing.button_padding.x + spacing.icon_spacing + spacing.icon_width
+    };
+    let saves = |picked: Option<&Path>| {
+        second_saves(
+            session.path(),
+            session.file().version(),
+            discover,
+            recents,
+            picked,
+        )
+    };
+    let mut chosen = None;
+    let mut browse = false;
+    let combo = egui::ComboBox::from_id_salt("save_editor_comparator_second")
+        .selected_text(closed_text)
+        .width(widest + chrome)
+        .truncate()
+        .show_ui(ui, |ui| {
+            let listed = comparator
+                .listed
+                .get_or_insert_with(|| saves(picked.as_deref()));
+            let mut done = combo_label(ui, picked.is_none(), PICK_A_SAVE).clicked();
+            for path in listed.iter() {
+                let row = combo_label(
+                    ui,
+                    picked.as_deref() == Some(path.as_path()),
+                    folder_and_file(path),
+                )
+                .on_hover_text(path.display().to_string());
+                if row.clicked() {
+                    chosen = Some(path.clone());
+                    done = true;
+                }
+            }
+            combo_separator(ui);
+            if combo_label(ui, false, BROWSE_ROW)
+                .on_hover_text(BROWSE_TOOLTIP)
+                .clicked()
+            {
+                browse = true;
+                done = true;
+            }
+            // egui closes a combo's list on a pointer click alone: a row
+            // activated from the keyboard or by an accessibility click
+            // would leave it open, and an open list holds the comparison
+            // off (`edit_settled`).
+            if done {
+                ui.close();
+            }
+        });
+    if combo.inner.is_none() {
+        comparator.listed = None;
+    }
+    let steps = wheel_steps(ui, &combo.response);
+    if steps != 0
+        && let Some(Some(stepped)) = step_choice(
+            std::iter::once(None).chain(saves(picked.as_deref()).into_iter().map(Some)),
+            &picked,
+            steps,
+        )
+    {
+        chosen = Some(stepped);
+    }
+    if browse {
+        surrender_focus(ui);
+        chosen = open_save_dialog();
+    }
+    if let Some(path) = chosen {
+        pick_save(comparator, session, path);
+    }
+}
+
+/// The saves the Second save dropdown lists, each once and the open save's
+/// `open` path left out: the game's own save of `version` (discovery's
+/// newest), the recent saves of that version still on disk in the recents'
+/// order, then `picked`, so a save picked through `Browse…` stays listed
+/// while it is picked. Paths compare as stored. It opens no save: each
+/// source already knows its version, discovery by the save's folder and the
+/// recents by the version they store.
+fn second_saves(
+    open: &Path,
+    version: PesVersion,
+    discover: &Discover,
+    recents: &[RecentSave],
+    picked: Option<&Path>,
+) -> Vec<PathBuf> {
+    let game = discover(version)
+        .into_iter()
+        .next()
+        .map(|candidate| candidate.path);
+    let recent = recents
+        .iter()
+        .filter(|recent| recent.version == version && recent.path.exists())
+        .map(|recent| recent.path.clone());
+    let mut saves: Vec<PathBuf> = Vec::new();
+    for path in game
+        .into_iter()
+        .chain(recent)
+        .chain(picked.map(Path::to_path_buf))
+    {
+        if path != open && !saves.contains(&path) {
+            saves.push(path);
+        }
+    }
+    saves
+}
+
+/// Opens `path` as the second save. A save of the open save's version
+/// becomes the pick, which `show` then compares; a save of another version,
+/// or one that does not open, drops the pick and shows the refusal (a
+/// version mismatch is also recorded in the journal).
+fn pick_save(comparator: &mut Comparator, session: &Session, path: PathBuf) {
+    let open_version = session.file().version();
+    comparator.exported = None;
+    match Session::open_for_comparison(&path, session.recorder().clone()) {
+        Ok(picked) if picked.version() == open_version => {
+            comparator.picked = Some((path, picked));
+            comparator.refused = None;
+        }
+        Ok(picked) => {
+            comparator.picked = None;
+            comparator.comparison.reset();
+            let refused = mismatch_refusal(picked.version(), open_version);
+            journal::refused(&path, session.recorder(), &refused);
+            comparator.refused = Some(refused);
+        }
+        Err(error) => {
+            comparator.picked = None;
+            comparator.comparison.reset();
+            comparator.refused = Some(format!("{error:#}"));
+        }
     }
 }
 

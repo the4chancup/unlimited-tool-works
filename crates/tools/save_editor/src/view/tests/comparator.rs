@@ -58,15 +58,79 @@ fn open_comparator(
     pairs
 }
 
-/// `path` stubbed as the Pick dialog's choice; the "Pick…" button clicked.
-fn pick(window: &mut Headless, view: &mut SaveView, path: PathBuf) {
-    view.open_save_dialog = Box::new(move || Some(path.clone()));
-    let nodes = draw(window, view);
-    click(
-        window,
-        node_labeled(&nodes, Role::Button, "Pick\u{2026}"),
-        view,
+/// One frame of the view, its node pairs.
+fn draw_pairs(
+    window: &mut Headless,
+    view: &mut SaveView,
+) -> Vec<(accesskit::NodeId, accesskit::Node)> {
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+    pairs
+}
+
+/// The Second save dropdown: the comparator window's topmost combo box, the
+/// Team combo standing under it.
+fn second_save_combo(pairs: &[(accesskit::NodeId, accesskit::Node)]) -> &accesskit::Node {
+    comparator_nodes(pairs)
+        .into_iter()
+        .filter(|node| node.role() == Role::ComboBox)
+        .min_by(|a, b| {
+            let top = |node: &&accesskit::Node| node.bounds().map_or(f64::MAX, |r| r.y0);
+            top(a).partial_cmp(&top(b)).expect("ordered bounds")
+        })
+        .expect("the Second save dropdown")
+}
+
+/// The closed Second save dropdown's text.
+fn second_save_text(window: &mut Headless, view: &mut SaveView) -> String {
+    let pairs = draw_pairs(window, view);
+    second_save_combo(&pairs)
+        .value()
+        .expect("the dropdown reads its pick")
+        .to_owned()
+}
+
+/// The Second save list opened: its dropdown clicked, the next frame's
+/// node pairs.
+fn open_second_list(
+    window: &mut Headless,
+    view: &mut SaveView,
+) -> Vec<(accesskit::NodeId, accesskit::Node)> {
+    let pairs = draw_pairs(window, view);
+    let combo = second_save_combo(&pairs).clone();
+    click(window, &combo, view);
+    let pairs = draw_pairs(window, view);
+    assert!(
+        !popup_rows(&pairs).is_empty(),
+        "the Second save list opened"
     );
+    pairs
+}
+
+/// The Second save list's row labeled `label` clicked through AccessKit (a
+/// popup row's bounds can sit outside the window, where a pointer click
+/// lands on nothing), then a frame so the closing list is gone.
+fn click_list_row(window: &mut Headless, view: &mut SaveView, label: &str) {
+    let pairs = open_second_list(window, view);
+    let (row, _) = popup_rows(&pairs)
+        .into_iter()
+        .find(|(_, node)| node.label() == Some(label))
+        .unwrap_or_else(|| panic!("no Second save list row {label:?}"));
+    action_click(window, view, row);
+    draw(window, view);
+}
+
+/// `path` stubbed as the Browse dialog's choice; the list's `Browse…` row
+/// clicked.
+fn browse(window: &mut Headless, view: &mut SaveView, path: PathBuf) {
+    view.open_save_dialog = Box::new(move || Some(path.clone()));
+    click_list_row(window, view, "Browse\u{2026}");
+}
+
+/// `browse` with discovery finding nothing, the list holding only what the
+/// test's own recents add.
+pub(super) fn pick(window: &mut Headless, view: &mut SaveView, path: PathBuf) {
+    view.discover = Box::new(|_| Vec::new());
+    browse(window, view, path);
 }
 
 /// `name` picked in the comparator's Team combo: the combo clicked, its
@@ -451,3 +515,4 @@ mod cup;
 mod export;
 mod filter;
 mod rows;
+mod second_save;
