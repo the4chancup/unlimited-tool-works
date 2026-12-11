@@ -192,41 +192,6 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
-<section class="entry" id="logon-network-wait">
-  <h3>Should the driver's logon start wait for the network</h3>
-  <p class="from">From: worklog PCLOGON</p>
-  <p>You approved starting this PC's mutation driver at logon, waiting for the network. The
-  start built today does not wait: when the VPS cannot be reached, the driver already says its
-  jobs wait until the VPS answers, then carries on once it does.</p>
-  <p class="ask">Should the start wait for the network anyway?</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="no"><b>No, as built</b></label>
-    <label class="opt"><input type="radio" value="yes"><b>Yes</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
-</section>
-
-<h2>The Compiler's bins</h2>
-
-<section class="entry" id="bins-own-cpk">
-  <h3>Which compiles build their bins on what their own CPK holds</h3>
-  <p class="from">From: worklog coB and cobfix2, your answer on a side event's bins (2026-12-11)</p>
-  <p>You said a bins CPK is always built on the bins the present bins CPK holds, as a Midcup
-  compile does. In multi-CPK mode the bins have a CPK of their own, which both cups' compiles
-  write, and that CPK will now be built on what it holds.</p>
-  <p>A single-CPK compile writes its bins into the cup's own CPK, and a Midcup compile into the
-  Midcup's CPK. Both build them on the bins of the CPKs below their own and never read what
-  their own CPK holds: if they did, a team's row copied once from a lower CPK would stay after
-  that lower CPK is compiled again.</p>
-  <p class="ask">Should a single-CPK or Midcup compile also build on the bins its own CPK
-  holds?</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="multi-CPK only"><b>No, only the multi-CPK bins CPK</b></label>
-    <label class="opt"><input type="radio" value="every compile"><b>Yes, every compile</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
-</section>
-
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>

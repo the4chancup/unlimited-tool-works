@@ -5989,7 +5989,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [/] **8.22g** the first run picks the PES version last played (`plans/core/distribution.md`
       "Data location") → verify: ST-RUN-14, over a fake Documents tree. Drafted (`docs/prototypes/index.html`,
       the settings file set to none). Built on the branch `sk/firstrun` (`f9a8efd9a`,
-      now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), compared with its draft in the built window
+      now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), compared with its draft in the built window.
+      P62 (a release's first start picks it too) accepted 2026-12-11, by a release with no settings file once
+      the window replaces `quick_compile.bat`; the early releases keep theirs, so nothing is built for it now
       - [x] **S1firstrun** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in `4ace121a0`.
         Then one Astra round, batched with the other branches' after 0.0.3's
     - [ ] 8.22h the context the findings' texts need (P22, accepted 2026-10-26;
@@ -9349,8 +9351,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **cobfix2** those two fixes, one slice on SWE-2 Flash in a worktree of its own: the bins walk, and
         coB-7's held fix (`.tmp/lead/cob7_held.patch`, which no longer applies to main's `compile.rs`, so the
         sidekick carries its change over by hand), each with its spec text in `team_compiler/pipeline.md`
-        and a test seen red first. Whether a single-CPK or Midcup compile also builds on its own CPK's bins
-        waits on the maintainer (`questions.html` `bins-own-cpk`); the multi-CPK walk does not wait
+        and a test seen red first. Only the multi-CPK walk changes: a single-CPK or Midcup compile keeps
+        skipping its own CPK (the maintainer, 2026-12-11: "Single-CPK is called that for a reason")
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
@@ -12427,10 +12429,12 @@ points there.
   waiting for the network).
   Built the same day: `utw_mutation_driver.vbs` in the Startup folder runs `just driver run` hidden through
   Git Bash, from the main tree, its log `.tmp/driver_pc.log`, the earlier one kept as `driver_pc.prev.log`,
-  and "exit N" appended at its end. It does not wait for the network, unlike the ruling: the lead dropped
-  the wait because the driver already rides out a VPS it cannot reach ("its jobs wait until it
-  answers"), which the maintainer is asked to confirm (`docs/maintainer/questions.html` "Should the
-  driver's logon start wait for the network"). Run by hand at the restart
+  and "exit N" appended at its end. It first left out the ruling's wait for the network, on a reading
+  that missed two steps the driver runs only at its start (`remove_orphans`, and the send of a queued
+  job, which keeps the job on this PC when the VPS does not answer); the questions card that asked the
+  maintainer to confirm it argued one side only. The maintainer, 2026-12-11: make the change. The file
+  now waits up to 5 minutes for `STUDIO_MUTANTS_REMOTE` to answer `ssh … true`, the log's first line
+  saying how the wait ended. Run by hand at the restart
   that loaded `DRIVERSTOP` (`just driver stop` killed the driver alone, then the file started it again):
   the old log was kept, the new one began, the driver ran below normal, and the held lane went on once
   released. Not seen yet: an actual logon

@@ -176,6 +176,13 @@ or a file that does not parse) starts from it, its values replaced by the sessio
 carries the comments too. A save edits the file in place, so the comments survive every later
 save.
 
+Later, once the window covers what `quick_compile.bat` stands in for, a release ships no
+settings file: every release's first start then shows the first-run dialog, its PES version
+set to the one last played (below), and no version a release was made for is imposed on a
+member who plays another cup. Until then the early releases keep the file and its presets,
+because the command line, which writes no settings file, would otherwise compile on the
+built-in defaults until the window's first start.
+
 The comments are written for members, not taken from the code's doc comments, which speak to
 developers. A test of the `studio` crate keeps the file's keys equal to the registered tools'
 defaults and its values equal to them but for the presets.

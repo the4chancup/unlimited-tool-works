@@ -21933,3 +21933,14 @@ only an import onto another team would make him copy a source team player's face
 Why: the case the savefile review's sfF-1 raised needs an import no cup makes; remapping the ids
 would add code for it.
 Plan: plans/save_editor.md "Interchange formats in the UI" (Legacy import).
+
+## 2026-12-11 — distribution — A release will ship no settings file, once the window replaces quick_compile.bat
+Decision (the maintainer, accepting P62): a release's first start should pick the PES version last
+played, as the first-run dialog already does when no settings file exists. The way there is a
+release with no settings file at all, which makes P62's cost (a release no longer starting every
+member on its cup's version) nothing. That waits: the early releases keep shipping
+`data/settings.toml` with the cup's presets, because the command line writes no settings file
+and `quick_compile.bat`, a stopgap until the window covers the compile, would otherwise run on
+the built-in defaults until the window's first start.
+Why: early releases need extra care while parts of the program are not ready.
+Plan: plans/core/distribution.md "Data location: asked on first run".
