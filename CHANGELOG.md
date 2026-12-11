@@ -90,6 +90,10 @@
 - **Compiler**: a referee with no face model, whose body model brings his head, showed the
   game's own referee head floating over it. He now gets an empty face, as a team player in the
   same case does.
+- **Compiler**: compiling for PES 2018 to 2021, a face, boots or gloves made of several
+  `.model` files was left out with `skl_merge_conflict` in most exports holding one, because
+  the converted files disagreed by rounding errors or by a bone one file left without its
+  parent. Such parts now merge into one model.
 - **Compiler**: on PES 2015 to 2017, a player lost his hair when his `face.xml` didn't list it,
   and had it stretched down to his ankles when his folder held no `face.xml`. The game loads
   `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name, so they are now always

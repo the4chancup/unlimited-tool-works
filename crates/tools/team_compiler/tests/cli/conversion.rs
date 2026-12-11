@@ -2173,13 +2173,14 @@ fn a_common_env_dds_is_the_environment_map_a_common_fmdl_s_metal_material_names(
 
 // TC-MOD-110
 #[test]
-fn a_pre_fox_face_s_model_parts_merge_before_they_are_converted_for_pes_21() {
+fn a_pre_fox_face_s_model_parts_merge_after_their_conversion_for_pes_21() {
     let sandbox = Sandbox::new("conversion_model_parts_merged");
     let export = "co Midcup Merged Models";
     // `parts_rat.model` and `uniform_rat.model` of a real member export the compiler
     // refused on PES 21 with `skl_merge_conflict` at `bone=dsk_hip`
     // (`tests/fixtures/merged_models/README.md`): converted one by one, the parts' shared
-    // bones disagree on parent and pose, which the exact FMDL merge refuses.
+    // bones disagree only by float noise and a missing parent, which the FMDL merge's
+    // tolerance and root rule accept.
     let fixture = |name: &str| {
         fs::read(
             Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -2227,4 +2228,59 @@ fn a_pre_fox_face_s_model_parts_merge_before_they_are_converted_for_pes_21() {
         .parent
         .expect("sk_chest keeps its parent");
     assert_eq!(model.bones[parent].name, "sk_belly");
+}
+
+// TC-MOD-111
+#[test]
+fn a_pre_fox_face_s_model_parts_merge_across_their_material_files_folders() {
+    let sandbox = Sandbox::new("conversion_model_parts_across_mtl_folders");
+    let export = "co Midcup Merged Models";
+    // The same fixture parts as TC-MOD-110, but `uniform_rat.model` sits in `kit/` with a
+    // copy of `materials.mtl`: its `.mtl` is another folder's, which no longer keeps the
+    // parts apart — each converts on its own and the FMDL merge takes them.
+    let fixture = |name: &str| {
+        fs::read(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/merged_models")
+                .join(name),
+        )
+        .unwrap()
+    };
+    let player = slot_05(export);
+    sandbox.write(
+        &format!("{player}/parts_rat.model"),
+        &fixture("parts_rat.model"),
+    );
+    sandbox.write(
+        &format!("{player}/materials.mtl"),
+        &fixture("materials.mtl"),
+    );
+    sandbox.write(
+        &format!("{player}/kit/uniform_rat.model"),
+        &fixture("uniform_rat.model"),
+    );
+    sandbox.write(
+        &format!("{player}/kit/materials.mtl"),
+        &fixture("materials.mtl"),
+    );
+    for name in ["rat.dds", "boot_c.dds", "boot_n.dds", "boot_sr.dds"] {
+        sandbox.write(&format!("{player}/{name}"), &fixture(name));
+    }
+
+    let (code, lines, entries) = compiled_for(&sandbox, 21, "", export);
+
+    assert_eq!(code, 0, "{lines:#?}");
+    assert!(
+        !lines.iter().any(|line| line.contains("skl_merge_conflict")),
+        "{lines:#?}"
+    );
+    let merged: Vec<&String> = lines
+        .iter()
+        .filter(|line| line.contains("fmdl_merged"))
+        .collect();
+    assert_eq!(merged.len(), 1, "{lines:#?}");
+    assert!(merged[0].contains("fcl_hair.fmdl"), "{lines:#?}");
+    let face = "Asset/model/character/face/real/71405/#Win/face.fpk";
+    let package = fpk::FpkFile::read(&entries[face]).unwrap();
+    assert!(package.get("fcl_hair.fmdl").is_some());
 }

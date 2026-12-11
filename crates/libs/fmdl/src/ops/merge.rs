@@ -1,15 +1,35 @@
 //! Multi-FMDL merge: the Compiler assembles several part models into
 //! one model. Bones are unioned by name (per-mesh bone groups remapped to
 //! the unioned indices — per-vertex `bone_indices` index the group and do
-//! not change), materials merged by name with equal-definition checking,
-//! meshes and mesh groups concatenated in caller-supplied part order, and
-//! extension flags OR-ed. `parts` order is canonical and preserved, so the
-//! result is deterministic by construction.
+//! not change); a shared bone's `world_position` must agree within
+//! [`POSITION_TOLERANCE`] per component, and its parents must be named
+//! alike with `local_position` within the same tolerance — or the bone is
+//! a root in one part and parented in the other, the merged bone taking
+//! the parented one's parent and positions. Materials merged by name with
+//! equal-definition checking, meshes and mesh groups concatenated in
+//! caller-supplied part order, and extension flags OR-ed. `parts` order is
+//! canonical and preserved, so the result is deterministic by
+//! construction.
 
 use std::collections::{HashMap, HashSet};
 
 use crate::format::FmdlError;
-use crate::model::{Mesh, MeshGroup, Model};
+use crate::model::{Bone, Mesh, MeshGroup, Model};
+
+/// The per-component distance within which a bone two parts share still
+/// agrees: the same-bone tolerance of `pes_model::ops::merge`
+/// (`BONE_MATRIX_TOLERANCE`), which its doc measures — float noise between
+/// parts of one skeleton (at most 3.6e-5), far under the smallest
+/// difference between two versions' skeletons (0.0042), so parts made for
+/// different skeletons still conflict.
+pub const POSITION_TOLERANCE: f32 = 1e-4;
+
+/// Whether every component of `a` and `b` is within [`POSITION_TOLERANCE`].
+fn within_tolerance(a: [f32; 4], b: [f32; 4]) -> bool {
+    a.iter()
+        .zip(b)
+        .all(|(a, b)| (a - b).abs() < POSITION_TOLERANCE)
+}
 
 /// Why several parts could not be merged into one model.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -20,8 +40,9 @@ pub enum MergeError {
         /// The conflicting material name.
         name: String,
     },
-    /// A bone present in several parts has different positions or a
-    /// different parent name.
+    /// A bone present in several parts has a `world_position` differing by
+    /// more than [`POSITION_TOLERANCE`], parents named differently, or — the
+    /// parents named alike — a `local_position` differing by more than it.
     #[error("bone {name} differs between parts (position or parent)")]
     SkeletonConflict {
         /// The conflicting bone name.
@@ -72,25 +93,43 @@ pub fn merge(parts: &[Model]) -> Result<Model, MergeError> {
             }
         }
 
-        // Bone union: identity of a bone is its name; a shared bone must
-        // agree on positions and on the parent's *name*.
+        // Bone union: identity of a bone is its name; a shared bone's
+        // `world_position` must agree within `POSITION_TOLERANCE`, and its
+        // parents must be named alike with `local_position` within the same
+        // tolerance — or it is a root in one part and parented in the
+        // other, the merged bone taking the parented one's parent (re-pointed
+        // below) and positions.
         let mut bone_remap = vec![usize::MAX; part.bones.len()];
         for (index, bone) in part.bones.iter().enumerate() {
             match bone_of.get(bone.name.as_str()) {
                 Some(&unioned) => {
-                    let existing = &output.bones[unioned];
-                    let same_parent = match (existing.parent, bone.parent) {
-                        (None, None) => true,
-                        (Some(a), Some(b)) => output.bones[a].name == part.bones[b].name,
-                        _ => false,
+                    let conflict = |name: &Bone| MergeError::SkeletonConflict {
+                        name: name.name.clone(),
                     };
-                    if existing.local_position != bone.local_position
-                        || existing.world_position != bone.world_position
-                        || !same_parent
+                    if !within_tolerance(output.bones[unioned].world_position, bone.world_position)
                     {
-                        return Err(MergeError::SkeletonConflict {
-                            name: bone.name.clone(),
-                        });
+                        return Err(conflict(bone));
+                    }
+                    let existing_parent = output.bones[unioned]
+                        .parent
+                        .map(|parent| output.bones[parent].name.as_str());
+                    let bone_parent = bone.parent.map(|parent| part.bones[parent].name.as_str());
+                    match (existing_parent, bone_parent) {
+                        (a, b) if a == b => {
+                            if !within_tolerance(
+                                output.bones[unioned].local_position,
+                                bone.local_position,
+                            ) {
+                                return Err(conflict(&output.bones[unioned]));
+                            }
+                        }
+                        (None, Some(_)) => {
+                            output.bones[unioned].local_position = bone.local_position;
+                            output.bones[unioned].world_position = bone.world_position;
+                        }
+                        (Some(_), None) => {}
+                        // Two different parent names; `(None, None)` was taken above.
+                        _ => return Err(conflict(bone)),
                     }
                     // A bone's box covers every vertex weighted to it: the
                     // unioned bone's box is the union (w is unused — keep
@@ -506,8 +545,112 @@ mod tests {
         oral
     }
 
-    // A shared bone whose parents have different names in the two parts
-    // is a skeleton conflict even though both parents exist.
+    /// One entry of `posed_part`'s list: name, parent index, local and world positions.
+    type PosedBone<'a> = (&'a str, Option<usize>, [f32; 4], [f32; 4]);
+
+    /// `part` whose bones are `bones`, each `(name, parent, local_position,
+    /// world_position)`.
+    fn posed_part(bones: &[PosedBone<'_>]) -> Model {
+        let mut model = part(
+            &bones
+                .iter()
+                .map(|&(name, parent, _, _)| (name, parent))
+                .collect::<Vec<_>>(),
+        );
+        for (bone, &(_, _, local, world)) in model.bones.iter_mut().zip(bones) {
+            bone.local_position = local;
+            bone.world_position = world;
+        }
+        model
+    }
+
+    /// The unioned index of the bone `name` in `merged`.
+    fn bone_index(merged: &Model, name: &str) -> usize {
+        merged
+            .bones
+            .iter()
+            .position(|bone| bone.name == name)
+            .expect("the merged model holds the bone")
+    }
+
+    // A shared bone `5e-5` apart in world and local position is float noise between parts of
+    // one skeleton, not a different bone: it merges.
+    #[test]
+    fn a_shared_bone_within_the_position_tolerance_merges() {
+        let world = [1.0, 2.0, 3.0, 0.0];
+        let first = posed_part(&[("shared", None, [0.0; 4], world)]);
+        let mut second = posed_part(&[("shared", None, [0.0; 4], world)]);
+        for component in 0..3 {
+            second.bones[0].world_position[component] += 5e-5;
+            second.bones[0].local_position[component] += 5e-5;
+        }
+        let merged = merge(&[first, second]).unwrap();
+        assert_eq!(merged.bones.len(), 1);
+    }
+
+    // `2e-4` apart is past the tolerance: a real pose difference, a conflict.
+    #[test]
+    fn a_shared_bone_past_the_position_tolerance_conflicts() {
+        let world = [1.0, 2.0, 3.0, 0.0];
+        let first = posed_part(&[("shared", None, [0.0; 4], world)]);
+        let mut second = posed_part(&[("shared", None, [0.0; 4], world)]);
+        for component in 0..3 {
+            second.bones[0].world_position[component] += 2e-4;
+        }
+        assert_eq!(
+            merge(&[first, second]),
+            Err(MergeError::SkeletonConflict {
+                name: "shared".to_owned()
+            })
+        );
+    }
+
+    // A bone one part leaves a root and the other parents: the merged bone takes the
+    // parented part's parent and local position, whichever part comes first.
+    #[test]
+    fn a_root_against_a_parented_shared_bone_takes_the_parented_ones() {
+        let world = [1.0, 2.0, 3.0, 0.0];
+        let root = posed_part(&[("shared", None, [9.0, 9.0, 9.0, 0.0], world)]);
+        let parented = posed_part(&[
+            ("root", None, [0.0; 4], [0.0; 4]),
+            ("shared", Some(0), [4.0, 5.0, 6.0, 0.0], world),
+        ]);
+        for parts in [
+            [root.clone(), parented.clone()],
+            [parented.clone(), root.clone()],
+        ] {
+            let merged = merge(&parts).unwrap();
+            let shared = bone_index(&merged, "shared");
+            let parent = merged.bones[shared]
+                .parent
+                .expect("the merged bone keeps the parent");
+            assert_eq!(merged.bones[parent].name, "root");
+            assert_eq!(merged.bones[shared].local_position, [4.0, 5.0, 6.0, 0.0]);
+        }
+    }
+
+    // The same parent with `local_position` `2e-4` apart is past the tolerance too.
+    #[test]
+    fn a_shared_bones_local_position_past_the_tolerance_conflicts() {
+        let world = [1.0, 2.0, 3.0, 0.0];
+        let first = posed_part(&[
+            ("root", None, [0.0; 4], [0.0; 4]),
+            ("shared", Some(0), [0.0; 4], world),
+        ]);
+        let mut second = posed_part(&[
+            ("root", None, [0.0; 4], [0.0; 4]),
+            ("shared", Some(0), [0.0; 4], world),
+        ]);
+        second.bones[1].local_position[0] += 2e-4;
+        assert_eq!(
+            merge(&[first, second]),
+            Err(MergeError::SkeletonConflict {
+                name: "shared".to_owned()
+            })
+        );
+    }
+
+    // Two different parent names are still a conflict.
     #[test]
     fn shared_bones_with_different_parent_names_conflict() {
         let first = part(&[("root_a", None), ("shared", Some(0))]);
