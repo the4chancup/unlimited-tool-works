@@ -895,8 +895,9 @@ TC-MOD-08  GIVEN Faces/Longhair/ holding hair_high.fmdl, linked by slot 05, whic
                 exists for Longhair on its own
 TC-MOD-09  GIVEN a folder holding a texture and two parts merged into one boots.fmdl, one paired
            with a .skl posing a bone the body skeleton has, moved by 1.0, and the other with
-           none (which counts as the body skeleton), or each with a different .skl beside it
-           in its own directory (boots.fmdl and jessie/boots.fmdl); and another folder holding
+           none (which counts as the target version's body skeleton), or each with a different
+           .skl beside it in its own directory (boots.fmdl and jessie/boots.fmdl); and another
+           folder holding
            a texture and two parts that define material "skin" differently
            WHEN each export is compiled
            THEN the first reports skl_merge_conflict and the second merge_material_conflict, and

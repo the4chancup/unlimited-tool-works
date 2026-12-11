@@ -517,8 +517,8 @@ Only two output destinations have SKL slots, both full-body-skeleton models: **`
 
 - A custom SKL arriving at a destination replaces the template injection for that slot: the
   skeletons the parts bring are merged by bone name within the merge's tolerance (a part with
-  none counting as the body skeleton, "Merge constraint" below), and the merged skeleton is
-  written under the slot's canonical name, so the template
+  none counting as the target version's body skeleton, "Merge constraint" below), and the
+  merged skeleton is written under the slot's canonical name, so the template
   `boots.skl`/`fcl_hair_sim.skl` is not injected.
 - If no part brings a skeleton, today's template injection stands.
 - A custom SKL paired with a model that resolves to `face_high`/`hair_high`/`oral` has no slot to
@@ -583,16 +583,18 @@ out (`messages.md`).
 
 On PES 18-21 every part of one output model (face, boots, gloves) is an FMDL when it merges,
 a `.model` part being converted on its own first. `fmdl::ops::merge` accepts a bone two parts
-share when every component of its `world_position` is within `1e-4`, the same-bone tolerance
-of the pre-Fox merge (`pes_model::ops::merge`'s `BONE_MATRIX_TOLERANCE`, which its doc
-measures). Its parents must then agree: either both parts name the same parent, their
-`local_position`s within the same tolerance, or one part leaves the bone a root and the other
-parents it, and the merged bone takes the parented part's parent and positions, whichever part
-comes first. Two different parent names, or a position past the tolerance, are a conflict.
+share when every component of its `world_position` is less than `3e-3` apart — the tolerance
+under which the conversion's retargeting counts a bone as unmoved, so a part converted from
+another version keeps the pose the retargeting left it in and still merges, while a real
+version difference (the deltoids `0.008` to `0.25` between versions) still conflicts. Its
+parents must then agree: either both parts name the same parent, their `local_position`s less
+than `3e-3` apart too, or one part leaves the bone a root and the other parents it, and the
+merged bone takes the parented part's parent and positions, whichever part comes first. Two
+different parent names, or a position `3e-3` or more apart, are a conflict.
 
 The skeletons the parts bring merge by bone name under the same tolerance, on every
 translation and rotation component and with the same parent rule. A part that brings none
-counts as bringing the standard body skeleton, the one the game binds such a part to
+counts as bringing the target version's body skeleton, the one the game binds such a part to
 (`spec/model_conversion/conversion.md` "Skeleton retargeting and bone conformance"). When the
 skeletons are byte-identical, as the same file under two names is (`DECISIONS.md`
 2026-10-09), those bytes are written as they are.

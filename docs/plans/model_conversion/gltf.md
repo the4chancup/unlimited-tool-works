@@ -84,8 +84,10 @@ What exists of this is in `spec/model_conversion/gltf.md` "IR part merge (`merge
 
 `merge_ir_parts` stays specified here as the IR-level equivalent, **deferred**:
 nothing in the plan calls it, and it is implemented only if a caller appears (a merge of parts
-that must stay in the IR, inside the Player aesthetics editor for instance). The rules below are
-the contract all three share (`fmdl::ops::merge`, `pes_model::ops::merge` and `merge_ir_parts`).
+that must stay in the IR, inside the Player aesthetics editor for instance). The rules below
+are `merge_ir_parts`' contract, the `fmdl` merge's rule. `pes_model::ops::merge`, the pre-Fox
+merge, shares only the shape: it compares a shared bone's twelve matrix floats within its own
+`1e-4` and has no parent rule (`spec/libs/format_crates.md`).
 
 ```rust
 /// Assemble several parts into one model. `parts` is in canonical (alphabetical
@@ -101,8 +103,8 @@ pub enum MergeError {
 
 Rules (identical to the `fmdl` merge unless stated):
 
-- **Bones** are unioned by name; a bone present in several parts must agree within `1e-4` per
-  component on its world position (and, when populated, its local position the same way), its
+- **Bones** are unioned by name; a bone present in several parts must agree to less than `3e-3`
+  per component on its world position (and, when populated, its local position the same way), its
   parents named alike — or one part leaving it a root, the merged bone taking the parented
   one's — or the merge fails with `SkeletonConflict`, the `fmdl` merge's rule. Each mesh's
   `bone_group` and every vertex `bone_mapping` are remapped to the unioned indices. In practice

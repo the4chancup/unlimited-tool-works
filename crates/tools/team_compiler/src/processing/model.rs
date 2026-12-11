@@ -15,6 +15,7 @@ use fmdl::{FmdlFile, Model, SklFile};
 use model_convert::formats::fmdl::{fmdl_to_ir, ir_to_fmdl};
 use model_convert::ir::CanonicalModel;
 use model_convert::ops::hand_split::split_by_skeleton_group;
+use model_convert::skeletons::skeletons;
 use pes_version::Engine;
 use vtree::ScopePath;
 
@@ -419,7 +420,7 @@ pub(super) fn package(
     // one (`player_file`), so at most one name's parts have any.
     let mut skeleton = None;
     for (name, mut parts) in by_name {
-        if let Some(found) = merged_skeleton(&mut parts, ctx.templates.body_skeleton())? {
+        if let Some(found) = merged_skeleton(&mut parts, skeletons(ctx.version).body_skl_bytes)? {
             skeleton = Some(found);
         }
         // Each part's paths are rewritten before the merge: which textures are a part's own
@@ -573,7 +574,8 @@ pub(super) fn package(
 
 /// The skeleton the parts of one output model share, taken out of them: `None` when no part
 /// brings one, the package then writing the standard body skeleton. A part that brings none
-/// counts as bringing `body_skeleton`, the skeleton the game binds it to
+/// counts as bringing `body_skeleton`, the target version's body skeleton, the one the game
+/// binds it to
 /// (`spec/model_conversion/conversion.md` "Skeleton retargeting and bone conformance").
 /// Skeletons that are byte-identical are kept as they are; any other mix is read as
 /// `SklFile`s and merged by bone name (`merge_skeletons`), a bone two of them list agreeing
@@ -1880,6 +1882,17 @@ mod tests {
         for bone in &body.bones {
             assert!(names.contains(&bone.name.as_str()), "{}", bone.name);
         }
+        // Every merged bone's parent, named: the merged file's parent indices are its own
+        // (`static` comes first, so a copied source index would point one bone early), a
+        // bone the body skeleton lacks being the root it was.
+        for bone in &merged.bones {
+            let expected = body
+                .bones
+                .iter()
+                .find(|source| source.name == bone.name)
+                .and_then(|source| bone_parent_name(&body, source));
+            assert_eq!(bone_parent_name(&merged, bone), expected, "{}", bone.name);
+        }
     }
 
     #[test]
@@ -1898,11 +1911,12 @@ mod tests {
                 ]))),
             ]
         };
-        // `5e-5` apart is float noise between parts of one skeleton: they merge.
-        let mut parts = pair(5e-5);
+        // `2.9e-3` apart is inside the tolerance the conversion's retargeting works at:
+        // they merge.
+        let mut parts = pair(2.9e-3);
         assert!(merged_skeleton(&mut parts, body).is_ok());
-        // `2e-4` apart is a real difference: `skl_merge_conflict`.
-        let mut parts = pair(2e-4);
+        // `3.1e-3` apart is a real difference: `skl_merge_conflict`.
+        let mut parts = pair(3.1e-3);
         let Err(failure) = merged_skeleton(&mut parts, body) else {
             panic!("skeletons disagreeing past the tolerance must conflict")
         };
@@ -1913,5 +1927,106 @@ mod tests {
                 .iter()
                 .any(|(key, value)| *key == "skeleton" && value == "differs")
         );
+    }
+
+    /// The parent name of `bone` in `file`, `None` for a root.
+    fn bone_parent_name<'a>(file: &'a SklFile, bone: &SklBone) -> Option<&'a str> {
+        bone.parent.map(|parent| file.bones[parent].name.as_str())
+    }
+
+    /// The merged skeleton's bone `name`'s parent name.
+    fn merged_parent_name(merged: &[u8], name: &str) -> Option<String> {
+        let file = SklFile::read(merged).unwrap();
+        let bone = file
+            .bones
+            .iter()
+            .find(|bone| bone.name == name)
+            .expect("the merged skeleton holds the bone");
+        bone_parent_name(&file, bone).map(str::to_owned)
+    }
+
+    // A bone one skeleton leaves a root and the other parents merges, in either order, the
+    // merged bone's parent the parented one's — the FMDL merge's shared-bone rule.
+    #[test]
+    fn a_root_against_a_parented_bone_merges_taking_the_parented_parent() {
+        let templates = Templates::embedded();
+        let body = templates.body_skeleton();
+        let root_only = test_skeleton(&[("shared", None, 0.0)]);
+        let parented = test_skeleton(&[("root", None, 0.0), ("shared", Some(0), 0.0)]);
+        for (first, second) in [(root_only.clone(), parented.clone()), (parented, root_only)] {
+            let mut parts = [skeleton_part(Some(first)), skeleton_part(Some(second))];
+            let merged = merged_skeleton(&mut parts, body)
+                .ok()
+                .flatten()
+                .expect("a skeleton is merged");
+            assert_eq!(
+                merged_parent_name(&merged, "shared").as_deref(),
+                Some("root")
+            );
+        }
+    }
+
+    // Two different parent names for one bone are `skl_merge_conflict`.
+    #[test]
+    fn skeletons_naming_different_parents_conflict() {
+        let templates = Templates::embedded();
+        let body = templates.body_skeleton();
+        let first = test_skeleton(&[("root_a", None, 0.0), ("shared", Some(0), 0.0)]);
+        let second = test_skeleton(&[("root_b", None, 0.0), ("shared", Some(0), 0.0)]);
+        let mut parts = [skeleton_part(Some(first)), skeleton_part(Some(second))];
+        let Err(failure) = merged_skeleton(&mut parts, body) else {
+            panic!("skeletons naming different parents must conflict")
+        };
+        assert_eq!(failure.code, Code::SklMergeConflict);
+    }
+
+    /// A one-bone `.skl` whose `shared` root's rotation `[0][0]` is `1.0 + tilt`, the rest
+    /// of the rotation the identity and the translation zero.
+    fn tilted_skeleton(tilt: f32) -> Vec<u8> {
+        SklFile::new(vec![SklBone {
+            name: "shared".to_owned(),
+            parent: None,
+            rotation: [[1.0 + tilt, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            translation: [0.0; 3],
+        }])
+        .write()
+    }
+
+    // The tolerance covers every rotation component too, not only the translation: `2.9e-3`
+    // apart merges, `3.1e-3` is `skl_merge_conflict`.
+    #[test]
+    fn skeletons_disagreeing_past_the_tolerance_in_rotation_conflict() {
+        let templates = Templates::embedded();
+        let body = templates.body_skeleton();
+        let pair = |tilt: f32| {
+            [
+                skeleton_part(Some(tilted_skeleton(0.0))),
+                skeleton_part(Some(tilted_skeleton(tilt))),
+            ]
+        };
+        let mut parts = pair(2.9e-3);
+        assert!(merged_skeleton(&mut parts, body).is_ok());
+        let mut parts = pair(3.1e-3);
+        let Err(failure) = merged_skeleton(&mut parts, body) else {
+            panic!("skeletons disagreeing past the tolerance must conflict")
+        };
+        assert_eq!(failure.code, Code::SklMergeConflict);
+    }
+
+    // A part whose skeleton is the body skeleton but for `sk_thigh_r`'s translation y
+    // `1.855e-4` off — the pose a conversion from PES 16-17 leaves, inside the tolerance —
+    // beside a part with none merges: the part with none counts as the body skeleton.
+    #[test]
+    fn a_skeleton_a_little_off_the_body_skeleton_merges() {
+        let templates = Templates::embedded();
+        let body = templates.body_skeleton();
+        let mut skl = SklFile::read(body).unwrap();
+        skl.bones
+            .iter_mut()
+            .find(|bone| bone.name == "sk_thigh_r")
+            .expect("the body skeleton holds sk_thigh_r")
+            .translation[1] += 1.855e-4;
+        let mut parts = [skeleton_part(Some(skl.write())), skeleton_part(None)];
+        assert!(merged_skeleton(&mut parts, body).is_ok());
     }
 }
