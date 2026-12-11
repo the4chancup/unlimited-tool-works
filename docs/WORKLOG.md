@@ -43,14 +43,14 @@ each line saying what it waits on.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, and its fixes
-  (`s1gamesavefix`) are being made.
+  (`s1gamesavefix`) are made on Sonnet, the lead's review of them next.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
   (`S1cobfix2`) is running. The Comparator's Second save list (`CMPLIST`) is being built on Sonnet, whose trial as a
   sidekick (`SONNETSK`) runs.
 - The must-read guard's SWE-2 round (`S1mustread`), the hook that holds a session's work until it has read its
-  handover.
+  handover: the round has ended, its rulings next.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2379,13 +2379,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             ended 2026-12-11 with no grouping, so the lead grouped them by hand. Ruled 2026-12-11 (the rulings'
             "Round S1gamesave"): 8 accepted, one of them reach (a), a relative `--out` naming the game's save
             never checked; 3 rejected. So the loop goes on
-          - [~] **s1gamesavefix** the round's fixes, a sidekick slice: `is_game_save` takes the path made
+          - [/] **s1gamesavefix** the round's fixes, a sidekick slice: `is_game_save` takes the path made
             absolute, `EDIT.bin` named for PES 2015 in the help, the CHANGELOG and the plan, the doc comments
             given the game's-own-save condition, and five tests (a relative `--out` refused, a plain `--out`
             for `apply-patch`, PES 2015's file name, nothing written while the question waits, `--base` the
             game's save with a plain `--out`). Briefed 2026-12-11: `.tmp/brief_s1gamesavefix.md` in
             `4cc-studio-temp/sk_s1gamesavefix` (branch `sk/s1gamesavefix` at `bcebb65c0`); its sidekick runs on
-            Sonnet (`SONNETSK`'s trial) from 22:46
+            Sonnet (`SONNETSK`'s trial) from 22:46 to about 23:25; its report `.tmp/s1gamesavefix.notes.md` there
+            (summary `.tmp/sidelead/sk_s1gamesavefix.result.md`), its diff for the lead's review next. It left
+            test 4a (a relative `--out` refused) out on the brief's stop condition, since `check_aatf.rs`'s tests
+            read the current folder, and recommends adding it: its text is in the notes, seen red then green
           - [ ] **S2gamesave** the loop's second SWE-2.1 round, over `s1gamesavefix`
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
@@ -2957,8 +2960,9 @@ and no phase closes with one outstanding.
   Edit are refused while one is owed. Its tests pass and four wrong versions fail them; live, a Bash call was
   refused while the handover was owed and allowed once it was read. The start hook fires live at the next
   compaction
-  - [~] **S1mustread** its SWE-2 round (`swe_trio.py`), over `ccb1f88`: running from 2026-12-11 22:40 in a
-    worktree of the share at that commit, `claude-config-share-temp/review_mustread`
+  - [/] **S1mustread** its SWE-2 round (`swe_trio.py`), over `ccb1f88`: ran 2026-12-11 22:40 to about 23:20 in a
+    worktree of the share at that commit, `claude-config-share-temp/review_mustread`; its rulings next, from
+    `.tmp/s1mustread.grouped.md` there with the three findings files
 - [/] **compactfloor** written 2026-11-29, applying waits: `devin-patches-main`'s
   `patch_agent_compact.py` keeps each session's last `usage_update` (`used`, and
   `_meta["_claude/model"]`, which claude-agent-acp 0.113.0 attaches) and answers a sentinel under
