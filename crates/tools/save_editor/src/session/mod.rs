@@ -922,13 +922,15 @@ impl Session {
     /// editor's value winning a field both changed; a shirt number is
     /// written, after its team's other rows, onto the slot that holds its
     /// player then, an empty slot's by slot, and a merge whose team no
-    /// longer holds him fails naming him and the team), and the merged
+    /// longer holds him fails naming him, the team and the member's two
+    /// ways on), and the merged
     /// model is written to `path` as `save_to` writes — the same `.bak`,
     /// the `wrote` step — the running-game refusal skipped, the dialog
     /// having asked. The journal records the read-again as an open of
-    /// the kept input and one row per field the merge changed, so a
-    /// bundle replays the merge onto the file the game wrote; a merge
-    /// that fails records neither. The written model becomes the
+    /// the kept input and one row per field the merge changed: a
+    /// player's row as an operation a bundle replays onto the file the
+    /// game wrote, a team's (a shirt number's included) as a note, as
+    /// every team edit is journaled; a merge that fails records neither. The written model becomes the
     /// session's file, `path` its
     /// path, the baselines and a clean `dirty` as after `save_to`, a
     /// fresh `revision`. The undo history is sealed as `save_to` seals it
@@ -1036,7 +1038,11 @@ impl Session {
                             u8::try_from(index).expect("a roster holds fewer than 256 slots")
                         })
                         .ok_or_else(|| {
-                            anyhow!("the file read again has no player {player_id} on team {id}")
+                            anyhow!(
+                                "player {player_id}'s shirt number was changed here, but the game \
+                                 took him off team {id}: undo the number change, or put him back \
+                                 on the team in the game's Edit mode"
+                            )
                         })?
                 };
                 overwrite_team(

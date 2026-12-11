@@ -53,8 +53,8 @@ each line saying what it waits on.
   window (`_c2_`) ruled twice, its loop ended (`S2seruledc2`) and its fixes merged; `_b1_`, `_b2_` (twice),
   `_s1a_`, `_s1b_` (twice) and `_s1c_` ruled and fixed, every part's loop ended; its Astra rounds
   (`A1seruled`), one per part: the core's ruled and its fixes merged (`a1c1fix`), their SWE-2 loop ended
-  (`S1a1c1fix`); Astra's second round on the core (`A2seruledc1`) is briefed and waits for the reviewer to be
-  free (13:25).
+  (`S1a1c1fix`); Astra's second round on the core (`A2seruledc1`) ruled and fixed (`a2c1fix`), which ends the
+  core's reviews; the other parts' rounds are briefed and run one at a time (`A1seruledc2`, `A1seruledb1`, `A1seruledb2`, `A1seruleds1b`, `A1seruleds1ac`).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
@@ -2182,7 +2182,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         maintainer: Copy/swap stats' window has a ✕ in its title bar the draft lacks (`b_copy.png`), and the
         Comparator picks the second save with `Pick…` and a file dialog where the draft has a dropdown of the
         saves found (`b_cmp.png`; the draft's since 2026-10-25)
-      - [~] **S1seruled** the build's SWE-2 round over the three merges and the look's fixes, then its Astra round
+      - [/] **S1seruled** the build's SWE-2 round over the three merges and the look's fixes, then its Astra round
         (`A1seruled`); `s3` writes the member's save, so its parts take Tier 1's loops (SWE-2, then Astra). The
         citation audit's flags were ruled first (`6ce71fd00`). Five parts, each a `swe_trio.py` round in the
         worktree `4cc-studio-temp/review_seruled` at `6ce71fd00`, one at a time (a round holds two Devin
@@ -2284,7 +2284,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           loop with a SWE-2 loop after each round; `s3`'s window, Tier 1 the same; then one round each for
           `s2`'s kit slots and stats column (`_b1_`), `s2`'s Comparator, terms and Apply (`_b2_`), `s1`'s picture
           dialog and Copy/swap stats (`_s1b_`), and `s1`'s Fix database, Set and Add with the rules file import
-          (`_s1a_` and `_s1c_`). Each part's surface is its SWE-2 brief's and the fixes since
+          (`_s1a_` and `_s1c_`). Each part's surface is its SWE-2 brief's and the fixes since. The parts run
+          one at a time while 0.0.3's last three Astra rounds wait on the maintainer's route; once a Codex
+          route is chosen, those three go first (the lead, 2026-12-11, on the overseer's firing 174; said on
+          the `astra-last-rounds` card)
           - [x] **A1seruledc1** `s3`'s core: merges `315162e58`, `c03814dd2` and `7dfe66055` (about 1,030 new
             lines), brief `.tmp/a1seruledc1.md` in `4cc-studio-temp/review_a1seruledc1` (a worktree at
             `0ce6b36ff`, the diffs and the SWE rulings beside it). Ruled 2026-12-11 (the rulings' "Round
@@ -2304,11 +2307,34 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             slot and of the session's undo after a refusal, the transfer test's numbers told apart, a premise, the
             merge's docstring and the DECISIONS entry read against its order. Three wrong versions red
             (`.tmp/lead/s1a1c1fix_perturb.py`); the crate's 1393 tests, clippy and fmt pass
-          - [ ] **A2seruledc1** Astra's second round on `s3`'s core, over `a1c1fix` and its closing fixes: brief
-            `.tmp/a2seruledc1.md` in `4cc-studio-temp/review_a2seruledc1` (a worktree at `7710145b1`, the diff
-            and the rulings beside it), its Settled list carrying the A1seruledc1 rejections' gaps and
-            S1a1c1fix-G9's; it starts when the reviewer is free (13:25)
-        - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
+          - [x] **A2seruledc1** Astra's second round on `s3`'s core, over `a1c1fix` and its closing fixes: brief
+            `.tmp/a2seruledc1.md` in `4cc-studio-temp/review_a2seruledc1` (a worktree at `7710145b1`), its
+            Settled list carrying the earlier rounds' gaps (S2seruledc1's copied in before the launch, on the
+            overseer's note, firing 173). Ruled 2026-12-11 (the rulings' "Round A2seruledc1"): 5 accepted, none a
+            real input, 1 nit, 4 rejected, so Astra's loop on the core ends
+          - [x] **a2c1fix** the round's closing fixes, by the lead, 2026-12-11; owe no round: the refusal of a
+            number whose player left the team names the two ways on (undo the number, or put him back in the
+            game's Edit mode; the plan says so); the docstring says team rows are journaled as notes; the
+            transfer test has the game renumber the moved player and numbers a second player; the merge tests'
+            helper asks `compute_dirty`; a nit. Four wrong versions red (`.tmp/lead/a2c1fix_perturb.py`); the
+            crate's 1393 tests, clippy and fmt pass
+          - [ ] **A1seruledc2** `s3`'s window: the build's view changes (`315162e58`) and the two SWE-2 rounds'
+            fixes (`95c7974f9`, `b4dc76055`), about 420 new lines; brief `.tmp/a1seruledc2.md` in
+            `4cc-studio-temp/review_a1seruledc2` (a worktree at `a66e17a07`, the diffs and the window's rulings
+            beside it). It starts after `A2seruledc1`
+          - [ ] **A1seruledb1** `s2`'s kit slots dialog and stats column: the build's part (`c68919430`) and the
+            fixes since (`40119d2f6`, `31ab9ed1c`, `fa158af5f`), about 510 new lines; brief `.tmp/a1seruledb1.md`
+            in `4cc-studio-temp/review_a1seruledb1` (a worktree at `a66e17a07`, the diffs and the part's rulings
+            beside it). It starts after `A1seruledc2`          - [ ] **A1seruledb2** `s2`'s Comparator, terms and Apply: the build's part (`c68919430`) and the fixes
+            since (`31ab9ed1c`, `d8c364b5a`, `b319e1abe`), about 420 new lines; brief `.tmp/a1seruledb2.md` in
+            `4cc-studio-temp/review_a1seruledb2` (a worktree at `a66e17a07`, the diffs and the part's rulings
+            beside it). It starts after `A1seruledb1`          - [ ] **A1seruleds1b** `s1`'s picture dialog and Copy/swap stats: the build's part (`5f80dd92b`) and the
+            fixes since (`72e54d47e`, `0ce6b36ff`), about 410 new lines; brief `.tmp/a1seruleds1b.md` in
+            `4cc-studio-temp/review_a1seruleds1b` (a worktree at `a66e17a07`, the diffs and the part's rulings
+            beside it). It starts after `A1seruledb2`          - [ ] **A1seruleds1ac** `s1`'s Fix database, Set and Add, and the rules file import: the build's parts
+            (`5f80dd92b`) and the fixes since (`f63505c5b`, `aeac6df7a`), about 300 new lines; brief
+            `.tmp/a1seruleds1ac.md` in `4cc-studio-temp/review_a1seruleds1ac` (a worktree at `a66e17a07`, the
+            diffs and the parts' rulings beside it). It starts after `A1seruleds1b`        - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
         - [x] **s1br2fix** the round's fixes, by the lead, 2026-12-11; owes no round: the picture dialog's lookup
@@ -2825,13 +2851,14 @@ and no phase closes with one outstanding.
     each note, how many of its items rest on a `THINK` line (the slicer's last paragraph
     of each thought section) and whether those held up, reported once a few notes have
     come;
-    - [ ] **NOTELAG** a note reaches the lead up to an hour after it is written, found 2026-12-11. Cause
+    - [x] **NOTELAG** a note reaches the lead up to an hour after it is written, found 2026-12-11. Cause
       found: the hook shows it at the lead's next tool call, and a lead idle between turns makes its next
       call when the watcher wakes it, up to an hour later (firing 170, 09:45, read at 10:41; 171, 10:35, at
       11:41; 172, 11:25, at 11:44). The next firing's window then closes before the lead has read the last
-      note, so firing 172 called 171 lost and its items unanswered. Fix not chosen yet: the watcher waking
-      the lead on a new note (one more wake an hour), or the hook recording when it showed each note, so a
-      firing does not judge an item the lead has not seen;
+      note, so firing 172 called 171 lost and its items unanswered. Fixed 2026-12-11 with no new tool: the
+      watcher's probe `.tmp/lead/note_probe.py` prints "note waiting" while `notes.md` waits, so a new note
+      ends the watcher within its two-minute probe round, and the wake's first tool call shows it. Seen
+      working on firing 174's note (the watcher's PROBE line, then the note at the next call);
     - [x] **S1livemodels** 2026-11-28 one SWE-2.1 High round over `--models` (claude-config-share
       `a360b21`), as for any script of the lead's own (rulings
       `.tmp/lead/cycle/rulings_s1livemodels.md`): 6 of 8 accepted, none changing a real
@@ -10751,7 +10778,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       .tmp/rel003/write_diffs.py <worktree> <parts>`, then `python .tmp/rel003/make_briefs.py <worktree>
       <commit> <parts> --astra`, which writes `.tmp/astra_<part>.md` there. The four are written
       (2026-12-06, `4cc-studio-temp/review_rel003` at `3d0a6d0e1`; the last three written again at `c8e5c6737`, since
-      the stat names moved the Save editor's tests) and run one per Codex window, a wrong
+      the stat names moved the Save editor's tests) and run one at a time, a wrong
       result's cost first: `save_editor_src` (ruled, `A1ha`), `save_editor_tests` (round `A1hb`), then
       `widgets`, `shell`. `A1hb` failed on 2026-12-06 (cause found, recorded in the `duck` skill's
       `accounts.md`): Codex cut it off ten minutes in, and the run ended with no report, so nothing of it was

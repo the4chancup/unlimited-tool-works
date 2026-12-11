@@ -19,8 +19,11 @@ fn saved_player(path: &Path, id: u32) -> PlayerEntry {
 }
 
 /// The unsaved changes after a Reload and Save hold no player, team or
-/// move row: the write made the merged model the baseline.
+/// move row: the write made the merged model the baseline. The rows skip
+/// an id with no baseline, so `compute_dirty`, which does not, is asked
+/// too: baselines left empty would drop the next edit from the rows.
 fn assert_no_unsaved_changes(session: &Session) {
+    assert!(!session.compute_dirty(), "every entry has its baseline");
     let changes = session.unsaved_changes().expect("the unsaved changes read");
     assert!(
         changes.players.is_empty(),
@@ -376,9 +379,11 @@ fn a_reload_and_save_trades_a_player_on_two_rosters() {
 }
 
 // A shirt number belongs to the player his slot holds here: when the
-// game swaps two roster slots, the number lands on the slot that holds
-// its player in the file read again, and the other player keeps the
-// game's number.
+// game swaps two roster slots and renumbers the moved player, the number
+// lands on the slot that holds its player in the file read again, this
+// editor's value winning, and the other player keeps the game's number.
+// A second number of the team, on a slot the game left alone, is written
+// too.
 #[test]
 fn a_reload_and_save_writes_a_number_onto_its_player_after_a_transfer() {
     let mut session = told_apart("reload_number_transfer");
@@ -393,13 +398,23 @@ fn a_reload_and_save_writes_a_number_onto_its_player_after_a_transfer() {
         team.roster[2].number, other_number,
         "premise: the two numbers differ"
     );
+    assert_ne!(team.roster[4].player_id, 0, "premise: slot 4 is filled");
     let mut edited = team.clone();
     // Unlike both numbers, so each slot's assertion below tells them apart.
     edited.roster[2].number = team.roster[2].number.max(other_number) + 1;
     let number = edited.roster[2].number;
+    edited.roster[4].number = number + 1;
+    let second = edited.roster[4].number;
+    assert_ne!(
+        team.roster[4].number, second,
+        "premise: the edit changes it"
+    );
     session.edit_team(1, edited);
     game_writes(&path, |file| {
-        file.team_mut(701).unwrap().roster.swap(2, 3);
+        let roster = &mut file.team_mut(701).unwrap().roster;
+        roster.swap(2, 3);
+        // The game renumbers him too: the field changed on both sides.
+        roster[3].number = second + 1;
     });
 
     session.reload_and_save(&path).expect("the reload and save");
@@ -410,6 +425,7 @@ fn a_reload_and_save_writes_a_number_onto_its_player_after_a_transfer() {
     assert_eq!(team.roster[2].number, other_number, "the game's number");
     assert_eq!(team.roster[3].player_id, player, "the number's player");
     assert_eq!(team.roster[3].number, number, "the editor's number");
+    assert_eq!(team.roster[4].number, second, "the team's second number");
 }
 
 // The same number edit, but the game took its player off the team: the
@@ -443,8 +459,13 @@ fn a_reload_and_save_refuses_a_number_whose_player_left_the_team() {
 
     let message = format!("{error:#}");
     assert!(
-        message.contains(&format!("player {player} on team 701")),
+        message.contains(&format!("player {player}'s shirt number"))
+            && message.contains("off team 701"),
         "the error names the player and the team: {message}"
+    );
+    assert!(
+        message.contains("undo the number change") && message.contains("put him back on the team"),
+        "the error names both ways on: {message}"
     );
     assert_eq!(
         std::fs::read(&path).unwrap(),
@@ -523,7 +544,11 @@ fn a_reload_and_save_numbers_a_player_placed_and_numbered_here() {
     let team = written.team(702).expect("team 702 is in it");
     assert_eq!(team.roster[0].player_id, 70101, "the placed player");
     assert_eq!(team.roster[0].number, number, "this editor's number");
-    assert_eq!(saved_player(&path, 70103).name, "GAME", "the game's change");
+    assert_eq!(
+        written.player(70103).unwrap().name,
+        "GAME",
+        "the game's change"
+    );
 }
 
 // A trade no single roster holds whole: the merge reads the moved
@@ -548,8 +573,13 @@ fn a_reload_and_save_replays_a_trade_no_roster_holds_whole() {
 
     session.reload_and_save(&path).expect("the reload and save");
 
+    let written = EditFile::load(&path).expect("the written file reads");
     for (id, name) in expected {
-        assert_eq!(saved_player(&path, id).name, name, "{id}'s record");
+        assert_eq!(written.player(id).unwrap().name, name, "{id}'s record");
     }
-    assert_eq!(saved_player(&path, 70103).name, "GAME", "the game's change");
+    assert_eq!(
+        written.player(70103).unwrap().name,
+        "GAME",
+        "the game's change"
+    );
 }
