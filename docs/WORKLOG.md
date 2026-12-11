@@ -58,7 +58,8 @@ each line saying what it waits on.
   (`S1a1c1fix`); Astra's second round on the core (`A2seruledc1`) ruled and fixed (`a2c1fix`), which ends the
   core's reviews; the other parts' rounds are briefed and run one at a time: the window's (`A1seruledc2`) ruled
   and its closing fixes made (`a1c2fix`), then `A1seruledb1`, `A1seruledb2`, `A1seruleds1b` and
-  `A1seruleds1ac`.
+  `A1seruleds1ac`. The maintainer's ruling that only a write to the game's own save is checked while its
+  PES runs is briefed as a slice (`GAMESAVE`).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
@@ -2351,14 +2352,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             (`5f80dd92b`) and the fixes since (`f63505c5b`, `aeac6df7a`), about 300 new lines; brief
             `.tmp/a1seruleds1ac.md` in `4cc-studio-temp/review_a1seruleds1ac` (a worktree at `a66e17a07`, the
             diffs and the parts' rulings beside it). It starts after `A1seruleds1b`
-        - [ ] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
+        - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
           game runs" and SE-GUI-26 edited): the window's question, the session's refusal, the command line's
           and the Compiler's refusal take the file written, checked against `pes_savefile::discover_savefiles`;
           Reload and Save reads the file it writes, so a Save as onto the game's save from another file reads
           the game's; the Save as notice names one file again; the spec texts of the command line's and the
           Compiler's refusal and the help change with it. A sidekick slice, Tier 1 (it writes the member's
-          save): a SWE-2 loop, then Astra. It waits for a free Devin session `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
+          save): a SWE-2 loop, then Astra. Briefed 2026-12-11: `.tmp/gamesave.md` in `4cc-studio-temp/sk_gamesave`
+          (branch `sk/gamesave` at `9925e55d5`; the lead's copy `.tmp/lead/gamesave_brief.md`); the game's save
+          recognized by its path's shape (`pes_savefile::discovery::is_game_save`), no new probe. It launches
+          (SWE-2 Flash, `--allow` the brief's files) when a Devin session frees, before `S1findrun` `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
         - [x] **s1br2fix** the round's fixes, by the lead, 2026-12-11; owes no round: the picture dialog's lookup
@@ -2900,8 +2904,8 @@ and no phase closes with one outstanding.
       refusal; green after, the run found with its session); no test holds `find_run`. As a review tool's
       change after a wrong result in real use, it owes one SWE-2.1 round (`S1findrun`)
       - [/] **S1findrun** that round, over `28981a7`'s diff: briefed 2026-12-11 (`.tmp/s1findrun.md` in
-        `4cc-studio-temp/review_findrun`, a worktree of claude-config-share at `28981a7`); it starts when
-        `S2n1cic2fix`'s trio ends, which holds both Devin sessions
+        `4cc-studio-temp/review_findrun`, a worktree of claude-config-share at `28981a7`); it starts once
+        `S2n1cic2fix`'s runs and the `GAMESAVE` sidekick leave a Devin session free
     - [x] **S1livemodels** 2026-11-28 one SWE-2.1 High round over `--models` (claude-config-share
       `a360b21`), as for any script of the lead's own (rulings
       `.tmp/lead/cycle/rulings_s1livemodels.md`): 6 of 8 accepted, none changing a real
@@ -10538,9 +10542,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     - [/] **S2n1cic2fix** the loop's second SWE-2.1 round (the trio), over `716b3e08b`, run
                       2026-12-11 in `4cc-studio-temp/review_n1cic2fix` at `2f6eb5c83` (brief
                       `.tmp/s2n1cic2fix.md`, log `.tmp/s2n1cic2fix.trio.log`): the first Flash Max run ended with
-                      its findings; `FREELIMIT` cut off the SWE-2.1 run and the second Flash Max run, to be resumed
-                      once it lifts (`.tmp/resume_s2.sh`), then the three grouped by hand; then `N1n1cic` on
-                      Astra over both fixes
+                      its findings; `FREELIMIT` cut off the SWE-2.1 run and the second Flash Max run, both resumed
+                      once it lifted (`.tmp/resume_s2.sh`, logs `.tmp/s2n1cic2fix_{swe21,flashmax2}_r1.run.log`);
+                      then the three grouped by hand and ruled; then `N1n1cic` on Astra over both fixes
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
                       merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
                       MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High
