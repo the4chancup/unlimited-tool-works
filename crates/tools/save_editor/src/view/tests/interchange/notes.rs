@@ -58,31 +58,38 @@ fn a_file_of_another_version_lists_its_notes_in_words() {
     // colour, and no line holds the catalog's text.
     let headings = [
         (
-            "import_key_not_in_version",
+            crate::messages::Code::ImportKeyNotInVersion,
             "Left out: PES 2017 has no place for these",
         ),
         (
-            "import_value_not_encodable",
+            crate::messages::Code::ImportValueNotEncodable,
             "Turned off: PES 2017 lacks these",
         ),
-        ("import_value_capped", "Lowered to fit PES 2017"),
         (
-            "import_slot_empty",
+            crate::messages::Code::ImportValueCapped,
+            "Lowered to fit PES 2017",
+        ),
+        (
+            crate::messages::Code::ImportSlotEmpty,
             "Skipped: the team has no player in these places",
         ),
-        ("import_text_cropped", "Shortened to fit PES 2017"),
+        (
+            crate::messages::Code::ImportTextCropped,
+            "Shortened to fit PES 2017",
+        ),
     ];
     for (code, heading) in headings {
         let printed = expected
             .iter()
-            .any(|line| line.starts_with(&format!("- Warning {code} ")));
+            .any(|line| line.starts_with(&format!("- Warning {} ", code.as_str())));
         assert_eq!(
             lines.iter().filter(|line| line.as_str() == heading).count(),
             usize::from(printed),
-            "{code}'s heading once in {lines:#?}"
+            "{}'s heading once in {lines:#?}",
+            code.as_str()
         );
         if printed {
-            assert_no_catalog_text(&lines, [import_code(code)]);
+            assert_no_catalog_text(&lines, [code]);
         }
     }
 
@@ -430,18 +437,6 @@ fn every_empty_place_a_file_names_is_one_group() {
     );
 }
 
-/// The import note `Code` whose console code is `code`.
-fn import_code(code: &str) -> crate::messages::Code {
-    match code {
-        "import_key_not_in_version" => crate::messages::Code::ImportKeyNotInVersion,
-        "import_value_not_encodable" => crate::messages::Code::ImportValueNotEncodable,
-        "import_value_capped" => crate::messages::Code::ImportValueCapped,
-        "import_slot_empty" => crate::messages::Code::ImportSlotEmpty,
-        "import_text_cropped" => crate::messages::Code::ImportTextCropped,
-        _ => panic!("an import note code: {code}"),
-    }
-}
-
 /// No line of `lines` holds the catalog's `when` text of each `code`.
 fn assert_no_catalog_text(
     lines: &[String],
@@ -750,14 +745,14 @@ fn a_long_team_key_line_wraps_instead_of_widening_the_panel() {
     let (line_height, _, _) = window.frame(Vec::new(), |ui| {
         ui.text_style_height(&egui::TextStyle::Body)
     });
-    let painted = panel_nodes(&mut window, &mut view)
+    let bounds = panel_nodes(&mut window, &mut view)
         .into_iter()
         .find(|node| node.role() == Role::Label && node.value() == Some(line))
         .and_then(|node| node.bounds())
         .expect("the note line is drawn");
     assert!(
-        painted.height() >= 2.0 * f64::from(line_height) - 0.5,
-        "the line is painted on more than one row: {painted:?}"
+        bounds.height() >= 2.0 * f64::from(line_height) - 0.5,
+        "the line is painted on more than one row: {bounds:?}"
     );
     let width_after = panel_node(&mut window, &mut view, Role::Window, TITLE)
         .and_then(|node| node.bounds())

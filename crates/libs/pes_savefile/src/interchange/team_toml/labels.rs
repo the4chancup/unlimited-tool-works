@@ -1,7 +1,8 @@
 //! The label tables `team.toml` writes where the record stores a number or a
 //! bit: `(key, ["false" label, "true" label])` pairs for the style switches,
 //! index tables for positions, instructions, ratings, styles, skills and COM
-//! styles. Pure data.
+//! styles, and the lookups over them: an instruction by its key, and the
+//! names the views draw for a card or a stat.
 
 use pes_version::PesVersion;
 

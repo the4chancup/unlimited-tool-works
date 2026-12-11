@@ -379,7 +379,7 @@ pub(super) struct NoteRow {
     /// The target team's player at that slot as stored, colour codes
     /// included; `None` when the slot holds no player.
     name: Option<String>,
-    /// What the note carries: a playing style's name, a lowered value's
+    /// What the note carries: an instruction's or a playing style's name, a lowered value's
     /// `19 → 0`, a shortened name's `→ ` and the name as the game shows it;
     /// empty when it carries nothing.
     detail: String,

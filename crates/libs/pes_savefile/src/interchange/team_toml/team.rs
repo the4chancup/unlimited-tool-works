@@ -1013,6 +1013,8 @@ mod tests {
                 Vec::new()
             };
             assert_eq!(notes, expected, "strip = {strip}");
+            // Dropped, noted or not: PES 21 stores no strip flag.
+            assert_eq!(&target, team, "strip = {strip} writes nothing");
         }
 
         // Same version: the flag is supported, so `false` writes as it does

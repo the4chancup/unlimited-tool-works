@@ -602,6 +602,9 @@ row is edited afterwards.
 | 2026-12-10 | One home for a fact | Diff review | The draft's mixed checkbox rule did not reach its hover and press states, and the plan named a width, a menu and a function the code does not have | 1: the fix reads each sentence against the code it names, the list beside the fix | |
 | 2026-12-10 | A test must fail for its reason | SWE-2 rounds | Reload and Save's test of a team the game changed also had the game change a player, so a merge blind to the game's team changes kept the undo history and passed (a review round of shipped code) | 2: the fix's wrong version, run red through `perturb_check.py` before the commit | |
 | 2026-12-10 | Walk every path | SWE-2 rounds | A trade no single roster holds whole was grouped as its own doc said, but Put back, which reads the same groups, panics on such a group (a review round of shipped code) | 2: a test puts back a trade spanning two rosters | |
+| 2026-12-11 | A test must fail for its reason | SWE-2 rounds | The tests of an edit flag a team file's target version lacks asserted only the notes, so a version writing the false flag silently passed (a review round of shipped code) | 2: the fix's wrong version, run red through `perturb_check.py` before the commit | |
+| 2026-12-11 | One home for a fact | SWE-2 rounds | The draft kept its own copy of the import notes' catalog text, which missed the catalog's new edit flag clause and still named a value the catalog had dropped | 1: the copy removed, the draft reading the catalog from the generated `help.js` | |
+| 2026-12-11 | Search, don't recall | SWE-2 rounds | The search for texts stating how an import note names what it carries missed a field's doc, which still listed a playing style's name and not an instruction's | 4: the reworded doc read against each arm of the function that fills the field, listed beside the fix | |
 
 ## The review
 

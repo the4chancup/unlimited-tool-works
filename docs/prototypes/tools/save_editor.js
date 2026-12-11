@@ -9842,16 +9842,14 @@ function ixExportTed() {
       closeWindow(); render();
     }), button("Cancel", closeWindow)]);
 }
-// The member text of the import notes' codes, the catalog's when and effect
-// (the help's Messages topic reads the same rows): the dialog shows it as the
-// tooltip of the code's heading.
-const IX_NOTE_TEXT = {
-  import_key_not_in_version: "The team file, from another PES version, holds a key the save's version does not store. The key is dropped from the import, and the rest of the import is written.",
-  import_value_not_encodable: "The team file holds a value the save's version cannot store: an instruction or a playing style it lacks. The value is written as off (a playing style as None), and the rest of the import is written.",
-  import_value_capped: "The team file holds a value above what the save's version stores: a shirt number or a motion above its highest, a face type above its cap, or a custom skin it has no slot for. The value is lowered (the number or motion to the highest, the face type to 0, the skin to light), and the rest of the import is written.",
-  import_slot_empty: "The team file holds a player for a roster slot the team leaves empty. The player is skipped, and the rest of the import is written.",
-  import_text_cropped: "The team file holds a name or shirt name longer than the save's version has room for. The text is cut to fit, and the rest of the import is written.",
-};
+// The member text of the import notes' codes, the catalog's when and effect,
+// read from the build's help (help.js, loaded first) rather than copied, so a
+// catalog change reaches the draft: the dialog shows it as the tooltip of the
+// code's heading.
+const IX_NOTE_TEXT = Object.fromEntries(BUILD_HELP.chapters
+  .flatMap(chapter => chapter.messages)
+  .filter(message => message.code.startsWith("import_"))
+  .map(message => [message.code, message.when + " " + message.effect]));
 // Each code's heading in the dialog, saying what happened to what is listed
 // under it; the catalog's text above is the heading's tooltip. In the order
 // drawn: a whole player skipped first, a value merely lowered last.

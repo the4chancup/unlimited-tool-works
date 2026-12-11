@@ -42,7 +42,7 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The import notes' paid review fixes get their SWE-2 round (`S1a1ixnotesfix`, under `IXNOTES` below).
+- `perturb_check.py`'s UTF-8 output gets its one SWE-2 round (`S1perturbenc`, under `PERTURBENC` in the issues).
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -52,11 +52,11 @@ each line saying what it waits on.
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); the
-  next part (`_c2_`) waits for two free Devin sessions, after `S1a1ixnotesfix` and `S1perturbenc`.
+  next part (`_c2_`) waits for two free Devin sessions, after `S1perturbenc`. A plain checkbox's undo fix
+  (`CHKRUN`, in the issues) waits for its SWE-2 round, `S1chkrun`.
 
-- The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
-  round ruled, its fixes merged (`s1ixnotesfix`), its Astra round (`A1ixnotes`) ruled, its fixes (`a1ixnotesfix`) merged, their SWE-2 round (`S1a1ixnotesfix`) running; the built
-  window's `look` matches the draft, its two differences ruled. The same pass over the Save editor's other dialogs, windows and side panels
+- The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
+  round ruled and its fixes merged, the last `s1a1ixfix`. The same pass over the Save editor's other dialogs, windows and side panels
   (`SEDIALOGS`) is done but for its draft's review round; the maintainer accepted all ten proposals (P66 to P75),
   which `SERULED` has applied to the draft and is building (above); the drafts' review round
   (`S1sedialogs`) comes with that build.
@@ -2021,7 +2021,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           `3e9e65434`): every segment pressed from every other asserts its row, red on four wrong versions. Its one
           contradiction accepted: Squad entered from Gameplan's row keeps the active cell on the table's first row,
           as the draft does (`save_editor.js`, the `SQ.follow` block)
-21. [/] **IXNOTES** The team file dialog's import notes, each kind headed by what happened to what it lists
+21. [x] **IXNOTES** The team file dialog's import notes, each kind headed by what happened to what it lists
     (`Left out: PES 2020 has no place for these`, `Lowered to fit PES 2020`), the catalog's paragraph moved into the
     heading's tooltip, values spelled as the views spell them (`Custom → Light`), and an edit flag the save's version
     lacks noted only when set (the maintainer's ask, 2026-12-07; DECISIONS 2026-12-07; `plans/save_editor.md`, the
@@ -2086,8 +2086,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       rerun, the seven wrong versions red in its report. The commit gate found the draft's help copy of the catalog
       text stale; `just draft-help` regenerated it. Its contradictions: the plan's `Wing Back` was fixed on main
       after its base (`5e8f4c9b7`); the change is in `note_row`, not `note_rows`
-      - [~] **S1a1ixnotesfix** its SWE-2 subloop, over `92ccc166a`: brief `.tmp/s1a1ixnotesfix_brief.md`, in the
-        worktree `4cc-studio-temp/review_s1a1ix` at `952547e1e`; started 2026-12-11 01:08
+      - [x] **S1a1ixnotesfix** its SWE-2 subloop, over `92ccc166a`: brief `.tmp/s1a1ixnotesfix_brief.md`, in the
+        worktree `4cc-studio-temp/review_s1a1ix` at `952547e1e`. Ruled 2026-12-11 (the rulings' "Round
+        S1a1ixnotesfix"): 3 accepted, none on a real input, 3 nits fixed, 2 rejected, so the loop ends and
+        `IXNOTES`'s reviews with it
+      - [x] **s1a1ixfix** the round's fixes, by the lead; owes no round. Merged 2026-12-11: the foreign edit flag
+        tests assert a dropped flag writes nothing (team and player), the draft's tooltips read from the
+        catalog in `help.js` instead of a copy (which lacked the edit flag carve-out and still named shirt
+        numbers among the lowered values), `NoteRow::detail`'s doc names the instruction, and three nits. The
+        wrong version (a false flag written with no note) red in both tests (`.tmp/lead/s1a1ixfix_perturb.py`);
+        the draft captured by `.tmp/lead/look_ixnotesfix.py`, both tooltips in the catalog's words; both
+        crates' 1886 tests, clippy and fmt pass
 22. [/] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
     (the maintainer's ask, 2026-12-07: "Do the same pass over every other dialog and window of the save editor, and
     propose any improvements you think might be needed, with before and after pictures", then "Side panels too").

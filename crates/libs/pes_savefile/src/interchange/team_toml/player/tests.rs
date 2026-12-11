@@ -411,6 +411,7 @@ fn a_foreign_base_copy_flag_is_noted_only_when_set() {
                     .cloned()
             })
             .collect();
+        let before = targets.clone();
         let notes = doc
             .apply(PesVersion::Pes21, &mut target_team, &mut targets)
             .expect("foreign apply is notes, not errors");
@@ -420,6 +421,8 @@ fn a_foreign_base_copy_flag_is_noted_only_when_set() {
             Vec::new()
         };
         assert_eq!(notes, expected, "base_copy = {set}");
+        // Dropped, noted or not: PES 21 stores no base copy flag.
+        assert_eq!(targets, before, "base_copy = {set} writes nothing");
     }
 }
 
