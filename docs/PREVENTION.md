@@ -610,6 +610,7 @@ row is edited afterwards.
 | 2026-12-11 | Walk every path | SWE-2 rounds | A cache of the selection's players assumed no write replaces the rosters, and Reload and Save, which takes in the game's transfers, does: a batch edit after it would write the player who left the slot (a review round of shipped code) | 2: a test of a batch edit after a Reload and Save that moved the selected slot's player | |
 | 2026-12-11 | One home for a fact | SWE-2 rounds | A test's comment named the step that refused the write before the write began reading the file again first | 4: the fix reads each comment of the tests it changes against the path the test now takes | |
 | 2026-12-11 | Take the sibling's whole contract | SWE-2 rounds | The running-game question drew Cancel first, against its draft and every sibling dialog, since the button row adds from the right; the look beside the draft missed it (a review round of shipped code) | 2: a test asserting Reload and Save stands left of Cancel | |
+| 2026-12-11 | One home for a fact | SWE-2 rounds | A comment in a helper every save-writing checkbox calls stated the outcome of the one-flag box its test pressed, not of Base copy, which writes eight flags (a review round of shipped code) | 4: the fix reads the comment against each caller of the helper | |
 
 ## The review
 

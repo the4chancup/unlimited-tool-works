@@ -42,7 +42,7 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- A plain checkbox's undo fix gets its SWE-2 round (`S1chkrun`, under `CHKRUN` in the issues).
+- Reload and Save's window gets its review round's fixes from a sidekick (`c2wfix`, under `SERULED` below).
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -52,8 +52,8 @@ each line saying what it waits on.
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
-  window (`_c2_`) ruled, its fixes (`c2wfix`) briefed for a sidekick once `S1chkrun` frees the Devin sessions,
-  then a second round (`S2seruledc2`).
+  window (`_c2_`) ruled, its fixes (`c2wfix`) with a sidekick (above), then a second round (`S2seruledc2`).
+  A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 round ruled, its Astra round `A1chkrun` next.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
   round ruled and its fixes merged, the last `s1a1ixfix`. The same pass over the Save editor's other dialogs, windows and side panels
@@ -2119,7 +2119,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     - [ ] **S1sedialogs** held with `SERULED`'s build: the draft's one SWE-2 round (a draft, as `S1exdraft`), over `01398598b` (the name cut and
       shirt number lowered on import, `panel=aatf`), `1ef55ddd3` (the panel's headings), `SERULED`'s draft
       commits (`77e4ddcd8`, and the Save as question's) and `STATWIDTH`'s (`c055f38f7`)
-23. [/] **SERULED** The maintainer's rulings on P66 to P75 (2026-12-07), applied to the plan, DECISIONS and the
+23. [~] **SERULED** The maintainer's rulings on P66 to P75 (2026-12-07), applied to the plan, DECISIONS and the
     Save editor draft, the cards moved to "Ruled earlier"; then built in three slices (`build`). All ten accepted, five with
     the maintainer's changes (DECISIONS 2026-12-07 has each). P66's "PES 20xx is running" dialog offers Reload
     and Save and Cancel, the maintainer's idea and then their choice of buttons: it reads the save again, with
@@ -2172,7 +2172,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         maintainer: Copy/swap stats' window has a ✕ in its title bar the draft lacks (`b_copy.png`), and the
         Comparator picks the second save with `Pick…` and a file dialog where the draft has a dropdown of the
         saves found (`b_cmp.png`; the draft's since 2026-10-25)
-      - [/] **S1seruled** the build's SWE-2 round over the three merges and the look's fixes, then its Astra round
+      - [~] **S1seruled** the build's SWE-2 round over the three merges and the look's fixes, then its Astra round
         (`A1seruled`); `s3` writes the member's save, so its parts take Tier 1's loops (SWE-2, then Astra). The
         citation audit's flags were ruled first (`6ce71fd00`). Five parts, each a `swe_trio.py` round in the
         worktree `4cc-studio-temp/review_seruled` at `6ce71fd00`, one at a time (a round holds two Devin
@@ -2208,8 +2208,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           3 rejected. The buttons were drawn Cancel first, against the draft, and the window's help said nothing
           of it. The Save as notice's wording decided (DECISIONS 2026-12-11), the plan and the draft edited
           (captured by `.tmp/lead/look_c2wfix.py`)
-        - [ ] **c2wfix** the window round's fixes as one slice, a SWE-2 Flash sidekick: brief `.tmp/c2wfix_brief.md`,
-          a worktree `4cc-studio-temp/sk_c2wfix`, after `S1chkrun` frees the Devin sessions
+        - [~] **c2wfix** the window round's fixes as one slice, a SWE-2 Flash sidekick started 2026-12-11 02:47:
+          brief `.tmp/c2wfix.md` in its worktree `4cc-studio-temp/sk_c2wfix` (branch `sk/c2wfix` at `7b75c276d`)
         - [ ] **S2seruledc2** the window's second SWE-2 round, over `c2wfix` (owed: five accepted, two on a real input)
 24. [/] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
@@ -11008,9 +11008,12 @@ points there.
   card click does, while a run of steps to one value keeps merging. A radio pressed twice writes one value, so it
   needs nothing. A test presses Face twice within the pause and finds two undo steps: red on the old code and
   with a `settle` in place of the seal (`.tmp/lead/chkrun_perturb.py`); the crate's 1383 tests, clippy and fmt pass
-  - [~] **S1chkrun** its SWE-2 round (shipped code the lead wrote: a SWE-2 loop, then one Astra round, `A1chkrun`):
-    brief `.tmp/s1chkrun_brief.md`, in the worktree `4cc-studio-temp/review_chkrun` at `513042818`, started
-    2026-12-11 02:34
+  - [x] **S1chkrun** its SWE-2 round (shipped code the lead wrote: a SWE-2 loop, then one Astra round):
+    brief `.tmp/s1chkrun_brief.md`, in the worktree `4cc-studio-temp/review_chkrun` at `513042818`. Ruled
+    2026-12-11 (the rulings' "Round S1chkrun"): 1 accepted, 1 rejected, so the loop ends. The accepted one,
+    the seal's comment stating only a one-flag box's outcome (Base copy's two presses would undo as one), is
+    fixed by the lead in the same commit as this line and owes no round
+  - [ ] **A1chkrun** its Astra round (Neon set aside), with the next `NEON` round's Codex window
 - [x] **PERTURBENC** 2026-12-10, fixed the same day (`0fadc4625`): `scripts/review/perturb_check.py` run with a
   label, its output redirected to a file, died with a `UnicodeEncodeError` printing the test's output: on Windows a
   redirected stdout takes the ANSI code page (cp1252), which has no box-drawing characters, and nextest prints them.
