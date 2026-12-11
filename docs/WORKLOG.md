@@ -42,10 +42,13 @@ each line saying what it waits on.
   job (`driver`, machinery already built: its open steps are paused below).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
-- The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`), cut off the same way, runs again too.
+- The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, and its fixes
+  (`s1gamesavefix`) are being made.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks: the windows' title bar colour (`WINBAR`), and the
-  Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`).
+  Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), merged.
+- The must-read guard's SWE-2 round (`S1mustread`), the hook that holds a session's work until it has read its
+  handover.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2368,11 +2371,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           versions, `.tmp/lead/gamesave_perturb.py`); the changelog's unreleased Reload and Save line now
           names the game's own save. Merged 2026-12-11 (`50d7ea473`, merge `443832409`). Then its SWE-2
           loop, then Astra
-          - [~] **S1gamesave** the slice's first SWE-2.1 round (the trio), over its merge: brief
+          - [x] **S1gamesave** the slice's first SWE-2.1 round (the trio), over its merge: brief
             `.tmp/s1gamesave.md` in `4cc-studio-temp/review_gamesave` (a worktree at `443832409`, the
-            sidekick's brief beside it); its trio ran from 2026-12-11 20:35 (log `.tmp/s1gamesave.md.trio.log`
-            there) until Devin's free-model limit cut all three runs off (`FREELIMIT`), to be resumed once
-            the limit resets
+            sidekick's brief beside it); its runs, cut off by the free-model limit (`FREELIMIT`) and resumed,
+            ended 2026-12-11 with no grouping, so the lead grouped them by hand. Ruled 2026-12-11 (the rulings'
+            "Round S1gamesave"): 8 accepted, one of them reach (a), a relative `--out` naming the game's save
+            never checked; 3 rejected. So the loop goes on
+          - [~] **s1gamesavefix** the round's fixes, a sidekick slice: `is_game_save` takes the path made
+            absolute, `EDIT.bin` named for PES 2015 in the help, the CHANGELOG and the plan, the doc comments
+            given the game's-own-save condition, and five tests (a relative `--out` refused, a plain `--out`
+            for `apply-patch`, PES 2015's file name, nothing written while the question waits, `--base` the
+            game's save with a plain `--out`). Briefed 2026-12-11: `.tmp/brief_s1gamesavefix.md` in
+            `4cc-studio-temp/sk_s1gamesavefix` (branch `sk/s1gamesavefix` at `bcebb65c0`); its sidekick runs on
+            Sonnet (`SONNETSK`'s trial) from 22:46
+          - [ ] **S2gamesave** the loop's second SWE-2.1 round, over `s1gamesavefix`
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
@@ -2848,6 +2860,22 @@ and no phase closes with one outstanding.
   two SWE runs per round (the maintainer, 2026-12-11: "Depending on how quickly the hourly limit is hit, we
   might even need to step down from the trio review to a single or dual SWE review per run"), which is the
   maintainer's call on these counts
+  - [x] **freeusage** the budget estimated from the runs' token usage, in place of the three-runs cap, which
+    the maintainer called a crude proxy (2026-12-11: "the limit is probably usage-based, so we can probably
+    try to estimate it more accurately based on the token usage of the SWE agents we run"). Measured the
+    same night with two read-only scratch scripts: `.tmp/lead/freeusage.py` sums each Devin export's step
+    tokens per hour from :01 UTC (`--at` stops at a refusal's minute), and `.tmp/lead/freehits.py` lists
+    every refusal in the run logs. The first refusal in any log came at 13:57 that day, while overnight hours
+    of 13M to 16M SWE-2.1 prompt tokens had passed, so the limit is new that day or depends on the time of
+    day. Since 19:00, one measure fits every hour: SWE-2.1's prompt tokens, cached ones included, with Flash
+    weighing little, as the maintainer expected of the smaller model. The 19:01 hour passed with 5.2M of
+    SWE-2.1 and 25M of Flash; the 21:01 hour was refused at 21:27 after 7.2M of SWE-2.1 alone, used by two
+    review runs in 26 minutes. So the budget is about 5M to 7M SWE-2.1 prompt tokens an hour, and a Flash
+    token weighs under a twelfth of a SWE-2.1 one. Uncached tokens, completion tokens and step counts each
+    contradict one of those two hours. The maintainer's ruling the same night: at most one SWE-2.1 run
+    starts per clock hour, in place of the three runs at a time, and Flash runs count toward no cap, with
+    implementation kept on Flash Medium; the review skill's `accounts.md` holds the routing. Each new hour
+    with a refusal is checked against the estimate
 - [/] **FINDRUN** the stall watch (`duck/devin_watch.py`'s `find_run`) missed a Devin run started with a
   relative `--config` path, found 2026-12-11: it resolved the path against its own folder, so for the
   review resumed by hand (`S1n1cic2fix`'s SWE-2.1 run) it took the run's child `acp` process, which has no
@@ -2914,7 +2942,8 @@ and no phase closes with one outstanding.
   Edit are refused while one is owed. Its tests pass and four wrong versions fail them; live, a Bash call was
   refused while the handover was owed and allowed once it was read. The start hook fires live at the next
   compaction
-  - [ ] **S1mustread** its SWE-2 round (`swe_trio.py`), over `ccb1f88`: waits for a free Devin run (three go)
+  - [~] **S1mustread** its SWE-2 round (`swe_trio.py`), over `ccb1f88`: running from 2026-12-11 22:40 in a
+    worktree of the share at that commit, `claude-config-share-temp/review_mustread`
 - [/] **compactfloor** written 2026-11-29, applying waits: `devin-patches-main`'s
   `patch_agent_compact.py` keeps each session's last `usage_update` (`used`, and
   `_meta["_claude/model"]`, which claude-agent-acp 0.113.0 attaches) and answers a sentinel under
@@ -5804,10 +5833,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         ran 2026-12-07 on the same hold (log `21/k5d21.run.log`, findings `21/run/findings.md`): no answer. On
         entering Edit the game refused the put cup save, "Unable to load because data is from different version"
         (shot `006_edit_entry.png`, read by the lead); nothing was created or imported, the live save restored.
-        The maintainer's answer (2026-12-11): VGL26's save, which they copied to the save folder. Not found
-        there or anywhere else by the lead that evening (the PES 2021 save folder holds no file created that
-        day, and the only `EDIT00000000_VGL26` copies are older ones in `.tmp/` and `C:\Data\4cc\Saves`): its
-        place asked of the maintainer, then the PES 2021 run goes again on it. This PC's lane was released after
+        The maintainer's answer (2026-12-11): VGL26's save, which they copied to the save folder. It is the
+        live `EDIT00000000` there now (its SHA-256 is every `EDIT00000000_VGL26` copy's, `C:\Data\4cc\Saves`'s
+        among them; the live save of the 2026-12-07 run, `21/live/`, differs), copied over the old file after
+        that run. So the PES 2021 run goes again with the live save
+        as its base, no `saves.py put`. This PC's lane was released after
         the run
       - [x] k5e PES 2015-2017 Texports in the panel (no extension; on PES 2015-2017 the dialog
         opens on All files). Landed `81daabdb` (Opus sidekick); checked in PES 2017 2026-10-30
@@ -9383,7 +9413,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         2026-12-11 settle both (DECISIONS that day): a side event shares the main cup's install, so the
         multi-CPK bins walk starts at the bins CPK itself; and cups do disable a referees export, so coB-7
         is real, of reach (a)
-      - [~] **cobfix2** those two fixes, one slice on SWE-2 Flash in a worktree of its own: the bins walk, and
+      - [x] **cobfix2** those two fixes, one slice on SWE-2 Flash in a worktree of its own: the bins walk, and
         coB-7's held fix (`.tmp/lead/cob7_held.patch`, which no longer applies to main's `compile.rs`, so the
         sidekick carries its change over by hand), each with its spec text in `team_compiler/pipeline.md`
         and a test seen red first. Only the multi-CPK walk changes: a single-CPK or Midcup compile keeps
@@ -9392,7 +9422,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         a SWE-2 search for every text stating either behaviour (`.tmp/cobfix2_texts.md.findings.md` in
         `4cc-studio-temp/review_cobfix2`): the spec, RD-59 and the help's sentence change with it, and two
         scenarios join (TC-OUT-20, TC-DEP-18: the held test's TC-DEP-15 names another scenario now). Its
-        CHANGELOG lines are the lead's at the merge
+        sidekick ran 2026-12-11 (report `.tmp/brief_cobfix2.notes.md` there): every deliverable and test, each
+        test seen failing on its wrong version. The lead's review read the whole diff, rewrote
+        `holds_referees`'s doc comment (the held patch's, loose about what the sources decide), and added the
+        two CHANGELOG lines under Fixes (both bugs shipped in 0.0.2). Checks: `.tmp/cobfix2_verify.log` there
+        (the crate's 1787 tests, clippy, fmt, the acceptance report, the draft help). Merged 2026-12-11
+        (`f3dfaf3e9`, merge `d6de38982`)
+        - [ ] **S1cobfix2** its first SWE-2 round (a trio), over the merge, in an hour with no SWE-2.1 run yet;
+          the Compiler writes the game's files, so a SWE-2 loop, then Astra
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
