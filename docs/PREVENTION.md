@@ -615,6 +615,9 @@ row is edited afterwards.
 | 2026-12-11 | One home for a fact | Astra rounds | The checkbox seal's comment, corrected once already, still named an outcome that depends on the player's other flags | 1: the comment now states only the outcome every box and every state share | |
 | 2026-12-11 | A test must fail for its reason | SWE-2 rounds | The Save as test of Reload and Save's notice wrote to a new file, so a notice naming the wrong file as the `.bak` passed (a review round of shipped code) | 2: the target exists beforehand and the `.bak` clause is asserted, its wrong version run red through `perturb_check.py` | |
 | 2026-12-11 | A test must fail for its reason | SWE-2 rounds | The same test's target had another name than the opened save, so telling Save as apart by the file's name alone passed (a review round of shipped code) | 2: a case under the same name in another folder, its wrong version run red through `perturb_check.py` | |
+| 2026-12-11 | Take the sibling's whole contract | SWE-2 rounds | The stats labels' kept width took an id scoped to the player, so it was measured again for each player selected, where its sibling in the same view keeps one global id (a review round of shipped code) | 1: the same global id, its why in a comment beside it | |
+| 2026-12-11 | A test must fail for its reason | SWE-2 rounds | The kit slots dialog's edit test drove the first row, where a fixed index and the row's own agree, so a write to the first slot whatever the row passed (a review round of shipped code) | 2: the test edits Slot 2 and asserts Slot 1 untouched, its wrong version run red through `perturb_check.py` | |
+| 2026-12-11 | One home for a fact | SWE-2 rounds | A docstring kept a scope an earlier change removed, and the stats column's new width left its caller's doc saying the grid sizes it (a review round of shipped code) | 4: the fix read both docstrings against the code | |
 
 ## The review
 

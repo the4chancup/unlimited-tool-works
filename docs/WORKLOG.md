@@ -42,8 +42,8 @@ each line saying what it waits on.
   `live` loop runs on the lead's session, on Opus and SWE-2.1.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The Save editor's dialog build gets its SWE-2 round's part on the kit slots dialog and the stats column
-  (`S1seruledb1`, under `SERULED` below).
+- The Save editor's dialog build gets its SWE-2 round's part on the Comparator, the terms and Apply
+  (`S1seruledb2`, under `SERULED` below).
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`), one or two per Codex window: the failed Make's
@@ -2224,8 +2224,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           fixes, which owe no round: the Save as test's target exists beforehand and its `.bak` clause is
           asserted; a case saves as the same name in another folder; two docs. Two wrong versions red
           (`.tmp/lead/s2c2_perturb.py`), the crate's 1386 tests, clippy and fmt pass
-        - [~] **S1seruledb1** the round's part `_b1_`, `s2`'s kit slots and stats column with the look's fixes
-          (`.tmp/seruled_b1_brief.md`), started 2026-12-11 03:45
+        - [x] **S1seruledb1** the round's part `_b1_`, `s2`'s kit slots and stats column with the look's fixes
+          (`.tmp/seruled_b1_brief.md`). Ruled 2026-12-11 (the rulings' "Round S1seruledb1"): 3 accepted, none on
+          a real input, 1 nit, so its loop ends. The lead's fixes, which owe no round: the stats labels' width kept
+          under one global id, measured once and not per player; the dialog's edit test edits Slot 2; two
+          docstrings read against the code. The wrong version red (`.tmp/lead/s1b1_perturb.py`), the crate's 1386
+          tests, clippy and fmt pass
+        - [~] **S1seruledb2** the round's part `_b2_`, `s2`'s Comparator, terms and Apply
+          (`.tmp/seruled_b2_brief.md`), started 2026-12-11 04:15
 24. [/] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
     wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version

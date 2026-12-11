@@ -514,6 +514,8 @@ fn kit_slots(
         .min_col_width(0.0)
         .spacing(egui::vec2(gap, FIELD_SPACING))
         .show(ui, |ui| {
+            // The head row's empty Slot cell (the draft's `<td></td>`):
+            // without it the Number head takes the Slot column.
             ui.allocate_space(egui::vec2(0.0, 0.0));
             let number_head =
                 centred_cell(ui, number_width, text_width(ui, KIT_NUMBER_LABEL), |ui| {

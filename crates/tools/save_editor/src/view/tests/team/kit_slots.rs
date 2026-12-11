@@ -140,12 +140,13 @@ fn the_kit_slots_dialog_opens_edits_and_closes() {
         label_value(&nodes, "Kit slot assignments"),
         "the dialog's title"
     );
-    let before = team_entry(&view, 734).kit_slots.expect("PES 17 kit slots")[0].number;
-    // Slot 1's row: Number and Bound team ID, in x order.
-    let number = right_of_label(&nodes, "Slot 1", Role::SpinButton)
+    let before = team_entry(&view, 734).kit_slots.expect("PES 17 kit slots");
+    // Slot 2's row, so an edit written to the first slot shows: Number and
+    // Bound team ID, in x order.
+    let number = right_of_label(&nodes, "Slot 2", Role::SpinButton)
         .first()
         .copied()
-        .expect("slot 1's Number");
+        .expect("slot 2's Number");
     click(&mut window, number, &mut view);
     window.frame(vec![egui::Event::Text("9".to_owned())], |ui| {
         show(ui, &mut view, &|| Vec::new())
@@ -154,11 +155,10 @@ fn the_kit_slots_dialog_opens_edits_and_closes() {
         vec![key(egui::Key::Enter, egui::Modifiers::NONE, true)],
         |ui| show(ui, &mut view, &|| Vec::new()),
     );
-    assert_eq!(
-        team_entry(&view, 734).kit_slots.expect("kit slots")[0].number,
-        9
-    );
-    assert_ne!(before, 9, "premise: a real change");
+    let after = team_entry(&view, 734).kit_slots.expect("kit slots");
+    assert_eq!(after[1].number, 9);
+    assert_ne!(before[1].number, 9, "premise: a real change");
+    assert_eq!(after[0], before[0], "slot 1 untouched");
 
     // Close closes the dialog (its title gone, the button back in reach).
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));

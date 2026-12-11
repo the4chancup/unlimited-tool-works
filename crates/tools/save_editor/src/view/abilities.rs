@@ -1325,9 +1325,10 @@ fn registered_outline(ui: &egui::Ui, rect: egui::Rect) {
 /// column, and the numbers stand in its second, so a short label stands
 /// far from its number; a stat the version lacks shows `-`, disabled,
 /// its name dimmed with it as a version-gated card's is.
-/// The grid sizes the label column to the widest label itself: a new
-/// grid's first pass is an invisible sizing pass, so the numbers stand at
-/// their final x from the first frame drawn. `marks` is Live AATF's held
+/// Each label is padded to `stat_label_width`, so the label column keeps
+/// one width on every save; a new grid's first pass is an invisible
+/// sizing pass, so the numbers stand at their final x from the first
+/// frame drawn. `marks` is Live AATF's held
 /// check's: a stat a violation is about carries its mark before its
 /// label's left edge, over the cell padding before it; every label starts
 /// at the column's left edge, so the stats' marks share one x whatever
@@ -1403,7 +1404,9 @@ fn ability_stats(
 /// in the body's font, so the column keeps one width on every save,
 /// measured once and kept in egui's temporary data.
 fn stat_label_width(ui: &egui::Ui) -> f32 {
-    let id = ui.make_persistent_id("save_editor_abilities_label_width");
+    // Not `make_persistent_id`: under the player's `push_id` it would
+    // measure again for each player selected.
+    let id = egui::Id::unique("save_editor_abilities_label_width");
     if let Some(width) = ui.ctx().data(|data| data.get_temp::<f32>(id)) {
         return width;
     }
@@ -1701,11 +1704,9 @@ pub(crate) fn number<T: egui::emath::Numeric>(
     number_field(ui, session, &[player_id], shown, range, store)
 }
 
-/// `number`'s `DragValue` alone, for a caller drawing the label itself
-/// (`ability_stats` wraps the field cell in the stat's `scoped` scope, so
-/// the label keeps its own cell while the field keeps a stable id across
-/// column counts). `players` is the members a change writes — the
-/// group's, or the one player's.
+/// `number`'s `DragValue` alone, for a caller drawing the label itself.
+/// `players` is the members a change writes — the group's, or the one
+/// player's.
 fn number_field<T: egui::emath::Numeric>(
     ui: &mut egui::Ui,
     session: &mut Session,
