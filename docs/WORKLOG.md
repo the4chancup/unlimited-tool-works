@@ -43,7 +43,7 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
-  merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is briefed next.
+  merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged and its recount of the 35 exports for PES 21 and 19 (`s1n1cic2recount2`) and the loop's second SWE-2.1 round (`S2n1cic2fix`) run.
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
@@ -2866,7 +2866,17 @@ and no phase closes with one outstanding.
       sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half and the product's
       SWE-2 runs draw on one limit, and a round of several runs (`S3ciC`'s eight trio rounds) would meet it
       too. Which runs give way is the maintainer's call (questions card `swe-runs-limit`); until the answer,
-      a stopped run is resumed after the refusal's wait, and `S3ciC` is sized after it;
+      a stopped run is resumed after the refusal's wait, and `S3ciC` is sized after it. Met again the same
+      day by `S1n1cic2fix`'s trio (two of its three runs cut off) and by the `s1n1cic2fixfix` sidekick before
+      its first step; each run was resumed once the refusal lifted;
+    - [/] **FINDRUN** the stall watch (`duck/devin_watch.py`'s `find_run`) missed a Devin run started with a
+      relative `--config` path, found 2026-12-11: it resolved the path against its own folder, so for the
+      review resumed by hand (`S1n1cic2fix`'s SWE-2.1 run) it took the run's child `acp` process, which has no
+      session, and `watch_args` refused to take the run. Fixed the same day (claude-config-share `28981a7`): a
+      relative path resolves against the run's own folder. Checked on the live run only (red before, the
+      refusal; green after, the run found with its session); no test holds `find_run`. As a review tool's
+      change after a wrong result in real use, it owes one SWE-2.1 round (`S1findrun`)
+      - [ ] **S1findrun** that round, over `28981a7`'s diff
     - [x] **S1livemodels** 2026-11-28 one SWE-2.1 High round over `--models` (claude-config-share
       `a360b21`), as for any script of the lead's own (rulings
       `.tmp/lead/cycle/rulings_s1livemodels.md`): 6 of 8 accepted, none changing a real
@@ -10446,7 +10456,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     `conflicting_boots` pinned a skeleton beside none and now pin a moved bone
                     - [x] **n1cic2recount** the recount, done 2026-12-11: the 35 exports compiled for PES 21 with
                       the merged code in `4cc-studio-temp/sk_n1cic2fix` (`.tmp/recount.sh`, rows
-                      `.tmp/count/rows.tsv`, logs `.tmp/count/jobs/`): 31 give no `skl_merge_conflict`; 4 give one
+                      `.tmp/count_fix1/rows.tsv`, logs `.tmp/count_fix1/jobs/`): 31 give no `skl_merge_conflict`; 4 give one
                       each, two exports each in folder and `.7z` form: 4CCCERN 2024 Spring's "11 - Goal Cascade
                       Scenario" (`skeleton=differs`: a part's full 7176-byte skeleton beside a part with none, now
                       compared with the body skeleton) and MMRR's "14 - rabilol full body" (`bone=sk_foot_r`, a bone
@@ -10474,11 +10484,30 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       gaps and four wrong facts in texts; 4 rejected. `FREELIMIT` cut off two of its three runs,
                       resumed once it lifted (`.tmp/resume2.sh`), and the lead grouped the three by hand. A second
                       round is owed (`S2n1cic2fix`)
-                    - [~] **s1n1cic2fixfix** the round's fix slice, being briefed, carrying `n1cic2rest`'s `3e-3` too: the target
-                      version's body skeleton for a part with none (PES 18 and 19 embed theirs), the tests and texts
-                      the rulings name, and a recount of the 35 exports for PES 21 and PES 19
-                    - [ ] **S2n1cic2fix** the loop's second SWE-2.1 round, over that slice; then `N1n1cic` on Astra
-                      over both fixes
+                    - [x] **s1n1cic2fixfix** the round's fix slice, carrying `n1cic2rest`'s `3e-3` too: the target
+                      version's body skeleton for a part with none (`model_convert`'s `skeletons(version)`), the
+                      tests and texts the rulings name, and a recount of the 35 exports for PES 21 and PES 19 (in
+                      `4cc-studio-temp/sk_n1cic2fix`, its tree moved to the merge and rebuilt: `.tmp/recount.sh`,
+                      then `.tmp/recount19.py`, each refusing to start over its last run's `jobs/`). Its
+                      premise measured first: compiled for PES 19 with the merges at `3e-3` (the old fix worktree's
+                      build, `.tmp/recount19.py`, rows `.tmp/count19_fix1/`), 29 of the 35 exports are refused, 132
+                      merges, each first at `dsk_deltoid_r`, where PES 19's and 21's body skeletons differ.
+                      Launched 2026-12-11 (SWE-2 Flash) in `4cc-studio-temp/sk_s1n1cic2fixfix` (brief
+                      `.tmp/s1n1cic2fixfix.md`, the lead's copy `.tmp/lead/s1n1cic2fixfix_brief.md`), stopped by
+                      `FREELIMIT` before its first step; its session `cherry-beak` resumed at 18:04 once that lifted
+                      (brief `.tmp/s1n1cic2fixfix_r1.md`, report `.tmp/s1n1cic2fixfix.notes.md`). Merged
+                      2026-12-11, committed `716b3e08b`, merged `2f6eb5c83`; `just verify-slice` green
+                      (`.tmp/lead/s1n1cic2fixfix_verify.log`). The lead's review read the whole diff and rewrote
+                      the merge's tolerance docs to the strict comparison ("less than", "or more") and TC-MOD-09's
+                      wrap; the sidekick's one contradiction (`run_with` delegating to a new `run_with_for` rather
+                      than taking a version itself) accepted as the shared helper the brief asked for
+                      - [~] **s1n1cic2recount2** its recount, running since 2026-12-11: `.tmp/recount_merged.sh`
+                        in `4cc-studio-temp/sk_n1cic2fix` (moved to `2f6eb5c83`, rows `.tmp/count/` for PES 21,
+                        `.tmp/count19/` for PES 19; the earlier counts renamed `_fix1`)
+                    - [~] **S2n1cic2fix** the loop's second SWE-2.1 round (the trio), over `716b3e08b`, running
+                      since 2026-12-11 in `4cc-studio-temp/review_n1cic2fix` at `2f6eb5c83` (brief
+                      `.tmp/s2n1cic2fix.md`, log `.tmp/s2n1cic2fix.trio.log`); then `N1n1cic` on Astra over both
+                      fixes
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
                       merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
                       MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High
