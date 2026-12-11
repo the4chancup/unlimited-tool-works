@@ -463,13 +463,7 @@ fn comparator(version: PesVersion) -> Screens {
     let player = file.player_mut(player_id).expect("the player");
     player.basic.height = if player.basic.height == 170 { 171 } else { 170 };
     file.save(&picked).unwrap();
-    view.open_save_dialog = Box::new(move || Some(picked.clone()));
-    let nodes = draw(&mut window, &mut view);
-    click(
-        &mut window,
-        node_labeled(&nodes, Role::Button, "Pick\u{2026}"),
-        &mut view,
-    );
+    super::comparator::pick(&mut window, &mut view, picked);
     super::comparator::compared(&mut window, &mut view);
     let listed = settled_over(&mut window, &mut view, "the comparator");
     vec![

@@ -300,23 +300,24 @@ fn another_save_resets_the_team_filter() {
     );
 }
 
-/// An invoked Pick… (Tab + Space, or AccessKit's Click — which leaves the
-/// keyboard focus where it was) starts the comparison: the button's hold
+/// An invoked Browse… (Tab + Space, or AccessKit's Click — which leaves the
+/// keyboard focus where it was) starts the comparison: the row's hold
 /// on the keyboard is given up, so `edit_settled` reports settled.
 #[test]
-fn an_invoked_pick_starts_the_comparison() {
+fn an_invoked_browse_starts_the_comparison() {
     let (mut view, mut window) = open_734_with("comparator_invoke", &[73401], 183);
     let dir = scratch_of(&view);
     let picked = picked_save(&dir, "picked", |_| {});
     view.panel = Some(Panel::Comparator);
+    view.discover = Box::new(|_| Vec::new());
     view.open_save_dialog = Box::new(move || Some(picked.clone()));
-    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let (pick, _) = nodes_in_window(&pairs, "Comparator")
+    let pairs = open_second_list(&mut window, &mut view);
+    let (browse, _) = popup_rows(&pairs)
         .into_iter()
-        .find(|(_, node)| node.role() == Role::Button && node.label() == Some("Pick\u{2026}"))
-        .expect("the Pick button");
-    action_focus(&mut window, &mut view, pick);
-    action_click(&mut window, &mut view, pick);
+        .find(|(_, node)| node.label() == Some("Browse\u{2026}"))
+        .expect("the Browse row");
+    action_focus(&mut window, &mut view, browse);
+    action_click(&mut window, &mut view, browse);
     compared(&mut window, &mut view);
 }
 
@@ -350,51 +351,61 @@ fn an_invoked_scope_choice_starts_the_comparison() {
     compared(&mut window, &mut view);
 }
 
-/// The pick row stays one line however long the picked save's path is:
-/// the label, the truncated path and the buttons share a top, every
-/// button inside the window.
+/// The Second save row stays one line however long the picked save's name
+/// is: the label, the dropdown and Export share a top, the dropdown's text
+/// is cut with an ellipsis, and the dropdown and Export stand inside the
+/// window, the dropdown left of Export.
 #[test]
-fn the_pick_row_keeps_the_buttons_on_one_line_with_a_long_path() {
+fn the_second_save_row_stays_on_one_line_with_a_long_name() {
     let (mut view, mut window) = open_734_with("comparator_row", &[73401], 183);
     let dir = scratch_of(&view);
     let picked = picked_save(&dir, &"picked".repeat(40), |_| {});
     view.panel = Some(Panel::Comparator);
     pick(&mut window, &mut view, picked);
-    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (_, pairs, shapes) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let window_rect = comparator_frame(&pairs);
     let nodes = comparator_nodes(&pairs);
-    let top = |keep: &dyn Fn(&accesskit::Node) -> bool| -> f64 {
-        nodes
-            .iter()
-            .find(|node| keep(node))
-            .and_then(|node| node.bounds())
-            .expect("a drawn node's bounds")
-            .y0
-    };
-    let tops = [
-        top(&|node| node.role() == Role::Label && node.value() == Some("Second save ")),
-        top(&|node| {
-            node.role() == Role::Label
-                && node
-                    .value()
-                    .is_some_and(|value| value.contains("pickedpicked"))
-        }),
-        top(&|node| node.role() == Role::Button && node.label() == Some("Pick\u{2026}")),
-        top(&|node| node.role() == Role::Button && node.label() == Some("Export\u{2026}")),
-    ];
+    let combo = second_save_combo(&pairs);
+    assert!(
+        combo
+            .value()
+            .is_some_and(|value| value.contains("pickedpicked")),
+        "premise: the dropdown reads the long name"
+    );
+    let label = nodes
+        .iter()
+        .find(|node| node.role() == Role::Label && node.value() == Some("Second save "))
+        .expect("the row's label");
+    let (_, export) = comparator_button(&pairs, "Export\u{2026}");
+    let tops = [label, combo, export].map(|node| node.bounds().expect("a drawn node's bounds").y0);
     for (a, b) in tops.iter().zip(tops.iter().skip(1)) {
         assert!((a - b).abs() < 0.5, "the row's tops: {tops:?}");
     }
-    for label in ["Pick\u{2026}", "Export\u{2026}"] {
-        let bounds = comparator_button(&pairs, label)
-            .1
-            .bounds()
-            .expect("the button's bounds");
+    let (combo_bounds, export_bounds) = (combo.bounds().unwrap(), export.bounds().unwrap());
+    for (name, bounds) in [("the dropdown", combo_bounds), ("Export", export_bounds)] {
         assert!(
             bounds.x1 <= window_rect.x1,
-            "{label} ends inside the window: {bounds:?} vs {window_rect:?}"
+            "{name} ends inside the window: {bounds:?} vs {window_rect:?}"
         );
     }
+    assert!(
+        combo_bounds.x1 <= export_bounds.x0 + 0.5,
+        "the dropdown stands left of Export: {combo_bounds:?} vs {export_bounds:?}"
+    );
+    let cut = shapes.iter().any(|clipped| match &clipped.shape {
+        egui::Shape::Text(text) => {
+            text.galley.job.text.contains("pickedpicked")
+                && text.galley.elided
+                && text
+                    .galley
+                    .rows
+                    .last()
+                    .and_then(|row| row.row.glyphs.last())
+                    .is_some_and(|glyph| glyph.chr == '\u{2026}')
+        }
+        _ => false,
+    });
+    assert!(cut, "the closed text ends in an ellipsis");
 }
 
 // The panel's title bar draws its title in the window-title style (the

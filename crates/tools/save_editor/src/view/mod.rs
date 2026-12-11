@@ -314,7 +314,7 @@ pub(crate) struct SaveView {
     panel: Option<Panel>,
     /// The comparator panel's state.
     comparator: comparator::Comparator,
-    /// The comparator's Pick dialog (`rfd`, stubbed in tests — the
+    /// The comparator's `Browse…` dialog (`rfd`, stubbed in tests — the
     /// toolbar's Open dialog pattern).
     open_save_dialog: comparator::OpenSaveDialog,
     /// The Apply aesthetics patch panel's state.

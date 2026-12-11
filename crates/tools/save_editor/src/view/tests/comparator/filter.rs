@@ -64,11 +64,10 @@ fn another_save_keeps_the_pick_and_recompares() {
     });
     view.open(&second);
     compared(&mut window, &mut view);
-    let lines = window_lines(&mut window, &mut view, "Comparator");
-    let picked_path = dir.join("picked").display().to_string();
-    assert!(
-        lines.iter().any(|line| line == &picked_path),
-        "the picked path still reads: {lines:?}"
+    assert_eq!(
+        second_save_text(&mut window, &mut view),
+        crate::view::file_menu::folder_and_file(&dir.join("picked")),
+        "the dropdown still reads the picked save"
     );
     let pairs = scroll_to(&mut window, &mut view, "Height 185 \u{2192} 180");
     comparator_button(&pairs, "Height 185 \u{2192} 180");
@@ -84,9 +83,10 @@ fn another_save_keeps_the_pick_and_recompares() {
     let pes21 = picked_pes21(&dir);
     view.open(&pes21);
     let lines = window_lines(&mut window, &mut view, "Comparator");
-    assert!(
-        lines.iter().any(|line| line == "(none)"),
-        "the pick dropped: {lines:?}"
+    assert_eq!(
+        second_save_text(&mut window, &mut view),
+        "(pick a save)",
+        "the pick dropped"
     );
     assert!(
         lines
