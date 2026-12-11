@@ -53,8 +53,8 @@ each line saying what it waits on.
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
   window (`_c2_`) ruled twice, its loop ended (`S2seruledc2`) and its fixes merged; `_b1_`, `_b2_` (twice),
-  `_s1a_`, `_s1b_` (twice) and `_s1c_` ruled and fixed, every part's loop ended; its Astra round
-  (`A1seruled`) is next.
+  `_s1a_`, `_s1b_` (twice) and `_s1c_` ruled and fixed, every part's loop ended; its Astra rounds
+  (`A1seruled`), one per part: the core's ruled, its fixes (`a1c1fix`) next.
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
@@ -2260,6 +2260,22 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         - [ ] **s1blook** the built Copy/swap stats dialog before and after the first Copy, beside the draft,
           captured through `gui.py`: Copy stays where it was; only the tests and the draft's capture have read
           it so far. With `b2r2look`, on the same release build
+        - [/] **A1seruled** the build's paid rounds on Astra (Neon set aside), one per part sized for one Codex
+          window (about 500 new lines at most, two small parts together): `s3`'s core, Tier 1, its Astra
+          loop with a SWE-2 loop after each round; `s3`'s window, Tier 1 the same; then one round each for
+          `s2`'s kit slots and stats column (`_b1_`), `s2`'s Comparator, terms and Apply (`_b2_`), `s1`'s picture
+          dialog and Copy/swap stats (`_s1b_`), and `s1`'s Fix database, Set and Add with the rules file import
+          (`_s1a_` and `_s1c_`). Each part's surface is its SWE-2 brief's and the fixes since
+          - [x] **A1seruledc1** `s3`'s core: merges `315162e58`, `c03814dd2` and `7dfe66055` (about 1,030 new
+            lines), brief `.tmp/a1seruledc1.md` in `4cc-studio-temp/review_a1seruledc1` (a worktree at
+            `0ce6b36ff`, the diffs and the SWE rulings beside it). Ruled 2026-12-11 (the rulings' "Round
+            A1seruledc1"): 5 accepted, one a real input (a shirt number changed here and a transfer in the game's
+            Edit mode on the same team: the merge writes the number by roster slot, onto the player who came),
+            2 nits, 11 rejected; Astra's loop goes on. Its window: 0 to 49% (weekly 26 to 34%), seven minutes
+          - [ ] **a1c1fix** the round's fixes, one slice for a sidekick (Tier 1 code): a number row resolved by the
+            player its slot held here, refused naming him when the team no longer holds him; three tests that
+            passed on wrong merges (A1seruledc1-12 to -14); two docs and two nits. The rulings give each fix. Then
+            a SWE-2 loop over it, then `A2seruledc1`
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
@@ -11120,9 +11136,11 @@ points there.
   pipe could read as a success to what followed. Its review round is `S1nowmark`'s
 - [/] **TRIOLOG** 2026-12-11, fixed the same day: a SWE-2 round's log (`swe_trio.py`, started detached) stayed
   empty until the round ended, since Python buffers a redirected stdout until exit, so the watcher refused it
-  and the rounds `S1seruleds1c`, `S2seruleds1b` and `S1nowmark` each had a waiter of their own beside it. The
-  script's stdout is now line-buffered, so the log holds the launch checks from the start (claude-config-share);
-  its 10 tests pass. From the next round on, the round's log goes to the watcher
+  and the rounds `S1seruleds1c`, `S2seruleds1b` and `S1nowmark` each had a waiter of their own beside it;
+  `duck.py`'s log (an Astra round, `A1seruledc1`) the same, as it printed nothing until its reviewer ended.
+  `swe_trio.py`'s stdout is now line-buffered, so the log holds the launch checks from the start, and `duck.py`
+  prints and flushes a start line (claude-config-share `e016355`, `4898452`); their 41 tests pass. From the
+  next run on, the run's log goes to the watcher
   - [ ] **S1triolog** the fix's one SWE-2 round, with the next review round of a review tool
 - [x] **VSLINK** 2026-12-11, closed the same day: the update ended at 04:42 and the next build linked. From
   about 04:35 every test build failed to link, `rust-lld` unable to open
