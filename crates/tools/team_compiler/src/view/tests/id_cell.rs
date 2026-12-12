@@ -149,6 +149,7 @@ fn an_id_another_team_holds_asks_first_and_is_written_only_on_yes() {
     let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_reassign");
     let root = temp.path();
     let before = list_text(root);
+    let entries = data_entries(root);
     let question = "702 is in use by /a/; reassign?";
     let nodes = enter_id(&mut window, &mut tool, &ctx, "702");
     assert!(shows_text(&nodes, question), "the row asks");
@@ -156,6 +157,7 @@ fn an_id_another_team_holds_asks_first_and_is_written_only_on_yes() {
         !shows_text(&nodes, "05"),
         "the question stands in place of the cells"
     );
+    assert_eq!(data_entries(root), entries, "the folder test left nothing");
     assert_eq!(list_text(root), before, "nothing written before Yes");
     id_tooltip_is(&mut window, &mut tool, &ctx, &nodes, "702 is in use by /a/");
 
@@ -244,26 +246,80 @@ fn an_entry_that_is_no_team_id_writes_nothing_and_says_why_in_the_tooltip() {
     }
 }
 
-// TC-GUI-07
-#[test]
-fn a_data_folder_that_takes_no_file_empties_the_cell_and_says_so() {
-    let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_read_only");
-    // The check has read the list. A file now stands where the data folder was, so no
-    // file can be written inside it, on any system.
+/// The names of the entries in `root`'s data folder, sorted.
+fn data_entries(root: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(root.join("data"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+/// `unlisted_egg`'s scene with a file where the data folder was — no file can be written
+/// inside it, on any system — and `text` typed into the ID cell and Entered; returns the
+/// scene and the frame's nodes.
+fn enter_with_refused_folder(
+    test: &str,
+    text: &str,
+) -> (
+    ScratchFolder,
+    ToolContext,
+    Tool,
+    Headless,
+    Vec<accesskit::Node>,
+) {
+    let (temp, ctx, mut tool, mut window) = unlisted_egg(test);
     let data = temp.path().join("data");
     fs::remove_dir_all(&data).unwrap();
     fs::write(&data, "a file").unwrap();
-    let nodes = enter_id(&mut window, &mut tool, &ctx, "713");
-    assert!(!shows_text(&nodes, "713"), "the field is emptied");
+    let nodes = enter_id(&mut window, &mut tool, &ctx, text);
+    (temp, ctx, tool, window, nodes)
+}
+
+/// The refused write's outcome on `nodes`: the cell emptied of `text`, the read-only
+/// tooltip, and the file where the data folder was untouched.
+fn refused_folder_outcome(
+    temp: &ScratchFolder,
+    window: &mut Headless,
+    tool: &mut Tool,
+    ctx: &ToolContext,
+    nodes: &[accesskit::Node],
+    text: &str,
+) {
+    assert!(!shows_text(nodes, text), "the field is emptied");
     id_tooltip_is(
-        &mut window,
-        &mut tool,
-        &ctx,
-        &nodes,
+        window,
+        tool,
+        ctx,
+        nodes,
         "teams_list_read_only: the data folder is not writable, so the teams list was not \
          changed",
     );
-    assert_eq!(fs::read_to_string(&data).unwrap(), "a file");
+    assert_eq!(
+        fs::read_to_string(temp.path().join("data")).unwrap(),
+        "a file"
+    );
+}
+
+// TC-GUI-07
+#[test]
+fn a_data_folder_that_takes_no_file_empties_the_cell_and_says_so() {
+    let (temp, ctx, mut tool, mut window, nodes) =
+        enter_with_refused_folder("view_id_cell_read_only", "713");
+    refused_folder_outcome(&temp, &mut window, &mut tool, &ctx, &nodes, "713");
+}
+
+// TC-GUI-07
+#[test]
+fn an_id_another_team_holds_meets_the_refused_folder_before_any_question() {
+    let (temp, ctx, mut tool, mut window, nodes) =
+        enter_with_refused_folder("view_id_cell_in_use_read_only", "702");
+    assert!(
+        !shows_text(&nodes, "702 is in use by /a/; reassign?"),
+        "no question before the folder is tested"
+    );
+    refused_folder_outcome(&temp, &mut window, &mut tool, &ctx, &nodes, "702");
 }
 
 // TC-GUI-07

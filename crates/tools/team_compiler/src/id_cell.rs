@@ -98,12 +98,10 @@ pub(crate) fn teams_list_file(ctx: &ToolContext) -> Option<PathBuf> {
     crate::cli::teams_list_path(&settings.teams_list_path, ctx.paths().data_dir.as_deref())
 }
 
-/// Gives `team` the ID `id` in the teams list at `path` ([`TeamsList::assign`]): the list
-/// is read from there (the bundled list when the file is missing), then written back whole,
-/// replacing the file. Any failure leaves the file as it was: no `path` (a relative
-/// setting with no data folder), a file that cannot be read or is no teams list, a write
-/// the folder refuses.
-pub(crate) fn write(path: Option<&Path>, id: TeamId, team: TeamName) -> anyhow::Result<()> {
+/// The teams list `write` and `test_write` work on, read from `path`: `path` itself and
+/// the parsed list, the bundled list when the file is missing. An error for no `path`,
+/// a file that cannot be read, or one that is no teams list.
+fn read_list(path: Option<&Path>) -> anyhow::Result<(&Path, TeamsList)> {
     let path = path.context("there is no data folder to write the teams list in")?;
     let parsed = match fs::read_to_string(path) {
         Ok(text) => TeamsList::parse(&text),
@@ -114,9 +112,38 @@ pub(crate) fn write(path: Option<&Path>, id: TeamId, team: TeamName) -> anyhow::
             return Err(error).with_context(|| format!("cannot read {}", path.display()));
         }
     };
-    let mut list = parsed.with_context(|| format!("{} is no teams list", path.display()))?;
+    let list = parsed.with_context(|| format!("{} is no teams list", path.display()))?;
+    Ok((path, list))
+}
+
+/// Gives `team` the ID `id` in the teams list at `path` ([`TeamsList::assign`]): the list
+/// is read from there (the bundled list when the file is missing), then written back whole,
+/// replacing the file. Any failure leaves the file as it was: no `path` (a relative
+/// setting with no data folder), a file that cannot be read or is no teams list, a write
+/// the folder refuses.
+pub(crate) fn write(path: Option<&Path>, id: TeamId, team: TeamName) -> anyhow::Result<()> {
+    let (path, mut list) = read_list(path)?;
     list.assign(id, team);
     crate::paths::replace_file(path, list.write().as_bytes())
+}
+
+/// Whether the folder holding the teams list at `path` will take a file: everything `write`
+/// checks short of changing the list on disk — `read_list`, then an empty file at
+/// [`crate::paths::temporary_beside`]'s path written and removed. It never creates the list
+/// nor changes its bytes, and leaves no file behind, whether it succeeds or fails (a
+/// removal that fails after a write that succeeded is the error it returns). `enter_id`
+/// runs it before asking anything, so a write the folder will refuse is found before the
+/// member is asked to reassign an ID.
+pub(crate) fn test_write(path: Option<&Path>) -> anyhow::Result<()> {
+    let (path, _) = read_list(path)?;
+    let temporary = crate::paths::temporary_beside(path);
+    if let Err(error) = fs::write(&temporary, b"") {
+        if let Err(removal) = fs::remove_file(&temporary) {
+            log::debug!("{}: kept: {removal}", temporary.display());
+        }
+        return Err(error).with_context(|| format!("cannot write {}", temporary.display()));
+    }
+    fs::remove_file(&temporary).with_context(|| format!("cannot remove {}", temporary.display()))
 }
 
 /// The ID cells' notes, by row key, and the rows the grid draws while a note stands: the
@@ -334,5 +361,34 @@ mod tests {
             fs::read_dir(&path).unwrap().next().is_none(),
             "nothing created inside it"
         );
+    }
+
+    #[test]
+    fn test_write_needs_a_data_folder_and_a_writable_one_stays_empty() {
+        assert!(test_write(None).is_err(), "no data folder");
+        let temp = scratch("id_cell_test_write_empty");
+        let path = temp.path().join("teams_list.txt");
+        test_write(Some(&path)).unwrap();
+        assert!(
+            fs::read_dir(temp.path()).unwrap().next().is_none(),
+            "the folder is still empty: no list created, no temporary left"
+        );
+    }
+
+    #[test]
+    fn test_write_leaves_a_present_list_untouched_and_refuses_a_non_list() {
+        let temp = scratch("id_cell_test_write_list");
+        let path = temp.path().join("teams_list.txt");
+        fs::write(&path, "ID\tName\n702\t/a/\n").unwrap();
+        test_write(Some(&path)).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"ID\tName\n702\t/a/\n");
+        assert_eq!(
+            fs::read_dir(temp.path()).unwrap().count(),
+            1,
+            "nothing beside the list left"
+        );
+        fs::write(&path, "not a teams list").unwrap();
+        assert!(test_write(Some(&path)).is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"not a teams list");
     }
 }

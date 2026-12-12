@@ -6,7 +6,7 @@
 //! Save editor.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use aesthetics_export::RefSlot;
 use anyhow::Context;
@@ -490,16 +490,23 @@ pub(crate) fn logo(version: PesVersion, team_id: u16) -> [String; 3] {
     ["_r_ll", "_r_l", "_r"].map(|size| format!("common/render/symbol/flag/{stem}{size}.png"))
 }
 
+/// The path of the temporary file `replace_file` writes beside `path` and renames onto
+/// it: `.{name}-{pid}.tmp` in `path`'s folder, the name carrying the process id so two
+/// runs writing into one folder stay apart.
+pub(crate) fn temporary_beside(path: &Path) -> PathBuf {
+    let name = path.file_name().map_or_else(
+        || "file".to_owned(),
+        |name| name.to_string_lossy().into_owned(),
+    );
+    path.with_file_name(format!(".{name}-{}.tmp", std::process::id()))
+}
+
 /// Puts `bytes` in place at `path` through a temporary file beside it, renamed onto it, so
 /// `path` holds the previous file (or none) or the whole new one. The temporary file's name
 /// carries the process id, so two runs writing into one folder stay apart; a failure of the
 /// write or the rename removes it. Each failure names the file it concerns.
 pub(crate) fn replace_file(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
-    let name = path.file_name().map_or_else(
-        || "file".to_owned(),
-        |name| name.to_string_lossy().into_owned(),
-    );
-    let temporary = path.with_file_name(format!(".{name}-{}.tmp", std::process::id()));
+    let temporary = temporary_beside(path);
     if let Err(error) = fs::write(&temporary, bytes) {
         if let Err(removal) = fs::remove_file(&temporary) {
             log::debug!("{}: kept: {removal}", temporary.display());
@@ -528,6 +535,19 @@ mod tests {
             .collect();
         names.sort();
         names
+    }
+
+    #[test]
+    fn the_temporary_beside_is_a_dot_file_of_the_target_s_name_and_the_process_id() {
+        let path = Path::new("folder/teams_list.txt");
+        let temporary = temporary_beside(path);
+        assert_eq!(temporary.parent(), path.parent());
+        let name = temporary.file_name().unwrap().to_string_lossy();
+        assert!(
+            name.starts_with(".teams_list.txt-") && name.ends_with(".tmp"),
+            "{name}"
+        );
+        assert_eq!(temporary_beside(path), temporary, "one process, one name");
     }
 
     #[test]
