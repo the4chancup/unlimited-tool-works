@@ -2049,12 +2049,29 @@ fn node_id_right_of(
         .unwrap_or_else(|| panic!("no {role:?} right of {label:?}"))
 }
 
-/// The node of `role` labeled `label`.
+/// The node of `role` labeled `label`, which must be the only one:
+/// two nodes carrying the label panic with each match's bounds, since
+/// returning the first would let the test pass on the draw order alone.
 fn node_labeled<'a>(nodes: &'a [accesskit::Node], role: Role, label: &str) -> &'a accesskit::Node {
-    nodes
+    let matches: Vec<&accesskit::Node> = nodes
         .iter()
-        .find(|node| node.role() == role && node.label() == Some(label))
-        .unwrap_or_else(|| panic!("no {role:?} labeled {label:?}"))
+        .filter(|node| node.role() == role && node.label() == Some(label))
+        .collect();
+    match matches.as_slice() {
+        [] => panic!("no {role:?} labeled {label:?}"),
+        [node] => node,
+        _ => {
+            let bounds = matches
+                .iter()
+                .map(|node| format!("{:?}", node.bounds()))
+                .collect::<Vec<_>>()
+                .join(", ");
+            panic!(
+                "{role:?} labeled {label:?} matches {} nodes: {bounds}",
+                matches.len()
+            )
+        }
+    }
 }
 
 /// The lineup rows' name labels in draw order (the 11 starting-eleven

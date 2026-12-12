@@ -1197,7 +1197,15 @@ fn the_team_view_draws_its_fields_and_edits_them_undoable() {
         !label_value(&nodes, "Slot 1"),
         "the kit slot rows stay behind the dialog"
     );
-    node_labeled(&nodes, Role::Button, &menu_label("Copy/swap"));
+    // Both Tactics bars carry a Copy/swap menu, so the check is that one
+    // draws, not which.
+    let copy_swap = menu_label("Copy/swap");
+    assert!(
+        nodes.iter().any(|node| {
+            node.role() == Role::Button && node.label() == Some(copy_swap.as_str())
+        }),
+        "a Copy/swap menu"
+    );
 
     // A short-name edit lands in the team's entry as one undoable edit.
     let before = team_entry(&view, 734).short_name;

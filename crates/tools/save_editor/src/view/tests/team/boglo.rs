@@ -32,6 +32,25 @@ struct BogloFields<'a> {
     gloves: &'a accesskit::Node,
 }
 
+/// The `label` radio in the group `title` heads: the dialog draws an
+/// `Unchanged` per group, each the labeled radio nearest below its own
+/// group's title.
+fn group_radio<'a>(nodes: &'a [accesskit::Node], title: &str, label: &str) -> &'a accesskit::Node {
+    let top = label_bounds(nodes, title).y1;
+    nodes
+        .iter()
+        .filter(|node| {
+            node.role() == Role::RadioButton
+                && node.label() == Some(label)
+                && node.bounds().is_some_and(|b| b.y0 >= top)
+        })
+        .min_by(|a, b| {
+            let y = |node: &&accesskit::Node| node.bounds().expect("bounds").y0;
+            y(a).partial_cmp(&y(b)).expect("ordered bounds")
+        })
+        .unwrap_or_else(|| panic!("no {label:?} radio in the {title:?} group"))
+}
+
 fn boglo_fields(nodes: &[accesskit::Node]) -> BogloFields<'_> {
     let incremental = node_labeled(nodes, Role::RadioButton, "Set values starting from:");
     let start = right_of(nodes, incremental, Role::SpinButton);
@@ -95,12 +114,16 @@ fn the_ranges_end_reports_an_enabled_label() {
 #[test]
 fn the_boglo_dialogs_fields_share_one_column_across_both_groups() {
     let (_, _, nodes) = open_boglo("boglo_columns");
+    let mut unchanged = Vec::new();
     for title in ["Boot IDs", "Glove IDs"] {
         assert!(label_value(&nodes, title), "the {title} group's title");
+        unchanged.push(group_radio(&nodes, title, "Unchanged"));
     }
-    for label in ["Unchanged", "Set like boot IDs"] {
-        node_labeled(&nodes, Role::RadioButton, label);
-    }
+    assert!(
+        unchanged[0].bounds().expect("bounds").y0 < unchanged[1].bounds().expect("bounds").y0,
+        "each group draws its own Unchanged"
+    );
+    node_labeled(&nodes, Role::RadioButton, "Set like boot IDs");
     let fields = boglo_fields(&nodes);
     let bounds = |node: &accesskit::Node| node.bounds().expect("a field's bounds");
     let left = bounds(fields.start).x0;
