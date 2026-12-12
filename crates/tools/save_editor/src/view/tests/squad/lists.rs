@@ -40,9 +40,34 @@ fn double_click_cell(window: &mut Headless, view: &mut SaveView, name: &str, hea
     }
 }
 
-/// The open list's `label` row.
-fn list_row<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
-    node_labeled(nodes, Role::Button, label)
+/// The open list's `label` row: the Button labeled `label` in the list
+/// `cell` opened, its rows standing below the cell inside its column,
+/// where the Show row's `None` (a playing style's first label) stays out.
+fn list_row<'a>(
+    nodes: &'a [accesskit::Node],
+    cell: &accesskit::Node,
+    label: &str,
+) -> &'a accesskit::Node {
+    let at = cell.bounds().expect("the cell's bounds");
+    let rows: Vec<&accesskit::Node> = nodes
+        .iter()
+        .filter(|node| {
+            node.role() == Role::Button
+                && node.label() == Some(label)
+                && node.bounds().is_some_and(|b| {
+                    b.y0 >= at.y1 - 1.0 && b.x0 < at.x1 + 8.0 && b.x1 > at.x0 - 8.0
+                })
+        })
+        .collect();
+    match rows.as_slice() {
+        [] => panic!("no {label:?} row in the list at the cell"),
+        [row] => row,
+        _ => panic!(
+            "{label:?} matches {} rows in the list at the cell: {:?}",
+            rows.len(),
+            rows.iter().map(|node| node.bounds()).collect::<Vec<_>>()
+        ),
+    }
 }
 
 // SE-GUI-100
@@ -59,14 +84,16 @@ fn pick_lists_open_on_enter_and_double_click_and_write_their_column() {
     pick_block(&mut window, &mut view, ("P72202", "Pos"), ("P72203", "Pos"));
     press(&mut window, &mut view, egui::Key::Enter);
     let nodes = draw(&mut window, &mut view);
-    for code in POSITIONS {
-        list_row(&nodes, code);
-    }
     let cell = cell_in_row(&nodes, "P72203", "Pos", Role::Label);
-    let first = list_row(&nodes, POSITIONS[0]).bounds().expect("bounds");
+    for code in POSITIONS {
+        list_row(&nodes, cell, code);
+    }
+    let first = list_row(&nodes, cell, POSITIONS[0])
+        .bounds()
+        .expect("bounds");
     let under = first.y0 - cell.bounds().expect("bounds").y1;
     assert!((0.0..20.0).contains(&under), "{under} under 72203's cell");
-    click(&mut window, list_row(&nodes, "LB"), &mut view);
+    click(&mut window, list_row(&nodes, cell, "LB"), &mut view);
     assert_eq!(held(&view), [pos_code("LB"); 3], "LB picked");
     undo(&mut window, &mut view);
     assert_eq!(held(&view), before, "one undo step");
@@ -81,7 +108,8 @@ fn pick_lists_open_on_enter_and_double_click_and_write_their_column() {
         .expect("another style");
     press(&mut window, &mut view, egui::Key::Enter);
     let nodes = draw(&mut window, &mut view);
-    let row = list_row(&nodes, &label);
+    let cell = cell_in_row(&nodes, "P72203", "Playing style", Role::Label);
+    let row = list_row(&nodes, cell, &label);
     click(&mut window, row, &mut view);
     assert_eq!(style(&view, 72203), stored, "the style picked");
 
@@ -144,7 +172,7 @@ fn pick_lists_open_on_enter_and_double_click_and_write_their_column() {
     double_click_cell(&mut window, &mut view, "P72204", "Playing style");
     let nodes = draw(&mut window, &mut view);
     let cell = cell_in_row(&nodes, "P72204", "Playing style", Role::Label);
-    let first = list_row(&nodes, &playing_styles(PesVersion::Pes21)[0].1);
+    let first = list_row(&nodes, cell, &playing_styles(PesVersion::Pes21)[0].1);
     let under = first.bounds().expect("bounds").y0 - cell.bounds().expect("bounds").y1;
     assert!((0.0..20.0).contains(&under), "{under} under 72204's cell");
 }
@@ -164,7 +192,8 @@ fn a_pick_and_typed_text_write_their_column_alone() {
     let style_before = style(&view, 72203);
     press(&mut window, &mut view, egui::Key::Enter);
     let nodes = draw(&mut window, &mut view);
-    click(&mut window, list_row(&nodes, "LB"), &mut view);
+    let cell = cell_in_row(&nodes, "P72203", "Pos", Role::Label);
+    click(&mut window, list_row(&nodes, cell, "LB"), &mut view);
     assert_eq!(pos(&view, 72203), pos_code("LB"), "LB picked");
     assert_eq!(style(&view, 72203), style_before, "Playing style kept");
 
@@ -267,7 +296,8 @@ fn the_marked_pick_writes_the_group_and_a_pes16_style_keeps_its_value() {
     assert_eq!(view.squad_cell.slot, 2, "premise: 72203's cell is active");
     press(&mut window, &mut view, egui::Key::Enter);
     let nodes = draw(&mut window, &mut view);
-    click(&mut window, list_row(&nodes, "CB"), &mut view);
+    let cell = cell_in_row(&nodes, "P72203", "Pos", Role::Label);
+    click(&mut window, list_row(&nodes, cell, "CB"), &mut view);
     assert_eq!(pos(&view, 72203), pos_code("CB"), "the active row wrote");
     assert_eq!(pos(&view, 72202), pos_code("CB"), "the group row wrote");
     assert_eq!(pos(&view, 72201), pos_code("GK"), "the row between kept");
