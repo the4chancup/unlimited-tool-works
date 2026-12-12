@@ -53,7 +53,7 @@ each line saying what it waits on.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's `A1winbar` ruled and fixed, ending its reviews),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
-  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) ruled, its fix slice (`a1cobfix2fix`) merged, its SWE-2 round (`S1a1cobfix2fix`) ruled, ending its loop, its fixes (`s1a1cobfix2fixfix`) running, Astra's second round next; the part held on a question (`cobfix2pre`) closed with no fix, by the maintainer's answer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
+  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) ruled, its fix slice (`a1cobfix2fix`) merged, its SWE-2 round (`S1a1cobfix2fix`) ruled, ending its loop, its fixes (`s1a1cobfix2fixfix`) merged, Astra's second round next; the part held on a question (`cobfix2pre`) closed with no fix, by the maintainer's answer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
   both built on Sonnet, whose trial as a sidekick has ended; the first's SWE-2 round (`S1cmplist`) is ruled, its fixes (`s1cmplistfix`) merged, Astra's round briefed for the next Codex window.
 - The hooks' script round (`S1fgverify`, with `S1timegate` and `S1pclogon`) ruled and its fixes made (`s1hooksfix`).
 - Which code of 0.0.3's last three converge parts no paid round has read (`unread`, under
@@ -61,6 +61,8 @@ each line saying what it waits on.
   a paid round's own fix commits as read, and a second search checked each against the round's commit; the
   unread commits are cut into ten Codex rounds, briefed; the first (`A1ushell1`) is ruled, and its fixes
   (`a1ushell1fix`) are merged and the built window's look taken (`a1ushell1look`); their SWE-2 loop is next.
+  The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
+  joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - Astra's first round over the unread code (`A1ushell1`) ruled: 14 of 20 accepted, three on a real input in the
@@ -82,8 +84,8 @@ each line saying what it waits on.
   and its closing fixes made (`a1c2fix`), the kit slots dialog's (`A1seruledb1`) ruled, its two tests added
   (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) ruled, its fixes merged (`a1seruledb2fix`), the picture dialog
   and Copy/swap stats' (`A1seruleds1b`) ruled and its fixes made (`a1seruleds1bfix`), a SWE-2 loop and a second
-  Astra round owed; the dialogs' third part (`A1seruleds1ac`) ruled, its fixes (`a1seruleds1acfix`) merged, a SWE-2 loop and a
-  second Astra round owed. The maintainer's ruling that only a write to the game's own save is checked while its
+  Astra round owed; the dialogs' third part (`A1seruleds1ac`) ruled, its fixes (`a1seruleds1acfix`) merged, their SWE-2 round
+  (`S1a1seruleds1acfix`) running, a second Astra round owed. The maintainer's ruling that only a write to the game's own save is checked while its
   PES runs is merged with its reviews' fixes, one part waiting on a question to the maintainer (`GAMESAVE`).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
@@ -2424,9 +2426,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               draft help. Merged 2026-12-12 (`9c66cc561`, merge `fd4ca3a71`): the Save editor's 1419 tests,
               clippy, fmt, acceptance and comment-refs pass (`.tmp/lead_verify.log` and
               `.tmp/lead_acceptance.log` there)
-            - [ ] **S1a1seruleds1acfix** the SWE-2 loop over `a1seruleds1acfix`, at a free SWE-2.1 hour after
-              `S1a1cobfix2fix`'s (the reminder for 09:02 launches it): brief `.tmp/lead/s1a1seruleds1acfix_brief.md`,
-              run from a worktree `4cc-studio-temp/review_a1seruleds1acfix` at `fd4ca3a71`, made at launch
+            - [~] **S1a1seruleds1acfix** the SWE-2 loop over `a1seruleds1acfix`: brief
+              `.tmp/lead/s1a1seruleds1acfix_brief.md`, its first round running since 2026-12-12 09:02 from a
+              worktree `4cc-studio-temp/review_a1seruleds1acfix` at `fd4ca3a71`
             - [ ] **A2seruleds1ac** Astra's second round, after `S1a1seruleds1acfix`'s loop ends
         - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
@@ -9694,14 +9696,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               accepted, none of reach (a), so the loop ends: a slot's old loose config stays carried in the
               bins CPK once a kit task writes the new one into a teams part (the teams part's copy loads),
               three docstrings or message rows, and an untested Fox branch
-              - [~] **s1a1cobfix2fixfix** the round's fixes, owing no round: the committed kit tasks' loose
+              - [x] **s1a1cobfix2fixfix** the round's fixes, owing no round: the committed kit tasks' loose
                 config paths stop the carry, with a test (TC-OUT-24: the installed bins CPK's copy of a slot
                 the export now configures is not carried); the Fox generated path's carry test (TC-OUT-22's
                 install gains a stale copy at p4's path); three texts (`working_bins`, `loose_kit_configs`,
                 `shared_ids_unrecorded`); a test name. One slice on SWE-2 Flash, running since 2026-12-12
                 08:44 in `4cc-studio-temp/sk_s1a1cobfix2fixfix` (branch `sk/s1a1cobfix2fixfix` at
-                `76d916a29`, brief `.tmp/brief_s1a1cobfix2fixfix.md` there)
-            - [ ] **A2cobfix2** Astra's second round, after `S1a1cobfix2fix`'s loop ends
+                `76d916a29`, brief `.tmp/brief_s1a1cobfix2fixfix.md` there). Every deliverable as briefed,
+                each of its five wrong versions seen failing; the lead added `sandbox.complete` to TC-OUT-24
+                and shared the tests' "nothing reported" check (`assert_not_reported`, seen failing
+                inverted). Merged 2026-12-12 (`2ccd0c51c`, merge `1d1ada740`): the Compiler's tests, clippy,
+                fmt, the text gates and acceptance pass (`.tmp/lead_verify.log` there)
+            - [ ] **A2cobfix2** Astra's second round, over `a1cobfix2fix` and `s1a1cobfix2fixfix` (merges
+              `4d8d15e45` and `1d1ada740`), in the Codex rounds' queue
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
@@ -11060,14 +11067,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             block's column gap ("Players/05 - Bob/        a folder"), which the draft's page collapses. The
             lead made the build follow the draft in the commit closing this item (a label reads each run of
             spaces as one, its test seen red, then on a single-pass replace; DECISIONS "A help search label
-            reads a code block's column gap as one space"), and the rebuilt window shows it. Two differences
-            stay, by design: the build lists the Compiler's hits after the window tools' (`763a47f22`: the help
-            follows the rail), and it finds the changelog's lines, which the draft's sample What's new lacks.
-            Clicking a table's hit jumps to it, highlighted green; that table is cut at the pane's edge
-            (`HELPTABLE`)
+            reads a code block's column gap as one space"), and the rebuilt window shows it. The build also
+            finds the changelog's lines, which the draft's sample What's new lacks. It lists the Compiler's
+            chapter after the window tools' (`763a47f22`: the help follows the rail, where the command-line-only
+            Compiler comes last), which the draft never shows: no ruling of the maintainer's covers it, so it
+            goes to them (`HELPORDER`). Clicking a table's hit jumps to it, highlighted green; that table is
+            cut at the pane's edge (`HELPTABLE`)
           - [ ] **S1a1ushell1fix** the SWE-2 loop over `a1ushell1fix`, at the first free SWE-2.1 hour after
             `S1a1seruleds1acfix`'s: brief `.tmp/lead/s1a1ushell1fix_brief.md`, run from a worktree
-            `4cc-studio-temp/review_a1ushell1fix` at `76d916a29` (the look's label fix too), made at launch
+            `4cc-studio-temp/review_a1ushell1fix` at `1b25ff941` (the look's label fix and `helptablefix` too), made
+            at launch
           - [ ] **A2ushell1** Astra's second round on the surface, after `S1a1ushell1fix`'s loop ends
         - [ ] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB)
         - [ ] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB)
@@ -11444,7 +11453,11 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- [ ] **HELPTABLE** a help table wider than the pane is cut at its edge in the built window, found 2026-12-12
+- [ ] **HELPORDER** the help's chapter order in a build whose Compiler is command-line only: the build lists the
+  Compiler's chapter after the window tools' (it follows the rail, `763a47f22`), the draft right after What's
+  new; no ruling of the maintainer's covers the difference (the overseer's firing 198). Next: a
+  `questions.html` card with both pictures (the built tree and the draft's), with no recommended option
+- [x] **HELPTABLE** a help table wider than the pane is cut at its edge in the built window, found 2026-12-12
   by `a1ushell1look` (`.tmp/lead/built_helpsearch/d_jump_table.png`): the Compiler's "What goes in an
   export" table loses the end of its Replaces column ("(PES 2018, and PE"). The draft wraps both columns'
   cells inside the pane (`.tmp/lead/draft_helpsearch/d_jump_table.png`, by `draft_helptable_shot.py`), so
@@ -11453,8 +11466,15 @@ points there.
   wrap, with no option to change it; so the Help window draws a topic's table itself, as it draws the
   Messages table (the plan's reading-width paragraph, DECISIONS "A help topic's table wraps its cells
   inside the pane")
-  - [ ] **helptablefix** the slice: the Help window draws a topic's table with the Messages table's cells,
-    its columns sharing the pane, on SWE-2 Flash; then the built window's look beside the draft
+  - [x] **helptablefix** the slice: the Help window draws a topic's table with the Messages table's cells,
+    its columns sharing the pane, on SWE-2 Flash, run 2026-12-12 08:53 to 09:11 in
+    `4cc-studio-temp/sk_helptablefix` (brief `.tmp/brief_helptablefix.md` there). Every deliverable as
+    briefed, each wrong version seen failing; the sidekick also made a jump's scroll wait for the grid's
+    drawn pass and each cell report its column's width (the grid had shrunk the columns). The lead reworded
+    a test docstring comment-refs refused and added the CHANGELOG line (0.0.2 shipped a help table). Merged
+    2026-12-12 (`d9de47a5b`, merge `1b25ff941`): studio_core's 647 tests, clippy, fmt and the text gates
+    pass. The built window matches the draft (`.tmp/lead/built_helpsearch/e_table_wrapped.png`): both
+    columns wrap inside the pane, the jump's green over the table. Its SWE-2 round is `S1a1ushell1fix`'s
 - [x] **FGVERIFY** a guard for the lead's long checks run in the foreground, found 2026-12-12 by the overseer
   (firing 190): `just verify-slice` ran in the foreground for minutes, several times, so a reminder due at 02:03
   was read at 02:19 and a SWE-2.1 hour's run started late. The rule ("Detached for long work") already existed
