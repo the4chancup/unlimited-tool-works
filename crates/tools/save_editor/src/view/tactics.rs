@@ -554,6 +554,7 @@ pub(super) fn set_folder_tip(
         ),
         ExeCheck::NoExe => format!("There is no PES exe in {folder}."),
         ExeCheck::NoFolder => format!("{folder} does not exist."),
+        ExeCheck::NotFolder => format!("{folder} is not a folder."),
     };
     format!("{tip} {found}")
 }

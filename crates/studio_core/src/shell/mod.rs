@@ -1235,7 +1235,9 @@ mod tests {
 
     // The context's per-version exe checks re-list on the window's regained
     // focus, the sidebar's own rule: a folder that gains its exe between two
-    // asks reads Found only after the focused frame.
+    // asks reads Found only after the focused frame. A focused frame comes
+    // first, so the flag the drop reads has already been set once: a version
+    // that sets it on focus and never clears it keeps the stale check.
     #[test]
     fn the_contexts_exe_checks_are_dropped_on_the_windows_regained_focus() {
         let egui_ctx = test_context();
@@ -1251,6 +1253,7 @@ mod tests {
             Some(dir.path().to_path_buf()),
             vec![calls_a],
         );
+        frame(&egui_ctx, &mut app, Vec::new(), true);
         assert_eq!(
             ctx.pes_exe_check_for(PesVersion::Pes21),
             crate::ExeCheck::NoExe,
@@ -1338,7 +1341,7 @@ mod tests {
         // menu's Threads box focused, Ctrl+Q still asks for the close.
         let nodes = idle(&egui_ctx, &mut app, 2).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         assert!(has_text(&nodes, "Threads"), "the settings menu is open");
         click(
             &egui_ctx,
@@ -1358,7 +1361,7 @@ mod tests {
         let out = frame_closing(&egui_ctx, &mut app);
         assert!(out.commands.contains(&egui::ViewportCommand::CancelClose));
         assert_eq!(app.active, 0, "A's prompt is the active view");
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         assert!(
             !has_text(&nodes, "Threads"),
             "the settings menu is gone once the close is held"
@@ -1471,7 +1474,7 @@ mod tests {
         // The settings menu open over B's view when the close is asked.
         let nodes = idle(&egui_ctx, &mut app, 2).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         assert!(has_text(&nodes, "Threads"), "the menu is open");
 
         // The close is held: A's prompt becomes the view, and the menu's modal no
@@ -1479,7 +1482,7 @@ mod tests {
         let out = frame_closing(&egui_ctx, &mut app);
         assert!(out.commands.contains(&egui::ViewportCommand::CancelClose));
         assert_eq!(app.active, 0);
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         assert!(
             !has_text(&nodes, "Threads"),
             "the settings menu is gone once the close is held"
@@ -1523,13 +1526,13 @@ mod tests {
             } else {
                 app.sidebar.about_open = true;
             }
-            let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+            let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
             assert!(has_label(&nodes, button), "the {button} modal is open");
 
             let out = frame_closing(&egui_ctx, &mut app);
             assert!(out.commands.contains(&egui::ViewportCommand::CancelClose));
             assert_eq!(app.active, 0);
-            let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+            let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
             assert!(
                 !has_label(&nodes, button),
                 "the {button} modal is gone once the close is held"
@@ -1857,7 +1860,7 @@ mod tests {
             started_tx.send(()).expect("the test listens");
             Ok(crate::updater::releases_fixture())
         });
-        idle(&egui_ctx, &mut app, 3);
+        clock_settled(&egui_ctx, &mut app, 0.3);
         // A started check shows in the state the frame sets itself,
         // which a starved worker cannot delay.
         assert!(

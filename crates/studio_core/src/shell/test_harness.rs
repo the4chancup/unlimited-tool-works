@@ -488,7 +488,7 @@ pub(super) fn test_dir_path(name: &str) -> PathBuf {
 
 /// A test's folder, `test_dir(name)`, held as a value: for the tests that want a real
 /// data directory, since a `None` `data_dir` opens the first-run dialog (ST-RUN-01)
-/// and a missing folder raises `data_dir_read_only` at the first save.
+/// and a missing folder raises `settings_save_failed` at the first save.
 pub(crate) struct TestDir(PathBuf);
 
 impl TestDir {
@@ -655,6 +655,29 @@ pub(super) fn run_frame(
     }
 }
 
+/// The `RawInput` of a real window `size_px` native pixels big on a monitor at
+/// `native_ppp`: `inner_rect` and `screen_rect` are the pixels over the
+/// pixels-per-point of the context's current zoom (`update_viewport_info`,
+/// `take_egui_input`), `native_pixels_per_point` the monitor's raw scale
+/// factor. A test needing events or a clock step adjusts the result and hands
+/// it to `run_frame`.
+pub(super) fn window_input(
+    ctx: &egui::Context,
+    size_px: egui::Vec2,
+    native_ppp: f32,
+) -> egui::RawInput {
+    let mut input = raw_input(Vec::new(), true, None, None);
+    let size_pt = size_px / (ctx.zoom_factor() * native_ppp);
+    input.screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size_pt));
+    let info = input
+        .viewports
+        .get_mut(&egui::ViewportId::ROOT)
+        .expect("`RawInput::default` carries the root viewport");
+    info.native_pixels_per_point = Some(native_ppp);
+    info.inner_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size_pt));
+    input
+}
+
 /// The title strings the frame's viewport commands carry, in order.
 pub(super) fn titles(output: &FrameOutput) -> Vec<String> {
     output
@@ -799,6 +822,23 @@ pub(super) fn idle(ctx: &egui::Context, app: &mut StudioApp, n: usize) -> FrameO
 pub(super) fn frame_after(ctx: &egui::Context, app: &mut StudioApp, seconds: f64) -> FrameOutput {
     let time = ctx.input(|input| input.time) + seconds;
     frame_at(ctx, app, Vec::new(), true, Some(time))
+}
+
+/// `seconds` of egui clock in frames of at most 0.1 s each, returning the last
+/// frame's output. One big step would leave egui's motion mid-flight: a scroll
+/// moves at most 0.1 s a frame (`ScrollArea`), and an animation at most the
+/// frame's `stable_dt`, the predicted 1/60 s after a frame that asked for no
+/// repaint.
+pub(super) fn clock_settled(ctx: &egui::Context, app: &mut StudioApp, seconds: f64) -> FrameOutput {
+    let mut left = seconds;
+    let mut out = frame_after(ctx, app, left.min(0.1));
+    left -= left.min(0.1);
+    while left > 0.0 {
+        let step = left.min(0.1);
+        out = frame_after(ctx, app, step);
+        left -= step;
+    }
+    out
 }
 
 /// A node carries `needle` as its text: label-role nodes (plain text, tooltips, the

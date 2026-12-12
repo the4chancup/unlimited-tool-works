@@ -197,8 +197,8 @@ pub enum ShellRequest {
 }
 
 /// What the sidebar's exe check found at its last listing of the resolved PES folder
-/// (ST-SIDE-03): the PES selector is red on `OtherVersion`, amber on `NoExe` and
-/// `NoFolder`, uncolored on `Found`.
+/// (ST-SIDE-03): the PES selector is red on `OtherVersion`, amber on `NoExe`,
+/// `NoFolder` and `NotFolder`, uncolored on `Found`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExeCheck {
     /// The resolved PES folder holds the selected version's exe.
@@ -209,6 +209,8 @@ pub enum ExeCheck {
     NoExe,
     /// It does not exist (or cannot be listed).
     NoFolder,
+    /// It exists and is a file: the setting names the exe's own path, not a folder.
+    NotFolder,
 }
 
 /// The GUI's repaint waker: `run_gui` installs

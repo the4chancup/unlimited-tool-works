@@ -1397,53 +1397,79 @@ mod tests {
     #[test]
     fn the_help_window_first_opens_at_1000_by_600_capped_at_ninety_percent_of_the_shells_window() {
         let dir = TestDir::new("help_size");
-        for (screen, min, size) in [
+        for (size_px, native_ppp, min, size) in [
+            // 1280 x 600 points: the height caps at 90% of the window's,
+            // under 600, the width stays 1000, centered.
             (
-                egui::vec2(1037.0, 648.0),
-                egui::pos2(52.0, 32.5),
-                egui::vec2(933.0, 583.0),
+                egui::vec2(1280.0, 600.0),
+                1.0_f32,
+                egui::pos2(140.0, 30.0),
+                egui::vec2(1000.0, 540.0),
             ),
+            // 1280 x 800 points: the full 1000 x 600, centered.
             (
                 egui::vec2(1280.0, 800.0),
+                1.0,
+                egui::pos2(140.0, 100.0),
+                egui::vec2(1000.0, 600.0),
+            ),
+            // 1037 x 648 native pixels at scale 1: under the design width the
+            // shell zooms the UI to 81%, laying the window out at 1280 x 800
+            // points, so the help is the 1000 x 600 of that layout.
+            (
+                egui::vec2(1037.0, 648.0),
+                1.0,
                 egui::pos2(140.0, 100.0),
                 egui::vec2(1000.0, 600.0),
             ),
         ] {
-            // One context per screen: a kept area rect is per-Context, and each
-            // iteration stands for a program run at that window size.
+            // One context per window: a kept area rect and a set zoom are
+            // per-Context, and each iteration stands for a program run at
+            // that window size.
             let egui_ctx = test_context();
             let Shell { mut app, .. } = help_shell(dir.path());
-            let input = |events: Vec<egui::Event>, time: Option<f64>| {
-                let mut input = raw_input(events, true, time, None);
-                input.screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen));
-                input
-            };
+            // The zoom a narrow window asks for lands on the next pass, which
+            // the zoom change discards; counted frames for it before F1, so
+            // the window first lays out at the settled zoom.
             run_frame(
                 &egui_ctx,
                 &mut app,
-                input(vec![key(egui::Key::F1, true)], None),
+                window_input(&egui_ctx, size_px, native_ppp),
             );
-            // The window fades in over the input time: counted frames for
-            // its node to land, then one clock step.
-            for _ in 0..3 {
-                run_frame(&egui_ctx, &mut app, input(Vec::new(), None));
+            for _ in 0..4 {
+                run_frame(
+                    &egui_ctx,
+                    &mut app,
+                    window_input(&egui_ctx, size_px, native_ppp),
+                );
             }
-            let out = run_frame(
-                &egui_ctx,
-                &mut app,
-                input(Vec::new(), Some(egui_ctx.input(|i| i.time) + 0.5)),
-            );
+            let mut open = window_input(&egui_ctx, size_px, native_ppp);
+            open.events.push(key(egui::Key::F1, true));
+            run_frame(&egui_ctx, &mut app, open);
+            // The window's fade-in, counted frames, then one clock step.
+            for _ in 0..3 {
+                run_frame(
+                    &egui_ctx,
+                    &mut app,
+                    window_input(&egui_ctx, size_px, native_ppp),
+                );
+            }
+            let mut later = window_input(&egui_ctx, size_px, native_ppp);
+            later.time = Some(egui_ctx.input(|i| i.time) + 0.5);
+            let out = run_frame(&egui_ctx, &mut app, later);
             let bounds = help_window_node(&out.nodes)
                 .expect("the help window is drawn")
                 .bounds()
                 .expect("the window carries bounds");
             let expected = egui::Rect::from_min_size(min, size);
+            // A point of slack: the zoom is a ratio of the native width, so
+            // the laid-out width lands a fraction off the design's.
             assert!(
-                (bounds.x0 as f32 - expected.min.x).abs() <= 0.5
-                    && (bounds.y0 as f32 - expected.min.y).abs() <= 0.5
-                    && (bounds.x1 as f32 - expected.max.x).abs() <= 0.5
-                    && (bounds.y1 as f32 - expected.max.y).abs() <= 0.5,
-                "screen {screen:?}: bounds {bounds:?} vs {expected:?}"
+                (bounds.x0 as f32 - expected.min.x).abs() <= 1.0
+                    && (bounds.y0 as f32 - expected.min.y).abs() <= 1.0
+                    && (bounds.x1 as f32 - expected.max.x).abs() <= 1.0
+                    && (bounds.y1 as f32 - expected.max.y).abs() <= 1.0,
+                "window {size_px:?} at {native_ppp}: bounds {bounds:?} vs {expected:?}"
             );
         }
     }
@@ -1456,7 +1482,7 @@ mod tests {
         let Shell { mut app, .. } = help_shell(dir.path());
         let egui_ctx = test_context();
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         let bounds = help_window_node(&nodes)
             .expect("the help window is drawn")
             .bounds()
@@ -1464,29 +1490,8 @@ mod tests {
         let press = egui::pos2(bounds.x1 as f32 - 1.0, bounds.y1 as f32 - 1.0);
         // Far past the floor: a 60 x 60 corner.
         let target = egui::pos2(bounds.x0 as f32 + 60.0, bounds.y0 as f32 + 60.0);
-        let button = |pos: egui::Pos2, pressed: bool| egui::Event::PointerButton {
-            pos,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: egui::Modifiers::default(),
-        };
-        frame(
-            &egui_ctx,
-            &mut app,
-            vec![egui::Event::PointerMoved(press), button(press, true)],
-            true,
-        );
-        for step in 1..=5 {
-            let at = press + (target - press) * (step as f32 / 5.0);
-            frame(
-                &egui_ctx,
-                &mut app,
-                vec![egui::Event::PointerMoved(at)],
-                true,
-            );
-        }
-        frame(&egui_ctx, &mut app, vec![button(target, false)], true);
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        drag(&egui_ctx, &mut app, press, target);
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         let after = help_window_node(&nodes)
             .expect("the help window is drawn")
             .bounds()
@@ -1496,6 +1501,83 @@ mod tests {
             (width - 420.0).abs() <= 0.5 && (height - 200.0).abs() <= 0.5,
             "the corner drag left {width} x {height}, not the 420 x 200 floor"
         );
+    }
+
+    /// A drag with the primary button from `from` to `to`: the press, five
+    /// moves, the release, a frame each.
+    fn drag(egui_ctx: &egui::Context, app: &mut StudioApp, from: egui::Pos2, to: egui::Pos2) {
+        let button = |pos: egui::Pos2, pressed: bool| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::default(),
+        };
+        frame(
+            egui_ctx,
+            app,
+            vec![egui::Event::PointerMoved(from), button(from, true)],
+            true,
+        );
+        for step in 1..=5 {
+            let at = from + (to - from) * (step as f32 / 5.0);
+            frame(egui_ctx, app, vec![egui::Event::PointerMoved(at)], true);
+        }
+        frame(egui_ctx, app, vec![button(to, false)], true);
+    }
+
+    // egui keeps the help window's rectangle by its id across a close and a
+    // reopen, for the session: a moved and resized window comes back as it
+    // was left, not at the first-open rect.
+    #[test]
+    fn a_moved_and_resized_help_window_keeps_its_rectangle_across_a_reopen() {
+        let dir = TestDir::new("help_rect_kept");
+        let Shell { mut app, .. } = help_shell(dir.path());
+        let egui_ctx = test_context();
+        frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
+        let bounds = |nodes: &[accesskit::Node]| {
+            help_window_node(nodes)
+                .expect("the help window is drawn")
+                .bounds()
+                .expect("the window carries bounds")
+        };
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
+        let start = bounds(&nodes);
+
+        // The title bar's drag moves the window; the corner's shrinks it,
+        // staying well above the 420 x 200 floor.
+        let title = egui::pos2((start.x0 + start.x1) as f32 / 2.0, start.y0 as f32 + 10.0);
+        drag(&egui_ctx, &mut app, title, title + egui::vec2(80.0, -40.0));
+        let moved = bounds(&clock_settled(&egui_ctx, &mut app, 0.5).nodes);
+        let corner = egui::pos2(moved.x1 as f32 - 1.0, moved.y1 as f32 - 1.0);
+        drag(&egui_ctx, &mut app, corner, corner - egui::vec2(90.0, 50.0));
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
+        let kept = bounds(&nodes);
+        assert!(
+            (kept.x0 - start.x0).abs() > 10.0 && (start.y1 - start.y0) - (kept.y1 - kept.y0) > 10.0,
+            "premise: the drags moved and shrank the window: {start:?} -> {kept:?}"
+        );
+
+        // The × closes it; the `?` opens it again on the same rectangle.
+        click(&egui_ctx, &mut app, entry(&nodes, "Close window"));
+        let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+        assert!(
+            help_window_node(&nodes).is_none(),
+            "the × closed the window"
+        );
+        click(&egui_ctx, &mut app, help_button(&nodes));
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
+        let back = bounds(&nodes);
+        for (name, a, b) in [
+            ("x0", kept.x0, back.x0),
+            ("y0", kept.y0, back.y0),
+            ("x1", kept.x1, back.x1),
+            ("y1", kept.y1, back.y1),
+        ] {
+            assert!(
+                (a - b).abs() <= 0.5,
+                "the reopened window's {name} is {b}, not the {a} it had"
+            );
+        }
     }
 
     // ST-HELP-01
@@ -1512,7 +1594,7 @@ mod tests {
         // F1 opens the window on the active tool's chapter, its first topic drawn.
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
         // The chapter's header animates open over about 0.2 s of frames.
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         assert!(
             help_window_node(&nodes).is_some(),
             "F1 opened the help window"
@@ -1564,7 +1646,7 @@ mod tests {
 
         // Clicking it draws the catalog: every code with its severity.
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         assert_eq!(app.help_window.showing(), Some(("b", "messages")));
         for text in ["beta_warn", "Warning", "beta_fatal", "Fatal"] {
             assert!(has_text(&nodes, text), "the catalog row is drawn: {text}");
@@ -1580,7 +1662,7 @@ mod tests {
         assert_eq!(app.help_window.showing(), None);
 
         click(&egui_ctx, &mut app, help_button(&nodes));
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         assert_eq!(
             app.help_window.showing(),
             Some(("b", "beta-topic")),
@@ -1641,7 +1723,7 @@ mod tests {
         assert_eq!(rail, ["Alpha", "Beta", "Gamma"], "the rail's order");
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         assert_eq!(
             top_down(&nodes, &[Role::DisclosureTriangle]),
             [
@@ -1672,7 +1754,7 @@ mod tests {
             &mut app,
             entry(&nodes, "Beta › Messages › beta_warn: beta warns"),
         );
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         assert_eq!(app.help_window.showing(), Some(("b", "messages")));
         assert_eq!(
             app.help_window.highlight(),
@@ -1703,7 +1785,7 @@ mod tests {
                 "Alpha › Alpha start › Alpha keeps its TEAMS in a folder.",
             ),
         );
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         assert_eq!(app.help_window.showing(), Some(("a", "alpha-start")));
         assert_eq!(
             app.help_window.highlight(),
@@ -1735,7 +1817,7 @@ mod tests {
         let egui_ctx = test_context();
 
         search_for(&egui_ctx, &mut app, "alpha");
-        let nodes = idle(&egui_ctx, &mut app, 4).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.4).nodes;
 
         let bounds = |label: &str| {
             nodes
@@ -1792,7 +1874,7 @@ mod tests {
         let egui_ctx = test_context();
 
         search_for(&egui_ctx, &mut app, "zzwide");
-        let out = idle(&egui_ctx, &mut app, 4);
+        let out = clock_settled(&egui_ctx, &mut app, 0.4);
 
         let label = format!("Alpha › Alpha start › {}", "zzwide ".repeat(40).trim_end());
         let entry = out
@@ -1833,10 +1915,10 @@ mod tests {
 
         // Alpha's chapter opens on `alpha-start`, whose second paragraph holds the link.
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         assert_eq!(app.help_window.showing(), Some(("a", "alpha-start")));
         click(&egui_ctx, &mut app, entry(&nodes, "the other"));
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         assert_eq!(
             app.help_window.showing(),
             Some(("b", "beta-topic")),
@@ -1881,7 +1963,7 @@ mod tests {
             .find(|node| node.role() == Role::Link && node.label() == Some("alpha_error"))
             .expect("the code's link node");
         click(&egui_ctx, &mut app, link);
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         assert_eq!(
             app.help_window.showing(),
             Some(("a", "messages")),
@@ -1917,7 +1999,7 @@ mod tests {
         });
         let nodes = idle(&egui_ctx, &mut app, 2).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Read up"));
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         assert_eq!(app.help_window.showing(), Some(("b", "messages")));
         assert_eq!(
             app.help_window.highlight(),
@@ -1929,10 +2011,10 @@ mod tests {
         // Opening the help while the settings menu is open closes the menu.
         let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         assert!(has_text(&nodes, "Threads"), "the settings menu is open");
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         assert!(
             !has_text(&nodes, "Threads"),
             "opening the help closed the menu"
@@ -1955,10 +2037,10 @@ mod tests {
             &mut app,
             entry(&nodes, crate::shell::sidebar::REPORT_LABEL),
         );
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         assert!(has_label(&nodes, "Save…"), "the report dialog is open");
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
         assert!(
             !has_label(&nodes, "Save…"),
             "opening the help closed the report dialog"
@@ -1983,9 +2065,9 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
 
         // The wrapped label is the `Label` node carrying the whole cell text; its
         // `TextRun` children are per row (each one line tall).
@@ -2069,9 +2151,9 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
 
         let when = label_bounds(&nodes, "condition long enough")
             .expect("the long When cell")
@@ -2144,9 +2226,9 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
 
         let top = |code: &str| {
             label_bounds(&nodes, code)
@@ -2187,7 +2269,7 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         // A selectable_label reports its selected state as a toggle; the open
         // chapter's first topic is selected, the rest are not.
         let toggled = |nodes: &[accesskit::Node], label: &str| {
@@ -2201,7 +2283,7 @@ mod tests {
         assert_eq!(toggled(&nodes, "Messages"), Some(Some(Toggled::False)));
 
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         assert_eq!(toggled(&nodes, "Beta topic"), Some(Some(Toggled::False)));
         assert_eq!(toggled(&nodes, "Beta more"), Some(Some(Toggled::False)));
         assert_eq!(toggled(&nodes, "Messages"), Some(Some(Toggled::True)));
@@ -2217,7 +2299,7 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let shapes = idle(&egui_ctx, &mut app, 5).shapes;
+        let shapes = clock_settled(&egui_ctx, &mut app, 0.5).shapes;
         let strong = egui_ctx
             .style_of(egui_ctx.theme())
             .visuals
@@ -2356,6 +2438,18 @@ mod tests {
             "premise: the windows share {both:?}, the cover alone holds {bare:?}: \
              {help_rect:?} {cover_rect:?}"
         );
+        // Before any click the layers already read right: the start page's
+        // cover on its own `Middle` layer under the help's.
+        assert_eq!(
+            egui_ctx.layer_id_at(bare),
+            Some(cover_layer),
+            "the cover's own part reads the cover's layer before any click"
+        );
+        assert_eq!(
+            egui_ctx.layer_id_at(both),
+            Some(help_layer),
+            "the overlap reads the help's layer before any click"
+        );
 
         // A click where the windows overlap lands on the help, which is on top.
         show(&mut window, pointer(both, true));
@@ -2474,7 +2568,7 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         assert_eq!(app.help_window.showing(), Some(("a", "a-one")));
         let bounds = |text: &str| {
             label_bounds(&nodes, text)
@@ -2631,7 +2725,7 @@ mod tests {
         // The jump's scroll animates over up to 0.3 s, longer than the jump's
         // settling frames: counted frames, then clock steps past it — the
         // first can be the frame the scroll's target is set on.
-        idle(&egui_ctx, &mut app, 4);
+        clock_settled(&egui_ctx, &mut app, 0.4);
         frame_after(&egui_ctx, &mut app, 0.5);
         let out = frame_after(&egui_ctx, &mut app, 0.5);
         assert_eq!(
@@ -2669,7 +2763,7 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         // The first paragraph is in view at the top.
         let first = label_bounds(&nodes, "firstpara opener").expect("first paragraph");
         assert!(first.bounds().unwrap().y0 >= pane_top(&nodes));
@@ -2693,7 +2787,7 @@ mod tests {
             true,
         );
         // egui smooths wheel input across frames: the queued delta drains over a few.
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         let first = label_bounds(&nodes, "firstpara opener");
         assert!(
             first.is_none() || first.unwrap().bounds().unwrap().y1 <= pane_top(&nodes),
@@ -2702,7 +2796,7 @@ mod tests {
 
         // A topic jump scrolls the pane back to its top.
         click(&egui_ctx, &mut app, entry(&nodes, "Long topic"));
-        let nodes = idle(&egui_ctx, &mut app, 6).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
         let first = label_bounds(&nodes, "firstpara opener").expect("first paragraph");
         assert!(
             first.bounds().unwrap().y0 >= pane_top(&nodes) - 1.0,
@@ -2739,7 +2833,7 @@ mod tests {
         });
         let nodes = idle(&egui_ctx, &mut app, 2).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Open help"));
-        idle(&egui_ctx, &mut app, 4);
+        clock_settled(&egui_ctx, &mut app, 0.4);
         frame_after(&egui_ctx, &mut app, 0.5);
         let nodes = frame_after(&egui_ctx, &mut app, 0.5).nodes;
         assert_eq!(app.help_window.showing(), Some(("b", "messages")));
@@ -2791,7 +2885,7 @@ mod tests {
         });
         let nodes = idle(&egui_ctx, &mut app, 2).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Open help"));
-        let nodes = idle(&egui_ctx, &mut app, 6).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
         let before = label_bounds(&nodes, "row_30")
             .expect("the anchored row")
             .bounds()
@@ -2816,7 +2910,7 @@ mod tests {
             ],
             true,
         );
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         let moved = match label_bounds(&nodes, "row_30") {
             Some(node) => before - node.bounds().unwrap().y0,
             None => f64::MAX,
@@ -2857,7 +2951,7 @@ mod tests {
         });
         let nodes = idle(&egui_ctx, &mut app, 2).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Open help"));
-        idle(&egui_ctx, &mut app, 4);
+        clock_settled(&egui_ctx, &mut app, 0.4);
         frame_after(&egui_ctx, &mut app, 0.5);
         let out = frame_after(&egui_ctx, &mut app, 0.5);
         assert_eq!(app.help_window.highlight(), (None, Some("row_30")));
@@ -2977,12 +3071,12 @@ mod tests {
         // Alpha's chapter opens on `alpha-start`; click its Messages entry, then the
         // link in the first row's When cell.
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         assert_eq!(app.help_window.showing(), Some(("a", "alpha-start")));
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "the other topic"));
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         assert_eq!(
             app.help_window.showing(),
             Some(("b", "beta-topic")),
@@ -3009,7 +3103,7 @@ mod tests {
         // A click on another topic's tree entry (Beta's open chapter) jumps to it
         // and clears the box.
         click(&egui_ctx, &mut app, entry(&nodes, "Beta more"));
-        idle(&egui_ctx, &mut app, 5);
+        clock_settled(&egui_ctx, &mut app, 0.5);
         assert!(
             app.help_window.search_text().is_empty(),
             "the tree click cleared the search box"
@@ -3201,7 +3295,7 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 8).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.8).nodes;
         assert_eq!(app.help_window.showing(), Some(("a", "exports")));
 
         let right = pane_right(&egui_ctx, &nodes);
@@ -3355,7 +3449,7 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 8).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.8).nodes;
         assert_eq!(app.help_window.showing(), Some(("a", "exports")));
 
         let right = pane_right(&egui_ctx, &nodes);
@@ -3465,9 +3559,9 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         let code = label_bounds(&nodes, "a_very_long_message_code_with_forty_characters_x")
             .expect("the code node");
         assert!(
@@ -3493,9 +3587,9 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         assert!(has_text(&nodes, "bold"), "the strong text is drawn");
         assert!(has_text(&nodes, "code"), "the code span is drawn");
         assert!(
@@ -3515,7 +3609,7 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let out = idle(&egui_ctx, &mut app, 5);
+        let out = clock_settled(&egui_ctx, &mut app, 0.5);
 
         // The panel's right edge: the window's content left (the search box spans
         // the content width, so its own left edge is the panel's) plus the panel's
@@ -3537,7 +3631,7 @@ mod tests {
             vec![egui::Event::PointerMoved(edge)],
             true,
         );
-        let out = idle(&egui_ctx, &mut app, 3);
+        let out = clock_settled(&egui_ctx, &mut app, 0.3);
         assert_eq!(
             out.platform.cursor_icon,
             egui::CursorIcon::Default,
@@ -3594,7 +3688,7 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        idle(&egui_ctx, &mut app, 4);
+        clock_settled(&egui_ctx, &mut app, 0.4);
         let out = frame_after(&egui_ctx, &mut app, 0.5);
         let content_left = search_box(&out.nodes)
             .bounds()
@@ -3669,9 +3763,9 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        idle(&egui_ctx, &mut app, 4);
+        clock_settled(&egui_ctx, &mut app, 0.4);
         // The click leaves the pointer on the row, whose edge paints only at
         // rest: move it off before the measured frame.
         frame(
@@ -3735,7 +3829,7 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        idle(&egui_ctx, &mut app, 4);
+        clock_settled(&egui_ctx, &mut app, 0.4);
         let out = frame_after(&egui_ctx, &mut app, 0.5);
         let bounds = |label: &str| {
             out.nodes

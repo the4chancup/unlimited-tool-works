@@ -49,6 +49,10 @@ pub(crate) fn version_of_exe(name: &str) -> Option<PesVersion> {
 pub(crate) fn check_pes_folder(version: PesVersion, folder: &Path) -> ExeCheck {
     let entries = match std::fs::read_dir(folder) {
         Ok(entries) => entries,
+        // A path that is a file cannot be listed but does exist: the setting
+        // names the exe's own path, which the member can be told apart from a
+        // folder that is missing.
+        Err(_) if folder.is_file() => return ExeCheck::NotFolder,
         Err(_) => return ExeCheck::NoFolder,
     };
     let mut other = None;
@@ -313,6 +317,26 @@ mod tests {
     fn cmdlines_hold_this_test_process() {
         let own = std::fs::read("/proc/self/cmdline").expect("/proc/self is readable");
         assert!(cmdlines().contains(&own), "own cmdline not in the list");
+    }
+
+    // A folder setting that names a file (the exe's own path typed in) reads
+    // `NotFolder`, a missing path `NoFolder`.
+    // ST-SIDE-03
+    #[test]
+    fn check_pes_folder_tells_a_file_from_a_missing_folder() {
+        let dir = crate::shell::test_harness::test_dir("check_pes_folder_file");
+        let exe = dir.join("PES2021.exe");
+        std::fs::write(&exe, b"").unwrap();
+        assert_eq!(
+            check_pes_folder(PesVersion::Pes21, &exe),
+            ExeCheck::NotFolder,
+            "the setting names the exe's own path"
+        );
+        assert_eq!(
+            check_pes_folder(PesVersion::Pes21, &dir.join("missing")),
+            ExeCheck::NoFolder,
+            "a path that is not there"
+        );
     }
 
     #[test]

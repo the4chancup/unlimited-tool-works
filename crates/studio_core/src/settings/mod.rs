@@ -4,7 +4,7 @@
 //! carries settings across versions without a migration step.
 //!
 //! Saving is the caller's policy: this module writes the file and reports failure; the shell
-//! keeps the in-memory settings and raises the `data_dir_read_only` condition.
+//! keeps the in-memory settings and raises the `settings_save_failed` condition.
 
 mod common;
 #[cfg(not(target_arch = "wasm32"))]

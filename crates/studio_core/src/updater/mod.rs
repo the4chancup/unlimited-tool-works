@@ -506,8 +506,13 @@ mod tests {
 
     #[test]
     fn the_releases_list_is_read_from_the_variable_when_it_is_set() {
-        assert_eq!(releases_url(None), RELEASES_URL, "unset");
-        assert_eq!(releases_url(Some("")), RELEASES_URL, "empty");
+        for value in [None, Some("")] {
+            let url = releases_url(value);
+            assert!(
+                url.contains("per_page=100"),
+                "the default URL asks for GitHub's most releases per page: {url}"
+            );
+        }
         assert_eq!(
             releases_url(Some("http://127.0.0.1:8000/releases.json")),
             "http://127.0.0.1:8000/releases.json",

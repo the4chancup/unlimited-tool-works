@@ -492,6 +492,7 @@ fn installs(ctx: &ToolContext) -> String {
                 ExeCheck::OtherVersion(other) => format!("{other}'s exe"),
                 ExeCheck::NoExe => "no PES exe".to_owned(),
                 ExeCheck::NoFolder => "folder not found".to_owned(),
+                ExeCheck::NotFolder => "not a folder".to_owned(),
             };
             format!("{version}: {} ({found})", folder.display())
         })

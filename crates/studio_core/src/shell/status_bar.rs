@@ -1402,14 +1402,14 @@ mod tests {
 
         // Hovering the entry shows the tooltip. A hover that follows a click within 0.1 s is
         // suppressed, so the pick's click ages out first; `is_still` then takes about 0.1 s
-        // of idle frames.
-        let nodes = idle(&egui_ctx, &mut app, 8).nodes;
+        // of clock.
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.2).nodes;
         let node = nodes
             .iter()
             .find(|node| node.value() == Some("Settings could not be saved"))
             .expect("the condition's text label");
         frame(&egui_ctx, &mut app, hover(node), true);
-        let nodes = idle(&egui_ctx, &mut app, 8).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
         // The save's own error text is in the tooltip: the same save on the same
         // path gives it here.
         let expected = {
