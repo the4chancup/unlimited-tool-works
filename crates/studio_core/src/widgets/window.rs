@@ -13,8 +13,18 @@
 /// - at the start of `add_contents`, in the global style and in the
 ///   contents' own `Ui` (the window copied its style while the colour was
 ///   set), so a popup or menu the contents open takes the grey;
-/// - after `show` returns, because egui skips `add_contents` for a closed
-///   window and the colour would stay set.
+/// - after `show` returns, because egui skips `add_contents` for a fully
+///   closed window and the colour would stay set.
+///
+/// egui keeps a closed window's layer in front, so with Help closed over
+/// another window, no window on screen would be in front until one is
+/// clicked. So the windows each pass draws are recorded, and a pass that ends
+/// with the window in front not drawn, though the pass before drew it, brings
+/// its own windows to the front in their order among themselves. The highest
+/// of them is in front from the next pass, which egui is asked for at once.
+/// This is done as the pass ends, not in this call, because only then is it
+/// known that the window in front was not drawn, and egui asks for no pass
+/// after a closing window's last one.
 pub fn show_window<R>(
     ctx: &egui::Context,
     window: egui::Window<'_>,
@@ -38,7 +48,77 @@ pub fn show_window<R>(
         add_contents(ui)
     });
     set_open_fill(ctx, grey);
+    if let Some(shown) = &shown {
+        record_drawn(ctx, shown.response.layer_id);
+    }
     shown
+}
+
+/// The layers of the windows `show_window` drew in pass number `pass` and in
+/// the pass before it, kept in egui's memory under `drawn_id()`.
+#[derive(Clone, Default)]
+struct Drawn {
+    pass: u64,
+    this: Vec<egui::LayerId>,
+    last: Vec<egui::LayerId>,
+}
+
+impl Drawn {
+    /// The record as pass number `pass` sees it.
+    fn at(mut self, pass: u64) -> Self {
+        if self.pass != pass {
+            self.last = if self.pass + 1 == pass {
+                std::mem::take(&mut self.this)
+            } else {
+                Vec::new()
+            };
+            self.this.clear();
+            self.pass = pass;
+        }
+        self
+    }
+}
+
+fn drawn_id() -> egui::Id {
+    egui::Id::unique("studio_core::widgets::window::Drawn")
+}
+
+/// Adds `layer` to this pass's windows, and on the first window ever drawn
+/// in `ctx`, has `front_the_drawn` run at the end of every pass from the next.
+fn record_drawn(ctx: &egui::Context, layer: egui::LayerId) {
+    let pass = ctx.cumulative_pass_nr();
+    let first = ctx.data_mut(|data| {
+        let record = data.get_temp::<Drawn>(drawn_id());
+        let first = record.is_none();
+        let mut drawn = record.unwrap_or_default().at(pass);
+        drawn.this.push(layer);
+        data.insert_temp(drawn_id(), drawn);
+        first
+    });
+    if first {
+        ctx.on_end_pass(
+            "show_window",
+            std::sync::Arc::new(|ui| front_the_drawn(ui.ctx())),
+        );
+    }
+}
+
+/// Brings this pass's windows to the front when the window in front was
+/// drawn the pass before but not in this one.
+fn front_the_drawn(ctx: &egui::Context) {
+    let drawn = ctx
+        .data(|data| data.get_temp::<Drawn>(drawn_id()))
+        .unwrap_or_default()
+        .at(ctx.cumulative_pass_nr());
+    let Some(top) = ctx.top_layer_id() else {
+        return;
+    };
+    if drawn.last.contains(&top) && !drawn.this.contains(&top) {
+        for layer in drawn.this {
+            ctx.move_to_top(layer);
+        }
+        ctx.request_repaint();
+    }
 }
 
 /// Sets the global style's `widgets.open.weak_bg_fill`, the colour egui
@@ -52,21 +132,21 @@ mod tests {
     use super::*;
     use crate::widgets::test_support::context;
 
-    /// The result of one frame of the test window: the frame's shapes and
-    /// the window's rect, `None` when egui showed no window.
+    /// The result of one frame: the frame's shapes, the rect of the window
+    /// the frame reports (`None` when egui showed it not), and whether egui
+    /// asked for the next frame at once.
     struct Frame {
         shapes: Vec<egui::epaint::Shape>,
         window: Option<egui::Rect>,
+        repaint_now: bool,
     }
 
-    /// One 600 by 400 frame of a window titled "Test" drawing `contents`,
-    /// with `events` as its input. A window with `open` is shown as `open`
-    /// says, one without is always shown.
-    fn frame(
+    /// One 600 by 400 frame with `events` as its input, `draw` showing the
+    /// windows and returning the rect of the one the frame reports.
+    fn run(
         ctx: &egui::Context,
         events: Vec<egui::Event>,
-        mut open: Option<&mut bool>,
-        contents: &mut impl FnMut(&mut egui::Ui),
+        mut draw: impl FnMut(&egui::Context) -> Option<egui::Rect>,
     ) -> Frame {
         let input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
@@ -80,22 +160,59 @@ mod tests {
             ..Default::default()
         };
         let mut window = None;
-        let mut output = ctx.run_ui(input, |ui| {
-            let mut test_window = egui::Window::new("Test").collapsible(false);
-            if let Some(open) = open.as_deref_mut() {
-                test_window = test_window.open(open);
-            }
-            window = show_window(ui.ctx(), test_window, |ui| contents(ui))
-                .map(|shown| shown.response.rect);
-        });
+        let mut output = ctx.run_ui(input, |ui| window = draw(ui.ctx()));
         let shapes = std::mem::take(&mut output.shapes)
             .into_iter()
             .map(|clipped| clipped.shape)
             .collect();
+        let repaint_now = output
+            .viewport_output
+            .get(&egui::ViewportId::ROOT)
+            .is_some_and(|viewport| viewport.repaint_delay.is_zero());
         // Nothing renders here, so the frame's texture deltas are dropped on
         // purpose.
         output.drop_without_applying_deltas();
-        Frame { shapes, window }
+        Frame {
+            shapes,
+            window,
+            repaint_now,
+        }
+    }
+
+    /// One frame of a window titled "Test" drawing `contents`, with `events`
+    /// as its input. A window with `open` is shown as `open` says, one
+    /// without is always shown.
+    fn frame(
+        ctx: &egui::Context,
+        events: Vec<egui::Event>,
+        mut open: Option<&mut bool>,
+        contents: &mut impl FnMut(&mut egui::Ui),
+    ) -> Frame {
+        run(ctx, events, |ctx| {
+            let mut test_window = egui::Window::new("Test").collapsible(false);
+            if let Some(open) = open.as_deref_mut() {
+                test_window = test_window.open(open);
+            }
+            show_window(ctx, test_window, |ui| contents(ui)).map(|shown| shown.response.rect)
+        })
+    }
+
+    /// The fills of the rects drawn across `window`'s top edge and less than
+    /// half its height: its title bar.
+    fn bar_fills(shapes: &[egui::epaint::Shape], window: egui::Rect) -> Vec<egui::Color32> {
+        shapes
+            .iter()
+            .filter_map(|shape| match shape {
+                egui::Shape::Rect(rect)
+                    if rect.rect.top() == window.top()
+                        && rect.rect.width() == window.width()
+                        && rect.rect.height() < window.height() / 2.0 =>
+                {
+                    Some(rect.fill)
+                }
+                _ => None,
+            })
+            .collect()
     }
 
     /// A press and a release at `pos`, one frame each, drawing `contents`.
@@ -139,24 +256,92 @@ mod tests {
         frame(&ctx, Vec::new(), None, &mut contents);
         let shown = frame(&ctx, Vec::new(), None, &mut contents);
         let window = shown.window.expect("the window is shown");
-        let bars: Vec<_> = shown
-            .shapes
-            .iter()
-            .filter_map(|shape| match shape {
-                egui::Shape::Rect(rect)
-                    if rect.rect.top() == window.top()
-                        && rect.rect.width() == window.width()
-                        && rect.rect.height() < window.height() / 2.0 =>
-                {
-                    Some(rect.fill)
-                }
-                _ => None,
-            })
-            .collect();
         assert_eq!(
-            bars,
+            bar_fills(&shown.shapes, window),
             [bar],
             "the title bar's fill, over the window {window:?}"
+        );
+    }
+
+    #[test]
+    fn the_window_left_when_the_one_in_front_closes_comes_to_the_front() {
+        let ctx = context(egui::Theme::Dark);
+        let (_, bar) = colours(&ctx);
+        let behind = ctx.global_style().visuals.window_fill;
+        assert_ne!(behind, bar, "premise: the two colours differ");
+        // A window closes in one of two ways: its call goes on with its
+        // `open` false, and egui fades it out (`true`), or its call stops, as
+        // Help's does (`false`).
+        for fades in [true, false] {
+            let ctx = context(egui::Theme::Dark);
+            // "Back" and, while `front_open`, "Front" below it, shown after it
+            // so in front of it; the frame reports Back.
+            let two_windows = |front_open: bool| {
+                run(&ctx, Vec::new(), |ctx| {
+                    let contents = |ui: &mut egui::Ui| {
+                        ui.label("Contents");
+                        ui.add_space(100.0);
+                    };
+                    let back = egui::Window::new("Back")
+                        .collapsible(false)
+                        .fixed_pos([20.0, 20.0]);
+                    let back = show_window(ctx, back, contents).map(|shown| shown.response.rect);
+                    let mut open = front_open;
+                    if open || fades {
+                        let front = egui::Window::new("Front")
+                            .collapsible(false)
+                            .fixed_pos([20.0, 200.0])
+                            .open(&mut open);
+                        show_window(ctx, front, contents);
+                    }
+                    back
+                })
+            };
+            two_windows(true);
+            let shown = two_windows(true);
+            let window = shown.window.expect("Back is shown");
+            assert_eq!(
+                bar_fills(&shown.shapes, window),
+                [behind],
+                "premise: Front is in front, over Back at {window:?}"
+            );
+            // Front closes, and only the frames egui asks for follow: no input
+            // comes to bring another.
+            let mut shown = two_windows(false);
+            for _ in 0..10 {
+                if !shown.repaint_now {
+                    break;
+                }
+                shown = two_windows(false);
+            }
+            assert!(!shown.repaint_now, "egui stops asking for frames");
+            let window = shown.window.expect("Back is shown");
+            assert_eq!(
+                bar_fills(&shown.shapes, window),
+                [bar],
+                "Back's title bar once Front is closed (fades: {fades}), at {window:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_layer_in_front_that_is_no_window_stays_in_front() {
+        let ctx = context(egui::Theme::Dark);
+        // A window, and an area of the windows' `Order` opened after it, as
+        // the player list's pinned detail is.
+        let area = egui::Id::unique("detail");
+        for _ in 0..3 {
+            frame(&ctx, Vec::new(), None, &mut |ui: &mut egui::Ui| {
+                egui::Area::new(area)
+                    .order(egui::Order::Middle)
+                    .show(ui.ctx(), |ui| {
+                        ui.label("Detail");
+                    });
+            });
+        }
+        assert_eq!(
+            ctx.top_layer_id(),
+            Some(egui::LayerId::new(egui::Order::Middle, area))
         );
     }
 

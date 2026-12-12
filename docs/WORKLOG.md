@@ -50,7 +50,7 @@ each line saying what it waits on.
   Comparator and Apply (`A1seruledb2`) are ruled, the first's tests added (`a1seruledb1fix`), the second's
   fixes (`a1seruledb2fix`) being built on Flash.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
-  the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's `A1winbar` ruled, its fixes next),
+  the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's `A1winbar` ruled and fixed, ending its reviews),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
   (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round next, one part waiting on a
   question to the maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
@@ -2891,10 +2891,13 @@ and no phase closes with one outstanding.
     - [x] **A1winbar** Astra's round over `WINBAR` and `s1winbarfix` (shipped code), run on Codex 2026-12-12
       from 01:48 (`4cc-studio-temp/review_a1winbar` at `4da67a776`, brief `.tmp/duck_brief.md` there), ruled
       01:53 (the rulings' "Round A1winbar"): 2 accepted, one a real input, 1 rejected, so the loop ends
-      - [ ] **a1winbarfix** the round's fixes, by the lead, owing no round: with Help closed over another
-        window, egui's top layer is still Help's, so the window left keeps the window's fill on its bar until
-        clicked; `show_window` brings the highest window still drawn to the front, with a test of two windows,
-        and its doc says "a fully closed window"
+      - [x] **a1winbarfix** the round's fixes, by the lead, owing no round, done 2026-12-12: with Help closed
+        over another window, egui's top layer stayed Help's, so the window left kept the window's fill on its
+        bar until clicked. `show_window` now records each pass's windows, and a pass ending without the window
+        in front drawn brings its own windows to the front and asks for the next pass (done at the pass's end:
+        egui asks for no pass after a closing window's last one, which a first version in the call failed on).
+        Tests: two windows with the front one closed, faded and not shown, and a non-window layer in front
+        kept there; three wrong versions seen red. The doc says "a fully closed window"
   - [x] **CMPLIST** the Comparator's Second save list in place of `Pick…` (`save_editor.md` "Comparator";
     the draft's `secondSaveCombo` and `cmpChoices`), a sidekick slice on Sonnet (`SONNETSK`), merged
     2026-12-12 (`fc59784f6`, merge `06f7160a6`): the dropdown as the draft has it, the list built when it
