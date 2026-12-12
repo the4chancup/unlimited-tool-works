@@ -4867,10 +4867,11 @@ function renderView(center) {
   center.append(host);
   if (live) center.append(live);
   host.append(renderToolbar());
+  // The pane's own bar, as egui's floating one, or Squad's table scrolling inside the view: the
+  // window needs no strip for either.
+  center.classList.add("own-bars");
   if (S.squad) host.append(squadView());
   else {
-    // The pane's own bar, as egui's floating one: the window needs no strip for it.
-    center.classList.add("own-bars");
     const detail = renderDetail();
     const { vbar, bar } = vScrollBar(detail);
     vbar.classList.add("pane-bar");

@@ -2118,7 +2118,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           (the maintainer, 2026-12-12). Not reproduced: in headless Chromium and Firefox, the wheel, Shift+wheel and
           the arrow keys each keep their offset through a click (`.tmp/lead/squad_scroll_ways.py`,
           `squad_scroll_probe.py`); a dragged scrollbar could not be tried headless. Asked the maintainer for the
-          browser, the way of scrolling and the cell clicked
+          browser, the way of scrolling and the cell clicked. Their answer (2026-12-12): the window maximized, the
+          scrollbar dragged right, then any click on the grid. Run in Chromium with its scrollbars shown
+          (`.tmp/lead/scroll_drag_probe.py`, Playwright hiding them unless `--hide-scrollbars` is left out): the drag
+          scrolls the table to 908 and a click keeps it. Not reproduced yet; asked again after the window strip's fix
+          (`showrow`)
         - [/] **cellcopy** Ctrl+C and Ctrl+V on Squad copy a cell's value, not the player's stats (the maintainer,
           2026-12-12): the plan's "Copy and paste" bullet, DECISIONS 2026-12-12; drafted (`squadCopy`,
           `squadPaste`, the Edit menu's entries on Squad), the same probe: a shirt number copied, "PEPSI MAN's
@@ -2143,7 +2147,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           maintainer): the draft kept it inside the title's column. It now stands under the head, ending at the
           title's right edge and free to reach under the Team selector, as the build already places it
           (`squad.rs`: "its room from the table's left edge"); seen at the default window
-          (`.tmp/lead/cardstoggle/head_1620.png`, `show_row_probe.py`)
+          (`.tmp/lead/cardstoggle/head_1620.png`, `show_row_probe.py`). The maintainer then found picking Squad still
+          widened the default window: the draft draws its window a scroll bar wider unless the view is marked as drawing
+          its own bars (`own-bars`), and Squad's view was not. Marked now: the window stays 1282 points wide on Stats
+          and Squad alike (`.tmp/lead/squad_width_probe.py`, the maintainer's URL in `squad_wide_probe.py`; the head
+          captured in `.tmp/lead/scrolldrag/head.png`, the Show row on its own line under the selector's)
         - [/] **sqshow** the build of `cardstoggle` and `headheight`, one sidekick slice (SWE-2 Flash Medium): briefed
           2026-12-12 in `4cc-studio-temp/sk_sqshow` (branch `sk/sqshow` at `682925737`, `.tmp/brief_sqshow.md`),
           launched once a build slot is free. `flicker` and `sparse`, then
