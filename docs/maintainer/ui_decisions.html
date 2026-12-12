@@ -37,6 +37,28 @@ the box; your marks stay in this browser. When you're done, press <b>Copy my ans
 bottom and paste the text into the chat.</p>
 <ul id="toc"></ul>
 
+<section class="entry" id="eu-no-export-written">
+  <h3>The Export upgrader: a run that writes no export</h3>
+  <p class="from">From: <code>DECISIONS.md</code>, "a run that writes no export ends with an error notice"
+  (2026-12-12); <code>plans/export_upgrader.md</code> "GUI", the bullets "The toolbar" and "The run"</p>
+  <p>When every export in a run is refused (its team missing from the save, say), the run ends
+  with <b>No export upgraded: the log says why</b> in the error colour, with no button, and
+  Switch to the Compiler stays plain. Passed over: <b>Upgraded 0 exports</b> with Open exports
+  folder and Switch to the Compiler in blue, which would send you to a folder and a tool with
+  nothing new in them.</p>
+  <p>Both pictures are the draft with the notice put in by hand: the line above the log is the
+  draft's sample, not this case. Look at the status bar and at Switch to the Compiler.</p>
+  <div class="shots">
+    <figure><img src="img/eu-none-chosen.png" alt="Chosen: the error notice, Switch to the Compiler plain"><figcaption>Chosen</figcaption></figure>
+    <figure><img src="img/eu-none-passed.png" alt="Passed over: Upgraded 0 exports with Open exports folder, Switch to the Compiler in blue"><figcaption>Passed over</figcaption></figure>
+  </div>
+  <div class="options">
+    <label class="opt"><input type="radio" value="keep"><b>Keep it</b></label>
+    <label class="opt"><input type="radio" value="change"><b>Change it</b></label>
+  </div>
+  <textarea class="own" placeholder="How to change it (optional)"></textarea>
+</section>
+
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>

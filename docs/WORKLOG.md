@@ -95,9 +95,10 @@ each line saying what it waits on.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
-  and the Compiler's ID cell (`GRID/rest/ids`). The ID cell is merged, and so is the first half of the
-  upgrader's slice (`euview/run/share`), each with its review round next; the second half, the window
-  itself, is next to brief. The Compiler's settings form is being built
+  and the Compiler's ID cell (`GRID/rest/ids`). The ID cell is merged and its first review round is
+  running (`S1gridids`). The first half of the upgrader's slice is merged too (`euview/run/share`), its
+  review round next; the second half, the window
+  itself, is being built (`euview/run/view`). The Compiler's settings form is being built
   (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is next, for a Codex window.
@@ -824,7 +825,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        prompt `.tmp/launch_gridids.md`): `TeamsList::assign`, the write and `teams_list_read_only`, the
        editable cell and a row message's buttons in `export_grid`, the window's verdicts as the draft's
        `confirmId` orders them. Ran on Opus from 2026-12-12 17:38 (`.tmp/sk_gridids.run.log` there)
-       - [ ] **S1gridids** its SWE-2 loop's first round (shipped code), then Astra's
+       - [~] **S1gridids** its SWE-2 loop's first round (shipped code), then Astra's: the trio running
+         from 2026-12-12 20:01 in `4cc-studio-temp/review_s1gridids` (brief `.tmp/s1gridids.md` there).
+         The slice's change to `docs/prototypes/help.js` is `just draft-help`'s rewrite of the build's
+         message catalog (the file is never edited by hand, and a `studio` test fails while it differs),
+         not a draft edit, so it stays
      - [ ] **watcher** the watcher and cache, with TC-GUI-04's `.7z` order: 1a's check reads
        a `.7z` whole at once, where the scenario wants its entry table first and its deep
        check after the folders and zips, within the memory budget (a `.zip`'s deep check, as
@@ -2199,7 +2204,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           there. `flicker` and `sparse`, then `cellcopy`, then `smooth` follow as slices of their own, each from
           the last one's merge, since all four meet in `grid.rs`
           - [ ] **sqshowlook** the built window beside the draft under All, Owned and Short, on a PES 2021 save
-          - [ ] **S1sqshow** its SWE-2 round (shipped code)
+          - [ ] **S1sqshow** its SWE-2 round (shipped code). Briefed in `4cc-studio-temp/review_s1sqshow`
+            (`.tmp/s1sqshow.md` there), its trio for the hour from 22:01
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
@@ -3215,7 +3221,8 @@ and no phase closes with one outstanding.
   by the lead the same day: such a tree commits its docs with a line saying no reader ran, and its readers'
   tests run at the checkpoint after its merge (a merge runs no gate); its test seen red on the old code
   with the real error, `commit_test.py` 80 tests on Windows and WSL
-  - [ ] **S1commitheld** its one SWE-2 round (a commit tool)
+  - [ ] **S1commitheld** its one SWE-2 round (a commit tool). Briefed in `4cc-studio-temp/review_s1commitheld`
+    (`.tmp/s1commitheld.md` there), its trio for the hour from 23:01
 - [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
   runs, found 2026-12-11: the overseer's firings 175 and 176 got no answer from their SWE-2.1 halves, and
   the `n1cic2count` sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half
@@ -11256,7 +11263,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     piece for both (`GRID/rest/watcher`; the upgrader's `old_exports` folder uses it)
   - [ ] **euview** the Export upgrader's window (`plans/export_upgrader.md` "GUI", its draft
     `docs/prototypes/tools/export_upgrader.js`), in slices:
-    - [/] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
+    - [~] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
       field filled by discovery, Upgrade running the command's own code on a thread, the log
       showing the report's lines, the notice, and Switch to the Compiler taking the accent
       (EU-GUI-02 but its count cell). Its brief's code map, a SWE-2 Flash search, running since
@@ -11275,8 +11282,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         it ran from 17:39 with three stops on the free models' hourly limit (`FREELIMIT`), its report in
         `.tmp/brief_euviewshare_cont.md.notes.md` there
         - [ ] **S1euviewshare** its SWE-2 loop's first round (shipped code), then Astra's, which may take it
-          with `view`
-      - [ ] **view** the upgrader's window on it, from the map's pointers
+          with `view`. Briefed in `4cc-studio-temp/review_s1euviewshare` (`.tmp/s1euviewshare.md` there),
+          its trio for the hour from 21:01
+      - [~] **view** the upgrader's window on it, from the map's pointers: the list of `old_exports`, the
+        Save field filled by discovery, Upgrade running `upgrade --all` over `old_exports` into the exports
+        folder the Compiler reads, the log, the closing notice and Switch to the Compiler's accent. Until
+        `cells` reads each export, a row shows only its old name, the left half of the Files look's block
+        head (the lead's ruling); the list is read once, on the first frame, until the folder watcher. Two
+        cases the plan left open, decided 2026-12-12 (DECISIONS): a run that writes no export ends with an
+        error notice and leaves the button plain, shown on `ui_decisions.html` (`eu-no-export-written`,
+        the draft's toolbar with each notice put in by hand). On SWE-2 Flash Medium from 2026-12-12 19:56 in
+        `4cc-studio-temp/sk_euviewview` (brief `.tmp/brief_euviewview.md` there)
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
@@ -11478,7 +11494,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [/] **a2ushell1fix** the round's fixes: the lead's draft fix for -3 is made (`mdInline`'s bold arm
               renders its inside, so "The `Common` folder" shows no backticks; `.tmp/lead/draft_helpsearch/
               d_bold_code.png`), and -4 is the `proposals.html` card P76; then one sidekick slice, its brief and
-              `PREVENTION.md` rows still to write. Then its SWE-2 loop, then `A3ushell1`
+              `PREVENTION.md` rows still to write. Then its SWE-2 loop, then `A3ushell1`. Its brief's code map, a
+              SWE-2 Flash search of where each accepted concern stands at `173fd4225`, running since 2026-12-12
+              20:12 in `4cc-studio-temp/search_a2ushell1fix` (brief `.tmp/a2ushell1fix.md`, findings
+              `.tmp/a2ushell1fix.findings.md`)
             - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
