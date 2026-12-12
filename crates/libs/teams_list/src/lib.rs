@@ -95,6 +95,55 @@ mod tests {
         );
     }
 
+    /// A list to assign into: `702 /a/`, the placeholder `772 Backup 1` and `714 /co/`, with a
+    /// third column whose cell an assigned row has emptied.
+    const TO_ASSIGN: &str = "ID\tName\tMin\r\n702\t/a/\t2\r\n772\tBackup 1\t9\r\n714\t/co/\t4\r\n";
+
+    #[test]
+    fn an_assigned_id_takes_the_row_that_holds_it_or_a_new_row_at_the_end() {
+        let egg = TeamName::new("egg").unwrap();
+        for (id, written) in [
+            (
+                772,
+                "ID\tName\tMin\r\n702\t/a/\t2\r\n772\t/egg/\t\r\n714\t/co/\t4\r\n",
+            ),
+            (
+                702,
+                "ID\tName\tMin\r\n702\t/egg/\t\r\n772\tBackup 1\t9\r\n714\t/co/\t4\r\n",
+            ),
+            (
+                713,
+                "ID\tName\tMin\r\n702\t/a/\t2\r\n772\tBackup 1\t9\r\n714\t/co/\t4\r\n713\t/egg/\t\r\n",
+            ),
+        ] {
+            let mut assigned = list(TO_ASSIGN);
+            assert_eq!(assigned.id_of(&egg), None, "/egg/ starts off the list");
+            assigned.assign(TeamId::new(id).unwrap(), egg.clone());
+            assert_eq!(assigned.write(), written, "{id}");
+            let read_back = list(&assigned.write());
+            assert_eq!(read_back.id_of(&egg), TeamId::new(id).ok(), "{id}");
+        }
+    }
+
+    #[test]
+    fn a_teams_id_assigned_to_another_team_leaves_the_first_off_the_list() {
+        let mut assigned = list(TO_ASSIGN);
+        let a = TeamName::new("a").unwrap();
+        let egg = TeamName::new("egg").unwrap();
+        assert_eq!(assigned.id_of(&a), TeamId::new(702).ok());
+        assigned.assign(TeamId::new(702).unwrap(), egg.clone());
+        assert_eq!(assigned.id_of(&a), None);
+        assert_eq!(assigned.name_of(TeamId::new(702).unwrap()), Some(&egg));
+    }
+
+    #[test]
+    fn a_team_assigned_a_second_id_keeps_only_the_new_one() {
+        let mut assigned = list("ID\tName\r\n702\t/a/\r\n713\t/egg/\r\n");
+        assigned.assign(TeamId::new(714).unwrap(), TeamName::new("egg").unwrap());
+        assert_eq!(assigned.write(), "ID\tName\r\n702\t/a/\r\n714\t/egg/\r\n");
+        reparses(&assigned);
+    }
+
     #[test]
     fn reconcile_merges_incoming_into_working() {
         let working = list(

@@ -13,8 +13,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use export_grid::{
-    CellState, ColumnGroup, Columns, Detail, LegendEntry, Open, Outline, PictureFile, Row, Sources,
-    Width, open_folder_button, open_of,
+    CellState, ColumnGroup, Columns, Detail, EnteredId, LegendEntry, Open, Outline, PictureFile,
+    Row, RowButton, Sources, Width, open_folder_button, open_of,
 };
 use studio_core::files::{open_folder, show_in_folder};
 use studio_core::widgets::context_menu;
@@ -43,6 +43,10 @@ pub(crate) enum Intent {
     /// Open output folder: the folder a compile writes into, opened in the file manager,
     /// created first when no run has made it yet.
     OpenOutputFolder,
+    /// Enter in a row's ID cell: the typed ID is checked, then written to the teams list.
+    EnterId(EnteredId),
+    /// A click on a button of a row's message.
+    AnswerRow(RowButton),
 }
 
 /// The grid's column groups: a player's 23 positions, the portraits, the 10 kits.
@@ -246,6 +250,12 @@ pub(crate) fn show(
     }
     if let Some(open) = grid.open.or(chosen) {
         (detail.file_manager)(&open);
+    }
+    if let Some(entered) = grid.entered_id {
+        intent = Some(Intent::EnterId(entered));
+    }
+    if let Some(button) = grid.row_button {
+        intent = Some(Intent::AnswerRow(button));
     }
     if let Some(open) = detail.dpfl_dialog.as_mut() {
         match open.show(ui) {

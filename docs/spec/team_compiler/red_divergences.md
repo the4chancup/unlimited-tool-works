@@ -1370,14 +1370,14 @@ check on record), or **Records disagree** (the repository states two different t
 ### RD-88: An unresolvable team is a hard error, not a prompt
 
 - **Red:** prompted interactively for an unresolvable team.
-- **Ours:** `team_name_unknown` on the CLI; the GUI's team picker is the prompt's
-  successor.
+- **Ours:** `team_name_unknown` on the CLI; in the window, the team's ID typed into its red
+  ID cell is the prompt's successor, written to the teams list.
 - **Why:** no blocking console prompts.
 - **Evidence:** none cited.
-- **Status:** No census needed: an interactive prompt replaced by a GUI picker or a CLI
-  error — interface behavior, not a compiled byte.
+- **Status:** No census needed: an interactive prompt replaced by the window's ID cell or a
+  CLI error — interface behavior, not a compiled byte.
 - **Stated in:** `pipeline.md` step 3 "Export identity resolution"; `plans/team_compiler/
-  gui.md` (the teams-list picker).
+  gui.md` (the "Team ID cell" bullet).
 
 ### RD-89: No `these_cpks_were_moved_to_download_folder.txt`
 

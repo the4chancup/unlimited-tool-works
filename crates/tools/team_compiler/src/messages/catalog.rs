@@ -1237,6 +1237,12 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         r#"The export is not compiled. Check the name against the `teams_list_path` file, or add the team to it."#,
     ),
     (
+        "teams_list_read_only",
+        CatalogSeverity::Warning,
+        r#"An ID typed into an export's ID cell in the grid could not be added to the teams list, because the data folder cannot be written to."#,
+        r#"The teams list is not changed. Make the data folder writable, then type the ID again."#,
+    ),
+    (
         "export_tag_missing",
         CatalogSeverity::Error,
         r#"A team export's name has neither `Full` nor `Midcup` as its second word."#,

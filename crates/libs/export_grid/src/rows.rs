@@ -22,15 +22,23 @@ pub struct Row {
     pub log_lines: Vec<String>,
 }
 
-/// An ID cell.
+/// An ID cell, and its tooltip.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IdCell {
-    /// The ID, as the cell shows it.
+    /// The ID, as the cell shows it, from the teams list ("From teams_list.txt").
     Known(String),
-    /// An empty cell: an export with no ID (the referees').
-    Blank,
-    /// `???` on the error red: a team the teams list lacks.
-    Missing,
+    /// An empty cell: an export with no ID (the referees', a balls export's).
+    Blank {
+        /// The cell's tooltip, if it has one.
+        tooltip: Option<&'static str>,
+    },
+    /// `???` on the error red: a team the teams list lacks. A cell with a tooltip is a field
+    /// the member types the team's ID into, `???` its hint while it is empty; one without
+    /// (an export whose name gives no team to write an ID for) shows `???` alone.
+    Missing {
+        /// The field's tooltip: how to fill it in, or what the last Enter answered.
+        tooltip: Option<String>,
+    },
 }
 
 /// What stands right of a row's first vertical line.
@@ -38,12 +46,16 @@ pub enum IdCell {
 pub enum RowBody {
     /// One line of cells or more, one under the other; none leaves the row its label alone.
     Lines(Vec<Line>),
-    /// A message in place of the lines, in a colour of its own.
+    /// A message in place of the lines, in a colour of its own, the buttons that answer it
+    /// after its text.
     Message {
         /// What the row says.
         text: String,
         /// The colour it says it in.
         tone: Tone,
+        /// The buttons' labels, left to right; a click is reported with its label's index
+        /// here ([`crate::GridResponse::row_button`]).
+        buttons: Vec<&'static str>,
     },
 }
 

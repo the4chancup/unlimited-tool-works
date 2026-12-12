@@ -178,6 +178,28 @@ pub struct GridResponse {
     /// The rows were taller than the room the grid had this frame, so some can be
     /// reached only by scrolling.
     pub overflows: bool,
+    /// An ID typed into a row's ID cell and confirmed with Enter.
+    pub entered_id: Option<EnteredId>,
+    /// A click on a button of a row's message.
+    pub row_button: Option<RowButton>,
+}
+
+/// What the member typed into a row's ID cell and confirmed with Enter.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnteredId {
+    /// The row's key.
+    pub row: String,
+    /// The cell's text, as typed.
+    pub text: String,
+}
+
+/// A click on a button of a row's message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RowButton {
+    /// The row's key.
+    pub row: String,
+    /// The button's place among the message's buttons, from 0.
+    pub index: usize,
 }
 
 /// What the detail window draws from beside the rows: the catalog that explains a finding,

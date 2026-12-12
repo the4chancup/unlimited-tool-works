@@ -1,0 +1,208 @@
+//! The ID cell typed into: an ID entered for a team the teams list lacks, written to the
+//! data folder's teams list on Enter, the notes a refused entry leaves in the cell's tooltip,
+//! and the question an ID another team holds asks in the row's place.
+
+use teams_list::{TeamId, TeamName, TeamsList};
+
+use super::*;
+
+/// The tracer's `/egg/` export over a teams list that lacks it (`702 /a/`, `714 /co/`), the
+/// window's first check ended: the export's ID cell is the one to type into.
+fn unlisted_egg(test: &str) -> (ScratchFolder, ToolContext, Tool, Headless) {
+    let temp = sandbox(test);
+    list_teams_but_egg(temp.path());
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    first_check(&mut tool, &ctx, &mut window);
+    (temp, ctx, tool, window)
+}
+
+/// The teams list on disk, as text.
+fn list_text(root: &Path) -> String {
+    fs::read_to_string(root.join("data/teams_list.txt")).unwrap()
+}
+
+/// The ID `name` has in the teams list on disk.
+fn id_on_disk(root: &Path, name: &str) -> Option<u16> {
+    let list = TeamsList::parse(&list_text(root)).unwrap();
+    list.id_of(&TeamName::new(name).unwrap()).map(TeamId::get)
+}
+
+/// The node of the ID cell that reads `???`, the one typed into.
+fn id_cell(nodes: &[accesskit::Node]) -> &accesskit::Node {
+    nodes
+        .iter()
+        .find(|node| node.role() == accesskit::Role::Label && node.value() == Some("???"))
+        .expect("an ID cell reads ???")
+}
+
+/// One frame of `tool`'s window with `events`; its nodes.
+fn frame(
+    window: &mut Headless,
+    tool: &mut Tool,
+    ctx: &ToolContext,
+    events: Vec<egui::Event>,
+) -> Vec<accesskit::Node> {
+    window.frame(events, |ui| tool.view(ui, ctx)).1
+}
+
+/// A click into the `???` ID cell, its text replaced by `text`, then Enter; the nodes of the
+/// frame after Enter, which shows what it changed.
+fn enter_id(
+    window: &mut Headless,
+    tool: &mut Tool,
+    ctx: &ToolContext,
+    text: &str,
+) -> Vec<accesskit::Node> {
+    let nodes = frame(window, tool, ctx, Vec::new());
+    let at = centre(id_cell(&nodes));
+    frame(window, tool, ctx, press(at));
+    frame(window, tool, ctx, release(at));
+    let mut typed = vec![key(egui::Key::End)];
+    typed.extend((0..8).map(|_| key(egui::Key::Backspace)));
+    typed.push(egui::Event::Text(text.to_owned()));
+    frame(window, tool, ctx, typed);
+    frame(window, tool, ctx, vec![key(egui::Key::Enter)]);
+    frame(window, tool, ctx, Vec::new())
+}
+
+/// The tooltip of the `???` ID cell in `nodes`, just clicked, is `expected`.
+fn id_tooltip_is(
+    window: &mut Headless,
+    tool: &mut Tool,
+    ctx: &ToolContext,
+    nodes: &[accesskit::Node],
+    expected: &str,
+) {
+    // egui shows no tooltip over a widget clicked less than a tenth of a second before the
+    // pointer last moved, and this window's frames are egui's 1/60 s each: the pointer
+    // leaves the cell, and comes back only once seven frames have passed.
+    let away = centre(id_cell(nodes)) + egui::vec2(0.0, 200.0);
+    frame(window, tool, ctx, vec![egui::Event::PointerMoved(away)]);
+    for _ in 0..7 {
+        frame(window, tool, ctx, Vec::new());
+    }
+    tooltip_is(window, id_cell(nodes), expected, |window, events| {
+        frame(window, tool, ctx, events)
+    });
+}
+
+// TC-GUI-07
+#[test]
+fn an_id_typed_and_entered_is_written_to_the_teams_list_and_every_row_checked_again() {
+    let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_written");
+    let root = temp.path();
+    assert_eq!(id_on_disk(root, "egg"), None);
+    enter_id(&mut window, &mut tool, &ctx, "713");
+    assert_eq!(id_on_disk(root, "egg"), Some(713));
+    assert_eq!(id_on_disk(root, "a"), Some(702), "the other rows kept");
+    finish_check(&mut tool, &ctx);
+    let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+    cell_rect(&nodes, "713");
+    assert!(!nodes.iter().any(|node| node.value() == Some("???")));
+}
+
+// TC-GUI-07
+#[test]
+fn an_id_another_team_holds_asks_first_and_is_written_only_on_yes() {
+    let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_reassign");
+    let root = temp.path();
+    let before = list_text(root);
+    let question = "702 is in use by /a/; reassign?";
+    let nodes = enter_id(&mut window, &mut tool, &ctx, "702");
+    assert!(shows_text(&nodes, question), "the row asks");
+    assert!(
+        !shows_text(&nodes, "05"),
+        "the question stands in place of the cells"
+    );
+    assert_eq!(list_text(root), before, "nothing written before Yes");
+    id_tooltip_is(&mut window, &mut tool, &ctx, &nodes, "702 is in use by /a/");
+
+    let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+    let nodes = click_labeled(&mut window, &nodes, "No", &mut tool, &ctx);
+    assert!(!shows_text(&nodes, question));
+    assert!(shows_text(&nodes, "05"), "the cells are back");
+    assert!(shows_text(&nodes, "702"), "the field keeps 702");
+    assert_eq!(list_text(root), before, "No writes nothing");
+
+    let nodes = enter_id(&mut window, &mut tool, &ctx, "702");
+    click_labeled(&mut window, &nodes, "Yes", &mut tool, &ctx);
+    assert_eq!(id_on_disk(root, "egg"), Some(702));
+    assert_eq!(id_on_disk(root, "a"), None, "/a/ lost the ID");
+    finish_check(&mut tool, &ctx);
+}
+
+// TC-GUI-07
+#[test]
+fn an_entry_that_is_no_team_id_writes_nothing_and_says_why_in_the_tooltip() {
+    let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_not_an_id");
+    let before = list_text(temp.path());
+    for text in ["7a", "921"] {
+        let nodes = enter_id(&mut window, &mut tool, &ctx, text);
+        id_tooltip_is(
+            &mut window,
+            &mut tool,
+            &ctx,
+            &nodes,
+            "A team ID is a number from 701 to 920",
+        );
+        assert!(shows_text(&nodes, text), "the field keeps {text}");
+        assert_eq!(list_text(temp.path()), before, "{text} writes nothing");
+    }
+}
+
+// TC-GUI-07
+#[test]
+fn a_data_folder_that_takes_no_file_empties_the_cell_and_says_so() {
+    let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_read_only");
+    // The check has read the list. A file now stands where the data folder was, so no
+    // file can be written inside it, on any system.
+    let data = temp.path().join("data");
+    fs::remove_dir_all(&data).unwrap();
+    fs::write(&data, "a file").unwrap();
+    let nodes = enter_id(&mut window, &mut tool, &ctx, "713");
+    assert!(!shows_text(&nodes, "713"), "the field is emptied");
+    id_tooltip_is(
+        &mut window,
+        &mut tool,
+        &ctx,
+        &nodes,
+        "teams_list_read_only: the data folder is not writable, so the teams list was not \
+         changed",
+    );
+    assert_eq!(fs::read_to_string(&data).unwrap(), "a file");
+}
+
+// TC-GUI-07
+#[test]
+fn each_id_cell_has_its_tooltip() {
+    let temp = sandbox("view_id_cell_tooltips");
+    let root = temp.path();
+    list_teams_but_egg(root);
+    add_player(root, "co Midcup Spring", "03 - B");
+    add_file(root, "refs Cup/players.txt", b"01 A\n");
+    add_player(root, "refs Cup", "A");
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    let mut draw = |window: &mut Headless, events| frame(window, &mut tool, &ctx, events);
+    let known = cell_rect(&nodes, "714");
+    // The referees' blank cell has no text to find it by: it stands in the ID column, on
+    // the referees' line.
+    let referees = cell_rect(&nodes, "/refs/");
+    let blank = egui::pos2(known.center().x, referees.center().y);
+    let unknown = centre(id_cell(&nodes));
+    for (at, tooltip) in [
+        (known.center(), "From teams_list.txt"),
+        (blank, "The referee export has no team ID"),
+        (
+            unknown,
+            "team_name_unknown: /egg/ is not on the teams list. Type its ID (701-920) and \
+             press Enter to add it",
+        ),
+    ] {
+        tooltip_at(&mut window, at, tooltip, &mut draw);
+    }
+}

@@ -24,13 +24,14 @@ use vtree::{ScopePath, fold_name};
 use crate::check::validate;
 use crate::cli;
 use crate::compile;
+use crate::id_cell::unknown_team_tooltip;
 use crate::messages::{Code, tool_message};
 use crate::reader::{self, SourceKind};
 use crate::validation::{CheckedSource, KitMenu};
 
-/// What a check's thread hands back: the rows and the run-scoped findings, or the text of
-/// the refusal's `Error - ` line.
-type Outcome = Result<(Vec<Row>, Vec<Message>), String>;
+/// What a check's thread hands back: the rows, the run-scoped findings and the teams list
+/// the check read, or the text of the refusal's `Error - ` line.
+type Outcome = Result<(Vec<Row>, Vec<Message>, TeamsList), String>;
 
 /// What `LiveCheck::poll` found.
 #[derive(Debug, PartialEq)]
@@ -52,6 +53,8 @@ pub(crate) struct LiveCheck {
     /// The findings `rows`' check made about the run rather than one export: a skipped
     /// `.upgrading` staging folder's, `no_exports_found`, and the game's `DpFileList.bin`'s.
     list: Vec<Message>,
+    /// The teams list `rows`' check read; `None` before a check has ended.
+    teams_list: Option<TeamsList>,
     running: Option<JoinHandle<Outcome>>,
     /// A check was asked for while one ran: it starts once that one ends, and the ended
     /// one's outcome is dropped, since it may predate what made the caller ask.
@@ -87,11 +90,12 @@ impl LiveCheck {
             return Polled::Nothing;
         }
         match outcome {
-            Ok(Ok((rows, list))) => {
+            Ok(Ok((rows, list, teams_list))) => {
                 // Replaced together: a list older than the rows would gate Compile on a
                 // `DpFileList.bin` that may have changed since.
                 self.rows = rows;
                 self.list = list;
+                self.teams_list = Some(teams_list);
                 Polled::Rows
             }
             Ok(Err(error)) => Polled::Refused(error),
@@ -121,6 +125,11 @@ impl LiveCheck {
     /// check keeps the last ones.
     pub(crate) fn list_findings(&self) -> &[Message] {
         &self.list
+    }
+
+    /// The teams list the last check that ended read; `None` before one has.
+    pub(crate) fn teams_list(&self) -> Option<&TeamsList> {
+        self.teams_list.as_ref()
     }
 }
 
@@ -157,7 +166,7 @@ fn check_rows(ctx: &ToolContext) -> Outcome {
         referees,
         ctx.paths().data_dir.as_deref(),
     ));
-    Ok((rows, list))
+    Ok((rows, list, inputs.teams_list))
 }
 
 /// The message a row shows in place of its cells when `message` is one of the two that leave
@@ -188,7 +197,8 @@ const KIT_COLUMNS: [(KitSlot, &str); 10] = [
     (KitSlot::P9, "K9"),
 ];
 
-/// `checked`'s row, its team's ID read from `teams_list`. Its label is the export's `/xx/`
+/// `checked`'s row, its team's ID read from `teams_list`; a team the list lacks gets an ID
+/// cell the member types its ID into. Its label is the export's `/xx/`
 /// team name, or its display name (the folder's name, or the archive's without its
 /// extension) when that starts with no team name. An export
 /// set aside before its files were listed (disabled, an archive that cannot be read) shows
@@ -233,9 +243,16 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> Row {
         .as_ref()
         .and_then(|team| teams_list.id_of(team))
     {
-        _ if source.team_name.as_ref().is_some_and(TeamName::is_reserved) => IdCell::Blank,
+        _ if referee => IdCell::Blank {
+            tooltip: Some("The referee export has no team ID"),
+        },
+        _ if source.team_name.as_ref().is_some_and(TeamName::is_balls) => {
+            IdCell::Blank { tooltip: None }
+        }
         Some(id) => IdCell::Known(id.get().to_string()),
-        None => IdCell::Missing,
+        None => IdCell::Missing {
+            tooltip: source.team_name.as_ref().map(unknown_team_tooltip),
+        },
     };
     let message = checked.messages.iter().find_map(row_message);
     // A dropped export has no validated roster: its cells are its listing's folders.
@@ -258,6 +275,7 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> Row {
             RowBody::Message {
                 text: text.to_owned(),
                 tone,
+                buttons: Vec::new(),
             }
         }
         (None, Some(layout)) => {
@@ -945,11 +963,14 @@ impl LiveCheck {
             until
                 .recv()
                 .map_err(|_| "the test dropped its check".to_owned())?;
-            Ok((rows, Vec::new()))
+            let teams_list =
+                TeamsList::parse("ID\tName\n").expect("a header alone is a teams list");
+            Ok((rows, Vec::new(), teams_list))
         });
         LiveCheck {
             rows: Vec::new(),
             list: Vec::new(),
+            teams_list: None,
             running: Some(running),
             again: false,
             started: true,

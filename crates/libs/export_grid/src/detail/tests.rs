@@ -814,7 +814,7 @@ fn blocked_scene(two_causes: bool) -> Scene {
                 ],
             )
         },
-        id: Some(IdCell::Missing),
+        id: Some(IdCell::Missing { tooltip: None }),
         body: RowBody::Lines(vec![Line {
             name: None,
             groups: vec![players, vec![Position::Empty], vec![Position::Empty; 10]],

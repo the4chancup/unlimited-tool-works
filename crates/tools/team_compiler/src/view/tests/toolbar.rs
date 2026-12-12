@@ -96,6 +96,7 @@ fn the_summary_counts_rows_by_the_findings_of_their_labels_and_cells() {
     rows[3].body = RowBody::Message {
         text: "Old export format".to_owned(),
         tone: Tone::Error,
+        buttons: Vec::new(),
     };
     rows[3].label.messages = vec![finding("export_layout_old", Severity::Error)];
     rows[4].label.messages = vec![finding("export_identified", Severity::Info)];
@@ -113,7 +114,7 @@ fn the_summary_counts_rows_by_the_findings_of_their_labels_and_cells() {
             messages: vec![finding("team_name_unknown", Severity::Error)],
             ..Cell::new("/v/", CellState::FullOk)
         },
-        id: Some(IdCell::Missing),
+        id: Some(IdCell::Missing { tooltip: None }),
         body: RowBody::Lines(Vec::new()),
         log_lines: Vec::new(),
     });

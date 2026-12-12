@@ -175,6 +175,27 @@ impl TeamsList {
         &self.rows
     }
 
+    /// Gives `id` to `name`: the row that holds `id`, a team's or a placeholder's, becomes
+    /// `name`'s, its `ID` and `Name` cells set and its other cells emptied, or such a row is
+    /// appended when no row holds `id`. A row `name` held before is removed, so the list
+    /// never names one team twice.
+    pub fn assign(&mut self, id: TeamId, name: TeamName) {
+        self.rows
+            .retain(|row| !matches!(row, Row::Team { name: held, .. } if *held == name));
+        let mut cells = vec![String::new(); self.header.len()];
+        cells[self.id_column] = id.get().to_string();
+        cells[self.name_column] = name.as_str().to_owned();
+        let row = Row::Team { cells, id, name };
+        match self
+            .rows
+            .iter()
+            .position(|held| claimed_id(held, self.id_column) == Some(id))
+        {
+            Some(at) => self.rows[at] = row,
+            None => self.rows.push(row),
+        }
+    }
+
     pub(crate) fn from_parts(
         header: Vec<String>,
         id_column: usize,
@@ -199,6 +220,19 @@ impl TeamsList {
 
     pub(crate) fn name_column(&self) -> usize {
         self.name_column
+    }
+}
+
+/// The id a row claims: a team's validated id, or a placeholder's numeric
+/// `ID` cell in the valid range.
+pub(crate) fn claimed_id(row: &Row, id_column: usize) -> Option<TeamId> {
+    match row {
+        Row::Team { id, .. } => Some(*id),
+        Row::Placeholder { cells } => cells
+            .get(id_column)?
+            .parse::<u16>()
+            .ok()
+            .and_then(|value| TeamId::new(value).ok()),
     }
 }
 

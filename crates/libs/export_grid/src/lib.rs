@@ -4,7 +4,8 @@
 //! export and runs no check: a tool maps its own results to [`Row`]s and hands them over,
 //! with the [`Columns`] its lines share and the [`LegendEntry`]s of its states. A cell's
 //! detail window opens on hover and stays open on a click; the tool keeps its [`Detail`] and
-//! carries out what [`show`] returns (a folder to open, the help at a code). A tool whose log
+//! carries out what [`show`] returns (a folder to open, the help at a code, an ID typed into
+//! a row's ID cell, a click on a row message's button). A tool whose log
 //! lines stand for cells names each by its [`CellKey`] and tells the [`Detail`] which cell
 //! the line under the pointer stands for and which the clicked line stands for.
 
@@ -18,8 +19,9 @@ mod testing;
 
 pub use cells::{Cell, CellState, KitIcon, Open, Outline, PictureFile, Position, TopBox, Width};
 pub use detail::{
-    CellKey, Detail, GridResponse, Place, Sources, cell_places, open_folder_button, open_of,
+    CellKey, Detail, EnteredId, GridResponse, Place, RowButton, Sources, cell_places,
+    open_folder_button, open_of,
 };
-pub use grid::show;
+pub use grid::{clear_typed_id, show};
 pub use legend::{LegendEntry, legend};
 pub use rows::{ColumnGroup, Columns, IdCell, Line, Row, RowBody, Tone};

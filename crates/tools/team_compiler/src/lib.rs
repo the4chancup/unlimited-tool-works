@@ -16,6 +16,7 @@ mod events;
 mod face_diff;
 mod face_xml;
 mod gui_run;
+mod id_cell;
 mod kit_variants;
 mod messages;
 mod mtl_search;
@@ -40,13 +41,16 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
 
+use export_grid::{EnteredId, RowButton};
 use studio_core::{
     CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, RunningPes, StudioTool, Theme,
     ToolContext,
 };
+use teams_list::TeamId;
 
 use crate::check::live::{LiveCheck, Polled};
 use crate::gui_run::RunLog;
+use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::TOOL_ID;
 use crate::view::{DpflDialog, GridDetail, Intent};
 
@@ -58,6 +62,8 @@ pub struct Tool {
     run_log: RunLog,
     live_check: LiveCheck,
     detail: GridDetail,
+    /// What the last Enter in each ID cell left there, and the rows the grid draws with it.
+    id_notes: IdNotes,
     log_panel: LogPanel,
     /// The settings the grid's check last started with, the common ones and the tool's
     /// table: the rows, the toolbar's buttons and an open dialog all describe what a
@@ -83,6 +89,7 @@ impl Tool {
             run_log: RunLog::default(),
             live_check: LiveCheck::default(),
             detail: GridDetail::new(),
+            id_notes: IdNotes::default(),
             log_panel: LogPanel::new(TOOL_ID),
             checked_settings: None,
             running,
@@ -137,6 +144,58 @@ impl Tool {
         {
             self.detail.dpfl_dialog = None;
             self.start_check(ctx);
+        }
+    }
+
+    /// Enter in the ID cell `entered` names, answered against the teams list the last check
+    /// read: an entry that is no team ID, or an ID another team holds, leaves its note (the
+    /// second asks in the row's place), and any other ID is written.
+    fn enter_id(&mut self, ctx: &ToolContext, egui_ctx: &egui::Context, entered: EnteredId) {
+        let Some(list) = self.live_check.teams_list() else {
+            return;
+        };
+        let note = match id_cell::verdict(&entered.text, list) {
+            Verdict::NotAnId => Note::NotAnId,
+            Verdict::InUse { id, holder } => Note::InUse { id, holder },
+            Verdict::Free(id) => return self.write_id(ctx, egui_ctx, &entered.row, id),
+        };
+        self.id_notes
+            .set(&entered.row, Some(note), self.live_check.rows());
+    }
+
+    /// A click on a row's question: Yes gives its team the ID it asked about, No takes the
+    /// question away, the typed text kept.
+    fn answer_question(&mut self, ctx: &ToolContext, egui_ctx: &egui::Context, button: RowButton) {
+        let Some(Note::InUse { id, .. }) = self.id_notes.get(&button.row) else {
+            return;
+        };
+        if button.index == id_cell::YES {
+            let id = *id;
+            self.write_id(ctx, egui_ctx, &button.row, id);
+        } else {
+            self.id_notes.set(&button.row, None, self.live_check.rows());
+        }
+    }
+
+    /// Writes `id` for the team of the row keyed `row` to the teams list, and empties the
+    /// row's ID cell. Written, every export is checked again, which shows the row's ID and
+    /// any team that lost it; refused, the cell's note is `teams_list_read_only`.
+    fn write_id(&mut self, ctx: &ToolContext, egui_ctx: &egui::Context, row: &str, id: TeamId) {
+        let Some(team) = id_cell::team_of(self.live_check.rows(), row) else {
+            return;
+        };
+        export_grid::clear_typed_id(egui_ctx, row);
+        let path = id_cell::teams_list_file(ctx);
+        match id_cell::write(path.as_deref(), id, team) {
+            Ok(()) => {
+                self.id_notes.set(row, None, self.live_check.rows());
+                self.start_check(ctx);
+            }
+            Err(error) => {
+                log::warn!("the teams list was not changed: {error:#}");
+                self.id_notes
+                    .set(row, Some(Note::ReadOnly), self.live_check.rows());
+            }
         }
     }
 
@@ -229,7 +288,7 @@ impl StudioTool for Tool {
         if !self.live_check.has_started() && !self.run_log.is_running() {
             self.start_check(ctx);
         }
-        let rows = self.live_check.rows();
+        let rows = self.id_notes.rows(self.live_check.rows());
         let checking = self.live_check.is_running();
         let panel = &mut self.log_panel;
         match view::show(
@@ -247,6 +306,8 @@ impl StudioTool for Tool {
             Some(Intent::Upgrade(download, delete)) => {
                 self.run_log.start_upgrade(download, delete, ctx)
             }
+            Some(Intent::EnterId(entered)) => self.enter_id(ctx, ui.ctx(), entered),
+            Some(Intent::AnswerRow(button)) => self.answer_question(ctx, ui.ctx(), button),
             None => {}
         }
     }
@@ -270,6 +331,7 @@ impl StudioTool for Tool {
             Polled::Nothing => {}
             Polled::Rows => {
                 self.detail.rows_replaced();
+                self.id_notes.rows_replaced(self.live_check.rows());
                 self.run_log
                     .set_check(self.live_check.rows(), self.live_check.list_findings());
             }
