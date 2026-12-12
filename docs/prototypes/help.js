@@ -1254,6 +1254,12 @@ const BUILD_HELP = {
           "when": "The export's first word names no team in the `teams_list_path` file."
         },
         {
+          "code": "teams_list_read_only",
+          "effect": "The teams list is not changed. Make the data folder writable, then type the ID again.",
+          "severity": "Warning",
+          "when": "An ID typed into an export's ID cell in the grid could not be added to the teams list, because the data folder cannot be written to."
+        },
+        {
           "code": "export_tag_missing",
           "effect": "The export is not compiled. Rename it `<team> Full ...` or `<team> Midcup ...`.",
           "severity": "Error",

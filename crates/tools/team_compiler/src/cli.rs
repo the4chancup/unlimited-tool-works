@@ -498,11 +498,7 @@ fn resolve_inputs(
 /// The teams list at `setting` (relative: in the data directory). With no data directory yet or
 /// no file there, the embedded list, nothing written; a file that cannot be read or parsed aborts.
 fn load_teams_list(setting: &Path, data_dir: Option<&Path>) -> Result<TeamsList, CliError> {
-    let path = if setting.is_absolute() {
-        setting.to_path_buf()
-    } else if let Some(dir) = data_dir {
-        dir.join(setting)
-    } else {
+    let Some(path) = teams_list_path(setting, data_dir) else {
         return Ok(embedded_teams_list());
     };
     let text = match fs::read_to_string(&path) {
@@ -521,6 +517,17 @@ fn load_teams_list(setting: &Path, data_dir: Option<&Path>) -> Result<TeamsList,
             anyhow!("{} is not a valid teams list ({error})", path.display()),
         )
     })
+}
+
+/// The teams list's file under the `teams_list_path` setting: an absolute setting as it is, a
+/// relative one in the data directory; `None` for a relative one with no data directory yet.
+/// The check reads this file and the grid's ID cell writes it.
+pub(crate) fn teams_list_path(setting: &Path, data_dir: Option<&Path>) -> Option<PathBuf> {
+    if setting.is_absolute() {
+        Some(setting.to_path_buf())
+    } else {
+        data_dir.map(|dir| dir.join(setting))
+    }
 }
 
 /// `compile` gives the member a teams list to edit: with a data directory and no file at the

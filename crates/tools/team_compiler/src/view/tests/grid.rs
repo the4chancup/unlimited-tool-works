@@ -109,7 +109,12 @@ fn a_referee_folder_backing_two_slots_colours_both() {
     add_file(root, "refs Cup/Players/A/notes.exe", b"");
     let rows = checked_rows(root);
     let referees = row(&rows, "/refs/");
-    assert_eq!(referees.id, Some(IdCell::Blank));
+    assert_eq!(
+        referees.id,
+        Some(IdCell::Blank {
+            tooltip: Some("The referee export has no team ID")
+        })
+    );
     let drawn: Vec<usize> = (1..=46)
         .filter(|slot| player(referees, *slot).is_some())
         .collect();
@@ -133,7 +138,10 @@ fn a_balls_export_s_id_cell_is_blank() {
     list_teams(root);
     add_file(root, "balls Spring/Players/03 - B/portrait.dds", b"");
     let rows = checked_rows(root);
-    assert_eq!(row(&rows, "/balls/").id, Some(IdCell::Blank));
+    assert_eq!(
+        row(&rows, "/balls/").id,
+        Some(IdCell::Blank { tooltip: None })
+    );
 }
 
 // TC-GUI-21
@@ -405,7 +413,16 @@ fn a_dropped_export_counts_its_portraits_from_its_listing() {
     add_file(root, "v Midcup Map/Portraits/03.dds", &portrait);
     let rows = checked_rows(root);
     let team = row(&rows, "/v/");
-    assert_eq!(team.id, Some(IdCell::Missing));
+    assert_eq!(
+        team.id,
+        Some(IdCell::Missing {
+            tooltip: Some(
+                "team_name_unknown: /v/ is not on the teams list. Type its ID (701-920) and \
+                 press Enter to add it"
+                    .to_owned()
+            )
+        })
+    );
     assert!(codes(&team.label).contains(&"team_name_unknown"));
     assert_eq!(player(team, 3).unwrap().state, CellState::Blocked);
     assert_eq!(portraits(team).unwrap().text, "1/1");
@@ -665,6 +682,7 @@ fn an_export_without_its_coverage_tag_shows_its_message() {
     let message = RowBody::Message {
         text: "Full or Midcup?".to_owned(),
         tone: Tone::Warning,
+        buttons: Vec::new(),
     };
     assert_eq!(row(&rows, "/co/").body, message);
 }
@@ -685,6 +703,7 @@ fn an_old_layout_export_shows_its_message() {
     let message = RowBody::Message {
         text: "Old export format".to_owned(),
         tone: Tone::Error,
+        buttons: Vec::new(),
     };
     assert_eq!(row(&rows, "/co/").body, message);
 }

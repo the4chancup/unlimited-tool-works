@@ -3,7 +3,10 @@
 //! cell is a rectangle the painter fills, with a node of its own for screen readers and
 //! tests, which senses the pointer for the detail window.
 
-use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, TextStyle, pos2, vec2};
+use egui::{
+    Align, Align2, Color32, FontId, Key, Pos2, Rect, RichText, Sense, TextEdit, TextStyle,
+    UiBuilder, pos2, vec2,
+};
 use studio_core::theme::palette;
 
 use crate::cells::{
@@ -11,7 +14,8 @@ use crate::cells::{
     paint_ring, paint_swatch, shows_icon,
 };
 use crate::detail::{
-    CellKey, Contents, Detail, Found, GridResponse, OUTLINE_WIDTH, Place, Sources, open_of,
+    CellKey, Contents, Detail, EnteredId, Found, GridResponse, OUTLINE_WIDTH, Place, RowButton,
+    Sources, open_of,
 };
 use crate::rows::{Columns, IdCell, Line, Row, RowBody, Tone};
 
@@ -28,6 +32,12 @@ const LABEL_TEXT_WIDTH: f32 = 44.0;
 /// The space between the label's edge and its text.
 const LABEL_PADDING: f32 = 4.0;
 const ID_WIDTH: f32 = 36.0;
+/// The room between an ID cell's edge and the field typed into it (the draft's 30-wide
+/// input in the 36-wide cell).
+const ID_FIELD_INSET: f32 = 3.0;
+/// The room between a row's message and its first button, and between two buttons (the
+/// draft's `.row` gap).
+const MESSAGE_GAP: f32 = 8.0;
 /// The line-name column's width (the draft's `.eu-line`: 44 and 4 at each side).
 const LINE_NAME_WIDTH: f32 = 52.0;
 /// A vertical line's column, the line 6 in from its left.
@@ -54,7 +64,8 @@ const NAME_SMALLEST: f32 = 5.0;
 /// window of the cell `detail` has open, drawn from `sources`. With
 /// `checking`, every cell and label is drawn in the Checking colours, whatever state it
 /// holds. `id_salt` keeps the scroll position and the window apart from another grid's.
-/// Returns what the member asked for: a folder opened, the help at a finding's code.
+/// Returns what the member asked for: a folder opened, the help at a finding's code, an ID
+/// typed into a row's cell, a row message's button.
 pub fn show(
     ui: &mut egui::Ui,
     id_salt: impl egui::AsIdSalt,
@@ -75,6 +86,8 @@ pub fn show(
             .layout_no_wrap(columns.last_title.to_owned(), body_font.clone(), weak);
     let width = layout.last + last_title.size().x + RIGHT_MARGIN;
     let height = rows_top + rows.iter().map(row_height).sum::<f32>();
+    let mut entered_id = None;
+    let mut row_button = None;
     let scroll = egui::ScrollArea::both()
         .id_salt(id)
         .auto_shrink([false, false])
@@ -93,16 +106,31 @@ pub fn show(
                 // A row out of view is skipped: a cup's hundred rows would otherwise give
                 // every frame thousands of nodes nobody sees.
                 if view.y_range().intersects(span) {
-                    let grid = Grid {
+                    let mut grid = Grid {
                         ui,
                         layout: &layout,
                         left,
                         id: id.with(index),
                         checking,
                     };
-                    grid.row(row, top, &mut |place, response| {
+                    let answer = grid.row(row, top, &mut |place, response| {
                         found.record(detail, &row.key, place, response);
                     });
+                    match answer {
+                        Some(Answer::Id(text)) => {
+                            entered_id = Some(EnteredId {
+                                row: row.key.clone(),
+                                text,
+                            })
+                        }
+                        Some(Answer::Button(index)) => {
+                            row_button = Some(RowButton {
+                                row: row.key.clone(),
+                                index,
+                            })
+                        }
+                        None => {}
+                    }
                 }
                 top += height;
             }
@@ -154,7 +182,29 @@ pub fn show(
         open: double_clicked.or(window.open),
         help: window.help,
         overflows: scroll.content_size.y > scroll.inner_rect.height(),
+        entered_id,
+        row_button,
     }
+}
+
+/// What a row asked of the grid this frame.
+enum Answer {
+    /// Enter confirmed the text typed into its ID cell.
+    Id(String),
+    /// Its message's button at this index was clicked.
+    Button(usize),
+}
+
+/// Where egui's memory keeps the text typed into the ID cell of the row `row`: keyed by the
+/// row's key alone, so the text stays with the row when a new check moves it, and the tool
+/// can empty it ([`clear_typed_id`]) without the grid.
+fn typed_id_memory(row: &str) -> egui::Id {
+    egui::Id::unique(("export_grid typed ID", row))
+}
+
+/// Empties the ID cell of the row keyed `row`: what the member typed there is dropped.
+pub fn clear_typed_id(ctx: &egui::Context, row: &str) {
+    ctx.data_mut(|data| data.remove::<String>(typed_id_memory(row)));
 }
 
 /// A row's height: a line's for each of its lines, one at least.
@@ -265,7 +315,7 @@ fn column_width(width: Width) -> f32 {
 
 /// What painting one row, or the title row, needs.
 struct Grid<'a> {
-    ui: &'a egui::Ui,
+    ui: &'a mut egui::Ui,
     layout: &'a Layout,
     /// The grid's left edge on screen.
     left: f32,
@@ -304,15 +354,22 @@ impl Grid<'_> {
     }
 
     /// One row, its first line's top at `top`; `on_cell` takes each cell's place and its
-    /// response to the pointer, the label's included.
-    fn row(&self, row: &Row, top: f32, on_cell: &mut impl FnMut(Place, &egui::Response)) {
+    /// response to the pointer, the label's included. Returns what the row asked this frame:
+    /// an ID its cell confirmed, or its message's button clicked.
+    fn row(
+        &mut self,
+        row: &Row,
+        top: f32,
+        on_cell: &mut impl FnMut(Place, &egui::Response),
+    ) -> Option<Answer> {
         let layout = self.layout;
         let label = self.label(&row.label, self.rect(layout.label, top, LABEL_WIDTH));
         on_cell(Place::Label, &label);
-        if let (Some(id), Some(x)) = (&row.id, layout.id) {
-            self.id_cell(id, self.rect(x, top, ID_WIDTH));
-        }
-        match &row.body {
+        let entered = match (&row.id, layout.id) {
+            (Some(id), Some(x)) => self.id_cell(id, &row.key, self.rect(x, top, ID_WIDTH)),
+            _ => None,
+        };
+        let body = match &row.body {
             RowBody::Lines(lines) => {
                 for (line_index, line) in lines.iter().enumerate() {
                     let line_top = top + (SQUARE + SPACING) * line_index as f32;
@@ -326,8 +383,13 @@ impl Grid<'_> {
                         on_cell(place, response);
                     });
                 }
+                None
             }
-            RowBody::Message { text, tone } => {
+            RowBody::Message {
+                text,
+                tone,
+                buttons,
+            } => {
                 let visuals = self.ui.visuals();
                 let colour = match tone {
                     Tone::Warning => visuals.warn_fg_color,
@@ -341,8 +403,36 @@ impl Grid<'_> {
                     .painter()
                     .text(at, Align2::LEFT_CENTER, text, font, colour);
                 self.node(rect, self.id.with("message"), text, Sense::hover());
+                self.buttons(buttons, rect.right() + MESSAGE_GAP, top)
+                    .map(Answer::Button)
+            }
+        };
+        // The row is drawn whole on Enter's frame too, so its cells never blink out.
+        entered.map(Answer::Id).or(body)
+    }
+
+    /// A message's buttons, left to right from `x` on the line whose top is `top`; returns
+    /// the index of the one clicked. They are drawn in a child of the grid's `Ui`, which
+    /// allocates nothing in it: the rows' area keeps the size the rows give it.
+    fn buttons(&mut self, labels: &[&'static str], x: f32, top: f32) -> Option<usize> {
+        if labels.is_empty() {
+            return None;
+        }
+        let room = Rect::from_min_max(pos2(x, top), pos2(f32::INFINITY, top + SQUARE));
+        let mut buttons = self.ui.new_child(
+            UiBuilder::new()
+                .id_salt(self.id.with("buttons"))
+                .max_rect(room)
+                .layout(egui::Layout::left_to_right(Align::Center)),
+        );
+        buttons.spacing_mut().item_spacing.x = MESSAGE_GAP;
+        let mut clicked = None;
+        for (index, label) in labels.iter().enumerate() {
+            if buttons.button(*label).clicked() {
+                clicked = Some(index);
             }
         }
+        clicked
     }
 
     /// One line of cells, its top at `top`; `on_cell` takes each cell's column group, its
@@ -464,35 +554,96 @@ impl Grid<'_> {
         self.node(rect, self.id.with("label"), &label.text, Sense::click())
     }
 
-    /// The ID cell: the ID in the strong text on the widgets' grey, nothing, or `???` on the
-    /// error red.
-    fn id_cell(&self, id: &IdCell, rect: Rect) {
+    /// The ID cell of the row keyed `row`: the ID in the strong text on the widgets' grey,
+    /// nothing, or `???` on the error red, there as a field to type into when the cell has a
+    /// tooltip; each with its tooltip on hover. Returns the field's text when Enter confirmed
+    /// it this frame.
+    fn id_cell(&mut self, id: &IdCell, row: &str, rect: Rect) -> Option<String> {
         let visuals = self.ui.visuals();
-        let (fill, colour, text) = match id {
+        let (fill, colour, text, tooltip) = match id {
             IdCell::Known(text) => (
                 visuals.widgets.inactive.bg_fill,
                 visuals.strong_text_color(),
                 text.as_str(),
+                Some("From teams_list.txt"),
             ),
-            IdCell::Blank => (visuals.widgets.inactive.bg_fill, Color32::TRANSPARENT, ""),
-            IdCell::Missing => (
+            IdCell::Blank { tooltip } => (
+                visuals.widgets.inactive.bg_fill,
+                Color32::TRANSPARENT,
+                "",
+                *tooltip,
+            ),
+            IdCell::Missing { tooltip } => (
                 visuals.error_fg_color,
                 palette(visuals).grid_text_dark,
                 "???",
+                tooltip.as_deref(),
             ),
+        };
+        let field = match id {
+            IdCell::Missing { tooltip: Some(_) } => tooltip,
+            IdCell::Known(_) | IdCell::Blank { .. } | IdCell::Missing { tooltip: None } => None,
         };
         let painter = self.ui.painter();
         painter.rect_filled(rect, RADIUS, fill);
-        painter.text(
-            rect.center(),
-            Align2::CENTER_CENTER,
-            text,
-            FontId::monospace(ID_FONT),
-            colour,
+        if field.is_none() {
+            painter.text(
+                rect.center(),
+                Align2::CENTER_CENTER,
+                text,
+                FontId::monospace(ID_FONT),
+                colour,
+            );
+        }
+        // It senses clicks, though nothing reacts to them, so a click on it is not one on the
+        // grid's empty space, which unpins.
+        let cell = self.node(rect, self.id.with("id"), text, Sense::click());
+        if let Some(tooltip) = tooltip {
+            cell.on_hover_text(tooltip);
+        }
+        field.and_then(|tooltip| self.id_field(row, tooltip, rect))
+    }
+
+    /// The field inside a missing ID's cell `rect`, `???` its hint, with `tooltip`. What the
+    /// member types stays in egui's memory ([`typed_id_memory`]). Returns the text when
+    /// Enter confirmed it this frame; Esc leaves the field and keeps the text.
+    fn id_field(&mut self, row: &str, tooltip: &str, rect: Rect) -> Option<String> {
+        let stored = typed_id_memory(row);
+        let field_id = stored.with("field");
+        let mut text = self
+            .ui
+            .data(|data| data.get_temp::<String>(stored))
+            .unwrap_or_default();
+        // Read before the field takes this frame's Enter: egui's `lost_focus` stays true for
+        // two frames after the field lost its focus (to Esc, to a click elsewhere), and an
+        // Enter pressed then is not the field's.
+        let focused = self.ui.memory(|memory| memory.has_focus(field_id));
+        let visuals = self.ui.visuals();
+        let dark = palette(visuals).grid_text_dark;
+        let field = TextEdit::singleline(&mut text)
+            .id(field_id)
+            .hint_text(RichText::new("???").color(dark))
+            .font(FontId::monospace(ID_FONT))
+            .text_color(dark)
+            .background_color(visuals.error_fg_color)
+            .align(Align2::CENTER_CENTER)
+            .margin(egui::Margin::symmetric(2, 2));
+        // A child `Ui` allocates nothing in the grid's: the rows' area keeps the size the
+        // rows give it.
+        let mut cell = self.ui.new_child(
+            UiBuilder::new()
+                .max_rect(rect.shrink(ID_FIELD_INSET))
+                .layout(egui::Layout::centered_and_justified(
+                    egui::Direction::LeftToRight,
+                )),
         );
-        // It senses clicks, though nothing reacts to them yet, so a click on it is not one
-        // on the grid's empty space, which unpins.
-        self.node(rect, self.id.with("id"), text, Sense::click());
+        let response = cell.add(field).on_hover_text(tooltip);
+        if response.changed() {
+            cell.data_mut(|data| data.insert_temp(stored, text.clone()));
+        }
+        let entered =
+            focused && response.lost_focus() && cell.input(|input| input.key_pressed(Key::Enter));
+        entered.then_some(text)
     }
 
     /// A node for `rect`, read as `text`: what a screen reader, and a test, finds of a
@@ -539,749 +690,4 @@ fn name_lines(painter: &egui::Painter, name: &str) -> (Vec<String>, f32) {
 }
 
 #[cfg(test)]
-mod tests {
-    use color_tools::icon::pattern_shapes;
-
-    use super::*;
-    use crate::cells::KitIcon;
-    use crate::testing::{COLUMNS, Drawn, GROUPS, Headless, dark, text_shape, wheel};
-
-    /// A checked cell showing `text`.
-    fn checked(text: &str) -> Position {
-        Position::Cell(Box::new(Cell::new(text, CellState::FullOk)))
-    }
-
-    /// `count` empty positions.
-    fn empty(count: usize) -> Vec<Position> {
-        vec![Position::Empty; count]
-    }
-
-    /// /a/'s row, 702: players 01 and 03, its portraits `1/2`, its goalkeeper kit.
-    fn team_row() -> Row {
-        let mut players = vec![checked("01"), Position::Empty, checked("03")];
-        players.extend(empty(20));
-        let portraits = Cell {
-            width: Width::Wide,
-            ..Cell::new("1/2", CellState::FullOk)
-        };
-        let mut kits = vec![checked("GK")];
-        kits.extend(empty(9));
-        Row {
-            key: "a Midcup Grid".to_owned(),
-            label: Cell::new("/a/", CellState::FullOk),
-            id: Some(IdCell::Known("702".to_owned())),
-            body: RowBody::Lines(vec![Line {
-                name: None,
-                groups: vec![players, vec![Position::Cell(Box::new(portraits))], kits],
-            }]),
-            log_lines: Vec::new(),
-        }
-    }
-
-    /// The row's kit positions: GK, then K1 to K9.
-    fn kits_mut(row: &mut Row) -> &mut Vec<Position> {
-        let RowBody::Lines(lines) = &mut row.body else {
-            unreachable!("the rows are lines")
-        };
-        &mut lines[0].groups[2]
-    }
-
-    /// `team_row` with GK's menu icon (pattern 7, red on white) under an Error ring.
-    fn icon_row() -> Row {
-        let mut row = team_row();
-        let Position::Cell(gk) = &mut kits_mut(&mut row)[0] else {
-            unreachable!("GK is a cell")
-        };
-        gk.outline = Some(Outline::Error);
-        gk.kit_icon = Some(KitIcon {
-            number: 7,
-            colors: [Color32::RED, Color32::WHITE],
-        });
-        row
-    }
-
-    /// The grid of `rows` in `columns`, with a detail window that has nothing open.
-    fn plain(ui: &mut egui::Ui, columns: &Columns, rows: &[Row], checking: bool) -> GridResponse {
-        let mut sources = Sources {
-            catalog: &[],
-            pictures: &mut |_| None,
-        };
-        show(
-            ui,
-            "grid",
-            columns,
-            rows,
-            checking,
-            &mut Detail::default(),
-            &mut sources,
-        )
-    }
-
-    /// One frame of the grid of `rows` in `columns`.
-    fn draw(columns: &Columns, rows: &[Row], checking: bool) -> Drawn {
-        Headless::new().frame(Vec::new(), |ui| plain(ui, columns, rows, checking))
-    }
-
-    #[test]
-    fn a_row_draws_its_cells_at_their_positions_and_a_faint_square_where_it_has_none() {
-        let drawn = draw(&COLUMNS, &[team_row()], false);
-        for title in ["Team", "ID", "Players", "Portraits", "Kits", "Actions"] {
-            drawn.one(title);
-        }
-        let (first, third) = (drawn.one("01"), drawn.one("03"));
-        assert_eq!(first.size(), vec2(SQUARE, SQUARE));
-        assert_eq!(third.left() - first.left(), 2.0 * (SQUARE + SPACING));
-        assert!(drawn.all("02").is_empty(), "no cell at 02");
-        let second = first.translate(vec2(SQUARE + SPACING, 0.0));
-        let visuals = dark();
-        assert_eq!(drawn.fill_at(second), Some(palette(&visuals).faint_fill));
-        assert_eq!(drawn.one("1/2").width(), WIDE);
-        assert_eq!(drawn.one("GK").top(), first.top());
-        assert_eq!(drawn.one("702").width(), ID_WIDTH);
-        assert_eq!(drawn.one("/a/").width(), LABEL_WIDTH);
-    }
-
-    #[test]
-    fn a_grid_being_checked_draws_every_cell_and_label_in_the_checking_colour() {
-        let visuals = dark();
-        for (checking, fill) in [
-            (false, palette(&visuals).grid_full_ok),
-            (true, visuals.strong_text_color()),
-        ] {
-            let drawn = draw(&COLUMNS, &[team_row()], checking);
-            for text in ["/a/", "01", "1/2", "GK"] {
-                assert_eq!(
-                    drawn.fill_at(drawn.one(text)),
-                    Some(fill),
-                    "{text} {checking}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn a_team_the_list_lacks_shows_question_marks_on_the_error_red() {
-        let row = Row {
-            id: Some(IdCell::Missing),
-            ..team_row()
-        };
-        let drawn = draw(&COLUMNS, &[row], false);
-        let visuals = dark();
-        assert_eq!(
-            drawn.fill_at(drawn.one("???")),
-            Some(visuals.error_fg_color)
-        );
-    }
-
-    #[test]
-    fn a_row_with_no_id_draws_a_blank_id_cell() {
-        let row = Row {
-            id: Some(IdCell::Blank),
-            ..team_row()
-        };
-        let drawn = draw(&COLUMNS, &[row], false);
-        // The ID cell stands where the Missing one's does: at 62, on the first
-        // row at 26.65625 (the columns test's figures).
-        let id = Rect::from_min_size(pos2(62.0, 26.65625), vec2(ID_WIDTH, SQUARE));
-        let visuals = dark();
-        assert_eq!(
-            drawn.fill_at(id),
-            Some(visuals.widgets.inactive.bg_fill),
-            "the widgets' grey, not the error red"
-        );
-        let text = drawn.shapes.iter().any(|shape| match shape {
-            egui::Shape::Text(text) => id.contains(text.pos) && !text.galley.text().is_empty(),
-            _ => false,
-        });
-        assert!(!text, "no text painted in the blank cell");
-        assert!(drawn.all("???").is_empty(), "no question marks");
-    }
-
-    // The ID cell's node reads the ID, but the ID is painted, not drawn by the node.
-    #[test]
-    fn a_rows_id_is_painted_inside_its_id_cell() {
-        let drawn = draw(&COLUMNS, &[team_row()], false);
-        let cell = drawn.one("702");
-        let at = text_pos(&drawn, "702");
-        assert!(cell.contains(at), "the run at {at:?} inside {cell:?}");
-    }
-
-    #[test]
-    fn a_message_stands_where_the_cells_would_in_its_tone_s_colour() {
-        let message = |text: &str, tone| Row {
-            body: RowBody::Message {
-                text: text.to_owned(),
-                tone,
-            },
-            ..team_row()
-        };
-        let rows = [
-            team_row(),
-            message("Old export format", Tone::Error),
-            message("Nothing to do", Tone::Warning),
-        ];
-        let drawn = draw(&COLUMNS, &rows, false);
-        let first = drawn.all("01")[0];
-        let text = drawn.one("Old export format");
-        assert_eq!(text.left(), first.left());
-        assert_eq!(
-            text.center().y,
-            first.center().y + SQUARE + SPACING,
-            "centred on the second row"
-        );
-        let visuals = dark();
-        for (text, colour) in [
-            ("Old export format", visuals.error_fg_color),
-            ("Nothing to do", visuals.warn_fg_color),
-        ] {
-            assert_eq!(
-                text_shape(&drawn, text).galley.job.sections[0].format.color,
-                colour,
-                "{text}'s tone"
-            );
-        }
-    }
-
-    // The Export upgrader's shape: three named lines a row, with word cells over two kit
-    // columns each.
-    #[test]
-    fn a_row_of_three_named_lines_draws_its_names_and_its_wide_word_cells() {
-        let word = |text: &str| {
-            Position::Cell(Box::new(Cell {
-                width: Width::Wide,
-                ..Cell::new(text, CellState::FullOk)
-            }))
-        };
-        let line = |name, kits: Vec<Position>| Line {
-            name: Some(name),
-            groups: vec![empty(23), vec![Position::Empty], kits],
-        };
-        let mut files = vec![word("Logo"), word("Common")];
-        files.extend(empty(6));
-        let row = Row {
-            key: "a Midcup Grid".to_owned(),
-            label: Cell::new("/a/", CellState::FullOk),
-            id: None,
-            body: RowBody::Lines(vec![
-                line("Face", empty(10)),
-                line("Boots", files),
-                line("Gloves", empty(10)),
-            ]),
-            log_lines: Vec::new(),
-        };
-        let drawn = draw(&NAMED_COLUMNS, &[row], false);
-        let names = ["Face", "Boots", "Gloves"].map(|name| drawn.one(name).center().y);
-        assert_eq!(names[1] - names[0], SQUARE + SPACING);
-        assert_eq!(names[2] - names[1], SQUARE + SPACING);
-        let (logo, common) = (drawn.one("Logo"), drawn.one("Common"));
-        // The first kit cell: the 52 name column at 62 + 2, the line's 13 column + 2,
-        // the 23 players of (26 + 2), the 6 gap, the 50 portraits and the 6 gap: 839.
-        assert_eq!(logo.left(), 839.0);
-        assert_eq!(logo.width(), WIDE);
-        assert_eq!(common.left() - logo.left(), 2.0 * (SQUARE + SPACING));
-        assert_eq!(logo.center().y, names[1], "on the Boots line");
-        drawn.one("Export type");
-    }
-
-    #[test]
-    fn a_long_name_steps_its_font_down_then_takes_two_lines() {
-        // The fonts load with the first frame, so the names are measured in one.
-        // The last name's halves are too wide for the label even at the smallest size.
-        let long = "Spring 2026 Invitational Cup Midcup Exports";
-        let mut measured = Vec::new();
-        let mut half_width = 0.0;
-        Headless::new().frame(Vec::new(), |ui| {
-            measured = ["/a/", "/civ4xg/", "Invitational 1", long]
-                .map(|name| name_lines(ui.painter(), name))
-                .to_vec();
-            let galley = ui.painter().layout_no_wrap(
-                measured[3].0[0].clone(),
-                FontId::monospace(NAME_SMALLEST),
-                Color32::PLACEHOLDER,
-            );
-            half_width = galley.size().x;
-        });
-        assert_eq!(measured[0], (vec!["/a/".to_owned()], 12.0));
-        let (lines, size) = &measured[1];
-        assert_eq!(lines, &["/civ4xg/"]);
-        assert!((9.0..12.0).contains(size), "smaller, on one line: {size}");
-        let (lines, size) = &measured[2];
-        assert_eq!(lines, &["Invitat", "ional 1"]);
-        assert!(*size <= 9.0, "{size}");
-        assert!(half_width > LABEL_TEXT_WIDTH, "premise: {half_width} wide");
-        let (lines, size) = &measured[3];
-        assert_eq!(lines.len(), 2);
-        assert_eq!(*size, NAME_SMALLEST, "no smaller than the smallest size");
-    }
-
-    #[test]
-    fn the_two_vertical_lines_run_to_the_foot_of_the_area() {
-        let drawn = draw(&COLUMNS, &[team_row()], false);
-        let stroke = dark().widgets.noninteractive.bg_stroke;
-        let feet: Vec<_> = drawn
-            .shapes
-            .iter()
-            .filter_map(|shape| match shape {
-                egui::Shape::LineSegment {
-                    points,
-                    stroke: drawn,
-                } if *drawn == stroke && points[0].x == points[1].x => Some(points[1].y),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(feet, [600.0, 600.0], "two lines to the screen's foot");
-    }
-
-    #[test]
-    fn only_the_rows_in_view_are_drawn() {
-        let rows = vec![team_row(); 200];
-        let drawn = draw(&COLUMNS, &rows, false);
-        let labels = drawn.all("/a/").len();
-        assert!((1..40).contains(&labels), "{labels} labels drawn");
-    }
-
-    #[test]
-    fn rows_taller_than_the_room_the_grid_has_overflow_it() {
-        // 300 points hold the title row and about nine rows of 28.
-        for (count, overflows) in [(30, true), (2, false)] {
-            let mut window = Headless::new();
-            window.screen = vec2(1280.0, 300.0);
-            let rows = vec![team_row(); count];
-            let (response, _) =
-                window.frame_with(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
-            assert_eq!(response.overflows, overflows, "{count} rows");
-        }
-    }
-
-    /// The grid scroll area's offset, read without running a frame: one would
-    /// advance egui's own frame count and input time.
-    fn scroll_offset_of(ctx: &egui::Context) -> egui::Vec2 {
-        let top = egui::ViewportId::ROOT.root_ui_id();
-        let id = top.with(egui::IdSalt::new(top.with("grid")));
-        egui::containers::scroll_area::State::load(ctx, id)
-            .map(|state| state.unclamped_offset())
-            .expect("the grid's scroll area")
-    }
-
-    /// A window whose scroll moves at once, for a test that scrolls the grid.
-    fn scrolling() -> Headless {
-        let window = Headless::new();
-        window.ctx.global_style_mut(|style| {
-            style.scroll_animation = egui::style::ScrollAnimation::none();
-        });
-        window
-    }
-
-    #[test]
-    fn the_title_row_stays_in_view_while_the_rows_scroll_under_it() {
-        let rows = vec![team_row(); 40];
-        let mut window = scrolling();
-        let mut grid = |events| window.frame(events, |ui| plain(ui, &COLUMNS, &rows, false));
-        let drawn = grid(Vec::new());
-        let title = drawn.one("Team");
-        let first = drawn.all("/a/")[0];
-        grid(wheel(first.center(), vec2(0.0, -300.0)));
-        let drawn = grid(Vec::new());
-        assert!(drawn.all("/a/")[0].top() < first.top(), "the rows scrolled");
-        assert_eq!(drawn.one("Team"), title, "the title row stayed");
-    }
-
-    /// The Export upgrader's columns: no ID, a name for each line.
-    const NAMED_COLUMNS: Columns = Columns {
-        id_title: None,
-        line_names: true,
-        groups: &GROUPS,
-        last_title: "Export type",
-    };
-
-    /// Where the text run of `text` is painted: `pos` is the galley's top-left corner.
-    fn text_pos(drawn: &Drawn, text: &str) -> egui::Pos2 {
-        text_shape(drawn, text).pos
-    }
-
-    /// The middle of `text`'s painted run, from its galley's top-left corner and size.
-    fn text_center(drawn: &Drawn, text: &str) -> egui::Pos2 {
-        let shape = text_shape(drawn, text);
-        shape.pos + shape.galley.size() / 2.0
-    }
-
-    /// The index in `shapes` where `run` sits as one contiguous run; panics when no
-    /// window of its length matches it.
-    fn run_at(shapes: &[egui::Shape], run: &[egui::Shape]) -> usize {
-        shapes
-            .windows(run.len())
-            .position(|window| window == run)
-            .expect("the run of shapes")
-    }
-
-    /// A row of three named lines under `label`.
-    fn named_row(label: &str) -> Row {
-        let line = |name| Line {
-            name: Some(name),
-            groups: vec![empty(23), vec![Position::Empty], empty(10)],
-        };
-        Row {
-            key: label.to_owned(),
-            label: Cell::new(label, CellState::FullOk),
-            id: None,
-            body: RowBody::Lines(vec![line("Face"), line("Boots"), line("Gloves")]),
-            log_lines: Vec::new(),
-        }
-    }
-
-    // The grid's area starts at the frame's (0, 0): the headless window hands the contents
-    // the whole 1280 by 600 screen and the scroll area's content starts at its viewport's
-    // own corner.
-    #[test]
-    fn the_columns_stand_at_the_drafts_positions() {
-        let drawn = draw(&COLUMNS, &[team_row()], false);
-        // The left margin is the scroll area's 6, then the table's 2 border-spacing.
-        assert_eq!(drawn.one("/a/").left(), 8.0);
-        // The ID at 8 + the 52 label + 2.
-        assert_eq!(drawn.one("702").left(), 62.0);
-        // The first player at 62 + the 36 ID + 2 + the line's 13 column + 2.
-        assert_eq!(drawn.one("01").left(), 115.0);
-        // Portraits at 115 + 23 columns of (26 + 2) + the group's 4 gap + 2.
-        assert_eq!(drawn.one("1/2").left(), 765.0);
-        // The first kit at 765 + the 50 portraits + 2 + the group's 4 gap + 2.
-        assert_eq!(drawn.one("GK").left(), 823.0);
-        // Actions at 823 + 10 columns of (26 + 2) + the second line's 13 column + 2.
-        assert_eq!(drawn.one("Actions").left(), 1118.0);
-        // The title text's top: the spacing 2, then the head's 6 padding above its text.
-        assert_eq!(drawn.one("Team").top(), 8.0);
-        // The first row's top: 2 + the head (6 + the 14.65625 body row + 2) + 2.
-        assert_eq!(drawn.one("/a/").top(), 26.65625);
-    }
-
-    #[test]
-    fn the_portraits_title_is_centred_over_its_50_wide_column() {
-        let drawn = draw(&COLUMNS, &[team_row()], false);
-        // 765 + 25, the column's middle (the draft's .mid titles, 50 wide and centred).
-        assert_eq!(drawn.one("Portraits").center().x, 790.0);
-    }
-
-    #[test]
-    fn the_vertical_lines_stand_6_into_their_13_wide_columns() {
-        let drawn = draw(&COLUMNS, &[team_row()], false);
-        // The columns at 100 and 1103, the line 6 in from each left and the half point
-        // that keeps a 1-wide line on a whole pixel.
-        let xs: Vec<_> = drawn
-            .shapes
-            .iter()
-            .filter_map(|shape| match shape {
-                egui::Shape::LineSegment { points, stroke }
-                    if *stroke == dark().widgets.noninteractive.bg_stroke
-                        && points[0].x == points[1].x =>
-                {
-                    Some(points[0].x)
-                }
-                _ => None,
-            })
-            .collect();
-        assert_eq!(xs, [106.5, 1109.5]);
-    }
-
-    #[test]
-    fn a_row_of_three_lines_is_three_lines_high() {
-        // Three lines of 26 with the 2 between them and after: 3 × 28 from the row's top,
-        // the next row's label top proves it (26.65625 + 84).
-        let drawn = draw(&NAMED_COLUMNS, &[named_row("/a/"), named_row("/b/")], false);
-        assert_eq!(drawn.one("/b/").top(), 110.65625);
-    }
-
-    #[test]
-    fn a_row_scrolled_half_above_the_view_is_still_drawn() {
-        // A 300 scroll leaves the topmost line in view cut by its top: its span still
-        // intersects the view, so exactly one drawn label's top is above it.
-        let rows = vec![team_row(); 40];
-        let mut window = scrolling();
-        let mut grid = |events| window.frame(events, |ui| plain(ui, &COLUMNS, &rows, false));
-        grid(Vec::new());
-        grid(wheel(pos2(600.0, 300.0), vec2(0.0, -300.0)));
-        let drawn = grid(Vec::new());
-        let labels = drawn.all("/a/");
-        let above = labels.iter().filter(|rect| rect.top() < 0.0).count();
-        assert_eq!(above, 1, "the partly visible top row");
-        assert!(
-            labels.iter().all(|rect| rect.top() < 600.0),
-            "no row drawn below the view"
-        );
-    }
-
-    // A click on the tool's log line scrolls its cell into view under the title row, which
-    // stays put over the rows.
-    #[test]
-    fn a_go_to_scrolls_the_cell_to_just_under_the_title_row() {
-        let rows = vec![team_row(); 40];
-        let mut detail = Detail::default();
-        let mut window = scrolling();
-        let ctx = window.ctx.clone();
-        let mut grid = |detail: &mut Detail, events| {
-            let mut sources = Sources {
-                catalog: &[],
-                pictures: &mut |_| None,
-            };
-            window.frame(events, |ui| {
-                show(ui, "grid", &COLUMNS, &rows, false, detail, &mut sources)
-            })
-        };
-        // The first row's top in an unscrolled frame is the title row's bottom.
-        let title_bottom = grid(&mut detail, Vec::new())
-            .all("/a/")
-            .iter()
-            .map(egui::Rect::top)
-            .fold(f32::INFINITY, f32::min);
-        // A wheel delta under 8 points lands at once; a big one is smoothed over
-        // frames, and each of those frames' wheel handling would keep clearing
-        // the scroll-to-cell's target.
-        let mut to_bottom = vec![egui::Event::PointerMoved(pos2(600.0, 300.0))];
-        to_bottom.extend((0..90).map(|_| egui::Event::MouseWheel {
-            unit: egui::MouseWheelUnit::Point,
-            delta: vec2(0.0, -7.0),
-            phase: egui::TouchPhase::Move,
-            source: egui::MouseWheelSource::Wheel,
-            modifiers: egui::Modifiers::default(),
-        }));
-        grid(&mut detail, to_bottom);
-        grid(&mut detail, Vec::new());
-        assert!(
-            scroll_offset_of(&ctx).y > 500.0,
-            "premise: scrolled to the bottom: {:?}",
-            scroll_offset_of(&ctx)
-        );
-
-        detail.go_to(CellKey {
-            row: "a Midcup Grid".to_owned(),
-            place: Place::Position {
-                line: 0,
-                group: 0,
-                index: 0,
-            },
-        });
-        grid(&mut detail, Vec::new());
-        // The scroll lands over the next frames; run until the cell's top stops moving.
-        let mut top = f32::MAX;
-        let mut settled = false;
-        for _ in 0..120 {
-            let drawn = grid(&mut detail, Vec::new());
-            let now = drawn
-                .all("01")
-                .iter()
-                .map(egui::Rect::top)
-                .fold(f32::INFINITY, f32::min);
-            if now == top {
-                settled = true;
-                break;
-            }
-            top = now;
-        }
-        assert!(settled, "the cell's top never settled in 120 frames");
-        // The rows are alike, so a scroll to another row would also put an "01" under the
-        // title: the offset says it is the first row's.
-        assert!(
-            scroll_offset_of(&ctx).y < 28.0,
-            "scrolled back up to the first row: {:?}",
-            scroll_offset_of(&ctx)
-        );
-        assert!(top.is_finite(), "the cell is drawn: {top}");
-        assert!(
-            top >= title_bottom,
-            "the cell's top is at or below the title row's bottom: {top} vs {title_bottom}"
-        );
-        // Wheel steps after the settle stay where they land: the
-        // scroll-to-cell's target was taken once, so nothing pulls the
-        // view back to the first row.
-        let mut steps = vec![egui::Event::PointerMoved(pos2(600.0, 300.0))];
-        steps.extend((0..10).map(|_| egui::Event::MouseWheel {
-            unit: egui::MouseWheelUnit::Point,
-            delta: vec2(0.0, -7.0),
-            phase: egui::TouchPhase::Move,
-            source: egui::MouseWheelSource::Wheel,
-            modifiers: egui::Modifiers::default(),
-        }));
-        grid(&mut detail, steps);
-        grid(&mut detail, Vec::new());
-        let offset = scroll_offset_of(&ctx).y;
-        assert!(
-            offset >= 28.0,
-            "the wheel moved the view off the first row: {offset}"
-        );
-        grid(&mut detail, Vec::new());
-        assert_eq!(
-            scroll_offset_of(&ctx).y,
-            offset,
-            "the offset holds a frame later"
-        );
-    }
-
-    #[test]
-    fn the_scroll_area_holds_exactly_the_content_the_rows_make() {
-        // 40 rows of 28 under rows_top: the content is 26.65625 + 1120 = 1146.65625
-        // high and 1118 + the 42.25 Actions title + the 8 right margin = 1168.25
-        // wide. A window 1000 by 600 is too small both ways, so the farthest the
-        // scroll goes is the content less the window.
-        let rows = vec![team_row(); 40];
-        let mut window = scrolling();
-        window.screen = vec2(1000.0, 600.0);
-        let mut grid = |events| window.frame(events, |ui| plain(ui, &COLUMNS, &rows, false));
-        grid(Vec::new());
-        grid(wheel(pos2(600.0, 300.0), vec2(-100000.0, -100000.0)));
-        grid(Vec::new());
-        assert_eq!(scroll_offset_of(&window.ctx), vec2(168.25, 546.65625));
-    }
-
-    #[test]
-    fn the_title_rows_cover_reaches_the_first_row() {
-        // The cover over the scrolled rows: the view's width, from its top to rows_top
-        // (26.65625), in the panel's fill.
-        let drawn = draw(&COLUMNS, &[team_row()], false);
-        let cover = Rect::from_min_size(pos2(0.0, 0.0), vec2(1280.0, 26.65625));
-        let panel = dark().panel_fill;
-        assert!(
-            drawn.shapes.iter().any(|shape| matches!(
-                shape,
-                egui::Shape::Rect(rect) if rect.fill == panel && rect.rect == cover
-            )),
-            "no panel-fill cover over {cover:?}"
-        );
-    }
-
-    #[test]
-    fn the_labels_text_stands_4_in_centred_on_one_line_or_two() {
-        let long = Row {
-            label: Cell::new("Invitational 1", CellState::FullOk),
-            ..team_row()
-        };
-        let drawn = draw(&COLUMNS, &[team_row(), long], false);
-        // One line at the usual 12: 4 in from the label's left (8 + 4), its 14-high galley
-        // centred on the label's middle (26.65625 + 13 - 7).
-        assert_eq!(text_pos(&drawn, "/a/"), pos2(12.0, 32.65625));
-        // Two lines at 9, one `size + 1` apart (10): anchored 5 over and under the second
-        // label's middle (54.65625 + 13), each galley 10 high.
-        assert_eq!(text_pos(&drawn, "Invitat"), pos2(12.0, 57.65625));
-        assert_eq!(text_pos(&drawn, "ional 1"), pos2(12.0, 67.65625));
-    }
-
-    #[test]
-    fn a_lines_name_stands_4_into_its_column_centred_on_the_line() {
-        let drawn = draw(&NAMED_COLUMNS, &[named_row("/a/")], false);
-        // The name column at 62 (the label's 8 + 52 + 2, no ID): the text 4 in.
-        assert_eq!(drawn.one("Face").left(), 66.0);
-        // Centred on its 26-high line at 26.65625: 39.65625, the third line's 56 down.
-        assert_eq!(drawn.one("Face").center().y, 39.65625);
-        assert_eq!(drawn.one("Gloves").center().y, 95.65625);
-    }
-
-    /// The strip a kit cell's menu icon fills, worked out from the cell's `rect` as the
-    /// draft's `.tc-sw` marks it out: 2 in from the left, right and bottom, 9 high.
-    fn icon_strip(rect: Rect) -> Rect {
-        Rect::from_min_max(
-            pos2(rect.left() + 2.0, rect.bottom() - 11.0),
-            pos2(rect.right() - 2.0, rect.bottom() - 2.0),
-        )
-    }
-
-    #[test]
-    fn a_kit_cell_paints_its_menu_icon_between_its_fill_and_its_ring() {
-        let drawn = draw(&COLUMNS, &[icon_row()], false);
-        let cell = drawn.one("GK");
-        let pattern = pattern_shapes(icon_strip(cell), 7, [Color32::RED, Color32::WHITE]);
-        let run = run_at(&drawn.shapes, &pattern);
-        let visuals = dark();
-        let fill = drawn
-            .shapes
-            .iter()
-            .position(|shape| {
-                matches!(
-                    shape,
-                    egui::Shape::Rect(rect)
-                        if rect.rect == cell && rect.fill == palette(&visuals).grid_full_ok
-                )
-            })
-            .expect("the cell's fill");
-        let ring = drawn
-            .shapes
-            .iter()
-            .position(|shape| {
-                matches!(
-                    shape,
-                    egui::Shape::Rect(rect)
-                        if rect.rect == cell && rect.stroke.color == visuals.error_fg_color
-                )
-            })
-            .expect("the cell's Error ring");
-        assert!(fill < run, "the fill paints before the pattern");
-        assert!(
-            run + pattern.len() <= ring,
-            "the ring paints after the pattern"
-        );
-    }
-
-    #[test]
-    fn an_icon_cells_label_stands_at_the_top_a_plain_ones_stays_centred() {
-        let mut row = icon_row();
-        kits_mut(&mut row)[1] = checked("K1");
-        let drawn = draw(&COLUMNS, &[row], false);
-        let top = text_pos(&drawn, "GK").y - drawn.one("GK").top();
-        assert!(
-            (top - 3.0).abs() < 0.5,
-            "the galley 3 under the cell's top: {top}"
-        );
-        let off = text_center(&drawn, "K1") - drawn.one("K1").center();
-        assert!(off.length() < 0.5, "K1's label stays centred: {off:?}");
-    }
-
-    #[test]
-    fn a_kit_cell_shows_no_icon_while_checking_blocked_or_unchecked() {
-        for (checking, state) in [
-            (true, CellState::FullOk),
-            (false, CellState::Blocked),
-            (false, CellState::Unchecked),
-        ] {
-            let mut row = icon_row();
-            let Position::Cell(gk) = &mut kits_mut(&mut row)[0] else {
-                unreachable!("GK is a cell")
-            };
-            gk.state = state;
-            let drawn = draw(&COLUMNS, &[row], checking);
-            let cell = drawn.one("GK");
-            let pattern = pattern_shapes(icon_strip(cell), 7, [Color32::RED, Color32::WHITE]);
-            assert!(
-                !drawn
-                    .shapes
-                    .windows(pattern.len())
-                    .any(|window| window == pattern),
-                "no icon while {state:?} (checking {checking})"
-            );
-            let off = text_center(&drawn, "GK") - cell.center();
-            assert!(
-                off.length() < 0.5,
-                "the label stays centred while {state:?} (checking {checking}): {off:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn a_kit_cell_shows_its_icon_on_the_states_that_keep_it() {
-        for state in [
-            CellState::PartialOk,
-            CellState::Done,
-            CellState::DoneWithErrors,
-        ] {
-            let mut row = icon_row();
-            let Position::Cell(gk) = &mut kits_mut(&mut row)[0] else {
-                unreachable!("GK is a cell")
-            };
-            gk.state = state;
-            let drawn = draw(&COLUMNS, &[row], false);
-            let cell = drawn.one("GK");
-            let pattern = pattern_shapes(icon_strip(cell), 7, [Color32::RED, Color32::WHITE]);
-            run_at(&drawn.shapes, &pattern);
-            let top = text_pos(&drawn, "GK").y - cell.top();
-            assert!(
-                (top - 3.0).abs() < 0.5,
-                "the label at the top while {state:?}: {top}"
-            );
-        }
-    }
-}
+mod tests;

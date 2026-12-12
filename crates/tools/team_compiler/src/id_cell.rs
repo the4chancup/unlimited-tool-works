@@ -1,0 +1,313 @@
+//! The grid's ID cell typed into: a team the teams list lacks is given the ID the member
+//! types, written to the teams list on Enter. An entry that is no team ID, or an ID another
+//! team holds, leaves a note in the cell's tooltip instead; the second asks, in the row's
+//! place, whether to take the ID from that team.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+
+use anyhow::Context as _;
+use export_grid::{IdCell, Row, RowBody, Tone};
+use studio_core::ToolContext;
+use teams_list::{TeamId, TeamName, TeamsList};
+
+use crate::messages::{Code, TOOL_ID};
+
+/// The question's buttons, left to right.
+const QUESTION_BUTTONS: [&str; 2] = ["Yes", "No"];
+/// Yes's index among the question's buttons.
+pub(crate) const YES: usize = 0;
+
+/// What the last Enter in a row's ID cell left there, until the member types an ID that is
+/// written (the draft's `S.ids`, less the typed text, which the grid keeps).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Note {
+    /// The text is not a number from 701 to 920.
+    NotAnId,
+    /// The write failed, the list on disk unchanged (`teams_list_read_only`).
+    ReadOnly,
+    /// `holder` has `id` in the teams list: the row asks whether to give it to its team.
+    InUse { id: TeamId, holder: TeamName },
+}
+
+impl Note {
+    /// The cell's tooltip while the note stands.
+    fn text(&self) -> String {
+        match self {
+            Note::NotAnId => format!(
+                "A team ID is a number from {} to {}",
+                TeamId::MIN,
+                TeamId::MAX
+            ),
+            Note::ReadOnly => format!(
+                "{}: the data folder is not writable, so the teams list was not changed",
+                Code::TeamsListReadOnly.as_str()
+            ),
+            Note::InUse { id, holder } => format!("{} is in use by {holder}", id.get()),
+        }
+    }
+}
+
+/// The tooltip of the ID cell of `team`, a team the teams list lacks, before any Enter.
+pub(crate) fn unknown_team_tooltip(team: &TeamName) -> String {
+    format!(
+        "{}: {team} is not on the teams list. Type its ID ({}-{}) and press Enter to add it",
+        Code::TeamNameUnknown.as_str(),
+        TeamId::MIN,
+        TeamId::MAX
+    )
+}
+
+/// What an Enter in an ID cell asks for, by what the member typed.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Verdict {
+    /// Not all digits, or a number outside 701-920.
+    NotAnId,
+    /// An ID `holder` has in the teams list the last check read: the row asks first.
+    InUse { id: TeamId, holder: TeamName },
+    /// An ID no team has: it is written.
+    Free(TeamId),
+}
+
+/// The verdict on `text`, typed into an ID cell, against `list`.
+pub(crate) fn verdict(text: &str, list: &TeamsList) -> Verdict {
+    // `u16::from_str` also takes a leading `+`, which is no team ID.
+    let digits = !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+    let Some(id) = digits
+        .then(|| text.parse::<u16>().ok())
+        .flatten()
+        .and_then(|number| TeamId::new(number).ok())
+    else {
+        return Verdict::NotAnId;
+    };
+    match list.name_of(id) {
+        Some(holder) => Verdict::InUse {
+            id,
+            holder: holder.clone(),
+        },
+        None => Verdict::Free(id),
+    }
+}
+
+/// The teams list's file, the one the check reads ([`crate::cli::teams_list_path`]); `None`
+/// for a relative setting with no data folder, or a settings table that does not parse.
+pub(crate) fn teams_list_file(ctx: &ToolContext) -> Option<PathBuf> {
+    let settings = crate::settings::from_table(&ctx.tool_settings(TOOL_ID)).ok()?;
+    crate::cli::teams_list_path(&settings.teams_list_path, ctx.paths().data_dir.as_deref())
+}
+
+/// Gives `team` the ID `id` in the teams list at `path` ([`TeamsList::assign`]): the list
+/// is read from there (the bundled list when the file is missing), then written back whole,
+/// replacing the file. Any failure leaves the file as it was: no `path` (a relative setting
+/// with no data folder), a
+/// file that cannot be read or is no teams list, a write the folder refuses.
+pub(crate) fn write(path: Option<&Path>, id: TeamId, team: TeamName) -> anyhow::Result<()> {
+    let path = path.context("there is no data folder to write the teams list in")?;
+    let parsed = match fs::read_to_string(path) {
+        Ok(text) => TeamsList::parse(&text),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            TeamsList::parse(TeamsList::UPSTREAM)
+        }
+        Err(error) => {
+            return Err(error).with_context(|| format!("cannot read {}", path.display()));
+        }
+    };
+    let mut list = parsed.with_context(|| format!("{} is no teams list", path.display()))?;
+    list.assign(id, team);
+    crate::paths::replace_file(path, list.write().as_bytes())
+}
+
+/// The ID cells' notes, by row key, and the rows the grid draws while a note stands: the
+/// check's rows, a noted row's ID cell with its note as its tooltip, and the question in
+/// place of the cells of a row that asks.
+#[derive(Default)]
+pub(crate) struct IdNotes {
+    notes: BTreeMap<String, Note>,
+    /// `None` while no note stands: the grid draws the check's rows as they are.
+    shown: Option<Vec<Row>>,
+}
+
+impl IdNotes {
+    /// The rows the grid draws: `checked`, the last check's, with the notes shown.
+    pub(crate) fn rows<'a>(&'a self, checked: &'a [Row]) -> &'a [Row] {
+        self.shown.as_deref().unwrap_or(checked)
+    }
+
+    /// The note of the row keyed `row`, if one stands.
+    pub(crate) fn get(&self, row: &str) -> Option<&Note> {
+        self.notes.get(row)
+    }
+
+    /// Makes `note` the row's (`None` takes its note away), over `checked`.
+    pub(crate) fn set(&mut self, row: &str, note: Option<Note>, checked: &[Row]) {
+        match note {
+            Some(note) => self.notes.insert(row.to_owned(), note),
+            None => self.notes.remove(row),
+        };
+        self.show(checked);
+    }
+
+    /// A check replaced the rows with `checked`: a note stays on a row whose cell is still
+    /// typed into, and goes with the others.
+    pub(crate) fn rows_replaced(&mut self, checked: &[Row]) {
+        self.notes
+            .retain(|key, _| checked.iter().any(|row| row.key == *key && typed_into(row)));
+        self.show(checked);
+    }
+
+    /// Remakes `shown` from `checked`: a copy only while a note stands, made when the notes
+    /// or the rows change, never on a frame.
+    fn show(&mut self, checked: &[Row]) {
+        self.shown = (!self.notes.is_empty()).then(|| {
+            checked
+                .iter()
+                .map(|row| {
+                    let mut row = row.clone();
+                    if let Some(note) = self.notes.get(&row.key) {
+                        noted(&mut row, note);
+                    }
+                    row
+                })
+                .collect()
+        });
+    }
+}
+
+/// The team of `row`, when its ID cell is one the member types into: the row's label, which
+/// for such a row is the team's `/xx/` name.
+pub(crate) fn team_of(rows: &[Row], row: &str) -> Option<TeamName> {
+    let row = rows
+        .iter()
+        .find(|candidate| candidate.key == row && typed_into(candidate))?;
+    TeamName::new(&row.label.text).ok()
+}
+
+/// Whether the member types into `row`'s ID cell: a cell missing its ID, with a tooltip.
+fn typed_into(row: &Row) -> bool {
+    matches!(row.id, Some(IdCell::Missing { tooltip: Some(_) }))
+}
+
+/// `row` showing `note`: its ID cell's tooltip the note, and the question in place of its
+/// cells while the ID it names is in use.
+fn noted(row: &mut Row, note: &Note) {
+    if let Some(IdCell::Missing {
+        tooltip: Some(tooltip),
+    }) = &mut row.id
+    {
+        *tooltip = note.text();
+    }
+    if let Note::InUse { .. } = note {
+        row.body = RowBody::Message {
+            text: format!("{}; reassign?", note.text()),
+            tone: Tone::Warning,
+            buttons: QUESTION_BUTTONS.to_vec(),
+        };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::scratch;
+
+    fn id(number: u16) -> TeamId {
+        TeamId::new(number).unwrap()
+    }
+
+    fn team(name: &str) -> TeamName {
+        TeamName::new(name).unwrap()
+    }
+
+    #[test]
+    fn an_id_is_all_digits_from_701_to_920_and_one_a_team_holds_is_asked_about() {
+        let list = TeamsList::parse("ID\tName\n702\t/a/\n714\t/co/\n").unwrap();
+        for (text, expected) in [
+            ("700", Verdict::NotAnId),
+            ("701", Verdict::Free(id(701))),
+            ("920", Verdict::Free(id(920))),
+            ("921", Verdict::NotAnId),
+            ("7a", Verdict::NotAnId),
+            ("+713", Verdict::NotAnId),
+            ("", Verdict::NotAnId),
+            ("70000", Verdict::NotAnId),
+            (
+                "702",
+                Verdict::InUse {
+                    id: id(702),
+                    holder: team("a"),
+                },
+            ),
+        ] {
+            assert_eq!(verdict(text, &list), expected, "{text:?}");
+        }
+    }
+
+    /// The tracer's `/egg/` row with `id` as its ID cell.
+    fn egg_row(id: IdCell) -> Row {
+        Row {
+            key: "egg Midcup Tracer".to_owned(),
+            label: export_grid::Cell::new("/egg/", export_grid::CellState::Blocked),
+            id: Some(id),
+            body: RowBody::Lines(Vec::new()),
+            log_lines: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_note_stays_while_its_row_is_typed_into_and_goes_once_a_check_lists_the_team() {
+        let typed_into = [egg_row(IdCell::Missing {
+            tooltip: Some(unknown_team_tooltip(&team("egg"))),
+        })];
+        let mut notes = IdNotes::default();
+        let in_use = Note::InUse {
+            id: id(702),
+            holder: team("a"),
+        };
+        notes.set("egg Midcup Tracer", Some(in_use.clone()), &typed_into);
+        notes.rows_replaced(&typed_into);
+        assert_eq!(notes.get("egg Midcup Tracer"), Some(&in_use));
+        assert_ne!(notes.rows(&typed_into), typed_into, "the question shows");
+        let listed = [egg_row(IdCell::Known("713".to_owned()))];
+        notes.rows_replaced(&listed);
+        assert_eq!(notes.get("egg Midcup Tracer"), None);
+        assert_eq!(notes.rows(&listed), listed);
+    }
+
+    #[test]
+    fn a_written_id_is_in_the_file_with_the_other_rows_kept() {
+        let temp = scratch("id_cell_write_lands");
+        let path = temp.path().join("teams_list.txt");
+        fs::write(&path, "ID\tName\r\n702\t/a/\r\n714\t/co/\r\n").unwrap();
+        write(Some(&path), id(713), team("egg")).unwrap();
+        let list = TeamsList::parse(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(list.id_of(&team("egg")), Some(id(713)));
+        assert_eq!(list.id_of(&team("a")), Some(id(702)));
+        assert_eq!(list.id_of(&team("co")), Some(id(714)));
+    }
+
+    #[test]
+    fn a_missing_file_is_written_from_the_bundled_list_with_the_id() {
+        let temp = scratch("id_cell_write_bundled");
+        let path = temp.path().join("teams_list.txt");
+        let bundled = TeamsList::parse(TeamsList::UPSTREAM).unwrap();
+        assert_eq!(bundled.id_of(&team("egg")), None, "/egg/ is not bundled");
+        write(Some(&path), id(772), team("egg")).unwrap();
+        let mut expected = bundled;
+        expected.assign(id(772), team("egg"));
+        assert_eq!(fs::read_to_string(&path).unwrap(), expected.write());
+    }
+
+    #[test]
+    fn a_folder_that_takes_no_file_fails_the_write_and_no_data_folder_too() {
+        let temp = scratch("id_cell_write_refused");
+        // A file where the data folder should be: no file goes inside it, on any system.
+        let data = temp.path().join("data");
+        fs::write(&data, "a file").unwrap();
+        let path = data.join("teams_list.txt");
+        assert!(write(Some(&path), id(713), team("egg")).is_err());
+        assert_eq!(fs::read_to_string(&data).unwrap(), "a file");
+        assert!(write(None, id(713), team("egg")).is_err());
+    }
+}

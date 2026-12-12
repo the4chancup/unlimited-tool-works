@@ -200,9 +200,19 @@ fn install(root: &Path, year: u16, list: &[u8], missing: Option<&str>) {
 
 /// `root`'s teams list: `702 /a/`, `714 /co/` and the sandbox's `792 /egg/`.
 fn list_teams(root: &Path) {
+    write_teams_list(root, "792\t/egg/\n");
+}
+
+/// `root`'s teams list without the tracer's team: `702 /a/` and `714 /co/`.
+fn list_teams_but_egg(root: &Path) {
+    write_teams_list(root, "");
+}
+
+/// `root`'s teams list: `702 /a/` and `714 /co/`, then the rows `more` holds.
+fn write_teams_list(root: &Path, more: &str) {
     fs::write(
         root.join("data/teams_list.txt"),
-        "ID\tName\n702\t/a/\n714\t/co/\n792\t/egg/\n",
+        format!("ID\tName\n702\t/a/\n714\t/co/\n{more}"),
     )
     .unwrap();
 }
@@ -327,6 +337,17 @@ fn release(pos: egui::Pos2) -> Vec<egui::Event> {
     vec![pointer_button(pos, egui::PointerButton::Primary, false)]
 }
 
+/// `key` went down, with no modifier.
+fn key(key: egui::Key) -> egui::Event {
+    egui::Event::Key {
+        key,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    }
+}
+
 /// Whether some label widget shows exactly `text`. egui puts a label's text in its
 /// AccessKit node's value, not its label.
 fn shows_text(nodes: &[accesskit::Node], text: &str) -> bool {
@@ -394,12 +415,23 @@ fn tooltip_is(
     window: &mut Headless,
     node: &accesskit::Node,
     expected: &str,
+    frame: impl FnMut(&mut Headless, Vec<egui::Event>) -> Vec<accesskit::Node>,
+) {
+    tooltip_at(window, centre(node), expected, frame);
+}
+
+/// `tooltip_is` for the pointer resting at `at`: for a painted cell with no text of its own
+/// to find its node by.
+fn tooltip_at(
+    window: &mut Headless,
+    at: egui::Pos2,
+    expected: &str,
     mut frame: impl FnMut(&mut Headless, Vec<egui::Event>) -> Vec<accesskit::Node>,
 ) {
     window
         .ctx
         .all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
-    frame(window, vec![egui::Event::PointerMoved(centre(node))]);
+    frame(window, vec![egui::Event::PointerMoved(at)]);
     for _ in 0..30 {
         if shows_text(&frame(window, Vec::new()), expected) {
             return;
@@ -448,6 +480,7 @@ mod compile;
 mod compile_menu;
 mod detail;
 mod grid;
+mod id_cell;
 mod live_check;
 mod log_panel;
 mod pictures;

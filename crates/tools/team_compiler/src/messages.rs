@@ -608,13 +608,16 @@ pub(crate) enum Code {
     /// export's listing gave (an archive: the archive file's); the run is aborted, its staging
     /// discarded.
     SourceChangedDuringRun,
+    /// An ID typed into the grid's ID cell could not be written to the teams list: there is
+    /// no data folder, or it takes no file. The list on disk is unchanged.
+    TeamsListReadOnly,
 }
 
 impl Code {
     /// Every code, for the catalog test: a variant missing here would make its first message
     /// panic in `severity`, so a new variant is added to this list too.
     #[cfg(test)]
-    const ALL: [Code; 165] = [
+    const ALL: [Code; 166] = [
         Code::ExportExtractFailed,
         Code::NoExportsFound,
         Code::ExportDisabled,
@@ -780,6 +783,7 @@ impl Code {
         Code::OverridesActive,
         Code::TeamnotesWriteFailed,
         Code::SourceChangedDuringRun,
+        Code::TeamsListReadOnly,
     ];
 
     /// The code as the catalog spells it, the stable id a message carries.
@@ -950,6 +954,7 @@ impl Code {
             Code::OverridesActive => "overrides_active",
             Code::TeamnotesWriteFailed => "teamnotes_write_failed",
             Code::SourceChangedDuringRun => "source_changed_during_run",
+            Code::TeamsListReadOnly => "teams_list_read_only",
         }
     }
 }

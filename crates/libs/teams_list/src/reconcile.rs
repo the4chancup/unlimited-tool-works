@@ -14,7 +14,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::file::{Row, TeamsList};
+use crate::file::{Row, TeamsList, claimed_id};
 use crate::id::TeamId;
 use crate::name::TeamName;
 
@@ -48,19 +48,6 @@ struct PlaceholderAppend {
     raw_name: String,
     /// Its numeric claim, when the `ID` cell parses in range.
     id: Option<TeamId>,
-}
-
-/// The id a row claims: a team's validated id, or a placeholder's numeric
-/// `ID` cell in the valid range.
-fn claimed_id(row: &Row, id_column: usize) -> Option<TeamId> {
-    match row {
-        Row::Team { id, .. } => Some(*id),
-        Row::Placeholder { cells } => cells
-            .get(id_column)?
-            .parse::<u16>()
-            .ok()
-            .and_then(|value| TeamId::new(value).ok()),
-    }
 }
 
 /// The cells of an appended incoming row in the working list's column
