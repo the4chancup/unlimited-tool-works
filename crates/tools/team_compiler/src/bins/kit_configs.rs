@@ -109,8 +109,9 @@ pub(crate) fn kit_configs(
 /// its `absent_slots`. Returns the configs the edit changed or
 /// wrote, each at its CPK path (`paths::kit_config`), for the output CPK to carry above the
 /// installed ones, and the findings; a config the edit left as it was is not returned, the
-/// installed copy standing. In multi-CPK mode the bins CPK's own copy of a config is carried
-/// into its replacement by the writer (`WorkingBins::carried_kit_configs`). A `Full` export
+/// installed copy standing. In multi-CPK mode the writer carries the bins CPK's own copy of
+/// a config into its replacement unless the run writes a file at its path
+/// (`WorkingBins::carried_kit_configs`). A `Full` export
 /// gives nothing: its own kits' configs are its kit
 /// tasks' entries already, and it cannot remove the installed ones of kits it does not hold:
 /// compiled into a CPK above one holding the team's older content, a kit it no longer has

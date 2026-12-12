@@ -88,6 +88,9 @@ pub(crate) struct CpkOutput {
     /// `kit_configs` edits each slot's installed config in place, or writes the template
     /// where none is installed.
     configless_kits: Vec<(u16, KitSlot)>,
+    /// The loose kit config paths the committed tasks' entries took, in the sink or a teams
+    /// part: `finish_team` carries no config of the bins CPK to one of them.
+    kit_config_paths: BTreeSet<String>,
     /// The manifest positions of the batches committed: a player's boots or gloves ID is
     /// settled only when the task building them is among them.
     committed: BTreeSet<usize>,
@@ -222,6 +225,7 @@ impl CpkOutput {
             uniform_parameters: Vec::new(),
             kit_colors: Vec::new(),
             configless_kits: Vec::new(),
+            kit_config_paths: BTreeSet::new(),
             committed: BTreeSet::new(),
             bins_prefix: bins_prefix.to_owned(),
             parts,
@@ -443,7 +447,8 @@ impl CpkOutput {
     /// committed kit config there is an error), the installed loose kit configs that
     /// `loose_kit_configs` edits for `team_kits`, each at its loose path; then each loose kit
     /// config the bins CPK itself held (`WorkingBins::carried_kit_configs`, multi-CPK mode
-    /// alone), at its loose path, except one the kit-config step wrote a file at; then
+    /// alone), at its loose path, except one at a path the run wrote a file at: a committed
+    /// kit task's or the kit-config step's; then
     /// `TeamColor.bin`,
     /// built on `bins`' with every record's header set from its position and each of
     /// `team_colors` (team id, colors) set in its team's record; then `UniColor.bin`, built on
@@ -507,8 +512,9 @@ impl CpkOutput {
         // The bins hold what every committed kit contributed, so they are built only once
         // every batch is in, and go last.
         let committed_configs = std::mem::take(&mut self.uniform_parameters);
-        // The loose paths the kit-config step wrote, which a carried config does not repeat.
-        let mut written_configs = BTreeSet::new();
+        // The loose kit config paths the committed tasks' entries took, then the
+        // kit-config step's, which a carried config does not repeat.
+        let mut written_configs = std::mem::take(&mut self.kit_config_paths);
         match uniform_parameter {
             Some(mut bin) => {
                 // Before `UniColor.bin` is edited below: the kits an absent slot is patched
@@ -555,7 +561,8 @@ impl CpkOutput {
             }
         }
         // Each loose kit config the bins CPK itself held, carried into its replacement,
-        // except where the kit-config step wrote a file at the same path.
+        // except where the run wrote a file at the same path: a committed kit task's or
+        // the kit-config step's.
         for ((team_id, name), bytes) in carried_kit_configs {
             let path = paths::kit_config(team_id, &name);
             if !written_configs.contains(&path) {
@@ -638,6 +645,9 @@ impl CpkOutput {
                 continue;
             }
             self.start()?;
+            if path.starts_with(paths::TEAM_KIT_CONFIGS) {
+                self.kit_config_paths.insert(path.clone());
+            }
             match &mut self.parts {
                 Some(parts) => parts.hold(path, bytes),
                 None => self.sink.add(&path, &bytes)?,
