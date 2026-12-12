@@ -1475,8 +1475,8 @@ const folderOf = p => p.slice(0, p.lastIndexOf("\\"));
 const runningPesKey = () => !S.runningPes ? "none"
   : folderOf(S.runningPes.path) === pesFolderFor(S.runningPes.version) ? "resolved" : "other";
 // The selector's colour: red when the folder holds a different version's exe,
-// yellow when it holds no PES exe or does not exist (ST-SIDE-03; the two yellow
-// cases differ in the tooltip only). Under a blocker the tooltip is the
+// yellow when it holds no PES exe, does not exist or is a file (ST-SIDE-03; the
+// three yellow cases differ in the tooltip only). Under a blocker the tooltip is the
 // reason instead and the combo is disabled.
 // sample wording: the tooltip texts.
 const pesSelectorClass = () =>

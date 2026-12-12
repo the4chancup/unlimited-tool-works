@@ -148,8 +148,8 @@ fn text_shape_in<'a>(
 }
 
 /// Hovers the sidebar's PES selector until its tooltip shows: one plain
-/// frame, the hover frame, then clock steps past the click cooldown and
-/// `is_still` with the pointer still.
+/// frame, the hover frame, then clock steps past `is_still`, and past the
+/// cooldown of a click the test made before, with the pointer still.
 fn hover_selector(egui_ctx: &egui::Context, app: &mut StudioApp) -> Vec<accesskit::Node> {
     let nodes = frame(egui_ctx, app, Vec::new(), true).nodes;
     frame(egui_ctx, app, hover(combo(&nodes)), true);
@@ -1226,7 +1226,10 @@ fn the_selector_is_colored_by_the_exe_found_in_the_pes_folder() {
     let nodes = hover_selector(&egui_ctx, &mut app);
     assert!(has_text(
         &nodes,
-        &format!("There is no PES exe in {}", dir.display())
+        &format!(
+            "There is no PES exe in {}. Check the PES folder setting",
+            dir.display()
+        )
     ));
 
     // A name the games never ship is not an exe either: `PES20021.exe` is not PES 21's
@@ -1265,7 +1268,10 @@ fn the_selector_is_colored_by_the_exe_found_in_the_pes_folder() {
     let nodes = hover_selector(&egui_ctx, &mut app);
     assert!(has_text(
         &nodes,
-        &format!("{} does not exist", dir.display())
+        &format!(
+            "{} does not exist. Check the PES folder setting",
+            dir.display()
+        )
     ));
 
     // The setting naming a file (the exe's own path): amber too, the tooltip
@@ -1283,7 +1289,10 @@ fn the_selector_is_colored_by_the_exe_found_in_the_pes_folder() {
     let nodes = hover_selector(&egui_ctx, &mut app);
     assert!(has_text(
         &nodes,
-        &format!("{} is not a folder", exe.display())
+        &format!(
+            "{} is not a folder. Check the PES folder setting",
+            exe.display()
+        )
     ));
 
     // The selected version's exe: no colour.

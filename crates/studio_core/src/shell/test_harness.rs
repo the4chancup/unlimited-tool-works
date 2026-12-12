@@ -816,9 +816,10 @@ pub(super) fn idle(ctx: &egui::Context, app: &mut StudioApp, n: usize) -> FrameO
 }
 
 /// One frame with no input whose clock is `seconds` past the context's last:
-/// egui's animations, scrolls and cooldowns read the input time, so this one
-/// frame lands what a run of `idle` frames would take many of, each drawing
-/// the whole view.
+/// egui's cooldowns and the view's own pauses read the input time, so this one
+/// frame passes what a run of `idle` frames would take many of, each drawing
+/// the whole view. egui's scrolls and animations take part of a long step
+/// only: those waits are `clock_settled`'s.
 pub(super) fn frame_after(ctx: &egui::Context, app: &mut StudioApp, seconds: f64) -> FrameOutput {
     let time = ctx.input(|input| input.time) + seconds;
     frame_at(ctx, app, Vec::new(), true, Some(time))

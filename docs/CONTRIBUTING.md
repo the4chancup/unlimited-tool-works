@@ -707,7 +707,9 @@ Requirements:
   copies those numbers rather than counting by hand. A pair flagged again after its widening
   is a row of its own.
   Answers are cached by state (`snap.out/cache.json`), so a second pass pays for changed pairs
-  only; a full pass sends about 1.5M tokens ($0.06).
+  only; a full pass sends about 1.5M tokens ($0.06). The cache is ignored by git, so a
+  worktree has none of its own: an audit there starts from main's cache copied in, and the
+  worktree's cache is copied back to main once the audit has run.
 - Code must build on Windows and Linux. No external converters or runtimes (texconv, 7z, ffmpeg,
   libmpv are all replaced in-process); the only subprocesses are the ones the plan names (Blender,
   PES, the elevated self-relaunch).

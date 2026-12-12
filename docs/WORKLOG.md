@@ -74,7 +74,9 @@ each line saying what it waits on.
   character); its fixes made (`s1swe2timefix`), which ends its review.
 - Astra's second round over the shell's unread commits (`A1ushell2`) ruled: 15 of 21 accepted, one on a real
   input (a PES folder setting holding the exe's own path is called missing); its fixes merged
-  (`a1ushell2fix`), their SWE-2 loop next.
+  (`a1ushell2fix`); their SWE-2 loop (`S1a1ushell2fix`) ended with its first round, none of its 6 accepted
+  on a real input, its closing fixes made (`s1a1ushell2fixfix`); Astra's next round on the shell waits for
+  a Codex window.
 - Astra's second round over the Compiler's multi-CPK fixes (`A2cobfix2`) ruled: 8 of 16 accepted, none on a
   real input, which ends its loop; its fixes merged (`a2cobfix2fix`), with the checkpoint's last two
   survivors.
@@ -117,8 +119,9 @@ each line saying what it waits on.
   the widgets, the shell) run on Codex over only the code no paid round has read (the maintainer, 2026-12-12),
   once that code is counted (`REL003/converge/review/unread`).
   The last checkpoint passed at
-  `ab44b48f`, Linux gates included (`.tmp/process/pipeline_20261212_1105.log`), with one mutant missed in the
-  help table's code, recorded as equivalent; the two before missed nineteen: the help's seventeen are now
+  `e45a2d73`, Linux gates included (`.tmp/process/pipeline_20261212_1350.log`), with no mutant missed; the
+  one before, at `ab44b48f`, missed one in the help table's code, recorded as equivalent; the two before that
+  missed nineteen: the help's seventeen are now
   tested or recorded as equivalent, and the Compiler's two are settled in `a2cobfix2fix` (`MUTP0827`). The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
@@ -11180,7 +11183,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             rule says why), a CHANGELOG line. The lead's fixes at the merge: the toolbar arm of the menu
             sweep seen red alone, one drag helper for two Help tests, the tactics case's path a PES 2017
             exe, comments and docs saying what the waits do
-          - [ ] **S1a1ushell2fix** the SWE-2 loop over `a1ushell2fix`
+          - [x] **S1a1ushell2fix** the SWE-2 loop over `a1ushell2fix`, one round run 2026-12-12 14:02 to
+            14:28 from `4cc-studio-temp/review_s1a1ushell2fix` at `e45a2d73f`, ruled 14:32
+            (`.tmp/duck_rulings.md`): 6 of 10 accepted, none of reach (a), so the loop ends: two tests that
+            passed on wrong code (the updater's default URL, the amber tooltips' advice) and four texts
+            (`frame_after`'s doc, `selector_color`'s doc, the draft's comment, the log test's printed
+            bound)
+            - [x] **s1a1ushell2fixfix** the loop's closing fixes, by the lead, owing no round: the six
+              accepted and two nits, three wrong versions seen red
           - [ ] **A2ushell2** Astra's next round on the surface, owed by five accepted with one of reach
             (a), after `S1a1ushell2fix`'s loop ends
         - [ ] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB)

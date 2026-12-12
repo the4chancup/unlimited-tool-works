@@ -1063,7 +1063,8 @@ pub(super) fn version_label(version: PesVersion, rail: bool) -> String {
 }
 
 /// The selector's colour for an exe-check verdict (ST-SIDE-03): red on a different
-/// version's exe, amber on no exe or no folder, none when the selection is installed.
+/// version's exe, amber on no exe, no folder or a file in its place, none when the
+/// selection is installed.
 /// The light theme's pair is tuned for the panel, a lighter grey than the
 /// combo button it lands on, so each is darkened against the button's hovered
 /// fill — the darker of its states — to keep reading there and at rest.

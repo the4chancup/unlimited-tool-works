@@ -671,12 +671,12 @@ mod tests {
 
         // A click on the mixed box: a press frame, then the release frame
         // `clicked()` lands on.
-        let bounds = checkbox("Mixed off").bounds().expect("bounds");
-        let pos = egui::pos2(
-            ((bounds.x0 + bounds.x1) / 2.0) as f32,
-            ((bounds.y0 + bounds.y1) / 2.0) as f32,
-        );
-        let at = |pressed: bool| {
+        let at = |label: &str, pressed: bool| {
+            let bounds = checkbox(label).bounds().expect("bounds");
+            let pos = egui::pos2(
+                ((bounds.x0 + bounds.x1) / 2.0) as f32,
+                ((bounds.y0 + bounds.y1) / 2.0) as f32,
+            );
             vec![
                 egui::Event::PointerMoved(pos),
                 egui::Event::PointerButton {
@@ -687,29 +687,13 @@ mod tests {
                 },
             ]
         };
-        access_frame(&ctx, at(true), &mut draw);
-        let (_, clicked) = access_frame(&ctx, at(false), &mut draw);
+        access_frame(&ctx, at("Mixed off", true), &mut draw);
+        let (_, clicked) = access_frame(&ctx, at("Mixed off", false), &mut draw);
         assert!(clicked[0], "its response reports the change");
 
         // The same on the mixed box that sat checked: the click unticks it.
-        let bounds = checkbox("Mixed on").bounds().expect("bounds");
-        let pos = egui::pos2(
-            ((bounds.x0 + bounds.x1) / 2.0) as f32,
-            ((bounds.y0 + bounds.y1) / 2.0) as f32,
-        );
-        let at = |pressed: bool| {
-            vec![
-                egui::Event::PointerMoved(pos),
-                egui::Event::PointerButton {
-                    pos,
-                    button: egui::PointerButton::Primary,
-                    pressed,
-                    modifiers: egui::Modifiers::default(),
-                },
-            ]
-        };
-        access_frame(&ctx, at(true), &mut draw);
-        let (_, clicked_on) = access_frame(&ctx, at(false), &mut draw);
+        access_frame(&ctx, at("Mixed on", true), &mut draw);
+        let (_, clicked_on) = access_frame(&ctx, at("Mixed on", false), &mut draw);
         assert!(clicked_on[1], "its response reports the change");
         assert!(held[0], "the first click ticked the mixed box");
         assert!(!held[1], "the second unticked the checked mixed box");

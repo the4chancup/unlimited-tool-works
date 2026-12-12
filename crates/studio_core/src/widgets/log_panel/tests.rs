@@ -1588,27 +1588,21 @@ fn a_long_line_wraps_under_the_text_after_its_head() {
                 left
             );
         }
-        // The body's right edge is the well's minus its 6-point margin and
-        // stroke: a vertical ScrollArea clips only the scroll direction, so
-        // the painted clip reaches the dock's edge and cannot be the bound.
-        let well_right = window
-            .shapes
-            .iter()
-            .filter_map(|clipped| match &clipped.shape {
-                egui::Shape::Rect(shape)
-                    if shape.fill == window.ctx.global_style().visuals.extreme_bg_color =>
-                {
-                    Some(shape.rect.max.x)
-                }
-                _ => None,
-            })
-            .fold(f32::NEG_INFINITY, f32::max);
+        // The body's right edge is the well's painted rectangle less its stroke
+        // and its 6-point margin: a vertical ScrollArea clips only the scroll
+        // direction, so the painted clip reaches the dock's edge and cannot be
+        // the bound.
+        let visuals = window.ctx.global_style().visuals.clone();
+        let well = wells(&window.shapes, &visuals)
+            .into_iter()
+            .find(|well| well.contains(text.pos))
+            .expect("the well under the long line");
+        let body_right = well.max.x - visuals.window_stroke().width - 6.0;
         let right = text.pos.x + text.galley.rect.max.x;
         assert!(
-            right <= well_right - 5.5,
-            "{:?}: nothing lies past the log body's right margin: {right} > {}",
-            line.head,
-            well_right - 6.0
+            right <= body_right,
+            "{:?}: nothing lies past the log body's right margin: {right} > {body_right}",
+            line.head
         );
         // The next line's head top stands at or below the long line's last
         // row's bottom; a long line allocated one row of height would overlap it.
