@@ -4345,9 +4345,11 @@ SE-GUI-27  GIVEN the save open
                 the rating, captain mark, height, playing style, skills, COM styles), as
                 4ccEditor's output does; WHEN
                 Fix database is chosen THEN it runs with no question, as one undo step, and
-                the notice names only the repairs the save's version has (`Database fixed:
-                base copies repaired, visual and strip flags cleared, kit slots reset` on
-                PES 17); Ctrl+Z restores every record it changed; WHEN it is chosen again
+                the notice names what it changed, each repair that changed a record
+                (`Database fixed: base copies repaired, visual and strip flags cleared, kit
+                slots reset` on a PES 17 save needing all four; `Database fixed: visual flags
+                cleared` on one repaired before and edited since); Ctrl+Z restores every
+                record it changed; WHEN it is chosen again
                 THEN it changes nothing, adds no undo step, and the notice reads `Database
                 already fixed.`; GIVEN a PES 21 save whose
                 player 70101 has 70102 as his base copy WHEN the repair runs THEN 70102 is

@@ -4759,45 +4759,58 @@ function dlgTsv() {
 // strip flag clears, the kit slots return to their defaults (Kit 1, Kit 2, GK
 // bound to team id x64; the rest to the nonexistent id 0xFFFFC0). The
 // original's PES 17 strip-table write is not kept (plans/save_editor.md,
-// the Database operations table).
+// the Database operations table). Returns the repairs that changed a record, in
+// the notice's words: a save repaired before and edited since gets only the
+// visual flags cleared again.
 function fixDatabase() {
+  const made = { base: false, visual: false, strip: false, kits: false };
   edit("Fix database", () => {
     for (const t of curSave().teams) {
       for (const p of t.players) {
         const ef = p.edit_flags;
-        if (ef.base_copy === false && p.base_copy_id !== p.id && p.base_copy_id !== 0)
+        if (ef.base_copy === false && p.base_copy_id !== p.id && p.base_copy_id !== 0) {
           p.base_copy_id = 0;
-        else if (ef.base_copy === true && (p.base_copy_id === p.id || p.base_copy_id === 0))
+          made.base = true;
+        } else if (ef.base_copy === true && (p.base_copy_id === p.id || p.base_copy_id === 0)) {
           ef.base_copy = false;
-        for (const k of ["face", "hair", "physique", "strip"]) ef[k] = false;
+          made.base = true;
+        }
+        for (const k of ["face", "hair", "physique", "strip"]) {
+          if (ef[k]) made.visual = true;
+          ef[k] = false;
+        }
       }
-      if (t.edit_flags) t.edit_flags.strip = false;
+      if (t.edit_flags) {
+        if (t.edit_flags.strip) made.strip = true;
+        t.edit_flags.strip = false;
+      }
       if (t.kit_slots) {
+        const was = JSON.stringify(t.kit_slots);
         t.kit_slots[0] = { number: 0, binding: t.id * 64 };
         t.kit_slots[1] = { number: 1, binding: t.id * 64 };
         t.kit_slots[2] = { number: 128, binding: t.id * 64 };
         for (let i = 3; i < 10; i++)
           t.kit_slots[i] = { number: 0, binding: 16777152 };
+        if (JSON.stringify(t.kit_slots) !== was) made.kits = true;
       }
     }
   });
+  const repairs = [];
+  if (made.base) repairs.push("base copies repaired");
+  if (made.visual && made.strip) repairs.push("visual and strip flags cleared");
+  else if (made.visual) repairs.push("visual flags cleared");
+  else if (made.strip) repairs.push("strip flags cleared");
+  if (made.kits) repairs.push("kit slots reset");
+  return repairs;
 }
-// The notice names only the repairs the open save's records carry, as the editor's does: the
-// base copies where the records hold the flag (PES 15 to 18), the strip flag and the kit slots
-// where the teams hold them (PES 17), the visual flags on every version.
 function runFixDb() {
-  const teams = curSave().teams, repairs = [];
-  if (teams.some(t => t.players.some(p => p.edit_flags.base_copy !== undefined)))
-    repairs.push("base copies repaired");
-  repairs.push(teams.some(t => t.edit_flags && t.edit_flags.strip !== undefined)
-    ? "visual and strip flags cleared" : "visual flags cleared");
-  if (teams.some(t => t.kit_slots)) repairs.push("kit slots reset");
-  const before = snapshot();
-  fixDatabase();
-  // A save already repaired changes nothing and gets no undo step, as in the editor, so the
-  // notice names no repair: Ctrl+Z still undoes the member's own last edit.
+  const before = snapshot(), redo = S.redo;
+  const repairs = fixDatabase();
+  // A save already repaired changes nothing and gets no undo step, as in the editor, and keeps
+  // its Redo: Ctrl+Z still undoes the member's own last edit, Ctrl+Y redoes what was undone.
   if (snapshot() === before) {
     S.undo.pop();
+    S.redo = redo;
     publishNotice("Database already fixed.", null, "success");
   } else publishNotice("Database fixed: " + repairs.join(", "), null, "success");
   render();

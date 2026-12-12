@@ -74,8 +74,9 @@ each line saying what it waits on.
   running.
 - Astra's second round over the Compiler's multi-CPK fixes (`A2cobfix2`) ruled: 8 of 16 accepted, none on a
   real input, which ends its loop; its fixes are briefed as one slice.
-- Astra's second round over the Save editor's dialogs' third part (`A2seruleds1ac`) has run; its ruling is
-  next.
+- Astra's second round over the Save editor's dialogs' third part (`A2seruleds1ac`) ruled: 8 of 9 accepted,
+  one on a real input (Fix database's notice named repairs it had not made), so its loop goes on; its
+  fixes are briefed as one slice.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2452,10 +2453,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               - [x] **s1a1seruleds1acfixfix** the round's closing fixes, by the lead, owing no round, committed
                 on main 2026-12-12: `Session::fix_database`'s and `KeptWidths`' comments, and the headings
                 test opening the menu for each item
-            - [~] **A2seruleds1ac** Astra's second round, owed now that `S1a1seruleds1acfix`'s loop has ended, run
-              on Codex 2026-12-12 12:35 to 12:40 from `4cc-studio-temp/review_a2seruleds1ac` (a worktree at
-              `340ab35be`, the two diffs, the brief and the rulings beside it; about 34 KB of diff); its ruling is
-              next
+            - [x] **A2seruleds1ac** Astra's second round, owed now that `S1a1seruleds1acfix`'s loop has ended, run
+              on Codex 2026-12-12 12:35 to 12:40 from `4cc-studio-temp/review_a2seruleds1ac` (at `340ab35be`;
+              about 34 KB of diff), ruled 12:51 (`.tmp/duck_rulings.md`): 8 of 9 accepted, one of reach (a):
+              Fix database's notice named every repair the save's version has, where P67 says what it changed,
+              so a save repaired before and edited since was told of repairs not made. Also two tests passing
+              on a wrong version, three docstrings, two tests opening one save several times, and the draft's
+              Fix database emptying Redo when it changed nothing. The lead fixed the draft (both, seen red on
+              HEAD's copy by `.tmp/lead/draft_fixdb_made.py`) and SE-GUI-27, committed with this line
+              - [ ] **a2seruleds1acfix** the round's fixes, a sidekick slice (SWE-2 Flash Medium): the notice
+                from the repairs made, the tests and docstrings
+              - [ ] **S1a2seruleds1acfix** the SWE-2 loop over `a2seruleds1acfix`
+              - [ ] **A3seruleds1ac** Astra's third round on the part, after that loop ends
         - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
           game runs" and SE-GUI-26 edited): the window's question, the session's refusal, the command line's
