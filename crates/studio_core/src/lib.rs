@@ -5,6 +5,7 @@
 //! tools' views share. The module tree is closed: format knowledge belongs in a lib crate, and a
 //! widget used by one tool in that tool's `view/`. This file only re-exports.
 
+pub mod command_run;
 pub mod events;
 pub mod files;
 pub mod help;
@@ -20,6 +21,7 @@ pub mod tool;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod updater;
 pub mod widgets;
+pub use command_run::{CommandRun, Polled};
 pub use events::{
     Disposition, EventLines, ExportId, ExportRevision, FolderStatus, Message, MessageCode,
     PipelineEvent, PipelineEventEnvelope, RunId, Scope, Severity, message_line,

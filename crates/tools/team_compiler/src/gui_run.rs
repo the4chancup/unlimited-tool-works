@@ -5,24 +5,17 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
-use std::thread::JoinHandle;
 
-use crossbeam_channel::{Receiver, unbounded};
+#[cfg(test)]
+use crossbeam_channel::Receiver;
 use export_grid::{CellKey, Row, cell_places};
 use studio_core::{
-    CliError, EventLines, LogLine, Message, PipelineEvent, PipelineEventEnvelope, RunningPes,
-    Severity, ToolContext,
+    CommandRun, EventLines, LogLine, Message, PipelineEvent, PipelineEventEnvelope, Polled,
+    RunningPes, Severity, ToolContext,
 };
 
 use crate::messages::{Code, TOOL_ID};
 use crate::{cli, upgrade};
-
-/// A compile or a DpFileList upgrade in flight: its events, and the thread that ends with its
-/// verdict.
-struct Run {
-    events: Receiver<PipelineEventEnvelope>,
-    thread: JoinHandle<Result<u8, CliError>>,
-}
 
 /// What the last check, or a run's messages since, found of the game's `DpFileList.bin`.
 #[derive(Default, PartialEq)]
@@ -59,7 +52,7 @@ pub(crate) struct RunLog {
     /// the file name a run's `ExportStarted` gives its export, an archive's extension
     /// included, so a run's finding is headed by its row's label.
     labels: HashMap<String, String>,
-    run: Option<Run>,
+    run: Option<CommandRun>,
     /// The last check's verdict on the game's `DpFileList.bin`, or a run's latest word on it
     /// since: the toolbar's Upgrade DpFileList button shows unless `Official`, and Compile is
     /// disabled while `Outdated`.
@@ -124,10 +117,9 @@ impl RunLog {
         let matches = cli::command()
             .try_get_matches_from([TOOL_ID, "compile", "--mode", mode.as_str()])
             .expect("every `Mode` is a `--mode` value, a valid compiler command line");
-        let (sender, events) = unbounded();
-        let ctx = ctx.with_events(sender);
-        let thread = std::thread::spawn(move || cli::run(&matches, &ctx, running));
-        self.run = Some(Run { events, thread });
+        self.run = Some(CommandRun::start(ctx, move |ctx| {
+            cli::run(&matches, ctx, running)
+        }));
     }
 
     /// Starts the DpFileList upgrade on a thread of its own: `upgrade::run` applied in
@@ -144,11 +136,9 @@ impl RunLog {
     ) {
         // A fresh formatter: export ids restart with each run.
         self.formatter = EventLines::new();
-        let (sender, events) = unbounded();
-        let ctx = ctx.with_events(sender);
-        let thread =
-            std::thread::spawn(move || cli::verdict(upgrade::run(&download, true, &delete, &ctx)));
-        self.run = Some(Run { events, thread });
+        self.run = Some(CommandRun::start(ctx, move |ctx| {
+            cli::verdict(upgrade::run(&download, true, &delete, ctx))
+        }));
     }
 
     /// Whether the game's `DpFileList.bin` is not the official one as the last check, or a
@@ -172,31 +162,10 @@ impl RunLog {
         let Some(run) = self.run.take() else {
             return;
         };
-        if !run.thread.is_finished() {
-            self.append(&run.events);
-            self.run = Some(run);
-            return;
+        match run.poll(|envelope| self.append_event(envelope)) {
+            Polled::Running(run) => self.run = Some(run),
+            Polled::Ended(lines) => self.lines.extend(lines),
         }
-        // Joined before the last drain: the thread sends its last events just before it ends,
-        // and a drain that ran first could leave them for a frame after the exit-code line.
-        let outcome = run.thread.join();
-        self.append(&run.events);
-        let (severity, last) = match outcome {
-            Ok(Ok(code)) => (
-                Severity::Info,
-                format!("Run finished with exit code {code}"),
-            ),
-            Ok(Err(error)) => {
-                // The refusal's line, then the code the run exited with.
-                self.append_refusal(&error.to_string());
-                (
-                    Severity::Info,
-                    format!("Run ended with exit code {}", error.exit_code),
-                )
-            }
-            Err(_) => (Severity::Error, "Run stopped because it crashed".to_owned()),
-        };
-        self.lines.push(LogLine::plain(severity, last));
     }
 
     /// Adds a refusal's line, `Error - ` followed by `error`'s text, at the log's end: a
@@ -266,7 +235,17 @@ impl RunLog {
         self.cells.get(line)
     }
 
+    /// A test's way to feed the log events as a run's: `drain` sends them on a channel.
+    #[cfg(test)]
     fn append(&mut self, events: &Receiver<PipelineEventEnvelope>) {
+        for envelope in events.try_iter() {
+            self.append_event(&envelope);
+        }
+    }
+
+    /// `envelope`'s line, pushed when the log shows the event: a run's events reach the log
+    /// through `poll`'s `CommandRun::poll`, a test's through `append`.
+    fn append_event(&mut self, envelope: &PipelineEventEnvelope) {
         // An export no row names (one the check has not listed yet) keeps its file name.
         let label = |name: &str| {
             self.labels
@@ -274,15 +253,13 @@ impl RunLog {
                 .cloned()
                 .unwrap_or_else(|| name.to_owned())
         };
-        for envelope in events.try_iter() {
-            if let PipelineEvent::Message(message) = &envelope.event
-                && let Some(dpfl) = dpfl_flag(message.code.code.as_ref())
-            {
-                self.dpfl = dpfl;
-            }
-            if let Some(line) = LogLine::from_event(&mut self.formatter, &envelope.event, &label) {
-                self.lines.push(line);
-            }
+        if let PipelineEvent::Message(message) = &envelope.event
+            && let Some(dpfl) = dpfl_flag(message.code.code.as_ref())
+        {
+            self.dpfl = dpfl;
+        }
+        if let Some(line) = LogLine::from_event(&mut self.formatter, &envelope.event, &label) {
+            self.lines.push(line);
         }
     }
 }
@@ -313,20 +290,41 @@ fn dpfl_flag(code: &str) -> Option<Dpfl> {
     .then_some(Dpfl::Official)
 }
 
+/// A context whose own receivers are dropped: `in_flight`'s run emits nothing, and what it
+/// emitted would reach the run's own channel through `with_events` anyway.
+#[cfg(test)]
+fn context() -> ToolContext {
+    use std::sync::{Arc, Mutex};
+
+    use crossbeam_channel::unbounded;
+    use studio_core::{AppPaths, Settings};
+
+    let (events_tx, _events_rx) = unbounded();
+    let (requests_tx, _requests_rx) = unbounded();
+    ToolContext::new(
+        Arc::new(Mutex::new(Settings::default())),
+        AppPaths {
+            exe_dir: PathBuf::new(),
+            data_dir: None,
+        },
+        events_tx,
+        requests_tx,
+    )
+}
+
 #[cfg(test)]
 impl RunLog {
     /// A log whose run is in flight until `until` delivers (exit code 0) or its sender is gone
     /// (exit code 1), emitting nothing: a run that stays running for as long as a test needs.
     pub(crate) fn in_flight(until: Receiver<()>) -> RunLog {
-        let (_, events) = unbounded();
-        let thread = std::thread::spawn(move || Ok(u8::from(until.recv().is_err())));
+        let run = CommandRun::start(&context(), move |_| Ok(u8::from(until.recv().is_err())));
         RunLog {
             lines: Vec::new(),
             check_len: 0,
             cells: Vec::new(),
             formatter: EventLines::new(),
             labels: HashMap::new(),
-            run: Some(Run { events, thread }),
+            run: Some(run),
             dpfl: Dpfl::Official,
         }
     }
@@ -382,6 +380,7 @@ mod tests {
     use std::borrow::Cow;
     use std::path::Path;
 
+    use crossbeam_channel::unbounded;
     use export_grid::{Cell, CellState, Line, Place, Position, RowBody};
     use studio_core::{Disposition, ExportId, MessageCode, Scope};
     use vtree::ScopePath;
