@@ -2026,21 +2026,21 @@ function settingChanged() { saveSettings(); render(); }
 // Browse button of that kind, a number a number input, an enum a combo of its
 // variants) and the row's tip, a sentence for the member (the label's tooltip).
 // The Export upgrader has no settings, so the menu draws no section for it.
-// sample wording: the labels and the tips.
+// The Compiler's labels and tips are the build's; the other tools' are sample wording.
 const TOOL_SETTINGS_SPEC = {
   "compiler": [
-    ["cpk_name", "Output CPK name", "text", "The single output CPK's name, without .cpk."],
-    ["output_folder_path", "Output folder", "folder", "Where compiled CPKs go; a relative path resolves beside the executable."],
-    ["savefile_path", "Savefile", "file", "The local savefile the compile's aesthetics patch is applied to."],
-    ["multicpk_mode", "Cup DLC mode", "bool", "Cup DLC mode: team content split into size-capped parts plus a bins CPK."],
-    ["teams_cpk_name", "Teams CPK name", "text", "The stem of the teams part slots in multi-CPK mode: every official list entry {prefix}_{NN}_{stem}.cpk is a slot (4cc_41_teams), filled in the order of NN."],
-    ["cpk_part_max_size", "Teams part size cap", "num", "The most bytes a teams part may hold, its table of contents included; a single CPK past it is only warned about."],
-    ["bins_cpk_name", "Bins CPK name", "text", "The CPK, without .cpk, that holds the bins and the overrides in multi-CPK mode."],
-    ["refs_cpk_name", "Refs CPK name", "text", "The CPK, without .cpk, that holds the referees of a normal compile whose exports include a refs export, in single and multi-CPK mode alike."],
-    ["dds_compression", "DDS compression", ["Auto", "On", "Off"], "Whether every DDS a PES 15-17 run emits is WESYS-zlibbed (compresses_dds)."],
-    ["strict_file_type_check", "Strict file type check", "bool", "Disallowed file types are errors when on, info notes when off."],
-    ["pass_through", "Keep folders with errors", "bool", "Keep folders with errors instead of discarding them."],
-    ["teams_list_path", "Teams list file", "file", "The working teams list; a relative path resolves in the data directory."],
+    ["cpk_name", "Output CPK name", "text", "The name of the CPK the compile makes, without .cpk, when Cup DLC mode is off. The game loads only a CPK its DpFileList.bin lists."],
+    ["output_folder_path", "Output folder", "folder", "Where the compile writes its aesthetics patch, its team notes and any CPK it does not install in the game. A relative path starts from the folder UTW.exe is in."],
+    ["savefile_path", "Savefile", "file", "The save the compile's aesthetics patch is applied to. auto is the game's own save in Documents\\KONAMI, for the PES version above."],
+    ["multicpk_mode", "Cup DLC mode", "bool", "For making a cup's DLC: the teams are split over numbered teams CPKs, each filled up to the part size cap, and the files every team shares go into the bins CPK. Off, everything goes into the one CPK named above."],
+    ["teams_cpk_name", "Teams CPK name", "text", "Cup DLC mode only. The name the teams CPKs share: each CPK DpFileList.bin lists as 4cc_<number>_<this name> is one, and they are filled in order of their number."],
+    ["cpk_part_max_size", "Teams part size cap", "num", "Cup DLC mode only. The most bytes one teams CPK holds before the next is started; 3221225472 bytes are 3 GiB."],
+    ["bins_cpk_name", "Bins CPK name", "text", "Cup DLC mode only. The name of the CPK that holds the files every team shares, without .cpk."],
+    ["refs_cpk_name", "Refs CPK name", "text", "The name of the referees CPK, without .cpk. It is made when the exports include a /refs/ export."],
+    ["dds_compression", "DDS compression", ["Auto", "On", "Off"], "PES 2015 to 2017 only. Whether textures are compressed, which makes the CPKs smaller. Auto compresses them in Cup DLC mode."],
+    ["strict_file_type_check", "Strict file type check", "bool", "On, a file whose type an export may not hold is an error; off, it only gets an info message."],
+    ["pass_through", "Keep folders with errors", "bool", "Usually only for making a cup's DLC: a file or folder with a content error is compiled anyway, where it can be. A folder whose name, roster number or required files are wrong is still left out."],
+    ["teams_list_path", "Teams list file", "file", "The teams list each team's ID is taken from. A relative path starts from the data folder."],
   ],
   // The ruleset is the toolbar's dropdown (aatf_ruleset), not a row here. The draft's own
   // Aesthetics from exports control (its side panel) is the GIVEN the views read; this row

@@ -87,11 +87,12 @@ each line saying what it waits on.
   Astra's third round on the part waits for a Codex window.
 - The help's chapter order (`HELPORDER`), the maintainer's answer: the Compiler's chapter right after What's
   new, fixed by the lead; its SWE-2 loop's first round (`S1helporder`) ruled and fixed, a second owed.
+- `just push` and `just commit` (`JUSTPUSH`): their one SWE-2 round (`S1justpush`) running.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
   and the Compiler's ID cell (`GRID/rest/ids`), both briefed and launched once the checkpoint's Windows
-  half has passed.
+  half has passed. The Compiler's settings form is briefed (`GRID/rest/settings`).
   `sk/cttarget` merges once no checkpoint runs; `sk/mips` waits for `sk/findings` (`REL010/merges`).
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
@@ -416,7 +417,8 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a
 and the Release run had passed. It went out without Select all similar, the Carbon rounds and
 the PES 2019 check (DECISIONS 2026-11-16 "0.0.2 is cut without Select all similar, the Carbon
 rounds and the PES 2019 check"), and the no-stretch slices moved to after it (2026-11-16 "The
-no-stretch slices move to after 0.0.2"). Card `poc5-in-game` stays open.
+no-stretch slices move to after 0.0.2"). The poc.5 bundle's game check is dropped (the maintainer,
+2026-12-12): upgrading and compiling are tested on 0.1.0-dev, in the windows.
 
 **Buildable drafts**: the Save editor's, the Compiler's and the Export upgrader's, so their
 built UI follows them. Every other tool's draft is not buildable (the Ruleset editor's), and its
@@ -790,9 +792,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      - [ ] **autorun** `UTW --gui compiler compile` compiles once the first check ends, closing on
        success when `quick_compile_close_on_success` says so, and `quick_compile.bat` takes that form
        (TC-GUI-18). Its brief's code map is `settings`' search
-     - [ ] **settings** the Compiler's settings form in its window (TC-GUI-19). Its brief's code map, a SWE-2
-       Flash search shared with `autorun`, running since 2026-12-12 16:53 in
-       `4cc-studio-temp/search_gridsettings` (findings `.tmp/gridsettings.findings.md` there)
+     - [/] **settings** the Compiler's settings form in its window (TC-GUI-19). Briefed 2026-12-12 for Opus
+       (`.tmp/lead/grid/brief_gridsettings.md`, copied into `4cc-studio-temp/sk_gridsettings` at launch): the
+       Compiler's section of the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them,
+       whose tips the lead wrote from the bundled `settings.toml`'s comments; it launches once `ids` has merged,
+       since both change the Compiler's `lib.rs`. Its brief's code map, a SWE-2
+       Flash search shared with `autorun`, run 2026-12-12 16:53 to 16:58 in
+       `4cc-studio-temp/search_gridsettings` (findings `.tmp/gridsettings.findings.md` there). The
+       Compiler declares no section yet (`has_settings_view` false, `settings_view` a placeholder line);
+       the draft's menu lists all twelve `[compiler]` keys. `autorun` comes after `euview/run/share`: it
+       needs the shell to call `gui_run` (`main` refuses `--gui` today) and a run's `Complete` event kept,
+       which `gui_run.rs` drops and `share` moves
      - [ ] **rows** the row actions, the untagged export's Full and Midcup buttons among them (TC-GUI-08)
      - [/] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
        them). Its brief's code map, a SWE-2 Flash search, ran 2026-12-12 16:33 to 16:39 in
@@ -2086,9 +2096,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       changelog's line, on main since 2026-12-04
       - [x] **drag** a block of cells dragged with the real pointer in the built window, left over from
         `look7`: seen on 2026-12-04, the block selected while held and after
-      - [/] **try** a build for the maintainer to try the screen on, with a card on the tasks page that asks for
-        the small changes they have in mind (`maintainer/tasks.html#squad-screen`): waits on the maintainer.
-        The build is `tasks_build/UTW-1d424454.exe` since 2026-12-06
+      - [x] **try** a build for the maintainer to try the screen on (`tasks_build/UTW-1d424454.exe`), with a card on
+        the tasks page asking for the small changes they had in mind. Answered 2026-12-12, the card taken off the page;
+        the four answers are the items below. A code map of what they touch, a SWE-2 Flash search, running since
+        17:05 in `4cc-studio-temp/search_squadtry` (findings `.tmp/squadtry.findings.md` there)
+        - [ ] **smooth** scrolling sideways is not smooth: find what the table draws each frame that it need not,
+          measured in the built window before and after
+        - [ ] **flicker** with the active cell at column 0, row 4, a click on column 4, row 0 shows column 4, row 4
+          selected for one frame first
+        - [ ] **sparse** Ctrl+click selects that one cell, as a spreadsheet does, so cells far apart in different
+          rows and columns can be selected together. Today it adds the row's player, the block's columns applying to
+          every selected row, so a Ctrl+click up and to the right leaves both cells in one column. Plan and draft
+          first
+        - [/] **allteams** every player of the save shown by default, not one team (the maintainer: "let's try", and
+          to push back if it complicates too much). The lead weighs it first
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
@@ -3753,7 +3774,9 @@ and no phase closes with one outstanding.
       each argument to the script whole, as the `cargo` recipe does: on Windows and in WSL (as its build
       user, `utwbuild`, under the gates venv) both pass a spaced argument whole, where the old `push`
       recipe split it on both
-      - [ ] **S1justpush** the one SWE-2 round owed by both (scripts and a hook), in an SWE-2.1 hour
+      - [~] **S1justpush** the one SWE-2 round owed by both (scripts and a hook): running since 2026-12-12
+        16:58 in `4cc-studio-temp/review_s1justpush` (brief `.tmp/s1justpush.md`), its SWE-2.1 run the
+        hour from 16:01 UTC's
     - [x] **SWE2MORE** 2026-12-09, closed the same day: each SWE-2 review round now runs
       SWE-2.1 High and two SWE-2 Flash Max runs at once (DECISIONS 2026-12-09, RUNBOOK "Review
       rounds"); tally `.tmp/lead/swe2time.md`, the new concerns ruled in the lead's review
@@ -9011,7 +9034,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - the VGL27 Friendlies through the bundle 2026-11-09 (39 teams): 37 upgrade and compile
         clean for PES 2019; /wuwa/'s note colour `##8C96C5` refuses its upgrade, which stays
         (DECISIONS 2026-11-09)
-      Handed over: 0.0.2-poc.5, by the maintainer; the organizer has not tried it yet. The Linux tarball
+      Handed over: 0.0.2-poc.5, by the maintainer; its game check was dropped 2026-12-12 for 0.1.0-dev's. The Linux tarball
       carries no `.bat` file (`release.py` `PLATFORMS`: Linux's launchers are none)
   - [x] 0.0.2-poc9 a legacy kit folder's file names lose their Studio tokens (DECISIONS
     2026-11-09, two entries; EU-MDL-28): an author's token written `kit_tex` (`975e68a7`)
