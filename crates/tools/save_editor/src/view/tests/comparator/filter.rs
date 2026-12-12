@@ -30,6 +30,38 @@ fn a_refused_pick_clears_the_held_result() {
 
 // SE-GUI-13
 #[test]
+fn the_pick_prompt_stands_until_a_pick_is_refused() {
+    let (mut view, mut window) = open_734_with("comparator_pick_prompt", &[73401], 183);
+    view.panel = Some(Panel::Comparator);
+    let lines = window_lines(&mut window, &mut view, "Comparator");
+    assert!(
+        lines
+            .iter()
+            .any(|line| line == "Pick a save of the same version to compare against."),
+        "the prompt with nothing picked: {lines:?}"
+    );
+
+    // A picked file that does not open: its error stands in the prompt's
+    // place, as a save of another version's refusal does.
+    let dir = scratch_of(&view);
+    let not_a_save = dir.join("notasave.txt");
+    std::fs::write(&not_a_save, b"not a save").unwrap();
+    pick(&mut window, &mut view, not_a_save);
+    let lines = window_lines(&mut window, &mut view, "Comparator");
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.contains("cannot open the save")),
+        "premise: the open error drawn: {lines:?}"
+    );
+    assert!(
+        !lines.iter().any(|line| line.starts_with("Pick a save")),
+        "the open error stands in the prompt's place: {lines:?}"
+    );
+}
+
+// SE-GUI-13
+#[test]
 fn a_repick_of_the_same_path_recompares() {
     let (mut view, mut window, _) = compared_73401("comparator_repick");
     let dir = scratch_of(&view);

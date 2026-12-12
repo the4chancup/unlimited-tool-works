@@ -1084,25 +1084,39 @@ fn contents(
         None => return action,
     };
     ui.label(intro(picked.format, staged.version, version));
+    let held = staged.held;
+    let any_chosen = (held.stats && interchange.sections.stats)
+        || (held.aesthetics && interchange.sections.aesthetics && !locked)
+        || (held.gameplan && interchange.sections.gameplan);
+    // The chosen sections would leave the team as it is (its own file, or
+    // one applied already): Apply is disabled and says so rather than
+    // record an edit that changes nothing.
+    let unchanged = any_chosen && matches!(&staged.import, Ok(import) if !import.changes);
+    // The line under the lists, worked out once before the rooms below
+    // reserve its height and drawn from this same string at the end.
+    let under = if unsaved.is_some_and(|revision| interchange.applied == Some((revision, team.id)))
+    {
+        Some(format!(
+            "Applied {}. The changes stay unsaved until you click Save.",
+            file_name(&picked.path)
+        ))
+    } else if unchanged {
+        Some("The team already holds every value of the chosen sections.".to_owned())
+    } else {
+        None
+    };
+    let under_room = under_room(ui, under.as_deref());
     let notes_follow = matches!(&staged.import, Ok(import) if !import.notes.is_empty());
     if !staged.pairing.is_empty() {
         ui.label("Who gets which record");
         // Under the pairing: the section choices (Apply ends their row),
         // the notes' heading or a refusal, and the line under them. Notes
         // to come keep half the room.
-        let room = room_at_cursor(ui, rows_under(ui, 1, 2));
+        let room = room_at_cursor(ui, rows_under(ui, 1, 1) + under_room);
         let share = if notes_follow { room / 2.0 } else { room };
         pairing_rows(ui, &staged.pairing, share.min(LIST_HEIGHT));
     }
     let sections = &mut interchange.sections;
-    let held = staged.held;
-    let any_chosen = (held.stats && sections.stats)
-        || (held.aesthetics && sections.aesthetics && !locked)
-        || (held.gameplan && sections.gameplan);
-    // The chosen sections would leave the team as it is (its own file, or
-    // one applied already): Apply is disabled and says so rather than
-    // record an edit that changes nothing.
-    let unchanged = any_chosen && matches!(&staged.import, Ok(import) if !import.changes);
     let apply_enabled = staged.import.is_ok() && any_chosen && !unchanged;
     ui.horizontal_wrapped(|ui| {
         ui.label("Sections ");
@@ -1139,18 +1153,13 @@ fn contents(
                 staged.version.unwrap_or(version)
             ));
             // Under the notes: the line under them.
-            let room = room_at_cursor(ui, rows_under(ui, 0, 1));
+            let room = room_at_cursor(ui, under_room);
             notes(ui, &import.notes, version, room.min(LIST_HEIGHT));
         }
         Ok(_) => {}
     }
-    if unsaved.is_some_and(|revision| interchange.applied == Some((revision, team.id))) {
-        ui.label(format!(
-            "Applied {}. The changes stay unsaved until you click Save.",
-            file_name(&picked.path)
-        ));
-    } else if unchanged {
-        ui.label("The team already holds every value of the chosen sections.");
+    if let Some(line) = under {
+        ui.label(line);
     }
     action
 }
@@ -1193,6 +1202,29 @@ fn rows_under(ui: &egui::Ui, widget_rows: u8, text_lines: u8) -> f32 {
     let spacing = ui.spacing().item_spacing.y;
     f32::from(widget_rows) * (ui.spacing().interact_size.y + spacing)
         + f32::from(text_lines) * (ui.text_style_height(&egui::TextStyle::Body) + spacing)
+}
+
+/// The room the line under the lists takes: its laid-out height at the
+/// width it is drawn at, plus the spacing above it, `0.0` when no line
+/// shows. Measured rather than counted as the one text line `rows_under`
+/// reserves: the Applied line wraps on a long file name, and a room sized
+/// for one line would leave the window taller than the screen has, which
+/// egui answers by moving it up frame after frame.
+fn under_room(ui: &egui::Ui, line: Option<&str>) -> f32 {
+    let Some(line) = line else {
+        return 0.0;
+    };
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    ui.painter()
+        .layout(
+            line.to_owned(),
+            font,
+            ui.visuals().text_color(),
+            ui.available_width(),
+        )
+        .size()
+        .y
+        + ui.spacing().item_spacing.y
 }
 
 /// A squad file's records, one row each, in a scroll area at most
@@ -1294,6 +1326,11 @@ fn notes(ui: &mut egui::Ui, groups: &[NoteGroup], version: PesVersion, max_heigh
     egui::ScrollArea::vertical()
         .id_salt("save_editor_interchange_note_groups")
         .max_height(max_height)
+        // The window follows its contents a frame behind, so a scroll area
+        // at its foot is offered only the height the window had last frame:
+        // taking `max_height` whenever the notes overflow grows the window
+        // into the room measured for them.
+        .min_scrolled_height(max_height)
         .auto_shrink([false, true])
         .show(ui, |ui| {
             let headings = note_headings(groups.iter().map(|group| group.kind), version);

@@ -91,6 +91,14 @@ fn panel_nodes(window: &mut Headless, view: &mut SaveView) -> Vec<accesskit::Nod
         .collect()
 }
 
+/// The panel window's top edge on a fresh frame.
+fn panel_top(window: &mut Headless, view: &mut SaveView) -> f64 {
+    panel_node(window, view, Role::Window, TITLE)
+        .and_then(|node| node.bounds())
+        .expect("the panel is drawn")
+        .y0
+}
+
 /// The panel's node of `role` labeled `label`, `None` when it is not drawn.
 fn panel_node(
     window: &mut Headless,
@@ -150,6 +158,18 @@ fn picked(window: &mut Headless, view: &mut SaveView, name: &str, bytes: &[u8]) 
     open_panel(window, view);
     pick(window, view, path.clone());
     path
+}
+
+/// `name` (SQUAD_19's bytes) picked onto /co/ in the shortest window the
+/// member sees, its note groups open, and the pane it was sized to: the
+/// scene the panel's short-window tests share.
+fn squad_short_window(test: &str, name: &str) -> (SaveView, Headless, egui::Vec2) {
+    let (mut view, _) = open_on(PesVersion::Pes17, test, CO);
+    let pane = egui::vec2(DEFAULT_PANE.x, 600.0 - 24.0);
+    let mut window = Headless::sized(pane.x, pane.y);
+    picked(&mut window, &mut view, name, &lib_fixture(SQUAD_19));
+    open_note_groups(&mut window, &mut view);
+    (view, window, pane)
 }
 
 /// The section checkboxes drawn, left to right.

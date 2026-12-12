@@ -5,8 +5,9 @@
 //! named in words from the report's name, its stored values kept
 //! (`field_words` over `messages::diff_fields`), but an edit flag's
 //! (`Edited…`), which reads on or off. The same terms word the
-//! unsaved-changes table's team rows (`team_row_terms`) and the `diff`
-//! report's text.
+//! unsaved-changes table's team rows (`team_row_terms`); the `diff`
+//! report takes a player row's label from them and keeps its stored
+//! values.
 
 use pes_savefile::interchange::team_toml::labels::{
     ABILITY_STATS, COM_STYLES, PLAYABLE_POSITIONS, POSITIONS, SKILLS, card_name, stat_name,
@@ -22,7 +23,7 @@ use pes_version::PesVersion;
 use team_widgets::cards;
 use team_widgets::tactics::RosterRow;
 
-use crate::messages::diff_fields;
+use crate::messages::{diff_fields, team_diff_fields};
 use crate::view::appearance::{self, fields};
 use crate::view::{abilities, info_strip, team};
 
@@ -253,24 +254,13 @@ fn colour_term(baseline: &TeamEntry, team: &TeamEntry, colour: usize) -> Term {
 /// named in words from its schema name, its stored values — an edit
 /// flag's (`Edited…`) on or off instead (`on_off`).
 fn team_report_term(diff: &TeamDiff) -> Term {
-    let (name, old, new) = match diff {
-        TeamDiff::Field { field, old, new } => report_fields(field, *old, *new),
-        TeamDiff::Roster { field, old, new } => report_fields(field, *old, *new),
-        TeamDiff::Tactics { field, old, new } => report_fields(field, *old, *new),
-        TeamDiff::Text { text, old, new } => (format!("{text:?}"), old.clone(), new.clone()),
-    };
+    let (name, old, new) = team_diff_fields(diff);
     if name.starts_with("Edited")
         && let TeamDiff::Field { old, new, .. } = *diff
     {
         return term(field_words(&name), on_off(old), on_off(new));
     }
     term(field_words(&name), old, new)
-}
-
-/// A report row's three strings for a named field: the schema name and
-/// the two stored values.
-fn report_fields(field: impl std::fmt::Debug, old: u32, new: u32) -> (String, String, String) {
-    (format!("{field:?}"), old.to_string(), new.to_string())
 }
 
 /// A `Field` row's term: the views' own tables first (`SMALL_STATS`,

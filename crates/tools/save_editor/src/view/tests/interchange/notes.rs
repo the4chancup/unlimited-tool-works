@@ -287,17 +287,13 @@ fn an_opened_groups_row_draws_the_place_the_player_and_the_detail() {
     assert_eq!(row, ["01", name.as_str(), "127 \u{2192} 122"]);
 }
 
-// The pairing list and the note groups share the room above Apply, so
-// Apply stays inside the shortest pane a member sees: a window at its
-// 600-point minimum height and the design width (zoom 1), the status
-// bar's 24 points off.
+// The pairing list above the Sections row and the note groups under it
+// share the room the screen has, so Apply stays inside the shortest pane
+// a member sees: a window at its 600-point minimum height and the design
+// width (zoom 1), the status bar's 24 points off.
 #[test]
 fn apply_stays_inside_the_shortest_window_with_a_pairing_and_notes() {
-    let (mut view, _) = open_on(PesVersion::Pes17, "interchange_short_window", CO);
-    let pane = egui::vec2(DEFAULT_PANE.x, 600.0 - 24.0);
-    let mut window = Headless::sized(pane.x, pane.y);
-    picked(&mut window, &mut view, SQUAD_19, &lib_fixture(SQUAD_19));
-    open_note_groups(&mut window, &mut view);
+    let (mut view, mut window, pane) = squad_short_window("interchange_short_window", SQUAD_19);
 
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let nodes = nodes_in_window(&pairs, TITLE);
@@ -347,28 +343,25 @@ fn apply_stays_inside_the_shortest_window_with_a_pairing_and_notes() {
             "the {list} list {height} saturates under {LIST_HEIGHT} on this screen"
         );
     }
+    // The notes' room is measured rather than their drawn height: the
+    // screen's bottom less the window's margin and the list's top, under
+    // which no line shows here — the file is neither applied nor one the
+    // team already holds — so nothing is reserved for it. Their groups
+    // overflow (the two scroll bars above), so their scroll bar spans
+    // that room.
+    let style = window.ctx.style_of(window.ctx.theme());
+    let bottom = f64::from(window.ctx.content_rect().bottom())
+        - f64::from(egui::Frame::window(style.as_ref()).total_margin().bottom);
+    let notes_room = (bottom - bars[1].y0).min(f64::from(LIST_HEIGHT));
+    assert!(
+        (notes - notes_room).abs() <= 1.0,
+        "the notes' scroll bar ({notes}) spans their room ({notes_room})"
+    );
     // The pairing takes half the room it measures above itself; the notes
     // take what is left once the sections row and the notes' heading are
     // drawn, which the pairing's share reserves from the style's row
     // heights rather than measuring, so the two rooms agree to within one
-    // widget row, Apply's height. The notes' groups need not fill their
-    // room, so the notes' room is measured rather than their drawn
-    // height: the screen's bottom less the window's margin, the list's
-    // top and the one text line under it — a Body line's height plus the
-    // spacing above it, read off the notes' heading and the list's top.
-    let style = window.ctx.style_of(window.ctx.theme());
-    let bottom = f64::from(window.ctx.content_rect().bottom())
-        - f64::from(egui::Frame::window(style.as_ref()).total_margin().bottom);
-    let heading = nodes
-        .iter()
-        .find(|(_, node)| {
-            node.value()
-                .is_some_and(|value| value.contains("Import notes"))
-        })
-        .and_then(|(_, node)| node.bounds())
-        .expect("the notes' heading is drawn");
-    let under_notes = bars[1].y0 - heading.y0;
-    let notes_room = (bottom - bars[1].y0 - under_notes).min(f64::from(LIST_HEIGHT));
+    // widget row, Apply's height.
     assert!(
         (pairing - notes_room).abs() <= apply.height(),
         "the pairing's share ({pairing}) and the notes' room ({notes_room}) agree within a row ({})",
@@ -384,18 +377,9 @@ fn apply_stays_inside_the_shortest_window_with_a_pairing_and_notes() {
 // frame after frame.
 #[test]
 fn the_panel_holds_still_once_the_line_under_apply_shows_in_the_shortest_window() {
-    let (mut view, _) = open_on(PesVersion::Pes17, "interchange_short_window_applied", CO);
-    let pane = egui::vec2(DEFAULT_PANE.x, 600.0 - 24.0);
-    let mut window = Headless::sized(pane.x, pane.y);
-    picked(&mut window, &mut view, SQUAD_19, &lib_fixture(SQUAD_19));
-    open_note_groups(&mut window, &mut view);
-    let top = |window: &mut Headless, view: &mut SaveView| {
-        panel_node(window, view, Role::Window, TITLE)
-            .and_then(|node| node.bounds())
-            .expect("the panel is drawn")
-            .y0
-    };
-    let opened = top(&mut window, &mut view);
+    let (mut view, mut window, _) =
+        squad_short_window("interchange_short_window_applied", SQUAD_19);
+    let opened = panel_top(&mut window, &mut view);
     let apply = panel_node(&mut window, &mut view, Role::Button, "Apply").expect("Apply");
     assert!(!apply.is_disabled(), "premise: Apply is enabled");
 
@@ -409,7 +393,49 @@ fn the_panel_holds_still_once_the_line_under_apply_shows_in_the_shortest_window(
     );
     for frame in 0..3 {
         assert_eq!(
-            top(&mut window, &mut view),
+            panel_top(&mut window, &mut view),
+            opened,
+            "the panel's top on frame {frame} after Apply"
+        );
+    }
+}
+
+// The same scene with the squad file picked under a name long enough to
+// wrap the Applied line: the room the lists keep for it is its laid-out
+// height, so the panel's top still holds still over the frames after
+// Apply.
+#[test]
+fn the_panel_holds_still_with_a_wrapped_applied_line_in_the_shortest_window() {
+    let name = "a_rather_long_squad_file_name_to_wrap_the_line.4ccs";
+    let (mut view, mut window, _) =
+        squad_short_window("interchange_short_window_applied_wrap", name);
+    let opened = panel_top(&mut window, &mut view);
+    let apply = panel_node(&mut window, &mut view, Role::Button, "Apply").expect("Apply");
+    assert!(!apply.is_disabled(), "premise: Apply is enabled");
+
+    click(&mut window, &apply, &mut view);
+
+    let applied = format!("Applied {name}. The changes stay unsaved until you click Save.");
+    let lines = panel_lines(&mut window, &mut view);
+    assert!(
+        lines.contains(&applied),
+        "premise: {applied:?} under Apply in {lines:#?}"
+    );
+    let (line_height, _, _) = window.frame(Vec::new(), |ui| {
+        ui.text_style_height(&egui::TextStyle::Body)
+    });
+    let bounds = panel_nodes(&mut window, &mut view)
+        .into_iter()
+        .find(|node| node.role() == Role::Label && node.value() == Some(applied.as_str()))
+        .and_then(|node| node.bounds())
+        .expect("the Applied line is drawn");
+    assert!(
+        bounds.height() > 1.5 * f64::from(line_height),
+        "premise: the Applied line wraps: {bounds:?} over {line_height}"
+    );
+    for frame in 0..3 {
+        assert_eq!(
+            panel_top(&mut window, &mut view),
             opened,
             "the panel's top on frame {frame} after Apply"
         );

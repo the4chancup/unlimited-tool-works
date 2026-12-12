@@ -233,6 +233,27 @@ fn patched_entry(view: &SaveView, text: &str, player_id: u32) -> PlayerEntry {
     copy.player(player_id).expect("the patched player").clone()
 }
 
+/// The `/co/` patch previewed and applied on `test`'s PES 2021 save, the
+/// Applied line's premise asserted: the scene the applied-line tests
+/// share.
+fn co_patch_applied(test: &str) -> (SaveView, Headless) {
+    let (mut view, mut window) = open_save(PesVersion::Pes21, test);
+    let text = patch_text(
+        PesVersion::Pes21,
+        ALLOCATION_SCHEME_VERSION,
+        vec![co_block(&view)],
+    );
+    previewed(&mut window, &mut view, &text);
+    let apply = panel_button(&mut window, &mut view, "Apply").expect("the Apply button");
+    click(&mut window, &apply, &mut view);
+    assert_eq!(
+        panel_lines(&mut window, &mut view)[3..],
+        ["Applied. The changes stay unsaved until you click Save."],
+        "premise: the Applied line stands"
+    );
+    (view, window)
+}
+
 /// The `/co/` patch's table rows for 71403 on the PES 21 fixture (item,
 /// old value, new value), in the views' terms and the comparison's order:
 /// the fixture stores his corner kick and hunching (dribbling) motions 0
