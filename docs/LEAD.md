@@ -77,6 +77,10 @@ out no scenario names is still seen once.
 A pass that cuts text keeps each condition a sentence carries ("a plain click", "only",
 "unless") unless the code dropped it, since a cut that only shortens can make the sentence false.
 
+A time written in a worklog line, a report or a memory (a run's start, a merge, an end) is looked up before it
+is written: in `date`, the run log's creation time (`stat -c '%w' <log>`) or the commit's (`git log -1
+--format=%ad`). A time typed from memory ran ahead of the clock several times in one night.
+
 A report, worklog line or commit message that says something was checked names the file the check rests on (a
 capture, a log, a run's output), and is written only after that file was read in the same turn. A check with no file
 read yet is still to do, and is written that way.

@@ -44,17 +44,17 @@ each line saying what it waits on.
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
   (`s1gamesavefix`) merged, and the loop's second round (`S2gamesave`) is ruled, which ends it; its fixes
-  are made, and Astra's round (`A1gamesave`) is ruled, ending its loop; its fixes (`a1gamesavefix`) are being built on Flash, one concern
+  are made, and Astra's round (`A1gamesave`) is ruled, ending its loop; its fixes (`a1gamesavefix`) are merged, one concern
   waiting on a question to the maintainer.
 - The Save editor's ruled part `s2`: Astra's rounds over its kit slots dialog (`A1seruledb1`) and its
   Comparator and Apply (`A1seruledb2`) are ruled, the first's tests added (`a1seruledb1fix`), the second's
-  fixes (`a1seruledb2fix`) being built on Flash.
+  fixes (`a1seruledb2fix`) merged.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's `A1winbar` ruled and fixed, ending its reviews),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
   (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round next, one part waiting on a
   question to the maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
-  both built on Sonnet, whose trial as a sidekick has ended.
+  both built on Sonnet, whose trial as a sidekick has ended; the first's SWE-2 round (`S1cmplist`) is ruled, its fixes next.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2355,12 +2355,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             `4cc-studio-temp/review_a1seruledb2`. Ran on Astra 2026-12-12 00:00 and ruled the same night (the
             rulings' "Round A1seruledb2", read against main after `CMPLIST`'s merge): 9 of 14 accepted, one
             nit fixed, 4 rejected; none is a real input shown to occur, so the loop ends
-            - [~] **a1seruledb2fix** the round's fixes, one sidekick slice owing no round: the team file panel's
-              room for a wrapped Applied line, four tests given the assertion that tells the wrong version apart,
-              two comments, `team_report_term` calling `team_diff_fields`, and the patch tests' shared helper;
-              SE-GUI-13's edit-flag text is the lead's (2026-12-12). Running on SWE-2 Flash since 2026-12-12
-              01:51 (`4cc-studio-temp/sk_a1seruledb2fix`, branch `sk/a1seruledb2fix` at `4da67a776`, brief
-              `.tmp/brief_a1seruledb2fix.md` there)
+            - [x] **a1seruledb2fix** the round's fixes, one sidekick slice on SWE-2 Flash owing no round, merged
+              2026-12-12 (`1850900db`, merge `0a77757a4`): the team file panel's room for a wrapped Applied line,
+              four tests given the assertion that tells the wrong version apart, two comments,
+              `team_report_term` calling `team_diff_fields`, and the patch tests' shared helper; SE-GUI-13's
+              edit-flag text is the lead's. The slice found the notes' list never reached its room (the window
+              follows its contents a frame behind); the lead replaced its hand-computed fix with egui's
+              `min_scrolled_height`, seen red without it. Report `.tmp/brief_a1seruledb2fix.notes.md` in
+              `4cc-studio-temp/sk_a1seruledb2fix`
+              - [ ] **pairingroom** whether the team file panel's pairing list, with no notes under it, is held
+                short the same way once a file is picked into a smaller window: no test reaches that scene. A
+                scene with a squad file that brings no notes, in the shortest window, its scroll bar against
+                its room; if short, the same `min_scrolled_height` in `pairing_rows`
           - [ ] **A1seruleds1b** `s1`'s picture dialog and Copy/swap stats: the build's part (`5f80dd92b`) and the
             fixes since (`72e54d47e`, `0ce6b36ff`), about 410 new lines; brief `.tmp/a1seruleds1b.md` in
             `4cc-studio-temp/review_a1seruleds1b` (a worktree at `a66e17a07`, the diffs and the part's rulings
@@ -2422,7 +2428,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             01:08 to 01:22 on Codex (`4cc-studio-temp/review_gamesave3` at `89a37a1f5`, brief
             `.tmp/duck_brief.md` there, the three commits' diffs beside it), ruled 01:43 (the rulings' "Round
             A1gamesave"): 16 accepted, none a real input, 1 held, 2 nits, 11 rejected, so Astra's loop ends
-            - [~] **a1gamesavefix** the round's fixes, one Flash slice owing no round: five tests (the
+            - [x] **a1gamesavefix** merged 2026-12-12 (`81b82ba47`, merge `3070be9bb`), the round's fixes, one
+              Flash slice owing no round; its one contradiction, the plan's paraphrase of the refusal, fixed by
+              the lead: five tests (the
               Compiler's autodetected save, the path's `KONAMI` and `save` names, the flag's unit test on the
               game's path, a Save as to another file leaving the game's save alone, distinct names for the file
               read again), the window's help on Save as from a copy, Reload and Save's refusal wording, the
@@ -2430,7 +2438,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               Running on SWE-2 Flash since 2026-12-12 01:55 (`4cc-studio-temp/sk_a1gamesavefix`, branch
               `sk/a1gamesavefix` at `4da67a776`, brief `.tmp/brief_a1gamesavefix.md` there). The lead's part:
               SE-GUI-21's and -26's text, the notice bullet and the settings plan's premise, done 2026-12-12; the
-              draft's running-game question (`docs/prototypes/tools/save_editor.js`), still to do
+              draft (`docs/prototypes/tools/save_editor.js`, `saveFile`, `saveAs`, `dlgGameRunning`) asks only
+              for a write to the game's own save, and Reload and Save's notice names the one file written, done
+              2026-12-12 (captures `.tmp/lead/draft_gamesave/`: Save as to a backup asks nothing, onto the game's
+              save asks, the notice)
             - [ ] **gamesavepre** the held concern (Save as from the game save's `.bak` while the game runs
               overwrites that backup), waiting on the maintainer's answer (`docs/maintainer/questions.html`,
               `restore-onto-running-game-save`)
@@ -2907,7 +2918,15 @@ and no phase closes with one outstanding.
     pointer click alone, so an accessibility click held the comparison off). Its report
     `.tmp/brief_cmplist.notes.md` in `4cc-studio-temp/sk_cmplist`; the lead's checks `.tmp/lead_verify.log`
     there (the crate's tests, clippy, fmt) and its CHANGELOG line. Then its SWE-2 loop, then Astra
-    - [ ] **S1cmplist** its first SWE-2.1 round, over the merge, in a free SWE-2.1 hour
+    - [x] **S1cmplist** its first SWE-2 round (a trio), over the merge, run 2026-12-12 from 02:22
+      (`.tmp/s1cmplist.md` in `4cc-studio-temp/review_cmplist`, at `163cb2e38`), ruled 02:47 (the rulings'
+      "Round S1cmplist"): 6 accepted, none a real input, 1 held, 3 rejected, so the SWE loop ends
+      - [ ] **s1cmplistfix** the round's fixes, one Flash slice of tests owing no round: the list's file checks
+        made once per opening, the checked row clicked to compare again, a wheel pick compared, a notch up from
+        nothing picked, the separator above `Browse…`, the closed width with a short name picked
+      - [ ] **cmplistpre** the held concern G4 (a second wheel notch lands on Export once the first pick shows
+        it), waiting on the maintainer's answer (`docs/maintainer/questions.html`, `second-save-wheel-twice`)
+    - [ ] **A1cmplist** Astra's round over `CMPLIST` and `s1cmplistfix` (shipped code), after the fixes merge
 - [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
   runs, found 2026-12-11: the overseer's firings 175 and 176 got no answer from their SWE-2.1 halves, and
   the `n1cic2count` sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half
@@ -11211,6 +11230,12 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- [ ] **FGVERIFY** a guard for the lead's long checks run in the foreground, found 2026-12-12 by the overseer
+  (firing 190): `just verify-slice` ran in the foreground for minutes, several times, so a reminder due at 02:03
+  was read at 02:19 and a SWE-2.1 hour's run started late. The rule ("Detached for long work") already existed
+  and did not hold, so the control is the Bash hook (`background_guard.py`) refusing `just verify-slice` and
+  `just pipeline` without `run_detached.py` or `run_in_background`, with its test and the share's copy. Until
+  then the lead starts both detached, their logs in the watcher.
 - [x] **CHKRUN** 2026-12-10, fixed 2026-12-11: a plain checkbox (any but the ability cards', which `a1warnmenufix` made
   close their entry) pressed twice within
   `RUN_PAUSE` leaves nothing to undo, where `plans/save_editor.md` (the paragraph "One entry per gesture") says

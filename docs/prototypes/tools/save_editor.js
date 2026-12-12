@@ -3498,41 +3498,42 @@ function dirtyTeam(t) {
 function teamOf(p) { return curSave().teams.find(t => t.players.includes(p)); }
 
 // ---- Save and Save as (SE-GUI-03, 21, 26) ----
-// While the save's own game runs, Save and Save as first ask (Save as once its
-// path is picked, Reload and Save then writing that path): the game writes its own
-// copy over the file when the member leaves Edit mode after changing anything
-// there. Reload and Save (P66) reads the file again, with what the game wrote
-// when Edit mode was left, writes onto it each field this editor changed
-// (this editor's value winning a field both changed), then saves, and the
-// pending action goes on; the dialog can stay open while the member leaves
-// Edit mode. Cancel writes nothing. Another version's game asks nothing. The
-// draft holds no game, so its file read again is the one it opened.
+// A write to the game's own save (the discovered EDIT of the open save's version)
+// while that game runs first asks (Save as once its path is picked): the game
+// writes its own copy over the file when the member leaves Edit mode after
+// changing anything there. A write to any other file asks nothing. Reload and
+// Save (P66) reads the file it writes again, with what the game wrote when Edit
+// mode was left, writes onto it each field this editor changed (this editor's
+// value winning a field both changed), then saves, and the pending action goes
+// on; the dialog can stay open while the member leaves Edit mode. Cancel writes
+// nothing. The draft holds no game, so the file it reads again holds its own model.
 // sample wording: the dialog's text and the notice.
 function dlgGameRunning(then, path = S.path, back = null) {
   dlg("game-running", "PES 20" + version() + " is running",
     h("p", {}, "If you changed anything in the game's Edit mode, leave Edit mode first: "
       + "Reload and Save reads the game's changes and adds yours."),
     [button("Reload and Save", () => {
-      // Under Save as the file read again is the opened one, the file written the new one.
-      const opened = S.path;
       closeWindow();
-      writeSave(path, path === opened ? "read again and saved with your changes"
-        : "read again and saved as " + path.split("\\").pop() + " with your changes", opened);
+      writeSave(path, "read again and saved with your changes");
       if (then) then(); render(); }),
      // Under the unsaved-changes prompt, Cancel returns to it (`back`), its action still pending.
      button("Cancel", () => { closeWindow(); if (back) back(); })]);
 }
+// The game's own save of the open save's version: the one file its game writes.
+function isGameSave(path) {
+  return DISCOVERED.some(d => d.path === path && Number(d.version) - 2000 === version());
+}
 function saveFile(then, back = null) {
-  if (D.gameRunning) return dlgGameRunning(then, S.path, back);
+  if (D.gameRunning && isGameSave(S.path)) return dlgGameRunning(then, S.path, back);
   writeSave(S.path);
   if (then) then();
 }
-// `done` words the notice after `read`'s name: "saved", or Reload and Save's "read again and
-// saved with your changes" (under Save as, `read` the opened file and `done` naming `path`).
-function writeSave(path, done = "saved", read = path) {
+// `done` words the notice after the file's name: "saved", or Reload and Save's "read again
+// and saved with your changes".
+function writeSave(path, done = "saved") {
   // The `.bak` clause only when the write replaced a file: the draft knows no file on disk
-  // but the open save, so a Save as onto another name writes a new one.
-  const replaced = path === S.path;
+  // but the open save and the game's saves, so a Save as onto another name writes a new one.
+  const replaced = path === S.path || DISCOVERED.some(d => d.path === path);
   S.path = path;
   markOrigins(S.save.teams);
   S.baseline = JSON.stringify(S.save.teams);
@@ -3542,7 +3543,7 @@ function writeSave(path, done = "saved", read = path) {
     for (const p of t.players) S.basePlayers[t.id + ":" + p.slot] = JSON.stringify(p);
     S.baseTeams[t.id] = JSON.stringify({ ...t, players: undefined });
   }
-  publishNotice(read.split("\\").pop() + " " + done + (replaced
+  publishNotice(path.split("\\").pop() + " " + done + (replaced
     ? " (the replaced file is kept once as " + path.split("\\").pop() + ".bak)" : ""), null, "success");
   pushRecent(path);
 }
@@ -3553,7 +3554,7 @@ function saveAs() {
     input),
     [button("Save", () => {
       closeWindow();
-      if (D.gameRunning) return dlgGameRunning(null, input.value);
+      if (D.gameRunning && isGameSave(input.value)) return dlgGameRunning(null, input.value);
       writeSave(input.value); render(); }),
      button("Cancel", closeWindow)]);
 }

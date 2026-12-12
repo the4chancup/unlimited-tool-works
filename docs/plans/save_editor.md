@@ -1467,7 +1467,8 @@ game ever writes that file.
   game moved him to another place on the team, the number goes with him. When the game took him
   off the team, Reload and Save writes nothing, because written by place the number would go to
   whoever holds that place now. Its `Save refused` message names the player's and the team's IDs
-  and the two ways on: undo the number here, or put him back on the team in the game's Edit mode. There is no plain Save beside it: reading the file again changes nothing
+  and the file read again, and the two ways on: undo the number change here, or put him on that
+  team in the game's Edit mode. There is no plain Save beside it: reading the file again changes nothing
   when the game wrote nothing, and keeps the game's changes when it did, those written before
   this Save included (Edit mode left while the save was open here), which a plain Save would
   write over. Nor does the dialog send the member to Data Management > Load: a step in the
