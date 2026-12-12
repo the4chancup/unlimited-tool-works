@@ -98,9 +98,9 @@ each line saying what it waits on.
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
   and the Compiler's ID cell (`GRID/rest/ids`). The ID cell is merged and its first review round is
   ruled, 7 of 13 accepted, one on a real input; its fixes are merged (`gridids1fix`), the loop's second
-  round next. Both halves of the upgrader's slice are merged, the shared run (`euview/run/share`)
-  and the window itself (`euview/run/view`); the first's review round was stopped by the free models' limit
-  and resumes at 22:01 (`S1euviewshare`), the window's round and look next. The Compiler's settings form is
+  round next; the data folder tested before the reassign question is building (`idfolderfirst`). Both halves of the upgrader's slice are merged, the shared run (`euview/run/share`)
+  and the window itself (`euview/run/view`); the first's review round is ruled, ending its loop, and its
+  closing fixes made (`s1euviewsharefix`); the window's round and look next. The Compiler's settings form is
   merged, its review round and its look next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is next, for a Codex window.
@@ -798,7 +798,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        run cleanly (TC-GUI-13), the strip shows the stage, elapsed time, files written and memory
        (TC-GUI-12's strip half), closing the window during a run asks first (TC-GUI-23), and the
        status bar shows a run going on while another tool is open; with them, TC-GUI-22's test (the
-       window repainted after a refused preflight)
+       window repainted after a refused preflight). That fix goes into `studio_core::CommandRun`, which both
+       the Compiler's and the Export upgrader's windows run on: its end is read from the thread's
+       `JoinHandle`, where DECISIONS 2026-10-19 "a run's events wake the GUI on emit" sends the verdict as the
+       run channel's last message before a wake (`S1euviewshare-3`)
      - [ ] **autorun** `UTW --gui compiler compile` compiles once the first check ends, closing on
        success when `quick_compile_close_on_success` says so, and `quick_compile.bat` takes that form
        (TC-GUI-18). Its brief's code map is `settings`' search
@@ -855,10 +858,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [ ] **S2gridids** the loop's second round, over `gridids1fix`: briefed 2026-12-12 in
          `4cc-studio-temp/review_s2gridids` at `95b3df615` (`.tmp/s2gridids.md`, diff `.tmp/gridids1fix.diff`),
          for the SWE-2.1 hour from 2026-12-13 04:01
-       - [ ] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
+       - [~] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
-         DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph): a slice after
-         `gridids1fix` merges, its files being the same
+         DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
+         Medium from 2026-12-12 22:04 in `4cc-studio-temp/sk_idfolderfirst` (branch `sk/idfolderfirst` at
+         `88947982a`, brief `.tmp/brief_idfolderfirst.md` there): `id_cell::test_write` before the question,
+         sharing `write`'s read and `replace_file`'s temporary name
        - [ ] **mut60278** the checkpoint at `60278c86`'s seven mutation survivors (`mutants.diff/missed_all.txt`):
          five in the ID cell's code (`id_cell.rs` `team_of`'s `&&`, `write`'s `NotFound` guard; `lib.rs`
          `tick`'s `rows_replaced` and `write_id`'s `set`; `export_grid` `grid.rs:421` `buttons`' `+`); one in
@@ -11345,11 +11350,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         702; clippy and fmt clean. Briefed in `4cc-studio-temp/sk_euviewshare` (`.tmp/brief_euviewshare.md`),
         it ran from 17:39 with three stops on the free models' hourly limit (`FREELIMIT`), its report in
         `.tmp/brief_euviewshare_cont.md.notes.md` there
-        - [/] **S1euviewshare** its SWE-2 loop's first round (shipped code), then Astra's, which may take it
-          with `view`: the trio ran 2026-12-12 from 21:02 in `4cc-studio-temp/review_s1euviewshare`
-          (`.tmp/s1euviewshare.md` there); both Flash Max runs ended, the SWE-2.1 run was stopped at 21:37 by the
-          free models' limit with part of its findings written (`FREELIMIT`), so nothing was grouped. It
-          resumes as the 22:01 hour's SWE-2.1 start, then is ruled from the three findings files
+        - [x] **S1euviewshare** its SWE-2 loop's first round (shipped code): the trio ran 2026-12-12 from 21:02
+          in `4cc-studio-temp/review_s1euviewshare` (`.tmp/s1euviewshare.md` there); the SWE-2.1 run, stopped at
+          21:37 by the free models' limit (`FREELIMIT`), was resumed 22:01 to its end, so nothing was grouped.
+          Ruled 22:09 (`.tmp/duck_rulings.md`): 4 of 10 accepted, one of reach (a), carried by `cancel`, so the
+          loop ends: a refused Compile's lines wait for unrelated input, since `CommandRun` reads the end from
+          its thread where DECISIONS 2026-10-19 sends the verdict on the run's channel; a test that could hang;
+          a panic test that passes when a crash's events are dropped; a doc naming a test-only function.
+          Astra's round over `share` with `view` is owed after `S1euviewview`'s loop
+          - [x] **s1euviewsharefix** the round's closing fixes, the lead's, owing no round: `CommandRun`'s doc
+            says a dropped run goes on, `Ended`'s doc names each arm's lines, the panic test emits an event and
+            sees it handed over (red on a drain after a normal return only), the Compiler's in-flight poll test
+            bounds its poll at 120 s (red at the bound on a poll that waits), `dpfl_flag`'s doc names
+            `append_event`. studio_core 665, team_compiler 1,109 and its CLI suite 702; clippy and fmt clean
       - [x] **view** the upgrader's window on it, from the map's pointers: the list of `old_exports`, the
         Save field filled by discovery, Upgrade running `upgrade --all` over `old_exports` into the exports
         folder the Compiler reads, the log, the closing notice and Switch to the Compiler's accent. Until
@@ -11590,7 +11603,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               (`.tmp/s1a2ushell1fix.md`, diff `.tmp/a2ushell1fix.diff`), for the SWE-2.1 hour from 2026-12-13 05:01
             - [ ] **hitline** P76: a search hit in a paragraph taller than the window opens scrolled to its
               line, the paragraph still marked whole (DECISIONS 2026-12-12; `plans/core/gui.md` "Search"): the
-              draft first, then a slice after `a2ushell1fix` merges, as it changes the same `help_window.rs`
+              draft first, then a slice after `a2ushell1fix` merges, as it changes the same `help_window.rs`.
+              The draft is done (`helpGo`'s needle, `hitLine`); the slice's code map, a SWE-2 Flash search,
+              runs from 2026-12-12 22:05 in `4cc-studio-temp/search_hitline` (`.tmp/hitline.md` there)
             - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code

@@ -10,7 +10,8 @@ use crate::tool::{CliError, ToolContext};
 use crate::widgets::LogLine;
 
 /// A tool's command run from its window: on a thread of its own, its events sent to the
-/// window.
+/// window. Dropped while the command runs, it does not stop the command: the thread goes on
+/// to its end, and the events it sends from then on are lost.
 pub struct CommandRun {
     events: Receiver<PipelineEventEnvelope>,
     thread: JoinHandle<Result<u8, CliError>>,
@@ -21,9 +22,10 @@ pub struct CommandRun {
 pub enum Polled {
     /// The run is still going; the `CommandRun` comes back for the next poll.
     Running(CommandRun),
-    /// The run has ended; the lines are its closing ones: the exit code's `Info` line, a
-    /// refusal's `Error` line then the code it exited with, or a panic's crash `Error`
-    /// line.
+    /// The run has ended; the lines are its closing ones. A command that returned `Ok`
+    /// gives one `Info` line with its exit code; one that returned a `CliError` gives the
+    /// error's text as an `Error` line, then an `Info` line with its exit code; one that
+    /// panicked gives one `Error` line saying the run crashed.
     Ended(Vec<LogLine>),
 }
 
@@ -134,14 +136,16 @@ mod tests {
         }
     }
 
-    /// The `Ended` lines' texts of a run of `command`, which must already have ended.
+    /// The events and the `Ended` lines' texts of a run of `command`, polled once its thread
+    /// has ended.
     fn ended_texts(
         command: impl FnOnce(&ToolContext) -> Result<u8, CliError> + Send + 'static,
-    ) -> Vec<String> {
+    ) -> (Vec<PipelineEventEnvelope>, Vec<String>) {
         let run = CommandRun::start(&context(), command);
         wait_finished(&run);
-        match run.poll(|_| {}) {
-            Polled::Ended(lines) => lines.iter().map(LogLine::text).collect(),
+        let mut seen = Vec::new();
+        match run.poll(|envelope| seen.push(envelope.clone())) {
+            Polled::Ended(lines) => (seen, lines.iter().map(LogLine::text).collect()),
             Polled::Running(_) => panic!("a finished run must poll as ended"),
         }
     }
@@ -168,15 +172,15 @@ mod tests {
     #[test]
     fn an_ended_run_s_closing_lines() {
         assert_eq!(
-            ended_texts(|_| Ok(0)),
+            ended_texts(|_| Ok(0)).1,
             ["Info - Run finished with exit code 0"]
         );
         assert_eq!(
-            ended_texts(|_| Ok(1)),
+            ended_texts(|_| Ok(1)).1,
             ["Info - Run finished with exit code 1"]
         );
         assert_eq!(
-            ended_texts(|_| Err(CliError::new(2, anyhow::anyhow!("the command refused")))),
+            ended_texts(|_| Err(CliError::new(2, anyhow::anyhow!("the command refused")))).1,
             [
                 "Error - the command refused",
                 "Info - Run ended with exit code 2",
@@ -185,11 +189,13 @@ mod tests {
     }
 
     #[test]
-    fn a_panicking_command_ends_with_the_crash_line() {
-        assert_eq!(
-            ended_texts(|_| -> Result<u8, CliError> { panic!("the command panicked") }),
-            ["Error - Run stopped because it crashed"]
-        );
+    fn a_panicking_command_hands_over_its_events_then_ends_with_the_crash_line() {
+        let (seen, lines) = ended_texts(|ctx| -> Result<u8, CliError> {
+            ctx.emit(envelope());
+            panic!("the command panicked")
+        });
+        assert_eq!(seen, [envelope()], "the event sent before the panic");
+        assert_eq!(lines, ["Error - Run stopped because it crashed"]);
     }
 
     #[test]

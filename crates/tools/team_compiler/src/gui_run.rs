@@ -264,7 +264,7 @@ impl RunLog {
     }
 }
 
-/// The `Dpfl` a `DpFileList.bin` finding of `code` sets — a run's message in `append`, a
+/// The `Dpfl` a `DpFileList.bin` finding of `code` sets — a run's message in `append_event`, a
 /// check's list finding in `set_check`: `Outdated` for `dpfilelist_outdated`, `Other`
 /// for the two Warnings the upgrade remedies, `Official` for the upgrade's own report that
 /// the list is now the official one (a replacement, or nothing to do): an upgrade stopped
@@ -457,10 +457,20 @@ mod tests {
     #[test]
     fn polling_a_run_in_flight_returns_at_once_and_keeps_it_running() {
         let (release, until) = unbounded();
-        let mut log = RunLog::in_flight(until);
+        let log = RunLog::in_flight(until);
         // `poll` runs on the GUI thread every frame: one that waited for the run to end would
         // freeze the window for the whole compile (here, forever: the run ends only on release).
-        log.poll();
+        // It runs on a thread of its own, so such a poll fails the bound instead of hanging.
+        let (answered_tx, answered_rx) = unbounded();
+        let poller = std::thread::spawn(move || {
+            let mut log = log;
+            log.poll();
+            answered_tx.send(log).unwrap();
+        });
+        let mut log = answered_rx
+            .recv_timeout(std::time::Duration::from_secs(120))
+            .expect("poll did not answer while the run was still going");
+        poller.join().unwrap();
         assert!(log.is_running());
         release.send(()).unwrap();
         poll_until_done(|| {
