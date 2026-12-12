@@ -736,6 +736,7 @@ row is edited afterwards.
 | 2026-12-12 | One home for a fact | SWE-2 rounds | The spec said only the ID cell writes the teams list, and the help's row for a failed write named the data folder alone, of three causes (SWE-2.1, Flash Max, S1gridids-4, -8) | 3: the fix brief lists each text beside the code cases it was read against (`gridids1fix`) | |
 | 2026-12-12 | A test must fail for its reason | SWE-2 rounds | No test reached the teams list write's unreadable and unparseable arms, or a balls export's blank cell having no tooltip (Flash Max, S1gridids-9, -13) | 2: each test seen red on its wrong version (`gridids1fix`) | |
 | 2026-12-12 | A written rule that did not hold | The lead's own shell | Twice a round was ruled as read whole from a shell command that had cut its findings files' lines (`cut -c`, `head`, `grep -v`); the rereading changed no ruling | 2: the Bash guard hook refuses a findings file read through a reader or a piped filter (`~/.claude/tools/findings_guard.py`, claude-config-share `66a1c21`, `FINDREAD`) | The overseer, both times |
+| 2026-12-12 | One home for a fact | The lead's brief | A fix brief retold Astra's A2ushell1-17 backwards, asking that a help search across a code block's column gap match with one space; the sidekick changed the search to fit, against a decision of the same day | 3: `RUNBOOK.md` "Lead and sidekick": a brief copies a test concern's passing and failing inputs from the concern, then reads them against DECISIONS (`a2ushell1fix`) | The lead's review of the diff |
 
 ## The review
 

@@ -216,7 +216,7 @@ TC-GUI-07  GIVEN an export whose team is not on the teams list
                 range keeps the cell red with the reason in its tooltip; an ID another team
                 holds asks "in use by {team}; reassign?" and writes only on yes; GIVEN the data
                 directory not writable THEN the cell reverts, red, teams_list_read_only in its
-                tooltip
+                tooltip, for an ID another team holds too, before any question
 TC-GUI-08  GIVEN a team export whose name carries neither Full nor Midcup
            WHEN the view draws its row
            THEN the row holds a Full and a Midcup button where its cells would be; clicking one

@@ -969,6 +969,11 @@ ruling accepted, and reads each change it orders against the spec section that g
 aside in a review once had the hand split clear a mesh's custom bounding box, which the ruling
 had not accepted and the spec keeps as the author set it.
 
+A brief orders a test concern with the concern's own inputs, copied: which one must pass, which must
+fail, and the wrong version the test must fail on; then it reads them against `DECISIONS.md`. Retold, one
+came out backwards: it asked a help search to match across a code block's column gap, which the concern
+and a decision keep from matching, and the sidekick changed the search to fit.
+
 A brief's own wording of a format fact reaches the code's comments, so it names no legacy tool
 (`CONTRIBUTING.md` "Code style"): "a 0-byte block carries no matrices", never the add-on that
 writes one. A brief once named the Blender add-on there, and the sidekick's comments did too.

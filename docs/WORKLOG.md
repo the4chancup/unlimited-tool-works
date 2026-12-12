@@ -62,8 +62,8 @@ each line saying what it waits on.
   unread commits are cut into ten Codex rounds, briefed; the first (`A1ushell1`) is ruled, and its fixes
   (`a1ushell1fix`) are merged and the built window's look taken (`a1ushell1look`); their SWE-2 loop ended
   with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) merged; Astra's second round
-  on the surface (`A2ushell1`) is ruled, 22 of 29 accepted, four on a real input; its fixes are built, the
-  lead's review next (`a2ushell1fix`), a third round to follow.
+  on the surface (`A2ushell1`) is ruled, 22 of 29 accepted, four on a real input; its fixes are merged
+  (`a2ushell1fix`), their SWE-2 loop next, then Astra's third round.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
@@ -97,8 +97,8 @@ each line saying what it waits on.
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
   and the Compiler's ID cell (`GRID/rest/ids`). The ID cell is merged and its first review round is
-  ruled, 7 of 13 accepted, one on a real input; its fixes are built, the lead's review next (`gridids1fix`),
-  a second round to follow. Both halves of the upgrader's slice are merged, the shared run (`euview/run/share`)
+  ruled, 7 of 13 accepted, one on a real input; its fixes are merged (`gridids1fix`), the loop's second
+  round next. Both halves of the upgrader's slice are merged, the shared run (`euview/run/share`)
   and the window itself (`euview/run/view`); the first's review round was stopped by the free models' limit
   and resumes at 22:01 (`S1euviewshare`), the window's round and look next. The Compiler's settings form is
   merged, its review round and its look next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
@@ -842,20 +842,29 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          field, two texts state a rule without the code's other cases, three test gaps. The slice's change
          to `docs/prototypes/help.js` is `just draft-help`'s rewrite of the build's message catalog (the file
          is never edited by hand, and a `studio` test fails while it differs), not a draft edit, so it stays
-       - [~] **gridids1fix** `S1gridids`' fixes, one slice: SWE-2 Flash Medium from 2026-12-12 20:57 in
+       - [x] **gridids1fix** `S1gridids`' fixes, one slice: SWE-2 Flash Medium from 2026-12-12 20:57 in
          `4cc-studio-temp/sk_gridids1fix` (branch `sk/gridids1fix` at `ad7cf47a8`, brief
-         `.tmp/brief_gridids1fix.md` there), stopped at once on the free models' limit and resumed 21:02
-         (`.tmp/brief_gridids1fix_cont.md`)
-       - [ ] **S2gridids** the loop's second round, over `gridids1fix`
+         `.tmp/brief_gridids1fix.md` there), stopped at once on the free models' limit, resumed 21:02
+         (`.tmp/brief_gridids1fix_cont.md`, report `_cont.notes.md`), ended 21:34. While a check runs the ID
+         cell takes the Checking colours with no field; Yes reads the field (`export_grid::typed_id`); the
+         failed write's texts name its three causes. The lead's review found each test red on its wrong version
+         and made one change: the blank-cell test finds its node by the cell's rect, not typed figures. The
+         sidekick re-exported `typed_id` in `export_grid/src/lib.rs`, outside its files, which a `pub fn` in a
+         private module needs. Merged 2026-12-12 21:57 (`7da7b0b2a`, merge `95b3df615`): export_grid 91,
+         team_compiler 1,109 and its CLI suite 702, studio 98; clippy and fmt clean
+       - [ ] **S2gridids** the loop's second round, over `gridids1fix`: briefed 2026-12-12 in
+         `4cc-studio-temp/review_s2gridids` at `95b3df615` (`.tmp/s2gridids.md`, diff `.tmp/gridids1fix.diff`),
+         for the SWE-2.1 hour from 2026-12-13 04:01
        - [ ] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph): a slice after
          `gridids1fix` merges, its files being the same
        - [ ] **mut60278** the checkpoint at `60278c86`'s seven mutation survivors (`mutants.diff/missed_all.txt`):
          five in the ID cell's code (`id_cell.rs` `team_of`'s `&&`, `write`'s `NotFound` guard; `lib.rs`
-         `tick`'s `rows_replaced` and `write_id`'s `set`; `export_grid` `grid.rs:421` `buttons`' `+`), read
-         against `gridids1fix`'s tests at its review; one in `team_widgets` `still_pitch` (`ba9c3d441`'s
-         pictures), each given a test or ruled equivalent
+         `tick`'s `rows_replaced` and `write_id`'s `set`; `export_grid` `grid.rs:421` `buttons`' `+`); one in
+         `team_widgets` `still_pitch` (`ba9c3d441`'s pictures), each given a test or ruled equivalent.
+         `gridids1fix`'s folder test fails on the guard's mutant (its red run took every read error as a
+         missing file); the next checkpoint confirms it, the other six are open
      - [ ] **watcher** the watcher and cache, with TC-GUI-04's `.7z` order: 1a's check reads
        a `.7z` whole at once, where the scenario wants its entry table first and its deep
        check after the folders and zips, within the memory budget (a `.zip`'s deep check, as
@@ -11559,15 +11568,26 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             a Messages row's mark ends with a short Effect, the draft shows a bold phrase's backticks, and a topic
             table's first column takes egui's 40-point minimum. The rest: five texts, thirteen test gaps, two of
             CONTRIBUTING's test rules
-            - [~] **a2ushell1fix** the round's fixes: the lead's draft fix for -3 is made (`mdInline`'s bold arm
+            - [x] **a2ushell1fix** the round's fixes: the lead's draft fix for -3 is made (`mdInline`'s bold arm
               renders its inside, so "The `Common` folder" shows no backticks; `.tmp/lead/draft_helpsearch/
               d_bold_code.png`), -11 was fixed with the plan's chapter list (`10fb63e01`), and -4 became P76,
               accepted 2026-12-12 (`hitline`). The rest, one slice: SWE-2 Flash Medium from 2026-12-12 20:40 in
               `4cc-studio-temp/sk_a2ushell1fix` (branch `sk/a2ushell1fix` at `6a38f6a06`, brief
-              `.tmp/brief_a2ushell1fix.md` there), stopped 20:57 on the free models' limit and resumed 21:02
-              (`.tmp/brief_a2ushell1fix_cont.md`); its `PREVENTION.md` rows written. Then its SWE-2 loop, then
-              `A3ushell1`. Its brief's code map, a SWE-2 Flash search, ran 2026-12-12 20:12 to 20:34 in
-              `4cc-studio-temp/search_a2ushell1fix` (findings `.tmp/a2ushell1fix.findings.md` there)
+              `.tmp/brief_a2ushell1fix.md` there), stopped 20:57 on the free models' limit, resumed 21:02
+              (`.tmp/brief_a2ushell1fix_cont.md`, report `_cont.notes.md`), ended 21:29. Its brief's code map, a
+              SWE-2 Flash search, ran 20:12 to 20:34 in `4cc-studio-temp/search_a2ushell1fix`. The lead's review
+              found the brief had turned -17 backwards (a search across a code block's column gap was to match
+              with one space), so the sidekick had collapsed the spaces before matching, against DECISIONS
+              2026-12-12 "A help search label reads a code block's column gap as one space": the lead put the
+              match back and made the test assert both ways, seen failing on the collapsed match. The sidekick's
+              two contradictions were right: the brief's wrong version for -12 sat on the topic path where the
+              test jumps to a Messages row, and -14's red run fails before its top assertion. The old table-hit
+              test's paint-order assertion went with -15's rewrite, unreported. Help window tests 66 in 0.20 s
+              on main before, 68 in 0.26 s after. Merged 2026-12-12 (`5dc573190`, merge `783a897eb`):
+              studio_core's 665 tests on main, clippy and fmt clean
+            - [ ] **S1a2ushell1fix** the SWE-2 loop's first round over `a2ushell1fix` (shipped code), then
+              `A3ushell1`: briefed 2026-12-12 in `4cc-studio-temp/review_s1a2ushell1fix` at `95b3df615`
+              (`.tmp/s1a2ushell1fix.md`, diff `.tmp/a2ushell1fix.diff`), for the SWE-2.1 hour from 2026-12-13 05:01
             - [ ] **hitline** P76: a search hit in a paragraph taller than the window opens scrolled to its
               line, the paragraph still marked whole (DECISIONS 2026-12-12; `plans/core/gui.md` "Search"): the
               draft first, then a slice after `a2ushell1fix` merges, as it changes the same `help_window.rs`
