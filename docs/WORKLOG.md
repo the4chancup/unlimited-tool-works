@@ -99,7 +99,7 @@ each line saying what it waits on.
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
   and the Compiler's ID cell (`GRID/rest/ids`). The ID cell is merged and its first review round is
   ruled, 7 of 13 accepted, one on a real input; its fixes are merged (`gridids1fix`), the loop's second
-  round next; the data folder tested before the reassign question is built, the lead's review next (`idfolderfirst`). Both halves of the upgrader's slice are merged, the shared run (`euview/run/share`)
+  round next, over them and the data folder tested before the reassign question, now merged (`idfolderfirst`). Both halves of the upgrader's slice are merged, the shared run (`euview/run/share`)
   and the window itself (`euview/run/view`); the first's review round is ruled, ending its loop, and its
   closing fixes made (`s1euviewsharefix`); the window's round and look next. The Compiler's settings form is
   merged, its review round and its look next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
@@ -856,16 +856,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          sidekick re-exported `typed_id` in `export_grid/src/lib.rs`, outside its files, which a `pub fn` in a
          private module needs. Merged 2026-12-12 21:57 (`7da7b0b2a`, merge `95b3df615`): export_grid 91,
          team_compiler 1,109 and its CLI suite 702, studio 98; clippy and fmt clean
-       - [ ] **S2gridids** the loop's second round, over `gridids1fix`: briefed 2026-12-12 in
-         `4cc-studio-temp/review_s2gridids` at `95b3df615` (`.tmp/s2gridids.md`, diff `.tmp/gridids1fix.diff`),
-         for the SWE-2.1 hour from 2026-12-13 04:01
-       - [/] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
+       - [ ] **S2gridids** the loop's second round, over `gridids1fix` and `idfolderfirst`: briefed 2026-12-12
+         in `4cc-studio-temp/review_s2gridids` at `f0123d45b` (`.tmp/s2gridids.md`, diffs
+         `.tmp/gridids1fix.diff` and `.tmp/idfolderfirst.diff`), for the SWE-2.1 hour from 2026-12-13 04:01
+       - [x] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
          Medium from 2026-12-12 22:04 in `4cc-studio-temp/sk_idfolderfirst` (branch `sk/idfolderfirst` at
          `88947982a`, brief `.tmp/brief_idfolderfirst.md` there): `id_cell::test_write` before the question,
          sharing `write`'s read and `replace_file`'s temporary name. Ended 22:22 (report
-         `.tmp/brief_idfolderfirst.md.notes.md` there); the lead's review next
+         `.tmp/brief_idfolderfirst.md.notes.md` there), landed first time: the lead's review found each
+         test seen red on its wrong version and changed nothing. Merged 2026-12-12 (`baf5519f6`, merge
+         `f0123d45b`): team_compiler 1,113 and its CLI suite 702; clippy and fmt clean. Its review joins
+         `S2gridids`
        - [ ] **mut60278** the checkpoint at `60278c86`'s seven mutation survivors (`mutants.diff/missed_all.txt`):
          five in the ID cell's code (`id_cell.rs` `team_of`'s `&&`, `write`'s `NotFound` guard; `lib.rs`
          `tick`'s `rows_replaced` and `write_id`'s `set`; `export_grid` `grid.rs:421` `buttons`' `+`); one in
