@@ -61,7 +61,8 @@ each line saying what it waits on.
   a paid round's own fix commits as read, and a second search checked each against the round's commit; the
   unread commits are cut into ten Codex rounds, briefed; the first (`A1ushell1`) is ruled, and its fixes
   (`a1ushell1fix`) are merged and the built window's look taken (`a1ushell1look`); their SWE-2 loop ended
-  with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) running.
+  with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) merged; Astra's second round
+  on the surface is owed.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
@@ -11093,10 +11094,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             (`.tmp/duck_rulings.md`): 4 of 14 accepted, one of reach (a), so the loop ends: a shared table
             ended one grid spacing short of the pane (the Messages table too), a header cell did not wrap, and
             two plan sentences (the longest topic, a hit's label lines), fixed by the lead in the plan
-            - [~] **s1a1ushell1fixfix** the round's closing fixes, owing no round, with `MUTP0827`'s help survivors:
-              one sidekick slice (SWE-2 Flash) running since 2026-12-12 10:44 in
-              `4cc-studio-temp/sk_s1a1ushell1fixfix` (branch `sk/s1a1ushell1fixfix` at `340ab35be`, brief
-              `.tmp/brief_s1a1ushell1fixfix.md` there)
+            - [x] **s1a1ushell1fixfix** the round's closing fixes, owing no round, with `MUTP0827`'s help survivors:
+              one sidekick slice (SWE-2 Flash), run 2026-12-12 10:44 to 11:00 in
+              `4cc-studio-temp/sk_s1a1ushell1fixfix` (brief `.tmp/brief_s1a1ushell1fixfix.md` there). Both tables
+              count `columns - 1` grid gaps and every cell reports its column's width, a header wraps, and each
+              survivor has a test seen failing on it or an equivalence entry in `.cargo/mutants.toml`; the
+              sidekick found the Messages table still short after the gap fix and gave its cells the topic
+              table's width scope. The lead's review folded the four copies of that scope into one helper
+              (`column_cell`), seen red without its `set_min_width`. Merged 2026-12-12 (`e44ab246d`, merge
+              `747632c2b`): studio_core's 656 tests, clippy and fmt pass
           - [ ] **A2ushell1** Astra's second round on the surface, after `S1a1ushell1fix`'s loop ends
         - [ ] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB)
         - [ ] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB)
@@ -11485,8 +11491,12 @@ points there.
   - the second run's eight, all in `help_window.rs`'s table code from `helptablefix`: `!` deleted in
     `table_cells` and `table_cell_width`, `+` to `-` in `table_column_widths`, `*` to `+` in `table_paragraph`,
     the `.trim()` in `is_table` and in `table_paragraph`, and again the `' '` and `':'` of the rule-line
-    pattern, now `is_table_rule`: `S1a1ushell1fix`'s fix slice, untriaged. The second run's Compiler job
-    missed none on the lines it changed
+    pattern, now `is_table_rule`: `S1a1ushell1fix`'s fix slice. Triaged 2026-12-12 at `340ab35be` (the fix
+    slice's brief rules each): `table_cells`' `!`, `table_column_widths`' `+` and `table_cell_width`'s `!` are
+    missing tests, and `table_paragraph`'s `*` goes with the gap fix and its right-edge test; `is_table`'s trim
+    and the rule pattern's `' '` and `':'` change only lines no shipped help holds and get a unit test each;
+    `table_paragraph`'s trim is redundant (`is_table_rule` accepts spaces) and is removed. The second run's
+    Compiler job missed none on the lines it changed
   - nine in `help_window.rs`'s `search` label lines and `plain_text` (`<`/`>` and `+` in the label's overlap,
     `&&` and `>` in `plain_text`, the `.trim()` on a fence line, the `' '` and `':'` of the rule-line pattern):
     `S1a1ushell1fix`'s fix slice. Triaged at `93698003f`: the overlap's `<` to `<=` and `>` to `>=`, and
@@ -11500,6 +11510,7 @@ points there.
     and `writer.rs` `finish_team`'s `written_configs.insert` for a generated template deleted, whose test
     (`S1a1cobfix2fix-7`'s, TC-OUT-22's stale file) merged after the gated commit, so the next run may find it
     killed. Both go to `A2cobfix2`'s fix slice
+  - State: the help's 17 are done in `s1a1ushell1fixfix`; the Compiler's two wait for `A2cobfix2`'s fix slice
 - [x] **TRIOREPORT** a review round's grouping counts none of a run's concerns when the run writes them into
   its report and leaves its findings file empty: `S1a1seruleds1acfix`'s flashmax2 did, and the grouped file
   gave it 0 (caught by reading the three runs' files). The second miss of one run's concerns by the grouping,
