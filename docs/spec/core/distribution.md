@@ -257,15 +257,18 @@ compares against.
 
 The suite ships `0.x` releases from the 0.0.1 preview (`plans/core/development_plan.md`
 "Divegrass Before Christmas") and 0.1.0 (end of Phase 8) until 1.0.0 (the same plan's
-"Releases" says when), so the workspace says 0.0.1 until that preview is cut. The compatibility rule
+"Releases" says when). The compatibility rule
 for released surfaces binds from 1.0.0. The `0.x` releases are test releases for a restricted
 group of testers, told in person of every change, so everything can still change before then.
 So no alias, deprecation or compatibility shim keeps a renamed or removed surface working (a
 command, a flag, a settings key, a file name) before 1.0.0: the `0.x` releases are there to keep
 the suite free of contracts, and a shim is one.
 
-The version a member sees is `v{CARGO_PKG_VERSION}`: in the status bar, and from `--version`
-beside the executable's name (`UTW v0.0.1`), the line a bug report quotes.
+The version a member sees is `v{CARGO_PKG_VERSION}` followed by its release stage (` pre-alpha`
+for 0.0.x, ` alpha` from 0.1.0) and, on a debug build, ` (debug)`. The status bar shows it, and
+`--version` prints it beside the executable's name (`UTW v0.1.0 alpha`), the line a bug report
+quotes. The stage comes from the version's major and minor numbers in one function, so a version
+bump cannot leave a stale word.
 
 **One exception: `python_bindings`.** It is built via maturin into a wheel that Blender users
 install independently of the Studio binary, and its consumers are not Studio users. Its version is

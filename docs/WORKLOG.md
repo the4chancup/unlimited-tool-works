@@ -86,7 +86,7 @@ each line saying what it waits on.
   none of its accepted concerns on a real input, its closing fixes made (`s1a2seruleds1acfixfix`);
   Astra's third round on the part waits for a Codex window.
 - The help's chapter order (`HELPORDER`), the maintainer's answer: the Compiler's chapter right after What's
-  new, fixed by the lead; its SWE-2 loop's first round (`S1helporder`) running.
+  new, fixed by the lead; its SWE-2 loop's first round (`S1helporder`) ruled and fixed, a second owed.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -134,7 +134,8 @@ each line saying what it waits on.
   one before, at `ab44b48f`, missed one in the help table's code, recorded as equivalent; the two before that
   missed nineteen: the help's seventeen are now
   tested or recorded as equivalent, and the Compiler's two are settled in `a2cobfix2fix` (`MUTP0827`). The
-  text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
+  text pass (`REL003/text`) is done; the changelog goes to the maintainer once 0.1.0's work is in
+  (`REL010/changelog`).
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, is named so on that version (the maintainer, 2026-12-11), drafted, its
   code merged (`CONDNAME`), its SWE-2 round (`S1condname`) ruled with nothing accepted, Astra's (`A1condname`) ruled, closing its reviews, the built window's look (`condnamelook`) done with no difference; the
@@ -551,7 +552,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      Compile: rows, label, ID, player, portraits and kit cells, check states, the legend
      (TC-GUI-04 without its watcher part, 20, 21). Its look: checked by the lead beside the
      draft (the portraits count left out a dropped player's portrait, fixed in `bbe765a6`),
-     now the maintainer's on the tasks page (card "The Compiler's grid, its first slice"). The
+     then the maintainer's (2026-12-12): fine so far, the verdict held for a compile run on
+     exports that pass (`GRID/rest/run/runlook`). The
      shipped build still greys the Compiler and the Export upgrader (`CLI_ONLY`,
      `crates/studio/src/main.rs`); only the VGL organizer's hand-given build opens them
      (merge `e92af4a0`, `plans/core/gui.md` ST-SIDE-11). When they open for every member is
@@ -787,8 +789,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        window repainted after a refused preflight)
      - [ ] **autorun** `UTW --gui compiler compile` compiles once the first check ends, closing on
        success when `quick_compile_close_on_success` says so, and `quick_compile.bat` takes that form
-       (TC-GUI-18)
-     - [ ] **settings** the Compiler's settings form in its window (TC-GUI-19)
+       (TC-GUI-18). Its brief's code map is `settings`' search
+     - [ ] **settings** the Compiler's settings form in its window (TC-GUI-19). Its brief's code map, a SWE-2
+       Flash search shared with `autorun`, running since 2026-12-12 16:53 in
+       `4cc-studio-temp/search_gridsettings` (findings `.tmp/gridsettings.findings.md` there)
      - [ ] **rows** the row actions, the untagged export's Full and Midcup buttons among them (TC-GUI-08)
      - [/] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
        them). Its brief's code map, a SWE-2 Flash search, ran 2026-12-12 16:33 to 16:39 in
@@ -803,6 +807,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        built, is right)
      - [ ] **run** a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
        naming why (TC-GUI-14)
+       - [ ] **runlook** [after run] the maintainer's look at a compile run in the window, on exports
+         that pass the check (the maintainer, 2026-12-12, answering the grid's first card: it looks
+         fine so far, and the verdict waits for such a run). Its card goes on the tasks page once
+         `run` has landed and the lead has watched a run there; the card's build has its own exports, all
+         passing
      - [ ] **sizes** Sizes and sorting
      - [ ] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
        Launch PES, the writability badge, and the compile column's toggle that the draft's
@@ -2072,7 +2081,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         - [x] **A2squad** 2026-12-05 Astra's second round, over the fixes alone: one accepted (a player selected again by a Live AATF
           click did not scroll his row back), fixed (`b6938041e`), so Astra's loop ends. The draft's page keys captured beside the
           build (`.tmp/lead/pagekeys/`: both move seven rows, 3 to 10 to 17 and back to 10)
-    - [/] **s5** [after s4] the screen shown in every build, so in release 0.0.3: the version
+    - [/] **s5** [after s4] the screen shown in every build, so in release 0.1.0: the version
       gate removed, the help's lines on it, the Show row's settings in the bundled settings file and the
       changelog's line, on main since 2026-12-04
       - [x] **drag** a block of cells dragged with the real pointer in the built window, left over from
@@ -3367,7 +3376,7 @@ and no phase closes with one outstanding.
     (`.tmp/lead/bonsai_proposal.md`: what moves first, what stays, what CI keeps). Waiting
     on the maintainer's ruling: questions page, "What moves to Bonsai first" (the order, and
     where CI gets this repository's own checks)
-- [/] **CIFAKE** 2026-12-01 CI's Linux gates have failed on every push since 2026-11-29
+- [x] **CIFAKE** 2026-12-01 CI's Linux gates have failed on every push since 2026-11-29
   (runs on `53902f18` and on 29 Nov's), at one script test,
   `RemoteCleanTarget.test_only_a_build_in_the_clone_s_tree_refuses_the_removal`
   (`scripts/mutation/mutants_test.py`, added in `19d65fb1`): the cleanup was not refused
@@ -3376,8 +3385,8 @@ and no phase closes with one outstanding.
   `sleep`, and Ubuntu 26.04's coreutils are a multicall binary that picks its tool by the
   name it is run as, so a copy run as `cargo` exits at once and no build is seen. Fixed
   2026-12-01 by making the fakes bash scripts named `cargo` and `rustc` that loop on
-  `sleep`, which stay alive under their own name on any Linux; WSL's run before the commit,
-  CI's next push confirms it, and the item closes then
+  `sleep`, which stay alive under their own name on any Linux; WSL's run before the commit.
+  Confirmed: CI has passed on every push since, the first on `a0ea5b2a1` (2026-12-05)
 - [x] **IDLEGATE** The checkpoint pipeline's Linux gates build beside a running mutation
   shard instead of waiting for it. Done 2026-12-01: `32c58dfb`, its round's fixes
   `dd8b7295`. What happened: the pipeline over `7f50243a` passed its Windows
@@ -11128,6 +11137,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `sk/findings`. Merging `sk/findings` meets about 40 conflicting hunks in 26 files (the Compiler's
     processing and `check`, its spec, the Save editor's team TOML, the help and roadmap pages), a slice of
     its own; `sk/mips` meets nearly the same files, so most of its conflicts go with that slice
+  - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
+    release's work is in: its card goes on the tasks page then
+  - [ ] **cut** the version bump, the tag `v0.1.0` and the release workflow
 - [/] **REL003** Release 0.0.3, skipped (the maintainer, 2026-12-12; DECISIONS "No 0.0.3"): no 0.0.3 is cut,
   and its open steps below now lead to Release 0.1.0 (`REL010`). It was to hold the fixes and finished
   features since 0.0.2, with work still
@@ -11139,7 +11151,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **hide** The Squad screen's segment of the Save editor's toggle left out of the
     release build: shown only when the version ends in `-dev` (plan "The Squad screen",
     DECISIONS 2026-12-03); built in `SQUAD/s1/hide`, merged `0340f4f1`
-  - [/] **squad** The finished Squad screen ships in 0.0.3 (DECISIONS 2026-12-04): `SQUAD/s5` shows it
+  - [/] **squad** The finished Squad screen ships in 0.1.0 (DECISIONS 2026-12-04): `SQUAD/s5` shows it
     in every build, then its paid review `SQUAD/s4/A1squad` and a look by the maintainer, whose few
     small changes go on top
   - [x] **worktrees** The sidekick and review worktrees under `4cc-studio-temp` cut to those
@@ -11165,7 +11177,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       exports hold such a player. Seen right on PES 2017 (`44c8dd8e0`); round `S2hair` accepted two, both on texts
   - [x] **manager** 2026-12-05 the Save editor refuses to write a save in which two teams share a manager, or a team names one the save lacks. Merged (`bfc6bbf34`); round `S1manager` accepted four.
     PES 2019 throws such a save out and offers to create new edit data. The check is in `EditFile::save`, not `to_bytes`, since a repro bundle holds the save as it is
-  - [ ] **converge** The converge and design-health pass over what 0.0.3 ships (RUNBOOK
+  - [ ] **converge** The converge and design-health pass over what 0.0.3 was to ship, carried on toward 0.1.0 (RUNBOOK
     "Cutting a release"), the closure mutation run after the cut. Since `v0.0.2` the crates
     changed by about 55,000 lines added, most in the Save editor and the Compiler, so it runs
     in parts, each gap found becoming a step here:
@@ -11492,11 +11504,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       SE-GUI-29 manual: checked 2026-11-20
 
     Each proof is a `<ID> manual: checked <date>` line here.
-  - [ ] **ci** CI green on the candidate: `CIFAKE`'s fix pushed and confirmed
-  - [/] **changelog** The 0.0.3 section approved by the maintainer, and the tasks page run. It
-    is `[Unreleased]` as it stands: the four changes the audit left to weigh get no line. Its
-    card is `tasks.html#changelog-0-0-3`
-  - [ ] **cut** The version bump, the tag `v0.0.3` and the release workflow
+  - [x] **ci** CI green: `CIFAKE`'s fix confirmed on 2026-12-05
+  - [-] **changelog** The 0.0.3 section's approval: dropped with the release, its card taken off the tasks
+    page. 0.1.0's is `REL010/changelog`
+  - [-] **cut** The tag `v0.0.3`: dropped with the release; 0.1.0's is `REL010/cut`
 
 ### Phase 10 — Music tools
 
@@ -11705,9 +11716,14 @@ points there.
   Fixed by the lead, committed with this line: the help window takes the registry's order,
   as `UTW help` does, and `sidebar::drawn_order` goes; ST-HELP-01's rail test reversed, seen red on the old
   code (Gamma last)
-  - [~] **S1helporder** its SWE-2 loop (shipped code), then Astra's round: its first round running since
-    2026-12-12 16:16 in `4cc-studio-temp/review_s1helporder` (a worktree at `c49222cdc`, brief
-    `.tmp/s1helporder.md`, the fix's diff beside it)
+  - [x] **S1helporder** its SWE-2 loop's first round (shipped code), run 2026-12-12 16:16 to 16:54 in
+    `4cc-studio-temp/review_s1helporder` (a worktree at `c49222cdc`, brief `.tmp/s1helporder.md`), ruled
+    (`.tmp/lead/rulings_helporder.md`): 5 accepted, one on a real input (the bundled readme's version,
+    already fixed in `90fa3f87d`); the others, wrong facts in the spec (the version line, the Chapters
+    sentence, the registered tools) and the tasks page's 0.0.3 cards, fixed by the lead with this line
+  - [ ] **S2helporder** the loop's second round, over `90fa3f87d` and the fixes' commit, its brief settling
+    that the Compiler gets no changelog line and the `--version` test's literal stage; then Astra's round
+    (`A1helporder`)
 - [x] **DRVSLOW** 2026-12-12 the pipeline on `0b928be4` failed: `scripts/mutation/driver_test.py` was stopped at the
   gate's 900 s limit ("a test hangs", `.tmp/process/pipeline_20261212_1545.log`), where it took 241 s at 13:50 and
   57 s on the VPS the same run. Cause: load. The file starts many Git Bash processes, slow on Windows, and the lead's

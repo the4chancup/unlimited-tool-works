@@ -439,8 +439,8 @@ with its code, and adds only the codes no tool can see, in the same meanings:
 - 3 when the executable's folder cannot be found or the console printer stops (an environment
   failure; a lost printer may have lost findings, so the tool's own verdict cannot stand).
 
-Today the `studio` binary's `tools()` registers the Compiler, the Save editor and the
-Export upgrader, in that sidebar order, and takes no context. The `egui::Context` parameter
+Today the `studio` binary's `tools()` registers the Compiler, the Save editor, the Ruleset
+editor and the Export upgrader, in that order, and takes no context. The `egui::Context` parameter
 arrives with the match feed (Phase 11), its first user. The full registry is the plan's
 (`plans/core/architecture.md` "Tool plugin interface").
 
