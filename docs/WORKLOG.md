@@ -85,6 +85,10 @@ each line saying what it waits on.
   fixes merged (`a2seruleds1acfix`); their SWE-2 loop (`S1a2seruleds1acfix`) ended with its first round,
   none of its accepted concerns on a real input, its closing fixes made (`s1a2seruleds1acfixfix`);
   Astra's third round on the part waits for a Codex window.
+- The help's chapter order (`HELPORDER`), the maintainer's answer: the Compiler's chapter right after What's
+  new, fixed by the lead; its SWE-2 loop's first round (`S1helporder`) running.
+- Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: a SWE-2 Flash search maps what the Compiler's and
+  the Export upgrader's windows still lack (`REL010/scope`), for the lead to cut into slices.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -11032,8 +11036,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   "No 0.0.3"): cut at Phase 8's close, its first need the Compiler and the Export upgrader working in full in
   their windows (the maintainer). 0.0.3's open steps (`REL003` below: the converge's Astra rounds, the
   changelog, the manual checks) carry on toward it. Main's version is `0.1.0-dev` since 2026-12-12.
-  - [ ] **scope** what the Compiler's and the Export upgrader's views still lack to work in full, read from
-    their plans' Acceptance sections, their drafts and Phase 8's list, ordered into slices
+  - [~] **scope** what the Compiler's and the Export upgrader's views still lack to work in full, read from
+    their plans' Acceptance sections, their drafts and Phase 8's list, ordered into slices. A SWE-2 Flash
+    search maps it, running since 2026-12-12 16:18 in `4cc-studio-temp/search_rel010scope` (a worktree at
+    `c49222cdc`, brief `.tmp/rel010scope.md`, findings `.tmp/rel010scope.findings.md`); the lead cuts the
+    slices from its map
   - [ ] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges
@@ -11613,7 +11620,15 @@ points there.
   Fixed by the lead, committed with this line: the help window takes the registry's order,
   as `UTW help` does, and `sidebar::drawn_order` goes; ST-HELP-01's rail test reversed, seen red on the old
   code (Gamma last)
-  - [ ] **S1helporder** its SWE-2 loop (shipped code), in an SWE-2.1 hour, then Astra's round
+  - [~] **S1helporder** its SWE-2 loop (shipped code), then Astra's round: its first round running since
+    2026-12-12 16:16 in `4cc-studio-temp/review_s1helporder` (a worktree at `c49222cdc`, brief
+    `.tmp/s1helporder.md`, the fix's diff beside it)
+- [x] **DRVSLOW** 2026-12-12 the pipeline on `0b928be4` failed: `scripts/mutation/driver_test.py` was stopped at the
+  gate's 900 s limit ("a test hangs", `.tmp/process/pipeline_20261212_1545.log`), where it took 241 s at 13:50 and
+  57 s on the VPS the same run. Cause: load. The file starts many Git Bash processes, slow on Windows, and the lead's
+  own cargo builds and tests ran beside the pipeline. A verbose rerun beside one build took 536 s, and its 16 failures
+  were the lead's commit made during it (the test reads HEAD once at import; `.tmp/lead/driver_test_verbose.log`). A
+  slip met once: no gate. The pipeline reran at 16:13 with no other build beside it
 - [x] **MUTP0827** the survivors of the checkpoint pipelines that gated `1e2e1314` (11, log
   `.tmp/process/pipeline_20261212_0827.log`), `93698003` (8, log `.tmp/process/pipeline_20261212_0926.log`) and
   `ab44b48f` (1; the last list in `mutants.diff/missed_all.txt`), each to triage in the fix slice of the loop over its code, rechecked at
