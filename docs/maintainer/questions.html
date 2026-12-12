@@ -74,53 +74,6 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
-<h2>Release 0.0.3</h2>
-
-<section class="entry" id="astra-last-rounds">
-  <h3>The last three Astra rounds of 0.0.3</h3>
-  <p class="from">From: worklog REL003/converge/review</p>
-  <p>Three parts of 0.0.3's converge still owe their Astra round: the Save editor's tests, the
-  shell and the widgets. Their diffs are 555 KB, 405 KB and 750 KB, where one Astra round on
-  Codex reads about 100 KB of diff: the Save editor's tests' round ran out of room ten minutes
-  in, with no report, on 2026-12-06.</p>
-  <p>You answered "On Codex, as it frees up", but at these sizes Codex cannot run them whole.
-  Until you answer again, Codex runs the review rounds of the Save editor's dialog changes, one
-  at a time.</p>
-  <p class="ask">How should these three rounds run?</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="split"><b>On Codex, each part cut into rounds of about 100 KB</b>
-      <div class="note">About seventeen rounds in all.</div></label>
-    <label class="opt"><input type="radio" value="unread only"><b>On Codex, only the code no paid round has read yet</b></label>
-    <label class="opt"><input type="radio" value="Astra through Devin"><b>Astra through Devin</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
-</section>
-
-<h2>Compiler</h2>
-
-<section class="entry" id="multicpk-pes15-17">
-  <h3>Multi-CPK compiles that change no kit config</h3>
-  <p class="from">From: worklog S1cobfix2, its concern L1, and A1cobfix2-2</p>
-  <p>On PES 2018 to 2021, every team's kit configs are in one file,
-  <code>UniformParameter.bin</code>. In multi-CPK mode a compile replaces the bins CPK that
-  holds it, but writes the file only when it changes a config. A kit an export brings with its
-  <code>config.toml</code> changes one, and so does a midcup kit without one whose config needs
-  patching. A compile that changes none drops the whole file, and in game every team's kits
-  then use the configs from the CPKs below.</p>
-  <p>That happens when no export brings a kit. It also happens when midcup exports send kits
-  without <code>config.toml</code> over configs an earlier compile already patched, as a
-  second compile of the same exports does.</p>
-  <p class="ask">Does a cup ever compile in multi-CPK mode with no export bringing a kit's
-  <code>config.toml</code>?</p>
-  <div class="options" data-q="no-kits">
-    <label class="opt"><input type="radio" value="yes"><b>Yes</b>
-      <div class="note">Say below when.</div></label>
-    <label class="opt"><input type="radio" value="no"><b>No, such a compile always has an export with a <code>config.toml</code></b></label>
-    <label class="opt"><input type="radio" value="not known"><b>I don't know</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
-</section>
-
 <h2>Save editor</h2>
 
 <section class="entry" id="restore-onto-running-game-save">

@@ -21965,3 +21965,22 @@ lost. One rule serves both engines, so the PES 15-17 part held on the maintainer
 (S1cobfix2-1) is no longer held: it adds no code of its own.
 Why: a compile that replaces the bins CPK must not lose what it does not rebuild.
 Plan: spec/team_compiler/pipeline.md, the multi-CPK bins walk (its text lands with the fix).
+
+## 2026-12-12 — team_compiler — A multi-CPK compile that changes no kit config stays as built
+Decision (the maintainer, a fact about real use): a cup's multi-CPK compile always has an export
+that brings a kit's `config.toml`. Any such config marks `UniformParameter.bin` changed
+(`kit_configs`' committed configs), so the bin is always written, and the case where a compile
+changes no kit config and drops the bin does not occur. No code is added for it, and a review
+concern that needs it is rejected.
+Why: code for an input that never occurs is bloat.
+Plan: no plan edit needed: the spec's multi-CPK walk describes the code as built.
+
+## 2026-12-12 — release 0.0.3 — Its last three converge rounds read only the code no paid round has read
+Decision (the maintainer): the Save editor's tests, the shell and the widgets, whose diffs since
+`v0.0.2` are several times what one Astra round on Codex reads, are reviewed on Codex only where no
+paid round has read the code yet. The commits a paid round (Astra, Neon or Carbon) already reviewed
+are left out, and the rest is cut into rounds of about 100 KB of diff, run one at a time.
+Why: no whole part fits one Codex round, and cutting all of it into about seventeen rounds would
+pay again for code a reviewer of another family has already read.
+Plan: no plan edit needed: it routes 0.0.3's converge alone; the worklog's `REL003/converge/review`
+carries it.

@@ -53,10 +53,12 @@ each line saying what it waits on.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's `A1winbar` ruled and fixed, ending its reviews),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
-  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) ruled, its fix slice (`a1cobfix2fix`) running, one part waiting on a question to the maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
+  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) ruled, its fix slice (`a1cobfix2fix`) merged, its SWE-2 round next; the part held on a question (`cobfix2pre`) closed with no fix, by the maintainer's answer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
   both built on Sonnet, whose trial as a sidekick has ended; the first's SWE-2 round (`S1cmplist`) is ruled, its fixes (`s1cmplistfix`) merged, Astra's round briefed for the next Codex window.
 - The hooks' script round (`S1fgverify`, with `S1timegate` and `S1pclogon`) ruled and its fixes made (`s1hooksfix`).
-- The SWE-2 round over the lead's tests (`S1pairingroom` with `S14fasurv`), running on SWE-2.1 and Flash.
+- The SWE-2 round over the lead's tests (`S1pairingroom` with `S14fasurv`): run, its ruling next.
+- Which code of 0.0.3's last three converge parts no paid round has read (`unread`, under
+  `REL003/converge/review`): a SWE-2 Flash search over the worklog has answered; its spot-check is next.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -74,7 +76,8 @@ each line saying what it waits on.
   and its closing fixes made (`a1c2fix`), the kit slots dialog's (`A1seruledb1`) ruled, its two tests added
   (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) ruled, its fixes merged (`a1seruledb2fix`), the picture dialog
   and Copy/swap stats' (`A1seruleds1b`) ruled and its fixes made (`a1seruleds1bfix`), a SWE-2 loop and a second
-  Astra round owed; the dialogs' third part (`A1seruleds1ac`) ruled, its fixes (`a1seruleds1acfix`) to brief. The maintainer's ruling that only a write to the game's own save is checked while its
+  Astra round owed; the dialogs' third part (`A1seruleds1ac`) ruled, its fixes (`a1seruleds1acfix`) merged, a SWE-2 loop and a
+  second Astra round owed. The maintainer's ruling that only a write to the game's own save is checked while its
   PES runs is merged with its reviews' fixes, one part waiting on a question to the maintainer (`GAMESAVE`).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
@@ -89,7 +92,8 @@ each line saying what it waits on.
   design-health pass are done. The converge parts are ruled and their fixes merged;
   their Astra rounds run (`REL003/converge/review`), the exports', the Compiler's code and its tests
   (`A1e`, `A1c`, `A1d`) and the Save editor's code (`A1ha`) done; the last three (the Save editor's tests,
-  the widgets, the shell) wait on the maintainer's choice of route, after `A1hb` was cut off with no report.
+  the widgets, the shell) run on Codex over only the code no paid round has read (the maintainer, 2026-12-12),
+  once that code is counted (`REL003/converge/review/unread`).
   The last checkpoint passed at
   `4fa166fc`, Linux gates included (`.tmp/pipeline_0250.log`), with one mutant missed (`4FASURV`), an equivalent one, its statement written out of the code; the one before,
   at `e2fb477d`, missed two (`E2FBSURV`), now tested, their SWE-2 round ruled and its fixes (`s1e2fbsurvfix`) checked. The
@@ -109,7 +113,7 @@ each line saying what it waits on.
   ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed; `a` ruled, its fixes `a2r` committed: the branch's review is done, and it merges after 0.0.3's cut).
 - The hair the game loads by name (`NEON`'s hair part): its SWE-2 rounds are done, the last after the surviving
   mutant's fix (`SURV1205`); Neon's round `N1hair` is ruled (6 accepted) and its fixes merged (`hairfix`);
-  Astra's loop waits on the maintainer's choice of route.
+  Astra's loop runs on Codex, sized to its rounds, after 0.0.3's last converge rounds.
 - Neon's rounds (`NEON`): five ran 2026-12-06 and are ruled; none found a defect a real input reaches, so each
   loop ends. Their fix slices: `hairfix`, `cpkfix` and `leavegpfix` merged, `cpkfix`'s SWE-2.1 round
   (`S1cpkfix`) ruled and its fixes merged, and `statnamesfix` merged. The `extra` pass's second part,
@@ -2298,7 +2302,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           `s2`'s kit slots and stats column (`_b1_`), `s2`'s Comparator, terms and Apply (`_b2_`), `s1`'s picture
           dialog and Copy/swap stats (`_s1b_`), and `s1`'s Fix database, Set and Add with the rules file import
           (`_s1a_` and `_s1c_`). Each part's surface is its SWE-2 brief's and the fixes since. The parts run
-          one at a time while 0.0.3's last three Astra rounds wait on the maintainer's route; once a Codex
+          one at a time while 0.0.3's last three Astra rounds waited on the maintainer's route; once a Codex
           route is chosen, those three go first (the lead, 2026-12-11, on the overseer's firing 174; said on
           the `astra-last-rounds` card)
           - [x] **A1seruledc1** `s3`'s core: merges `315162e58`, `c03814dd2` and `7dfe66055` (about 1,030 new
@@ -2373,8 +2377,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 file onto PES 2019's `/co/` in the 600-point window) shows the list's room there is over its
                 240-point cap and the list reaches the cap, so `pairing_rows` needs no change. Seen failing on the
                 list given half its room (158 points); clippy and fmt clean (`.tmp/lead/pairingroom_clippy.log`)
-                - [~] **S1pairingroom** its SWE-2 round, one test by the lead with no sidekick, running on SWE-2.1
-                  and Flash from 06:04, in one round with `S14fasurv`, its paid round `A1leadtests` after; brief `.tmp/s1leadtests.md` in
+                - [/] **S1pairingroom** its SWE-2 round, one test by the lead with no sidekick, run on SWE-2.1
+                  and Flash from 06:04 to 06:41, in one round with `S14fasurv`, its ruling next
+                  (`.tmp/s1leadtests.grouped.md` there), its paid round `A1leadtests` after; brief `.tmp/s1leadtests.md` in
                   `4cc-studio-temp/review_leadtests` (a worktree at `b237bccaf`, both diffs beside it)
           - [x] **A1seruleds1b** `s1`'s picture dialog and Copy/swap stats, ruled 2026-12-12 05:06
             (`.tmp/duck_rulings.md`): 10 of 15 accepted, two of reach (a): the line named the stronger hand on PES
@@ -2389,14 +2394,25 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             - [ ] **A2seruleds1b** Astra's second round on the part, after `S1a1seruleds1bfix`'s loop ends
           - [x] **A1seruleds1ac** `s1`'s Fix database, Set and Add, and the rules file import (`5f80dd92b`,
             `f63505c5b`, `aeac6df7a`), ruled 2026-12-12 05:39 (the rulings' "Round A1seruleds1ac"): 10 of 14
-            accepted, two of reach (a): Squad loses its last column when a corrected rules file imported under
-            the same name changes the columns, and Fix database on a save already repaired names repairs it did
-            not make; so Astra's loop goes on
-            - [ ] **a1seruleds1acfix** the round's fixes, one sidekick slice (SWE-2 Flash), after the lead's
-              draft edit for the `Database already fixed.` notice: Squad's widths dropped on a re-import, the
-              notice, a help paragraph on the import, three import test steps (-7 to -9), three docstrings, the
-              button test folded into the headings test
-            - [ ] **S1a1seruleds1acfix** the SWE-2 loop over `a1seruleds1acfix`
+            accepted, two of reach (a): with Cards held ticked, Squad lays the held cards out on stale widths
+            after a corrected rules file imported under the same name moves a card between Skills and the
+            aside group (the ruling first said the last column is lost; corrected 06:16, as the column count
+            never changes), and Fix database on a save already repaired names repairs it did not make; so
+            Astra's loop goes on
+            - [x] **a1seruleds1acfix** the round's fixes, one sidekick slice (SWE-2 Flash): Squad's widths
+              dropped on a re-import, the `Database already fixed.` notice (drafted), a help paragraph on the
+              import, three import test steps (-7 to -9), three docstrings, the button test folded into the
+              headings test. Ran 06:16 to 06:38 in `4cc-studio-temp/sk_a1seruleds1acfix` (branch
+              `sk/a1seruleds1acfix` at `d446190ba`, brief `.tmp/brief_a1seruleds1acfix.md` there), landing
+              every finding with its red runs. The lead's review made the widths test's premise setup
+              unconditional (no fixture player held a card, so its fallback always ran) and read the replaced
+              view before any other view draws in the window, seen red again with `forget_widths`'s call
+              removed (`.tmp/lead_red.log` there); deleted `tests/player/number_dialog.rs`; regenerated the
+              draft help. Merged 2026-12-12 (`9c66cc561`, merge `fd4ca3a71`): the Save editor's 1419 tests,
+              clippy, fmt, acceptance and comment-refs pass (`.tmp/lead_verify.log` and
+              `.tmp/lead_acceptance.log` there)
+            - [ ] **S1a1seruleds1acfix** the SWE-2 loop over `a1seruleds1acfix`, at a free SWE-2.1 hour after
+              `S1a1cobfix2fix`'s
             - [ ] **A2seruleds1ac** Astra's second round, after `S1a1seruleds1acfix`'s loop ends
         - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
@@ -2903,7 +2919,9 @@ and no phase closes with one outstanding.
   `swe-runs-limit` in `HELDA1/one` and `FREELIMIT`; seven cards removed. `astra-last-rounds` went back to
   the maintainer with its evidence: the three parts' diffs are 555 KB (the Save editor's tests), 405 KB
   (the shell) and 750 KB (the widgets), where one Codex round reads about 100 KB of diff on GPT-6.2
-  (`accounts.md`), so "Codex, later" cannot run them as sized; its card stays until the maintainer rules.
+  (`accounts.md`), so "Codex, later" cannot run them as sized. The maintainer answered again on 2026-12-12
+  (`.tmp/lead/answers_2026-12-12.md`): on Codex, only the code no paid round has read
+  (`REL003/converge/review/unread`); the card is removed.
   Five more answers came later that evening, applied the same way: `side-event-bins` and
   `disabled-referees-export` in `coB` (their fixes `cobfix2`), `worktree-per-fix-slice` in `NEON`'s
   savefile review, `gate-for-a-review-catch` in `HELPGATE` (the gate removed, `LEAD.md` "Prevention"
@@ -9353,9 +9371,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **hairfix** the six fixes, one slice on SWE-2 Flash, landed first time (`846369ffa`, merge `69306e35a`):
       each test seen red on its named wrong version by `perturb_check.py`; the lead added TC-XML-25 for the subfolder
       test and the hair's exception to `pipeline.md`'s step 4, which the sidekick flagged
-    - [ ] Astra's loop over the hair commits and `hairfix`, its brief copying the rulings' real-data counts; waits,
-      as the other Astra rounds of 0.0.3 do, on the maintainer's choice of route (questions card "The last three
-      Astra rounds of 0.0.3")
+    - [ ] Astra's loop over the hair commits and `hairfix`, its brief copying the rulings' real-data counts; on
+      Codex, cut into rounds of about 100 KB of diff, after 0.0.3's last converge rounds
+      (`REL003/converge/review/unread`), the route the maintainer chose on 2026-12-12
   - [ ] `HELDA1`, below, by tier, after `A1mips`
   - [ ] **extra** an extra pass over the most vital code (the maintainer, 2026-12-05: Neon is known as a quirky model, so
     it may see latent issues the other reviewers missed). Each part is one whole-module read at main's HEAD against its
@@ -9628,15 +9646,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             deliverable with its red runs and no contradiction; TC-OUT-21 added. Checks:
             `.tmp/lead/cobfix2fix_verify.log` (the Compiler's tests, clippy, fmt, the doc gates, acceptance).
             Merged 2026-12-12 (`d1a309543`, merge `4da67a776`)
-          - [ ] **cobfix2pre** the held concern, waiting on the maintainer's answer (`docs/maintainer/questions.html`,
-            "Multi-CPK compiles that change no kit config"): on PES 18-21 a multi-CPK compile that changes no kit
-            config drops `UniformParameter.bin` (the lead's S1cobfix2-L1; A1cobfix2-2 widened the case to midcup
-            kits sent without `config.toml`); fixed only if the answer says cups run it. Its PES 15-17 part
-            (S1cobfix2-1) is no longer held: `a1cobfix2fix` carries the bins CPK's loose configs on both engines
+          - [x] **cobfix2pre** the held concern: on PES 18-21 a multi-CPK compile that changes no kit config drops
+            `UniformParameter.bin` (the lead's S1cobfix2-L1; A1cobfix2-2 widened the case to midcup kits sent
+            without `config.toml`). Closed 2026-12-12 with no fix: the maintainer answered that a cup's multi-CPK
+            compile always has an export bringing a `config.toml`, which always marks the bin changed, so the
+            case never occurs (DECISIONS "A multi-CPK compile that changes no kit config stays as built"). Its
+            PES 15-17 part (S1cobfix2-1) went with `a1cobfix2fix`, which carries the bins CPK's loose configs
           - [x] **A1cobfix2** Astra's round over `cobfix2` and `s1cobfix2fix`, ruled 2026-12-12 05:23 (the rulings'
             "Round A1cobfix2"): 12 of 15 accepted, one of reach (a): on PES 18-21 a multi-CPK recompile drops the
             loose kit config generated for a midcup kit over an unconfigured slot; so Astra's loop goes on
-            - [~] **a1cobfix2fix** the round's fixes, one sidekick slice (SWE-2 Flash): the bins CPK's loose kit
+            - [x] **a1cobfix2fix** the round's fixes, one sidekick slice (SWE-2 Flash): the bins CPK's loose kit
               configs carried on both engines with a two-compile test on PES 21 and on PES 17, five tests
               (A1cobfix2-3 to -7), the texts and comments (-8 to -12, from a search of every text stating where a
               compile's bins, records and loose configs come from), three simplifications (-13 to -15). Running
@@ -9644,8 +9663,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               `.tmp/brief_a1cobfix2fix.md` there); the lead regenerates the draft help after the merge. Its first run
               ended 06:00 with every deliverable and red run; its rework (`.tmp/brief_a1cobfix2fixr1.md`), running
               from 06:02: TC-OUT-22's second compile brings a kit config of its own, as Astra's scenario did, rather
-              than asserting the held question's no-change case, plus line widths and one spec sentence
-            - [ ] **S1a1cobfix2fix** the SWE-2 loop over `a1cobfix2fix`
+              than asserting the held question's no-change case, plus line widths and one spec sentence. Merged
+              2026-12-12 (`064ce5b44`, merge `4d8d15e45`): the lead finished three rewraps and regenerated the
+              draft help; checks `G:/scratch/4cc-studio-temp/sk_a1cobfix2fix/.tmp/lead_verify.log` (the
+              Compiler's 1794 tests, clippy, fmt, acceptance)
+            - [ ] **S1a1cobfix2fix** the SWE-2 loop over `a1cobfix2fix`, at the 08:02 SWE-2.1 hour: brief
+              `.tmp/lead/s1a1cobfix2fix_brief.md`, run from a worktree `4cc-studio-temp/review_a1cobfix2fix` at
+              `4d8d15e45`, made at launch
             - [ ] **A2cobfix2** Astra's second round, after `S1a1cobfix2fix`'s loop ends
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
@@ -10558,8 +10582,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       `last` starts empty after such a pass. A wrong version (`last` never taken from the pass
                       before) seen red on the existing closing test; by the lead, 2026-12-12. Checks:
                       `.tmp/lead/4fasurv_verify.log` (the crate's tests, clippy), fmt
-                      - [~] **S14fasurv** its SWE-2 round, the lead's change with no sidekick, in one round with
-                        `S1pairingroom`, running from 06:04; shipped code, so a paid round follows its loop
+                      - [/] **S14fasurv** its SWE-2 round, the lead's change with no sidekick, in one round with
+                        `S1pairingroom`, run from 06:04 to 06:41, its ruling next; shipped code, so a paid round follows its loop
                         (`A1leadtests`, with `S1pairingroom`'s test)
                       - [ ] **A1leadtests** Astra's round over `4FASURV` (`b237bccaf`) and `pairingroom`'s test
                         (`764f39d01`), after `S1pairingroom` and `S14fasurv`'s loop ends
@@ -10959,8 +10983,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       result's cost first: `save_editor_src` (ruled, `A1ha`), `save_editor_tests` (round `A1hb`), then
       `widgets`, `shell`. `A1hb` failed on 2026-12-06 (cause found, recorded in the `duck` skill's
       `accounts.md`): Codex cut it off ten minutes in, and the run ended with no report, so nothing of it was
-      kept. The three rounds left wait on the maintainer's choice of route
-      (`docs/maintainer/questions.html`, "The last three Astra rounds of 0.0.3"); written again first if their crates' code has moved since:
+      kept. The three rounds left run on Codex over only the code no paid round has read (the maintainer,
+      2026-12-12; DECISIONS "Its last three converge rounds read only the code no paid round has read"):
+      - [~] **unread** the census, then the rounds: for each of the three parts, the commits since `v0.0.2`
+        under its paths, less those a paid round (Astra, Neon, Carbon) reviewed, from the worklog's paid
+        round items; the rest cut into rounds of about 100 KB of diff, briefed as `make_briefs.py` writes
+        them, and run on Codex one at a time while 15% of both windows holds, ahead of the other Astra
+        rounds waiting. The census's first pass (`.tmp/lead/unread_census.py`, 2026-12-12) lists each part's
+        commits whose hash no paid round's rulings name: 62 of the shell's 73, 44 of the widgets' 55, 89 of
+        the Save editor's tests' 131. Most rounds name their slices by code, so a SWE-2 Flash search over
+        the worklog decides each from 06:25 (`4cc-studio-temp/search_unread`, brief `.tmp/search_unread.md`).
+        It ended 06:37 (`.tmp/search_unread.answer.md` there): unread 21 of the shell's 62, 18 of the
+        widgets' 44 (one mechanical), 27 of the Save editor's tests' 89 (one mechanical); not yet
+        spot-checked against the worklog, which comes before the rounds are sized
       - [x] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
         Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted and fixed (`fixc1ab`), so its SWE-2 loop
         ended
