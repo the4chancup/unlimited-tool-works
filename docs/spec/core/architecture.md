@@ -196,10 +196,10 @@ depends on the OS:
 A process whose list entry cannot be read is skipped (on Linux, one whose `cmdline` cannot be
 read). A Windows match whose path cannot be read is kept with `exe: None`.
 
-Its callers today are the steps that must not run while the game of the save's version does: the
-compiler's savefile step and the Save editor's writing commands (a game of another version never
-writes that save). The GUI's version-selector poll calls it on a timer (Phase 8,
-`plans/core/gui.md` "Sidebar").
+Its callers today are the steps that must not write a game's own save while that game runs:
+the compiler's savefile step and the Save editor's writing commands (a game never writes
+another version's save, or any other file). The GUI's version-selector poll calls it on a
+timer (Phase 8, `plans/core/gui.md` "Sidebar").
 
 We match process names, not a lock file or a window title, because the game takes no lock on its
 save and its window title changes with its language. The module is split by `cfg` per OS, so a

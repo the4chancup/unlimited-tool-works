@@ -45,15 +45,7 @@ pub(super) fn write_game_save(
     account: Option<&str>,
     modified: SystemTime,
 ) -> PathBuf {
-    let layout = save_layout(version);
-    let mut folder = documents.join("KONAMI").join(layout.game_folder);
-    if let Some(account) = account {
-        folder.push(account);
-    }
-    folder.push("save");
-    std::fs::create_dir_all(&folder).unwrap();
-    let path = folder.join(layout.file_name);
-    std::fs::write(&path, fixture_save(version)).unwrap();
+    let path = crate::test_support::game_save_at(documents, version, account);
     std::fs::File::options()
         .write(true)
         .open(&path)

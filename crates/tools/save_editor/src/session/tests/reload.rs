@@ -250,23 +250,34 @@ fn a_reload_and_save_to_a_new_path_leaves_the_opened_file_alone() {
     );
 }
 
-// The file cannot be read again: an error naming it, nothing written,
-// the model and its undo history as they were.
+// The file read again cannot be read: an error naming it — the
+// destination, not the file the session has open — nothing written, the
+// model and its undo history as they were.
 #[test]
 fn a_reload_and_save_of_an_unreadable_file_changes_nothing() {
     let mut session = told_apart("reload_unreadable");
+    let opened = own_path(&session);
     let mut edited = session.file().player(70102).unwrap().clone();
     edited.stats.speed = edited.stats.speed.wrapping_add(1);
     session.edit_player(1, edited);
-    let path = own_path(&session);
-    std::fs::remove_file(&path).unwrap();
+    // The file read again is a destination of another name, and it is
+    // missing: the open file stays.
+    let missing = opened.with_file_name("missing_save");
+    assert!(!missing.exists(), "premise: the destination is missing");
     let before = session.file().player(70102).unwrap().clone();
 
-    let error = session.reload_and_save(&path).expect_err("the read fails");
+    let error = session
+        .reload_and_save(&missing)
+        .expect_err("the read fails");
 
+    let message = format!("{error:#}");
     assert!(
-        format!("{error:#}").contains(&path.display().to_string()),
-        "the error names the file: {error:#}"
+        message.contains(&missing.display().to_string()),
+        "the error names the destination: {message}"
+    );
+    assert!(
+        !message.contains(&opened.display().to_string()),
+        "the error does not name the open file: {message}"
     );
     assert_eq!(
         session.file().player(70102).unwrap(),
@@ -275,45 +286,55 @@ fn a_reload_and_save_of_an_unreadable_file_changes_nothing() {
     );
     assert!(session.can_undo(), "the undo history is unchanged");
     assert!(session.is_dirty(), "still dirty");
-    assert!(!path.exists(), "nothing was written");
+    assert!(opened.exists(), "the open file is kept");
+    assert!(!missing.exists(), "nothing was written");
 }
 
 // The file read again is a journal input like the open's, and a step
 // says the file was read again for Reload and Save — a bundle taken
 // after the write holds the bytes the game wrote, which replay opens
-// before the merge's rows.
+// before the merge's rows. The session was opened from a copy of another
+// name, so the kept input and the step line name the file read again,
+// not the one open.
 #[test]
 fn a_reload_and_save_records_the_read_again_and_keeps_its_bytes() {
     let dir = crate::test_support::scratch("reload_journal");
-    let path = dir.join("EDIT00000000");
-    std::fs::write(&path, pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
+    let opened = dir.join("opened_copy");
+    std::fs::write(&opened, pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
     let recorder = Recorder::default();
-    let mut session = Session::open(&path, recorder.clone()).unwrap();
+    let mut session = Session::open(&opened, recorder.clone()).unwrap();
     let mut edited = session.file().player(70102).unwrap().clone();
     edited.stats.speed = edited.stats.speed.wrapping_add(1);
     session.edit_player(1, edited);
-    let path = own_path(&session);
-    game_writes(&path, |file| {
+    // The file read again: `EDIT00000000` in a folder of its own, the
+    // game's write in it so its bytes differ from the opened copy's.
+    let target_dir = dir.join("game");
+    std::fs::create_dir_all(&target_dir).unwrap();
+    let target = target_dir.join("EDIT00000000");
+    std::fs::write(&target, pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
+    game_writes(&target, |file| {
         file.player_mut(70101).unwrap().name = "GAME".to_owned();
     });
-    let read_bytes = std::fs::read(&path).unwrap();
+    let read_bytes = std::fs::read(&target).unwrap();
 
-    session.reload_and_save(&path).expect("the reload and save");
+    session
+        .reload_and_save(&target)
+        .expect("the reload and save");
 
     let lines = recorder.step_lines();
     assert!(
         lines.contains(&format!(
             "read {} again for Reload and Save (PES 2021, {} bytes)",
-            path.display(),
+            target.display(),
             read_bytes.len()
         )),
-        "the read-again step: {lines:?}"
+        "the read-again step names the file read again: {lines:?}"
     );
     let bundle = journal_bundle(&recorder, &dir);
     assert_eq!(
         zip_entry(&bundle, "inputs/1-EDIT00000000"),
         read_bytes,
-        "the kept input is the file as read again"
+        "the kept input is the destination's bytes under its own name"
     );
 }
 
@@ -461,13 +482,14 @@ fn a_reload_and_save_refuses_a_number_whose_player_left_the_team() {
         .expect_err("the merge refuses");
 
     let message = format!("{error:#}");
+    let file = path.file_name().unwrap().to_string_lossy();
     assert!(
         message.contains(&format!("player {player}'s shirt number"))
-            && message.contains("off team 701"),
-        "the error names the player and the team: {message}"
+            && message.contains(&format!("team 701 in {file} does not hold him")),
+        "the error names the player, the team and the file: {message}"
     );
     assert!(
-        message.contains("undo the number change") && message.contains("put him back on the team"),
+        message.contains("undo the number change") && message.contains("put him on that team"),
         "the error names both ways on: {message}"
     );
     assert_eq!(

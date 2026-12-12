@@ -2053,7 +2053,7 @@ not a serial scheduling requirement.
   `patch_written` (I) with the path.
 - **Savefile update**: the local savefile, when one is configured, is updated by **applying the
   patch just written** through `pes_savefile`'s `apply_patch`. The compiler has no second write
-  path, so the local result and the savefile builder's later result are the same bytes by
+  path, so the local result and the savefile builder's later result hold the same values by
   construction. Saving uses a `.bak` backup, the same convention as the save editor's, and is
   reported as `savefile_written` (I) with the path, as every other output of the run reports
   itself.
@@ -2097,9 +2097,12 @@ not a serial scheduling requirement.
   rule:
   - the flag's `--help` line is "The game's Edit mode is closed: write the game's own save even
     while its PES runs.";
-  - the message names the game and the flag and says "Close the game's Edit mode, then <run>
-    again with `--edit-mode-closed`. The save is then written, and opening Edit mode reads it
-    in without restarting the game."
+  - the Save editor's refusal reads "<version> is running: the game writes the save it holds
+    over the file when you leave its Edit mode after changing anything there, so nothing was
+    written. Close the game's Edit mode, then run the command again with
+    `--edit-mode-closed`. The save is then written, and opening Edit mode reads it in without
+    restarting the game.", `<version>` the game's;
+  - the Compiler's skip is `savefile_skipped_pes_running`, the finding described just above.
 
   The tests never read the machine's process list: the tool carries its running-PES probe
   (`Tool::with_running_probe`), which the in-process command-line tests set, and a unit test's
