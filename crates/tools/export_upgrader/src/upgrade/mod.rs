@@ -334,47 +334,54 @@ fn load_save(args: &UpgradeArgs) -> Result<Option<EditFile>, CliError> {
 fn export_paths(args: &UpgradeArgs) -> Result<Vec<PathBuf>, CliError> {
     let mut paths = args.exports.clone();
     if let Some(folder) = &args.all {
-        paths.extend(exports_in(folder)?);
+        let listed = exports_in(folder).map_err(|error| invalid(error.into()))?;
+        if listed.is_empty() {
+            return Err(invalid(anyhow!(
+                "{} holds no export (a folder, a .zip or a .7z file)",
+                folder.display()
+            )));
+        }
+        paths.extend(listed);
     }
     Ok(paths)
 }
 
-/// Every export directly inside `folder` (`--all`): its folders and its
-/// `.zip` and `.7z` files, sorted by name without regard to letter case
-/// (ties by the exact name), any other file passed over. A folder that is
-/// missing, cannot be listed or holds no export refuses the whole run.
-fn exports_in(folder: &Path) -> Result<Vec<PathBuf>, CliError> {
+/// Every export directly inside `folder`: its folders and its `.zip` and `.7z`
+/// files, sorted by name without regard to letter case (ties by the exact
+/// name), any other file passed over and a folder ending in `.upgrading` —
+/// the incomplete output an interrupted run left — skipped. `NotFound` when
+/// `folder` is missing. `--all`'s list and the window's share it; an empty
+/// listing is the caller's refusal, not this one's.
+pub(crate) fn exports_in(folder: &Path) -> std::io::Result<Vec<PathBuf>> {
     if !folder.exists() {
-        return Err(invalid(anyhow!("{} does not exist", folder.display())));
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            format!("{} does not exist", folder.display()),
+        ));
     }
     if !folder.is_dir() {
-        return Err(invalid(anyhow!("{} is not a folder", folder.display())));
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::NotADirectory,
+            format!("{} is not a folder", folder.display()),
+        ));
     }
     let cannot_list = |error: std::io::Error| {
-        invalid(anyhow!(
-            "cannot list the folder {}: {error}",
-            folder.display()
-        ))
+        std::io::Error::new(
+            error.kind(),
+            format!("cannot list the folder {}: {error}", folder.display()),
+        )
     };
     let mut exports = Vec::new();
     for entry in fs::read_dir(folder).map_err(cannot_list)? {
         let entry = entry.map_err(cannot_list)?;
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().into_owned();
-        // A folder ending in `.upgrading` is the incomplete output an
-        // interrupted run left, not an export.
         if path.is_dir() && name.to_ascii_lowercase().ends_with(".upgrading") {
             continue;
         }
         if path.is_dir() || source::is_archive(&path) {
             exports.push((name.to_lowercase(), name, path));
         }
-    }
-    if exports.is_empty() {
-        return Err(invalid(anyhow!(
-            "{} holds no export (a folder, a .zip or a .7z file)",
-            folder.display()
-        )));
     }
     exports.sort();
     Ok(exports.into_iter().map(|(_, _, path)| path).collect())
