@@ -62,7 +62,7 @@ each line saying what it waits on.
   unread commits are cut into ten Codex rounds, briefed; the first (`A1ushell1`) is ruled, and its fixes
   (`a1ushell1fix`) are merged and the built window's look taken (`a1ushell1look`); their SWE-2 loop ended
   with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) merged; Astra's second round
-  on the surface (`A2ushell1`) running.
+  on the surface (`A2ushell1`) has ended, its ruling under way.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
@@ -87,13 +87,14 @@ each line saying what it waits on.
   Astra's third round on the part waits for a Codex window.
 - The help's chapter order (`HELPORDER`), the maintainer's answer: the Compiler's chapter right after What's
   new, fixed by the lead; its SWE-2 loop's first round (`S1helporder`) ruled and fixed, a second owed.
-- `just push` and `just commit` (`JUSTPUSH`): their one SWE-2 round (`S1justpush`) running.
+- `just push` and `just commit` (`JUSTPUSH`): their one SWE-2 round (`S1justpush`) has ended, its ruling owed.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
-  and the Compiler's ID cell (`GRID/rest/ids`), both briefed and launched once the checkpoint's Windows
-  half has passed. The Compiler's settings form is briefed (`GRID/rest/settings`).
-  `sk/cttarget` merges once no checkpoint runs; `sk/mips` waits for `sk/findings` (`REL010/merges`).
+  and the Compiler's ID cell (`GRID/rest/ids`), the second running on Opus since 17:38, the first stopped
+  before its first step by the free models' hourly limit and resumed after 18:01. The Compiler's settings
+  form is briefed (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings`
+  (`REL010/merges`).
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -804,13 +805,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        needs the shell to call `gui_run` (`main` refuses `--gui` today) and a run's `Complete` event kept,
        which `gui_run.rs` drops and `share` moves
      - [ ] **rows** the row actions, the untagged export's Full and Midcup buttons among them (TC-GUI-08)
-     - [/] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
+     - [~] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
        them). Its brief's code map, a SWE-2 Flash search, ran 2026-12-12 16:33 to 16:39 in
        `4cc-studio-temp/search_gridids` (findings `.tmp/gridids.findings.md` there). Briefed for Opus in
        `4cc-studio-temp/sk_gridids` (branch `sk/gridids` at `7769e8c5f`, `.tmp/brief_gridids.md`, launch
        prompt `.tmp/launch_gridids.md`): `TeamsList::assign`, the write and `teams_list_read_only`, the
        editable cell and a row message's buttons in `export_grid`, the window's verdicts as the draft's
-       `confirmId` orders them. Launched once the checkpoint's Windows half has ended (`DRVSLOW`)
+       `confirmId` orders them. Running on Opus since 2026-12-12 17:38 (`.tmp/sk_gridids.run.log` there)
      - [ ] **watcher** the watcher and cache, with TC-GUI-04's `.7z` order: 1a's check reads
        a `.7z` whole at once, where the scenario wants its entry table first and its deep
        check after the folders and zips, within the memory budget (a `.zip`'s deep check, as
@@ -3184,6 +3185,10 @@ and no phase closes with one outstanding.
   this PC cannot see (another PC's runs, the maintainer's own) filled the 21:01 hour. Open; the routing
   holds either way. The overseer's SWE-2.1 half draws on the same budget in every hour, being a free model like the others
   (the maintainer, 2026-12-11), though it does not count toward the runs at a time.
+  2026-12-12, 17:01-18:01: 2, at 17:37 (`S1justpush`'s grouping, a Flash Max run) and 17:39 (the
+  `euview/run/share` sidekick's start, Flash Medium, before its first step), the hour's SWE-2.1 run being
+  that round's own (from 16:58, still going at 17:01), with its two Flash Max reviews, Flash searches and the
+  overseer beside it.
   Each new hour with a hit is added here. If the hits keep coming, a review round steps down from the trio to one or
   two SWE runs per round (the maintainer, 2026-12-11: "Depending on how quickly the hourly limit is hit, we
   might even need to step down from the trio review to a single or dual SWE review per run"), which is the
@@ -3800,10 +3805,12 @@ and no phase closes with one outstanding.
       passed their arguments through the recipe shell, which split the time at its space. They now hand
       each argument to the script whole, as the `cargo` recipe does: on Windows and in WSL (as its build
       user, `utwbuild`, under the gates venv) both pass a spaced argument whole, where the old `push`
-      recipe split it on both
-      - [~] **S1justpush** the one SWE-2 round owed by both (scripts and a hook): running since 2026-12-12
-        16:58 in `4cc-studio-temp/review_s1justpush` (brief `.tmp/s1justpush.md`), its SWE-2.1 run the
-        hour from 16:01 UTC's
+      recipe split it on both. Its first real push, 2026-12-12 after the checkpoint on `25c1b2d60`:
+      `--before "2026-12-12 15:40"` sent three commits, up to `0b928be48`, the later ones left for the next yes
+      - [/] **S1justpush** the one SWE-2 round owed by both (scripts and a hook): run 2026-12-12 16:58 to 17:35
+        in `4cc-studio-temp/review_s1justpush` (brief `.tmp/s1justpush.md`), its SWE-2.1 run the hour from
+        16:01 UTC's. Its three runs ended; the grouping stopped on the free models' hourly limit
+        (`FREELIMIT`), so the rulings work from the three findings files. Ruling owed
     - [x] **SWE2MORE** 2026-12-09, closed the same day: each SWE-2 review round now runs
       SWE-2.1 High and two SWE-2 Flash Max runs at once (DECISIONS 2026-12-09, RUNBOOK "Review
       rounds"); tally `.tmp/lead/swe2time.md`, the new concerns ruled in the lead's review
@@ -7045,7 +7052,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **ted6** 2026-12-05 whether compiled looks still show on players whose look flags the game's import set (the aesthetics patch
         leaves the flags, where the old converters cleared them): three of 702's players look the same in Edit mode with the flags clear
         and set, face, body and kit (`.tmp/0_0_2/pes19/ted6/shots/compare_*.png`), so the Compiler need not clear them
-    - [/] **cttarget** the Save editor offers the goalkeeper as Counter Target's target, which PES 2019's picker never offers and shows as
+    - [x] **cttarget** the Save editor offers the goalkeeper as Counter Target's target, which PES 2019's picker never offers and shows as
       OFF (`spec/pes_savefile/model.md` "What PES 2019's Edit mode shows of a written team"). UI change: draft first, plan
       `save_editor.md` "Tactics editor" (its target-player pick), then the build; Defensive and Anchoring unmeasured.
       The draft, the plan's paragraph, SE-GUI-112 and the decision are on `sk/cttarget` (`232abe6d4`; the scenario was
@@ -7066,7 +7073,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         keeps the pick armed; an outfielder picked reads his name, then made the keeper reads "Unassigned"; under Defensive
         (PES 2019's save, since PES 2017's list has no Defensive) the keeper carries corners too; both tooltips read as the
         draft's. The armed chip's outline in the draft's earlier capture was its hover; off it, the fill matches
-      - [ ] **merge** [after REL003] `sk/cttarget` merges after 0.0.3's cut, with its CHANGELOG line
+      - [x] **merge** 2026-12-12 merged (`87fb7cacf`) once the checkpoint on `25c1b2d60` had passed, its Fixes line
+        in CHANGELOG added with the merge's next commit; the merged crates' tests run (`.tmp/process/merge_cttarget_tests.log`)
     - [x] 2026-12-05 PES 2019's stat names (8.29d's d3b), read off the read-back's shots
     -> verify: a `manual: checked` line per field group; a wrong field becomes a test, red
     first, and its fix
@@ -11162,8 +11170,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       so the slice is cut in two, both on SWE-2 Flash Medium:
       - [ ] **share** the run's mechanics moved into `studio_core` as `CommandRun`, the Compiler on it,
         its tests unchanged: briefed 2026-12-12 in `4cc-studio-temp/sk_euviewshare` (branch
-        `sk/euviewshare` at `90fa3f87d`, `.tmp/brief_euviewshare.md`), launched once the checkpoint's
-        Windows half has ended (`DRVSLOW`)
+        `sk/euviewshare` at `90fa3f87d`, `.tmp/brief_euviewshare.md`). Launched 2026-12-12 17:39, it stopped
+        before its first step on the free models' hourly limit (`FREELIMIT`); resumed after 18:01
       - [ ] **view** the upgrader's window on it, from the map's pointers
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
@@ -11182,7 +11190,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [/] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `acdc68e46`:
-    `sk/cttarget`, its reviews done, merges cleanly, once no checkpoint is running on main; `sk/mips` holds
+    `sk/cttarget`, its reviews done, merged 2026-12-12 (`87fb7cacf`); `sk/mips` holds
     42 of `sk/findings`' commits under its own 8, so it waits for `A1findings` and merges after
     `sk/findings`. Merging `sk/findings` meets about 40 conflicting hunks in 26 files (the Compiler's
     processing and `check`, its spec, the Save editor's team TOML, the help and roadmap pages), a slice of
@@ -11357,8 +11365,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               `747632c2b`): studio_core's 656 tests, clippy and fmt pass
           - [~] **A2ushell1** Astra's second round on the surface: the first round's fixes and the work after
             them in the same code (seven commits, 117 KB of diff): briefed 2026-12-12 in `4cc-studio-temp/review_a2ushell1`
-            at `ab44b48fb` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell1.diff`), running on Codex since 17:09 (the
-            five-hour window at 0%, the weekly at 23%)
+            at `ab44b48fb` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell1.diff`), run on Codex 2026-12-12 from 17:09
+            (the five-hour window at 0%, the weekly at 23%): 29 concerns, being ruled
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
           after `A1ushell1`'s fixes (the five-hour window 0% to 36%, the weekly 10% to 15%). Ruled 12:23

@@ -123,6 +123,9 @@
 - **All tools**: a PES folder setting holding a file's path, such as the game's exe, is no
   longer called a missing folder: the tooltip of the sidebar's PES version box now says it is
   not a folder.
+- **Save editor**: on the Gameplan screen, the goalkeeper is no longer offered as Counter Target's
+  target. PES 2019's own picker never offers him and shows a keeper target as OFF. A keeper
+  already set as the target now shows as Unassigned.
 
 ### Minor fixes
 
