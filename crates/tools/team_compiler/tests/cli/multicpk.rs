@@ -14,7 +14,8 @@ use uniparam::UniformParameter;
 
 use crate::bins::{
     KITS, dpfl_bytes, install_cpk, install_kit_bins, install_names, install_pre_fox_p1,
-    installed_configs, p2_export, record, shirt_144_config, team_config_path, write_fpc_player,
+    installed_configs, p2_export, record, shirt_144_config, shirt_config, team_config_path,
+    write_fpc_player,
 };
 use crate::clean_model;
 use crate::collars::P1_SHIRT_144_CONFIG_TOML;
@@ -37,6 +38,10 @@ const EXPORTS: [&str; 3] = ["a Midcup Tracer", "b Midcup Tracer", "co Midcup Tra
 
 /// The refs CPK's file name at the default `refs_cpk_name`.
 const REFS_CPK: &str = "4cc_18_referees.cpk";
+
+/// The `config.toml` TC-OUT-22's second export gives p1: a shirt model the installed
+/// `UniformParameter.bin` entry does not hold.
+const P1_SHIRT_160_CONFIG_TOML: &[u8] = b"[shirt]\nmodel = 160\n";
 
 /// The teams slots of the official list.
 const TEAMS_SLOTS: [&str; 5] = [
@@ -361,14 +366,21 @@ fn a_teams2_compile_keeps_the_main_cups_teams_in_the_bins_cpk() {
     // The main cup's installed bins CPK: team 730's row, record and config, a team no
     // export of this run compiles, all distinct from the bundled ones; the compiled
     // teams' rows seeded with trailing colours the exports do not set.
-    let mut installed_color = bundled_team_color();
+    let bundled = bundled_team_color();
+    let mut installed_color = bundled.clone();
     let edits = [0xc1, 0x12, 0x00, 0x41, 0x41, 0x41];
     for (team, seed) in [(702, [0x02; 6]), (707, [0x07; 6]), (714, [0xa6; 6])] {
-        assert_ne!(
-            seed, edits,
-            "team {team}'s seed is not its export's colours"
-        );
         let row = (team - 100) * 16;
+        assert_ne!(
+            &seed[..],
+            &bundled[row + 10..row + 16],
+            "team {team}'s seed is not the bundled row's trailing colours"
+        );
+        assert_ne!(
+            &edits[..],
+            &installed_color[row + 4..row + 10],
+            "team {team}'s export colours are not the installed row's"
+        );
         installed_color[row + 10..row + 16].copy_from_slice(&seed);
     }
     let row_730 = (730 - 100) * 16;
@@ -510,7 +522,7 @@ fn a_second_compile_keeps_the_generated_config_s_loose_file() {
 
     // The bins CPK written is installed; the export gains p1 with its own config, so the
     // second compile writes `UniformParameter.bin` while the loose file was lost.
-    fs::copy(
+    fs::rename(
         sandbox.root.join("output/4cc_08_bins.cpk"),
         sandbox.root.join("PES/download/4cc_08_bins.cpk"),
     )
@@ -518,7 +530,7 @@ fn a_second_compile_keeps_the_generated_config_s_loose_file() {
     sandbox.write(&format!("{KITS}/Kits/p1/kit.dds"), &tracer_kit());
     sandbox.write(
         &format!("{KITS}/Kits/p1/config.toml"),
-        P1_SHIRT_144_CONFIG_TOML,
+        P1_SHIRT_160_CONFIG_TOML,
     );
     sandbox.complete(KITS);
     let second = compile(&sandbox, &settings);
@@ -534,7 +546,12 @@ fn a_second_compile_keeps_the_generated_config_s_loose_file() {
         Some(p4_template().as_slice()),
         "p4's UniformParameter.bin entry is the template"
     );
-    let p1 = shirt_144_config(PesVersion::Pes21, 714, KitSlot::P1, false);
+    let p1 = shirt_config(160, PesVersion::Pes21, 714, KitSlot::P1, false);
+    assert_ne!(
+        p1,
+        shirt_144_config(PesVersion::Pes21, 714, KitSlot::P1, false),
+        "the export's p1 config is not the installed entry"
+    );
     assert_eq!(
         uniform_parameter.get(&KitSlot::P1.config_name(714)),
         Some(p1.as_slice()),
@@ -580,7 +597,7 @@ fn a_second_compile_keeps_the_edited_loose_config() {
     assert_p1_fpc(&sandbox, &first, true);
 
     // The bins CPK written is installed, and the export compiled again.
-    fs::copy(
+    fs::rename(
         sandbox.root.join("output/4cc_08_bins.cpk"),
         sandbox.root.join("PES/download/4cc_08_bins.cpk"),
     )
@@ -731,10 +748,7 @@ fn multi_cpk_mode_needs_a_valid_bins_cpk_name() {
 /// Every CPK a multi-CPK run writes at the default settings, in promotion order: the bins CPK,
 /// then the teams slots.
 fn run_cpks() -> Vec<String> {
-    std::iter::once("4cc_08_bins.cpk")
-        .chain(TEAMS_SLOTS)
-        .map(str::to_owned)
-        .collect()
+    bins_and_teams().into_iter().map(str::to_owned).collect()
 }
 
 /// A sandbox holding /a/ and /co/, `name`, whose game folder is `install`ed.

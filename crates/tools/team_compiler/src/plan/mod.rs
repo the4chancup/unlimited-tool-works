@@ -1005,7 +1005,7 @@ pub(crate) struct ExportToPlan {
     /// The text of its root `notes.txt`; `None` when it has none.
     pub(crate) notes: Option<String>,
     /// The team's shared-IDs record the installed CPKs hold; `None` for a referee export, or
-    /// when no installed CPK holds one for the team.
+    /// when no CPK the working bins' walk reads holds one for the team.
     pub(crate) shared_ids: Option<SharedIds>,
     /// The export paths of its models (`.fmdl`, `.model`) whose vertices carry hand weights,
     /// as the deep pass found them (`deep::ContentPass::hand_weighted`): a player's face model

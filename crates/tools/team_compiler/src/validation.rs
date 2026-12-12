@@ -754,10 +754,10 @@ fn pool_messages(
 }
 
 /// `shared_ids_unrecorded`, naming the team, for a `Midcup` export whose shared boots or
-/// gloves folders take a shared id while no installed CPK holds the team's record of them. A
-/// `Midcup` export keeps the shared IDs the team already has, and without the record its
-/// folders, numbered alphabetically, may take ids the main CPK gives other folders. A folder
-/// under its one wearer's exclusive id takes no shared id.
+/// gloves folders take a shared id while no CPK the working bins' walk reads holds the
+/// team's record of them. A `Midcup` export keeps the shared IDs the team already has, and
+/// without the record its folders, numbered alphabetically, may take ids the main CPK gives
+/// other folders. A folder under its one wearer's exclusive id takes no shared id.
 fn unrecorded_message(
     resolved: &ResolvedAestheticsExport,
     version: PesVersion,

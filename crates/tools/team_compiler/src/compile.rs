@@ -174,9 +174,9 @@ impl CpkLayout {
 /// compiled exports' notes into `<output_folder>/teamnotes.txt`. Its resources are the
 /// embedded ones or the data directory's `templates/` files replacing them (`templates`), and
 /// its bins are built on those of the installed CPKs listed before its first, nearest first,
-/// passing over the refs CPK only when the run writes one (a referees export disabled by a
-/// `NO_USE` file writes none), and in multi-CPK mode on those of the bins CPK itself before
-/// them (`bins::installed`). Returns
+/// passing over the refs CPK when the run holds a refs export that a `NO_USE` file does not
+/// disable, whether or not it writes one, and in multi-CPK mode on those of the bins CPK
+/// itself before them (`bins::installed`). Returns
 /// the worst severity reported: a `templates/` file or an installed bin that cannot be read, an
 /// installed `DpFileList.bin` that does not list the run's CPKs, an output that cannot be written
 /// or put in place, a team the parts cannot take, or an export file that changes while the run
@@ -368,8 +368,8 @@ struct PlannedRun {
     overrides: BTreeMap<String, PathBuf>,
     /// Every source in export order, as the coordinator reads its tasks from it.
     sources: Vec<CompileSource>,
-    /// The entry paths of the installed CPKs walked, which validation looked in and the
-    /// tasks look in.
+    /// The entry paths of the installed CPKs below the walk's boundary, which validation
+    /// looked in and the tasks look in.
     installed: InstalledPaths,
     manifest: BuildManifest,
     /// Whether the tasks WESYS-zlib every DDS they emit (`CompileContext::compress_dds`).

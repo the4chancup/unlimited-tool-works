@@ -116,9 +116,10 @@ pub(crate) enum Code {
     BootsIdPoolExhausted,
     /// More shared gloves folders take an id than the team's block has; the export is skipped.
     GlovesIdPoolExhausted,
-    /// A `Midcup` export holding shared boots or gloves folders, and no installed CPK records
-    /// the team's shared IDs: its folders are numbered alphabetically, as a `Full` export's,
-    /// and may take IDs the main CPK gives other folders.
+    /// A `Midcup` export holding shared boots or gloves folders, and no CPK the working
+    /// bins' walk reads records the team's shared IDs: its folders are numbered
+    /// alphabetically, as a `Full` export's, and may take IDs the main CPK gives other
+    /// folders.
     SharedIdsUnrecorded,
     /// A slot with a portrait in its player folder and one in `Portraits/` whose bytes differ:
     /// the export is skipped, since the compiler cannot tell which one the manager means.

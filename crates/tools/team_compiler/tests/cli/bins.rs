@@ -467,11 +467,23 @@ pub(crate) fn shirt_144_config(
     slot: KitSlot,
     fpc: bool,
 ) -> Vec<u8> {
+    shirt_config(144, version, team_id, slot, fpc)
+}
+
+/// Team `team_id`'s kit config of `slot` holding shirt model `model`, with `fpc` the FPC
+/// values set, encoded for `version` with the slot's main texture name.
+pub(crate) fn shirt_config(
+    model: u8,
+    version: PesVersion,
+    team_id: u16,
+    slot: KitSlot,
+    fpc: bool,
+) -> Vec<u8> {
     let mut config = KitConfig::template();
-    config.shirt.model = 144;
+    config.shirt.model = model;
     assert!(
         !kit_config::matches_fpc(&config),
-        "shirt model 144 is no FPC shirt"
+        "shirt model {model} is no FPC shirt"
     );
     if fpc {
         kit_config::apply_fpc(&mut config);
