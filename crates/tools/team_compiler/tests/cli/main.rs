@@ -195,6 +195,7 @@ impl Run {
                 | PipelineEvent::ExportsExpected { .. }
                 | PipelineEvent::FolderStatus { .. }
                 | PipelineEvent::Output(_)
+                | PipelineEvent::ExportRefused { .. }
                 | PipelineEvent::Progress { .. }
                 | PipelineEvent::Complete { .. }
                 | PipelineEvent::UnmigratedContentFound => {}

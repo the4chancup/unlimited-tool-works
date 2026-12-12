@@ -12,7 +12,8 @@
 //! header every view draws (`collapsing_header`), a tool's
 //! toolbar row with its group separator, its framed scope and the Ctrl-only
 //! key its shortcuts match (`toolbar`), the measure that
-//! places text by its ink (`ink`), the button frame a clickable picture shows while in
+//! places text by its ink (`ink`), the dashed edge a frame or a blocked cell
+//! draws (`dashed_rect`), the button frame a clickable picture shows while in
 //! use (`in_use_frame`), the slider with its value box (`slider`), the wheel stepping a combo box or a drag value (`wheel`), the modal window
 //! every dialog draws through (`modal`), the spacing of stacked fields
 //! and checkboxes (`FIELD_SPACING`, `CHECKBOX_SPACING`, `checkbox_row`) and of a
@@ -26,6 +27,7 @@
 mod choice;
 mod collapsing_header;
 mod combo;
+mod dashed;
 mod dock;
 mod enabled;
 mod in_use_frame;
@@ -47,6 +49,7 @@ pub use choice::{
 };
 pub use collapsing_header::collapsing_header;
 pub use combo::{combo_item, combo_label, combo_separator};
+pub use dashed::dashed_rect;
 pub use dock::BottomDock;
 pub use enabled::{add_enabled, add_enabled_ui};
 pub use in_use_frame::in_use_frame;

@@ -92,7 +92,8 @@ each line saying what it waits on.
   Astra's round on it waits for a Codex window.
 - The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
   asks of 2026-12-12 (`SQUAD/s5/try`): drafted, built and merged (`sqshow`), its SWE-2 round ruled,
-  ending its loop (`S1sqshow`), its fixes made (`s1sqshowfix`); its look beside the draft is done, the toggle's chosen word now blue as the draft has it
+  ending its loop (`S1sqshow`), its fixes made (`s1sqshowfix`), and the tests' label lookup made to refuse a
+  label two widgets share (`uniquelabel`), its merge next; its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
   are merged (`sparse`, `flicker`), their review round next.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
@@ -103,8 +104,9 @@ each line saying what it waits on.
   round next, over them and the data folder tested before the reassign question, now merged (`idfolderfirst`). Both halves of the upgrader's slice are merged, the shared run (`euview/run/share`)
   and the window itself (`euview/run/view`); the first's review round is ruled, ending its loop, and its
   closing fixes made (`s1euviewsharefix`); the window's look is taken, its three differences from the draft
-  being fixed (`euviewlookfix`), and its round next. The Compiler's settings form is
-  merged, its review round and its look next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
+  fixed (`euviewlookfix`), their look again and the window's round next. The Compiler's settings form is
+  merged and its look taken, two differences from the draft being fixed (`settingslookfix`), its review
+  round next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`).
 
@@ -826,8 +828,24 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [ ] **S1gridsettings** its SWE-2 loop's first round (shipped code), over `6901846e9`, then Astra's;
          briefed in `4cc-studio-temp/review_s1gridsettings` (`.tmp/s1gridsettings.md` there), its trio for the
          hour from 01:01
-       - [ ] **settingslook** the built menu's Compiler section beside the draft's, in a build whose version
-         carries `vgl27` (every other build keeps the Compiler command-line only and leaves its section out)
+       - [x] **settingslook** the built menu's Compiler section beside the draft's, in a build whose version
+         carries `vgl27` (every other build keeps the Compiler command-line only and leaves its section out).
+         Seen 2026-12-13 on the `look_grid` build at `ccb771b42` (its Compiler taken off `CLI_ONLY`), opened
+         from the Compiler's gear (`.tmp/lead/settingslook/`: `pair_settings.png`, the build left, the draft
+         right, from `.tmp/lead/settingslook_draft.py`): the twelve rows match the draft's word for word, in
+         its order, with the same kinds of widget. Two differences, for `settingslookfix`. The draft's own
+         Settings window threw on opening, the File explorer draft having no `TOOL_SETTINGS_SPEC` entry; fixed
+         in the draft (an empty entry)
+         - [~] **settingslookfix** running from 2026-12-13 00:12 on SWE-2 Flash Medium in
+           `4cc-studio-temp/sk_settingslookfix` (`.tmp/settingslookfix_brief.md` there; the draft's widths
+           measured by `.tmp/lead/settingslook_widths.py`: dropdowns 78, 53 and 51, every text field 440).
+           The name fields (Output CPK name, Teams CPK name, Bins and Refs CPK names)
+           stand at egui's default width, where the draft gives every settings text field one width
+           (`.settings-body input[type=text]`, 440) and the build's path fields take 472 so a Steam path
+           shows whole: `text_row` to take the path fields' width. And the DDS compression dropdown is wider
+           than the draft's, which is as wide as its longest choice; the common grid's PES version and Theme
+           dropdowns differ the same way, built before this slice: the brief first reads DECISIONS and
+           `plans/core/gui.md` for a ruling on a dropdown's width, then matches the draft or cites it
      - [ ] **rows** the row actions, the untagged export's Full and Midcup buttons among them (TC-GUI-08)
      - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
        them). Merged 2026-12-12 (`sk/gridids`, `6041f10a0`): Opus, landed first time; the lead's review
@@ -2304,8 +2322,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               text read against the code (the lead's rulings file, after "Round S1sqshow"). save_editor's
               1,359 and 68 tests, clippy and fmt clean
             - [ ] **A1sqshow** Astra's round over `sqshow` and `sqtoggleblue` (`ccb771b42`), for a Codex window
-            - [ ] **uniquelabel** the tests' `node_labeled` refuses a label two widgets carry, so a slice that
-              adds a second widget of one name fails the tests that look it up (prevention, S1sqshow-2)
+            - [/] **uniquelabel** the tests' `node_labeled` refuses a label two widgets carry, so a slice that
+              adds a second widget of one name fails the tests that look it up (prevention, S1sqshow-2).
+              Ran 2026-12-13 00:14 to 00:41 on SWE-2 Flash Medium in `4cc-studio-temp/sk_uniquelabel`
+              (`.tmp/uniquelabel_brief.md` there), landed first time; committed on `sk/uniquelabel`
+              (`72c68b036`), its merge waiting for `euviewlookfix` to leave the main tree. Three tests met the
+              panic and now find their widget by place (a pick list's row below its cell, each Unchanged radio
+              under its group's title, the Copy/swap menu checked for presence as before); the panic itself seen
+              red on the Squad test's old first-`All` lookup. save_editor 1,359 and 68, clippy, fmt (the lead's
+              rerun)
+              - [ ] **S1uniquelabel** its SWE-2 round (test code of shipped code)
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
@@ -11457,10 +11483,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           separator lines show in the log as empty "Info -" lines; and its refusal "error: the output folder
           … already exists" shows as an Info line, not an Error. The draft's drop invitation, Browse, the
           loose switch, Files | Grid and the split Upgrade wait for their own slices
-          - [~] **euviewlookfix** those three: the empty state drawn as the draft's, blank output lines left
+          - [x] **euviewlookfix** those three: the empty state drawn as the draft's, blank output lines left
             out of the window's log, and a refusal shown as an Error line naming its export, sent as an
-            event of its own (DECISIONS 2026-12-13; `plans/export_upgrader.md` "What is printed"). Being
-            briefed: a SWE-2 search for the texts and code that state the three first
+            event of its own (DECISIONS 2026-12-13; `plans/export_upgrader.md` "What is printed"). Ran
+            2026-12-13 00:05 to 00:44 on SWE-2 Flash Medium in the main tree (`.tmp/euviewlookfix_brief.md`),
+            landed first time, after a SWE-2 Flash search for every text and test that states the three
+            (`.tmp/lead/search_euviewlookfix.md.findings.md`). Committed on main 2026-12-13: the
+            `ExportRefused` event, the log leaving an empty `Output` out (the Compiler's log too, which
+            sends none), the dashed frame through `studio_core::widgets::dashed_rect` (the grid's blocked
+            cell shares it), the spec's event paragraphs. The upgrader's CLI tests read the console's lines
+            of both events, their expected lines unchanged. Each test seen red on its wrong versions (the
+            report, `.tmp/euviewlookfix_brief.notes.md`); the lead's rerun of the touched crates' tests,
+            clippy and fmt passed (`.tmp/lead/euviewlookfix_verify.log`)
+            - [ ] **S1euviewlookfix** its SWE-2 round (shipped code)
+            - [ ] **euviewrelook** the three seen fixed in a built window beside the draft
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an

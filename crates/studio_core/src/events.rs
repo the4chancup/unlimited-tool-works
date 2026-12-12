@@ -10,8 +10,9 @@
 //! text after the head (`message_body`), and only the head differs: the console names the
 //! export as its `ExportStarted` or `ExportNamed` event did (the Compiler's, its file name),
 //! the window by the source the tool gives the line. Any other event the log shows is the
-//! console's line after an `Info - ` head, and a tool's own lines (a run's exit, a refusal)
-//! are their text after a `Severity - ` head (`LogLine::plain`).
+//! console's line after an `Info - ` head, an empty `Output` none, and a tool's own lines
+//! (a run's exit) are their text after a `Severity - ` head (`LogLine::plain`); an export a
+//! run of several refused or aborted is an `Error` line naming it (`ExportRefused`).
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -102,9 +103,20 @@ pub enum PipelineEvent {
     /// text (a JSON report, a document), or a line that frames its findings (the Export
     /// upgrader's naming line before each export of a run of several, and its closing
     /// tally). The console prints it to stdout, and to a run's log file, and a tool's log
-    /// shows it as one entry. A command whose result is such text reports nothing else on
+    /// shows it as one entry, an empty line (a run's separator) none. A
+    /// command whose result is such text reports nothing else on
     /// success, so stdout parses (`save-editor diff --json`).
     Output(String),
+    /// An export a command of several exports refused or aborted, and went on
+    /// past: `name` the input's file name, as the naming line gives it, `reason`
+    /// the refusal's text. The console prints it as the line `error: <reason>`;
+    /// a tool's log shows it as an `Error` line naming the export.
+    ExportRefused {
+        /// The input's file name, as the naming line gives it.
+        name: String,
+        /// The refusal's text.
+        reason: String,
+    },
     // The run strip needs stage, elapsed time, files written, and memory in
     // use — more than `Progress` carries. Extend `Progress` with these fields
     // or add separate `StageChanged`/`MetricsUpdated` events before implementing
@@ -333,6 +345,7 @@ impl EventLines {
                 Some(message_line(export.map(String::as_str), message))
             }
             PipelineEvent::Output(text) => Some(text.clone()),
+            PipelineEvent::ExportRefused { reason, .. } => Some(format!("error: {reason}")),
             PipelineEvent::ExportsExpected { .. }
             | PipelineEvent::ExportProcessed { .. }
             | PipelineEvent::FolderStatus { .. }
@@ -661,6 +674,18 @@ mod tests {
         assert_eq!(
             EventLines::new().line(&PipelineEvent::Output(text.to_owned())),
             Some(text.to_owned())
+        );
+    }
+
+    #[test]
+    fn a_refusal_is_the_error_line_without_the_name() {
+        // The console's line is the reason alone: the name is the log line's.
+        assert_eq!(
+            EventLines::new().line(&PipelineEvent::ExportRefused {
+                name: "trg Spring".to_owned(),
+                reason: "the output folder exists".to_owned(),
+            }),
+            Some("error: the output folder exists".to_owned())
         );
     }
 

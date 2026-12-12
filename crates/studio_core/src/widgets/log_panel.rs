@@ -40,26 +40,38 @@ impl LogLine {
     /// show. `lines` is the run's formatter: events it does not show (an
     /// `ExportStarted`) still update it. A `Message` is a [`LogLine::finding`]
     /// whose source is `source` applied to its export's name, or `export <id>` when
-    /// no event named the export; a message about no export has no source. Any
-    /// other shown event is a plain `Info` line of the formatter's text.
+    /// no event named the export; a message about no export has no source. An
+    /// `ExportRefused` is an `Error` line: `Error - `, `source` applied to the
+    /// export's name, ` - `, then the reason. An `Output` of empty text (a run's
+    /// separator) shows no line; any other shown event is a plain `Info` line of
+    /// the formatter's text.
     pub fn from_event(
         lines: &mut EventLines,
         event: &PipelineEvent,
         source: &dyn Fn(&str) -> String,
     ) -> Option<LogLine> {
         let text = lines.line(event)?;
-        let PipelineEvent::Message(message) = event else {
-            return Some(LogLine::plain(Severity::Info, text));
-        };
-        let source =
-            message
-                .scope
-                .export_id()
-                .map(|export_id| match lines.export_name(export_id) {
-                    Some(name) => source(name),
-                    None => format!("export {}", export_id.0),
-                });
-        Some(LogLine::finding(source.as_deref(), message))
+        match event {
+            PipelineEvent::Message(message) => {
+                let source =
+                    message
+                        .scope
+                        .export_id()
+                        .map(|export_id| match lines.export_name(export_id) {
+                            Some(name) => source(name),
+                            None => format!("export {}", export_id.0),
+                        });
+                Some(LogLine::finding(source.as_deref(), message))
+            }
+            PipelineEvent::ExportRefused { name, reason } => Some(LogLine {
+                severity: Severity::Error,
+                code: None,
+                head: format!("{} - {} - ", Severity::Error.name(), source(name)),
+                body: reason.clone(),
+            }),
+            PipelineEvent::Output(text) if text.is_empty() => None,
+            _ => Some(LogLine::plain(Severity::Info, text)),
+        }
     }
 
     /// A finding's line: `Severity - <source> - `, or `Severity - ` with no source, then the

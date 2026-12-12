@@ -598,11 +598,14 @@ need a header to be read:
 The source name comes from the export's `ExportStarted` or `ExportNamed` event. The scope is
 the folder or file path, `<file> line <n>` for a roster entry, and nothing for the export itself
 or a run-wide finding. The context fields, when the finding has any, follow in parentheses, in
-template order. Other events print nothing, `Output` aside.
+template order. Other events print nothing, `Output` aside; an export a run of several
+exports refused or aborted prints as `error: <reason>` (`ExportRefused`).
 
 **A command's result text.** `PipelineEvent::Output(String)` carries text a CLI command prints
-as its result, a JSON report or a document: `EventLines` gives it back as it is, so the console
-printer writes it to stdout with no prefix or folding, and a tool's log shows it as one entry. A
+as its result, a JSON report or a document, or a line that frames its findings: `EventLines`
+gives it back as it is, so the console
+printer writes it to stdout with no prefix or folding, and a tool's log shows it as one entry,
+an empty line (a run's separator) none. A
 command whose result is such text reports nothing else on success (its findings go in the text),
 so stdout parses (`save-editor diff --json`). We do this, not return the text from `cli_run`,
 because the printer thread owns stdout while a command runs: a second writer would interleave with
@@ -616,7 +619,8 @@ line it is about when it names one, and its context fields when it has any. Only
 differs. The console
 names the export as its `ExportStarted` or `ExportNamed` event did, which for the Compiler
 is the export's file name. Any other event the log shows reads as the console's line after
-an `Info - ` head. The
+an `Info - ` head, an empty `Output` none; an `ExportRefused` is an `Error` line naming the
+export, `Error - <name> - <reason>`. The
 Compiler's log heads a line with its row's label, as the grid shows it: the team (a Warning
 on `/co/` reads `Warning - /co/ - `), or the export's display name when it has no team. An
 export the grid has no row for yet is headed by its file name. A finding about no export has

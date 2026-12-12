@@ -5,7 +5,7 @@ use std::fs;
 
 use export_upgrader::test_exports::note;
 use pes_version::PesVersion;
-use studio_core::PipelineEvent;
+use studio_core::{EventLines, PipelineEvent};
 
 use crate::common::{Run, Sandbox, snapshot};
 
@@ -23,13 +23,18 @@ fn upgrade_several(sandbox: &Sandbox, inputs: &[&str], flags: &[&str]) -> Run {
     sandbox.run(&args)
 }
 
-/// The text of every `Output` event the run emitted, in order: the naming
-/// lines, the empty lines between blocks, the `error:` lines and the tally.
-fn output_lines(run: &Run) -> Vec<&str> {
+/// The lines `EventLines` gives the run's `Output` and `ExportRefused`
+/// events, in order: the naming lines, the empty lines between blocks, the
+/// `error:` lines and the tally — the lines the run prints outside its
+/// findings.
+fn output_lines(run: &Run) -> Vec<String> {
+    let mut lines = EventLines::new();
     run.events
         .iter()
         .filter_map(|envelope| match &envelope.event {
-            PipelineEvent::Output(text) => Some(text.as_str()),
+            PipelineEvent::Output(_) | PipelineEvent::ExportRefused { .. } => {
+                lines.line(&envelope.event)
+            }
             _ => None,
         })
         .collect()
@@ -709,8 +714,8 @@ fn the_exit_code_is_the_worst_exports_and_only_a_clean_one_counts_as_upgraded() 
     );
     assert!(sandbox.path("co Full - Spring").is_dir(), "{stdout}");
     assert_eq!(
-        output_lines(&run).last(),
-        Some(&"Upgraded: 1. Not upgraded: 2."),
+        output_lines(&run).last().map(String::as_str),
+        Some("Upgraded: 1. Not upgraded: 2."),
         "{stdout}"
     );
 }
@@ -804,7 +809,7 @@ fn all_upgrades_every_export_in_the_folder_in_name_order() {
     ]);
     assert_eq!(run.exit_code(), 3, "{}", run.stdout());
     let lines = output_lines(&run);
-    let refused = lines.get(5).copied().unwrap_or_default();
+    let refused = lines.get(5).map(String::as_str).unwrap_or_default();
     assert!(
         refused.starts_with("error: ") && refused.contains("already exists"),
         "{lines:?}"
@@ -920,7 +925,10 @@ fn an_export_that_aborts_does_not_stop_the_run() {
         lines[1].starts_with("error: ") && lines[1].contains("already exists"),
         "{lines:?}"
     );
-    assert_eq!(lines.last(), Some(&"Upgraded: 1. Not upgraded: 1."));
+    assert_eq!(
+        lines.last().map(String::as_str),
+        Some("Upgraded: 1. Not upgraded: 1.")
+    );
 }
 
 // EU-CLI-11, EU-REF-05

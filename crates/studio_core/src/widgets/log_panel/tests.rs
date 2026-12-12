@@ -1154,6 +1154,45 @@ fn from_event_maps_a_message_to_its_severity_code_and_head() {
 }
 
 #[test]
+fn an_empty_output_shows_no_line_and_a_refusal_is_an_error_line() {
+    let mut formatter = EventLines::new();
+    assert_eq!(
+        LogLine::from_event(
+            &mut formatter,
+            &PipelineEvent::Output(String::new()),
+            &bracketed
+        ),
+        None,
+        "a run's separator is no log line"
+    );
+    assert_eq!(
+        LogLine::from_event(
+            &mut formatter,
+            &PipelineEvent::Output("Upgrading co Spring".to_owned()),
+            &bracketed
+        ),
+        Some(LogLine::plain(Severity::Info, "Upgrading co Spring")),
+        "a naming line is an Info line of its text"
+    );
+    assert_eq!(
+        LogLine::from_event(
+            &mut formatter,
+            &PipelineEvent::ExportRefused {
+                name: "trg Spring".to_owned(),
+                reason: "R".to_owned(),
+            },
+            &bracketed
+        ),
+        Some(LogLine {
+            severity: Severity::Error,
+            code: None,
+            head: "Error - [trg Spring] - ".to_owned(),
+            body: "R".to_owned(),
+        })
+    );
+}
+
+#[test]
 fn a_line_s_text_is_its_head_then_its_body() {
     let message = unlisted(
         Severity::Warning,

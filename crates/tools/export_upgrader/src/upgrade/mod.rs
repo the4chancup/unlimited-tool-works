@@ -156,6 +156,19 @@ impl RunEvents {
         self.emit(None, PipelineEvent::Output(line));
     }
 
+    /// An export the run refused or aborted, named as its naming line names
+    /// it: the console prints the `error: ` line, the window's log an `Error`
+    /// line naming the export.
+    fn refused(&self, name: &str, reason: String) {
+        self.emit(
+            None,
+            PipelineEvent::ExportRefused {
+                name: name.to_owned(),
+                reason,
+            },
+        );
+    }
+
     /// An export entered the run: the console names its findings by this name.
     fn started(&self, export_id: ExportId, display_name: &str) {
         self.emit(
@@ -422,7 +435,8 @@ pub(crate) fn run(args: &UpgradeArgs, ctx: &ToolContext) -> Result<u8, CliError>
             events = events.next_run();
             events.output(String::new());
         }
-        events.output(format!("Upgrading {}", naming_line_name(path)));
+        let name = naming_line_name(path);
+        events.output(format!("Upgrading {name}"));
         let outcome = check_export(path, args)
             .and_then(|invocation| upgrade_export(&invocation, args, save.as_ref(), &mut events));
         let exit_code = match outcome {
@@ -431,7 +445,7 @@ pub(crate) fn run(args: &UpgradeArgs, ctx: &ToolContext) -> Result<u8, CliError>
                 // The progress line counts every export done once, whatever
                 // its outcome.
                 events.processed(INPUT);
-                events.output(format!("error: {error}"));
+                events.refused(&name, error.to_string());
                 error.exit_code
             }
         };

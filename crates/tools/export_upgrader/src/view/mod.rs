@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use pes_savefile::discovery::SavefileCandidate;
 use pes_version::PesVersion;
-use studio_core::widgets::{add_enabled, resting_edge, text_box};
+use studio_core::widgets::{add_enabled, dashed_rect, resting_edge, text_box};
 use studio_core::{
     ActionEffect, CliError, CommandRun, EventLines, HelpTarget, LogLine, Notice, NoticeAction,
     NoticeKind, PipelineEvent, PipelineEventEnvelope, Polled, Severity, ToolContext,
@@ -235,15 +235,16 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
     });
 }
 
-/// The list: the weak column title `Old export`, then one row per export of
-/// `exports_in`'s order, each its `old_exports\<name>` path, in a scroll area.
-/// A missing or empty folder shows `No old exports found` and the folder's
-/// path; any other listing error its message and the path.
+/// The list: the weak column title `Old export` over one row per export of
+/// `exports_in`'s order, each its `old_exports\<name>` path, in a scroll
+/// area. A missing or empty folder instead centres `No old exports found` and
+/// the folder's path in a frame with a dashed edge; any other listing error
+/// keeps the title, then its message and the path.
 fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &Tool) {
-    ui.weak("Old export");
     let old_exports = old_exports(ctx);
     match &tool.exports {
         Some(Ok(paths)) if !paths.is_empty() => {
+            ui.weak("Old export");
             egui::ScrollArea::vertical()
                 .id_salt((TOOL_ID, "exports"))
                 .auto_shrink([false, false])
@@ -256,17 +257,37 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &Tool) {
                 });
         }
         Some(Err(error)) if error.kind() != io::ErrorKind::NotFound => {
+            ui.weak("Old export");
             ui.colored_label(
                 ui.visuals().error_fg_color,
                 format!("The folder cannot be read: {error}"),
             );
             path_label(ui, &old_exports);
         }
-        _ => {
-            ui.strong("No old exports found");
-            path_label(ui, &old_exports);
-        }
+        _ => empty_state(ui, &old_exports),
     }
+}
+
+/// The empty state: `No old exports found` and the folder's path, each centred
+/// in a frame as wide as the list and as tall as its content and 24 points of
+/// padding, its edge dashed, 8 points under what is above.
+fn empty_state(ui: &mut egui::Ui, old_exports: &std::path::Path) {
+    ui.add_space(8.0);
+    let width = ui.available_width();
+    let response = egui::Frame::new()
+        .inner_margin(egui::Margin::same(24))
+        .show(ui, |ui| {
+            ui.set_min_width(width - 48.0);
+            ui.vertical_centered(|ui| {
+                ui.strong("No old exports found");
+                path_label(ui, old_exports);
+            });
+        });
+    dashed_rect(
+        ui.painter(),
+        response.response.rect,
+        ui.visuals().widgets.noninteractive.bg_stroke,
+    );
 }
 
 /// `path`'s text, monospace, as a list row or the folder path under a notice.

@@ -229,8 +229,6 @@ pub(crate) fn shows_icon(state: CellState) -> bool {
 pub(crate) const RADIUS: f32 = 2.0;
 /// The width of a Warning's or an Error's ring, inside the cell's edge.
 const RING: f32 = 3.0;
-/// A blocked cell's dashes, and the gaps between them.
-const DASH: f32 = 3.0;
 /// A kit swatch's height, and its inset from the cell's left, right and bottom edges
 /// (the draft's `.tc-sw`).
 const SWATCH_HEIGHT: f32 = 9.0;
@@ -248,20 +246,7 @@ pub(crate) fn paint(painter: &egui::Painter, look: &Look, rect: egui::Rect) {
 /// `look`'s fill in `rect`, or a blocked cell's dashed edge.
 pub(crate) fn paint_fill(painter: &egui::Painter, look: &Look, rect: egui::Rect) {
     if look.dashed {
-        let edge = rect.shrink(0.5);
-        let path = [
-            edge.left_top(),
-            edge.right_top(),
-            edge.right_bottom(),
-            edge.left_bottom(),
-            edge.left_top(),
-        ];
-        painter.extend(egui::Shape::dashed_line(
-            &path,
-            egui::Stroke::new(1.0, look.text),
-            DASH,
-            DASH,
-        ));
+        studio_core::widgets::dashed_rect(painter, rect, egui::Stroke::new(1.0, look.text));
     } else {
         painter.rect_filled(rect, RADIUS, look.fill);
     }

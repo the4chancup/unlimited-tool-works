@@ -149,6 +149,7 @@ impl Run {
                 PipelineEvent::ExportStarted { .. }
                 | PipelineEvent::ExportNamed { .. }
                 | PipelineEvent::Output(_)
+                | PipelineEvent::ExportRefused { .. }
                 | PipelineEvent::ExportsExpected { .. }
                 | PipelineEvent::ExportProcessed { .. }
                 | PipelineEvent::FolderStatus { .. }

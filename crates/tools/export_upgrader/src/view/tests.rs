@@ -452,6 +452,10 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
     fs::create_dir_all(w.root.join("old_exports/x.upgrading")).unwrap();
     fs::write(w.root.join("old_exports/notes.txt"), b"notes").unwrap();
     draw_empty(&mut w);
+    assert!(
+        painted(&w).iter().any(|text| text == "Old export"),
+        "the list keeps its column title"
+    );
     let expected = ["A export", "b export"]
         .map(|name| Path::new("old_exports").join(name).display().to_string());
     assert_eq!(
@@ -479,7 +483,72 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
         painted(&w).iter().any(|text| text == &path),
         "the old_exports path is painted"
     );
+    assert!(
+        !painted(&w).iter().any(|text| text == "Old export"),
+        "the empty state has no column title"
+    );
     assert!(button(&nodes, "Upgrade").is_disabled());
+
+    // The frame's rectangle is read off its painted dashes, never the code's
+    // constants: every dash is a line segment in the resting stroke's colour,
+    // its ends on the frame's edge.
+    let stroke = w
+        .window
+        .ctx
+        .style_of(egui::Theme::Dark)
+        .visuals
+        .widgets
+        .noninteractive
+        .bg_stroke;
+    let mut dashes = Vec::new();
+    for clipped in &w.window.shapes {
+        if let egui::Shape::LineSegment { points, stroke: s } = &clipped.shape
+            && *s == stroke
+        {
+            dashes.push(*points);
+        }
+    }
+    assert!(
+        dashes.len() > 8,
+        "the frame's edge is dashes, not one solid stroke: {} segments",
+        dashes.len()
+    );
+    let mut edge = egui::Rect::NOTHING;
+    for points in &dashes {
+        for point in points {
+            edge = edge.union(egui::Rect::from_min_max(*point, *point));
+        }
+    }
+    // `dashed_rect` draws the edge 0.5 points inside the frame.
+    let frame = edge.expand(0.5);
+    let centre_x = |text: &str| {
+        let node = nodes
+            .iter()
+            .find(|node| node.value() == Some(text))
+            .unwrap_or_else(|| panic!("no label with text {text:?}"));
+        let bounds = node.bounds().expect("a drawn node has bounds");
+        ((bounds.x0 + bounds.x1) / 2.0) as f32
+    };
+    for text in ["No old exports found", path.as_str()] {
+        assert!(
+            (centre_x(text) - frame.center().x).abs() <= 1.0,
+            "{text:?} is centred in the frame: {} vs {}",
+            centre_x(text),
+            frame.center().x
+        );
+    }
+    let first_top = nodes
+        .iter()
+        .find(|node| node.value() == Some("No old exports found"))
+        .and_then(|node| node.bounds())
+        .expect("the first text's bounds")
+        .y0 as f32;
+    assert!(
+        first_top - frame.top() >= 23.5,
+        "24 points of padding above the first text: {} vs {}",
+        first_top,
+        frame.top()
+    );
 }
 
 // EU-GUI-02, but its count cell
@@ -564,7 +633,7 @@ fn the_notice_counts_only_the_exports_written() {
     // /trg/ (822) is absent from the PES 21 fixture save, so its upgrade is
     // refused: processed, never written.
     minimal_old_export(&w, "trg Spring", "/trg/");
-    game_save(&w.documents, PesVersion::Pes21, None);
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
     let nodes = draw_empty(&mut w);
     upgrade_to_end(&mut w, &nodes);
     let ShellRequest::Notify(notice) = w.requests.try_recv().unwrap() else {
@@ -574,6 +643,43 @@ fn the_notice_counts_only_the_exports_written() {
         notice.text, "Upgraded 1 export",
         "one written export, not two processed"
     );
+
+    // The refused export is one Error line naming it and giving the reason;
+    // the run's empty separator lines show nothing, and the naming lines and
+    // tally are Info lines.
+    let reason = format!(
+        "--savefile {} does not hold the export's team /trg/",
+        save.display()
+    );
+    let errors: Vec<&studio_core::LogLine> = w
+        .tool
+        .lines
+        .iter()
+        .filter(|line| line.severity == studio_core::Severity::Error)
+        .collect();
+    assert_eq!(errors.len(), 1, "one Error line: {:?}", w.tool.lines);
+    assert_eq!(errors[0].head, "Error - trg Spring - ");
+    assert_eq!(errors[0].body, reason);
+    assert!(errors[0].code.is_none());
+    assert!(
+        w.tool.lines.iter().all(|line| !line.body.is_empty()),
+        "no line with an empty body: {:?}",
+        w.tool.lines
+    );
+    for text in [
+        "Upgrading co Spring",
+        "Upgrading trg Spring",
+        "Upgraded: 1. Not upgraded: 1.",
+    ] {
+        assert!(
+            w.tool
+                .lines
+                .iter()
+                .any(|line| line.severity == studio_core::Severity::Info && line.body == text),
+            "no Info line of {text:?}: {:?}",
+            w.tool.lines
+        );
+    }
 
     let mut w = open("view_run_none", PesVersion::Pes21);
     minimal_old_export(&w, "trg Spring", "/trg/");

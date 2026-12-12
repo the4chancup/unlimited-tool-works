@@ -183,6 +183,7 @@ fn print_events(
             | PipelineEvent::FolderStatus { .. }
             | PipelineEvent::Message(_)
             | PipelineEvent::Output(_)
+            | PipelineEvent::ExportRefused { .. }
             | PipelineEvent::Progress { .. }
             | PipelineEvent::UnmigratedContentFound => None,
         };
@@ -277,6 +278,7 @@ impl RunCounts {
             | PipelineEvent::FolderStatus { .. }
             | PipelineEvent::Message(_)
             | PipelineEvent::Output(_)
+            | PipelineEvent::ExportRefused { .. }
             | PipelineEvent::Complete { .. }
             | PipelineEvent::UnmigratedContentFound => {}
         }
