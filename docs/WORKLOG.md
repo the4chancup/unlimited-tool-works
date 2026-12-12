@@ -48,13 +48,14 @@ each line saying what it waits on.
   waiting on a question to the maintainer.
 - The Save editor's ruled part `s2`: Astra's rounds over its kit slots dialog (`A1seruledb1`) and its
   Comparator and Apply (`A1seruledb2`) are ruled, the first's tests added (`a1seruledb1fix`), the second's
-  fixes (`a1seruledb2fix`) merged.
+  fixes (`a1seruledb2fix`) merged; the team file panel's pairing list reaches its cap with no notes under it
+  (`pairingroom`), its SWE-2 round owed.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's `A1winbar` ruled and fixed, ending its reviews),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
   (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round next, one part waiting on a
   question to the maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
-  both built on Sonnet, whose trial as a sidekick has ended; the first's SWE-2 round (`S1cmplist`) is ruled, its fixes (`s1cmplistfix`) merged, Astra's round (`A1cmplist`) next.
+  both built on Sonnet, whose trial as a sidekick has ended; the first's SWE-2 round (`S1cmplist`) is ruled, its fixes (`s1cmplistfix`) merged, Astra's round briefed for the next Codex window.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -88,11 +89,11 @@ each line saying what it waits on.
   (`A1e`, `A1c`, `A1d`) and the Save editor's code (`A1ha`) done; the last three (the Save editor's tests,
   the widgets, the shell) wait on the maintainer's choice of route, after `A1hb` was cut off with no report.
   The last checkpoint passed at
-  `e2fb477d`, Linux gates included (`.tmp/pipeline_e2fb477d.log`), with two mutants missed (`E2FBSURV`). The
+  `e2fb477d`, Linux gates included (`.tmp/pipeline_e2fb477d.log`), with two mutants missed (`E2FBSURV`), now tested, their SWE-2 round (`S1e2fbsurv`) running. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, is named so on that version (the maintainer, 2026-12-11), drafted, its
-  code merged (`CONDNAME`), its SWE-2 round (`S1condname`) ruled with nothing accepted, Astra's (`A1condname`) next, the built window's look (`condnamelook`) owed; the
+  code merged (`CONDNAME`), its SWE-2 round (`S1condname`) ruled with nothing accepted, Astra's (`A1condname`) next, the built window's look (`condnamelook`) done with no difference; the
   Neon round over all the stat names' commits, `N1statnames`, is ruled (7 accepted, none on a real input), its
   fixes merged (`statnamesfix`), which ends the stat names' reviews.
 - The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
@@ -2363,10 +2364,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               follows its contents a frame behind); the lead replaced its hand-computed fix with egui's
               `min_scrolled_height`, seen red without it. Report `.tmp/brief_a1seruledb2fix.notes.md` in
               `4cc-studio-temp/sk_a1seruledb2fix`
-              - [ ] **pairingroom** whether the team file panel's pairing list, with no notes under it, is held
-                short the same way once a file is picked into a smaller window: no test reaches that scene. A
-                scene with a squad file that brings no notes, in the shortest window, its scroll bar against
-                its room; if short, the same `min_scrolled_height` in `pairing_rows`
+              - [x] **pairingroom** whether the team file panel's pairing list, with no notes under it, is held
+                short the same way once a file is picked into a smaller window. It is not: done 2026-12-12 by the
+                lead, a test (`the_pairing_reaches_its_cap_in_the_shortest_window_with_no_notes`, PES 2019's squad
+                file onto PES 2019's `/co/` in the 600-point window) shows the list's room there is over its
+                240-point cap and the list reaches the cap, so `pairing_rows` needs no change. Seen failing on the
+                list given half its room (158 points); clippy and fmt clean (`.tmp/lead/pairingroom_clippy.log`)
+                - [ ] **S1pairingroom** its SWE-2 round, one test by the lead with no sidekick, at a free SWE-2.1
+                  hour
           - [ ] **A1seruleds1b** `s1`'s picture dialog and Copy/swap stats: the build's part (`5f80dd92b`) and the
             fixes since (`72e54d47e`, `0ce6b36ff`), about 410 new lines; brief `.tmp/a1seruleds1b.md` in
             `4cc-studio-temp/review_a1seruleds1b` (a worktree at `a66e17a07`, the diffs and the part's rulings
@@ -2939,7 +2944,9 @@ and no phase closes with one outstanding.
           opens, the clicks, the wheel, the separator, the width floor)
       - [ ] **cmplistpre** the held concern G4 (a second wheel notch lands on Export once the first pick shows
         it), waiting on the maintainer's answer (`docs/maintainer/questions.html`, `second-save-wheel-twice`)
-    - [ ] **A1cmplist** Astra's round over `CMPLIST` and `s1cmplistfix` (shipped code), at a Codex window
+    - [ ] **A1cmplist** Astra's round over `CMPLIST` and `s1cmplistfix` (shipped code), at a Codex window; brief
+      `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1cmplist` (a worktree at `37d3f09fa`, both diffs, both
+      briefs and the rulings beside it)
 - [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
   runs, found 2026-12-11: the overseer's firings 175 and 176 got no answer from their SWE-2.1 halves, and
   the `n1cic2count` sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half
@@ -6595,10 +6602,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   the whole UI under the 1280 design width, so no window's pane is under 1224, where the
                   flush-edge tests pass: the 904 was the brief's premise, wrong. The test dropped; the
                   83-character doc line's wrap in `interchange.rs` kept
-              - [ ] **A1condname** Astra's round over `CONDNAME` (shipped code), at a Codex window; its brief
-                settles that the logical pane is never under 1224
-              - [ ] **condnamelook** the built window's Stats screen on a PES 2021 and a PES 2017 save, captured
-                beside the draft's at the default size
+              - [ ] **A1condname** Astra's round over `CONDNAME` (shipped code), at a Codex window; brief
+                `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1condname` (a worktree at `37d3f09fa`, the diff,
+                the build's brief and the rulings beside it), which settles that the logical pane is never under 1224
+              - [x] **condnamelook** the built window's Stats screen on a PES 2021 and a PES 2017 save, captured
+                beside the draft's at the default size, done 2026-12-12 on a release build of `37d3f09fa`: no
+                difference. Conditioning on PES 2021 and Form on PES 2017; the second halves' labels and Captain at
+                one x, 20 points further right on PES 2017 in both; no Ability stats label wraps. Captures
+                `.tmp/lead/condnamelook/open{21,17}.png` beside `.tmp/lead/look_widths/look_stats{21,17}_default.png`
             - [x] **S1statnamesfox** its SWE-2.1 round over `7618a558d`, ruled 2026-12-06
               (`.tmp/lead/rulings_statnames.md`): 2 accepted, none of reach (a), so the SWE loop ends: the stats' doc
               comments no longer copy the games' names in brackets (they point at `stat_name`), and the plan's
@@ -10494,9 +10505,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       boundary, two bones exactly `POSITION_TOLERANCE` apart from 0 (so no rounding), which
                       conflict; both tests were seen red on the `<=` versions, by the lead, 2026-12-12. Checks:
                       `.tmp/lead/e2fb_verify.log` (both crates' tests, clippy, fmt)
-                      - [ ] **S1e2fbsurv** its one SWE-2 round, two tests by the lead with no sidekick; brief
-                        `.tmp/s1e2fbsurv.md` in `4cc-studio-temp/review_e2fbsurv` (at `4fa166fc9`), run at the next
-                        free SWE-2.1 hour
+                      - [~] **S1e2fbsurv** its one SWE-2 round, two tests by the lead with no sidekick; brief
+                        `.tmp/s1e2fbsurv.md` in `4cc-studio-temp/review_e2fbsurv` (at `4fa166fc9`), started
+                        2026-12-12 04:01 (`s1e2fbsurv.trio.log`)
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
                       merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
                       MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High
@@ -11268,7 +11279,9 @@ points there.
   2026-12-12 (the share's `897f851`): both recipes run as a command in the foreground are refused, two wrong
   versions seen red (the background call refused, a later word taken for the recipe)
   - [ ] **S1fgverify** its one SWE-2 round (a hook), in one script round with `S1timegate` and `S1pclogon` (one
-    SWE-2.1 hour for the three, after `S1e2fbsurv`'s)
+    SWE-2.1 hour for the three, after `S1e2fbsurv`'s); brief `.tmp/s1hooks.md` in `4cc-studio-temp/review_s1hooks`
+    (a worktree of claude-config-share at `c218a48`, both diffs, the logon file and the RUNBOOK's paragraph beside
+    it)
 - [x] **TIMEGATE** a guard for times written ahead of the clock: on 2026-12-12 the lead wrote a sidekick's start as
   03:24 in the worklog at 03:22, after `LEAD.md`'s rule to look every time up (written that night for the same
   slip, overseer firing 190) had already failed once. Caught before any commit. Done the same night (the share's

@@ -369,6 +369,46 @@ fn apply_stays_inside_the_shortest_window_with_a_pairing_and_notes() {
     );
 }
 
+// A squad file of the save's own version brings no notes, so the pairing
+// list has the room above the Sections row to itself: even in the
+// shortest window that room is over the list's cap, and the list reaches
+// the cap rather than stopping at the panel's height of the frame before.
+#[test]
+fn the_pairing_reaches_its_cap_in_the_shortest_window_with_no_notes() {
+    let (mut view, _) = open_on(PesVersion::Pes19, "interchange_short_window_no_notes", CO);
+    let pane = egui::vec2(DEFAULT_PANE.x, 600.0 - 24.0);
+    let mut window = Headless::sized(pane.x, pane.y);
+    picked(&mut window, &mut view, SQUAD_19, &lib_fixture(SQUAD_19));
+
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let nodes = nodes_in_window(&pairs, TITLE);
+    assert!(
+        nodes
+            .iter()
+            .any(|(_, node)| node.value() == Some("Who gets which record")),
+        "premise: the pairing list is drawn"
+    );
+    assert!(
+        !nodes.iter().any(|(_, node)| node
+            .value()
+            .is_some_and(|text| text.starts_with("Import notes"))),
+        "premise: no notes are drawn"
+    );
+    let bars: Vec<accesskit::Rect> = nodes
+        .iter()
+        .filter(|(_, node)| node.role() == Role::ScrollBar)
+        .filter_map(|(_, node)| node.bounds())
+        .collect();
+    let [bar] = bars[..] else {
+        panic!("premise: one scroll bar, the pairing's, its rows overflowing: {bars:?}")
+    };
+    assert!(
+        (bar.height() - f64::from(LIST_HEIGHT)).abs() <= 1.0,
+        "the pairing's scroll bar ({}) spans its cap ({LIST_HEIGHT})",
+        bar.height()
+    );
+}
+
 // The lists' room keeps the window's bottom margin and the line under
 // Apply off the screen's bottom, so the line that shows once Apply is
 // clicked fits the shortest window as it stands. A room that added the
