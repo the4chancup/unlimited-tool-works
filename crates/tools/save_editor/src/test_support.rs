@@ -135,20 +135,32 @@ pub(crate) fn assert_write_refused(
     );
 }
 
-/// `version`'s fixture save at the path discovery finds the game's own save at
-/// under `test`'s scratch folder (`<scratch>/KONAMI/<game folder>/[<digits>/]save/<file>`),
-/// for the tests of the running-game check, which asks only about that file.
-pub(crate) fn game_save(version: pes_version::PesVersion, test: &str) -> PathBuf {
+/// `version`'s fixture save at the game's own layout under `root`
+/// (`<root>/KONAMI/<game folder>[/<account>]/save/<file>`): `account` the
+/// account folder's name where the version keeps them, `None` the tests'
+/// `444444444444444444`; returns its path. For the tests of the
+/// running-game check, which asks only about that file.
+pub(crate) fn game_save_at(
+    root: &Path,
+    version: pes_version::PesVersion,
+    account: Option<&str>,
+) -> PathBuf {
     let layout = pes_savefile::discovery::save_layout(version);
-    let mut path = scratch(test).join("KONAMI").join(layout.game_folder);
+    let mut path = root.join("KONAMI").join(layout.game_folder);
     if layout.account_folders {
-        path.push("444444444444444444");
+        path.push(account.unwrap_or("444444444444444444"));
     }
     path.push("save");
     path.push(layout.file_name);
     std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
     std::fs::write(&path, pes_savefile::fixture_save(version)).expect("seed");
     path
+}
+
+/// `version`'s fixture save at the path discovery finds the game's own save at
+/// under `test`'s scratch folder, for the tests of the running-game check.
+pub(crate) fn game_save(version: pes_version::PesVersion, test: &str) -> PathBuf {
+    game_save_at(&scratch(test), version, None)
 }
 
 /// The game's own write of the save at `path`: the file read again,

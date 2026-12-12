@@ -5,7 +5,7 @@
 //! `--edit-mode-closed`, and never when the game loads nothing of the run.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use pes_savefile::model::player::STRIPPED_APPEARANCE_ID;
 use pes_savefile::model::team::RosterSlot;
@@ -24,19 +24,25 @@ use crate::{clean_model, patch_written};
 /// The salt the tests' own writes use; a save's bytes depend on it, its payload does not.
 const TEST_SALT: [u8; 320] = [7; 320];
 
+/// `version`'s fixture save written at `path`, its folder made: the bytes
+/// `install_save` and `install_game_save` both lay down.
+fn write_fixture_save(path: &Path, version: PesVersion) {
+    let file = EditFile::from_bytes(&fixture_save(version)).unwrap();
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, file.to_bytes(&TEST_SALT).unwrap()).unwrap();
+}
+
 /// Writes `version`'s fixture save as it is at the sandbox's
 /// `savefile_path` (`save/EDIT00000000`, which `sandboxed` names), and returns its path.
 pub(crate) fn install_save(sandbox: &Sandbox, version: PesVersion) -> PathBuf {
-    let file = EditFile::from_bytes(&fixture_save(version)).unwrap();
     let path = sandbox.root.join("save").join("EDIT00000000");
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(&path, file.to_bytes(&TEST_SALT).unwrap()).unwrap();
+    write_fixture_save(&path, version);
     path
 }
 
 /// `version`'s fixture save at the path discovery finds the game's own save at under the
 /// sandbox root — the only savefile path the running-game check asks about.
-pub(crate) fn install_game_save(sandbox: &Sandbox, version: PesVersion) -> PathBuf {
+fn install_game_save(sandbox: &Sandbox, version: PesVersion) -> PathBuf {
     let layout = pes_savefile::discovery::save_layout(version);
     let mut relative = format!("KONAMI/{}", layout.game_folder);
     if layout.account_folders {
@@ -44,10 +50,16 @@ pub(crate) fn install_game_save(sandbox: &Sandbox, version: PesVersion) -> PathB
     }
     relative.push_str(&format!("/save/{}", layout.file_name));
     let path = sandbox.root.join(&relative);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    let file = EditFile::from_bytes(&fixture_save(version)).unwrap();
-    fs::write(&path, file.to_bytes(&TEST_SALT).unwrap()).unwrap();
+    write_fixture_save(&path, version);
     path
+}
+
+/// PES 2021 running, the running-PES probe the savefile tests set.
+fn pes21_running() -> Vec<RunningPes> {
+    vec![RunningPes {
+        version: PesVersion::Pes21,
+        exe: None,
+    }]
 }
 
 /// A `settings.toml` holding one motion key, for `/xx/ Full Name`'s slot 05, the export
@@ -678,12 +690,6 @@ fn a_sideload_run_writes_the_savefile_and_a_patch_naming_no_cpk() {
 // TC-SAV-17
 #[test]
 fn a_sideload_run_with_its_game_running_writes_the_savefile_only_given_edit_mode_closed() {
-    fn pes21_running() -> Vec<RunningPes> {
-        vec![RunningPes {
-            version: PesVersion::Pes21,
-            exe: None,
-        }]
-    }
     fn pes19_running() -> Vec<RunningPes> {
         vec![RunningPes {
             version: PesVersion::Pes19,
@@ -745,13 +751,6 @@ fn a_sideload_run_with_its_game_running_writes_the_savefile_only_given_edit_mode
 // TC-SAV-17
 #[test]
 fn a_sideload_run_writes_a_savefile_at_a_plain_path_while_its_game_runs() {
-    fn pes21_running() -> Vec<RunningPes> {
-        vec![RunningPes {
-            version: PesVersion::Pes21,
-            exe: None,
-        }]
-    }
-
     let sandbox = Sandbox::new("savefile_sideload_running_plain");
     sandbox.write("PES/PES2021.exe", b"the game");
     let save = install_save(&sandbox, PesVersion::Pes21);

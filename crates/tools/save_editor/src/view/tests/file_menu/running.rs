@@ -35,7 +35,7 @@ fn press_save_as(window: &mut Headless, view: &mut SaveView) {
 
 // A save opened from a plain path is no file the game writes back: Save
 // with the save's own PES running writes at once and asks nothing.
-// SE-GUI-21
+// SE-GUI-26
 #[test]
 fn a_save_of_a_plain_path_writes_at_once_while_the_game_runs() {
     let path = fixture(PesVersion::Pes21, "save_plain_running");
@@ -53,11 +53,13 @@ fn a_save_of_a_plain_path_writes_at_once_while_the_game_runs() {
 }
 
 // Save as from the game's own save to a plain path writes that path: the
-// question is asked only of the game's save, so it writes at once.
-// SE-GUI-21
+// question is asked only of the game's save, so it writes at once, the
+// game's save itself untouched.
+// SE-GUI-26
 #[test]
 fn a_save_as_to_a_plain_path_writes_at_once_while_the_game_runs() {
     let path = crate::test_support::game_save(PesVersion::Pes21, "save_as_to_plain");
+    let game_bytes = std::fs::read(&path).unwrap();
     let target = crate::test_support::scratch("save_as_to_plain_out").join("plain_EDIT00000000");
     let mut view = edited_view(&path, &target);
     let mut window = Headless::new();
@@ -67,6 +69,15 @@ fn a_save_as_to_a_plain_path_writes_at_once_while_the_game_runs() {
     assert!(
         view.edit_mode_question.is_none(),
         "no question asked of a plain path"
+    );
+    assert_eq!(
+        std::fs::read(&path).unwrap(),
+        game_bytes,
+        "the game's save is unchanged"
+    );
+    assert!(
+        !bak_of(&path).exists(),
+        "the game's save kept no .bak: it was never written"
     );
     let reopened =
         Session::open(&target, Recorder::default()).expect("the Save as target was written");
@@ -80,7 +91,10 @@ fn a_save_as_to_a_plain_path_writes_at_once_while_the_game_runs() {
 // SE-GUI-21, SE-GUI-26
 #[test]
 fn a_save_as_onto_the_games_save_asks_and_reads_it_again() {
-    let copy = fixture(PesVersion::Pes21, "save_as_onto_game_copy");
+    // The copy's name is no `EDIT00000000`, so the notice naming the
+    // game's save tells the two files apart.
+    let copy = crate::test_support::scratch("save_as_onto_game_copy").join("cup_final_save");
+    std::fs::write(&copy, fixture_save(PesVersion::Pes21)).unwrap();
     let game = crate::test_support::game_save(PesVersion::Pes21, "save_as_onto_game_save");
     let copy_bytes = std::fs::read(&copy).unwrap();
     let game_bytes = std::fs::read(&game).unwrap();

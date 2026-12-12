@@ -1035,9 +1035,13 @@ impl Session {
                         })
                         .ok_or_else(|| {
                             anyhow!(
-                                "player {player_id}'s shirt number was changed here, but the game \
-                                 took him off team {id}: undo the number change, or put him back \
-                                 on the team in the game's Edit mode"
+                                "player {player_id}'s shirt number was changed here, but team {id} \
+                                 in {file} does not hold him: undo the number change, or put him \
+                                 on that team in the game's Edit mode",
+                                file = path.file_name().map_or_else(
+                                    || path.display().to_string(),
+                                    |name| name.to_string_lossy().into_owned()
+                                ),
                             )
                         })?
                 };

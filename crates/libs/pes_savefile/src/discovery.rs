@@ -49,6 +49,14 @@ pub fn save_layout(version: PesVersion) -> SaveLayout {
     }
 }
 
+/// Whether `name` is an account folder's name: ASCII digits only, none
+/// empty. A Konami ID has 18, a Steam ID64 (PES 20 bought on Steam) 17;
+/// the digits keep `WEPES` and the like out. Discovery's account walk and
+/// `is_game_save`'s shape test apply the one rule.
+fn is_account_name(name: &str) -> bool {
+    !name.is_empty() && name.bytes().all(|b| b.is_ascii_digit())
+}
+
 /// Whether `path` has the shape `discover_savefiles_in` finds for `version`,
 /// under any root: its components end with `KONAMI`, the version's game
 /// folder, where the version keeps account folders one folder of ASCII
@@ -73,11 +81,11 @@ pub fn is_game_save(path: &Path, version: PesVersion) -> bool {
                 .is_some_and(|n| n.eq_ignore_ascii_case(expected))
         })
     };
-    let digits = |index: usize| {
-        names.get(index).is_some_and(|name| {
-            name.to_str()
-                .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
-        })
+    let account = |index: usize| {
+        names
+            .get(index)
+            .and_then(|name| name.to_str())
+            .is_some_and(is_account_name)
     };
     let mut at = names.len();
     for expected in [layout.file_name, "save"] {
@@ -87,7 +95,7 @@ pub fn is_game_save(path: &Path, version: PesVersion) -> bool {
         at -= 1;
     }
     if layout.account_folders {
-        if at == 0 || !digits(at - 1) {
+        if at == 0 || !account(at - 1) {
             return false;
         }
         at -= 1;
@@ -121,9 +129,7 @@ pub fn discover_savefiles_in(documents: &Path, version: PesVersion) -> Vec<Savef
                 let Some(account) = name.to_str() else {
                     continue;
                 };
-                // Digits of any length: a Konami ID has 18, a Steam ID64 (PES 20
-                // bought on Steam) 17. The digits keep `WEPES` and the like out.
-                if account.is_empty() || !account.bytes().all(|b| b.is_ascii_digit()) {
+                if !is_account_name(account) {
                     continue;
                 }
                 let path = entry.path().join("save").join(layout.file_name);
@@ -366,6 +372,25 @@ mod tests {
             // An account folder that is no digits name.
             (
                 Path::new("KONAMI/eFootball PES 2021 SEASON UPDATE/WEPES/save/EDIT00000000"),
+                PesVersion::Pes21,
+            ),
+            // An account folder holding a digit among other characters.
+            (
+                Path::new("KONAMI/eFootball PES 2021 SEASON UPDATE/123-old/save/EDIT00000000"),
+                PesVersion::Pes21,
+            ),
+            // `save - Copy`, a folder Explorer's own copy of `save` makes.
+            (
+                Path::new(
+                    "KONAMI/eFootball PES 2021 SEASON UPDATE/444444444444444444/save - Copy/EDIT00000000",
+                ),
+                PesVersion::Pes21,
+            ),
+            // `Backups` in place of `KONAMI`.
+            (
+                Path::new(
+                    "Backups/eFootball PES 2021 SEASON UPDATE/444444444444444444/save/EDIT00000000",
+                ),
                 PesVersion::Pes21,
             ),
             // Another version's game folder.

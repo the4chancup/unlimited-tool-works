@@ -2,7 +2,7 @@
 //! output the game now loads applies the `aesthetics_patch.toml` it
 //! just wrote to the local savefile through `AestheticsPatch::apply`: the compiler has no
 //! second savefile write path, so the local result and the savefile builder's later
-//! `apply-patch` are the same bytes by construction. The save is skipped while the compile
+//! `apply-patch` hold the same values by construction. The save is skipped while the compile
 //! target's PES runs and the file written is that version's own save
 //! (`pes_savefile::discovery::is_game_save`, the shape discovery finds under
 //! Documents\KONAMI), unless the run was given `--edit-mode-closed`: the game writes the
@@ -94,7 +94,8 @@ pub(crate) struct SavefileFailure {
 /// Applies `patch` (the `aesthetics_patch.toml` at `patch_path` the run just wrote) to the
 /// save `located` names, reporting every outcome as a `Keep` finding but the two the caller
 /// emits: no save is the warning `savefile_missing`, a save skipped while the target's game
-/// runs unless `edit_mode_closed`, a patch team or player the save lacks a per-item error
+/// runs and the save is that game's own, unless `edit_mode_closed`, a patch team or player
+/// the save lacks a per-item error
 /// with the rest applied (a save holding none of the patch's players is not rewritten), and
 /// the save written,
 /// its previous file kept as `.bak`, the info `savefile_written`. An unreadable or
@@ -351,9 +352,12 @@ mod tests {
         assert!(!target_running(&[], PesVersion::Pes21, own));
     }
 
-    #[test]
-    fn update_skips_the_save_while_the_target_runs() {
-        let temp = scratch("savefile_pes_running");
+    /// PES 2021's fixture save at the path discovery finds the game's own save at under
+    /// `test`'s scratch (`KONAMI/<game folder>/<digits>/save/<file>`), PES 2021 running and
+    /// the save's bytes before any write: the running-game tests' shared setup. Answers the
+    /// scratch root (for a `patch_path`), the save, its bytes and the running list.
+    fn running_own_save(test: &str) -> (PathBuf, PathBuf, Vec<u8>, [RunningPes; 1]) {
+        let temp = scratch(test);
         let save = temp
             .path()
             .join("KONAMI/eFootball PES 2021 SEASON UPDATE/444444444444444444/save/EDIT00000000");
@@ -364,6 +368,12 @@ mod tests {
             version: PesVersion::Pes21,
             exe: None,
         }];
+        (temp.path().to_path_buf(), save, before, running)
+    }
+
+    #[test]
+    fn update_skips_the_save_while_the_target_runs() {
+        let (root, save, before, running) = running_own_save("savefile_pes_running");
         let (mut events, rx) = run_events(false);
 
         update(
@@ -371,7 +381,7 @@ mod tests {
             Located::Configured(save.clone()),
             &running,
             false,
-            &temp.path().join("aesthetics_patch.toml"),
+            &root.join("aesthetics_patch.toml"),
             &empty_patch(),
         )
         .unwrap();
@@ -392,16 +402,38 @@ mod tests {
         assert_eq!(fs::read(&save).unwrap(), before, "byte-identical");
     }
 
+    // `auto`'s detected save is the game's own save as often as a configured path is: the
+    // running check asks of the file written, whichever way `located` found it.
+    #[test]
+    fn update_skips_an_autodetected_save_while_the_target_runs() {
+        let (root, save, before, running) = running_own_save("savefile_detected_pes_running");
+        let (mut events, rx) = run_events(false);
+
+        update(
+            &mut events,
+            Located::Detected {
+                path: save.clone(),
+                candidates: 1,
+            },
+            &running,
+            false,
+            &root.join("aesthetics_patch.toml"),
+            &empty_patch(),
+        )
+        .unwrap();
+
+        let messages = messages(&rx);
+        let codes: Vec<&str> = messages.iter().map(|(code, _)| code.as_str()).collect();
+        assert_eq!(
+            codes,
+            ["savefile_autodetected", "savefile_skipped_pes_running"]
+        );
+        assert_eq!(fs::read(&save).unwrap(), before, "byte-identical");
+    }
+
     #[test]
     fn update_writes_the_save_while_the_target_runs_given_edit_mode_closed() {
-        let temp = scratch("savefile_edit_mode_closed");
-        let save = temp.path().join("EDIT00000000");
-        fs::write(&save, pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
-        let before = fs::read(&save).unwrap();
-        let running = [RunningPes {
-            version: PesVersion::Pes21,
-            exe: None,
-        }];
+        let (root, save, before, running) = running_own_save("savefile_edit_mode_closed");
         let mut patch = empty_patch();
         patch.teams.push(PatchTeam {
             id: 714,
@@ -436,7 +468,7 @@ mod tests {
             Located::Configured(save.clone()),
             &running,
             true,
-            &temp.path().join("aesthetics_patch.toml"),
+            &root.join("aesthetics_patch.toml"),
             &patch,
         )
         .unwrap();
@@ -452,7 +484,7 @@ mod tests {
         let mut expected =
             EditFile::from_bytes(&pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
         patch.apply(&mut expected).unwrap();
-        let expected_path = temp.path().join("expected");
+        let expected_path = root.join("expected");
         expected.save(&expected_path).unwrap();
         let expected = EditFile::load(&expected_path).unwrap();
         assert_eq!(written.player(71405), expected.player(71405));
