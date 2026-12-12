@@ -114,6 +114,24 @@ in <code>DECISIONS.md</code>.</p>
   <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="p76">
+  <h3>P76: A help search hit inside a long list scrolls to the item it matched</h3>
+  <p class="from">From: Astra's review of the help window (A2ushell1-4); <code>plans/core/gui.md</code>, the help's Search bullet</p>
+  <p>Clicking a search hit opens its topic at the top of the paragraph that holds the match, and marks the whole
+  paragraph. A list counts as one paragraph, so a hit on a list's last item can open far above it: searching
+  <code>import back onto it</code> opens What's new at the top of a long list of changes, and the matching
+  line is off screen below.</p>
+  <p><b>Adds:</b> when the marked paragraph is taller than the window, the jump brings the matching item
+  into view instead of the paragraph's top; the whole paragraph stays marked.</p>
+  <p><b>Costs:</b> the jump has to know where the match sits inside a paragraph, in the build and in the
+  draft; a short paragraph jumps as it does now.</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
+    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
+</section>
+
 <h2>Ruled earlier</h2>
 <details>
   <summary>Each ruling's <code>DECISIONS.md</code> entry</summary>

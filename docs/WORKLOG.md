@@ -88,7 +88,9 @@ each line saying what it waits on.
   Astra's third round on the part waits for a Codex window.
 - The help's chapter order (`HELPORDER`), the maintainer's answer: the Compiler's chapter right after What's
   new, fixed by the lead; its SWE-2 loop's first round (`S1helporder`) ruled and fixed, the second
-  (`S2helporder`) running since 18:05.
+  (`S2helporder`) stopped near its end on the free models' hourly limit, resumed after 19:01.
+- The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
+  asks of 2026-12-12 (`SQUAD/s5/try`): drafted, and the build's slice (`sqshow`) running since 18:18.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -96,7 +98,8 @@ each line saying what it waits on.
   before its first step by the free models' hourly limit and running again since 18:05
   (`euview/run/share`). The Compiler's settings form is briefed (`GRID/rest/settings`). `sk/cttarget` is
   merged; `sk/mips` waits for `sk/findings` (`REL010/merges`), whose first Astra round
-  (`A1findings/marker`, the `marker` slice) has ended, its ruling owed.
+  (`A1findings/marker`, the `marker` slice) is ruled, its closing fixes running (`a1markerfix`);
+  `collars`' round is next, for a Codex window.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2115,15 +2118,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           `.tmp/lead/sparse_draft_probe.py` (`.tmp/lead/sparse/apart.png`: a click on row 5's Pos, a Ctrl+click on
           row 1's Captain and on row 7's name leave those three cells selected, rows 1, 5 and 7 filled). The build
           next, with `flicker` and `cellcopy`, once the code map is in
-        - [/] **draftscroll** in the draft, scrolling the table right and then clicking a cell resets the scroll
-          (the maintainer, 2026-12-12). Not reproduced: in headless Chromium and Firefox, the wheel, Shift+wheel and
-          the arrow keys each keep their offset through a click (`.tmp/lead/squad_scroll_ways.py`,
-          `squad_scroll_probe.py`); a dragged scrollbar could not be tried headless. Asked the maintainer for the
-          browser, the way of scrolling and the cell clicked. Their answer (2026-12-12): the window maximized, the
-          scrollbar dragged right, then any click on the grid. Run in Chromium with its scrollbars shown
-          (`.tmp/lead/scroll_drag_probe.py`, Playwright hiding them unless `--hide-scrollbars` is left out): the drag
-          scrolls the table to 908 and a click keeps it. Not reproduced yet; asked again after the window strip's fix
-          (`showrow`)
+        - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
+          scroll (the maintainer, in Firefox, with four pictures). Earlier probes clicked faster than a frame and
+          kept the offset. Cause: a press redraws the table, which put its scroll back only on the next frame; for
+          that frame the table stood at its left edge under the held button, so another cell took the press as a
+          drag and redrew it again, at 0. Fix: the scroll is put back in a microtask, before any frame (the focus
+          still a frame later, after the press's own focus change), and a drag over the active cell redraws
+          nothing. Held press then release, in Firefox and Chromium: the offset (1286) and the pressed cell stay,
+          one redraw (`.tmp/lead/scroll_click_ff.py`); the arrow keys still bring the active cell into view
+          (`squad_keys_reveal.py`). The cause is the draft's own (it rebuilds the table's elements); the build keeps
+          its offset in egui's scroll state, so none is owed there (from egui's design, not tried in the build)
+        - [ ] **sqmargin** the build's Squad screen, its title's line, Show row and table, ends where the other
+          screens' frames end, 14 points before the window's right edge, as the draft now has it (the Show row's
+          test measures it against the table's edge, no longer the title's) (the maintainer, 2026-12-12; DECISIONS 2026-12-12;
+          `.tmp/lead/right_margin_probe.py` measures the draft's). A slice after `sqshow`, which owns the grid's files
         - [/] **cellcopy** Ctrl+C and Ctrl+V on Squad copy a cell's value, not the player's stats (the maintainer,
           2026-12-12): the plan's "Copy and paste" bullet, DECISIONS 2026-12-12; drafted (`squadCopy`,
           `squadPaste`, the Edit menu's entries on Squad), the same probe: a shirt number copied, "PEPSI MAN's
@@ -2153,9 +2161,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           its own bars (`own-bars`), and Squad's view was not. Marked now: the window stays 1282 points wide on Stats
           and Squad alike (`.tmp/lead/squad_width_probe.py`, the maintainer's URL in `squad_wide_probe.py`; the head
           captured in `.tmp/lead/scrolldrag/head.png`, the Show row on its own line under the selector's)
-        - [/] **sqshow** the build of `cardstoggle` and `headheight`, one sidekick slice (SWE-2 Flash Medium): briefed
+        - [~] **sqshow** the build of `cardstoggle` and `headheight`, one sidekick slice (SWE-2 Flash Medium): briefed
           2026-12-12 in `4cc-studio-temp/sk_sqshow` (branch `sk/sqshow` at `682925737`, `.tmp/brief_sqshow.md`),
-          launched once a build slot is free. `flicker` and `sparse`, then
+          running since 18:18 (`.run.log`). `flicker` and `sparse`, then
           `cellcopy`, then `smooth` follow as slices of their own, each from the last one's merge, since all four
           meet in `grid.rs`
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
@@ -3209,6 +3217,10 @@ and no phase closes with one outstanding.
   `euview/run/share` sidekick's start, Flash Medium, before its first step), the hour's SWE-2.1 run being
   that round's own (from 16:58, still going at 17:01), with its two Flash Max reviews, Flash searches and the
   overseer beside it.
+  2026-12-12, 18:01-19:01: 4, at 18:31 to 18:34: `S2helporder`'s SWE-2.1 run (the hour's one, from 18:05)
+  near its end, and the three Flash Medium sidekicks beside it (`euview/run/share`, `sqshow` after writing
+  its report, `a1markerfix`), each one's resume for its report refused too; with them the round's two Flash
+  Max reviews and the overseer. Three Flash sidekicks beside a SWE-2.1 review overran the hour.
   Each new hour with a hit is added here. If the hits keep coming, a review round steps down from the trio to one or
   two SWE runs per round (the maintainer, 2026-12-11: "Depending on how quickly the hourly limit is hit, we
   might even need to step down from the trio review to a single or dual SWE review per run"), which is the
@@ -11149,9 +11161,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `kits` 338, `context` 374, `warnings` 296, `phrase` 257. No two slices of one surface fit in
     about 500 together, so each runs alone, `marker` and `collars` first (they change what a compile
     writes), then the others by the same cost
-    - [/] **marker** its round: briefed 2026-12-12 in `4cc-studio-temp/sk_squad_s3b`
+    - [x] **marker** its round: briefed 2026-12-12 in `4cc-studio-temp/sk_squad_s3b`
       (`.tmp/a1marker.md`, diff `.tmp/a1marker.diff`, its five commits), run on Codex from 2026-12-12
-      17:53 to 18:06; its report (`.tmp/a1marker.report.md` there) waits for its ruling
+      17:53 to 18:06. Ruled 18:15 (the lead's rulings file, "Round A1marker"): 10 accepted, none on a real input,
+      3 nits, 7 rejected, so Astra's loop on `marker` ends; the closing fixes owe no round
+      - [~] **a1markerfix** those fixes, one Flash Medium slice: the marker gets the Common textures' header
+        checks; five texts, three tests and the parity script's referee rule corrected; three nits. Briefed
+        2026-12-12 in `sk_squad_s3b` (`.tmp/brief_a1markerfix.md`), running since 18:18 (`.run.log`)
   - [ ] **A1held** the other held branches, one round each: `sk/saveearly`, `sk/shirtnum`, `sk/pitch`, `sk/portraits`,
     `sk/firstrun`, `sk/rulesundo`, `sk/music`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines).
     `sk/pitch` and `sk/portraits` change one file from different bases: the later of their two rounds asks whether both
@@ -11400,8 +11416,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             a Messages row's mark ends with a short Effect, the draft shows a bold phrase's backticks, and a topic
             table's first column takes egui's 40-point minimum. The rest: five texts, thirteen test gaps, two of
             CONTRIBUTING's test rules
-            - [ ] **a2ushell1fix** the round's fixes: the lead's draft fix for -3 (`mdInline`'s bold arm), then one
-              sidekick slice; its `PREVENTION.md` rows with the brief. Then its SWE-2 loop, then `A3ushell1`
+            - [/] **a2ushell1fix** the round's fixes: the lead's draft fix for -3 is made (`mdInline`'s bold arm
+              renders its inside, so "The `Common` folder" shows no backticks; `.tmp/lead/draft_helpsearch/
+              d_bold_code.png`), and -4 is the `proposals.html` card P76; then one sidekick slice, its brief and
+              `PREVENTION.md` rows still to write. Then its SWE-2 loop, then `A3ushell1`
             - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
@@ -11816,10 +11834,12 @@ points there.
     (`.tmp/lead/rulings_helporder.md`): 5 accepted, one on a real input (the bundled readme's version,
     already fixed in `90fa3f87d`); the others, wrong facts in the spec (the version line, the Chapters
     sentence, the registered tools) and the tasks page's 0.0.3 cards, fixed by the lead with this line
-  - [~] **S2helporder** the loop's second round, over `90fa3f87d` and the fixes' commit, its brief settling
+  - [/] **S2helporder** the loop's second round, over `90fa3f87d` and the fixes' commit, its brief settling
     that the Compiler gets no changelog line and the `--version` test's literal stage; running since
     2026-12-12 18:05 in `4cc-studio-temp/review_s2helporder` (`.tmp/s2helporder.trio.log`), the hour from
-    17:01 UTC's SWE-2.1 run; then Astra's round (`A1helporder`)
+    17:01 UTC's SWE-2.1 run. Its two Flash Max runs ended; the SWE-2.1 run stopped at 18:31 on the free
+    models' hourly limit (`FREELIMIT`), its findings file written; its resume is due after 19:01, then the
+    grouping. Then Astra's round (`A1helporder`)
 - [x] **DRVSLOW** 2026-12-12 the pipeline on `0b928be4` failed: `scripts/mutation/driver_test.py` was stopped at the
   gate's 900 s limit ("a test hangs", `.tmp/process/pipeline_20261212_1545.log`), where it took 241 s at 13:50 and
   57 s on the VPS the same run. Cause: load. The file starts many Git Bash processes, slow on Windows, and the lead's
@@ -11837,7 +11857,11 @@ points there.
   launches until each checkpoint's Windows half ended; the overseer (firing 208) pointed out that RULES has
   only a push wait for the pipeline, and this cause a slip met once: the hold is dropped (2026-12-12), launches
   go by the build slots alone. Met again the same day (`DRVHEAD`)
-- [ ] **DRVHEAD** `DRVSLOW`'s cause came back: the merged `sk/cttarget`'s `just test-changed 25c1b2d60` run
+- [x] **DRVHEAD** fixed 2026-12-12: `driver_test.py` reads HEAD once, at import, and every git call the
+  driver makes in its tests reads `HEAD` as that commit (`pinned_git`), so a commit made while they run
+  changes nothing they expect. With HEAD moved under it (its read made at `HEAD~1`), the old file failed and
+  the fixed one passes (`.tmp/lead/drvhead_perturb_old.py`; the copy's other failures were its location's,
+  the same 12 tests passing in the tree); the whole file passes on Windows and in WSL. `DRVSLOW`'s cause came back: the merged `sk/cttarget`'s `just test-changed 25c1b2d60` run
   (2026-12-12 17:39) failed 16 `driver_test.py` tests, each comparing the HEAD the file read at import
   (`87fb7cacf`) with the HEAD the lead's commit during the run made (`682925737`;
   `.tmp/process/merge_cttarget_tests.log`). Come back, so it gets the change that removes it: the test reads

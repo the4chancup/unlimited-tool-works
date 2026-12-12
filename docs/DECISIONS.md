@@ -22158,3 +22158,13 @@ not cleared, because the editor writes no change the member did not make. Only P
 Counter Target were looked at: a rule per version or per instruction would wait on looks at the
 others.
 Plan: `plans/save_editor.md` "the target-player pick" paragraph edited and SE-GUI-112 added.
+
+## 2026-12-12 — save_editor — the Squad table ends where the other screens' frames end
+Decision: the Squad screen's content (its title's line, the Show row and the table) ends 14 points
+before the window's right edge, where the frames and title lines of Stats, Appearance and Gameplan
+end. In a larger window the table still ends 14 before the edge, while the rows above it keep
+the view's width.
+Why: the table ran 6 points further, so the right margin shrank when Squad was picked (the
+maintainer, 2026-12-12); one edge for every screen, not the table reaching the view's edge, which
+read as a narrower margin on that one screen.
+Plan: `plans/save_editor.md` "The Squad screen", its first paragraph, edited.

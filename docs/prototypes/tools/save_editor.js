@@ -265,7 +265,9 @@ input[type=checkbox]:indeterminate:not(:disabled) { box-shadow: inset 0 0 0 1px 
    window larger than the default" names it). One scroll area both ways; the slot, name and
    registered position columns and the two heading rows stay put (position: sticky stands
    for egui painting them outside the ScrollArea). */
-.squad-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* Its content ends 6 short of the view, where the other screens' detail pane ends its own
+   (its 14 of padding less the view's 8 of margin it reaches over). */
+.squad-view { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-right: 6px; }
 .squad-head { display: flex; gap: 4px; align-items: flex-start; }
 /* As wide as over the player list, and as far from the title: the toggle stays where the
    other screens draw it. */
@@ -274,9 +276,11 @@ input[type=checkbox]:indeterminate:not(:disabled) { box-shadow: inset 0 0 0 1px 
 .squad-filters { display: flex; justify-content: flex-end; gap: 10px; align-items: center;
   white-space: nowrap; margin-top: 4px; }
 .squad-filters .vsep { flex: none; width: 1px; align-self: stretch; background: var(--stroke); }
-/* The table takes a larger window's width, the same on each side, while the rows above keep
-   the view's: 100cqw is the pane's width, 100% the view's. */
-.squad-scroll { width: 100cqw; max-width: none; margin-left: calc((100% - 100cqw) / 2); }
+/* The table takes a larger window's width, while the rows above keep the view's: 100cqw is
+   the pane's width, 100% the view's less its 6 of padding. It starts at the pane's left and
+   ends 6 short of its right, as the view's content does at the default size. */
+.squad-scroll { width: calc(100cqw - 6px); max-width: none;
+  margin-left: calc((100% + 6px - 100cqw) / 2); }
 .squad-scroll { flex: 1; min-height: 0; overflow: auto; margin-top: 4px; outline: none;
   background: var(--extreme); border: 1px solid var(--stroke); border-radius: 2px; }
 #squad-table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums;
@@ -6168,6 +6172,8 @@ function squadTable(team) {
         // here, since the release can land outside the table.
         onmouseenter: e => {
           if (!SQ.dragging || !(e.buttons & 1)) { SQ.dragging = false; return; }
+          // A redraw puts a new cell under the still pointer: the same cell is no move.
+          if (SQ.active.r === r && SQ.active.c === c) return;
           // The drag widens the active cell's block; the cells selected apart stay.
           SQ.active = { r, c };
           squadSyncSel(team, rows, cols);
@@ -6185,9 +6191,10 @@ function squadTable(team) {
   const scroller = h("div", { class: "squad-scroll", tabindex: 0,
     onkeydown: e => squadKey(e, rows, cols),
     onscroll: e => { SQ.scroll = { left: e.target.scrollLeft, top: e.target.scrollTop }; } }, table);
-  // Restored once laid out, as the player list's offset is; the focus with it, so the keys
-  // keep landing on the table after a redraw.
-  requestAnimationFrame(() => {
+  // Restored once the redraw has put the table in place, before a frame is drawn: drawn
+  // once at the left edge, the table puts another cell under a held press, which takes it as
+  // a drag and redraws again.
+  queueMicrotask(() => {
     scroller.scrollLeft = SQ.scroll.left; scroller.scrollTop = SQ.scroll.top;
     // The active cell kept in view past the frozen columns and the headings, which cover the
     // scroll area's edges (scrollIntoView would count them as room).
@@ -6206,6 +6213,9 @@ function squadTable(team) {
       if (scroller.scrollTop > minY) scroller.scrollTop = minY;
       else if (scroller.scrollTop < maxY) scroller.scrollTop = maxY;
     }
+  });
+  // The focus a frame later: a press's own focus change comes after the microtask.
+  requestAnimationFrame(() => {
     if (!document.querySelector("#overlay .window") && !comboOpen) scroller.focus({ preventScroll: true });
   });
   return scroller;

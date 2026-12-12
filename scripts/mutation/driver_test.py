@@ -33,17 +33,31 @@ import mutants  # noqa: E402
 import mutants_diff  # noqa: E402
 from fakes import completed  # noqa: E402
 
-HEAD_TREE = subprocess.run(
-    ["git", "rev-parse", "HEAD^{tree}"], cwd=SCRIPTS, capture_output=True, text=True, check=True
-).stdout.strip()
 HEAD_COMMIT = subprocess.run(
     ["git", "rev-parse", "HEAD"], cwd=SCRIPTS, capture_output=True, text=True, check=True
+).stdout.strip()
+HEAD_TREE = subprocess.run(
+    ["git", "rev-parse", f"{HEAD_COMMIT}^{{tree}}"], cwd=SCRIPTS, capture_output=True, text=True,
+    check=True,
 ).stdout.strip()
 # A tree object other than HEAD's, which `git archive` can still send: a diff
 # job's working tree stands in for it.
 SCRIPTS_TREE = subprocess.run(
-    ["git", "rev-parse", "HEAD:scripts"], cwd=SCRIPTS, capture_output=True, text=True, check=True
+    ["git", "rev-parse", f"{HEAD_COMMIT}:scripts"], cwd=SCRIPTS, capture_output=True, text=True,
+    check=True,
 ).stdout.strip()
+LIVE_GIT = mutants.git
+
+
+def pinned_git(*args: str, **kwargs) -> subprocess.CompletedProcess:
+    """`mutants.git` with `HEAD` read as `HEAD_COMMIT`, the commit this file read at import:
+    a commit made in this repository while the tests run moves the live HEAD away from the
+    values the tests expect."""
+    return LIVE_GIT(
+        *(HEAD_COMMIT + arg[4:] if arg == "HEAD" or arg.startswith(("HEAD^", "HEAD:", "HEAD~"))
+          else arg for arg in args),
+        **kwargs,
+    )
 # A diff adding line 2 to a file of each of two real crates: `mutants.mutant_crate`
 # reads the tree's own `Cargo.toml` files.
 TWO_CRATES_DIFF = b"".join(
@@ -155,6 +169,7 @@ class Driver(unittest.TestCase):
         self.vps_down = False
         self.out = io.StringIO()
         self.enter([
+            mock.patch.object(mutants, "git", pinned_git),
             # `main` sets both for the VPS lane: the patches put them back.
             mock.patch.object(driver, "DRIVER", self.driver),
             mock.patch.object(driver, "LANE", "pc"),
@@ -1363,10 +1378,10 @@ class Driver(unittest.TestCase):
 
     def test_commit_date_is_the_commit_s_committer_time(self):
         shown = subprocess.run(
-            ["git", "show", "-s", "--format=%ct", "HEAD"],
+            ["git", "show", "-s", "--format=%ct", HEAD_COMMIT],
             cwd=SCRIPTS, capture_output=True, text=True, check=True,
         ).stdout
-        self.assertEqual(driver.commit_date("HEAD"), int(shown))
+        self.assertEqual(driver.commit_date(HEAD_COMMIT), int(shown))
 
     def test_queue_rolling_queues_the_crate_pick_names_with_its_extra_pass(self):
         """Each of the three readings decides: with the checked commits left

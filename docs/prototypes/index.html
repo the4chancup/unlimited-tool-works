@@ -1643,7 +1643,7 @@ function mdInline(text) {
     const m = rest.match(/\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)/);
     if (!m) { kids.push(rest); break; }
     if (m.index) kids.push(rest.slice(0, m.index));
-    if (m[1] !== undefined) kids.push(strong(m[1]));
+    if (m[1] !== undefined) kids.push(strong(mdInline(m[1])));
     else if (m[2] !== undefined) kids.push(h("code", { class: "mono" }, m[2]));
     else kids.push(helpLink(m[3], m[4]));
     rest = rest.slice(m.index + m[0].length);
