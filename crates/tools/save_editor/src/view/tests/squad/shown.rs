@@ -234,6 +234,63 @@ fn the_show_row_by_clicks() {
     );
 }
 
+// The Cards toggle's held segment is the selection colour under its
+// foreground, edged in the selection's own edge (the draft's plain
+// `.rate`): the choice changes what the table shows. The positions
+// layout's toggle keeps its quiet grey
+// (`a_positions_cells_ratings_edge_by_their_fills_and_the_layout_toggle`).
+#[test]
+fn the_cards_toggles_held_segment_is_the_selection_blue() {
+    let path = gd_held("squad_cards_blue");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    let nodes = draw(&mut window, &mut view);
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "Owned"),
+        &mut view,
+    );
+    // The pointer leaves the toggle, so its segments are at rest.
+    window.frame(vec![egui::Event::PointerGone], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.style_of(window.ctx.theme()).visuals.clone();
+    let blue = visuals.selection.bg_fill;
+
+    let owned = node_labeled(&nodes, Role::Button, "Owned")
+        .bounds()
+        .expect("bounds");
+    assert_eq!(fill_at(&shapes, owned), Some(blue), "Owned's fill");
+    assert_eq!(
+        strokes_over(&shapes, owned).last(),
+        Some(&egui::Stroke::new(
+            1.0,
+            studio_core::theme::edge_color(&visuals, blue)
+        )),
+        "Owned's edge"
+    );
+    assert_eq!(
+        painted_text_color(&shapes, "Owned", owned),
+        visuals.selection.stroke.color,
+        "Owned's word"
+    );
+
+    // An unheld segment keeps the panel's look.
+    let short = node_labeled(&nodes, Role::Button, "Short")
+        .bounds()
+        .expect("bounds");
+    assert_ne!(fill_at(&shapes, short), Some(blue), "Short's fill");
+    assert_eq!(
+        painted_text_color(&shapes, "Short", short),
+        visuals.text_color(),
+        "Short's word"
+    );
+}
+
 // The Show row's two settings survive a restart, as the positions
 // layout's does: Skills unticked and the Cards toggle's Short picked
 // by the row's own clicks are written on the frame, and a new Tool

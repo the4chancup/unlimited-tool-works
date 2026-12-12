@@ -104,11 +104,18 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) -> egui::Rect {
 }
 
 /// The `Cards` `All` `Owned` `Short` toggle after the vertical line
-/// (the draft's `#squad-cards`), drawn as the Playable positions
-/// grid's layout toggle draws its own. `cards` is the `squad_cards`
-/// setting's view field.
+/// (the draft's `#squad-cards`), its words as the Playable positions
+/// grid's layout toggle sizes its own, the held one in the selection
+/// colour: the choice changes what the table shows. `cards` is the
+/// `squad_cards` setting's view field.
 fn cards_toggle(ui: &mut egui::Ui, cards: &mut CardsShown) {
-    info_strip::word_toggle(ui, CardsShown::CHOICES, CardsShown::label, cards);
+    info_strip::word_toggle(
+        ui,
+        CardsShown::CHOICES,
+        CardsShown::label,
+        cards,
+        info_strip::HeldFill::Blue,
+    );
 }
 
 /// `key`'s tick in the `squad_groups` list: pushed when ticked and not

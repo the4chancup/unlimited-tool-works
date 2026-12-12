@@ -1352,11 +1352,21 @@ fn combos(
         });
 }
 
+/// How a toggle's held segment is filled (the draft's `.sel.on`
+/// variants).
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum HeldFill {
+    /// The positions grid's C grey under the strong text colour
+    /// (`.rate.lr`, `#pos-layout`).
+    Grey,
+    /// The selection colour under its foreground (a plain `.rate`).
+    Blue,
+}
+
 /// One row of a `.rate` toggle's segments: one `Button::selectable` per
-/// `(value, label, width)`, a point apart, the held one filled the
-/// positions grid's C grey with the strong text colour, the others'
-/// words in the normal text grey (the draft's `.sel.on` and
-/// `.sel:not(.on):hover`). In a disabled scope both colours give way to
+/// `(value, label, width)`, a point apart, the held one filled as
+/// `held_fill` says, the others' words in the normal text grey (the
+/// draft's `.sel.on` and `.sel:not(.on):hover`). In a disabled scope both colours give way to
 /// the scope's dimmed text, as a disabled control's words do. An unheld
 /// segment is a resting button, whose
 /// own grey is lighter than the normal text grey the draft wants here:
@@ -1372,11 +1382,16 @@ pub(super) fn segment_row<T: Copy + PartialEq>(
     segments: &[(T, &'static str, f32)],
     held: T,
     small: bool,
+    held_fill: HeldFill,
 ) -> Option<(T, u64)> {
     let mut picked = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 1.0;
         let strong = ui.visuals().strong_text_color();
+        let fill = match held_fill {
+            HeldFill::Grey => studio_core::theme::palette(ui.visuals()).rating_c_fill,
+            HeldFill::Blue => ui.visuals().selection.bg_fill,
+        };
         if ui.is_enabled() {
             ui.visuals_mut().widgets.inactive.fg_stroke.color = ui.visuals().text_color();
         } else {
@@ -1388,23 +1403,21 @@ pub(super) fn segment_row<T: Copy + PartialEq>(
         // The resting edges a toggle's sides paint: the held side's edge
         // is its fill's own (`edge_color`), an unheld side's the panel's
         // (`unheld_edge`) — a disabled segment draws none.
-        let held_edge = studio_core::theme::edge_color(
-            ui.visuals(),
-            studio_core::theme::palette(ui.visuals()).rating_c_fill,
-        );
+        let held_edge = studio_core::theme::edge_color(ui.visuals(), fill);
         let unheld = studio_core::theme::unheld_edge(ui.visuals());
         for (value, label, width) in segments {
             let on = *value == held;
-            // The held side's strong word is the live look: disabled it
-            // takes the dimmed selection stroke above.
-            let text: egui::WidgetText = if on && ui.is_enabled() {
+            // The grey's strong word is the live look; the blue's word is
+            // the selection's own stroke, as a selected button's is. Disabled,
+            // both take the dimmed selection stroke above.
+            let text: egui::WidgetText = if on && ui.is_enabled() && held_fill == HeldFill::Grey {
                 egui::RichText::new(*label).color(strong).into()
             } else {
                 (*label).into()
             };
             let mut button = egui::Button::selectable(on, text);
             if on {
-                button = button.fill(studio_core::theme::palette(ui.visuals()).rating_c_fill);
+                button = button.fill(fill);
             }
             let button = if small { button.small() } else { button };
             let response = ui.add_sized([*width, ui.spacing().interact_size.y], button);
@@ -1419,13 +1432,14 @@ pub(super) fn segment_row<T: Copy + PartialEq>(
 
 /// A settings toggle of `choices`, each segment its word (`label`)
 /// padded 5 points a side (the draft's `.rate .sel`), the row a line of
-/// text tall, the held one `held`: a press on an unheld segment holds
-/// it, on the held one nothing changes.
+/// text tall, the held one `held`, filled as `held_fill` says: a press on
+/// an unheld segment holds it, on the held one nothing changes.
 pub(super) fn word_toggle<T: Copy + PartialEq, const N: usize>(
     ui: &mut egui::Ui,
     choices: [T; N],
     label: impl Fn(T) -> &'static str,
     held: &mut T,
+    held_fill: HeldFill,
 ) {
     // A Button's text is the Body style's here (the widget's own text
     // style), the size the segments' galleys are measured at.
@@ -1446,7 +1460,7 @@ pub(super) fn word_toggle<T: Copy + PartialEq, const N: usize>(
     // restored after it.
     let interact = ui.spacing().interact_size.y;
     ui.spacing_mut().interact_size.y = height;
-    if let Some((picked, _)) = segment_row(ui, &segments, *held, true) {
+    if let Some((picked, _)) = segment_row(ui, &segments, *held, true, held_fill) {
         *held = picked;
     }
     ui.spacing_mut().interact_size.y = interact;
@@ -1470,6 +1484,7 @@ fn side_row(ui: &mut egui::Ui, field_width: f32, held: u8) -> Option<(u8, u64)> 
         &[(1u8, "Left", side), (0u8, "Right", side)],
         held,
         false,
+        HeldFill::Grey,
     )
 }
 

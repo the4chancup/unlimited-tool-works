@@ -939,7 +939,13 @@ fn row_width(row: &[&str]) -> f32 {
 /// `positions_layout` setting's view field: a press on an unheld segment
 /// holds it, on the held one it writes nothing.
 fn layout_toggle(ui: &mut egui::Ui, layout: &mut PositionsLayout) {
-    info_strip::word_toggle(ui, PositionsLayout::CHOICES, PositionsLayout::label, layout);
+    info_strip::word_toggle(
+        ui,
+        PositionsLayout::CHOICES,
+        PositionsLayout::label,
+        layout,
+        info_strip::HeldFill::Grey,
+    );
 }
 
 /// The 13 positions in the selected `layout` (the draft's `POS_LAYOUT`),
