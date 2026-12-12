@@ -946,8 +946,8 @@ check on record), or **Records disagree** (the repository states two different t
   alphabetical order, and searched only CPKs whose names hold `midcup`, `uniform`, `faces`
   or `bins`.
 - **Ours:** walks the actual `DpFileList.bin` from the bottom up over every listed CPK,
-  but the installed refs CPK when the run writes one (a referees export disabled by a
-  `NO_USE` file writes none), starting just below the run's own output CPK, for both the
+  but the installed refs CPK when the run holds a refs export that a `NO_USE` file does
+  not disable, starting just below the run's own output CPK, for both the
   working bins and the Common
   texture lookup; in multi-CPK mode the working bins' walk starts at the bins CPK itself
   (`pipeline.md` "Bins accumulation").

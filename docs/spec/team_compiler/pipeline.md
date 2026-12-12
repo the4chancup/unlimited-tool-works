@@ -1558,8 +1558,9 @@ not a serial scheduling requirement.
   `DpFileList.bin` (`dpfilelist_missing`), or a list that does not name the run's CPK, so
   nothing is known to come before it (the rule the texture lookup of "Resolved decisions"
   follows). A listed CPK with no file in `download/` is passed over. The walk opens every CPK
-  listed before the run's, but the installed refs CPK when the run writes one (a referees
-  export disabled by a `NO_USE` file writes none), also once each bin is found: the texture
+  listed before the run's, but the installed refs CPK when the run holds a refs export that
+  a `NO_USE` file does not disable (whether or not it ends up writing one), also once each
+  bin is found: the texture
   lookup ("Resolved decisions", "A texture a model names must exist") needs every table of
   contents, and each is read once per run.
 
@@ -2010,8 +2011,8 @@ not a serial scheduling requirement.
     install is available. The reader already exists for the bins walk; the upgrade only
     copies the bundled file.
 - **Destination writability preflight**: for every planned destination (the single CPK, or
-  every teams slot plus the bins CPK in multi-CPK mode, plus the refs CPK when the run writes
-  one, under `download/`):
+  every teams slot plus the bins CPK in multi-CPK mode, plus the refs CPK when the run holds
+  a refs export that is not disabled, under `download/`):
   if the file exists, open it for writing without truncating; if not, create and remove a probe
   file in its folder. The deployment stage re-checks regardless; the preflight makes its
   failures rare, not impossible.

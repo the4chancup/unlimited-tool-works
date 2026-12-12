@@ -67,11 +67,15 @@ each line saying what it waits on.
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
-- The one SWE-2 round on the review round's grouping (`S1swetrio`), running.
+- The one SWE-2 round on the review round's grouping (`S1swetrio`) ruled, none of its 7 accepted on a
+  real input, and its fixes made (`s1swetriofix`), which ends its review.
 - Astra's second round over the shell's unread commits (`A1ushell2`) ruled: 15 of 21 accepted, one on a real
   input (a PES folder setting holding the exe's own path is called missing); its fixes (`a1ushell2fix`)
   running.
-- Astra's second round over the Compiler's multi-CPK fixes (`A2cobfix2`), running on Codex.
+- Astra's second round over the Compiler's multi-CPK fixes (`A2cobfix2`) ruled: 8 of 16 accepted, none on a
+  real input, which ends its loop; its fixes are briefed as one slice.
+- Astra's second round over the Save editor's dialogs' third part (`A2seruleds1ac`) has run; its ruling is
+  next.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2406,10 +2410,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               loop ends: two plan sentences and the help's field set said what the code does not. Its grouping
               missed both Flash runs' findings, written under a shortened name: `swe_trio.py` now reads such a
               file (claude-config-share `1eac851`)
-              - [~] **S1swetrio** the one SWE-2 round owed on that `swe_trio.py` change (a review tool,
-                changed after a wrong result in real use), and on `TRIOREPORT`'s after it, running since
-                2026-12-12 12:02: brief `.tmp/s1swetrio.md` in `4cc-studio-temp/review_s1swetrio` (a
-                worktree of claude-config-share at `e14f37e`, the two commits' diff beside it)
+              - [x] **S1swetrio** the one SWE-2 round owed on that `swe_trio.py` change (a review tool,
+                changed after a wrong result in real use), and on `TRIOREPORT`'s after it, run 12:02 to
+                12:35 from `4cc-studio-temp/review_s1swetrio` (claude-config-share at `e14f37e`), ruled
+                2026-12-12 12:36 (`.tmp/duck_rulings.md`): 7 of 11 accepted, none of reach (a); the
+                search for a findings file under a shortened name could take the file of a round of
+                another brief in the same folder
+                - [x] **s1swetriofix** the round's fixes, by the lead, owing no round (claude-config-share
+                  `f971f80`): a findings file whose brief copy exists is passed over, four tests, the
+                  module docstring and the grouping brief's count line; four wrong versions seen red
+                  (`.tmp/lead/perturb_trio.py`)
               - [x] **s1a1s1bfixfix** the round's fixes, by the lead, owing no round, committed on main 2026-12-12:
                 the two plan sentences, the help's "stronger foot (and hand, from PES 2020)" with the drafts' help
                 regenerated (`just draft-help`), and `tinted`'s docstring
@@ -2442,9 +2452,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               - [x] **s1a1seruleds1acfixfix** the round's closing fixes, by the lead, owing no round, committed
                 on main 2026-12-12: `Session::fix_database`'s and `KeptWidths`' comments, and the headings
                 test opening the menu for each item
-            - [ ] **A2seruleds1ac** Astra's second round, owed now that `S1a1seruleds1acfix`'s loop has ended, in
-              the Codex rounds' queue: brief `.tmp/duck_brief.md` in `4cc-studio-temp/review_a2seruleds1ac` (a
-              worktree at `340ab35be`, the two diffs, the brief and the rulings beside it; about 34 KB of diff)
+            - [~] **A2seruleds1ac** Astra's second round, owed now that `S1a1seruleds1acfix`'s loop has ended, run
+              on Codex 2026-12-12 12:35 to 12:40 from `4cc-studio-temp/review_a2seruleds1ac` (a worktree at
+              `340ab35be`, the two diffs, the brief and the rulings beside it; about 34 KB of diff); its ruling is
+              next
         - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
           game runs" and SE-GUI-26 edited): the window's question, the session's refusal, the command line's
@@ -9730,11 +9741,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 and shared the tests' "nothing reported" check (`assert_not_reported`, seen failing
                 inverted). Merged 2026-12-12 (`2ccd0c51c`, merge `1d1ada740`): the Compiler's tests, clippy,
                 fmt, the text gates and acceptance pass (`.tmp/lead_verify.log` there)
-            - [~] **A2cobfix2** Astra's second round, over `a1cobfix2fix` and `s1a1cobfix2fixfix` (merges
-              `4d8d15e45` and `1d1ada740`), running on Codex since 2026-12-12 12:24 (a 12:21 start refused: its brief
-              named a git command, which Codex's sandbox cannot run; the brief now names the diff files only): brief `.tmp/duck_brief.md` in
-              `4cc-studio-temp/review_a2cobfix2` (a worktree at `340ab35be`, the diffs, briefs and rulings beside it;
-              about 100 KB of diff)
+            - [x] **A2cobfix2** Astra's second round, over `a1cobfix2fix` and `s1a1cobfix2fixfix` (merges
+              `4d8d15e45` and `1d1ada740`), run on Codex 2026-12-12 12:24 to 12:33 from
+              `4cc-studio-temp/review_a2cobfix2` (at `340ab35be`; a 12:21 start was refused, its brief naming a git
+              command, which Codex's sandbox cannot run), ruled 12:43 (`.tmp/duck_rulings.md`): 8 of 16 accepted,
+              none of reach (a), so Astra's loop on the surface ends: three tests that pass on wrong code, a
+              window test citing a deploying run's scenario, and texts still stating the walk's reach and its
+              referees condition as they were. The spec and plan texts are the lead's, committed with this line
+              - [ ] **a2cobfix2fix** the round's closing fixes, owing no round, a sidekick slice (SWE-2 Flash
+                Medium) with `MUTP0827`'s two Compiler survivors: the tests, the code's texts and the
+                member-facing `shared_ids_unrecorded` text, then `just draft-help` and `just citation-audit`
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
