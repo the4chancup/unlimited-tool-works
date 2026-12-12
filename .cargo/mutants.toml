@@ -551,4 +551,18 @@ exclude_re = [
     # `lpOverlapped` is null; only `JOB_OBJECT_MSG_ACTIVE_PROCESS_ZERO` can carry one, and it
     # arrives last, after any memory-limit message, so the result is the same.
     "test_runner/src/job\\.rs:\\d+:\\d+: replace && with \\|\\| in hit_memory_limit",
+    # studio_core: the help search's shown-lines overlap test
+    # `from < at + needle.len()` -> `<=` and `end > at` -> `>=` are equivalent.
+    # `from`/`end` are a shown line's span in the space-joined haystack and
+    # `at` the match's start in it; equality would need the match to end or
+    # start on the join's space, but the needle is trimmed, so its first and
+    # last characters are never that space. `search` holds no other `<` or
+    # `>`; the `\b` keeps `search_for` (a test) out.
+    "studio_core/src/shell/help_window\\.rs:\\d+:\\d+: replace < with <= in search\\b",
+    "studio_core/src/shell/help_window\\.rs:\\d+:\\d+: replace > with >= in search\\b",
+    # studio_core: `plain_text`'s `hashes > 0` -> `>=` is equivalent. `bare`
+    # is trimmed, so with no leading `#` it never starts with a space, and an
+    # empty `bare` starts with nothing: `bare[hashes..].starts_with(' ')`
+    # cannot hold where `hashes == 0`. `plain_text`'s only `>`.
+    "studio_core/src/shell/help_window\\.rs:\\d+:\\d+: replace > with >= in plain_text",
 ]

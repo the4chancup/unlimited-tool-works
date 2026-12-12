@@ -580,7 +580,7 @@ fn is_table(para: &str) -> bool {
     para.lines().all(|line| line.trim().starts_with('|'))
 }
 
-/// Whether a trimmed `|` line is a table's `|---|` rule rather than a row.
+/// Whether a `|` line is a table's `|---|` rule rather than a row.
 fn is_table_rule(line: &str) -> bool {
     line.chars().all(|c| matches!(c, ' ' | '|' | ':' | '-'))
 }
@@ -633,7 +633,8 @@ fn messages(
         ui.available_width(),
         code_width,
         severity_width,
-        4.0 * ui.spacing().item_spacing.x,
+        // A grid's spacing stands between its columns: three gaps for four.
+        3.0 * ui.spacing().item_spacing.x,
     );
     let mut consumed = false;
     let mut clicked_link = None;
@@ -658,8 +659,12 @@ fn messages(
                     egui::RichText::new(row.severity)
                         .color(severity_color(row.severity, ui.visuals())),
                 );
-                let (when, when_link) = text_cell(ui, cache, index, 2, text_width, row.when);
-                let (effect, effect_link) = text_cell(ui, cache, index, 3, text_width, row.effect);
+                let (when, when_link) = column_cell(ui, text_width, |ui| {
+                    text_cell(ui, cache, index, 2, text_width, row.when)
+                });
+                let (effect, effect_link) = column_cell(ui, text_width, |ui| {
+                    text_cell(ui, cache, index, 3, text_width, row.effect)
+                });
                 // The row keeps the first link clicked, the When cell's before the
                 // Effect's.
                 let dest = when_link.or(effect_link);
@@ -775,12 +780,13 @@ fn show_paragraph(
 
 /// A `|` table paragraph: the first line the header row, the `|---|` rule
 /// skipped, the rest the rows. The grid is the Messages table's (`table_grid`)
-/// with the header's column count; the header's cells are strong and each
-/// row's cells `text_cell`s at their column's width, so a cell longer than
-/// its column wraps inside the pane instead of running past its edge. The
-/// columns share the pane in proportion to their widest cells
-/// (`table_column_widths`). Returns the grid's response and the first link a
-/// cell reports clicked.
+/// with the header's column count; the header's cells are strong labels and
+/// each row's cells `text_cell`s, every cell capped at its column's width, so
+/// a cell longer than its column wraps inside the pane instead of running
+/// past its edge. The columns share the pane in proportion to their widest
+/// cells (`table_column_widths`), less the `columns - 1` spacings a grid
+/// puts between them. Returns the grid's response and the first link a cell
+/// reports clicked.
 fn table_paragraph(
     ui: &mut egui::Ui,
     cache: &mut CommonMarkCache,
@@ -789,7 +795,7 @@ fn table_paragraph(
     let mut lines = para.lines();
     let header = table_cells(lines.next().unwrap_or_default());
     let rows: Vec<Vec<&str>> = lines
-        .filter(|line| !is_table_rule(line.trim()))
+        .filter(|line| !is_table_rule(line))
         .map(table_cells)
         .collect();
     let columns = header
@@ -807,33 +813,30 @@ fn table_paragraph(
     let widths = table_column_widths(
         ui.available_width(),
         &natural,
-        columns as f32 * ui.spacing().item_spacing.x,
+        // A grid's spacing stands between its columns: `columns - 1` gaps.
+        (columns - 1) as f32 * ui.spacing().item_spacing.x,
     );
     let mut clicked_link = None;
     let shown = table_grid(ui, ("help-topic-table", para))
         .num_columns(columns)
         .show(ui, |ui| {
-            for column in 0..columns {
-                ui.strong(row_cell(&header, column));
+            // A header cell wraps at its column's width as a row's does
+            // (`text_cell`), as strong plain text: a header is not Markdown.
+            for (column, width) in widths.iter().enumerate() {
+                column_cell(ui, *width, |ui| {
+                    ui.set_max_width(*width);
+                    ui.add(
+                        egui::Label::new(egui::RichText::new(row_cell(&header, column)).strong())
+                            .wrap(),
+                    );
+                });
             }
             ui.end_row();
             for (row, cells) in rows.iter().enumerate() {
                 for (column, width) in widths.iter().enumerate() {
-                    // The grid learns a column's width from the width its
-                    // cells report: a wrapped cell reports its galley's, which
-                    // a ragged break (a code span cannot split) leaves short
-                    // of the column's share, shrinking the column and leaving
-                    // the table short of the pane's edge. The cell's scope
-                    // reports the share itself.
-                    let (_, link) = ui
-                        .scope_builder(
-                            egui::UiBuilder::new().layout(egui::Layout::top_down(egui::Align::Min)),
-                            |ui| {
-                                ui.set_min_width(*width);
-                                text_cell(ui, cache, row, column, *width, row_cell(cells, column))
-                            },
-                        )
-                        .inner;
+                    let (_, link) = column_cell(ui, *width, |ui| {
+                        text_cell(ui, cache, row, column, *width, row_cell(cells, column))
+                    });
                     if clicked_link.is_none() {
                         clicked_link = link;
                     }
@@ -842,6 +845,26 @@ fn table_paragraph(
             }
         });
     (shown.response, clicked_link)
+}
+
+/// One grid cell drawn at its column's `width`: a top-down scope whose width is
+/// at least `width`. The grid learns a column's width from what its cells
+/// report, and a wrapped cell's galley alone reports less (a ragged break, a
+/// code span that cannot split), which would shrink the column and leave the
+/// table short of the pane's edge.
+fn column_cell<R>(
+    ui: &mut egui::Ui,
+    width: f32,
+    add_contents: impl FnOnce(&mut egui::Ui) -> R,
+) -> R {
+    ui.scope_builder(
+        egui::UiBuilder::new().layout(egui::Layout::top_down(egui::Align::Min)),
+        |ui| {
+            ui.set_min_width(width);
+            add_contents(ui)
+        },
+    )
+    .inner
 }
 
 /// The `column`th cell of a table `row`, empty past the row's end so a short
@@ -1132,6 +1155,36 @@ mod tests {
     }
 
     #[test]
+    fn a_search_hit_ending_a_line_does_not_label_the_next_line() {
+        // `two` ends the middle shown line, so the label is that line alone:
+        // the next line's span starts one space past the match's end, and a
+        // `from` stepped short of `end + 1` would let it reach back in.
+        let chapters = body_section("alpha one\nbeta two\ngamma three\n");
+        let hits = search(&chapters, "two");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(
+            hits[0].label,
+            "Save editor › Running from a terminal › beta two"
+        );
+    }
+
+    #[test]
+    fn a_search_leaves_an_indented_fences_marker_out() {
+        // A fence's own lines are never shown, indented or not: `text` is the
+        // ```` ```text ```` marker's tag, which `plain_text` would leave as a
+        // searchable line if the marker were not filtered first.
+        let chapters = body_section("Run it:\n  ```text\nUTW command\n  ```\nDone.\n");
+        assert!(search(&chapters, "text").is_empty());
+        // The block's content is still shown and found.
+        let hits = search(&chapters, "UTW command");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(
+            hits[0].label,
+            "Save editor › Running from a terminal › UTW command"
+        );
+    }
+
+    #[test]
     fn a_catalog_rows_hit_matches_and_labels_its_cells_as_shown() {
         let chapters = vec![(
             "c",
@@ -1152,6 +1205,14 @@ mod tests {
             hits[0].label,
             "Compiler › Messages › c_code: The root holds a NO_USE.txt marker file."
         );
+    }
+
+    #[test]
+    fn plain_text_keeps_a_hash_that_is_not_a_heading() {
+        // `#5` is not a heading's marks: the `#` and what follows stay.
+        assert_eq!(plain_text("#5 shirt"), "#5 shirt");
+        // A real heading still loses its marks.
+        assert_eq!(plain_text("## Saving"), "Saving");
     }
 
     // A catalog row's label drops the same marks: the When cell is rendered
@@ -3010,6 +3071,10 @@ mod tests {
             width <= 500.0,
             "the catalog grid is {width} wide on a 500-point pane"
         );
+        assert!(
+            width > 499.0,
+            "the catalog grid meets the pane's right edge: {width} on a 500-point pane"
+        );
     }
 
     /// The Compiler chapter's "What goes in an export" table, cut to its
@@ -3058,6 +3123,23 @@ mod tests {
     }
 
     #[test]
+    fn a_table_rule_allows_colons_and_padding() {
+        assert!(is_table_rule("| --- | :-: |"));
+        assert!(is_table_rule("|---|---|"));
+        assert!(!is_table_rule("| a | b |"));
+    }
+
+    #[test]
+    fn indented_pipe_lines_still_make_a_table() {
+        assert!(is_table("  | a | b |\n  |---|---|\n  | c | d |"));
+    }
+
+    #[test]
+    fn table_cells_keep_an_empty_cell_inside_the_row() {
+        assert_eq!(table_cells("| a |  | c |"), ["a", "", "c"]);
+    }
+
+    #[test]
     fn table_column_widths_shares_the_room_the_gap_leaves() {
         // The naturals and the gap fit: each column keeps its natural width.
         assert_eq!(
@@ -3070,6 +3152,45 @@ mod tests {
         assert_eq!(
             table_column_widths(408.0, &[300.0, 500.0], 8.0),
             vec![150.0, 250.0]
+        );
+        // The naturals fit only without the gap — 100 + 8 is over 104 — so
+        // the 96 points left split evenly; keeping [50, 50] fails here.
+        assert_eq!(
+            table_column_widths(104.0, &[50.0, 50.0], 8.0),
+            vec![48.0, 48.0]
+        );
+    }
+
+    #[test]
+    fn a_code_spans_cell_measures_in_the_monospace_style() {
+        let egui_ctx = test_context();
+        let input = || egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(500.0, 600.0),
+            )),
+            ..Default::default()
+        };
+        let mut widths = (0.0, 0.0, 0.0);
+        for _ in 0..2 {
+            egui_ctx
+                .run_ui(input(), |ui| {
+                    widths = (
+                        unwrapped_width(ui, "placeholder_kit.dds", egui::TextStyle::Monospace),
+                        unwrapped_width(ui, "placeholder_kit.dds", egui::TextStyle::Body),
+                        table_cell_width(ui, "`placeholder_kit.dds`"),
+                    );
+                })
+                .drop_without_applying_deltas();
+        }
+        let (monospace, body, cell) = widths;
+        assert_ne!(
+            monospace, body,
+            "premise: the two styles measure the text differently"
+        );
+        assert_eq!(
+            cell, monospace,
+            "a lone code span's cell measures in the monospace style"
         );
     }
 
@@ -3130,6 +3251,38 @@ mod tests {
     }
 
     #[test]
+    fn a_shared_table_meets_the_panes_right_edge() {
+        // AccessKit gives no node for the grid, and a wrapped cell's label
+        // bounds end at its galley's, short of the column's, so the grid's
+        // own response rect is read headless — `ui.min_rect()`'s measure in
+        // `the_catalog_grid_stays_inside_the_panes_width` — on the topic
+        // pane's width at the help window's default size: its right edge is
+        // 745 and its left 275, 470 points.
+        let egui_ctx = test_context();
+        let mut cache = CommonMarkCache::default();
+        let input = || egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(470.0, 600.0),
+            )),
+            ..Default::default()
+        };
+        let mut edge: f32 = 0.0;
+        for _ in 0..2 {
+            egui_ctx
+                .run_ui(input(), |ui| {
+                    let (response, _) = table_paragraph(ui, &mut cache, EXPORTS_TABLE);
+                    edge = response.rect.max.x;
+                })
+                .drop_without_applying_deltas();
+        }
+        assert!(
+            (edge - 470.0).abs() <= 0.5,
+            "the table's right edge meets the pane's: {edge} on a 470-point pane"
+        );
+    }
+
+    #[test]
     fn a_topic_table_keeps_the_panes_width_past_720() {
         let dir = TestDir::new("help_table720");
         let plain = "A sentence long enough to wrap the paragraph over several lines. ".repeat(20);
@@ -3184,6 +3337,45 @@ mod tests {
             cell.x1 <= pane_right(&egui_ctx, &out.nodes) + 0.5,
             "the table keeps the pane's width, not more: {}",
             cell.x1
+        );
+    }
+
+    #[test]
+    fn a_table_header_wider_than_its_share_wraps_inside_the_pane() {
+        let dir = TestDir::new("help_headwrap");
+        let header = "A header sentence far longer than half the pane's width, \
+                      describing everything the first column's cells stand for";
+        let body: &'static str = Box::leak(
+            format!(
+                "| {header} | Note |\n|---|---|\n| alpha cell | beta cell |\n| gamma | delta |\n"
+            )
+            .into_boxed_str(),
+        );
+        let Shell { mut app, .. } = table_shell(dir.path(), body);
+        let egui_ctx = test_context();
+
+        frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
+        let nodes = idle(&egui_ctx, &mut app, 8).nodes;
+        assert_eq!(app.help_window.showing(), Some(("a", "exports")));
+
+        let right = pane_right(&egui_ctx, &nodes);
+        let bounds = |text: &str| {
+            label_bounds(&nodes, text)
+                .and_then(accesskit::Node::bounds)
+                .unwrap_or_else(|| panic!("the label {text:?} has bounds"))
+        };
+        let head = bounds("A header sentence far longer");
+        let one_line = bounds("alpha cell");
+        assert!(
+            head.x1 <= right + 0.5,
+            "the header ends inside the pane's right edge: {} <= {right}",
+            head.x1
+        );
+        assert!(
+            head.height() > 1.5 * one_line.height(),
+            "the header wraps onto several lines: {} vs {}",
+            head.height(),
+            one_line.height()
         );
     }
 
