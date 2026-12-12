@@ -616,7 +616,8 @@ Like the settings menu it is **assembled from the tools**, not written centrally
   those marks and with its lines joined by a space, a code fence's own line and a table's rule line left out. So "Reload and
   Save", bold in the source and wrapped after "and", is found, and a search for `text` does not hit the
   ```` ```text ```` line above a command's synopsis, which the window never shows. A hit that crosses a line break
-  is labeled with both lines.
+  is labeled with both lines, and a label reads a code block's column gap as one space: "Players/05 - Bob/ a folder
+  per player".
 
   No index and no fuzzy matching: the whole corpus is tens of kilobytes, and a linear scan per
   keystroke costs nothing. Its first job is the one Red's users did by hand: paste a message

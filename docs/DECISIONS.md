@@ -21996,3 +21996,12 @@ and wrapped after "and") found nothing, a search for `text` hit the invisible ``
 line above a command's synopsis, and labels showed a heading's `###` or a table row's pipes.
 Found by Astra's review of the shell's oldest unread commits (A1ushell1-3 to -5).
 Plan: `plans/core/gui.md` "Help window", the Search bullet.
+
+## 2026-12-12 — gui — A help search label reads a code block's column gap as one space
+Decision: a search hit's label reads each run of spaces as one, so a code block's line is labeled
+"Players/05 - Bob/ a folder per player", as the draft showed it. The match itself still reads the
+line with its gap, as the block shows it.
+Why: the built window drew the block's alignment spaces into the one-line label as a hole in the
+sentence, where the draft's page had collapsed them; outside its block the gap lines nothing up.
+Found by the built window's look beside the draft (a1ushell1look).
+Plan: `plans/core/gui.md` "Help window", the Search bullet.

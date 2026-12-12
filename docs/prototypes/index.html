@@ -1814,8 +1814,9 @@ function helpSearch(q) {
           if (from < at + q.length && from + l.length > at) span.push(l);
           from += l.length + 1;
         }
+        // A code block's column gap means nothing outside the block.
         res.push({ ch: ch.id, slug: t.slug, para: i,
-          label: `${ch.title} › ${t.title} › ${span.join(" ")}` });
+          label: `${ch.title} › ${t.title} › ${span.join(" ").replace(/\s+/g, " ")}` });
       });
     for (const r of CATALOG[ch.id] || []) {
       const cells = [r.severity, r.when, r.effect].map(plainText);

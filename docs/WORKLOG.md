@@ -60,7 +60,7 @@ each line saying what it waits on.
   `REL003/converge/review`): a SWE-2 Flash search over the worklog has answered; the spot-check found it counting
   a paid round's own fix commits as read, and a second search checked each against the round's commit; the
   unread commits are cut into ten Codex rounds, briefed; the first (`A1ushell1`) is ruled, and its fixes
-  (`a1ushell1fix`) are merged; the built window's look and their SWE-2 loop are next.
+  (`a1ushell1fix`) are merged and the built window's look taken (`a1ushell1look`); their SWE-2 loop is next.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - Astra's first round over the unread code (`A1ushell1`) ruled: 14 of 20 accepted, three on a real input in the
@@ -11050,8 +11050,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             (`jump_to_row_30`, seen red again with the Effect cell left out of the mark), the theme greens one
             constant, a comment. Merged 2026-12-12 (`3624cbc84`, merge `59996cf5b`): studio_core's 642 tests,
             studio's 130, clippy, fmt and comment-refs pass (`.tmp/lead_verify.log` there)
-          - [ ] **a1ushell1look** the built Help window's search captured beside the draft's, for "Reload and
-            Save", `text` and `placeholder` (-5's control)
+          - [x] **a1ushell1look** the built Help window's search captured beside the draft's, for "Reload and
+            Save", `text` and `placeholder` (-5's control), done 2026-12-12 (`.tmp/lead/built_helpsearch/`, the
+            draft's in `.tmp/lead/draft_helpsearch/`): the hits and labels are the draft's but one, a code
+            block's column gap ("Players/05 - Bob/        a folder"), which the draft's page collapses. The
+            lead made the build follow the draft in the commit closing this item (a label reads each run of
+            spaces as one, its test seen red, then on a single-pass replace; DECISIONS "A help search label
+            reads a code block's column gap as one space"), and the rebuilt window shows it. Two differences
+            stay, by design: the build lists the Compiler's hits after the window tools' (`763a47f22`: the help
+            follows the rail), and it finds the changelog's lines, which the draft's sample What's new lacks.
+            Clicking a table's hit jumps to it, highlighted green; that table is cut at the pane's edge
+            (`HELPTABLE`)
           - [ ] **S1a1ushell1fix** the SWE-2 loop over `a1ushell1fix`, at the first free SWE-2.1 hour after
             `S1a1seruleds1acfix`'s: brief `.tmp/lead/s1a1ushell1fix_brief.md`, run from a worktree
             `4cc-studio-temp/review_a1ushell1fix` at `59996cf5b`, made at launch
@@ -11431,6 +11440,10 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- [ ] **HELPTABLE** a help table wider than the pane is cut at its edge in the built window, found 2026-12-12
+  by `a1ushell1look` (`.tmp/lead/built_helpsearch/d_jump_table.png`): the Compiler's "What goes in an
+  export" table loses the end of its Replaces column ("(PES 2018, and PE"). Next: the draft's capture of
+  the same topic at the default size, then the build follows the draft's look
 - [x] **FGVERIFY** a guard for the lead's long checks run in the foreground, found 2026-12-12 by the overseer
   (firing 190): `just verify-slice` ran in the foreground for minutes, several times, so a reminder due at 02:03
   was read at 02:19 and a SWE-2.1 hour's run started late. The rule ("Detached for long work") already existed

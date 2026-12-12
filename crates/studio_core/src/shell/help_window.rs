@@ -461,7 +461,8 @@ fn paragraphs(body: &str) -> Vec<&str> {
 /// matched as the window shows it — `plain_text` per line, a paragraph's shown lines
 /// joined by one space, a fence's own line left out — so a phrase the source wraps or
 /// marks up is still found. A paragraph hit is labeled `<chapter> › <topic> › <the
-/// shown lines the match overlaps, joined by a space>`, a row hit `<chapter> ›
+/// shown lines the match overlaps, joined by a space, each run of spaces read as
+/// one>`, a row hit `<chapter> ›
 /// Messages › <code>: <the cleaned cell that matched, the when cell for a code
 /// match>`.
 fn search(chapters: &[(&'static str, HelpSection)], query: &str) -> Vec<SearchResult> {
@@ -502,11 +503,16 @@ fn search(chapters: &[(&'static str, HelpSection)], query: &str) -> Vec<SearchRe
                     topic,
                     paragraph: Some(index),
                     code: None,
+                    // A code block's column gap means nothing outside the block.
                     label: format!(
                         "{} › {} › {}",
                         section.title,
                         entry.title,
-                        label_lines.join(" ")
+                        label_lines
+                            .join(" ")
+                            .split_whitespace()
+                            .collect::<Vec<_>>()
+                            .join(" ")
                     ),
                 });
             }
@@ -936,6 +942,19 @@ mod tests {
             "Save editor › Running from a terminal › placeholder_kit.dds: The texture of a kit that has none"
         );
         assert!(search(&chapters, "---").is_empty());
+    }
+
+    #[test]
+    fn a_search_hits_label_reads_a_code_blocks_column_gap_as_one_space() {
+        let chapters = body_section(
+            "```text\nco Full Spring 2026/\n    Players/05 - Bob/        a folder per player\n```\n",
+        );
+        let hits = search(&chapters, "a folder per player");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(
+            hits[0].label,
+            "Save editor › Running from a terminal › Players/05 - Bob/ a folder per player"
+        );
     }
 
     #[test]
