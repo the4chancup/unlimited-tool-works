@@ -4346,7 +4346,9 @@ SE-GUI-27  GIVEN the save open
                 Fix database is chosen THEN it runs with no question, as one undo step, and
                 the notice names only the repairs the save's version has (`Database fixed:
                 base copies repaired, visual and strip flags cleared, kit slots reset` on
-                PES 17); Ctrl+Z restores every record it changed; GIVEN a PES 21 save whose
+                PES 17); Ctrl+Z restores every record it changed; WHEN it is chosen again
+                THEN it changes nothing, adds no undo step, and the notice reads `Database
+                already fixed.`; GIVEN a PES 21 save whose
                 player 70101 has 70102 as his base copy WHEN the repair runs THEN 70102 is
                 still his base copy, since PES 21's record has no base-copy flag to read
 SE-GUI-28  withdrawn: the editor reads the selector for nothing, so no

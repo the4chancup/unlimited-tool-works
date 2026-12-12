@@ -4792,8 +4792,14 @@ function runFixDb() {
   repairs.push(teams.some(t => t.edit_flags && t.edit_flags.strip !== undefined)
     ? "visual and strip flags cleared" : "visual flags cleared");
   if (teams.some(t => t.kit_slots)) repairs.push("kit slots reset");
+  const before = snapshot();
   fixDatabase();
-  publishNotice("Database fixed: " + repairs.join(", "), null, "success");
+  // A save already repaired changes nothing and gets no undo step, as in the editor, so the
+  // notice names no repair: Ctrl+Z still undoes the member's own last edit.
+  if (snapshot() === before) {
+    S.undo.pop();
+    publishNotice("Database already fixed.", null, "success");
+  } else publishNotice("Database fixed: " + repairs.join(", "), null, "success");
   render();
 }
 function renderView(center) {

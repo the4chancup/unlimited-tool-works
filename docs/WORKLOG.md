@@ -53,7 +53,7 @@ each line saying what it waits on.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's `A1winbar` ruled and fixed, ending its reviews),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
-  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) ruled, its fix slice to brief next, one part waiting on a question to the maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
+  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) ruled, its fix slice (`a1cobfix2fix`) running, one part waiting on a question to the maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
   both built on Sonnet, whose trial as a sidekick has ended; the first's SWE-2 round (`S1cmplist`) is ruled, its fixes (`s1cmplistfix`) merged, Astra's round briefed for the next Codex window.
 - The hooks' script round (`S1fgverify`, with `S1timegate` and `S1pclogon`), running on SWE-2.1 and Flash.
 
@@ -73,7 +73,7 @@ each line saying what it waits on.
   and its closing fixes made (`a1c2fix`), the kit slots dialog's (`A1seruledb1`) ruled, its two tests added
   (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) ruled, its fixes merged (`a1seruledb2fix`), the picture dialog
   and Copy/swap stats' (`A1seruleds1b`) ruled and its fixes made (`a1seruleds1bfix`), a SWE-2 loop and a second
-  Astra round owed; then `A1seruleds1ac`. The maintainer's ruling that only a write to the game's own save is checked while its
+  Astra round owed; the dialogs' third part (`A1seruleds1ac`) ruled, its fixes (`a1seruleds1acfix`) to brief. The maintainer's ruling that only a write to the game's own save is checked while its
   PES runs is merged with its reviews' fixes, one part waiting on a question to the maintainer (`GAMESAVE`).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
@@ -2386,10 +2386,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               hour; brief `.tmp/s1a1seruleds1bfix.md` in `4cc-studio-temp/review_a1seruleds1bfix` (a worktree at
               `3a8d72b28`, the part's rulings beside it)
             - [ ] **A2seruleds1b** Astra's second round on the part, after `S1a1seruleds1bfix`'s loop ends
-          - [ ] **A1seruleds1ac** `s1`'s Fix database, Set and Add, and the rules file import: the build's parts
-            (`5f80dd92b`) and the fixes since (`f63505c5b`, `aeac6df7a`), about 300 new lines; brief
-            `.tmp/a1seruleds1ac.md` in `4cc-studio-temp/review_a1seruleds1ac` (a worktree at `a66e17a07`, the
-            diffs and the parts' rulings beside it). It starts after `A1seruleds1b`
+          - [x] **A1seruleds1ac** `s1`'s Fix database, Set and Add, and the rules file import (`5f80dd92b`,
+            `f63505c5b`, `aeac6df7a`), ruled 2026-12-12 05:39 (the rulings' "Round A1seruleds1ac"): 10 of 14
+            accepted, two of reach (a): Squad loses its last column when a corrected rules file imported under
+            the same name changes the columns, and Fix database on a save already repaired names repairs it did
+            not make; so Astra's loop goes on
+            - [ ] **a1seruleds1acfix** the round's fixes, one sidekick slice (SWE-2 Flash), after the lead's
+              draft edit for the `Database already fixed.` notice: Squad's widths dropped on a re-import, the
+              notice, a help paragraph on the import, three import test steps (-7 to -9), three docstrings, the
+              button test folded into the headings test
+            - [ ] **S1a1seruleds1acfix** the SWE-2 loop over `a1seruleds1acfix`
+            - [ ] **A2seruleds1ac** Astra's second round, after `S1a1seruleds1acfix`'s loop ends
         - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
           game runs" and SE-GUI-26 edited): the window's question, the session's refusal, the command line's
@@ -9628,9 +9635,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **A1cobfix2** Astra's round over `cobfix2` and `s1cobfix2fix`, ruled 2026-12-12 05:23 (the rulings'
             "Round A1cobfix2"): 12 of 15 accepted, one of reach (a): on PES 18-21 a multi-CPK recompile drops the
             loose kit config generated for a midcup kit over an unconfigured slot; so Astra's loop goes on
-            - [ ] **a1cobfix2fix** the round's fixes, one sidekick slice (SWE-2 Flash): the bins CPK's loose kit
-              configs carried on both engines with a two-compile test, five tests (A1cobfix2-3 to -7), five texts
-              and comments (-8 to -12), three simplifications (-13 to -15); its brief is next
+            - [~] **a1cobfix2fix** the round's fixes, one sidekick slice (SWE-2 Flash): the bins CPK's loose kit
+              configs carried on both engines with a two-compile test on PES 21 and on PES 17, five tests
+              (A1cobfix2-3 to -7), the texts and comments (-8 to -12, from a search of every text stating where a
+              compile's bins, records and loose configs come from), three simplifications (-13 to -15). Running
+              from 05:36 in `4cc-studio-temp/sk_a1cobfix2fix` (branch `sk/a1cobfix2fix`, brief
+              `.tmp/brief_a1cobfix2fix.md` there); the lead regenerates the draft help after the merge
             - [ ] **S1a1cobfix2fix** the SWE-2 loop over `a1cobfix2fix`
             - [ ] **A2cobfix2** Astra's second round, after `S1a1cobfix2fix`'s loop ends
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
@@ -11325,10 +11335,16 @@ points there.
     (a worktree of claude-config-share at `c218a48`, both diffs, the logon file and the RUNBOOK's paragraph beside
     it)
 - [ ] **PIPEFAIL** the lead keeps chaining commands into `tail` without `set -o pipefail`: the Bash hook refused it
-  four times between 05:00 and 05:25 on 2026-12-12 (and before, overseer firings 192 and 193), each a retry. The
+  four times between 05:00 and 05:25 on 2026-12-12, a fifth at 05:33 (and before, overseer firings 192 and 193), each a retry. The
   rule and the refusal have not removed the cause. The fix to weigh: the hook's rewrite step (`bash_rewrite.py`)
   prefixes `set -o pipefail &&` itself where it now refuses, so the command runs as meant; a change to a shared
   hook, synced to claude-config-share
+- [ ] **TIMEGATE2** `time_guard.py` reads only times written with their date (`YYYY-MM-DD HH:MM`), so at 05:25 on
+  2026-12-12 the lead wrote an Astra run's start three minutes ahead, as a bare "from HH:MM", in the worklog, and
+  the guard let it through; the lead saw it against the log's creation time and fixed it before any commit. The
+  worklog's usual form for a run's start is that bare "from HH:MM". The fix to weigh: the guard also reads a bare
+  time after "from", "since" or "started" (a start, never in the future), leaving bare times of other kinds (a
+  reset, a cron) alone
 - [x] **TIMEGATE** a guard for times written ahead of the clock: on 2026-12-12 the lead wrote a sidekick's start as
   03:24 in the worklog at 03:22, after `LEAD.md`'s rule to look every time up (written that night for the same
   slip, overseer firing 190) had already failed once. Caught before any commit. Done the same night (the share's
