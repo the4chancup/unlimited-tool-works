@@ -90,13 +90,13 @@ each line saying what it waits on.
   new, fixed by the lead; its SWE-2 loop ended with its second round (`S2helporder`), ruled and fixed;
   Astra's round on it waits for a Codex window.
 - The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
-  asks of 2026-12-12 (`SQUAD/s5/try`): drafted, and the build's slice (`sqshow`) running since 18:18.
+  asks of 2026-12-12 (`SQUAD/s5/try`): drafted, and the build's slice (`sqshow`) running again since 19:09, after the free models' limit stopped it.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
-  and the Compiler's ID cell (`GRID/rest/ids`), the second running on Opus since 17:38, the first stopped
-  before its first step by the free models' hourly limit and running again since 18:05
-  (`euview/run/share`). The Compiler's settings form is briefed (`GRID/rest/settings`). `sk/cttarget` is
+  and the Compiler's ID cell, the second merged with its review round next, the first's share slice
+  (`euview/run/share`) ended at 19:13 after two stops on the free models' hourly limit, its review
+  next. The Compiler's settings form is briefed (`GRID/rest/settings`). `sk/cttarget` is
   merged; `sk/mips` waits for `sk/findings` (`REL010/merges`), whose first Astra round
   (`A1findings/marker`, the `marker` slice) is ruled, its closing fixes running (`a1markerfix`);
   `collars`' round is next, for a Codex window.
@@ -810,13 +810,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        needs the shell to call `gui_run` (`main` refuses `--gui` today) and a run's `Complete` event kept,
        which `gui_run.rs` drops and `share` moves
      - [ ] **rows** the row actions, the untagged export's Full and Midcup buttons among them (TC-GUI-08)
-     - [~] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
-       them). Its brief's code map, a SWE-2 Flash search, ran 2026-12-12 16:33 to 16:39 in
+     - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
+       them). Merged 2026-12-12 (`sk/gridids`, `6041f10a0`): Opus, landed first time; the lead's review
+       found the row's cells skipped on Enter's frame (fixed, its test seen red), the window resolving the
+       teams list's path with a copy of the check's code (now `cli::teams_list_path`, shared) and RD-88
+       naming a team picker. A balls export's blank cell has no tooltip, the draft's referee text not
+       fitting it. Its order against the draft's waits on the maintainer (questions page,
+       `id-cell-read-only-order`). Tests: export_grid 90, team_compiler 1,098 and its CLI suite 702,
+       teams_list 27; clippy and fmt clean. Its brief's code map, a SWE-2 Flash search, ran 2026-12-12 16:33 to 16:39 in
        `4cc-studio-temp/search_gridids` (findings `.tmp/gridids.findings.md` there). Briefed for Opus in
        `4cc-studio-temp/sk_gridids` (branch `sk/gridids` at `7769e8c5f`, `.tmp/brief_gridids.md`, launch
        prompt `.tmp/launch_gridids.md`): `TeamsList::assign`, the write and `teams_list_read_only`, the
        editable cell and a row message's buttons in `export_grid`, the window's verdicts as the draft's
-       `confirmId` orders them. Running on Opus since 2026-12-12 17:38 (`.tmp/sk_gridids.run.log` there)
+       `confirmId` orders them. Ran on Opus from 2026-12-12 17:38 (`.tmp/sk_gridids.run.log` there)
+       - [ ] **S1gridids** its SWE-2 loop's first round (shipped code), then Astra's
      - [ ] **watcher** the watcher and cache, with TC-GUI-04's `.7z` order: 1a's check reads
        a `.7z` whole at once, where the scenario wants its entry table first and its deep
        check after the folders and zips, within the memory budget (a `.zip`'s deep check, as
@@ -2183,7 +2190,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           captured in `.tmp/lead/scrolldrag/head.png`, the Show row on its own line under the selector's)
         - [~] **sqshow** the build of `cardstoggle` and `headheight`, one sidekick slice (SWE-2 Flash Medium): briefed
           2026-12-12 in `4cc-studio-temp/sk_sqshow` (branch `sk/sqshow` at `682925737`, `.tmp/brief_sqshow.md`),
-          running since 18:18 (`.run.log`). `flicker` and `sparse`, then
+          run from 18:18 (`.run.log`), stopped at about 18:33 on the free models' hourly limit (`FREELIMIT`) with
+          its notes half written, resumed 19:09 (`.run2.log`, `.tmp/brief_sqshow_cont.md`). `flicker` and `sparse`, then
           `cellcopy`, then `smooth` follow as slices of their own, each from the last one's merge, since all four
           meet in `grid.rs`
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
@@ -3242,7 +3250,8 @@ and no phase closes with one outstanding.
   its report, `a1markerfix`), each one's resume for its report refused too; with them the round's two Flash
   Max reviews and the overseer. Three Flash sidekicks beside a SWE-2.1 review overran the hour. All four
   resumed after the reset: the review at 19:02 (ended 19:09), the sidekicks at 19:09, one at a time, each on a
-  short continuation brief (`<brief>_cont.md`).
+  short continuation brief (`<brief>_cont.md`). How many Flash sidekicks may start beside a SWE-2.1 review
+  waits on the maintainer (questions page, `flash-beside-review`).
   Each new hour with a hit is added here. If the hits keep coming, a review round steps down from the trio to one or
   two SWE runs per round (the maintainer, 2026-12-11: "Depending on how quickly the hourly limit is hit, we
   might even need to step down from the trio review to a single or dual SWE review per run"), which is the
@@ -11189,7 +11198,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       3 nits, 7 rejected, so Astra's loop on `marker` ends; the closing fixes owe no round
       - [~] **a1markerfix** those fixes, one Flash Medium slice: the marker gets the Common textures' header
         checks; five texts, three tests and the parity script's referee rule corrected; three nits. Briefed
-        2026-12-12 in `sk_squad_s3b` (`.tmp/brief_a1markerfix.md`), running since 18:18 (`.run.log`)
+        2026-12-12 in `sk_squad_s3b` (`.tmp/brief_a1markerfix.md`), run from 18:18 (`.run.log`), stopped at
+        about 18:33 on the free models' hourly limit (`FREELIMIT`), resumed 19:09 (`.run2.log`)
   - [ ] **A1held** the other held branches, one round each: `sk/saveearly`, `sk/shirtnum`, `sk/pitch`, `sk/portraits`,
     `sk/firstrun`, `sk/rulesundo`, `sk/music`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines).
     `sk/pitch` and `sk/portraits` change one file from different bases: the later of their two rounds asks whether both
@@ -11235,10 +11245,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       discovery, the draft's functions, the tests' harness. It ended 16:39. The Compiler's run
       (`RunLog`'s thread, its event drain and its closing lines) is `pub(crate)` in `team_compiler`,
       so the slice is cut in two, both on SWE-2 Flash Medium:
-      - [~] **share** the run's mechanics moved into `studio_core` as `CommandRun`, the Compiler on it,
+      - [/] **share** the run's mechanics moved into `studio_core` as `CommandRun`, the Compiler on it,
         its tests unchanged: briefed 2026-12-12 in `4cc-studio-temp/sk_euviewshare` (branch
         `sk/euviewshare` at `90fa3f87d`, `.tmp/brief_euviewshare.md`). Launched 2026-12-12 17:39, it stopped
-        before its first step on the free models' hourly limit (`FREELIMIT`); resumed 18:05 (`.run2.log`)
+        before its first step on the free models' hourly limit (`FREELIMIT`); resumed 18:05 (`.run2.log`),
+        stopped on the limit again at about 18:33, resumed 19:09 (`.run3.log`), ended 19:13 at exit 0, its
+        report in `.tmp/brief_euviewshare_cont.md.notes.md`; its diff's review is next
       - [ ] **view** the upgrader's window on it, from the map's pointers
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in

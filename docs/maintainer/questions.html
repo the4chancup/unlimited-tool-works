@@ -39,6 +39,43 @@ text into the chat. The answered ones then leave this page, and each answer goes
 
 <h2>After the release</h2>
 
+<section class="entry" id="flash-beside-review">
+  <h3>Sidekicks started beside a review, under the free models' hourly limit</h3>
+  <p class="from">From: worklog FREELIMIT</p>
+  <p>Between 18:31 and 18:34 the free models' hourly limit stopped four runs near their end: a
+  review's SWE-2.1 run and the three Flash sidekicks started beside it. Each waited for the next
+  hour, and all four were resumed at 19:02 and 19:09. Today free models never wait, so every run
+  that is ready starts at once.</p>
+  <p class="ask">While a SWE-2.1 review runs in a clock hour, how many Flash sidekicks may start
+  beside it?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="as many as are ready"><b>As many as are ready</b>
+      <div class="note">A run the limit stops is resumed after the reset, as today.</div></label>
+    <label class="opt"><input type="radio" value="at most one"><b>At most one</b></label>
+    <label class="opt"><input type="radio" value="none until the hour ends"><b>None</b>
+      <div class="note">Sidekicks start once the review's hour has ended.</div></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
+<section class="entry" id="id-cell-read-only-order">
+  <h3>The Compiler's ID cell: an ID in use, in a data folder that cannot be written to</h3>
+  <p class="from">From: worklog GRID/rest/ids</p>
+  <p>In the draft, Enter in a red ID cell first checks whether the data folder can be written to,
+  then whether another team holds the ID. So in a folder that cannot be written to, an ID in use
+  gets the read-only note at once. The build learns that the folder refuses only when it writes.
+  It asks "702 is in use by /a/; reassign?" first, and Yes then gives the read-only note.</p>
+  <p>Keeping the build's order costs one extra click, and only when both happen together.
+  Following the draft means a test write into the data folder on every Enter, before the
+  question.</p>
+  <p class="ask">Which order should the build keep?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="the build's: ask first"><b>Ask first, as built</b></label>
+    <label class="opt"><input type="radio" value="the draft's: test the folder first"><b>Test the folder first, as the draft does</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <section class="entry" id="wrist-tape-colours">
   <h3>The wrist tape's colours in the other games</h3>
   <p class="from">From: worklog 0.0.2-text, the wrist tape item</p>
