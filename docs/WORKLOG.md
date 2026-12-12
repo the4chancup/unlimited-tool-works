@@ -61,8 +61,7 @@ each line saying what it waits on.
   a paid round's own fix commits as read, and a second search checked each against the round's commit; the
   unread commits are cut into ten Codex rounds, briefed, the first to run once a window holds it.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
-- Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) being
-  made.
+- Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - Astra's first round over the unread code (`A1ushell1`): run, 20 concerns, its ruling next; the next round
   waits for the Codex window.
 
@@ -6654,10 +6653,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 reviews are closed: the Squad heading's hover name and a cut rule name went untested, and a test
                 comment said all four Main stats' names are looked up. Run 07:08 to 07:13 on Codex (25% of the
                 5-hour window, 4% of the weekly); brief `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1condname`
-                - [~] **a1condnamefix** the round's fixes, by the lead, owing no round: the tooltip test reads
-                  Conditioning on PES 2021, the rule column test checks the name is drawn whole in both widths, the
-                  comment says only Form's name is looked up; in `4cc-studio-temp/sk_a1condnamefix`, branch
-                  `sk/a1condnamefix`, its tests running green first, then each wrong version red
+                - [x] **a1condnamefix** merged 2026-12-12 (`592e5be81`, merge `b00e52ac4`), the round's fixes, by
+                  the lead, owing no round: the tooltip test reads Conditioning on PES 2021, the rule column test
+                  checks the name is drawn whole in both widths, the comment says only Form's name is looked up.
+                  Seen red: the column's name left fixed, the narrow column at 60 points; both crates' tests,
+                  clippy, fmt and the text gates pass (`.tmp/verify.log` in `4cc-studio-temp/sk_a1condnamefix`)
               - [x] **condnamelook** the built window's Stats screen on a PES 2021 and a PES 2017 save, captured
                 beside the draft's at the default size, done 2026-12-12 on a release build of `37d3f09fa`: no
                 difference. Conditioning on PES 2021 and Form on PES 2017; the second halves' labels and Captain at
