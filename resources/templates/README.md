@@ -83,7 +83,8 @@ a one-off copy, nothing to regenerate).
 The kit configs are five distinct files, each repeated under every competition's name with
 the same number (`referee_ACL_1.bin` is `referee_CL_1.bin`), as Red ships them. The five
 kit textures are one texture, five times. The kit configs are loose files of the referee
-CPK, never entries of the bins CPK's `UniformParameter.bin` (`team_compiler/referees.md`).
+CPK; on PES 18-21 the Compiler also writes each as its `UniformParameter.bin` entry
+(`team_compiler/referees.md`).
 
 ## `referees_prefox/`
 

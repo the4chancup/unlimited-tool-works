@@ -296,10 +296,13 @@ def cause_of(job, side, red, ours, class_, detail, version):
     if job.midcup and class_ == "ours_only" and kind == "bins" and any("kit_config_generated" in codes for codes in job.codes.values()):
         return "I29 Midcup kit config from the template: nothing installed in this measurement"
     referee = os.path.basename(job.source).lower().startswith("refs")
-    if referee and (class_ == "ours_only" and (kind == "bins" or re.search(r"ref_marker\.|collar_255\.", lower))
+    if referee and (class_ == "ours_only" and (kind == "bins" or re.search(r"referee_collar_255\.fmdl", lower))
+                    or class_ == "ftex_differs" and re.search(r"referee_[1-5]\.ftex$", lower)
+                    or class_ == "kitconfig_differs" and re.search(r"/uniform/team/referee/referee_[a-z]+_\d+\.bin$", lower)
                     or class_ == "red_only" and re.search(r"/common/999/[^/]+/sourceimages/#windx11/portrait\.ftex$", lower)):
-        return ("I21 a refs export's template output: the bins and the marker (referees.md), "
-                "a referee's portrait not packed (no referee shows one)")
+        return ("I21 a refs export's template output: the bins, the marker model, its kit "
+                "textures and configs (referees.md), a referee's portrait not packed "
+                "(no referee shows one)")
     if class_ in ("cpk_differs", "fpk_differs", "relocated_id_differs") and "a member differs" in detail:
         return "container (its member lines)"
     # An Error in the owner slot drops or replaces its content; the tool then pairs Red's

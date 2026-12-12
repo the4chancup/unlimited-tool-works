@@ -1011,9 +1011,11 @@ check on record), or **Records disagree** (the repository states two different t
   marker over the referee template prop's texture in Red's own template folder, from which
   the refs CPK is built (`referee_tools.py:441-509`). The findings that went with the Fox
   route, `ref_marker_needs_consent` and `dt00_write_failed`, are retired.
-- **Ours:** on Fox the marker is a model on collar 255, which is no stock collar; on pre-Fox it is
+- **Ours:** on Fox the marker is a model on collar 255, which is no stock collar a kit
+  config's byte can name; on pre-Fox it is
   the template's own prop (`referee_prop.model`). Its texture is inside the refs CPK;
-  nothing outside the refs CPK is written and no consent/backup is needed.
+  on Fox the referee kit configs are also entries of the team side's
+  `UniformParameter.bin`. No game file is written, so no consent or backup is needed.
 - **Why:** `dt00_x64.cpk` is loaded over every other CPK, so its own texture is replaced
   only by writing the system file itself — which is what Red did.
 - **Evidence:** in-game on PES 17 (2026-10-09): a `.mtl` beside a nocloth `.model` is read

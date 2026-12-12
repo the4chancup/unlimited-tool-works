@@ -698,11 +698,13 @@ pub(crate) enum TaskKind {
         /// The main file and the small one, each with its fit tag.
         logo: LogoFiles,
     },
-    /// The referees' marker: the refs export's `ref_marker.dds` converted into the referees'
-    /// Common output, and the bundled marker model written as their marker collar, its
-    /// texture pointed at it. Both or neither: a
-    /// collar naming a texture the CPK lacks would draw untextured under every referee. One
-    /// task per refs export holding the file.
+    /// The referees' marker: the refs export's `ref_marker.dds`, converted. On Fox it is
+    /// written as the texture of each of the five referee kits (`referee_N.ftex`), and the
+    /// bundled marker model as their marker collar, its texture pointed at the first kit's.
+    /// Both or neither: a collar naming a texture the CPK lacks would draw untextured under
+    /// every referee. On pre-Fox the texture alone goes out, at the template prop's texture
+    /// path: a `.mtl` beside a nocloth model stops it drawing, so no collar can carry it
+    /// there. One task per refs export holding the file.
     RefereeMarker {
         /// The export's root `ref_marker.dds`.
         marker: FileDescriptor,

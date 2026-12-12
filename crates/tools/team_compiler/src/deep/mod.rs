@@ -33,8 +33,8 @@
 //! each model pairs with, and that finding, live in `pairings`. glTF models are not read yet.
 //!
 //! It also checks every texture of those folders, of `Common/`, of the kits (but one the target
-//! does not emit) and every portrait from its header alone: a file renamed from another
-//! format, a side under one block, and the size rules
+//! does not emit), every portrait and a refs export's `ref_marker.dds` from its header alone:
+//! a file renamed from another format, a side under one block, and the size rules
 //! of a kit's main texture, of a mipmapped Fox texture and of a portrait. A slot whose two
 //! portraits, its player folder's and its `Portraits/` file, differ in bytes is
 //! `portrait_conflict`, which skips the export. Two shared folders a player combines that hold
@@ -597,8 +597,23 @@ pub(crate) fn content_findings(
     }
     // A referee has no kit slot, team record, logo or player id, so planning gives a refs
     // export's collars, portraits, kits, logo and root `colors.txt` no reader
-    // (`file_not_used`): nothing below is read for it.
+    // (`file_not_used`): nothing below is read for it. Its `ref_marker.dds` is read, though:
+    // the marker task converts it as a Common texture, so it gets a Common texture's header
+    // checks here, and one they drop counts as absent (`spec/team_compiler/referees.md`).
     if referees {
+        if let Some(marker) = &export.root.referee_marker
+            && let Some(checked) = checked_as(marker, size_rule)
+        {
+            pass.findings.extend(file_findings(
+                content,
+                marker,
+                checked,
+                &IssueScope::File(marker.path.clone()),
+                Disposition::DropFile,
+                marker.path.name(),
+                engine,
+            ));
+        }
         return pass;
     }
     let findings = &mut pass.findings;

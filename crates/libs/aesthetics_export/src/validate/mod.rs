@@ -370,6 +370,7 @@ impl ParsedAestheticsExport {
             kit.colors = kit.colors.take().filter(file_kept);
         }
         root.team_colors = root.team_colors.filter(file_kept);
+        root.referee_marker = root.referee_marker.filter(file_kept);
         portraits.retain(|_, file| file_kept(file));
         let logo = logo.filter(|logo| {
             file_kept(&logo.main.file)

@@ -2967,7 +2967,7 @@ fn a_cube_map_dds_goes_out_as_it_is_on_pes_17_and_as_an_ftex_cube_map_on_pes_21(
 
 /// A 4x4 BC5_SNORM DDS (DX10 header), one zero block: a signed block format no target keeps,
 /// which the decoder refuses as a kind of DDS.
-fn bc5_snorm_dds() -> Vec<u8> {
+pub(crate) fn bc5_snorm_dds() -> Vec<u8> {
     let mut dds = ftex::dds::header_bytes(PixelFormat::Bc5, 4, 4, 1);
     // The DX10 header's `dxgi_format`, right after the 4-byte magic and the 124-byte header.
     let unorm = u32::from_le_bytes(dds[128..132].try_into().unwrap());

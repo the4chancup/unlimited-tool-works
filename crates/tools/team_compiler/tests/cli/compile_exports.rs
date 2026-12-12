@@ -2039,6 +2039,9 @@ fn a_full_export_whose_one_player_kit_config_is_invalid_compiles_with_an_empty_o
     let lines = run.messages();
     let placeholder = "co Full Invalid: Info kit_placeholder [Keep] at Kits/p1 ()";
     assert!(lines.iter().any(|line| line == placeholder), "{lines:#?}");
+    let invalid = "co Full Invalid: Error kit_config_invalid [DropFolder] at Kits/p1 \
+                   (file=config.toml, error=invalid value for shirt: 144)";
+    assert!(lines.iter().any(|line| line == invalid), "{lines:#?}");
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
     assert!(entries.contains_key(&config_path("1st")));
 }

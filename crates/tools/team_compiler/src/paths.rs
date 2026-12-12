@@ -24,7 +24,8 @@ pub(crate) const REFEREE_TEAM_ID: u16 = 999;
 
 /// The collar the referees' marker takes: on Fox the marker model is written as this collar of
 /// the referees' own (`referee_marker`) and the referee kit configs name it. It is past every
-/// version's stock collars.
+/// stock collar a kit config's byte can name: the stock 9xx collars lie past it, but no byte
+/// can hold them.
 pub(crate) const REFEREE_MARKER_COLLAR: u8 = 255;
 
 /// The game path of the pre-Fox referee template tree's prop texture, the one the game draws
@@ -329,7 +330,7 @@ pub(crate) fn collar(engine: Engine, id: u8) -> String {
 
 /// The CPK path of the texture of the referees' kit `number`, from 1, on Fox.
 pub(crate) fn referee_kit_texture(number: u8) -> String {
-    format!("Asset/model/character/uniform/texture/#windx11/referee_{number}.ftex")
+    kit_texture(Engine::Fox, &format!("referee_{number}"))
 }
 
 /// The CPK path of the entry that is the referees' marker for a target of `engine`: the marker

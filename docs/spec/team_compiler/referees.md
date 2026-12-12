@@ -116,10 +116,12 @@ drawing, so a collar cannot carry a texture of its own there. Apart from that te
 own material has no alpha test, so a collar drawn with it could not show a logo with
 transparency anyway.
 
-Either way nothing outside the refs CPK is ever written and no consent, backup or rollback is
-needed:
+Either way the compile writes only the cup's own CPKs, never a game file such as
+`dt00_x64.cpk` (on Fox the team side's CPK also takes the referee kit configs, as entries of
+its `UniformParameter.bin`), so no consent, backup or rollback is needed:
 
-- on Fox the marker is the referees' collar **255**, an ID past every version's stock collars. The
+- on Fox the marker is the referees' collar **255**, an ID past every stock collar a kit
+  config's byte can name (the 9xx collars are stock too, but no byte holds one). The
   games draw a model under such an ID (in game, 255 on PES 2017 and PES 2019, 200 on PES 2021);
 - on Fox the refs CPK carries the marker model as that collar, bundled with the compiler like the
   other referee templates. Its file is `referee_collar_255.fmdl`, the prefix the games' own referee
@@ -170,8 +172,8 @@ filled square, or a black one (in game on PES 2019, 2026-12-04).
   its `.mtl` naming `./incom_bsm.dds`), which the pre-Fox template tree carries under
   `parts/referee/` and the game draws by itself. The marker texture goes out as that
   `incom_bsm.dds`, converted like a Common texture, and nothing else changes. The tree's own
-  file is WESYS-compressed, 907 KB for a 5.6 MB DDS; the compiler writes a plain DDS in its
-  place, as it writes every pre-Fox texture and as Red did there.
+  file is WESYS-compressed, 907 KB for a 5.6 MB DDS; the compiler writes it converted like
+  every pre-Fox texture, WESYS-wrapped when `dds_compression` resolves on, as Red did there.
 
 Drawn as a Fox collar, the marker model stays on the ground instead of following the neck by
 **static painting**, the cup community's trick: its vertices are weighted to a dummy vertex
