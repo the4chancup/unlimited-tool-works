@@ -21953,3 +21953,15 @@ one save. Code is not added for several account folders holding saves, and a rev
 that needs them is rejected. Discovery's all-digit account folders (2026-10-29) stay as built.
 Why: code for an input that never occurs is bloat.
 Plan: plans/save_editor.md "Comparator (gameplay + aesthetics)".
+
+## 2026-12-12 — team_compiler — A multi-CPK compile carries the bins CPK's loose kit configs on every version
+Decision (the lead, on Astra's A1cobfix2-1): in multi-CPK mode, the loose kit configs the bins
+CPK holds are written into the bins CPK that replaces it, on PES 15-17 and on PES 18-21 alike,
+except where the run writes its own file at that path. On PES 18-21 the loose file sits beside
+the `UniformParameter.bin` entry the game reads, and the game needs both. A midcup kit sent
+without `config.toml` over a slot nothing configures gets a generated config, which the next
+compile finds in the bins CPK and no longer generates, so without the carry its loose file was
+lost. One rule serves both engines, so the PES 15-17 part held on the maintainer's question
+(S1cobfix2-1) is no longer held: it adds no code of its own.
+Why: a compile that replaces the bins CPK must not lose what it does not rebuild.
+Plan: spec/team_compiler/pipeline.md, the multi-CPK bins walk (its text lands with the fix).

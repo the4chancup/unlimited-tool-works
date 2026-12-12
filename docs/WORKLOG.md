@@ -53,8 +53,7 @@ each line saying what it waits on.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's `A1winbar` ruled and fixed, ending its reviews),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
-  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) running, one part waiting on a
-  question to the maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
+  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) ruled, its fix slice to brief next, one part waiting on a question to the maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
   both built on Sonnet, whose trial as a sidekick has ended; the first's SWE-2 round (`S1cmplist`) is ruled, its fixes (`s1cmplistfix`) merged, Astra's round briefed for the next Codex window.
 - The hooks' script round (`S1fgverify`, with `S1timegate` and `S1pclogon`), running on SWE-2.1 and Flash.
 
@@ -2380,10 +2379,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             (`.tmp/duck_rulings.md`): 10 of 15 accepted, two of reach (a): the line named the stronger hand on PES
             2015-2019 saves, and every first opening left a blank row under it (egui's sizing pass); so Astra's loop
             goes on
-            - [x] **a1seruleds1bfix** the round's fixes, by the lead, 2026-12-12: the line's sentence per version, its
+            - [x] **a1seruleds1bfix** the round's fixes, by the lead, 2026-12-12 (`3a8d72b28`): the line's sentence per version, its
               kept height past the sizing pass, five test steps, the draft's write record and comment, a docstring;
               nine wrong versions seen red (`.tmp/lead/a1s1b_perturb.py`)
-            - [ ] **S1a1seruleds1bfix** the SWE-2 loop over `a1seruleds1bfix`, at a free SWE-2.1 hour
+            - [ ] **S1a1seruleds1bfix** the SWE-2 loop over `a1seruleds1bfix` (`3a8d72b28`), at a free SWE-2.1
+              hour; brief `.tmp/s1a1seruleds1bfix.md` in `4cc-studio-temp/review_a1seruleds1bfix` (a worktree at
+              `3a8d72b28`, the part's rulings beside it)
             - [ ] **A2seruleds1b** Astra's second round on the part, after `S1a1seruleds1bfix`'s loop ends
           - [ ] **A1seruleds1ac** `s1`'s Fix database, Set and Add, and the rules file import: the build's parts
             (`5f80dd92b`) and the fixes since (`f63505c5b`, `aeac6df7a`), about 300 new lines; brief
@@ -9620,13 +9621,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             `.tmp/lead/cobfix2fix_verify.log` (the Compiler's tests, clippy, fmt, the doc gates, acceptance).
             Merged 2026-12-12 (`d1a309543`, merge `4da67a776`)
           - [ ] **cobfix2pre** the held concern, waiting on the maintainer's answer (`docs/maintainer/questions.html`,
-            "Which multi-CPK compiles the cups run"): a multi-CPK compile writes the bins CPK's kit configs only
-            when it changes them, so on PES 15-17 a later compile drops the loose configs it leaves alone
-            (S1cobfix2-1), and on PES 18-21 a compile with no kit drops `UniformParameter.bin` (the lead's
-            S1cobfix2-L1); each part is fixed only if the answer says cups run it
-          - [~] **A1cobfix2** Astra's round over `cobfix2` and `s1cobfix2fix` (merged), running from 05:10; brief
-            `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1cobfix2` (at `4fa166fc9`, the two diffs, briefs and
-            rulings copied in)
+            "Multi-CPK compiles that change no kit config"): on PES 18-21 a multi-CPK compile that changes no kit
+            config drops `UniformParameter.bin` (the lead's S1cobfix2-L1; A1cobfix2-2 widened the case to midcup
+            kits sent without `config.toml`); fixed only if the answer says cups run it. Its PES 15-17 part
+            (S1cobfix2-1) is no longer held: `a1cobfix2fix` carries the bins CPK's loose configs on both engines
+          - [x] **A1cobfix2** Astra's round over `cobfix2` and `s1cobfix2fix`, ruled 2026-12-12 05:23 (the rulings'
+            "Round A1cobfix2"): 12 of 15 accepted, one of reach (a): on PES 18-21 a multi-CPK recompile drops the
+            loose kit config generated for a midcup kit over an unconfigured slot; so Astra's loop goes on
+            - [ ] **a1cobfix2fix** the round's fixes, one sidekick slice (SWE-2 Flash): the bins CPK's loose kit
+              configs carried on both engines with a two-compile test, five tests (A1cobfix2-3 to -7), five texts
+              and comments (-8 to -12), three simplifications (-13 to -15); its brief is next
+            - [ ] **S1a1cobfix2fix** the SWE-2 loop over `a1cobfix2fix`
+            - [ ] **A2cobfix2** Astra's second round, after `S1a1cobfix2fix`'s loop ends
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
@@ -11318,6 +11324,11 @@ points there.
     on SWE-2.1 and Flash from 05:01; brief `.tmp/s1hooks.md` in `4cc-studio-temp/review_s1hooks`
     (a worktree of claude-config-share at `c218a48`, both diffs, the logon file and the RUNBOOK's paragraph beside
     it)
+- [ ] **PIPEFAIL** the lead keeps chaining commands into `tail` without `set -o pipefail`: the Bash hook refused it
+  four times between 05:00 and 05:25 on 2026-12-12 (and before, overseer firings 192 and 193), each a retry. The
+  rule and the refusal have not removed the cause. The fix to weigh: the hook's rewrite step (`bash_rewrite.py`)
+  prefixes `set -o pipefail &&` itself where it now refuses, so the command runs as meant; a change to a shared
+  hook, synced to claude-config-share
 - [x] **TIMEGATE** a guard for times written ahead of the clock: on 2026-12-12 the lead wrote a sidekick's start as
   03:24 in the worklog at 03:22, after `LEAD.md`'s rule to look every time up (written that night for the same
   slip, overseer firing 190) had already failed once. Caught before any commit. Done the same night (the share's
