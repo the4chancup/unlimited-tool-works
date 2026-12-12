@@ -666,7 +666,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
 - **Every action that writes a file or the clipboard publishes a notice**, in the form
   `core/gui.md` "Status bar" gives (the thing first, then what was done to it): Save and
   Save as (`<file> saved (the replaced file is kept once as <file>.bak)`, the brackets only
-  when the write replaced a file: a Save as onto a new name reads `<file> saved`), Output
+  when the write replaced a file: a Save as onto a new name reads `<file> saved`; Reload and
+  Save's own notice is under "Writing a save while its game runs"), Output
   rosters to TSV, the two Generate actions and each team file export (`<file> written`, with
   its detail after: `(team 701 as a PES 2021 Texport)`), the Comparator's Export (`<file>
   written`, SE-GUI-13), an imported ruleset (`<label> imported.`; when it replaced earlier imports,
@@ -3397,7 +3398,8 @@ SE-GUI-13  GIVEN the save open and a second save of the same version picked in t
                 reports (the open save with its unsaved edits, in the list and in the
                 export), each row under the label its field's view draws it with and with
                 its values as that view shows them (a field no view shows is named in words
-                from the report's name, its stored values kept); the All / Gameplay / Aesthetics toggles and the team filter
+                from the report's name, its stored values kept, but an edit flag's, which
+                read on or off); the All / Gameplay / Aesthetics toggles and the team filter
                 narrow them; Export writes the text `diff <picked> <open>` prints for the
                 toggled scope, whatever the team filter; clicking a row of a player the open
                 save rosters selects that player (one only in the picked save, or on no
@@ -4000,8 +4002,8 @@ SE-GUI-34  manual  GIVEN a PES 19 player whose record has a non-default in-game 
                    THEN he has the generated look (long red hair, green iris), neither the
                         changed record's nor the default face
 SE-GUI-20  withdrawn: no save is stripped, so no Strip again window opens (step 8.36b)
-SE-GUI-21  manual  GIVEN the save's game running, a player renamed in its Edit mode and Edit mode
-                        left, and another player's stats changed in this editor
+SE-GUI-21  manual  GIVEN the game's own save open while its game runs, a player renamed in its Edit
+                        mode and Edit mode left, and another player's stats changed in this editor
                    WHEN Save is clicked
                    THEN a dialog naming the game says to leave Edit mode first, its buttons
                         Reload and Save and Cancel; Cancel leaves the file unchanged; Reload and
@@ -4285,8 +4287,8 @@ SE-GUI-26  GIVEN two PES 21 saves and one PES 19 save under the test's Documents
                 from the same settings, and WHEN that folder no longer exists THEN in the
                 newest discovered save's again; WHEN Save as… writes a new
                 path THEN the file replaced, if any, is kept once as its .bak; with the save's
-                own PES running, a new path outside the game's save folder is written with no
-                question, while the game's own save as the new path gets SE-GUI-21's question
+                own PES running, Save of a save opened from another path, and Save as… to a
+                new path outside the game's save folder, write with no question, while the game's own save as the new path gets SE-GUI-21's question
                 first, its Reload and Save reading that save and writing it, the opened file
                 unchanged; WHEN Ctrl+Shift+S
                 is pressed with a save open, the Name field holding the keyboard, THEN the

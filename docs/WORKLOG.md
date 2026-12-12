@@ -44,16 +44,16 @@ each line saying what it waits on.
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
   (`s1gamesavefix`) merged, and the loop's second round (`S2gamesave`) is ruled, which ends it; its fixes
-  are made, and Astra's round (`A1gamesave`) is ruled, ending its loop; its fixes are next, one concern
+  are made, and Astra's round (`A1gamesave`) is ruled, ending its loop; its fixes (`a1gamesavefix`) are being built on Flash, one concern
   waiting on a question to the maintainer.
 - The Save editor's ruled part `s2`: Astra's rounds over its kit slots dialog (`A1seruledb1`) and its
   Comparator and Apply (`A1seruledb2`) are ruled, the first's tests added (`a1seruledb1fix`), the second's
-  fixes next.
+  fixes (`a1seruledb2fix`) being built on Flash.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
-  the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's next),
+  the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's `A1winbar` ruled, its fixes next),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
-  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) being built, one part waiting on a question to the
-  maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
+  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round next, one part waiting on a
+  question to the maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
   both built on Sonnet, whose trial as a sidekick has ended.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
@@ -70,7 +70,7 @@ each line saying what it waits on.
   (`S1a1c1fix`); Astra's second round on the core (`A2seruledc1`) ruled and fixed (`a2c1fix`), which ends the
   core's reviews; the other parts' rounds are briefed and run one at a time: the window's (`A1seruledc2`) ruled
   and its closing fixes made (`a1c2fix`), the kit slots dialog's (`A1seruledb1`) ruled, its two tests added
-  (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) ruled, its fixes next (`a1seruledb2fix`), then `A1seruleds1b` and
+  (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) ruled, its fixes being built (`a1seruledb2fix`), then `A1seruleds1b` and
   `A1seruleds1ac`. The maintainer's ruling that only a write to the game's own save is checked while its
   PES runs is merged, its SWE-2 round next (`GAMESAVE`).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
@@ -92,7 +92,7 @@ each line saying what it waits on.
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, is named so on that version (the maintainer, 2026-12-11), drafted, its
-  code being built (`CONDNAME`); the
+  code merged (`CONDNAME`), its SWE-2 round (`S1condname`) and the built window's look (`condnamelook`) owed; the
   Neon round over all the stat names' commits, `N1statnames`, is ruled (7 accepted, none on a real input), its
   fixes merged (`statnamesfix`), which ends the stat names' reviews.
 - The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
@@ -2355,11 +2355,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             `4cc-studio-temp/review_a1seruledb2`. Ran on Astra 2026-12-12 00:00 and ruled the same night (the
             rulings' "Round A1seruledb2", read against main after `CMPLIST`'s merge): 9 of 14 accepted, one
             nit fixed, 4 rejected; none is a real input shown to occur, so the loop ends
-            - [ ] **a1seruledb2fix** the round's fixes, one sidekick slice owing no round: the team file panel's
-              room for a wrapped Applied line, SE-GUI-13's edit-flag text, four tests given the assertion that
-              tells the wrong version apart, two comments, `team_report_term` calling `team_diff_fields`, and the
-              patch tests' shared helper. It starts after `CONDNAME`'s merge: both touch `terms.rs` and the view's
-              tests
+            - [~] **a1seruledb2fix** the round's fixes, one sidekick slice owing no round: the team file panel's
+              room for a wrapped Applied line, four tests given the assertion that tells the wrong version apart,
+              two comments, `team_report_term` calling `team_diff_fields`, and the patch tests' shared helper;
+              SE-GUI-13's edit-flag text is the lead's (2026-12-12). Running on SWE-2 Flash since 2026-12-12
+              01:51 (`4cc-studio-temp/sk_a1seruledb2fix`, branch `sk/a1seruledb2fix` at `4da67a776`, brief
+              `.tmp/brief_a1seruledb2fix.md` there)
           - [ ] **A1seruleds1b** `s1`'s picture dialog and Copy/swap stats: the build's part (`5f80dd92b`) and the
             fixes since (`72e54d47e`, `0ce6b36ff`), about 410 new lines; brief `.tmp/a1seruleds1b.md` in
             `4cc-studio-temp/review_a1seruleds1b` (a worktree at `a66e17a07`, the diffs and the part's rulings
@@ -2421,13 +2422,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             01:08 to 01:22 on Codex (`4cc-studio-temp/review_gamesave3` at `89a37a1f5`, brief
             `.tmp/duck_brief.md` there, the three commits' diffs beside it), ruled 01:43 (the rulings' "Round
             A1gamesave"): 16 accepted, none a real input, 1 held, 2 nits, 11 rejected, so Astra's loop ends
-            - [ ] **a1gamesavefix** the round's fixes, one Flash slice owing no round: five tests (the
+            - [~] **a1gamesavefix** the round's fixes, one Flash slice owing no round: five tests (the
               Compiler's autodetected save, the path's `KONAMI` and `save` names, the flag's unit test on the
               game's path, a Save as to another file leaving the game's save alone, distinct names for the file
-              read again), the window's help on Save as from a copy, Reload and Save's refusal wording,
-              SE-GUI-21's and -26's text and the tests' citations, the notice bullet, three texts and the
-              settings plan's premise, the Compiler spec's message and "same bytes", shared test helpers; the
-              draft's running-game question (`docs/prototypes/tools/save_editor.js`) is the lead's edit
+              read again), the window's help on Save as from a copy, Reload and Save's refusal wording, the
+              tests' citations, three texts, the Compiler spec's message and "same bytes", shared test helpers.
+              Running on SWE-2 Flash since 2026-12-12 01:55 (`4cc-studio-temp/sk_a1gamesavefix`, branch
+              `sk/a1gamesavefix` at `4da67a776`, brief `.tmp/brief_a1gamesavefix.md` there). The lead's part:
+              SE-GUI-21's and -26's text, the notice bullet and the settings plan's premise, done 2026-12-12; the
+              draft's running-game question (`docs/prototypes/tools/save_editor.js`), still to do
             - [ ] **gamesavepre** the held concern (Save as from the game save's `.bak` while the game runs
               overwrites that backup), waiting on the maintainer's answer (`docs/maintainer/questions.html`,
               `restore-onto-running-game-save`)
@@ -2885,7 +2888,13 @@ and no phase closes with one outstanding.
       - [x] **s1winbarfix** the round's fixes, by the lead, owing no round, 2026-12-12: the CHANGELOG line
         no longer calls the bar dark (the light theme's is white), and `show_window`'s doc says the colour
         is set as the call starts
-    - [ ] **A1winbar** Astra's round over `WINBAR` and `s1winbarfix` (shipped code)
+    - [x] **A1winbar** Astra's round over `WINBAR` and `s1winbarfix` (shipped code), run on Codex 2026-12-12
+      from 01:48 (`4cc-studio-temp/review_a1winbar` at `4da67a776`, brief `.tmp/duck_brief.md` there), ruled
+      01:53 (the rulings' "Round A1winbar"): 2 accepted, one a real input, 1 rejected, so the loop ends
+      - [ ] **a1winbarfix** the round's fixes, by the lead, owing no round: with Help closed over another
+        window, egui's top layer is still Help's, so the window left keeps the window's fill on its bar until
+        clicked; `show_window` brings the highest window still drawn to the front, with a test of two windows,
+        and its doc says "a fully closed window"
   - [x] **CMPLIST** the Comparator's Second save list in place of `Pick…` (`save_editor.md` "Comparator";
     the draft's `secondSaveCombo` and `cmpChoices`), a sidekick slice on Sonnet (`SONNETSK`), merged
     2026-12-12 (`fc59784f6`, merge `06f7160a6`): the dropdown as the draft has it, the list built when it
@@ -9531,18 +9540,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`FREELIMIT`), so the lead grouped and ruled it by hand 2026-12-12 (the rulings' "Round S1cobfix2"):
           2 accepted, one of them a real input, one held as a possible edge case (below), a nit fixed, 2
           rejected; fewer than five, so the SWE loop ends
-          - [~] **s1cobfix2fix** the round's fixes, one sidekick slice owing no round: in multi-CPK mode the bins
+          - [x] **s1cobfix2fix** the round's fixes, one sidekick slice owing no round: in multi-CPK mode the bins
             CPK's own shared-IDs records are carried into the bins CPK that replaces it, but those of the teams
             the run plans a record for (a side event's compile otherwise drops the main cup's records), and
-            `compile::run`'s doc gives the walk's real order. Running on SWE-2 Flash since 2026-12-12 01:06
-            (`4cc-studio-temp/sk_cobfix2fix`, branch `sk/cobfix2fix` at `89a37a1f5`, brief
-            `.tmp/brief_cobfix2fix.md` there)
+            `compile::run`'s doc gives the walk's real order. Built on SWE-2 Flash 2026-12-12 from 01:06 to
+            01:34 (`4cc-studio-temp/sk_cobfix2fix`, brief `.tmp/brief_cobfix2fix.md` there), landing every
+            deliverable with its red runs and no contradiction; TC-OUT-21 added. Checks:
+            `.tmp/lead/cobfix2fix_verify.log` (the Compiler's tests, clippy, fmt, the doc gates, acceptance).
+            Merged 2026-12-12 (`d1a309543`, merge `4da67a776`)
           - [ ] **cobfix2pre** the held concern, waiting on the maintainer's answer (`docs/maintainer/questions.html`,
             "Which multi-CPK compiles the cups run"): a multi-CPK compile writes the bins CPK's kit configs only
             when it changes them, so on PES 15-17 a later compile drops the loose configs it leaves alone
             (S1cobfix2-1), and on PES 18-21 a compile with no kit drops `UniformParameter.bin` (the lead's
             S1cobfix2-L1); each part is fixed only if the answer says cups run it
-          - [ ] **A1cobfix2** Astra's round over `cobfix2` and `s1cobfix2fix`, after the fix's merge
+          - [ ] **A1cobfix2** Astra's round over `cobfix2` and `s1cobfix2fix` (merged)
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
