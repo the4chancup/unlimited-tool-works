@@ -82,7 +82,7 @@ each line saying what it waits on.
   survivors.
 - Astra's second round over the Save editor's dialogs' third part (`A2seruleds1ac`) ruled: 8 of 9 accepted,
   one on a real input (Fix database's notice named repairs it had not made), so its loop goes on; its
-  fixes merged (`a2seruleds1acfix`), their SWE-2 loop next.
+  fixes merged (`a2seruleds1acfix`), their SWE-2 loop's first round (`S1a2seruleds1acfix`) running.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2475,7 +2475,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 returns the `Repairs` it made, the notice and its three cases, each test seen red. Beyond the
                 brief, the Import row closes the ruleset list itself, which a screen reader's pick left open.
                 The lead rewrote `reread_imports`' doc at the merge
-              - [ ] **S1a2seruleds1acfix** the SWE-2 loop over `a2seruleds1acfix`
+              - [~] **S1a2seruleds1acfix** the SWE-2 loop over `a2seruleds1acfix`, its first round running
+                since 2026-12-12 15:02 in `4cc-studio-temp/review_s1a2seruleds1acfix` (a worktree at
+                `e45a2d73f`, brief `.tmp/s1a2seruleds1acfix.md`, the slice's diff beside it)
               - [ ] **A3seruleds1ac** Astra's third round on the part, after that loop ends
         - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
@@ -11192,7 +11194,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [x] **s1a1ushell2fixfix** the loop's closing fixes, by the lead, owing no round: the six
               accepted and two nits, three wrong versions seen red
           - [ ] **A2ushell2** Astra's next round on the surface, owed by five accepted with one of reach
-            (a), after `S1a1ushell2fix`'s loop ends
+            (a), after `S1a1ushell2fix`'s loop ends: briefed 2026-12-12 in `4cc-studio-temp/review_a2ushell2`
+            at `2167072cd` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell2.diff`, 65 KB with the waits' 91
+            swap-only hunks left out by `.tmp/lead/filter_wait_hunks.py`), for the Codex queue after `A2ushell1`
         - [ ] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB)
         - [ ] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB)
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
