@@ -664,9 +664,10 @@ Like the settings menu it is **assembled from the tools**, not written centrally
   A topic's paragraphs, lists and code blocks wrap at 720 points (about 110 characters at the
   body size), left in the pane, where the pane's width made a line run about 200 characters
   and the eye lose the next line's start. The Messages table keeps the pane's width (the
-  drafts' `.help-topic` `max-width`), and so does a topic's table: its columns share the pane
-  in proportion to their widest cells, each cell wrapping inside its column, where a table
-  drawn at its cells' full width ran past the pane and cut its last column off.
+  drafts' `.help-topic` `max-width`). A topic's table gives each column its widest cell's
+  width when they all fit in the pane. Otherwise its columns share the pane in proportion to
+  those widths, each cell wrapping inside its column: a table drawn at its cells' full width
+  ran past the pane and cut its last column off.
 - **CLI equivalence.** `UTW help [tool-id] [topic]` prints the Markdown to stdout, and
   `UTW help --export <dir>` writes every chapter out as `.md` files: the wiki and the release
   page get the same text with no second source, and the `--export` output is what the release
