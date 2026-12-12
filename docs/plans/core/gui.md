@@ -588,7 +588,8 @@ Like the settings menu it is **assembled from the tools**, not written centrally
 - **Chapters.** `studio_core` contributes the core chapters (setting up, first run and data
   location, updates, and "What's new": the repository's `CHANGELOG.md` embedded at build time,
   see `distribution.md` "Changelog and version display"), which come first in the chapter
-  tree; the tools' chapters follow in sidebar order. Red's `readme_advanced.md` maps onto
+  tree; the tools' chapters follow in registry order, the Compiler's first, even in a build
+  whose rail draws a command-line-only tool after the tools with a window. Red's `readme_advanced.md` maps onto
   this almost one-to-one: its refs, format, texture-handling and special-files headings become
   Compiler topics, its updater and first-run headings core topics.
 - **The Messages topic is generated.** Each chapter ends with a "Messages" topic rendered from the
@@ -1914,7 +1915,8 @@ ST-TTL-03   GIVEN the window focused, two stub tools, the second's view active, 
 ST-HELP-01  GIVEN the Compiler active
             WHEN F1 is pressed, or the sidebar's ? clicked
             THEN the help window opens on the Compiler's chapter, the chapter tree lists
-                 one chapter per registered tool in sidebar order after the core chapters, and
+                 one chapter per registered tool in registry order after the core chapters
+                 (a command-line-only tool keeps its place, though the rail draws it last), and
                  the chapter's last topic, Messages, lists every code of the tool's catalog with
                  its severity
 ST-HELP-02  GIVEN the help window open

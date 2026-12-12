@@ -22028,3 +22028,55 @@ was told a file in front of them does not exist; "not a folder" says what to cha
 folder keeps the old text, not a third one: a PES folder a member can play from is one they can
 list, so that case would be a text for no real setup.
 Plan: `plans/core/gui.md` scenario ST-SIDE-03.
+
+## 2026-12-12 — release — No 0.0.3: the next release is 0.1.0, with the Compiler and the Export upgrader working in their windows
+Decision: no 0.0.3 is cut. What has been built since 0.0.2 ships in Release 0.1.0, cut at
+Phase 8's close as the plan has it, and until then the work goes first to the Compiler and the
+Export upgrader working in full in their windows. Main's version becomes `0.1.0-dev`, as main
+carries the next version's `-dev` between releases (2026-12-03), so a development build's
+stage now reads `alpha`. The 2026-12-04 entry's finished Squad screen ships in 0.1.0. The
+Astra rounds over the code no paid round has read (this day's entry on 0.0.3's last three
+converge rounds) still run: their code ships in 0.1.0. The branches kept off main until
+0.0.3's cut wait for it no more: each merges once its own reviews are done, before 0.1.0's
+cut, since they were held only to keep 0.0.3 to what it was planned to ship.
+Why: the maintainer's answer to the help-order question (2026-12-12): "We'll skip 0.0.3 and
+focus on 0.1.0, which must include a fully working compiler and upgrader GUI."
+Plan: `plans/core/development_plan.md` "Development Plan", the paragraph "No 0.0.3".
+
+## 2026-12-12 — gui — The help lists the Compiler's chapter right after What's new, with or without its window
+Decision: the help window lists the tools' chapters in registry order, the Compiler's first
+after the core chapters, as the draft and `UTW help` do. It followed the rail, which draws a
+command-line-only tool after the tools with a window, so a build with the Compiler on the
+command line put its chapter after the Save editor's and the Ruleset editor's.
+Why: the maintainer's answer to the `questions.html` card "Where the Compiler's help chapter
+goes while it has no window". One order for the window and the command line also leaves the
+shell one function fewer (`sidebar::drawn_order` goes).
+Plan: `plans/core/gui.md` "Help window" (the Chapters bullet) and ST-HELP-01; `spec/core/gui.md`
+"Help window".
+
+## 2026-12-12 — save_editor — Save as from the game save's backup while its game runs is not refused
+Decision: Save as from `EDIT00000000.bak` onto the game's save while PES runs stays as built:
+Reload and Save keeps the game's save, and the write keeps the file it replaced as `.bak`, over
+the backup opened. No refusal asks the member to copy the backup elsewhere first.
+Why: the maintainer's answer: members do not put a save back from its `.bak` in the editor while
+the game runs; they close the game first, or swap the files by hand. A refusal would be code for
+a case members do not meet (A1gamesave-1, held as `gamesavepre`).
+Plan: no plan edit needed: the plan describes no such refusal.
+
+## 2026-12-12 — save_editor — The Comparator's Second save list keeps its layout under the wheel
+Decision: the closed Second save list keeps ending its row while no save is picked, Export
+appearing beside it once one is: a second wheel notch can land on Export. Export is not drawn
+greyed out while no save is picked.
+Why: the maintainer's answer: members open the list and click rather than turn the wheel past
+the first save (S1cmplist G4, held as `cmplistpre`).
+Plan: no plan edit needed: the plan and the draft already draw the row so.
+
+## 2026-12-12 — file explorer — Which files a cup CPK cannot replace is tested in game
+Decision: the maintainer's knowledge, that only the files inside `common_package.fpk` cannot be
+replaced, is tested in game before the File explorer relies on it (worklog `startuptest`). The
+skin textures the `dataorder` runs could not replace are not inside the package (listed from
+PES 2021's `dt00_x64.cpk`: the package holds the players' shared models and skeletons, the
+textures lie beside it), so the test tells "the package's load also reads the skin textures
+beside it" from "more is read at startup".
+Why: the maintainer's note: "we should test to make sure."
+Plan: `plans/file_explorer.md` "The install's tree", the startup bullet.

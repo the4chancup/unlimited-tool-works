@@ -91,8 +91,9 @@ fn changelog() -> &'static str {
 }
 
 /// The chapter list the help window and `UTW help` share: the core chapters first,
-/// then each of `tools`' `help()` under its id, in the order given (the window's is
-/// the sidebar's, `UTW help`'s the registry's).
+/// then each of `tools`' `help()` under its id, in the order given. Both give the
+/// registry's, the Compiler's first, though the rail draws a CLI-only tool after the
+/// window tools.
 pub(crate) fn chapters<'a>(
     tools: impl IntoIterator<Item = &'a dyn StudioTool>,
 ) -> Vec<(&'static str, HelpSection)> {

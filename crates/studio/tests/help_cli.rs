@@ -253,10 +253,7 @@ fn version_prints_the_name_and_the_status_bar_s_version() {
     };
     assert_eq!(
         stdout(&output),
-        format!(
-            "{EXE_NAME} v{} pre-alpha{build}\n",
-            env!("CARGO_PKG_VERSION")
-        )
+        format!("{EXE_NAME} v{} alpha{build}\n", env!("CARGO_PKG_VERSION"))
     );
 }
 

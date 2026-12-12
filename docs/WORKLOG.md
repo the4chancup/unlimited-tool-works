@@ -44,8 +44,8 @@ each line saying what it waits on.
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
   (`s1gamesavefix`) merged, and the loop's second round (`S2gamesave`) is ruled, which ends it; its fixes
-  are made, and Astra's round (`A1gamesave`) is ruled, ending its loop; its fixes (`a1gamesavefix`) are merged, one concern
-  waiting on a question to the maintainer.
+  are made, and Astra's round (`A1gamesave`) is ruled, ending its loop; its fixes (`a1gamesavefix`) are merged,
+  and the maintainer's answer closed its held concern with no fix (`gamesavepre`), which ends the rule's work.
 - The Save editor's ruled part `s2`: Astra's rounds over its kit slots dialog (`A1seruledb1`) and its
   Comparator and Apply (`A1seruledb2`) are ruled, the first's tests added (`a1seruledb1fix`), the second's
   fixes (`a1seruledb2fix`) merged; the team file panel's pairing list reaches its cap with no notes under it
@@ -112,8 +112,9 @@ each line saying what it waits on.
   (`SEDIALOGS`) is done, its draft's review round ruled and fixed (`s1sedialogsfix`); the maintainer accepted
   all ten proposals (P66 to P75), which `SERULED` has applied to the draft and built (above).
 
-- Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
-  is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
+- Release 0.0.3 (`REL003`) is skipped (the maintainer, 2026-12-12): the next release is 0.1.0 (`REL010`),
+  whose first need is the Compiler and the Export upgrader working in full in their windows. 0.0.3's course
+  carries on toward 0.1.0: the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
   `SQUAD/s5` and its paid review come before the cut; the lead's audit and
   design-health pass are done. The converge parts are ruled and their fixes merged;
   their Astra rounds run (`REL003/converge/review`), the exports', the Compiler's code and its tests
@@ -136,9 +137,9 @@ each line saying what it waits on.
   patch's form is checked on PES 2019 and 2021, which ends 8.36d's game checks.
 - Counter Target never takes the keeper as its target (`cttarget`): built and committed on `sk/cttarget`, its SWE-2.1 round
   `S1cttarget` and Astra's `A1cttarget` ruled, the fixes `a1r` committed, the built window matches the draft (`look`);
-  the branch merges after 0.0.3's cut.
+  the branch merges now that no 0.0.3 is cut (`REL010`).
 - Hand-made mip levels (8.47's `mips`): slice `b1`, the `_mip` files, committed on `sk/mips`; its SWE-2.1 round `S1mips`
-  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed; `a` ruled, its fixes `a2r` committed: the branch's review is done, and it merges after 0.0.3's cut).
+  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed; `a` ruled, its fixes `a2r` committed: the branch's review is done, and it merges now that no 0.0.3 is cut).
 - The hair the game loads by name (`NEON`'s hair part): its SWE-2 rounds are done, the last after the surviving
   mutant's fix (`SURV1205`); Neon's round `N1hair` is ruled (6 accepted) and its fixes merged (`hairfix`);
   Astra's loop runs on Codex, sized to its rounds, after 0.0.3's last converge rounds.
@@ -1797,8 +1798,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         (`4cc_10_seasonal.cpk`) shows over `dt00`'s and `dt11`'s copies (different sizes, checked), so a listed
         CPK wins for files read later. The plan's "The install's tree" now says so. Among the listed CPKs,
         `DpFileList.bin`'s order decides, and by convention it lists them by number (the maintainer, 2026-12-06,
-        DECISIONS). Open: which files are read at startup (`questions.html` `startup-files`); the order among
+        DECISIONS). Open: which files are read at startup (`startuptest`); the order among
         `Data/`'s CPKs is the maintainer's word, untested in game
+      - [ ] **startuptest** which files a cup CPK cannot replace. As far as the maintainer knows, only those inside
+        `common_package.fpk` (2026-12-12, DECISIONS), but the skin textures `runs2` could not replace lie beside
+        it, loose in `dt00` (listed from PES 2021's `dt00_x64.cpk` by the `cpk_list` example: the package holds the
+        players' shared models and skeletons). An in-game run tells "the package's load also reads the skin
+        textures beside it" from "more is read at startup", with a file of `dt00` outside the package that no
+        player model uses
 15. [x] **CP1122** The checkpoints of 2026-11-22. The one on `f51c570a` left eight mutants alive, whose
     tests landed (merge `36458a20`). The one on `625e7147` passed its gates and ran every
     mutant, yet left the gate at `fc6e8cf0`, as `f51c570a`'s had. Neither was
@@ -2487,7 +2494,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                   test's all-four case dropped, which the SE-GUI-27 test already holds
               - [ ] **A3seruleds1ac** Astra's third round on the part, owed now that
                 `S1a2seruleds1acfix`'s loop has ended; next in the Codex queue after the shell's rounds
-        - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
+        - [x] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
           game runs" and SE-GUI-26 edited): the window's question, the session's refusal, the command line's
           and the Compiler's refusal take the file written, checked against `pes_savefile::discover_savefiles`;
@@ -2558,9 +2565,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               `a_reload_and_save_resolves_the_members_against_the_games_roster` (SE-GUI-21), ruled 2026-12-12 in
               `scripts/gates/citation_rulings.md` with the rerun's six other flags outside `second_save.rs`:
               SE-GUI-21, SE-GUI-13 and SE-GUI-15 widened, four rejected as ruled before
-            - [ ] **gamesavepre** the held concern (Save as from the game save's `.bak` while the game runs
-              overwrites that backup), waiting on the maintainer's answer (`docs/maintainer/questions.html`,
-              `restore-onto-running-game-save`)
+            - [x] **gamesavepre** the held concern (Save as from the game save's `.bak` while the game runs
+              overwrites that backup), closed 2026-12-12 with no fix: members do not put a save back from its
+              `.bak` while the game runs (the maintainer's answer, DECISIONS)
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
@@ -3051,8 +3058,8 @@ and no phase closes with one outstanding.
         - [x] **cmplistcite** `just citation-audit` rerun on the merge 2026-12-12: seven flags on
           `second_save.rs`, all accepted, SE-GUI-13 widened with the Second save list's behaviour (built when it
           opens, the clicks, the wheel, the separator, the width floor)
-      - [ ] **cmplistpre** the held concern G4 (a second wheel notch lands on Export once the first pick shows
-        it), waiting on the maintainer's answer (`docs/maintainer/questions.html`, `second-save-wheel-twice`)
+      - [x] **cmplistpre** the held concern G4 (a second wheel notch lands on Export once the first pick shows
+        it), closed 2026-12-12 with no fix: members open the list and click (the maintainer's answer, DECISIONS)
     - [ ] **A1cmplist** Astra's round over `CMPLIST` and `s1cmplistfix` (shipped code), at a Codex window; brief
       `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1cmplist` (a worktree at `37d3f09fa`, both diffs, both
       briefs and the rulings beside it)
@@ -10974,7 +10981,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       (`.tmp/lead/s1helpgatefix_wsl.log`), `duck.py`'s 27 on Windows
   - Not here: `deep`, the mutation machinery's paid loops. Since the freeze of 2026-11-29 the machinery is Tier 3, one
     SWE-2 round per change and no paid round.
-- [ ] **HELDA1** the paid rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended. Since
+- [ ] **HELDA1** the paid rounds owed by the branches that waited for 0.0.3's cut (none waits now: each merges once
+  its reviews are done, `REL010/merges`), whose SWE-2.1 loops have ended. Since
   the Neon ruling (DECISIONS 2026-12-05) each branch's tier decides them, read from the RUNBOOK's "Review rounds" before
   its first round: a Tier 2 branch gets one Neon round in place of the Astra round planned below, a Tier 1 branch Neon's
   loop and then Astra's. A Neon round runs on Devin, not Codex. What follows was written for Astra and holds for its rounds. One
@@ -11020,7 +11028,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - Before the held branches merge, `.tmp/lead/held_id_clash.py` lists any scenario ID that two unrelated ones add. On
     2026-12-05 it found none left once `sk/cttarget`'s SE-GUI-110, which `sk/pitch` also took, became 112 (`149c45a0a`)
 
-- [ ] **REL003** Release 0.0.3: the fixes and finished features since 0.0.2, with work still
+- [/] **REL010** Release 0.1.0, the next release (plan "Releases", "Release 0.1.0"; DECISIONS 2026-12-12
+  "No 0.0.3"): cut at Phase 8's close, its first need the Compiler and the Export upgrader working in full in
+  their windows (the maintainer). 0.0.3's open steps (`REL003` below: the converge's Astra rounds, the
+  changelog, the manual checks) carry on toward it. Main's version is `0.1.0-dev` since 2026-12-12.
+  - [ ] **scope** what the Compiler's and the Export upgrader's views still lack to work in full, read from
+    their plans' Acceptance sections, their drafts and Phase 8's list, ordered into slices
+  - [ ] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
+    (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
+    corrected as its branch merges
+- [/] **REL003** Release 0.0.3, skipped (the maintainer, 2026-12-12; DECISIONS "No 0.0.3"): no 0.0.3 is cut,
+  and its open steps below now lead to Release 0.1.0 (`REL010`). It was to hold the fixes and finished
+  features since 0.0.2, with work still
   in flight hidden from members (the maintainer asked 2026-12-03). The Compiler and the
   Export upgrader stay CLI-only on main's sidebar (ST-SIDE-08, ST-SIDE-11), so the
   Compiler's view (`GRID`) needs no hiding. The Save editor's Squad screen was hidden at first, and
@@ -11588,11 +11607,13 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- [/] **HELPORDER** the help's chapter order in a build whose Compiler is command-line only: the build lists the
-  Compiler's chapter after the window tools' (it follows the rail, `763a47f22`), the draft right after What's
-  new; no ruling of the maintainer's covers the difference (the overseer's firing 198). Asked 2026-12-12 on
-  `docs/maintainer/questions.html` ("Where the Compiler's help chapter goes while it has no window"), both trees pictured;
-  waits for the answer
+- [x] **HELPORDER** the help's chapter order in a build whose Compiler is command-line only: the build listed the
+  Compiler's chapter after the window tools' (it followed the rail, `763a47f22`), the draft right after What's
+  new (the overseer's firing 198). The maintainer's answer, 2026-12-12: right after What's new (DECISIONS).
+  Fixed by the lead, committed with this line: the help window takes the registry's order,
+  as `UTW help` does, and `sidebar::drawn_order` goes; ST-HELP-01's rail test reversed, seen red on the old
+  code (Gamma last)
+  - [ ] **S1helporder** its SWE-2 loop (shipped code), in an SWE-2.1 hour, then Astra's round
 - [x] **MUTP0827** the survivors of the checkpoint pipelines that gated `1e2e1314` (11, log
   `.tmp/process/pipeline_20261212_0827.log`), `93698003` (8, log `.tmp/process/pipeline_20261212_0926.log`) and
   `ab44b48f` (1; the last list in `mutants.diff/missed_all.txt`), each to triage in the fix slice of the loop over its code, rechecked at

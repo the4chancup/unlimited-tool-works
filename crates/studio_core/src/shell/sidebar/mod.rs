@@ -834,29 +834,6 @@ fn drawn_planned<'a>(args: &'a SidebarFrame<'a>) -> impl Iterator<Item = &'a Pla
     })
 }
 
-/// The registered tools in the order the rail draws them: the window tools in registry
-/// order, then the CLI-only ones in the order of their entries in `planned`. A CLI-only
-/// tool with no planned entry, which the rail does not draw, comes last: it still has
-/// its help chapter.
-pub(super) fn drawn_order<'a>(
-    tools: &'a [Box<dyn StudioTool>],
-    planned: &[PlannedTool],
-    cli_only: &[&str],
-) -> Vec<&'a dyn StudioTool> {
-    let (mut cli, window): (Vec<&dyn StudioTool>, Vec<&dyn StudioTool>) = tools
-        .iter()
-        .map(Box::as_ref)
-        .partition(|tool| cli_only.contains(&tool.id()));
-    // A stable sort: the tools with no planned entry keep their registry order.
-    cli.sort_by_key(|tool| {
-        planned
-            .iter()
-            .position(|entry| entry.id == tool.id())
-            .unwrap_or(planned.len())
-    });
-    window.into_iter().chain(cli).collect()
-}
-
 /// The widest body-text galley among the labels the open sidebar shows, since the overlay
 /// is as wide as the longest label needs on one line: the registered tools', the planned
 /// entries' as `contents` draws them, and the tail rows'. Measured each frame with

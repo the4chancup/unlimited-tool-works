@@ -11,6 +11,10 @@ the Compiler with compile-time aesthetics (written to the savefile through the
 aesthetics patch), the Save editor and the Export upgrader, on Windows, with the CPU texture
 encoder and the native model formats only.
 
+**No 0.0.3.** The previews end with 0.0.2 (below): what has been built since ships in 0.1.0,
+and until its cut the work goes first to what 0.1.0 needs most, the Compiler and the Export
+upgrader working in full in their windows.
+
 Phase 8 is the line because it is the first point where the two main tools exist with a GUI,
 and because its own verification (community feedback) needs a distributed build. Every later
 tool replaces a legacy tool that keeps working until then.

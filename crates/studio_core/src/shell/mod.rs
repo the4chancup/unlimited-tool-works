@@ -311,9 +311,7 @@ impl StudioApp {
             .filter(|&index| !cli_only.contains(&tools[index].id()))
             .or_else(|| tools.iter().position(|tool| !cli_only.contains(&tool.id())))
             .unwrap_or(0);
-        let help_window = HelpWindow::new(help::chapters(sidebar::drawn_order(
-            &tools, planned, cli_only,
-        )));
+        let help_window = HelpWindow::new(help::chapters(tools.iter().map(Box::as_ref)));
         #[cfg(not(target_arch = "wasm32"))]
         let update_program = updater::ProgramStamp::of(&ctx.paths().exe_dir);
         StudioApp {

@@ -1605,7 +1605,7 @@ mod tests {
             "the chapter's first topic is drawn"
         );
 
-        // The tree lists the core chapters, then the tools' in sidebar order. A
+        // The tree lists the core chapters, then the tools' in registry order. A
         // chapter's `CollapsingHeader` is a DisclosureTriangle node in the
         // AccessKit tree (egui 0.37's role names); the topic entries are buttons.
         let top = |title: &str| {
@@ -1673,9 +1673,11 @@ mod tests {
 
     // ST-HELP-01
     #[test]
-    fn the_tools_chapters_follow_the_order_the_rail_draws_the_tools_in() {
-        // Gamma is CLI-only and registered first: the rail draws Alpha and Beta,
-        // the window tools, and then Gamma among the planned entries.
+    fn the_tools_chapters_follow_the_registry_where_the_rail_draws_a_tool_last() {
+        // Gamma is CLI-only and registered first, as the Compiler is in a build
+        // where it has no window: the rail draws Alpha and Beta, the window tools,
+        // and then Gamma among the planned entries, while the help keeps the
+        // registry's order.
         const PLANNED: &[PlannedTool] = &[PlannedTool {
             id: "c",
             label: "Gamma",
@@ -1732,11 +1734,11 @@ mod tests {
                 "Updates",
                 "Reporting a problem",
                 "What's new",
+                "Gamma",
                 "Alpha",
-                "Beta",
-                "Gamma"
+                "Beta"
             ],
-            "the help tree's chapters: the core ones, then the tools' as the rail draws them"
+            "the help tree's chapters: the core ones, then the tools' in registry order"
         );
     }
 
