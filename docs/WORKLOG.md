@@ -102,7 +102,8 @@ each line saying what it waits on.
   ruled, 7 of 13 accepted, one on a real input; its fixes are merged (`gridids1fix`), the loop's second
   round next, over them and the data folder tested before the reassign question, now merged (`idfolderfirst`). Both halves of the upgrader's slice are merged, the shared run (`euview/run/share`)
   and the window itself (`euview/run/view`); the first's review round is ruled, ending its loop, and its
-  closing fixes made (`s1euviewsharefix`); the window's round and look next. The Compiler's settings form is
+  closing fixes made (`s1euviewsharefix`); the window's look is taken, its three differences from the draft
+  being fixed (`euviewlookfix`), and its round next. The Compiler's settings form is
   merged, its review round and its look next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`).
@@ -11456,8 +11457,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           separator lines show in the log as empty "Info -" lines; and its refusal "error: the output folder
           … already exists" shows as an Info line, not an Error. The draft's drop invitation, Browse, the
           loose switch, Files | Grid and the split Upgrade wait for their own slices
-          - [ ] **euviewlookfix** those three: the empty state drawn as the draft's, blank output lines left
-            out of the window's log, and a refusal shown as an Error line
+          - [~] **euviewlookfix** those three: the empty state drawn as the draft's, blank output lines left
+            out of the window's log, and a refusal shown as an Error line naming its export, sent as an
+            event of its own (DECISIONS 2026-12-13; `plans/export_upgrader.md` "What is printed"). Being
+            briefed: a SWE-2 search for the texts and code that state the three first
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an

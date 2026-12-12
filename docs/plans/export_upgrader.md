@@ -153,6 +153,12 @@ built: `spec/export_upgrader.md` "CLI"):
   itself, and these lines exist for the two that do not (the verdict, whose scope is the
   run, and a refusal).
 
+  The window's log shows the naming lines and the tally as `Info` lines and leaves the empty
+  lines out. A refusal is an `Error` line naming its export, `Error - <the input's file name> -
+  <reason>`, as the draft's line for an export that cannot be read is. So a refusal travels as
+  an event of its own, carrying the name and the reason, which the console prints as the
+  `error: <reason>` line above.
+
   **The launcher** starts the exe once, with `--all` over `old_exports`, so the tally and
   the naming lines are the exe's and the launcher counts nothing. An export named twice, or
   named and also inside the `--all` folder, gets no special case: once its first turn has

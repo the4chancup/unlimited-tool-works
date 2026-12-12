@@ -22228,3 +22228,16 @@ does. A folder that refuses keeps the cell red with `teams_list_read_only` at on
 Why: the maintainer's answer to `id-cell-read-only-order`: no one should be asked to reassign an ID
 the folder will not take.
 Plan: `plans/team_compiler/gui.md`, the ID cell's paragraph on validation.
+
+## 2026-12-13 — export_upgrader, studio_core — a refusal in a run of several exports is an event of its own
+Decision: in `upgrade`'s run of several exports, an export's refusal or abort is sent as a new
+`PipelineEvent` variant carrying the export's name (the naming line's) and the reason. The console
+prints it as before, `error: <reason>`; the window's log shows it as an `Error` line naming the
+export, as the draft's line for an export that cannot be read does. The window's log also leaves out
+the run's empty `Output` lines, which the console keeps as separators.
+Why: sent as `Output`, the refusal reached the window's log as an `Info` line, which hid the one
+line that says why nothing was written. Recognising the `error: ` prefix in the window was passed
+over: the log would read meaning out of console text, which breaks as soon as the wording changes.
+Making the refusal a finding was passed over too, for the reason the plan gives: a finding names its
+export by its own scope, and a refusal often comes before the export has one.
+Plan: `plans/export_upgrader.md`, "What is printed", a paragraph on the window's log added.
