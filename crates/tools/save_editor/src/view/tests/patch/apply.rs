@@ -84,20 +84,7 @@ fn the_preview_follows_the_save_and_an_applied_patch_lists_nothing() {
 // SE-GUI-18
 #[test]
 fn an_edit_after_apply_takes_the_applied_line_away() {
-    let (mut view, mut window) = open_save(PesVersion::Pes21, "patch_applied_edit");
-    let text = patch_text(
-        PesVersion::Pes21,
-        ALLOCATION_SCHEME_VERSION,
-        vec![co_block(&view)],
-    );
-    previewed(&mut window, &mut view, &text);
-    let apply = panel_button(&mut window, &mut view, "Apply").expect("the Apply button");
-    click(&mut window, &apply, &mut view);
-    assert_eq!(
-        panel_lines(&mut window, &mut view)[3..],
-        ["Applied. The changes stay unsaved until you click Save."],
-        "premise: the Applied line stands"
-    );
+    let (mut view, mut window) = co_patch_applied("patch_applied_edit");
 
     // An edit of a player the patch does not write.
     let mut entry = player_entry(&view, F_SLOT_1);
@@ -117,20 +104,7 @@ fn an_edit_after_apply_takes_the_applied_line_away() {
 // SE-GUI-18
 #[test]
 fn a_save_after_apply_takes_the_applied_line_away() {
-    let (mut view, mut window) = open_save(PesVersion::Pes21, "patch_applied_save");
-    let text = patch_text(
-        PesVersion::Pes21,
-        ALLOCATION_SCHEME_VERSION,
-        vec![co_block(&view)],
-    );
-    previewed(&mut window, &mut view, &text);
-    let apply = panel_button(&mut window, &mut view, "Apply").expect("the Apply button");
-    click(&mut window, &apply, &mut view);
-    assert_eq!(
-        panel_lines(&mut window, &mut view)[3..],
-        ["Applied. The changes stay unsaved until you click Save."],
-        "premise: the Applied line stands"
-    );
+    let (mut view, mut window) = co_patch_applied("patch_applied_save");
 
     window.frame(vec![key(egui::Key::S, egui::Modifiers::CTRL, true)], |ui| {
         show(ui, &mut view, &|| Vec::new())

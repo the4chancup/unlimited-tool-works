@@ -57,7 +57,9 @@ fn the_unsaved_sentence_shows_only_on_the_applied_line() {
 
 /// The Applied line belongs to the team the file was applied onto: with
 /// another team selected the panel shows none, and back on the first,
-/// the save unchanged since, it stands again.
+/// the save unchanged since, it stands again. The file was exported from
+/// /co/, which the import renamed /3/ to as well: only /co/'s own id
+/// tells the line keyed by id from one keyed by name.
 #[test]
 fn the_applied_line_stands_only_under_the_team_applied_onto() {
     let (mut view, mut window) = open_on(PesVersion::Pes19, "interchange_applied_team", THREE);
@@ -71,7 +73,7 @@ fn the_applied_line_stands_only_under_the_team_applied_onto() {
         "premise: applied onto /3/: {lines:#?}"
     );
 
-    view.selected = Some(Selection::Team(CM));
+    view.selected = Some(Selection::Team(CO));
     let lines = panel_lines(&mut window, &mut view);
     assert!(
         lines.iter().any(|line| line.starts_with("Sections")),

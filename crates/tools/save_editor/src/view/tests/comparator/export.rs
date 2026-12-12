@@ -351,16 +351,37 @@ fn an_invoked_scope_choice_starts_the_comparison() {
     compared(&mut window, &mut view);
 }
 
+/// The Second save row's right edge: the window's right bound less the
+/// window frame's right inner margin — where the row's right-to-left
+/// layout ends its last widget.
+fn row_right_edge(window: &Headless, pairs: &[(accesskit::NodeId, accesskit::Node)]) -> f64 {
+    let frame = comparator_frame(pairs);
+    let margin = egui::Frame::window(&window.ctx.global_style()).total_margin();
+    frame.x1 - f64::from(margin.right)
+}
+
 /// The Second save row stays one line however long the picked save's name
 /// is: the label, the dropdown and Export share a top, the dropdown's text
 /// is cut with an ellipsis, and the dropdown and Export stand inside the
-/// window, the dropdown left of Export.
+/// window with Export's right edge on the content's right edge — the
+/// dropdown's, while no save is picked.
 #[test]
 fn the_second_save_row_stays_on_one_line_with_a_long_name() {
     let (mut view, mut window) = open_734_with("comparator_row", &[73401], 183);
+    view.panel = Some(Panel::Comparator);
+
+    // No save picked: the dropdown alone ends the row at its right edge.
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let right = row_right_edge(&window, &pairs);
+    let combo_bounds = second_save_combo(&pairs).bounds().unwrap();
+    assert!(
+        (combo_bounds.x1 - right).abs() <= 0.5,
+        "the dropdown's right {} on the content's right {right} with nothing picked",
+        combo_bounds.x1
+    );
+
     let dir = scratch_of(&view);
     let picked = picked_save(&dir, &"picked".repeat(40), |_| {});
-    view.panel = Some(Panel::Comparator);
     pick(&mut window, &mut view, picked);
     let (_, pairs, shapes) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let window_rect = comparator_frame(&pairs);
@@ -388,6 +409,12 @@ fn the_second_save_row_stays_on_one_line_with_a_long_name() {
             "{name} ends inside the window: {bounds:?} vs {window_rect:?}"
         );
     }
+    let right = row_right_edge(&window, &pairs);
+    assert!(
+        (export_bounds.x1 - right).abs() <= 0.5,
+        "Export's right {} on the content's right {right}",
+        export_bounds.x1
+    );
     assert!(
         combo_bounds.x1 <= export_bounds.x0 + 0.5,
         "the dropdown stands left of Export: {combo_bounds:?} vs {export_bounds:?}"
