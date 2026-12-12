@@ -2343,7 +2343,8 @@ fn an_upward_column_is_as_narrow_as_its_values() {
 
 // A heading's tooltip opens as soon as egui can draw it, with no hover
 // delay: Speed's reads its full name, CB's its position spelled out, Pos's
-// `Registered position`; `#` gets none.
+// `Registered position`, Form's on this PES 2021 save `Conditioning`, the
+// game's name; `#` gets none.
 // SE-GUI-95
 #[test]
 fn a_headings_tooltip_opens_at_once() {
@@ -2369,6 +2370,7 @@ fn a_headings_tooltip_opens_at_once() {
         ("Speed", "Speed", true),
         ("CB", "Centre Back", true),
         ("Pos", "Registered position", true),
+        ("Conditioning", "Conditioning", true),
         ("#", "#", false),
     ] {
         let nodes = draw(&mut window, &mut view);
