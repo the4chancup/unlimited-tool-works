@@ -53,7 +53,7 @@ each line saying what it waits on.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's `A1winbar` ruled and fixed, ending its reviews),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
-  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) ruled, its fix slice (`a1cobfix2fix`) merged, its SWE-2 round (`S1a1cobfix2fix`) running; the part held on a question (`cobfix2pre`) closed with no fix, by the maintainer's answer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
+  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) ruled, its fix slice (`a1cobfix2fix`) merged, its SWE-2 round (`S1a1cobfix2fix`) ruled, ending its loop, its fixes and Astra's second round next; the part held on a question (`cobfix2pre`) closed with no fix, by the maintainer's answer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
   both built on Sonnet, whose trial as a sidekick has ended; the first's SWE-2 round (`S1cmplist`) is ruled, its fixes (`s1cmplistfix`) merged, Astra's round briefed for the next Codex window.
 - The hooks' script round (`S1fgverify`, with `S1timegate` and `S1pclogon`) ruled and its fixes made (`s1hooksfix`).
 - Which code of 0.0.3's last three converge parts no paid round has read (`unread`, under
@@ -2398,6 +2398,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               loop ends: two plan sentences and the help's field set said what the code does not. Its grouping
               missed both Flash runs' findings, written under a shortened name: `swe_trio.py` now reads such a
               file (claude-config-share `1eac851`)
+              - [ ] **S1swetrio** the one SWE-2 round owed on that `swe_trio.py` change (a review tool,
+                changed after a wrong result in real use), at a free SWE-2.1 hour after the rounds queued
               - [x] **s1a1s1bfixfix** the round's fixes, by the lead, owing no round, committed on main 2026-12-12:
                 the two plan sentences, the help's "stronger foot (and hand, from PES 2020)" with the drafts' help
                 regenerated (`just draft-help`), and `tinted`'s docstring
@@ -9686,9 +9688,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               2026-12-12 (`064ce5b44`, merge `4d8d15e45`): the lead finished three rewraps and regenerated the
               draft help; checks `G:/scratch/4cc-studio-temp/sk_a1cobfix2fix/.tmp/lead_verify.log` (the
               Compiler's 1794 tests, clippy, fmt, acceptance)
-            - [~] **S1a1cobfix2fix** the SWE-2 loop over `a1cobfix2fix`: brief
-              `.tmp/lead/s1a1cobfix2fix_brief.md`, its first round running since 2026-12-12 08:02 from a worktree
-              `4cc-studio-temp/review_a1cobfix2fix` at `4d8d15e45`
+            - [x] **S1a1cobfix2fix** the SWE-2 loop over `a1cobfix2fix`: brief
+              `.tmp/lead/s1a1cobfix2fix_brief.md`, one round run 2026-12-12 08:02 to 08:21 from a worktree
+              `4cc-studio-temp/review_a1cobfix2fix` at `4d8d15e45`, ruled 08:24 (`.tmp/duck_rulings.md`): 5 of 10
+              accepted, none of reach (a), so the loop ends: a slot's old loose config stays carried in the
+              bins CPK once a kit task writes the new one into a teams part (the teams part's copy loads),
+              three docstrings or message rows, and an untested Fox branch
+              - [ ] **s1a1cobfix2fixfix** the round's fixes, owing no round: the committed kit tasks' loose
+                config paths stop the carry, with a two-compile test; the Fox generated path's carry test;
+                three texts (`working_bins`, `loose_kit_configs`, `shared_ids_unrecorded`); a test name
             - [ ] **A2cobfix2** Astra's second round, after `S1a1cobfix2fix`'s loop ends
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
@@ -11044,7 +11052,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             studio's 130, clippy, fmt and comment-refs pass (`.tmp/lead_verify.log` there)
           - [ ] **a1ushell1look** the built Help window's search captured beside the draft's, for "Reload and
             Save", `text` and `placeholder` (-5's control)
-          - [ ] **S1a1ushell1fix** the SWE-2 loop over `a1ushell1fix`
+          - [ ] **S1a1ushell1fix** the SWE-2 loop over `a1ushell1fix`, at the first free SWE-2.1 hour after
+            `S1a1seruleds1acfix`'s: brief `.tmp/lead/s1a1ushell1fix_brief.md`, run from a worktree
+            `4cc-studio-temp/review_a1ushell1fix` at `59996cf5b`, made at launch
           - [ ] **A2ushell1** Astra's second round on the surface, after `S1a1ushell1fix`'s loop ends
         - [ ] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB)
         - [ ] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB)
