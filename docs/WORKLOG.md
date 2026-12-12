@@ -82,7 +82,9 @@ each line saying what it waits on.
   survivors.
 - Astra's second round over the Save editor's dialogs' third part (`A2seruleds1ac`) ruled: 8 of 9 accepted,
   one on a real input (Fix database's notice named repairs it had not made), so its loop goes on; its
-  fixes merged (`a2seruleds1acfix`), their SWE-2 loop's first round (`S1a2seruleds1acfix`) running.
+  fixes merged (`a2seruleds1acfix`); their SWE-2 loop (`S1a2seruleds1acfix`) ended with its first round,
+  none of its accepted concerns on a real input, its closing fixes made (`s1a2seruleds1acfixfix`);
+  Astra's third round on the part waits for a Codex window.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2475,10 +2477,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 returns the `Repairs` it made, the notice and its three cases, each test seen red. Beyond the
                 brief, the Import row closes the ruleset list itself, which a screen reader's pick left open.
                 The lead rewrote `reread_imports`' doc at the merge
-              - [~] **S1a2seruleds1acfix** the SWE-2 loop over `a2seruleds1acfix`, its first round running
-                since 2026-12-12 15:02 in `4cc-studio-temp/review_s1a2seruleds1acfix` (a worktree at
-                `e45a2d73f`, brief `.tmp/s1a2seruleds1acfix.md`, the slice's diff beside it)
-              - [ ] **A3seruleds1ac** Astra's third round on the part, after that loop ends
+              - [x] **S1a2seruleds1acfix** the SWE-2 loop over `a2seruleds1acfix`: its first round run
+                2026-12-12 15:02 to 15:28 in `4cc-studio-temp/review_s1a2seruleds1acfix` (a worktree at
+                `e45a2d73f`, brief `.tmp/s1a2seruleds1acfix.md`), ruled 15:31 (`.tmp/duck_rulings.md`): 1 of
+                5 accepted, a test's name stating the notice's old rule, 2 nits fixed, 2 rejected; none on a
+                real input, so the loop ends with it
+                - [x] **s1a2seruleds1acfixfix** the round's closing fixes, by the lead, owing no round,
+                  committed on main 2026-12-12: two tests renamed for what they check, and the notice
+                  test's all-four case dropped, which the SE-GUI-27 test already holds
+              - [ ] **A3seruleds1ac** Astra's third round on the part, owed now that
+                `S1a2seruleds1acfix`'s loop has ended; next in the Codex queue after the shell's rounds
         - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
           game runs" and SE-GUI-26 edited): the window's question, the session's refusal, the command line's

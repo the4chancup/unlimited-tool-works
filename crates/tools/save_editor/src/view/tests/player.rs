@@ -428,7 +428,7 @@ pub(super) fn slot_label(entry: &PlayerEntry, slot: usize) -> String {
 // line with Cancel under it, at least 12 points from the sentence, and
 // the buttons 10 points under the row.
 #[test]
-fn the_menu_dialogs_draw_their_headings() {
+fn the_menu_dialogs_draw_their_headings_and_number_rows() {
     let path = fixture(PesVersion::Pes21, "player_dialog_headings");
     let mut view = SaveView::new();
     view.open(&path);

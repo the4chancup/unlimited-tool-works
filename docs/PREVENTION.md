@@ -722,6 +722,7 @@ row is edited afterwards.
 | 2026-12-12 | A test must fail for its reason | Astra rounds | Two Save editor tests passed on a wrong version: an import that left the picker's list open, and equal-width columns that a swapped pair of chips hid (Astra, A2seruleds1ac-4, A2seruleds1ac-5) | 2: each test seen red on its wrong version (`a2seruleds1acfix`) | |
 | 2026-12-12 | Search, don't recall | Astra rounds | Three docstrings of the rules file import said a replaced copy keeps its file name, gets a removal step, and that the rules are resolved again only when the setting changes (Astra, A2seruleds1ac-6, A2seruleds1ac-7) | 3: the fix brief lists the code's cases each is read against (`a2seruleds1acfix`) | |
 | 2026-12-12 | Take the sibling's whole contract | Astra rounds | Two Save editor tests opened one save several times beside a test already opening it, the class of A1seruleds1ac-14 (Astra, A2seruleds1ac-8, A2seruleds1ac-9) | 2: the tests folded into the one that opens the save (`a2seruleds1acfix`) | |
+| 2026-12-12 | Search, don't recall | SWE-2 rounds | A Save editor test's name still said Fix database's notice names the repairs the save has, the rule the fix had replaced with the repairs it made (SWE-2.1, Flash Max, S1a2seruleds1acfix-5) | 3: a fix brief's list of texts stating the changed behaviour takes the tests' names from the same search as their comments (`s1a2seruleds1acfixfix`) | |
 
 ## The review
 
