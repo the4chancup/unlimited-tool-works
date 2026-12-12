@@ -62,8 +62,8 @@ each line saying what it waits on.
   unread commits are cut into ten Codex rounds, briefed, the first to run once a window holds it.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
-- Astra's first round over the unread code (`A1ushell1`): run, 20 concerns, its ruling next; the next round
-  waits for the Codex window.
+- Astra's first round over the unread code (`A1ushell1`) ruled: 14 of 20 accepted, three on a real input in the
+  Help window; its fixes next, then the next round at the Codex window.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -11025,9 +11025,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         Briefed by `.tmp/lead/unread_briefs.py` over `make_briefs.py --astra`'s part briefs, in
         `4cc-studio-temp/review_unread` (a worktree at `9429032ac`): `.tmp/astra_unread_<part>_<n>.md`, each
         beside its `unread_<part>_<n>.diff`. Each round, on Codex, one at a time while 15% of both windows holds:
-        - [/] **A1ushell1** the shell's 9 oldest unread commits (2026-11-21 to 11-23, 94 KB), run on Codex 07:15
-          to 07:27 (36% of the 5-hour window, 6% of the weekly): 20 concerns, its ruling next
-          (`.tmp/astra_unread_shell_1.report.md` there)
+        - [x] **A1ushell1** the shell's 9 oldest unread commits (2026-11-21 to 11-23, 94 KB), run on Codex 07:15
+          to 07:27 (36% of the 5-hour window, 6% of the weekly), ruled 2026-12-12 07:35 (`.tmp/duck_rulings.md`):
+          14 of 20 accepted, three of reach (a), all in the Help window: its search misses a phrase across a soft
+          line break or a code span and shows a heading's marks, and a highlighted code block hides its green
+          under the block's own background
+          - [ ] **a1ushell1fix** the round's fixes: first the lead's draft edit, `docs/prototypes/index.html`
+            `helpSearch` matching a paragraph as it reads (soft breaks joined, `**` and backticks dropped, a heading's
+            `#`s and fence lines dropped), its label from the shown lines, catalog cells cleaned too (-3 to -5),
+            captured and critiqued; with it the CHANGELOG's Ruleset editor line and `core/gui.md`'s "A tool's own
+            bars" given the preview's case (-2). Then a sidekick slice on the rest (-6 to -13, -18, -20), its brief
+            written from the rulings; -9's test of every registered topic title is looked for in `crates/studio`
+            first
+          - [ ] **S1a1ushell1fix** the SWE-2 loop over `a1ushell1fix`
+          - [ ] **A2ushell1** Astra's second round on the surface, after `S1a1ushell1fix`'s loop ends
         - [ ] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB)
         - [ ] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB)
         - [ ] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB)
