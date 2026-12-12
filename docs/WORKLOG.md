@@ -104,7 +104,7 @@ each line saying what it waits on.
   closing fixes made (`s1euviewsharefix`); the window's round and look next. The Compiler's settings form is
   merged, its review round and its look next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
-  committed (`a1markerfix`); `collars`' round runs on Codex (`A1findings/collars`).
+  committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, its closing fixes next.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -874,7 +874,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          `tick`'s `rows_replaced` and `write_id`'s `set`; `export_grid` `grid.rs:421` `buttons`' `+`); one in
          `team_widgets` `still_pitch` (`ba9c3d441`'s pictures), each given a test or ruled equivalent.
          `gridids1fix`'s folder test fails on the guard's mutant (its red run took every read error as a
-         missing file); the next checkpoint confirms it, the other six are open
+         missing file); the next checkpoint confirms it. The other six have tests now, each seen failing on its
+         mutant: `team_of` with `||` (two rows missing their IDs, the second's team written), `rows_replaced` left
+         out (a written ID not drawn while another row's note stands), `write_id`'s `set` left out (the question
+         still up after Yes), the buttons' `+` (a button off its text's line), `still_pitch` painting nothing
      - [ ] **watcher** the watcher and cache, with TC-GUI-04's `.7z` order: 1a's check reads
        a `.7z` whole at once, where the scenario wants its entry table first and its deep
        check after the folders and zips, within the memory budget (a `.zip`'s deep check, as
@@ -2187,7 +2190,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           longer tested a marked pick: its clicks swapped back to that case, the hop's return seen failing the
           rewritten test. Merged 2026-12-12 (`sk/sqsparse`, `6f6f5040e`, merge `cfc57d8ec`): Flash Medium, landed with
           those two fixes. Tests: save_editor 1,358; clippy and fmt clean
-          - [ ] **S1sqsparse** its SWE-2 loop's first round (shipped code), then Astra's
+          - [ ] **S1sqsparse** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in two parts
+            in `4cc-studio-temp/review_s1sqsparse` at `a193e1e91`: A, the selection model in `block.rs`
+            (`.tmp/s1sqsparse_a.md`); B, its state, write and drawing in `squad.rs` and `grid.rs`
+            (`.tmp/s1sqsparse_b.md`); each a SWE-2.1 hour's start, after the queue's
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
           scroll (the maintainer, in Firefox, with four pictures). Earlier probes clicked faster than a frame and
           kept the offset. Cause: a press redraws the table, which put its scroll back only on the next frame; for
@@ -11301,9 +11307,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         683, aesthetics_export 280, kit_config 38; clippy and fmt clean. Briefed in `sk_squad_s3b`
         (`.tmp/brief_a1markerfix.md`), it ran from 18:18 with a stop on the free models' hourly limit
         (`FREELIMIT`), its report `.tmp/brief_a1markerfix_cont.md.notes.md` there
-    - [~] **collars** its round: briefed in `4cc-studio-temp/sk_squad_s3b` (`.tmp/a1collars.md`, diff
-      `.tmp/a1collars.diff`, 85 KB, its three commits), the worktree at `c8dc16d4f`; run on Codex from
-      2026-12-12 22:28 (the five-hour window at 0%, the weekly at 36%)
+    - [x] **collars** its round: briefed in `4cc-studio-temp/sk_squad_s3b` (`.tmp/a1collars.md`, diff
+      `.tmp/a1collars.diff`, 85 KB, its three commits), the worktree at `c8dc16d4f`; run on Codex XHigh from
+      2026-12-12 22:28 to 22:42. Ruled
+      22:47 (the lead's rulings file, "Round A1collars"): 9 accepted, none on a real input, 4 rejected, so
+      Astra's loop on `collars` ends; the closing fixes owe no round
+      - [ ] **a1collarsfix** those fixes, one slice on `sk/findings`: five texts that state what the code does not
+        do (the claim rule's order, `model_gltf_unsupported`'s row for a collar's glTF, a collar "written
+        unchanged", two docs on where a glTF collar is dropped and reported, `TaskFailure`'s fallback) and four
+        tests made to fail on the wrong versions the rulings name (TC-CMN-03's bin p1, TC-CMN-12's `check` and
+        player, `/a/` with no conflict, a passed-over file reporting nothing)
   - [ ] **A1held** the other held branches, one round each: `sk/saveearly`, `sk/shirtnum`, `sk/pitch`, `sk/portraits`,
     `sk/firstrun`, `sk/rulesundo`, `sk/music`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines).
     `sk/pitch` and `sk/portraits` change one file from different bases: the later of their two rounds asks whether both

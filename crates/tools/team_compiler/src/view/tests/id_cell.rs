@@ -56,7 +56,17 @@ fn type_id(
     text: &str,
 ) -> Vec<accesskit::Node> {
     let nodes = frame(window, tool, ctx, Vec::new());
-    let at = centre(id_cell(&nodes));
+    type_at(window, tool, ctx, centre(id_cell(&nodes)), text)
+}
+
+/// `type_id` for the ID cell at `at`.
+fn type_at(
+    window: &mut Headless,
+    tool: &mut Tool,
+    ctx: &ToolContext,
+    at: egui::Pos2,
+    text: &str,
+) -> Vec<accesskit::Node> {
     frame(window, tool, ctx, press(at));
     frame(window, tool, ctx, release(at));
     let mut typed = vec![key(egui::Key::End)];
@@ -169,7 +179,11 @@ fn an_id_another_team_holds_asks_first_and_is_written_only_on_yes() {
     assert_eq!(list_text(root), before, "No writes nothing");
 
     let nodes = enter_id(&mut window, &mut tool, &ctx, "702");
-    click_labeled(&mut window, &nodes, "Yes", &mut tool, &ctx);
+    let nodes = click_labeled(&mut window, &nodes, "Yes", &mut tool, &ctx);
+    assert!(
+        !shows_text(&nodes, question),
+        "Yes takes the question away before the check it starts ends"
+    );
     assert_eq!(id_on_disk(root, "egg"), Some(702));
     assert_eq!(id_on_disk(root, "a"), None, "/a/ lost the ID");
     finish_check(&mut tool, &ctx);
@@ -244,6 +258,48 @@ fn an_entry_that_is_no_team_id_writes_nothing_and_says_why_in_the_tooltip() {
         assert!(shows_text(&nodes, text), "the field keeps {text}");
         assert_eq!(list_text(temp.path()), before, "{text} writes nothing");
     }
+}
+
+/// The centre of the `???` ID cell on the line of the row labelled `label`.
+fn id_cell_of(nodes: &[accesskit::Node], label: &str) -> egui::Pos2 {
+    let line = cell_rect(nodes, label).center().y;
+    nodes
+        .iter()
+        .filter(|node| node.role() == accesskit::Role::Label && node.value() == Some("???"))
+        .map(centre)
+        .find(|at| (at.y - line).abs() <= 1.0)
+        .unwrap_or_else(|| panic!("no ??? cell on {label}'s line"))
+}
+
+// TC-GUI-07
+#[test]
+fn an_id_written_beside_another_rows_note_shows_once_its_check_ends() {
+    let temp = sandbox("view_id_cell_beside_a_note");
+    let root = temp.path();
+    list_teams_but_egg(root);
+    add_player(root, "v Midcup Spring", "05 - B");
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    let (egg, v) = (id_cell_of(&nodes, "/egg/"), id_cell_of(&nodes, "/v/"));
+    type_at(&mut window, &mut tool, &ctx, egg, "7a");
+    frame(&mut window, &mut tool, &ctx, vec![key(egui::Key::Enter)]);
+    type_at(&mut window, &mut tool, &ctx, v, "713");
+    frame(&mut window, &mut tool, &ctx, vec![key(egui::Key::Enter)]);
+    assert_eq!(id_on_disk(root, "v"), Some(713), "/v/'s own row written");
+    assert_eq!(id_on_disk(root, "egg"), None);
+    finish_check(&mut tool, &ctx);
+    let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+    // The check's rows are drawn while /egg/'s note still stands.
+    cell_rect(&nodes, "713");
+    id_tooltip_is(
+        &mut window,
+        &mut tool,
+        &ctx,
+        &nodes,
+        "A team ID is a number from 701 to 920",
+    );
 }
 
 /// The names of the entries in `root`'s data folder, sorted.

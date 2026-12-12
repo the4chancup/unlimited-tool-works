@@ -783,6 +783,40 @@ fn the_markers_paint_badge_position_captain_and_portrait() {
     );
 }
 
+// The still pitch, which a picture of the Tactics screen paints, puts each
+// marker's badge where the pitch itself does on the same canvas.
+#[test]
+fn the_still_pitch_paints_each_badge_where_the_pitch_does() {
+    let mut window = Headless::sized(600.0, 450.0);
+    let mut tactics = fixture_tactics(PesVersion::Pes21);
+    let mut view = TacticsView::default();
+    let rows = fixture_rows(PesVersion::Pes21);
+    let roster = roster_rows(&rows);
+    let (nodes, _) = window.pitch_paint(PesVersion::Pes21, &mut tactics, &mut view, &roster);
+    let canvas = canvas_rect(&nodes);
+    let (_, shapes) = window.frame(vec![], |ui| {
+        crate::pitch::still_pitch(
+            ui.painter(),
+            canvas,
+            PesVersion::Pes21,
+            &tactics,
+            &view,
+            &roster,
+            false,
+        );
+    });
+    let players = tactics.presets[0].formations[0].players;
+    for (index, centre) in centres_of(canvas, &players).into_iter().enumerate() {
+        let badge = egui::Rect::from_center_size(centre, egui::vec2(50.0, 14.0));
+        assert!(
+            shapes.iter().any(
+                |clipped| matches!(&clipped.shape, egui::Shape::Rect(shape) if shape.rect == badge)
+            ),
+            "marker {index}'s badge"
+        );
+    }
+}
+
 // The name below the badge is drawn in its colour codes' colours, white
 // where it has none.
 #[test]

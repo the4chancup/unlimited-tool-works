@@ -265,6 +265,12 @@ fn a_messages_buttons_stand_after_its_text_and_report_their_index() {
     let (full, midcup) = (drawn.one("Full"), drawn.one("Midcup"));
     assert_eq!(full.left(), text.right() + MESSAGE_GAP);
     assert_eq!(midcup.left(), full.right() + MESSAGE_GAP);
+    for button in [full, midcup] {
+        assert!(
+            (button.center().y - text.center().y).abs() <= 1.0,
+            "a button on the text's line: {button:?} beside {text:?}"
+        );
+    }
     for (at, index) in [(full.center(), Some(0)), (midcup.center(), Some(1))] {
         let response = click(&mut window, &rows, at);
         assert_eq!(

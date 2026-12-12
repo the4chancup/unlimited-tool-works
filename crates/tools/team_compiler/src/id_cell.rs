@@ -303,6 +303,27 @@ mod tests {
     }
 
     #[test]
+    fn the_team_written_is_the_rows_own_and_a_listed_row_has_none() {
+        let typed_into = || IdCell::Missing {
+            tooltip: Some(unknown_team_tooltip(&team("egg"))),
+        };
+        let other = |key: &str, label: &str, id| Row {
+            key: key.to_owned(),
+            label: export_grid::Cell::new(label, export_grid::CellState::Blocked),
+            ..egg_row(id)
+        };
+        // `/egg/`'s row, typed into, comes first: a search that took any row typed into
+        // would answer it for the others.
+        let rows = [
+            egg_row(typed_into()),
+            other("v Midcup Spring", "/v/", typed_into()),
+            other("a Midcup Spring", "/a/", IdCell::Known("702".to_owned())),
+        ];
+        assert_eq!(team_of(&rows, "v Midcup Spring"), Some(team("v")));
+        assert_eq!(team_of(&rows, "a Midcup Spring"), None);
+    }
+
+    #[test]
     fn a_written_id_is_in_the_file_with_the_other_rows_kept() {
         let temp = scratch("id_cell_write_lands");
         let path = temp.path().join("teams_list.txt");
