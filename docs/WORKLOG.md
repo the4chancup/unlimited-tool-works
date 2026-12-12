@@ -95,7 +95,7 @@ each line saying what it waits on.
   and the Compiler's ID cell (`GRID/rest/ids`), the second running on Opus since 17:38, the first stopped
   before its first step by the free models' hourly limit and resumed after 18:01. The Compiler's settings
   form is briefed (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings`
-  (`REL010/merges`).
+  (`REL010/merges`), whose first Astra round (`A1findings/marker`, the `marker` slice) is running.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -7085,7 +7085,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (PES 2019's save, since PES 2017's list has no Defensive) the keeper carries corners too; both tooltips read as the
         draft's. The armed chip's outline in the draft's earlier capture was its hover; off it, the fill matches
       - [x] **merge** 2026-12-12 merged (`87fb7cacf`) once the checkpoint on `25c1b2d60` had passed, its Fixes line
-        in CHANGELOG added with the merge's next commit; the merged crates' tests run (`.tmp/process/merge_cttarget_tests.log`)
+        in CHANGELOG added with the merge's next commit. The merged crates' Rust tests pass (`save_editor` 1351,
+        `team_widgets` 299 and 68; `.tmp/process/merge_cttarget_cargo.log`); its script tests' failures are `DRVHEAD`'s
     - [x] 2026-12-05 PES 2019's stat names (8.29d's d3b), read off the read-back's shots
     -> verify: a `manual: checked` line per field group; a wrong field becomes a test, red
     first, and its fix
@@ -11131,9 +11132,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `kits` 338, `context` 374, `warnings` 296, `phrase` 257. No two slices of one surface fit in
     about 500 together, so each runs alone, `marker` and `collars` first (they change what a compile
     writes), then the others by the same cost
-    - [ ] **marker** its round: briefed 2026-12-12 in `4cc-studio-temp/sk_squad_s3b`
-      (`.tmp/a1marker.md`, diff `.tmp/a1marker.diff`, its five commits), for the Codex queue after
-      `A2ushell1`
+    - [~] **marker** its round: briefed 2026-12-12 in `4cc-studio-temp/sk_squad_s3b`
+      (`.tmp/a1marker.md`, diff `.tmp/a1marker.diff`, its five commits), running on Codex since 2026-12-12
+      17:53 (the five-hour window at 38%, the weekly at 29%)
   - [ ] **A1held** the other held branches, one round each: `sk/saveearly`, `sk/shirtnum`, `sk/pitch`, `sk/portraits`,
     `sk/firstrun`, `sk/rulesundo`, `sk/music`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines).
     `sk/pitch` and `sk/portraits` change one file from different bases: the later of their two rounds asks whether both
