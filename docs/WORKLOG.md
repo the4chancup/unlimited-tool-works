@@ -62,8 +62,8 @@ each line saying what it waits on.
   unread commits are cut into ten Codex rounds, briefed; the first (`A1ushell1`) is ruled, and its fixes
   (`a1ushell1fix`) are merged and the built window's look taken (`a1ushell1look`); their SWE-2 loop ended
   with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) merged; Astra's second round
-  on the surface (`A2ushell1`) is ruled, 22 of 29 accepted, four on a real input; its fixes are being built
-  (`a2ushell1fix`), a third round to follow.
+  on the surface (`A2ushell1`) is ruled, 22 of 29 accepted, four on a real input; its fixes are built, the
+  lead's review next (`a2ushell1fix`), a third round to follow.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
@@ -92,15 +92,15 @@ each line saying what it waits on.
 - The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
   asks of 2026-12-12 (`SQUAD/s5/try`): drafted, built and merged (`sqshow`), its look beside the
   draft next. Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
-  are being built (`sparse`, `flicker`).
+  are merged (`sparse`, `flicker`), their review round next.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
   and the Compiler's ID cell (`GRID/rest/ids`). The ID cell is merged and its first review round is
-  ruled, 7 of 13 accepted, one on a real input; its fixes are being built (`gridids1fix`), a second round
-  to follow. Both halves of the upgrader's slice are merged, the shared run (`euview/run/share`) and the
-  window itself (`euview/run/view`); the first's review round is running (`S1euviewshare`), the window's
-  round and look next. The Compiler's settings form is
+  ruled, 7 of 13 accepted, one on a real input; its fixes are built, the lead's review next (`gridids1fix`),
+  a second round to follow. Both halves of the upgrader's slice are merged, the shared run (`euview/run/share`)
+  and the window itself (`euview/run/view`); the first's review round was stopped by the free models' limit
+  and resumes at 22:01 (`S1euviewshare`), the window's round and look next. The Compiler's settings form is
   merged, its review round and its look next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is next, for a Codex window.
@@ -2145,18 +2145,28 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         17:05 in `4cc-studio-temp/search_squadtry` (findings `.tmp/squadtry.findings.md` there)
         - [ ] **smooth** scrolling sideways is not smooth: find what the table draws each frame that it need not,
           measured in the built window before and after
-        - [~] **flicker** with the active cell at column 0, row 4, a click on column 4, row 0 shows column 4, row 4
-          selected for one frame first. Built with `sparse`, one slice: SWE-2 Flash Medium from 2026-12-12 20:18
-          in `4cc-studio-temp/sk_sqsparse` (brief `.tmp/brief_sqsparse.md` there), stopped 20:57 on the free
-          models' limit and resumed 21:02 (`.tmp/brief_sqsparse_cont.md`)
-        - [~] **sparse** Ctrl+click selects that one cell, as a spreadsheet does, so cells far apart in different
+        - [x] **flicker** with the active cell at column 0, row 4, a click on column 4, row 0 showed column 4, row 4
+          selected for one frame first: every row now paints the selection as the frame began. Built with `sparse`,
+          one slice: SWE-2 Flash Medium from 2026-12-12 20:18 in `4cc-studio-temp/sk_sqsparse` (brief
+          `.tmp/brief_sqsparse.md` there), stopped 20:57 on the free models' limit and resumed 21:02
+          (`.tmp/brief_sqsparse_cont.md`); merged with it
+        - [x] **sparse** Ctrl+click selects that one cell, as a spreadsheet does, so cells far apart in different
           rows and columns can be selected together. Today it adds the row's player, the block's columns applying to
           every selected row, so a Ctrl+click up and to the right leaves both cells in one column. The plan's
           bullet "Cells selected apart" and SE-GUI-108 rewritten, DECISIONS 2026-12-12; drafted in
           `save_editor.js` (`SQ.apart`, `squadCells`, `squadSyncSel`, `squadTable`'s `pressRow`), checked by
           `.tmp/lead/sparse_draft_probe.py` (`.tmp/lead/sparse/apart.png`: a click on row 5's Pos, a Ctrl+click on
           row 1's Captain and on row 7's name leave those three cells selected, rows 1, 5 and 7 filled). The build
-          next, with `flicker` and `cellcopy`, once the code map is in
+          next, with `flicker` and `cellcopy`, once the code map is in. The slice ended 21:20, its report in
+          `.tmp/brief_sqsparse_cont.md.notes.md` there (the first run wrote none). The lead's review found SE-GUI-108's
+          "WHEN Up is pressed THEN 72206's" clause wrong against the bullet and the draft (`squadMove` steps to the
+          next row; the draft's /gd/ rows are in roster order, `.tmp/lead/squad_order_probe.py`), a brief error the
+          build followed with a hop between selected rows, Shift+Up included: the hop removed, the clause reads
+          72209's, the test rewritten; and the marked-pick test's active cell moved off the marked value, so it no
+          longer tested a marked pick: its clicks swapped back to that case, the hop's return seen failing the
+          rewritten test. Merged 2026-12-12 (`sk/sqsparse`, `6f6f5040e`, merge `cfc57d8ec`): Flash Medium, landed with
+          those two fixes. Tests: save_editor 1,358; clippy and fmt clean
+          - [ ] **S1sqsparse** its SWE-2 loop's first round (shipped code), then Astra's
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
           scroll (the maintainer, in Firefox, with four pictures). Earlier probes clicked faster than a frame and
           kept the offset. Cause: a press redraws the table, which put its scroll back only on the next frame; for
@@ -3308,6 +3318,9 @@ and no phase closes with one outstanding.
   The maintainer also floated dropping SWE-2.1 reviews; over the nine trio rounds ruled since 2026-12-10,
   SWE-2.1 alone found 15 of the 39 accepted concerns (2 of the 4 of reach (a)), Flash Max alone 7, both 17
   (`.tmp/lead/swe21_census.py`), so they stay unless the maintainer says otherwise.
+  2026-12-12, 21:01-22:01: 1, at 21:37: `S1euviewshare`'s SWE-2.1 run (the hour's one, from 21:02), with
+  the three Flash sidekicks resumed at 21:02 beside it, its two Flash Max reviews and the overseer: the
+  last hour before the new rule, and the case it removes.
   Each new hour with a hit is added here. If the hits keep coming, a review round steps down from the trio to one or
   two SWE runs per round (the maintainer, 2026-12-11: "Depending on how quickly the hourly limit is hit, we
   might even need to step down from the trio review to a single or dual SWE review per run"), which is the
@@ -11320,9 +11333,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         702; clippy and fmt clean. Briefed in `4cc-studio-temp/sk_euviewshare` (`.tmp/brief_euviewshare.md`),
         it ran from 17:39 with three stops on the free models' hourly limit (`FREELIMIT`), its report in
         `.tmp/brief_euviewshare_cont.md.notes.md` there
-        - [~] **S1euviewshare** its SWE-2 loop's first round (shipped code), then Astra's, which may take it
-          with `view`: the trio running from 2026-12-12 21:02 in `4cc-studio-temp/review_s1euviewshare`
-          (`.tmp/s1euviewshare.md` there)
+        - [/] **S1euviewshare** its SWE-2 loop's first round (shipped code), then Astra's, which may take it
+          with `view`: the trio ran 2026-12-12 from 21:02 in `4cc-studio-temp/review_s1euviewshare`
+          (`.tmp/s1euviewshare.md` there); both Flash Max runs ended, the SWE-2.1 run was stopped at 21:37 by the
+          free models' limit with part of its findings written (`FREELIMIT`), so nothing was grouped. It
+          resumes as the 22:01 hour's SWE-2.1 start, then is ruled from the three findings files
       - [x] **view** the upgrader's window on it, from the map's pointers: the list of `old_exports`, the
         Save field filled by discovery, Upgrade running `upgrade --all` over `old_exports` into the exports
         folder the Compiler reads, the log, the closing notice and Switch to the Compiler's accent. Until
