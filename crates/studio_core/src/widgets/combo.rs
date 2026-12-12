@@ -111,12 +111,18 @@ mod tests {
 
         /// One frame with `events` as its input.
         fn frame(&mut self, events: Vec<egui::Event>) {
+            self.frame_at(events, None);
+        }
+
+        /// `frame` with the clock set: `time` is `RawInput::time`, in seconds.
+        fn frame_at(&mut self, events: Vec<egui::Event>, time: Option<f64>) {
             let input = egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
                     egui::vec2(300.0, 400.0),
                 )),
                 events,
+                time,
                 ..Default::default()
             };
             let mut selected = self.selected;
@@ -159,6 +165,14 @@ mod tests {
             self.button = button;
             self.nodes = nodes;
             self.shapes = shapes;
+        }
+
+        /// One frame with no input, its clock `seconds` past the last
+        /// frame's: the popup's fade reads the input time, so this one
+        /// frame lands it where a run of idle frames would take many.
+        fn frame_after(&mut self, seconds: f64) {
+            let time = self.ctx.input(|input| input.time) + seconds;
+            self.frame_at(Vec::new(), Some(time));
         }
 
         /// A press and a release at `pos`, one frame each.
@@ -298,11 +312,10 @@ mod tests {
     fn the_picked_row_draws_its_blue_with_its_edge() {
         let mut window = Window::new(false);
         open(&mut window);
-        // The popup fades in over its first frames; a settled one paints
-        // the fill at full alpha.
-        for _ in 0..20 {
-            window.frame(Vec::new());
-        }
+        // The popup fades in over the input time: one frame half a second
+        // on lands the fade, which paints the fill at full alpha.
+        window.frame(Vec::new());
+        window.frame_after(0.5);
         let visuals = &window.ctx.global_style().visuals;
         let blue = visuals.selection.bg_fill;
         let edge = crate::theme::edge_color(visuals, blue);
