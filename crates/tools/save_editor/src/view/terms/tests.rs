@@ -187,6 +187,12 @@ fn the_small_stats_and_abilities_rows() {
         "8",
     );
     assert_term(
+        &row_term(PesVersion::Pes21, &field(PlayerField::Form, 3, 7)),
+        "Conditioning",
+        "4",
+        "8",
+    );
+    assert_term(
         &row_term(version, &field(PlayerField::InjuryResistance, 0, 2)),
         "Injury Resistance",
         "1",
@@ -679,7 +685,7 @@ fn every_table_driven_field_has_a_term() {
         .chain(fields::PRESENTATION_STATS.iter())
     {
         let term = row_term(version, &field(stat.field, 0, 0));
-        assert_eq!(term.label, stat.label, "{:?}", stat.field);
+        assert_eq!(term.label, stat.label_on(version), "{:?}", stat.field);
     }
     for motion in fields::MOTIONS {
         let term = row_term(version, &field(motion.field, 0, 0));

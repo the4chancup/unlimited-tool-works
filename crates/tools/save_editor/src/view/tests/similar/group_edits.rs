@@ -115,10 +115,15 @@ fn a_typed_number_writes_every_member_as_one_undo() {
     typed_writes_every_member(&mut window, &mut view, &members, "Height", "190", |entry| {
         entry.basic.height
     });
-    // Form's box draws the stored value one shifted up.
-    typed_writes_every_member(&mut window, &mut view, &members, "Form", "6", |entry| {
-        entry.stats.form + 1
-    });
+    // Conditioning's box draws the stored value one shifted up.
+    typed_writes_every_member(
+        &mut window,
+        &mut view,
+        &members,
+        "Conditioning",
+        "6",
+        |entry| entry.stats.form + 1,
+    );
 }
 
 // A square on a rating the group does not share: the row draws blank

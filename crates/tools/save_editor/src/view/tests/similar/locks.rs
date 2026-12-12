@@ -248,7 +248,7 @@ fn a_group_locks_only_the_fields_the_players_do_not_share() {
     let height = control_right_of(&nodes, "Height")
         .bounds()
         .expect("the enabled box");
-    let form = control_right_of(&nodes, "Form")
+    let form = control_right_of(&nodes, "Conditioning")
         .bounds()
         .expect("the enabled box");
     let nodes = scroll_into_view(&mut window, &mut view, |node| {
@@ -260,7 +260,7 @@ fn a_group_locks_only_the_fields_the_players_do_not_share() {
 
     view.group = vec![(GD, 9), (GD, 11), (GD, 4)];
     let nodes = draw(&mut window, &mut view);
-    for (label, unlocked) in [("Height", height), ("Form", form)] {
+    for (label, unlocked) in [("Height", height), ("Conditioning", form)] {
         assert_locked(&nodes, label);
         let locked = control_right_of(&nodes, label)
             .bounds()
@@ -302,11 +302,11 @@ fn a_group_locks_only_the_fields_the_players_do_not_share() {
     assert_editable(&nodes, "Height", "185");
 
     // A second group, 17 and 19: the boxes 19 differs on lock; Height,
-    // Form and Accuracy stay editable on the /gd/ clones' shared values.
+    // Conditioning and Accuracy stay editable on the /gd/ clones' shared values.
     let shown = |label: &str, entry: &PlayerEntry| {
         let small = SMALL_STATS
             .iter()
-            .find(|small| small.shown == label)
+            .find(|small| small.shown_on(PesVersion::Pes21) == label)
             .expect("SMALL_STATS holds it");
         ((small.get)(&entry.stats).expect("stored") + small.shift).to_string()
     };
@@ -319,7 +319,7 @@ fn a_group_locks_only_the_fields_the_players_do_not_share() {
         "premise: the second group is on"
     );
     assert_editable(&nodes, "Height", &seventeen.basic.height.to_string());
-    assert_editable(&nodes, "Form", &shown("Form", &seventeen));
+    assert_editable(&nodes, "Conditioning", &shown("Conditioning", &seventeen));
     assert_editable(&nodes, "Accuracy", &shown("Accuracy", &seventeen));
     for label in ["Weight", "Injury Resistance", "Weak Foot: Usage"] {
         assert_locked(&nodes, label);

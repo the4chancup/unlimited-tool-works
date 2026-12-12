@@ -1036,10 +1036,10 @@ fn the_shifted_fields_show_one_above_stored_and_store_one_below() {
     );
 
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let form = right_of_label(&nodes, "Form", Role::SpinButton)
+    let form = right_of_label(&nodes, "Conditioning", Role::SpinButton)
         .first()
         .copied()
-        .expect("the Form control");
+        .expect("the Conditioning control");
     assert_eq!(form.value(), Some("4"), "stored 3 shows 4");
     click(&mut window, form, &mut view);
     window.frame(vec![egui::Event::Text("8".to_owned())], |ui| {

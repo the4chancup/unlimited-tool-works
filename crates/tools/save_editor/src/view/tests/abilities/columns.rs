@@ -183,7 +183,9 @@ fn assert_three_columns_at_1280(version: PesVersion) {
     // `.pair:nth-child(even)` grid, the column's `column-gap`): one x
     // across General info's and Main stats' rows, so a short label
     // (Age, Form) keeps its box close.
-    let box_x = ["Age", "Weight", "Form", "Accuracy", "Captain"]
+    let form = pes_savefile::interchange::team_toml::labels::stat_name(version, "form");
+    let form = form.as_str();
+    let box_x = ["Age", "Weight", form, "Accuracy", "Captain"]
         .map(|label| label_bounds(&nodes, label).x1)
         .into_iter()
         .fold(f64::MIN, f64::max)
@@ -191,7 +193,7 @@ fn assert_three_columns_at_1280(version: PesVersion) {
     for (label, role) in [
         ("Age", Role::SpinButton),
         ("Weight", Role::SpinButton),
-        ("Form", Role::SpinButton),
+        (form, Role::SpinButton),
         ("Accuracy", Role::SpinButton),
     ] {
         let bounds = right_of_label(&nodes, label, role)[0]
@@ -217,7 +219,7 @@ fn assert_three_columns_at_1280(version: PesVersion) {
             ("Weak Foot: Usage", Role::SpinButton),
             ("Age", Role::SpinButton),
             ("Weight", Role::SpinButton),
-            ("Form", Role::SpinButton),
+            (form, Role::SpinButton),
             ("Accuracy", Role::SpinButton),
             ("Nation", Role::ComboBox),
             ("Captain", Role::RadioButton),
@@ -392,7 +394,11 @@ fn the_panels_fields_end_twelve_inside_their_frames() {
             general,
         ),
         ("the Age box", box_right("Age", Role::SpinButton), general),
-        ("the Form box", box_right("Form", Role::SpinButton), main),
+        (
+            "the Conditioning box",
+            box_right("Conditioning", Role::SpinButton),
+            main,
+        ),
         (
             "the Accuracy box",
             box_right("Accuracy", Role::SpinButton),

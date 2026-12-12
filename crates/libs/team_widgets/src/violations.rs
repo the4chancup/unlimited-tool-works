@@ -374,7 +374,7 @@ pub fn all_clean(ui: &mut egui::Ui) {
 pub fn violation_line(violation: &aatf::Violation, team_id: u32, wording: Wording<'_>) -> String {
     format!(
         "{}: {}",
-        rule_name(&violation.kind),
+        rule_name(&violation.kind, wording.version),
         sentence(violation, team_id, wording)
     )
 }
@@ -498,10 +498,11 @@ fn grouped<K: PartialEq>(items: impl Iterator<Item = (K, u8)>) -> Vec<(K, Vec<u8
 /// The rule a violation breaks, named in words (`Fielded position`, `Tier
 /// count`): the row's left column and the start of its line. A rules file
 /// names the kind otherwise (`FieldedNotA`, `ViolationKind::rule`), a
-/// spelling for the program alone.
-pub fn rule_name(kind: &aatf::ViolationKind) -> &'static str {
+/// spelling for the program alone. Form is named as the checked save's
+/// `version` names it.
+pub fn rule_name(kind: &aatf::ViolationKind, version: PesVersion) -> String {
     use aatf::ViolationKind as K;
-    match kind {
+    let name = match kind {
         K::RegisteredNotA { .. } | K::PositionRange => "Registered position",
         K::FieldedNotA { .. } => "Fielded position",
         K::BRating { .. } => "B rating",
@@ -512,7 +513,7 @@ pub fn rule_name(kind: &aatf::ViolationKind) -> &'static str {
         K::NoTier { .. } => "Tier",
         K::Stat { .. } => "Stat",
         K::StatTotal { .. } => "Stat total",
-        K::Form { .. } => "Form",
+        K::Form { .. } => return stat_name(version, "form"),
         K::InjuryResistance { .. } => "Injury Resistance",
         K::WeakFootUsage { .. } => "Weak Foot Usage",
         K::WeakFootAccuracy { .. } => "Weak Foot Accuracy",
@@ -538,7 +539,8 @@ pub fn rule_name(kind: &aatf::ViolationKind) -> &'static str {
         K::UnusedChoice { .. } => "Unused choice",
         K::RosterOrder { .. } => "Roster order",
         K::IllegalFormation { .. } => "Illegal formation",
-    }
+    };
+    name.to_owned()
 }
 
 /// The header over a team's rows: `Team <id> <name>` while editing, `<id>
@@ -705,7 +707,7 @@ fn row(
     let font = egui::TextStyle::Body.resolve(ui.style());
     let rule_galley = layout(
         ui,
-        rule_name(&violation.kind).to_string(),
+        rule_name(&violation.kind, wording.version),
         font.clone(),
         rule_color,
         egui::text::TextWrapping::truncate_at_width(rule_col),
@@ -1311,9 +1313,24 @@ mod tests {
             Vec<egui::epaint::ClippedShape>,
             Option<SelectedPlayer>,
         ) {
+            self.list_worded(teams, official_17(), list_use, events)
+        }
+
+        /// `list_as` worded as `wording` says.
+        fn list_worded(
+            &mut self,
+            teams: &[TeamViolations],
+            wording: Wording<'_>,
+            list_use: ListUse,
+            events: Vec<egui::Event>,
+        ) -> (
+            Vec<accesskit::Node>,
+            Vec<egui::epaint::ClippedShape>,
+            Option<SelectedPlayer>,
+        ) {
             let mut selected = None;
             let (nodes, shapes) = self.frame(events, |ui| {
-                selected = Some(violations_list(ui, "list", teams, official_17(), list_use));
+                selected = Some(violations_list(ui, "list", teams, wording, list_use));
             });
             (nodes, shapes, selected.expect("the list ran"))
         }
@@ -1702,6 +1719,52 @@ mod tests {
                 "{sentence}"
             );
         }
+    }
+
+    /// On a PES 2021 save a Form violation's row names the rule Conditioning
+    /// in the drawn rule column and in the row's accessible line.
+    #[test]
+    fn a_pes_2021_form_row_names_its_rule_conditioning() {
+        let violations = [violation(
+            Some(5),
+            aatf::Severity::Error,
+            aatf::ViolationKind::Form {
+                value: 8,
+                target: 4,
+            },
+        )];
+        let players = [listed(5, 1, 9, "X")];
+        let teams = [TeamViolations {
+            team_id: 1,
+            team_name: "T",
+            players: &players,
+            violations: &violations,
+            starting_eleven: &[],
+        }];
+        let wording = Wording {
+            version: PesVersion::Pes21,
+            ..official_17()
+        };
+        let mut window = Headless::new();
+        let (nodes, shapes, _) = window.list_worded(
+            &teams,
+            wording,
+            ListUse::Editing {
+                show_suggestions: false,
+                one_column: false,
+            },
+            vec![],
+        );
+        let error_color = window
+            .ctx
+            .style_of(window.ctx.theme())
+            .visuals
+            .error_fg_color;
+        assert_eq!(painted_text_color(&shapes, "Conditioning"), error_color);
+        assert_eq!(
+            drawn_lines(&nodes).last().map(String::as_str),
+            Some("Conditioning: Conditioning 8, where the rules want 4")
+        );
     }
 
     /// Clicking a player's row selects him; a team's row is not clickable.
@@ -2416,6 +2479,19 @@ mod tests {
                 "Form 8, where the rules want 4",
             ),
             (
+                Wording {
+                    version: PesVersion::Pes21,
+                    ..a26
+                },
+                Error,
+                K::Form {
+                    value: 8,
+                    target: 4,
+                },
+                "Conditioning",
+                "Conditioning 8, where the rules want 4",
+            ),
+            (
                 a26,
                 Error,
                 K::InjuryResistance { value: 3, max: 1 },
@@ -2739,7 +2815,12 @@ mod tests {
         for (wording, severity, kind, name, expected) in rows {
             // Slot 4 of team 734: the roster order's player 73405.
             let violation = violation(Some(4), severity, kind);
-            assert_eq!(rule_name(&violation.kind), name, "{:?}", violation.kind);
+            assert_eq!(
+                rule_name(&violation.kind, wording.version),
+                name,
+                "{:?}",
+                violation.kind
+            );
             let text = sentence(&violation, 734, wording);
             assert_eq!(text, expected, "{:?}", violation.kind);
             let camel = name

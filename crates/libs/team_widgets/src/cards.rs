@@ -17,9 +17,8 @@ use studio_core::widgets::{
 /// the host sizes the panels that hold the two columns from it.
 pub const CARD_COLUMN_WIDTH: f32 = 158.0;
 
-/// The gap between a card panel's two columns (the host's panels keep
-/// the same 14 between one another).
-const CARD_COLUMN_GAP: f32 = 14.0;
+/// The gap between a card panel's two columns.
+const CARD_COLUMN_GAP: f32 = 10.0;
 
 /// The width `card_columns` needs for its two columns: the host sizes
 /// the column that holds them from it.
@@ -717,11 +716,11 @@ mod tests {
         assert!(!cards[38], "Interception's flag cleared");
     }
 
-    // The draft's `.skcols`: two 158-point columns 14 apart span the
-    // literal 330, the width the host sizes their column from.
+    // The draft's `.skcols`: two 158-point columns 10 apart span the
+    // literal 326, the width the host sizes their column from.
     #[test]
-    fn the_two_columns_span_the_drafts_330() {
-        assert_eq!(TWO_COLUMN_WIDTH, 330.0, "the draft's literal");
+    fn the_two_columns_span_the_drafts_326() {
+        assert_eq!(TWO_COLUMN_WIDTH, 326.0, "the draft's literal");
         let mut window = Headless::new();
         let mut skills = fixture_skills(PesVersion::Pes21, 78102);
         let mut span = None;

@@ -201,8 +201,8 @@ fn the_pair_rows_stand_24_apart() {
         ["Shirt number", "Nation"],
         ["Height", "Injury Resistance"],
         ["Injury Resistance", "Weak Foot: Usage"],
-        ["Weight", "Form"],
-        ["Form", "Accuracy"],
+        ["Weight", "Conditioning"],
+        ["Conditioning", "Accuracy"],
     ] {
         let upper = label_bounds(&nodes, pair[0]).y0;
         let lower = label_bounds(&nodes, pair[1]).y0;
@@ -234,19 +234,19 @@ fn the_second_halfs_labels_share_one_column_and_captain_stands_on_it() {
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
 
     let left = label_bounds(&nodes, "Age").x0;
-    for label in ["Weight", "Form", "Accuracy", "Captain"] {
+    for label in ["Weight", "Conditioning", "Accuracy", "Captain"] {
         assert!(
             (label_bounds(&nodes, label).x0 - left).abs() <= 0.5,
             "{label}'s label shares the second half's left edge"
         );
     }
     // Every second-half box starts 20 after the column's widest label.
-    let box_x = ["Age", "Weight", "Form", "Accuracy", "Captain"]
+    let box_x = ["Age", "Weight", "Conditioning", "Accuracy", "Captain"]
         .map(|label| label_bounds(&nodes, label).x1)
         .into_iter()
         .fold(f64::MIN, f64::max)
         + 20.0;
-    for label in ["Age", "Weight", "Form", "Accuracy"] {
+    for label in ["Age", "Weight", "Conditioning", "Accuracy"] {
         let bounds = right_of_label(&nodes, label, Role::SpinButton)[0]
             .bounds()
             .expect("bounds");
@@ -290,6 +290,74 @@ fn the_second_halfs_labels_share_one_column_and_captain_stands_on_it() {
     );
 }
 
+// The second halves' boxes stand at one x on every version, while the
+// labels stand as near them as the open version's own longest label
+// lets them: on PES 2017 (Accuracy is longest) they start further right
+// than on PES 2021 (Conditioning is), every one of both panels at one x,
+// 20 before its box less the widest label. Drawn at the default pane and
+// at one narrow enough that General info stays at its floor width and
+// the halves stand `MIN_HALF_GAP` apart: the only place the column's
+// width, which all versions share, moves the boxes.
+#[test]
+fn the_second_halfs_boxes_keep_one_x_and_their_labels_stand_near_them() {
+    for width in [DEFAULT_PANE.x, 1100.0] {
+        let (box_17, left_17) = second_half_stand(PesVersion::Pes17, width);
+        let (box_21, left_21) = second_half_stand(PesVersion::Pes21, width);
+        assert!(
+            (box_17 - box_21).abs() <= 0.5,
+            "{width}: the boxes' x is the same on both versions ({box_17} vs {box_21})"
+        );
+        assert!(
+            left_17 - left_21 >= 10.0,
+            "{width}: PES 2017's labels indent past PES 2021's ({left_17} vs {left_21})"
+        );
+    }
+}
+
+/// The second halves' boxes' x and their labels' common x on `version`'s
+/// Stats screen in a window `width` wide, after checking that every label
+/// starts at that x, 20 before the boxes less the widest of them. Captain
+/// is checked at the default pane alone: below it, the pair rows hold their
+/// `MIN_HALF_GAP` while Captain's title row has no gap to hold.
+fn second_half_stand(version: PesVersion, width: f32) -> (f64, f64) {
+    let path = fixture(version, &format!("second_half_indent_{version:?}_{width}"));
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::sized(width, 700.0);
+    for _ in 0..3 {
+        window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    }
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let form = pes_savefile::interchange::team_toml::labels::stat_name(version, "form");
+    let mut labels = vec!["Age", "Weight", form.as_str(), "Accuracy"];
+    if width >= DEFAULT_PANE.x {
+        labels.push("Captain");
+    }
+    let left = label_bounds(&nodes, labels[0]).x0;
+    for label in &labels {
+        assert!(
+            (label_bounds(&nodes, label).x0 - left).abs() <= 0.5,
+            "{version:?} at {width}: {label} starts at the labels' one x"
+        );
+    }
+    let widest = labels
+        .iter()
+        .map(|label| {
+            let bounds = label_bounds(&nodes, label);
+            bounds.x1 - bounds.x0
+        })
+        .fold(f64::MIN, f64::max);
+    let box_x = right_of_label(&nodes, "Age", Role::SpinButton)[0]
+        .bounds()
+        .expect("bounds")
+        .x0;
+    assert!(
+        (left - (box_x - 20.0 - widest)).abs() <= 0.5,
+        "{version:?} at {width}: the labels start {widest} and 20 before the boxes ({left} vs {box_x})"
+    );
+    (box_x, left)
+}
+
 // General info's and Main stats' rows stand where the draft's do, 24
 // apart within their blocks and between them: each label's top below
 // General info's title's top is the draft's, measured in a browser —
@@ -327,7 +395,7 @@ fn general_infos_rows_stand_where_the_drafts_do() {
         ("Height", 155.5),
         ("Weight", 155.5),
         ("Injury Resistance", 179.5),
-        ("Form", 179.5),
+        ("Conditioning", 179.5),
         ("Weak Foot: Usage", 203.5),
         ("Accuracy", 203.5),
         ("Stronger foot", 227.5),
@@ -1677,7 +1745,7 @@ fn the_field_labels_paint_the_normal_text_colour() {
         "Playing style",
         "Injury Resistance",
         "Weak Foot: Usage",
-        "Form",
+        "Conditioning",
         "Accuracy",
     ] {
         assert_eq!(

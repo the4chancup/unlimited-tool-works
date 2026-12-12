@@ -168,6 +168,8 @@ fn a_column_takes_what_its_control_takes() {
     let past = |field| (info_strip::max(schema, field) + 1).to_string();
     let top_shirt = info_strip::roster_number_max(schema);
     let heading = stat_name(PesVersion::Pes21, "speed");
+    let small_headings =
+        crate::view::abilities::SMALL_STATS.map(|small| small.label_on(PesVersion::Pes21));
     let (_, gk) = crate::view::abilities::playable_index("GK");
 
     type Read = Box<dyn Fn(&SaveView) -> u64>;
@@ -242,10 +244,13 @@ fn a_column_takes_what_its_control_takes() {
         ),
     ];
     // The four numbers the save stores one lower than the game shows.
-    for small in &crate::view::abilities::SMALL_STATS {
+    for (small, small_heading) in crate::view::abilities::SMALL_STATS
+        .iter()
+        .zip(&small_headings)
+    {
         let get = small.get;
         cases.push((
-            small.label,
+            small_heading,
             vec![
                 (small.max.to_string(), u64::from(small.max) - 1),
                 (small.min.to_string(), u64::from(small.min) - 1),

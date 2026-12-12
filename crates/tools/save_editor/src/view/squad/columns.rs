@@ -372,8 +372,8 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
         let small = &abilities::SMALL_STATS[index];
         columns.push(Column {
             group: Group::Main,
-            heading: small.label.to_owned(),
-            name: small.label.to_owned(),
+            heading: small.label_on(version),
+            name: small.label_on(version),
             field: Some(small.field),
             cell: CellRead::Small(index),
         });

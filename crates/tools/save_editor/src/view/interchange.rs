@@ -728,7 +728,7 @@ fn note_value(value: &str) -> String {
 }
 
 /// `note`'s key in words, as the views name it at the save's `version`: an
-/// ability stat by its name in that game, a skill or COM style by its card
+/// ability stat or Form by its name in that game, a skill or COM style by its card
 /// name, a motion, an edit flag and a preset's instructions with what they
 /// belong to, any other key (another stat included: `Playing attitude`, as
 /// the Presentation group labels it) by its last part (`Manager ID`); an
@@ -740,7 +740,7 @@ fn note_subject(version: PesVersion, note: &ImportNote) -> String {
     let parts: Vec<&str> = path.rsplit('.').collect();
     let last = parts[0];
     match parts.get(1).copied().unwrap_or("") {
-        "stats" if ABILITY_STATS.contains(&last) => stat_name(version, last),
+        "stats" if ABILITY_STATS.contains(&last) || last == "form" => stat_name(version, last),
         "skills" | "com_styles" => card_name(last),
         "motion" => format!("{} motion", key_words(last)),
         "edit_flags" => format!("{} edit flag", key_words(last)),
@@ -1550,6 +1550,21 @@ mod tests {
                 subject,
                 "{note:?}'s subject"
             );
+        }
+    }
+
+    /// A note about a player's Form names it as the open save's game does:
+    /// Conditioning on PES 2021, Form on PES 2017.
+    #[test]
+    fn a_form_notes_subject_is_the_games_name_for_it() {
+        let note = ImportNote::NotInThisVersion {
+            path: "players.01.stats.form".to_owned(),
+        };
+        for (version, subject) in [
+            (PesVersion::Pes21, "Conditioning"),
+            (PesVersion::Pes17, "Form"),
+        ] {
+            assert_eq!(note_subject(version, &note), subject, "{version:?}");
         }
     }
 

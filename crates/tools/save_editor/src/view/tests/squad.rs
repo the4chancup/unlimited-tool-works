@@ -764,7 +764,7 @@ fn the_squad_tables_headings() {
         "Height",
         "Weight",
         "Injury Resistance",
-        "Form",
+        "Conditioning",
         "Weak Foot Usage",
         "Weak Foot Accuracy",
         "Stronger foot",

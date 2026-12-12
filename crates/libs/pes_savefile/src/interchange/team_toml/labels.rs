@@ -229,14 +229,14 @@ pub fn card_name(id: &str) -> String {
 /// `weak_foot_accuracy`): the place a stat's shown name comes from wherever
 /// it depends on the version, so the player view, the Squad screen, the
 /// changes lists (the Comparator's and the patch preview's), the import
-/// notes and the AATF rows' sentences read the names the member's game
-/// shows. Every version's is read off its game. The AATF rows' rule column
-/// and the Main stats' labels name Form, Injury Resistance and the weak
-/// foot's halves with fixed strings instead: the rule column's are the
-/// names here, while Main stats shortens the weak foot's to "Weak Foot:
-/// Usage" and "Accuracy". PES 2021 calls Form Conditioning, which neither
-/// gives yet.
+/// notes, the AATF rows' rule column and their sentences read the names the
+/// member's game shows. Every version's is read off its game: PES 2021
+/// calls Form Conditioning. The Main stats panel shortens the weak foot's
+/// two names to "Weak Foot: Usage" and "Accuracy" on its own.
 pub fn stat_name(version: PesVersion, stat: &str) -> String {
+    if version == PesVersion::Pes21 && stat == "form" {
+        return "Conditioning".to_owned();
+    }
     // Each version's stats whose name is not their spelling title-cased.
     let renamed: &[(&str, &str)] = match version {
         PesVersion::Pes15 => &[
@@ -545,6 +545,21 @@ mod tests {
             ("reflexes", "GK Reflexes"),
             ("coverage", "GK Reach"),
         ];
+        // PES 2021's: PES 2020's, and Form shown as Conditioning.
+        const PES21: Renamed = &[
+            ("attacking_prowess", "Offensive Awareness"),
+            ("swerve", "Curl"),
+            ("heading", "Heading"),
+            ("explosive_power", "Acceleration"),
+            ("body_control", "Balance"),
+            ("defensive_prowess", "Defensive Awareness"),
+            ("goalkeeping", "GK Awareness"),
+            ("catching", "GK Catching"),
+            ("clearing", "GK Clearing"),
+            ("reflexes", "GK Reflexes"),
+            ("coverage", "GK Reach"),
+            ("form", "Conditioning"),
+        ];
         // Each version: the stats whose name differs from PES 2017's.
         let versions: [(PesVersion, Renamed); 7] = [
             (
@@ -565,10 +580,7 @@ mod tests {
                 ],
             ),
             (PesVersion::Pes20, FOX_LATE),
-            // PES 2021 shows Form as Conditioning; whether the Save
-            // editor follows is the maintainer's open question, so it
-            // stays Form.
-            (PesVersion::Pes21, FOX_LATE),
+            (PesVersion::Pes21, PES21),
         ];
         for (version, own) in versions {
             for stat in ABILITY_STATS.iter().copied().chain([

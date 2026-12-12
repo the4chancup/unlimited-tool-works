@@ -130,8 +130,8 @@
 ### Other stuff
 
 - **Save editor**: the stats are now named as the save's PES version names them, such as Saving on PES 2015,
-  Strength On the Ball on PES 2018, and Offensive Awareness and GK Reach on PES 2020 and 2021. Form keeps its name
-  on PES 2021, which calls it Conditioning.
+  Strength On the Ball on PES 2018, Offensive Awareness and GK Reach on PES 2020 and 2021, and Conditioning, PES
+  2021's name for Form.
 - **All tools**: the sidebar no longer opens over a window: Help and a tool's windows now stay
   on top of it.
 - **All tools**: the title bar of the window in front, such as Help or the Save editor's

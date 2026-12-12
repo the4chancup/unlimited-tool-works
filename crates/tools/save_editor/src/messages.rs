@@ -500,7 +500,7 @@ pub(crate) fn aatf_violation(
     if let Some(player) = player {
         context.push(("player", player.to_string()));
     }
-    context.push(("rule", rule_name(&violation.kind).to_owned()));
+    context.push(("rule", rule_name(&violation.kind, wording.version)));
     let mut problem = sentence(violation, team, wording);
     for line in violation_detail(violation, players, wording) {
         problem.push_str("; ");
@@ -709,6 +709,37 @@ mod tests {
                 new_bits: Vec::new()
             }),
             "Info player_diff (player=70105, field=face_run, old=0001abff, new=00000000)"
+        );
+    }
+
+    /// On a PES 2021 save a Form violation's `rule` is Conditioning, as its
+    /// sentence reads.
+    #[test]
+    fn a_pes_2021_form_violation_names_its_rule_conditioning() {
+        let rules = aatf::Rules::official();
+        let wording = Wording {
+            ruleset: rules.ruleset(),
+            version: PesVersion::Pes21,
+        };
+        let form = Violation {
+            slot: Some(1),
+            severity: aatf::Severity::Error,
+            kind: ViolationKind::Form {
+                value: 8,
+                target: 4,
+            },
+        };
+        assert_eq!(
+            line(&aatf_violation(
+                718,
+                Some(71802),
+                &[],
+                &form,
+                wording,
+                Severity::Error
+            )),
+            "Error aatf_violation (team=718, player=71802, rule=Conditioning, \
+             problem=Conditioning 8, where the rules want 4)"
         );
     }
 

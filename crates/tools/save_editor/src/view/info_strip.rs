@@ -360,6 +360,7 @@ pub(super) fn general(
     focused: &mut Option<egui::Id>,
 ) {
     let player_id = players[0];
+    let version = session.version();
     let (mut name, stored_name, mut shirt, stored_shirt, nation, mut shirt_number, age, schema) = {
         let file = session.file();
         let player = file.player(player_id).expect("the selected player");
@@ -417,10 +418,10 @@ pub(super) fn general(
             });
         }
         pair_row(ui, |ui| {
-            pair_half(ui, Half::First, NUMBER_LABEL, None, |ui| {
+            pair_half(ui, version, Half::First, NUMBER_LABEL, None, |ui| {
                 locked_number(ui, egui::vec2(BOX_WIDTH, ui.spacing().interact_size.y));
             });
-            pair_half(ui, Half::Second, AGE_LABEL, None, |ui| {
+            pair_half(ui, version, Half::Second, AGE_LABEL, None, |ui| {
                 locked_number(ui, egui::vec2(BOX_WIDTH, ui.spacing().interact_size.y));
             });
         });
@@ -551,7 +552,7 @@ pub(super) fn general(
         // The label-left pair on two halves: Shirt number on the first
         // (its `edit_team` roster-number edit), Age on the second.
         pair_row(ui, |ui| {
-            pair_half(ui, Half::First, NUMBER_LABEL, None, |ui| {
+            pair_half(ui, version, Half::First, NUMBER_LABEL, None, |ui| {
                 let range = 0..=roster_number_max(schema);
                 let mut response =
                     number_arrows(ui, &mut shirt_number, range.clone(), |ui, value| {
@@ -573,6 +574,7 @@ pub(super) fn general(
             });
             pair_half(
                 ui,
+                version,
                 Half::Second,
                 AGE_LABEL,
                 marks.map(|marks| (marks, MarkedField::Age)),
@@ -632,13 +634,16 @@ enum Half {
 /// on `Half::First` `add_box`'s 54-wide box on the half's right edge (the
 /// half is the label-left rows' label column, their `LABEL_GAP` and a
 /// box wide, so its boxes start at the x those rows' fields start at),
-/// on `Half::Second` just after the `second_half_column` label column
-/// and its gap, at the row's right end (`MIN_HALF_GAP` or more after
-/// the first half), so both panels' second-half boxes share one x.
+/// on `Half::Second` just after a label column as wide as the longest
+/// second-half label on any version (`SecondHalfWidths`) and its gap,
+/// at the row's right end (`MIN_HALF_GAP` or more after the first
+/// half), so both panels' second-half boxes share one x on every
+/// version; the label starts where `version`'s own longest one needs it.
 /// `mark` is the field Live AATF's mark is about on this half, painted
 /// before the label (`Marks::paint`).
 fn pair_half(
     ui: &mut egui::Ui,
+    version: PesVersion,
     half: Half,
     label: &str,
     mark: Option<(Marks<'_>, MarkedField)>,
@@ -659,17 +664,16 @@ fn pair_half(
         }
         Half::Second => {
             // The draft's `.pair:nth-child(even)` grid at the row's right:
-            // the `second_half_column` label column, the gap and the box
-            // ending on the flush edge. `add_space` advances the cursor
-            // outright, no item spacing.
-            let column = second_half_column(ui);
-            let lead = (flush_edge(ui) - column - LABEL_GAP - BOX_WIDTH - ui.cursor().min.x)
+            // the label column, the gap and the box ending on the flush
+            // edge. `add_space` advances the cursor outright, no item
+            // spacing.
+            let widths = second_half_widths(ui, version);
+            let lead = (flush_edge(ui) - widths.column - LABEL_GAP - BOX_WIDTH - ui.cursor().min.x)
                 .max(MIN_HALF_GAP);
             ui.add_space(lead);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
-                let response = ui.label(label);
-                ui.add_space((column + LABEL_GAP - response.rect.width()).max(0.0));
+                let response = second_half_label(ui, label, &widths);
                 if let Some((marks, field)) = mark {
                     marks.paint(ui, response.rect, field);
                 }
@@ -679,22 +683,49 @@ fn pair_half(
     }
 }
 
-/// The second half's label column's width (the draft's `.pair
-/// :nth-child(even)` label column): the widest second-half label of
-/// both panels, measured as `label_width` measures, so a short label
-/// (Age, Form) stands as near its box as the widest allows, every
-/// second-half label of both panels at one x.
-fn second_half_column(ui: &egui::Ui) -> f32 {
-    [
-        AGE_LABEL,
-        WEIGHT_LABEL,
-        SMALL_STATS[0].shown,
-        SMALL_STATS[3].shown,
-        CAPTAIN_LABEL,
-    ]
-    .into_iter()
-    .map(|label| label_width(ui, label))
-    .fold(0.0, f32::max)
+/// The second halves' two label widths (the draft's `.pair
+/// :nth-child(even)` label column), measured as `label_width` measures.
+struct SecondHalfWidths {
+    /// The widest second-half label of both panels on any version, so
+    /// the boxes stand at one x on every version.
+    column: f32,
+    /// The widest of them on the open version. Every label starts this
+    /// width and `LABEL_GAP` before the boxes, so it stands as near them
+    /// as the version's own longest label allows, and the rest of the
+    /// column stays empty before it.
+    labels: f32,
+}
+
+fn second_half_widths(ui: &egui::Ui, version: PesVersion) -> SecondHalfWidths {
+    let widest_on = |version: PesVersion| {
+        [
+            AGE_LABEL.to_owned(),
+            WEIGHT_LABEL.to_owned(),
+            SMALL_STATS[0].shown_on(version),
+            SMALL_STATS[3].shown_on(version),
+            CAPTAIN_LABEL.to_owned(),
+        ]
+        .iter()
+        .map(|label| label_width(ui, label))
+        .fold(0.0, f32::max)
+    };
+    SecondHalfWidths {
+        column: PesVersion::ALL
+            .into_iter()
+            .map(widest_on)
+            .fold(0.0, f32::max),
+        labels: widest_on(version),
+    }
+}
+
+/// A second-half label, indented to start where `widths.labels` puts it,
+/// and the room after it up to the boxes. Laid out in a row without item
+/// spacing.
+fn second_half_label(ui: &mut egui::Ui, label: &str, widths: &SecondHalfWidths) -> egui::Response {
+    ui.add_space(widths.column - widths.labels);
+    let response = ui.label(label);
+    ui.add_space((widths.labels + LABEL_GAP - response.rect.width()).max(0.0));
+    response
 }
 
 /// The panels' fields' shared right edge: `CELL_PADDING` in from the
@@ -776,6 +807,7 @@ pub(super) fn main_stats(
     pair_row(ui, |ui| {
         pair_half(
             ui,
+            version,
             Half::First,
             HEIGHT_LABEL,
             marks.map(|marks| (marks, MarkedField::Height)),
@@ -796,6 +828,7 @@ pub(super) fn main_stats(
         );
         pair_half(
             ui,
+            version,
             Half::Second,
             WEIGHT_LABEL,
             marks.map(|marks| (marks, MarkedField::Weight)),
@@ -830,8 +863,9 @@ pub(super) fn main_stats(
             ] {
                 pair_half(
                     ui,
+                    version,
                     half,
-                    SMALL_STATS[index].shown,
+                    &SMALL_STATS[index].shown_on(version),
                     marks.map(|marks| (marks, field)),
                     |ui| {
                         if locks.is_some_and(|locks| locks.small_stats[index]) {
@@ -882,10 +916,14 @@ pub(super) fn captain_title(
     title: egui::Rect,
     captain: bool,
     locks: Option<&GroupLocks>,
+    version: PesVersion,
 ) -> Option<u64> {
-    let column = second_half_column(ui);
+    let widths = second_half_widths(ui, version);
     let rect = egui::Rect::from_min_max(
-        egui::pos2(flush_edge(ui) - BOX_WIDTH - LABEL_GAP - column, title.min.y),
+        egui::pos2(
+            flush_edge(ui) - BOX_WIDTH - LABEL_GAP - widths.column,
+            title.min.y,
+        ),
         egui::pos2(flush_edge(ui), title.max.y),
     );
     // A `new_child`, not a `scope`: the child's min rect never reaches
@@ -898,8 +936,7 @@ pub(super) fn captain_title(
             .layout(egui::Layout::left_to_right(egui::Align::Center)),
     );
     child.spacing_mut().item_spacing.x = 0.0;
-    let label = child.label(CAPTAIN_LABEL);
-    child.add_space((column + LABEL_GAP - label.rect.width()).max(0.0));
+    second_half_label(&mut child, CAPTAIN_LABEL, &widths);
     let mut clicked = None;
     child.allocate_ui(
         egui::vec2(BOX_WIDTH, child.spacing().interact_size.y),
