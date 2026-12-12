@@ -90,14 +90,14 @@ each line saying what it waits on.
   new, fixed by the lead; its SWE-2 loop ended with its second round (`S2helporder`), ruled and fixed;
   Astra's round on it waits for a Codex window.
 - The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
-  asks of 2026-12-12 (`SQUAD/s5/try`): drafted and built, the build's slice (`sqshow`) reviewed and merging,
-  its look beside the draft next.
+  asks of 2026-12-12 (`SQUAD/s5/try`): drafted, built and merged (`sqshow`), its look beside the
+  draft next.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
   and the Compiler's ID cell (`GRID/rest/ids`). The ID cell is merged, and so is the first half of the
   upgrader's slice (`euview/run/share`), each with its review round next; the second half, the window
-  itself, is next to brief. The Compiler's settings form is briefed
+  itself, is next to brief. The Compiler's settings form is being built
   (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is next, for a Codex window.
@@ -799,11 +799,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      - [ ] **autorun** `UTW --gui compiler compile` compiles once the first check ends, closing on
        success when `quick_compile_close_on_success` says so, and `quick_compile.bat` takes that form
        (TC-GUI-18). Its brief's code map is `settings`' search
-     - [/] **settings** the Compiler's settings form in its window (TC-GUI-19). Briefed 2026-12-12 for Opus
-       (`.tmp/lead/grid/brief_gridsettings.md`, copied into `4cc-studio-temp/sk_gridsettings` at launch): the
-       Compiler's section of the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them,
-       whose tips the lead wrote from the bundled `settings.toml`'s comments; it launches once `ids` has merged,
-       since both change the Compiler's `lib.rs`. Its brief's code map, a SWE-2
+     - [~] **settings** the Compiler's settings form in its window (TC-GUI-19), running on Opus since
+       2026-12-12 19:43 in `4cc-studio-temp/sk_gridsettings` (branch `sk/gridsettings` at `60278c868`,
+       `.tmp/brief_gridsettings.md`, log `.tmp/sk_gridsettings.run.log`): the Compiler's section of the
+       settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead wrote
+       from the bundled `settings.toml`'s comments. Its brief's code map, a SWE-2
        Flash search shared with `autorun`, run 2026-12-12 16:53 to 16:58 in
        `4cc-studio-temp/search_gridsettings` (findings `.tmp/gridsettings.findings.md` there). The
        Compiler declares no section yet (`has_settings_view` false, `settings_view` a placeholder line);
@@ -2173,13 +2173,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           (AcroClear), the full name on hover; the setting becomes `squad_cards`. The plan's "Showing columns"
           bullet, SE-GUI-96 and 97, DECISIONS 2026-12-12; drafted in `squadFilters`, `CARD_SHORT` and `heldName`
           (`.tmp/lead/cardstoggle/pes21_short_right.png`, `cards_short_probe.py`: on PES 2021 the table 2945 px
-          wide under Owned, 2490 under Short). The build next, with the others
+          wide under Owned, 2490 under Short). Built in `sqshow`, its look next
         - [/] **headheight** on PES 19 and 21 saves, switching the Cards toggle moved the whole table (the maintainer,
           2026-12-12): the heading row's height came from the shown headings, a card's the longest there. Now as
           tall as the version's longest heading, shown or not: the plan's "Headings" bullet, SE-GUI-96, DECISIONS
           2026-12-12; drafted in `squadTable` (a hidden copy of that heading in Name's), checked by
-          `.tmp/lead/heading_height_probe.py` (PES 17, 19 and 21 each one height under All, Owned and None). In the
-          build, `grid.rs`'s `widths` takes its `head_height` from the shown columns alone
+          `.tmp/lead/heading_height_probe.py` (PES 17, 19 and 21 each one height under All, Owned and None). Built in
+          `sqshow`, its look next
         - [x] **showrow** 2026-12-12 with the three-way toggle the draft's Show row overflowed the toolbar (the
           maintainer): the draft kept it inside the title's column. It now stands under the head, ending at the
           title's right edge and free to reach under the Team selector, as the build already places it
@@ -2189,8 +2189,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           its own bars (`own-bars`), and Squad's view was not. Marked now: the window stays 1282 points wide on Stats
           and Squad alike (`.tmp/lead/squad_width_probe.py`, the maintainer's URL in `squad_wide_probe.py`; the head
           captured in `.tmp/lead/scrolldrag/head.png`, the Show row on its own line under the selector's)
-        - [/] **sqshow** the build of `cardstoggle` and `headheight`, one sidekick slice (SWE-2 Flash Medium):
-          committed 2026-12-12 on `sk/sqshow` (`98efd4a74`), landed first time, its merge next. The lead's review:
+        - [x] **sqshow** the build of `cardstoggle` and `headheight`, one sidekick slice (SWE-2 Flash Medium):
+          merged 2026-12-12 (`sk/sqshow`, `98efd4a74`), landed first time. The lead's review:
           the Cards toggle was a copy of the positions grid's layout toggle, so both now draw through one helper,
           `info_strip::word_toggle`; all 48 short names checked against the draft's `CARD_SHORT`
           (`.tmp/lead/check_card_short.py`, no mismatch). Tests: save_editor 1,355 and its CLI suite 68; clippy
