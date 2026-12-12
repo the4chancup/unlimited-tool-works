@@ -63,7 +63,8 @@ each line saying what it waits on.
   (`a1ushell1fix`) are merged and the built window's look taken (`a1ushell1look`); their SWE-2 loop ended
   with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) merged; Astra's second round
   on the surface (`A2ushell1`) is ruled, 22 of 29 accepted, four on a real input; its fixes are merged
-  (`a2ushell1fix`), their SWE-2 loop next, then Astra's third round.
+  (`a2ushell1fix`), their SWE-2 loop next, then Astra's third round. A search hit in a tall paragraph
+  opening at its matching line (proposal P76) is building (`hitline`).
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
@@ -98,7 +99,7 @@ each line saying what it waits on.
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
   and the Compiler's ID cell (`GRID/rest/ids`). The ID cell is merged and its first review round is
   ruled, 7 of 13 accepted, one on a real input; its fixes are merged (`gridids1fix`), the loop's second
-  round next; the data folder tested before the reassign question is building (`idfolderfirst`). Both halves of the upgrader's slice are merged, the shared run (`euview/run/share`)
+  round next; the data folder tested before the reassign question is built, the lead's review next (`idfolderfirst`). Both halves of the upgrader's slice are merged, the shared run (`euview/run/share`)
   and the window itself (`euview/run/view`); the first's review round is ruled, ending its loop, and its
   closing fixes made (`s1euviewsharefix`); the window's round and look next. The Compiler's settings form is
   merged, its review round and its look next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
@@ -858,12 +859,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [ ] **S2gridids** the loop's second round, over `gridids1fix`: briefed 2026-12-12 in
          `4cc-studio-temp/review_s2gridids` at `95b3df615` (`.tmp/s2gridids.md`, diff `.tmp/gridids1fix.diff`),
          for the SWE-2.1 hour from 2026-12-13 04:01
-       - [~] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
+       - [/] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
          Medium from 2026-12-12 22:04 in `4cc-studio-temp/sk_idfolderfirst` (branch `sk/idfolderfirst` at
          `88947982a`, brief `.tmp/brief_idfolderfirst.md` there): `id_cell::test_write` before the question,
-         sharing `write`'s read and `replace_file`'s temporary name
+         sharing `write`'s read and `replace_file`'s temporary name. Ended 22:22 (report
+         `.tmp/brief_idfolderfirst.md.notes.md` there); the lead's review next
        - [ ] **mut60278** the checkpoint at `60278c86`'s seven mutation survivors (`mutants.diff/missed_all.txt`):
          five in the ID cell's code (`id_cell.rs` `team_of`'s `&&`, `write`'s `NotFound` guard; `lib.rs`
          `tick`'s `rows_replaced` and `write_id`'s `set`; `export_grid` `grid.rs:421` `buttons`' `+`); one in
@@ -11601,11 +11603,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [ ] **S1a2ushell1fix** the SWE-2 loop's first round over `a2ushell1fix` (shipped code), then
               `A3ushell1`: briefed 2026-12-12 in `4cc-studio-temp/review_s1a2ushell1fix` at `95b3df615`
               (`.tmp/s1a2ushell1fix.md`, diff `.tmp/a2ushell1fix.diff`), for the SWE-2.1 hour from 2026-12-13 05:01
-            - [ ] **hitline** P76: a search hit in a paragraph taller than the window opens scrolled to its
+            - [~] **hitline** P76: a search hit in a paragraph taller than the window opens scrolled to its
               line, the paragraph still marked whole (DECISIONS 2026-12-12; `plans/core/gui.md` "Search"): the
               draft first, then a slice after `a2ushell1fix` merges, as it changes the same `help_window.rs`.
               The draft is done (`helpGo`'s needle, `hitLine`); the slice's code map, a SWE-2 Flash search,
-              runs from 2026-12-12 22:05 in `4cc-studio-temp/search_hitline` (`.tmp/hitline.md` there)
+              ran 2026-12-12 22:05 to 22:09 in `4cc-studio-temp/search_hitline` (`.tmp/hitline.findings.md`
+              there): the Markdown viewer draws a paragraph as many labels and returns none, so the slice reads
+              the hit paragraph's painted text runs on the scroll's frame to find the line. SWE-2 Flash Medium
+              from 22:22 in `4cc-studio-temp/sk_hitline` (branch `sk/hitline` at `860eca99e`, brief
+              `.tmp/brief_hitline.md` there)
             - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
