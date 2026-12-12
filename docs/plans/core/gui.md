@@ -616,7 +616,7 @@ Like the settings menu it is **assembled from the tools**, not written centrally
   those marks and with its lines joined by a space, a code fence's own line and a table's rule line left out. So "Reload and
   Save", bold in the source and wrapped after "and", is found, and a search for `text` does not hit the
   ```` ```text ```` line above a command's synopsis, which the window never shows. A hit that crosses a line break
-  is labeled with both lines, and a label reads a code block's column gap as one space: "Players/05 - Bob/ a folder
+  is labeled with the lines it crosses, and a label reads a code block's column gap as one space: "Players/05 - Bob/ a folder
   per player".
 
   No index and no fuzzy matching: the whole corpus is tens of kilobytes, and a linear scan per
@@ -630,8 +630,8 @@ Like the settings menu it is **assembled from the tools**, not written centrally
   it renders.
 - **Window.** An in-app egui window: non-modal and resizable, chapter tree left, rendered topic
   right, the search box above both. The tree is 220 points wide, its padding included (the
-  drafts' `.help-tree`), so the longest chapter and topic names (`First run and data
-  location`, `Running from a terminal`) show whole.
+  drafts' `.help-tree`), so the longest chapter name (`First run and data location`) shows
+  whole on one line, and the longest topic name (`The team view and the Team menu`) whole on two.
 
   It first opens at 1000 × 600 points (its whole frame, title bar included), or, each side on
   its own, at 90% of Studio's window in whole points where that is smaller, centered in it.

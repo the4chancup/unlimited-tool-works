@@ -705,6 +705,9 @@ row is edited afterwards.
 | 2026-12-12 | One home for a fact | SWE-2 rounds | Two docstrings and a message row stated the carry or the multi-CPK walk without its version or its exception (SWE-2.1, S1a1cobfix2fix-4 to -6) | 3: each read against the code's cases (`s1a1cobfix2fixfix`) | |
 | 2026-12-12 | A test must fail for its reason | SWE-2 rounds | The Fox generated config's stop on the carry had no test (Flash Max, S1a1cobfix2fix-7) | 2: the test (`s1a1cobfix2fixfix`) | |
 | 2026-12-12 | One home for a fact | Astra rounds | A test comment said all four Main stats' names are looked up by version, where only Form's is and the other three are stored (Astra, A1condname-5) | 3: the comment read against `named_on`, its cases listed beside the rulings (`a1condnamefix`) | |
+| 2026-12-12 | Walk every path | SWE-2 rounds | A round's grouping counted none of a run's concerns twice: once written under a shortened file name, once written into the run's report with its findings file left empty; the grouping read only the findings file under its own name | 2: `swe_trio.py` names a shortened findings file (claude-config-share `1eac851`) and each run's report beside its findings file (`e14f37e`, `TRIOREPORT`) | The lead's ruling with the three runs' files open, both times |
+| 2026-12-12 | Take the sibling's whole contract | Brief | A help table's columns were given one grid spacing per column, as the lead's brief said to count it "as the Messages table counts its own", and the Messages table's count was already one too many, so both tables end short of the pane (SWE-2.1, S1a1ushell1fix-2) | 2: a test that each table's right edge meets the pane's (`s1a1ushell1fixfix`) | |
+| 2026-12-12 | Walk every path | Brief | "Each cell wraps inside its column" was built for a table's rows and not its header, whose cells keep their full width (Flash Max, S1a1ushell1fix-5) | 2: a header wider than its share wraps, tested (`s1a1ushell1fixfix`) | |
 
 ## The review
 

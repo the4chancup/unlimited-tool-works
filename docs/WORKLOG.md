@@ -60,7 +60,8 @@ each line saying what it waits on.
   `REL003/converge/review`): a SWE-2 Flash search over the worklog has answered; the spot-check found it counting
   a paid round's own fix commits as read, and a second search checked each against the round's commit; the
   unread commits are cut into ten Codex rounds, briefed; the first (`A1ushell1`) is ruled, and its fixes
-  (`a1ushell1fix`) are merged and the built window's look taken (`a1ushell1look`); their SWE-2 loop is next.
+  (`a1ushell1fix`) are merged and the built window's look taken (`a1ushell1look`); their SWE-2 loop ended
+  with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) running.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
@@ -103,8 +104,9 @@ each line saying what it waits on.
   the widgets, the shell) run on Codex over only the code no paid round has read (the maintainer, 2026-12-12),
   once that code is counted (`REL003/converge/review/unread`).
   The last checkpoint passed at
-  `4fa166fc`, Linux gates included (`.tmp/pipeline_0250.log`), with one mutant missed (`4FASURV`), an equivalent one, its statement written out of the code; the one before,
-  at `e2fb477d`, missed two (`E2FBSURV`), now tested, their SWE-2 round ruled and its fixes (`s1e2fbsurvfix`) checked. The
+  `93698003`, Linux gates included (`.tmp/process/pipeline_20261212_0926.log`), with eight mutants missed in
+  the help table's code; the one before, at `1e2e1314`, missed eleven; each goes to the fix slice of the loop
+  over its code (`MUTP0827`). The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, is named so on that version (the maintainer, 2026-12-11), drafted, its
@@ -2401,9 +2403,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               missed both Flash runs' findings, written under a shortened name: `swe_trio.py` now reads such a
               file (claude-config-share `1eac851`)
               - [ ] **S1swetrio** the one SWE-2 round owed on that `swe_trio.py` change (a review tool,
-                changed after a wrong result in real use), at a free SWE-2.1 hour after the rounds queued: brief
-                `.tmp/s1swetrio.md` in `4cc-studio-temp/review_s1swetrio` (a worktree of claude-config-share at
-                `1eac851`, the diff beside it)
+                changed after a wrong result in real use), and on `TRIOREPORT`'s after it, at a free SWE-2.1
+                hour after the rounds queued: brief `.tmp/s1swetrio.md` in `4cc-studio-temp/review_s1swetrio` (a
+                worktree of claude-config-share at `e14f37e`, the two commits' diff beside it)
               - [x] **s1a1s1bfixfix** the round's fixes, by the lead, owing no round, committed on main 2026-12-12:
                 the two plan sentences, the help's "stronger foot (and hand, from PES 2020)" with the drafts' help
                 regenerated (`just draft-help`), and `tinted`'s docstring
@@ -2436,7 +2438,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               - [x] **s1a1seruleds1acfixfix** the round's closing fixes, by the lead, owing no round, committed
                 on main 2026-12-12: `Session::fix_database`'s and `KeptWidths`' comments, and the headings
                 test opening the menu for each item
-            - [ ] **A2seruleds1ac** Astra's second round, after `S1a1seruleds1acfix`'s loop ends
+            - [ ] **A2seruleds1ac** Astra's second round, owed now that `S1a1seruleds1acfix`'s loop has ended, in
+              the Codex rounds' queue: brief `.tmp/duck_brief.md` in `4cc-studio-temp/review_a2seruleds1ac` (a
+              worktree at `340ab35be`, the two diffs, the brief and the rulings beside it; about 34 KB of diff)
         - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
           game runs" and SE-GUI-26 edited): the window's question, the session's refusal, the command line's
@@ -5844,7 +5848,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         cross-link waits for the grid (8.10)
       - [ ] when the first topic gains an in-doc link `[text](<id>#<slug>)`, `--export`
         rewrites it to `<id>.md#<slug>` and writes an anchor per topic slug (review A3-7: no
-        shipped topic holds one yet, so the exported files have nothing to break)
+        shipped topic holds one yet, so the exported files have nothing to break), and the help
+        search reads the link as its text (`S1a1ushell1fix-3`)
       - [x] 8.6d4 a member wording pass over the three catalogs' texts (8.6d4a the compiler's
         234 rows, 8.6d4b the upgrader's 69 and the Save editor's 23). Done 2026-10-21 (SWE-2):
         `studio`'s `every_catalog_row_is_written_for_a_member` guards them
@@ -9715,7 +9720,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 inverted). Merged 2026-12-12 (`2ccd0c51c`, merge `1d1ada740`): the Compiler's tests, clippy,
                 fmt, the text gates and acceptance pass (`.tmp/lead_verify.log` there)
             - [ ] **A2cobfix2** Astra's second round, over `a1cobfix2fix` and `s1a1cobfix2fixfix` (merges
-              `4d8d15e45` and `1d1ada740`), in the Codex rounds' queue
+              `4d8d15e45` and `1d1ada740`), in the Codex rounds' queue: brief `.tmp/duck_brief.md` in
+              `4cc-studio-temp/review_a2cobfix2` (a worktree at `340ab35be`, the diffs, briefs and rulings beside it;
+              about 100 KB of diff)
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
@@ -11080,10 +11087,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             Compiler comes last), which the draft never shows: no ruling of the maintainer's covers it, so it
             goes to them (`HELPORDER`). Clicking a table's hit jumps to it, highlighted green; that table is
             cut at the pane's edge (`HELPTABLE`)
-          - [ ] **S1a1ushell1fix** the SWE-2 loop over `a1ushell1fix`, at the first free SWE-2.1 hour after
-            `S1a1seruleds1acfix`'s: brief `.tmp/lead/s1a1ushell1fix_brief.md`, run from a worktree
-            `4cc-studio-temp/review_a1ushell1fix` at `1b25ff941` (the look's label fix and `helptablefix` too), made
-            at launch
+          - [x] **S1a1ushell1fix** the SWE-2 loop over `a1ushell1fix`, the look's label fix and `helptablefix`,
+            one round run 10:02 to 10:42 from `4cc-studio-temp/review_a1ushell1fix` at `1b25ff941` (a Flash Max
+            run that stopped before writing a concern resumed by hand), ruled 2026-12-12 10:42
+            (`.tmp/duck_rulings.md`): 4 of 14 accepted, one of reach (a), so the loop ends: a shared table
+            ended one grid spacing short of the pane (the Messages table too), a header cell did not wrap, and
+            two plan sentences (the longest topic, a hit's label lines), fixed by the lead in the plan
+            - [~] **s1a1ushell1fixfix** the round's closing fixes, owing no round, with `MUTP0827`'s help survivors:
+              one sidekick slice (SWE-2 Flash) running since 2026-12-12 10:44 in
+              `4cc-studio-temp/sk_s1a1ushell1fixfix` (branch `sk/s1a1ushell1fixfix` at `340ab35be`, brief
+              `.tmp/brief_s1a1ushell1fixfix.md` there)
           - [ ] **A2ushell1** Astra's second round on the surface, after `S1a1ushell1fix`'s loop ends
         - [ ] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB)
         - [ ] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB)
@@ -11465,9 +11478,15 @@ points there.
   new; no ruling of the maintainer's covers the difference (the overseer's firing 198). Asked 2026-12-12 on
   `docs/maintainer/questions.html` ("Where the Compiler's help chapter goes while it has no window"), both trees pictured;
   waits for the answer
-- [ ] **MUTP0827** the 11 survivors of the checkpoint pipeline that gated `1e2e1314` (log
-  `.tmp/process/pipeline_20261212_0827.log`, list in `mutants.diff/missed_all.txt`, which the next run sets aside),
-  each to triage in the fix slice of the loop over its code, rechecked at that slice's HEAD first:
+- [/] **MUTP0827** the survivors of the checkpoint pipelines that gated `1e2e1314` (11, log
+  `.tmp/process/pipeline_20261212_0827.log`) and `93698003` (8, log `.tmp/process/pipeline_20261212_0926.log`,
+  list in `mutants.diff/missed_all.txt`), each to triage in the fix slice of the loop over its code, rechecked at
+  that slice's HEAD first:
+  - the second run's eight, all in `help_window.rs`'s table code from `helptablefix`: `!` deleted in
+    `table_cells` and `table_cell_width`, `+` to `-` in `table_column_widths`, `*` to `+` in `table_paragraph`,
+    the `.trim()` in `is_table` and in `table_paragraph`, and again the `' '` and `':'` of the rule-line
+    pattern, now `is_table_rule`: `S1a1ushell1fix`'s fix slice, untriaged. The second run's Compiler job
+    missed none on the lines it changed
   - nine in `help_window.rs`'s `search` label lines and `plain_text` (`<`/`>` and `+` in the label's overlap,
     `&&` and `>` in `plain_text`, the `.trim()` on a fence line, the `' '` and `':'` of the rule-line pattern):
     `S1a1ushell1fix`'s fix slice. Triaged at `93698003f`: the overlap's `<` to `<=` and `>` to `>=`, and
@@ -11481,12 +11500,13 @@ points there.
     and `writer.rs` `finish_team`'s `written_configs.insert` for a generated template deleted, whose test
     (`S1a1cobfix2fix-7`'s, TC-OUT-22's stale file) merged after the gated commit, so the next run may find it
     killed. Both go to `A2cobfix2`'s fix slice
-- [ ] **TRIOREPORT** a review round's grouping counts none of a run's concerns when the run writes them into
+- [x] **TRIOREPORT** a review round's grouping counts none of a run's concerns when the run writes them into
   its report and leaves its findings file empty: `S1a1seruleds1acfix`'s flashmax2 did, and the grouped file
   gave it 0 (caught by reading the three runs' files). The second miss of one run's concerns by the grouping,
-  after a shortened name (claude-config-share `1eac851`). Fix: the grouping brief names each run's report
-  beside its findings file, to be read too. In `S1swetrio`'s fix slice, since that round reviews the same
-  function
+  after a shortened name (claude-config-share `1eac851`). Fixed by the lead 2026-12-12 (claude-config-share
+  `e14f37e`): the grouping brief names each findings file with its run's report after it, read when the file
+  holds no concern; `swe_trio_test.py`'s two grouping tests fail on the old line (`.tmp/lead/perturb_trioreport.py`).
+  Its round is `S1swetrio`'s, widened to it
 - [x] **HELPTABLE** a help table wider than the pane is cut at its edge in the built window, found 2026-12-12
   by `a1ushell1look` (`.tmp/lead/built_helpsearch/d_jump_table.png`): the Compiler's "What goes in an
   export" table loses the end of its Replaces column ("(PES 2018, and PE"). The draft wraps both columns'
