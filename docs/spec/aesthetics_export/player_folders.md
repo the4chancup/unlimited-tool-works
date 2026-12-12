@@ -943,9 +943,10 @@ reads; on both engines):
 A `Full` export numbers its folders taking a shared ID alphabetically and records them; a folder
 under its one wearer's exclusive ID is not recorded, the ID being his.
 
-A `Midcup` export first reads the team's record from the installed CPKs below its output (the
-topmost holding one, the walk "Bins accumulation" makes for the working bins; `check` reads it
-too, so the two report the pool and `shared_ids_unrecorded` alike). Then:
+A `Midcup` export first reads the team's record from the installed CPKs that the working
+bins' walk reads ("Bins accumulation": the topmost holding one, the bins CPK itself first
+in multi-CPK mode, then those below its output; `check` reads it too, so the two report the
+pool and `shared_ids_unrecorded` alike). Then:
 
 - a folder named there, compared case-folded as folder names are, keeps its ID, even when one slot
   of the Midcup links it (the main CPK's other wearers still wear that ID);

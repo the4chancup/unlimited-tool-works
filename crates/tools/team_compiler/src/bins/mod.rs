@@ -373,6 +373,11 @@ pub(crate) struct WorkingBins {
     /// for. Empty outside multi-CPK mode, when no bins CPK is installed, and when no walk is
     /// made.
     pub(crate) shared_ids: BTreeMap<u16, SharedIds>,
+    /// Each loose kit config the bins CPK itself holds, in multi-CPK mode (the walk's
+    /// boundary), by team ID and entry name, unwrapped, on every version: the output
+    /// replacing it carries each one the run writes no file at. Empty outside multi-CPK
+    /// mode, when no bins CPK is installed, and when no walk is made.
+    pub(crate) carried_kit_configs: BTreeMap<(u16, String), Vec<u8>>,
 }
 
 impl WorkingBins {
@@ -390,6 +395,7 @@ impl WorkingBins {
                 .map(|bytes| UniformParameter::read(bytes).expect(parses)),
             loose_kit_configs: BTreeMap::new(),
             shared_ids: BTreeMap::new(),
+            carried_kit_configs: BTreeMap::new(),
         }
     }
 }

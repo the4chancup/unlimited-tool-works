@@ -182,9 +182,9 @@ pub(crate) fn default_table() -> toml::Table {
 }
 
 impl TeamCompilerSettings {
-    /// The CPK below which the installed CPKs are walked for the working bins and looked in for
-    /// textures: the run's first CPK in the list's order, which is the bins CPK in multi-CPK
-    /// mode, else `cpk_name`.
+    /// The boundary of the walk of the installed CPKs for the working bins and the lookups
+    /// of textures: the bins CPK in multi-CPK mode, whose installed copy the walk opens
+    /// first, else `cpk_name`, below which the installed CPKs are walked.
     pub(crate) fn boundary_cpk_name(&self) -> &str {
         if self.multicpk_mode {
             &self.bins_cpk_name

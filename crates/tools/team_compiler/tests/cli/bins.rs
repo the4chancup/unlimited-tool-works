@@ -36,11 +36,11 @@ const B: [u8; 8] = [0x00, 0x03, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff];
 const P2: [u8; 8] = [0x01, 0x03, 0x0a, 0x1b, 0x2c, 0xd4, 0xe5, 0xf6];
 
 /// `p2_export`'s export folder, which a test completes once it wrote its own files into it.
-const KITS: &str = "exports/co Midcup Kits";
+pub(crate) const KITS: &str = "exports/co Midcup Kits";
 
 /// The export every test compiles: a Midcup `/co/` export with only `p2/`, its kit texture and
 /// a `colors.txt` giving two colors, and no root `colors.txt`.
-fn p2_export(sandbox: &Sandbox) {
+pub(crate) fn p2_export(sandbox: &Sandbox) {
     sandbox.write("exports/co Midcup Kits/Kits/p2/kit.dds", &tracer_kit());
     sandbox.write(
         "exports/co Midcup Kits/Kits/p2/colors.txt",
@@ -514,6 +514,30 @@ pub(crate) fn installed_configs(configs: &[(u16, KitSlot)]) -> Vec<u8> {
     bin.write()
 }
 
+/// `4cc_08_bins.cpk` as TC-KIT-34's install has it: the bundled `TeamColor.bin`, the
+/// `uni_color_p1_p2_p3` record and team 714's `installed_configs` of p1, p2 and p3, then
+/// `extra` entries, written into `sandbox`'s `download/`.
+pub(crate) fn install_kit_bins(sandbox: &Sandbox, extra: &[(&str, &[u8])]) {
+    let team_color = bundled_team_color();
+    let uni_color = uni_color_p1_p2_p3();
+    let configs = installed_configs(&[(714, KitSlot::P1), (714, KitSlot::P2), (714, KitSlot::P3)]);
+    let mut entries = vec![
+        (TEAM_COLOR, team_color.as_slice()),
+        (UNI_COLOR, uni_color.as_slice()),
+        (UNIFORM_PARAMETER, configs.as_slice()),
+    ];
+    entries.extend_from_slice(extra);
+    install_cpk(sandbox, "4cc_08_bins.cpk", &entries);
+}
+
+/// The CPK path of team `team_id`'s loose kit config of `slot`, `config_path`'s for 714.
+pub(crate) fn team_config_path(team_id: u16, slot: KitSlot) -> String {
+    format!(
+        "common/character0/model/character/uniform/team/{team_id}/{}",
+        slot.config_name(team_id)
+    )
+}
+
 /// The emitted `UniformParameter.bin`'s entries whose name starts with `prefix`, by name.
 fn configs_of(entries: &BTreeMap<String, Vec<u8>>, prefix: &str) -> Vec<(String, Vec<u8>)> {
     UniformParameter::read(&entries[UNIFORM_PARAMETER])
@@ -657,18 +681,7 @@ fn a_midcup_export_s_collar_reports_the_kit_it_does_not_hold_that_has_no_config_
 fn a_midcup_kit_without_config_or_an_installed_one_gets_the_template() {
     let sandbox = Sandbox::new("bins_midcup_generated");
     install_list(&sandbox);
-    install_cpk(
-        &sandbox,
-        "4cc_08_bins.cpk",
-        &[
-            (TEAM_COLOR, &bundled_team_color()),
-            (UNI_COLOR, &uni_color_p1_p2_p3()),
-            (
-                UNIFORM_PARAMETER,
-                &installed_configs(&[(714, KitSlot::P1), (714, KitSlot::P2), (714, KitSlot::P3)]),
-            ),
-        ],
-    );
+    install_kit_bins(&sandbox, &[]);
     // p4: a `kit.dds` alone; the install holds no p4 config.
     sandbox.write("exports/co Midcup Kits/Kits/p4/kit.dds", &tracer_kit());
     sandbox.complete(KITS);
@@ -712,7 +725,7 @@ fn a_midcup_kit_without_config_or_an_installed_one_gets_the_template() {
 /// TC-BIN-18's install: `4cc_08_bins.cpk` holding the bundled `TeamColor.bin`,
 /// `uni_color_p1_p2_p3` and team 714's loose p1 config, shirt model 144 encoded for PES 17;
 /// team 714 has no p3 config.
-fn install_pre_fox_p1(sandbox: &Sandbox) {
+pub(crate) fn install_pre_fox_p1(sandbox: &Sandbox) {
     install_pre_fox(
         sandbox,
         &shirt_144_config(PesVersion::Pes17, 714, KitSlot::P1, false),
@@ -734,7 +747,7 @@ fn install_pre_fox(sandbox: &Sandbox, p1: &[u8]) {
 }
 
 /// Writes player slot 05 into the export `export`, a pre-Fox face with the marker `fpc_on`.
-fn write_fpc_player(sandbox: &Sandbox, export: &str) {
+pub(crate) fn write_fpc_player(sandbox: &Sandbox, export: &str) {
     write_slot_05_face(sandbox, export);
     sandbox.write(&format!("exports/{export}/Players/05 - A/fpc_on"), b"");
 }

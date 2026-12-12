@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use crate::bins::install_names;
 use crate::common::{Run, Sandbox};
 use crate::compile::{cpk_entries, pes21_settings, tracer_export};
+use crate::referees::{REFS, write_refs_with_marker};
 use crate::{bundled_bins_then, patch_written, savefile_missing, snapshot};
 
 /// The findings of a PES 21 `compile` of the tracer with bundled bins, after the bins' own.
@@ -447,6 +448,7 @@ fn a_disabled_refs_export_writes_no_refs_cpk_so_the_list_needs_none() {
     let refs_cpk = sandbox.root.join("PES/download/4cc_18_referees.cpk");
     let refs_before = fs::read(&refs_cpk).unwrap();
     sandbox.write("exports/refs Cup/NO_USE", b"");
+    tracer_copy(&sandbox);
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile"]);
 
@@ -462,12 +464,50 @@ fn a_disabled_refs_export_writes_no_refs_cpk_so_the_list_needs_none() {
         "{lines:#?}"
     );
     assert_eq!(run.exit_code(), 0, "{lines:#?}");
+    assert!(
+        sandbox.root.join("PES/download/4cc_99_test.cpk").is_file(),
+        "the team's CPK is installed"
+    );
     assert_eq!(
         fs::read(&refs_cpk).unwrap(),
         refs_before,
         "no refs CPK is installed"
     );
     assert!(!sandbox.root.join("output/4cc_18_referees.cpk").exists());
+}
+
+// TC-DEP-19
+#[test]
+fn an_enabled_refs_export_makes_the_list_need_the_refs_cpk() {
+    let sandbox = Sandbox::new("deploy_enabled_refs");
+    install_pes(&sandbox);
+    // The same list as TC-DEP-18's, the refs export enabled.
+    let names: Vec<String> = official_names()
+        .into_iter()
+        .filter(|name| name != "4cc_18_referees.cpk")
+        .collect();
+    install_list(&sandbox, &names);
+    write_refs_with_marker(&sandbox, None);
+    sandbox.complete(REFS);
+    tracer_copy(&sandbox);
+    let download = snapshot(&sandbox.root.join("PES/download"));
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile"]);
+
+    assert_eq!(
+        run.messages(),
+        [format!(
+            "Fatal dpfilelist_outdated [AbortRun] (cpk=4cc_18_referees.cpk, path={}, {UPGRADE})",
+            sandbox.display("PES/download/DpFileList.bin")
+        )]
+    );
+    assert_eq!(run.exit_code(), 3);
+    assert!(
+        snapshot(&sandbox.root.join("output")).is_empty(),
+        "nothing is written"
+    );
+    assert!(!sandbox.root.join("output/.staging").exists());
+    assert_eq!(snapshot(&sandbox.root.join("PES/download")), download);
 }
 
 // TC-DEP-08

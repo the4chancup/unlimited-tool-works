@@ -212,6 +212,60 @@ fn a_list_not_the_official_one_shows_the_button_and_keeps_compile_enabled() {
     );
 }
 
+// TC-DEP-18
+#[test]
+fn a_disabled_refs_export_keeps_compile_enabled_and_an_enabled_one_disables_it() {
+    let temp = sandbox("view_dpfl_disabled_refs");
+    let root = temp.path();
+    // The official list minus the referees' CPK alone.
+    let names: Vec<String> = crate::templates::Templates::embedded()
+        .official_list()
+        .into_iter()
+        .filter(|name| name != "4cc_18_referees.cpk")
+        .collect();
+    let borrowed: Vec<&str> = names.iter().map(String::as_str).collect();
+    install(root, 2021, &crate::testing::dpfilelist(&borrowed), None);
+    // An active team export, and the refs export disabled by its NO_USE marker.
+    copy_tree(&tracer(), &root.join("exports/egg Midcup Tracer"));
+    add_file(root, "refs Cup/players.txt", b"01 Ref A\n");
+    add_file(root, "refs Cup/NO_USE", b"");
+    let ctx = tool_context_at(root, PesVersion::Pes21);
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+
+    // The disabled refs export writes no refs CPK, so the list's lack of it is no
+    // `dpfilelist_outdated`: Compile stays enabled.
+    let texts = tool.run_log.texts();
+    assert!(
+        !texts
+            .iter()
+            .any(|line| line.contains("dpfilelist_outdated")),
+        "the first check found no outdated CPK: {texts:?}"
+    );
+    assert!(
+        !button(&nodes, "Compile").is_disabled(),
+        "Compile is enabled"
+    );
+
+    // The refs export enabled, the same check finds the list outdated and disables it.
+    fs::remove_file(root.join("exports/refs Cup/NO_USE")).unwrap();
+    tool.live_check.start(&ctx);
+    finish_check(&mut tool, &ctx);
+    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let texts = tool.run_log.texts();
+    assert!(
+        texts
+            .iter()
+            .any(|line| line.contains("dpfilelist_outdated")),
+        "the second check found the refs CPK unlisted: {texts:?}"
+    );
+    assert!(
+        button(&nodes, "Compile").is_disabled(),
+        "Compile is disabled"
+    );
+}
+
 // TC-GUI-33
 #[test]
 fn an_upgrade_that_only_writes_placeholders_takes_the_button_away() {

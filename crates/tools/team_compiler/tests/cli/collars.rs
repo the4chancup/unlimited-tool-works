@@ -22,6 +22,10 @@ use crate::{
 /// The export the tests here write, with the coverage tag a `Midcup` export carries.
 const EXPORT: &str = "exports/co Midcup Collars";
 
+/// The `config.toml` of a `Kits/p1/` kit whose shirt model is 144, which lacks the FPC
+/// values, as the tests here and multicpk's TC-OUT-22 write it.
+pub(crate) const P1_SHIRT_144_CONFIG_TOML: &[u8] = b"[shirt]\nmodel = 144\n";
+
 /// The CPK path of stock collar 12's model on Fox, which a team's `collar_12.fmdl` replaces.
 const COLLAR_12: &str = "Asset/model/character/uniform/nocloth/#Win/collar_012.fmdl";
 
@@ -93,7 +97,7 @@ fn a_team_s_collar_is_compiled_and_every_kit_config_of_the_team_wears_it_after_f
     // Shirt model 144: a config lacking the FPC values.
     sandbox.write(
         &format!("{EXPORT}/Kits/p1/config.toml"),
-        b"[shirt]\nmodel = 144\n",
+        P1_SHIRT_144_CONFIG_TOML,
     );
     sandbox.complete(EXPORT);
 

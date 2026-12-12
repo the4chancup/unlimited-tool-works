@@ -441,7 +441,10 @@ impl CpkOutput {
     /// generates for the configless kits whether it changed or not; on PES 15-17, which have
     /// no such bin (a
     /// committed kit config there is an error), the installed loose kit configs that
-    /// `loose_kit_configs` edits for `team_kits`, each at its loose path; then `TeamColor.bin`,
+    /// `loose_kit_configs` edits for `team_kits`, each at its loose path; then each loose kit
+    /// config the bins CPK itself held (`WorkingBins::carried_kit_configs`, multi-CPK mode
+    /// alone), at its loose path, except one the kit-config step wrote a file at; then
+    /// `TeamColor.bin`,
     /// built on `bins`' with every record's header set from its position and each of
     /// `team_colors` (team id, colors) set in its team's record; then `UniColor.bin`, built on
     /// `bins`' the same way, each `Full` export's team of `team_kits` keeping only its kit
@@ -497,12 +500,15 @@ impl CpkOutput {
             uni_color,
             uniform_parameter,
             loose_kit_configs: installed_kit_configs,
-            shared_ids: carried_ids,
+            shared_ids: mut carried_ids,
+            carried_kit_configs,
         } = bins;
         let mut messages = Vec::new();
         // The bins hold what every committed kit contributed, so they are built only once
         // every batch is in, and go last.
         let committed_configs = std::mem::take(&mut self.uniform_parameters);
+        // The loose paths the kit-config step wrote, which a carried config does not repeat.
+        let mut written_configs = BTreeSet::new();
         match uniform_parameter {
             Some(mut bin) => {
                 // Before `UniColor.bin` is edited below: the kits an absent slot is patched
@@ -522,6 +528,7 @@ impl CpkOutput {
                 // The template a `Midcup` kit without `config.toml` gets where nothing
                 // is installed goes out as a kit task's own does: the loose file too.
                 for (path, config) in generated {
+                    written_configs.insert(path.clone());
                     self.add_bin(&path, &config, &mut messages)?;
                 }
             }
@@ -542,8 +549,17 @@ impl CpkOutput {
                 )?;
                 messages.extend(findings);
                 for (path, config) in configs {
+                    written_configs.insert(path.clone());
                     self.add_bin(&path, &config, &mut messages)?;
                 }
+            }
+        }
+        // Each loose kit config the bins CPK itself held, carried into its replacement,
+        // except where the kit-config step wrote a file at the same path.
+        for ((team_id, name), bytes) in carried_kit_configs {
+            let path = paths::kit_config(team_id, &name);
+            if !written_configs.contains(&path) {
+                self.add_bin(&path, &bytes, &mut messages)?;
             }
         }
         let mut bin = team_color;
@@ -577,13 +593,11 @@ impl CpkOutput {
         // tasks' outcomes, then each record the bins CPK held for a team with none planned,
         // beside the bins.
         for (team_id, record) in shared_ids {
+            carried_ids.remove(team_id);
             self.add_bin(&paths::shared_ids(*team_id), &record.write(), &mut messages)?;
         }
         for (team_id, record) in carried_ids {
-            let planned = shared_ids.iter().any(|(planned, _)| *planned == team_id);
-            if !planned {
-                self.add_bin(&paths::shared_ids(team_id), &record.write(), &mut messages)?;
-            }
+            self.add_bin(&paths::shared_ids(team_id), &record.write(), &mut messages)?;
         }
         self.sink.finish()?;
         if let Some(parts) = self.parts {

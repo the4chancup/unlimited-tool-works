@@ -6,15 +6,16 @@
 //! bundled base when none does or the walk cannot be made (no PES folder, no list, a list not
 //! naming the run's CPK). In
 //! multi-CPK mode the run's own CPK is the bins CPK, whose installed copy the walk opens
-//! first: it supplies the working bins and the loose kit configs as the CPKs below it do,
-//! since both cups played on one install write that one CPK, and it holds each team's
-//! shared-IDs record, which the output replacing it carries for every team the run plans
-//! none for. The walk
+//! first and which supplies the working bins as the CPKs below it do, since both cups
+//! played on one install write that one CPK. The output replacing it carries each
+//! shared-IDs record the run plans none for (`WorkingBins::shared_ids`) and each loose kit
+//! config the run writes no file at (`WorkingBins::carried_kit_configs`). The walk
 //! passes over the installed refs CPK when the run writes one,
 //! since the run replaces it. The same walk keeps every entry path of the CPKs below the
 //! boundary, for the lookups of installed textures and portraits; the bins CPK's own paths
 //! are not among them. `check` makes the
-//! same walk, reading no bin. On PES 15-17 it also gathers the loose kit configs
+//! same walk for the paths and the records, reading no bin and no kit config. On PES 15-17
+//! `compile`'s walk also gathers the loose kit configs a `Midcup` export's edits start from
 //! (`WorkingBins::loose_kit_configs`).
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -221,8 +222,9 @@ struct Wanted {
 /// `bin_source` per bin found or bundled, and `dpfilelist_missing` when the folder has no list
 /// (an Error when the run `deploys`, a Warning when not). `multicpk` is the run writing the
 /// parts layout: `cpk_stem` is then the bins CPK's stem and the walk starts at
-/// the installed CPK of its name itself, so the bins and each team's shared-IDs record it
-/// holds come through to the output replacing it (`WorkingBins::shared_ids`), and its loose
+/// the installed CPK of its name itself, so the bins, each team's shared-IDs record and
+/// each loose kit config it holds come through to the output replacing it
+/// (`WorkingBins::shared_ids`, `WorkingBins::carried_kit_configs`), and its loose
 /// kit configs are the ones a `Midcup` export's edits start from. A list, a CPK or a
 /// bin that cannot be read is the error: the run stops rather than build on an older copy.
 pub(crate) fn working_bins(
@@ -259,14 +261,21 @@ pub(crate) fn working_bins(
     let boundary = deploy::cpk_file_name(cpk_stem);
     let walked = walk(pes_folder, cpk_stem, refs, multicpk, |cpk, name| {
         take_bins(cpk, name, &mut wanted, &mut bins)?;
-        if gathers_loose_kit_configs {
-            take_loose_kit_configs(cpk, &mut bins.loose_kit_configs)?;
+        // The boundary CPK is walked first, so what it holds alone is what is carried:
+        // its loose kit configs on every version, its shared-IDs records once taken.
+        let at_boundary = name == boundary;
+        if at_boundary || gathers_loose_kit_configs {
+            take_loose_kit_configs(
+                cpk,
+                gathers_loose_kit_configs.then_some(&mut bins.loose_kit_configs),
+                at_boundary.then_some(&mut bins.carried_kit_configs),
+            )?;
         }
-        take_shared_ids(
-            cpk,
-            &mut shared_ids,
-            (name == boundary).then_some(&mut bins.shared_ids),
-        )
+        take_shared_ids(cpk, &mut shared_ids)?;
+        if at_boundary {
+            bins.shared_ids = shared_ids.clone();
+        }
+        Ok(())
     })?;
     let installed = match walked {
         Walk::NotMade => InstalledPaths::Unknown,
@@ -322,7 +331,7 @@ pub(crate) fn installed_paths(
     };
     let mut shared_ids = BTreeMap::new();
     match walk(pes_folder, &cpk_stem, refs.as_ref(), multicpk, |cpk, _| {
-        take_shared_ids(cpk, &mut shared_ids, None)
+        take_shared_ids(cpk, &mut shared_ids)
     }) {
         Ok(Walk::Walked(paths)) => InstalledPaths::Known(WalkedCpks { paths, shared_ids }),
         Ok(Walk::NotMade | Walk::NoList(_)) => InstalledPaths::Unknown,
@@ -459,23 +468,33 @@ fn take_bins(
     Ok(())
 }
 
-/// Takes into `configs`, by entry name, each loose kit config `cpk` holds whose name is not
-/// there yet, unwrapped when it is WESYS-compressed: the walk goes nearest CPK first, so the
-/// copy kept is the one the game loads. A config is not parsed here; one that does not decode
-/// is reported only if an edit needs it (`kit_configs::loose_kit_configs`).
+/// Takes into `loose`, by entry name, and `carried`, by team ID and entry name, each loose
+/// kit config `cpk` holds that the map does not have yet, a config read once serving both,
+/// unwrapped when it is WESYS-compressed: the walk goes nearest CPK first, so the copy kept
+/// is the one the game loads. `loose` is given on PES 15-17 alone, whose kit configs are
+/// loose files; `carried` at the boundary CPK alone, in multi-CPK mode, on every version.
+/// A config is not parsed here; one that does not decode is reported only if an edit needs
+/// it (`kit_configs::loose_kit_configs`).
 fn take_loose_kit_configs(
     cpk: &mut InstalledCpk,
-    configs: &mut BTreeMap<String, Vec<u8>>,
+    mut loose: Option<&mut BTreeMap<String, Vec<u8>>>,
+    mut carried: Option<&mut BTreeMap<(u16, String), Vec<u8>>>,
 ) -> anyhow::Result<()> {
     let new: Vec<_> = cpk
         .entries()
         .iter()
         .filter_map(|entry| {
-            let name = loose_kit_config_name(&entry.path)?;
-            (!configs.contains_key(name)).then(|| (name.to_owned(), entry.clone()))
+            let (team, name) = loose_kit_config_name(&entry.path)?;
+            let wanted = loose
+                .as_ref()
+                .is_some_and(|loose| !loose.contains_key(name))
+                || carried
+                    .as_ref()
+                    .is_some_and(|carried| !carried.contains_key(&(team, name.to_owned())));
+            wanted.then(|| ((team, name.to_owned()), entry.clone()))
         })
         .collect();
-    for (name, entry) in new {
+    for ((team, name), entry) in new {
         let path_in_cpk = &entry.path;
         let bytes = cpk
             .read(&entry)
@@ -483,7 +502,14 @@ fn take_loose_kit_configs(
         let bytes = wezlib::decompress_if_wrapped(&bytes)
             .with_context(|| format!("cannot decompress {path_in_cpk}"))?
             .into_owned();
-        configs.insert(name, bytes);
+        if let Some(carried) = carried.as_deref_mut() {
+            carried
+                .entry((team, name.clone()))
+                .or_insert_with(|| bytes.clone());
+        }
+        if let Some(loose) = loose.as_deref_mut() {
+            loose.entry(name).or_insert(bytes);
+        }
     }
     Ok(())
 }
@@ -491,13 +517,10 @@ fn take_loose_kit_configs(
 /// Takes into `records` each team's shared-IDs record `cpk` holds that is not there yet,
 /// unwrapped when it is WESYS-compressed and parsed: the walk goes nearest CPK first, so the
 /// record kept is the topmost. A record that does not parse is as unreadable as a bin that
-/// does not, found here rather than when the CPK is finished. At the boundary the records are
-/// taken too: the previous output put them there, and `carried`, given only for the boundary
-/// CPK, gets each of them as well, for the bins CPK that replaces it.
+/// does not, found here rather than when the CPK is finished.
 fn take_shared_ids(
     cpk: &mut InstalledCpk,
     records: &mut BTreeMap<u16, SharedIds>,
-    mut carried: Option<&mut BTreeMap<u16, SharedIds>>,
 ) -> anyhow::Result<()> {
     let new: Vec<_> = cpk
         .entries()
@@ -517,23 +540,23 @@ fn take_shared_ids(
             .into_owned();
         let record =
             SharedIds::read(&bytes).with_context(|| format!("cannot read {path_in_cpk}"))?;
-        if let Some(carried) = carried.as_deref_mut() {
-            carried.insert(team, record.clone());
-        }
         records.insert(team, record);
     }
     Ok(())
 }
 
-/// The entry name of the loose kit config at `path` in a CPK, a `.bin` in a team's folder
-/// under `paths::TEAM_KIT_CONFIGS` (`paths::kit_config`); `None` for any other path, the
-/// referee kit configs' folder and the bins beside the team folders among them.
-fn loose_kit_config_name(path: &str) -> Option<&str> {
+/// The team ID and entry name of the loose kit config at `path` in a CPK, a `.bin` in a
+/// team's folder under `paths::TEAM_KIT_CONFIGS` (`paths::kit_config`); `None` for any other
+/// path, the referee kit configs' folder and the bins beside the team folders among them.
+fn loose_kit_config_name(path: &str) -> Option<(u16, &str)> {
     let (team_id, name) = path
         .strip_prefix(paths::TEAM_KIT_CONFIGS)?
         .split_once('/')?;
     let is_team_folder = !team_id.is_empty() && team_id.bytes().all(|byte| byte.is_ascii_digit());
-    (is_team_folder && name.ends_with(".bin") && !name.contains('/')).then_some(name)
+    if !(is_team_folder && name.ends_with(".bin") && !name.contains('/')) {
+        return None;
+    }
+    Some((team_id.parse().ok()?, name))
 }
 
 #[cfg(test)]
@@ -626,6 +649,18 @@ mod tests {
         let mut bin = UniformParameter::new();
         bin.insert(name.to_owned(), vec![7; 120]).unwrap();
         bin.write()
+    }
+
+    /// The three working bins, distinct per CPK: `mark` colors the bins' records.
+    fn three_bins(mark: u8) -> [(&'static str, Vec<u8>); 3] {
+        [
+            (paths::TEAM_COLOR, team_color_bin(mark)),
+            (paths::UNI_COLOR, uni_color_bin(mark)),
+            (
+                paths::UNIFORM_PARAMETER,
+                uniform_parameter_bin(&format!("configs of {mark:02x}")),
+            ),
+        ]
     }
 
     #[test]
@@ -1430,5 +1465,116 @@ mod tests {
                 "check, multicpk {multicpk}"
             );
         }
+    }
+
+    #[test]
+    fn in_multi_cpk_mode_the_bins_cpk_s_loose_kit_configs_are_carried() {
+        let temp = scratch("installed_multicpk_carried_configs");
+        let pes = temp.path();
+        install_list(
+            pes,
+            &["4cc_06_gameplay.cpk", "4cc_08_bins.cpk", "4cc_41_teams.cpk"],
+        );
+        let p1_714 = paths::kit_config(714, "714_DEF_1st_realUni.bin");
+        let p1_730 = paths::kit_config(730, "730_DEF_1st_realUni.bin");
+        let boundary_p1 = [0x22; 120];
+        let lower_p1_714 = [0x11; 120];
+        let lower_p1_730 = [0x33; 120];
+        let boundary_bins = three_bins(0x22);
+        let lower_bins = three_bins(0x11);
+        let boundary_entries: Vec<(&str, &[u8])> = boundary_bins
+            .iter()
+            .map(|(path, bytes)| (*path, bytes.as_slice()))
+            .chain([(p1_714.as_str(), &boundary_p1[..])])
+            .collect();
+        let lower_entries: Vec<(&str, &[u8])> = lower_bins
+            .iter()
+            .map(|(path, bytes)| (*path, bytes.as_slice()))
+            .chain([
+                (p1_714.as_str(), &lower_p1_714[..]),
+                (p1_730.as_str(), &lower_p1_730[..]),
+            ])
+            .collect();
+        install_cpk(pes, "4cc_08_bins.cpk", &boundary_entries);
+        install_cpk(pes, "4cc_06_gameplay.cpk", &lower_entries);
+        let stem = CpkStem::new("4cc_08_bins").unwrap();
+
+        // On every version the bins CPK's own loose config alone is carried; a lower
+        // CPK's never is.
+        for version in [PesVersion::Pes21, PesVersion::Pes17] {
+            let (bins, _, messages) = working_bins(
+                pes,
+                &stem,
+                None,
+                true,
+                version,
+                true,
+                &Templates::embedded(),
+            )
+            .unwrap();
+            if version.engine() == Engine::Fox {
+                assert_eq!(
+                    written(&bins),
+                    Some(uniform_parameter_bin("configs of 22")),
+                    "{version}"
+                );
+                assert_eq!(
+                    messages,
+                    [
+                        source("TeamColor.bin", "4cc_08_bins.cpk"),
+                        source("UniColor.bin", "4cc_08_bins.cpk"),
+                        source("UniformParameter.bin", "4cc_08_bins.cpk"),
+                    ]
+                );
+            } else {
+                assert!(bins.uniform_parameter.is_none());
+                assert_eq!(
+                    messages,
+                    [
+                        source("TeamColor.bin", "4cc_08_bins.cpk"),
+                        source("UniColor.bin", "4cc_08_bins.cpk"),
+                    ]
+                );
+                // On PES 15-17 the boundary's configs seed the working loose configs as
+                // the walk's nearest, the lower CPK's filling in behind them.
+                assert_eq!(
+                    bins.loose_kit_configs,
+                    BTreeMap::from([
+                        ("714_DEF_1st_realUni.bin".to_owned(), vec![0x22; 120]),
+                        ("730_DEF_1st_realUni.bin".to_owned(), vec![0x33; 120]),
+                    ]),
+                    "{version}"
+                );
+            }
+            assert_eq!(
+                bins.carried_kit_configs,
+                BTreeMap::from([((714, "714_DEF_1st_realUni.bin".to_owned()), vec![0x22; 120])]),
+                "{version}: the bins CPK's 714 p1 alone, never the lower CPK's 730 p1"
+            );
+            assert_eq!(
+                bins.team_color.into_bytes(),
+                team_color_bin(0x22),
+                "{version}"
+            );
+            assert_eq!(bins.uni_color.into_bytes(), uni_color_bin(0x22));
+        }
+
+        // Single-CPK mode with the same stem: the run's own CPK is skipped, the lower
+        // CPK's bins supply the working bins, and nothing is carried.
+        let (bins, _, _) = working_bins(
+            pes,
+            &stem,
+            None,
+            false,
+            PesVersion::Pes21,
+            true,
+            &Templates::embedded(),
+        )
+        .unwrap();
+        assert_eq!(bins.team_color.into_bytes(), team_color_bin(0x11));
+        assert!(
+            bins.carried_kit_configs.is_empty(),
+            "no boundary walked, nothing carried"
+        );
     }
 }
