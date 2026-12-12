@@ -66,7 +66,8 @@ checkpoint's format gate after the commit. A commit that changes a file under `d
 paths to `scripts/gates/doc_readers.py`, last, which runs the tests of each crate its table
 names as reading one (a spec block, the drafts' logos); the commit is refused when those
 tests fail: a docs commit otherwise runs no test, and a spec block written ahead of its code once
-failed the next checkpoint that way. A commit (not a merge) that changes
+failed the next checkpoint that way. A tree without that script, a branch held since before it
+existed, commits its docs with a line saying no reader ran. A commit (not a merge) that changes
 `docs/WORKLOG.md` runs `scripts/pages/roadmap.py` (under a second, before the doc-pointer gate,
 which then checks the page's links too), which refuses a worklog item breaking the
 convention its header states (otherwise found only by the next checkpoint's test), and
@@ -305,7 +306,11 @@ def main(argv: list[str]) -> int:
     # keeps a renamed file's old path in the list, which a reader may still open.
     docs_paths = [path for path in changed_paths(rest, renames=False)
                   if path.startswith("docs/")]
-    if docs_paths and not passes("scripts/gates/doc_readers.py", *docs_paths):
+    # A branch held since before the gate existed has no table to run; a merge runs no gate,
+    # so its readers' tests next run at the checkpoint after its merge, with every crate's.
+    if docs_paths and not (Path(toplevel()) / "scripts/gates/doc_readers.py").is_file():
+        print("commit: this tree predates scripts/gates/doc_readers.py; no docs reader runs")
+    elif docs_paths and not passes("scripts/gates/doc_readers.py", *docs_paths):
         print("commit: nothing committed; a test reading the changed docs failed (above)")
         return 1
     # Staged only now: a refusal above must leave no page staged for the next commit to take

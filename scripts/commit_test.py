@@ -1056,14 +1056,17 @@ class CommitAll(unittest.TestCase):
         run, _ = self.commit_python("tools/thing_test.py")
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
-    def commit_docs(self, path: str, readers_gate: str) -> tuple[subprocess.CompletedProcess[str], str]:
+    def commit_docs(
+        self, path: str, readers_gate: str | None
+    ) -> tuple[subprocess.CompletedProcess[str], str]:
         """Commits a new `path` beside passing pointer and drafts-bundler stubs and the
-        doc-readers stub `readers_gate`, after committing those stubs; returns the run and the
-        HEAD before it."""
+        doc-readers stub `readers_gate` (none when `None`), after committing those stubs;
+        returns the run and the HEAD before it."""
         gates = self.repo / "scripts" / "gates"
         gates.mkdir(parents=True)
         (gates / "doc_pointers.py").write_text("", encoding="utf-8")
-        (gates / "doc_readers.py").write_text(readers_gate, encoding="utf-8")
+        if readers_gate is not None:
+            (gates / "doc_readers.py").write_text(readers_gate, encoding="utf-8")
         drafts = self.repo / "scripts" / "drafts"
         drafts.mkdir()
         (drafts / "bundle_drafts_test.py").write_text("", encoding="utf-8")
@@ -1106,6 +1109,14 @@ class CommitAll(unittest.TestCase):
         self.assertTrue(record.is_file(), "the gate never ran")
         self.assertEqual(record.read_text(encoding="utf-8").splitlines(),
                          ["docs/spec/other.md"])
+
+    def test_a_tree_older_than_the_doc_readers_gate_commits_its_docs(self) -> None:
+        """A branch held since before `doc_readers.py` existed has no gate to run: its docs
+        commit goes through, and says no reader ran."""
+        run, head = self.commit_docs("docs/spec/kit_config_editor.md", None)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertNotEqual(git(self.repo, "rev-parse", "HEAD"), head)
+        self.assertIn("predates scripts/gates/doc_readers.py", run.stdout)
 
     def test_a_renamed_read_file_reaches_the_gate_under_its_old_path(self) -> None:
         """Rename detection would list only the new path; the gate's list keeps the old
