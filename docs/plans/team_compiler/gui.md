@@ -41,7 +41,9 @@ would drift apart.
 
   The entry is validated on confirm: numeric and in the 701–920 range (violations keep the cell
   red with the reason in the tooltip). An ID **already assigned to another team** asks for
-  confirmation on the cell ("in use by {team}; reassign?") before overwriting the old entry.
+  confirmation before overwriting the old entry: the row's cells give way to the question
+  ("{id} is in use by {team}; reassign?") with Yes and No beside it, and No brings the cells back
+  with the typed ID kept.
   This is the same overwrite flow Red's prompt offered, kept because its purpose is correcting
   a stale teams list.
 

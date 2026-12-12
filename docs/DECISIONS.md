@@ -22080,3 +22080,11 @@ textures lie beside it), so the test tells "the package's load also reads the sk
 beside it" from "more is read at startup".
 Why: the maintainer's note: "we should test to make sure."
 Plan: `plans/file_explorer.md` "The install's tree", the startup bullet.
+
+## 2026-12-12 — team_compiler — the ID cell's reassign question takes the row's place, as the draft asks it
+Decision: when a typed team ID belongs to another team, the row's cells give way to "{id} is in use by {team};
+reassign?" with Yes and No, as the Compiler's draft draws it (`idCell` and `rowMessage` in
+`docs/prototypes/tools/team_compiler.js`). The plan had it asked "on the cell".
+Why: the maintainer stamped the draft on 2026-11-22, and a 36-point cell has no room for a question and two
+buttons.
+Plan: plans/team_compiler/gui.md, the "Team ID cell" bullet, edited.

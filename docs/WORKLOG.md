@@ -87,8 +87,11 @@ each line saying what it waits on.
   Astra's third round on the part waits for a Codex window.
 - The help's chapter order (`HELPORDER`), the maintainer's answer: the Compiler's chapter right after What's
   new, fixed by the lead; its SWE-2 loop's first round (`S1helporder`) running.
-- Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: a SWE-2 Flash search maps what the Compiler's and
-  the Export upgrader's windows still lack (`REL010/scope`), for the lead to cut into slices.
+- Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
+  windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
+  window running an upgrade end to end (`euview/run`), whose code map runs now, and the Compiler's
+  ID cell (`GRID/rest/ids`).
+  `sk/cttarget` merges once no checkpoint runs; `sk/mips` waits for `sk/findings` (`REL010/merges`).
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -773,15 +776,28 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      the right edges aligned. The draft's menu had stood 3.5 px past the arrow, its width
      measured while the window's edge squeezed it; fixed there and in the Export upgrader's
      More menu.
-   - [ ] **rest** [after 1c] The view's later slices, each on Opus, from the maintainer's go:
-     - [ ] **rows** the row actions
-     - [ ] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
-       them)
+   - [ ] **rest** [after 1c] The view's later slices, each on Opus, from the maintainer's go, given
+     2026-12-12 with Release 0.1.0, which needs the Compiler working in full in its window (`REL010`,
+     whose `scope` orders these slices):
+     - [ ] **cancel** cancellation and the run strip during a run: Compile becomes Cancel and stops the
+       run cleanly (TC-GUI-13), the strip shows the stage, elapsed time, files written and memory
+       (TC-GUI-12's strip half), closing the window during a run asks first (TC-GUI-23), and the
+       status bar shows a run going on while another tool is open; with them, TC-GUI-22's test (the
+       window repainted after a refused preflight)
+     - [ ] **autorun** `UTW --gui compiler compile` compiles once the first check ends, closing on
+       success when `quick_compile_close_on_success` says so, and `quick_compile.bat` takes that form
+       (TC-GUI-18)
+     - [ ] **settings** the Compiler's settings form in its window (TC-GUI-19)
+     - [ ] **rows** the row actions, the untagged export's Full and Midcup buttons among them (TC-GUI-08)
+     - [~] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
+       them). Its brief's code map, a SWE-2 Flash search, running since 2026-12-12 16:33 in
+       `4cc-studio-temp/search_gridids` (brief `.tmp/gridids.md`, findings `.tmp/gridids.findings.md`)
      - [ ] **watcher** the watcher and cache, with TC-GUI-04's `.7z` order: 1a's check reads
        a `.7z` whole at once, where the scenario wants its entry table first and its deep
        check after the folders and zips, within the memory budget (a `.zip`'s deep check, as
        built, is right)
-     - [ ] **run** a run updating the cells as it goes (TC-GUI-12)
+     - [ ] **run** a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
+       naming why (TC-GUI-14)
      - [ ] **sizes** Sizes and sorting
      - [ ] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
        Launch PES, the writability badge, and the compile column's toggle that the draft's
@@ -3720,9 +3736,9 @@ and no phase closes with one outstanding.
       the Bash guard reads it as the script (claude-config-share `12896ee`, four wrong versions seen red).
       The first real `just push --before "2026-12-12 15:40"` stopped at the usage text: both recipes
       passed their arguments through the recipe shell, which split the time at its space. They now hand
-      each argument to the script whole, as the `cargo` recipe does: on Windows both pass a spaced
-      argument whole. `just` is not installed in WSL, so their Linux form, copied from `cargo`'s, was not
-      run
+      each argument to the script whole, as the `cargo` recipe does: on Windows and in WSL (as its build
+      user, `utwbuild`, under the gates venv) both pass a spaced argument whole, where the old `push`
+      recipe split it on both
       - [ ] **S1justpush** the one SWE-2 round owed by both (scripts and a hook), in an SWE-2.1 hour
     - [x] **SWE2MORE** 2026-12-09, closed the same day: each SWE-2 review round now runs
       SWE-2.1 High and two SWE-2 Flash Max runs at once (DECISIONS 2026-12-09, RUNBOOK "Review
@@ -6172,9 +6188,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     fixes, Upgrade on an old export, the empty grid's drop, Compile only this export and the
     hidden compile column, disabled exports greyed with Enable and Disable on a clash, the save
     findings opening the Save editor; accepted 2026-10-25 as P3-P5, P7-P9, P15's Part A)
-    - [ ] the Team compiler's draft, approved 2026-11-14 (the maintainer) but not final
+    - [x] the Team compiler's draft, approved 2026-11-14 (the maintainer) but not final
       (2026-11-20): one more look with the maintainer, for what could make it more useful,
-      before the view is briefed. Its text already names it the Compiler; `docs/prototypes/tools/team_compiler.js`: a first
+      before the view is briefed. That look was had and the draft stamped on 2026-11-22 (`GRID`). Its text already names it the Compiler; `docs/prototypes/tools/team_compiler.js`: a first
       version 2026-11-13 (the lead; renders `.tmp/0_0_2/tc_draft/` by `shot_tc.py`): the
       grid on sample rows in every cell state, the row actions, the ID cell's entry, the
       detail panel, the split Compile button with its modes, the run strip, a fake run and
@@ -11023,7 +11039,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `4edfaf406`), `conflict` (`ad2db5171`, `8026cc9a1`), `fmdl` (`1f594ccca`, `44564e8d5`), `variants` (`d1ecc2b87`), `kits`
     (`962aa1cb3`, `e8ddc03d8`), `parts` (`2a7e9427d`, `c3022727c`), `closest` (`384a287dc`, `6767eedac`, `343d71861`),
     `warnings` (`misplaced` `5803d0aab` and `nokits` `a83aabe31`), `context` (`634b4c787`, `5b313fee1`), `phrase`
-    (`6cb658b9e`, `cdadd78f0`)
+    (`6cb658b9e`, `cdadd78f0`). Next in the Codex queue after `A2ushell1`, ahead of the shell's and the
+    Save editor's other rounds: `sk/findings` merges only once they are done, and the Compiler's later
+    slices for 0.1.0 wait for that merge (`REL010/scope`). `sk_squad_s3b/.tmp/a1findings.md` is the
+    first draft, over the whole branch: its wording is the model, and each round's brief covers one
+    slice's commits. New lines per slice, counted 2026-12-12 from its commits: `marker` 262, `collars`
+    541, `fmdl` 1,036, `variants` 642, `conflict` 421, `parts` 424, `closest` 489, `kitconfigs` 311,
+    `kits` 338, `context` 374, `warnings` 296, `phrase` 257. No two slices of one surface fit in
+    about 500 together, so each runs alone, `marker` and `collars` first (they change what a compile
+    writes), then the others by the same cost
+    - [ ] **marker** its round: briefed 2026-12-12 in `4cc-studio-temp/sk_squad_s3b`
+      (`.tmp/a1marker.md`, diff `.tmp/a1marker.diff`, its five commits), for the Codex queue after
+      `A2ushell1`
   - [ ] **A1held** the other held branches, one round each: `sk/saveearly`, `sk/shirtnum`, `sk/pitch`, `sk/portraits`,
     `sk/firstrun`, `sk/rulesundo`, `sk/music`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines).
     `sk/pitch` and `sk/portraits` change one file from different bases: the later of their two rounds asks whether both
@@ -11042,11 +11069,52 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   "No 0.0.3"): cut at Phase 8's close, its first need the Compiler and the Export upgrader working in full in
   their windows (the maintainer). 0.0.3's open steps (`REL003` below: the converge's Astra rounds, the
   changelog, the manual checks) carry on toward it. Main's version is `0.1.0-dev` since 2026-12-12.
-  - [~] **scope** what the Compiler's and the Export upgrader's views still lack to work in full, read from
-    their plans' Acceptance sections, their drafts and Phase 8's list, ordered into slices. A SWE-2 Flash
-    search maps it, running since 2026-12-12 16:18 in `4cc-studio-temp/search_rel010scope` (a worktree at
-    `c49222cdc`, brief `.tmp/rel010scope.md`, findings `.tmp/rel010scope.findings.md`); the lead cuts the
-    slices from its map
+  - [x] **scope** 2026-12-12, what the Compiler's and the Export upgrader's views still lack to work in
+    full, read from their plans' Acceptance sections, their drafts and Phase 8's list. A SWE-2 Flash
+    search mapped it from `c49222cdc` (`4cc-studio-temp/search_rel010scope/.tmp/rel010scope.findings.md`:
+    each TC-GUI and EU-GUI scenario with its test or none, what each view's code holds, the shared
+    pieces neither has). The Compiler's window lacks the slices of `GRID/rest`; of its 35 TC-GUI
+    scenarios, 16 have no test. The Export upgrader's window is a placeholder line, none of its 12
+    EU-GUI scenarios tested. The order, two lanes at once on disjoint files:
+    - the Compiler: `GRID/rest/ids`, `settings`, `autorun` and `cancel` first, since they leave the
+      compile's processing alone; then, once `sk/findings` has merged (`merges`), whose conflicts
+      sit in that processing, `run`, `watcher`, `rows`, `sizes` and `toolbar`;
+    - the Export upgrader: `euview`'s slices, in their order.
+    The first pair is `euview/run` beside `GRID/rest/ids`. The run strip is the Compiler's own code
+    today (`team_compiler/src/view/toolbar.rs`), and the upgrader's draft takes the same strip, so
+    `euview/strip` makes it a shared widget that both toolbars draw, never a copy, and
+    `GRID/rest/cancel`, which changes the strip, comes after it. The watcher and check cache are one
+    piece for both (`GRID/rest/watcher`; the upgrader's `old_exports` folder uses it)
+  - [ ] **euview** the Export upgrader's window (`plans/export_upgrader.md` "GUI", its draft
+    `docs/prototypes/tools/export_upgrader.js`), in slices:
+    - [~] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
+      field filled by discovery, Upgrade running the command's own code on a thread, the log
+      showing the report's lines, the notice, and Switch to the Compiler taking the accent
+      (EU-GUI-02 but its count cell). Its brief's code map, a SWE-2 Flash search, running since
+      2026-12-12 16:32 in `4cc-studio-temp/search_euviewrun` (brief `.tmp/euviewrun.md`, findings
+      `.tmp/euviewrun.findings.md`): the Compiler's run from its window, the command's code, save
+      discovery, the draft's functions, the tests' harness. It ended 16:39. The Compiler's run
+      (`RunLog`'s thread, its event drain and its closing lines) is `pub(crate)` in `team_compiler`,
+      so the slice is cut in two, both on SWE-2 Flash Medium:
+      - [ ] **share** the run's mechanics moved into `studio_core` as `CommandRun`, the Compiler on it,
+        its tests unchanged: briefed 2026-12-12 in `4cc-studio-temp/sk_euviewshare` (branch
+        `sk/euviewshare` at `90fa3f87d`, `.tmp/brief_euviewshare.md`), launched once the checkpoint's
+        Windows half has ended (`DRVSLOW`)
+      - [ ] **view** the upgrader's window on it, from the map's pointers
+    - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
+      written: the upgrade split into that read and its write, which the command then runs in
+      turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
+      export with an Error not written (EU-GUI-01's Grid half, 02's count cell, 03, 11)
+    - [ ] **strip** the run strip and its counts, made one widget with the Compiler's, never a copy;
+      Cancel, and the close prompt during a run (EU-GUI-08, 12)
+    - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
+      `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
+    - [ ] **finish** the referee export's row, drafted first (8.17b), the loose switch's dialog, the
+      Full and Midcup combo, an unreadable export's actions, a drop onto the view, Switch to the
+      Compiler, the close prompt and Browse (EU-GUI-04 to 07, 09, 10)
+  - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
+    the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
+    `quick_upgrade.bat` dropped, the help topics of both views, and their CHANGELOG lines
   - [/] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `acdc68e46`:
@@ -11251,6 +11319,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             (a), after `S1a1ushell2fix`'s loop ends: briefed 2026-12-12 in `4cc-studio-temp/review_a2ushell2`
             at `2167072cd` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell2.diff`, 65 KB with the waits' 91
             swap-only hunks left out by `.tmp/lead/filter_wait_hunks.py`), for the Codex queue after `A2ushell1`
+            and `A1findings`
         - [ ] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB)
         - [ ] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB)
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
@@ -11639,7 +11708,10 @@ points there.
   57 s on the VPS the same run. Cause: load. The file starts many Git Bash processes, slow on Windows, and the lead's
   own cargo builds and tests ran beside the pipeline. A verbose rerun beside one build took 536 s, and its 16 failures
   were the lead's commit made during it (the test reads HEAD once at import; `.tmp/lead/driver_test_verbose.log`). A
-  slip met once: no gate. The pipeline reran at 16:13 with no other build beside it
+  slip met once: no gate. The pipeline reran at 16:13 with no other build beside it, and `driver_test.py`
+  passed; the run failed on `release_test.py` instead, on Windows and Linux alike: `c49222cdc` moved the
+  workspace to `0.1.0-dev` and left the bundled readme's first line at `0.0.3-dev`. Fixed in `90fa3f87d`;
+  the pipeline reran at 16:33 (`.tmp/process/pipeline_20261212_1633.log`)
 - [x] **MUTP0827** the survivors of the checkpoint pipelines that gated `1e2e1314` (11, log
   `.tmp/process/pipeline_20261212_0827.log`), `93698003` (8, log `.tmp/process/pipeline_20261212_0926.log`) and
   `ab44b48f` (1; the last list in `mutants.diff/missed_all.txt`), each to triage in the fix slice of the loop over its code, rechecked at
