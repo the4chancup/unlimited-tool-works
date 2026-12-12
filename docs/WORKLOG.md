@@ -49,16 +49,22 @@ each line saying what it waits on.
 - The Save editor's ruled part `s2`: Astra's rounds over its kit slots dialog (`A1seruledb1`) and its
   Comparator and Apply (`A1seruledb2`) are ruled, the first's tests added (`a1seruledb1fix`), the second's
   fixes (`a1seruledb2fix`) merged; the team file panel's pairing list reaches its cap with no notes under it
-  (`pairingroom`), its SWE-2 round owed.
+  (`pairingroom`), its SWE-2 round ruled with nothing taken, Astra's round owed.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's `A1winbar` ruled and fixed, ending its reviews),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
   (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) ruled, its fix slice (`a1cobfix2fix`) merged, its SWE-2 round next; the part held on a question (`cobfix2pre`) closed with no fix, by the maintainer's answer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
   both built on Sonnet, whose trial as a sidekick has ended; the first's SWE-2 round (`S1cmplist`) is ruled, its fixes (`s1cmplistfix`) merged, Astra's round briefed for the next Codex window.
 - The hooks' script round (`S1fgverify`, with `S1timegate` and `S1pclogon`) ruled and its fixes made (`s1hooksfix`).
-- The SWE-2 round over the lead's tests (`S1pairingroom` with `S14fasurv`): run, its ruling next.
 - Which code of 0.0.3's last three converge parts no paid round has read (`unread`, under
-  `REL003/converge/review`): a SWE-2 Flash search over the worklog has answered; its spot-check is next.
+  `REL003/converge/review`): a SWE-2 Flash search over the worklog has answered; the spot-check found it counting
+  a paid round's own fix commits as read, and a second search checked each against the round's commit; the
+  unread commits are cut into ten Codex rounds, briefed, the first to run once a window holds it.
+- The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
+- Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) being
+  made.
+- Astra's first round over the unread code (`A1ushell1`): run, 20 concerns, its ruling next; the next round
+  waits for the Codex window.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -100,7 +106,7 @@ each line saying what it waits on.
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, is named so on that version (the maintainer, 2026-12-11), drafted, its
-  code merged (`CONDNAME`), its SWE-2 round (`S1condname`) ruled with nothing accepted, Astra's (`A1condname`) next, the built window's look (`condnamelook`) done with no difference; the
+  code merged (`CONDNAME`), its SWE-2 round (`S1condname`) ruled with nothing accepted, Astra's (`A1condname`) ruled, closing its reviews, the built window's look (`condnamelook`) done with no difference; the
   Neon round over all the stat names' commits, `N1statnames`, is ruled (7 accepted, none on a real input), its
   fixes merged (`statnamesfix`), which ends the stat names' reviews.
 - The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
@@ -2377,10 +2383,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 file onto PES 2019's `/co/` in the 600-point window) shows the list's room there is over its
                 240-point cap and the list reaches the cap, so `pairing_rows` needs no change. Seen failing on the
                 list given half its room (158 points); clippy and fmt clean (`.tmp/lead/pairingroom_clippy.log`)
-                - [/] **S1pairingroom** its SWE-2 round, one test by the lead with no sidekick, run on SWE-2.1
-                  and Flash from 06:04 to 06:41, in one round with `S14fasurv`, its ruling next
-                  (`.tmp/s1leadtests.grouped.md` there), its paid round `A1leadtests` after; brief `.tmp/s1leadtests.md` in
-                  `4cc-studio-temp/review_leadtests` (a worktree at `b237bccaf`, both diffs beside it)
+                - [x] **S1pairingroom** its SWE-2 round, one test by the lead with no sidekick, in one round with
+                  `S14fasurv` (round `S1leadtests`), ruled 2026-12-12 06:54 (`.tmp/duck_rulings.md`): 0 of 2
+                  accepted, so its loop ends; its paid round is `A1leadtests`
           - [x] **A1seruleds1b** `s1`'s picture dialog and Copy/swap stats, ruled 2026-12-12 05:06
             (`.tmp/duck_rulings.md`): 10 of 15 accepted, two of reach (a): the line named the stronger hand on PES
             2015-2019 saves, and every first opening left a blank row under it (egui's sizing pass); so Astra's loop
@@ -2388,10 +2393,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             - [x] **a1seruleds1bfix** the round's fixes, by the lead, 2026-12-12 (`3a8d72b28`): the line's sentence per version, its
               kept height past the sizing pass, five test steps, the draft's write record and comment, a docstring;
               nine wrong versions seen red (`.tmp/lead/a1s1b_perturb.py`)
-            - [ ] **S1a1seruleds1bfix** the SWE-2 loop over `a1seruleds1bfix` (`3a8d72b28`), at a free SWE-2.1
-              hour; brief `.tmp/s1a1seruleds1bfix.md` in `4cc-studio-temp/review_a1seruleds1bfix` (a worktree at
-              `3a8d72b28`, the part's rulings beside it)
-            - [ ] **A2seruleds1b** Astra's second round on the part, after `S1a1seruleds1bfix`'s loop ends
+            - [x] **S1a1seruleds1bfix** the SWE-2 loop over `a1seruleds1bfix` (`3a8d72b28`), one round run 07:02
+              to 07:21, ruled 2026-12-12 07:26 (`.tmp/duck_rulings.md`): 3 accepted, none of reach (a), so the
+              loop ends: two plan sentences and the help's field set said what the code does not. Its grouping
+              missed both Flash runs' findings, written under a shortened name: `swe_trio.py` now reads such a
+              file (claude-config-share `1eac851`)
+              - [x] **s1a1s1bfixfix** the round's fixes, by the lead, owing no round, committed on main 2026-12-12:
+                the two plan sentences, the help's "stronger foot (and hand, from PES 2020)" with the drafts' help
+                regenerated (`just draft-help`), and `tinted`'s docstring
+            - [ ] **A2seruleds1b** Astra's second round on the part, owed now that `S1a1seruleds1bfix`'s loop has
+              ended; it waits for the reviewer, after the unread rounds
           - [x] **A1seruleds1ac** `s1`'s Fix database, Set and Add, and the rules file import (`5f80dd92b`,
             `f63505c5b`, `aeac6df7a`), ruled 2026-12-12 05:39 (the rulings' "Round A1seruleds1ac"): 10 of 14
             accepted, two of reach (a): with Cards held ticked, Squad lays the held cards out on stale widths
@@ -6638,9 +6649,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   the whole UI under the 1280 design width, so no window's pane is under 1224, where the
                   flush-edge tests pass: the 904 was the brief's premise, wrong. The test dropped; the
                   83-character doc line's wrap in `interchange.rs` kept
-              - [ ] **A1condname** Astra's round over `CONDNAME` (shipped code), at a Codex window; brief
-                `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1condname` (a worktree at `37d3f09fa`, the diff,
-                the build's brief and the rulings beside it), which settles that the logical pane is never under 1224
+              - [x] **A1condname** Astra's round over `CONDNAME` (shipped code), ruled 2026-12-12 07:17
+                (`.tmp/duck_rulings.md`): 3 of 6 accepted, none of reach (a), so Astra's loop ends and `CONDNAME`'s
+                reviews are closed: the Squad heading's hover name and a cut rule name went untested, and a test
+                comment said all four Main stats' names are looked up. Run 07:08 to 07:13 on Codex (25% of the
+                5-hour window, 4% of the weekly); brief `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1condname`
+                - [~] **a1condnamefix** the round's fixes, by the lead, owing no round: the tooltip test reads
+                  Conditioning on PES 2021, the rule column test checks the name is drawn whole in both widths, the
+                  comment says only Form's name is looked up; in `4cc-studio-temp/sk_a1condnamefix`, branch
+                  `sk/a1condnamefix`, its tests running green first, then each wrong version red
               - [x] **condnamelook** the built window's Stats screen on a PES 2021 and a PES 2017 save, captured
                 beside the draft's at the default size, done 2026-12-12 on a release build of `37d3f09fa`: no
                 difference. Conditioning on PES 2021 and Form on PES 2017; the second halves' labels and Captain at
@@ -10582,11 +10599,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       `last` starts empty after such a pass. A wrong version (`last` never taken from the pass
                       before) seen red on the existing closing test; by the lead, 2026-12-12. Checks:
                       `.tmp/lead/4fasurv_verify.log` (the crate's tests, clippy), fmt
-                      - [/] **S14fasurv** its SWE-2 round, the lead's change with no sidekick, in one round with
-                        `S1pairingroom`, run from 06:04 to 06:41, its ruling next; shipped code, so a paid round follows its loop
-                        (`A1leadtests`, with `S1pairingroom`'s test)
+                      - [x] **S14fasurv** its SWE-2 round, the lead's change with no sidekick, in one round with
+                        `S1pairingroom` (round `S1leadtests`), ruled 2026-12-12 06:54 (`.tmp/duck_rulings.md`): 0 of
+                        2 accepted, so its loop ends; shipped code, so the paid round `A1leadtests` follows
                       - [ ] **A1leadtests** Astra's round over `4FASURV` (`b237bccaf`) and `pairingroom`'s test
-                        (`764f39d01`), after `S1pairingroom` and `S14fasurv`'s loop ends
+                        (`764f39d01`), owed now that their SWE-2 loop has ended; it waits for the reviewer to be free,
+                        after `unread`'s rounds, `A1condname` and `A1cmplist`
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
                       merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
                       MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High
@@ -10994,8 +11012,31 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         the Save editor's tests' 131. Most rounds name their slices by code, so a SWE-2 Flash search over
         the worklog decides each from 06:25 (`4cc-studio-temp/search_unread`, brief `.tmp/search_unread.md`).
         It ended 06:37 (`.tmp/search_unread.answer.md` there): unread 21 of the shell's 62, 18 of the
-        widgets' 44 (one mechanical), 27 of the Save editor's tests' 89 (one mechanical); not yet
-        spot-checked against the worklog, which comes before the rounds are sized
+        widgets' 44 (one mechanical), 27 of the Save editor's tests' 89 (one mechanical). The spot-check
+        found it counting a paid round's own fix commits as read (`ade507da7`, after `C-sel r2`'s
+        `bb2ccfb44`; `56156b219`, after `A1`'s `153cce889`): no paid round read them, so they are unread by
+        the decision's words. A second Flash search from 06:56 (brief `.tmp/search_unread2.md` there)
+        checks each `read` row by ancestry of the round's own commit. It ended 07:05
+        (`.tmp/search_unread2.answer.md` there): 44 of the rows were made after their round (12 shell, 7
+        widgets, 25 tests); four rechecked by hand agree. The commits a paid round already owes
+        (`A1leadtests`, `A1condname`, `A1cmplist`, `A2seruleds1b`) stay out. Cut by `.tmp/lead/unread_rounds.py`
+        (`unread_rounds.txt`), oldest first, at about 100 KB of per-commit diff: the shell 32 commits in 3
+        rounds (203 KB), the widgets 24 in 3 (260 KB, one commit alone over 100), the tests 47 in 4 (363 KB).
+        Briefed by `.tmp/lead/unread_briefs.py` over `make_briefs.py --astra`'s part briefs, in
+        `4cc-studio-temp/review_unread` (a worktree at `9429032ac`): `.tmp/astra_unread_<part>_<n>.md`, each
+        beside its `unread_<part>_<n>.diff`. Each round, on Codex, one at a time while 15% of both windows holds:
+        - [/] **A1ushell1** the shell's 9 oldest unread commits (2026-11-21 to 11-23, 94 KB), run on Codex 07:15
+          to 07:27 (36% of the 5-hour window, 6% of the weekly): 20 concerns, its ruling next
+          (`.tmp/astra_unread_shell_1.report.md` there)
+        - [ ] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB)
+        - [ ] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB)
+        - [ ] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB)
+        - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
+        - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
+        - [ ] **A1utests1** the Save editor's tests, 12 oldest (2026-11-21 to 11-23, 99 KB)
+        - [ ] **A1utests2** the tests' next 12 (2026-11-23 to 11-30, 85 KB)
+        - [ ] **A1utests3** the tests' next 7 (2026-11-30 to 12-03, 83 KB)
+        - [ ] **A1utests4** the tests' last 16 (2026-12-03 to 12-12, 103 KB)
       - [x] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
         Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted and fixed (`fixc1ab`), so its SWE-2 loop
         ended

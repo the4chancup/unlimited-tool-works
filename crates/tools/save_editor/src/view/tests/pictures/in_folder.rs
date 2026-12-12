@@ -16,8 +16,8 @@ fn name_box(nodes: &[accesskit::Node]) -> &accesskit::Node {
 /// Whether the File name box is filled with `info_strip`'s warning tint
 /// under the scene's theme: the fill of the last `Shape::Rect` painted
 /// over the box's centre, the one a member sees (`fill_at`'s smallest
-/// rect is a field of the view behind the modal's dimming), its bounds
-/// and the shapes read off one frame.
+/// rect is a field of the view behind the modal's dimming); the box's
+/// bounds, the nodes and the shapes are read off one frame.
 fn tinted(scene: &mut Scene) -> bool {
     let Scene {
         tool, ctx, window, ..

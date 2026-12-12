@@ -9,7 +9,7 @@ screen does not show his default body either: it keeps a model's own boots ID.
 **Copy and Swap stats**
 
 Height, weight, every ability, form, injury, weak foot, positions, playing style,
-skills and COM styles, stronger foot and hand, and the gameplay edit flags move
+skills and COM styles, stronger foot (and hand, from PES 2020), and the gameplay edit flags move
 with the stats. Names, nationality, age, every motion, the star rating and playing
 attitude, and every appearance field stay as they are.
 
