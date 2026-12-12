@@ -1784,31 +1784,47 @@ function messagesTable(chId) {
       h("td", {}, mdInline(r.when)),
       h("td", {}, mdInline(r.effect)))));
 }
+// A Markdown line as the window shows it: no bold or code marks, no heading's #s,
+// no list item's dash; a table row reads as its cells, and its |---| rule as nothing.
+function plainText(line) {
+  const bare = line.replace(/\*\*|`/g, "").trim();
+  if (!bare.startsWith("|")) return bare.replace(/^#+ |^- /, "");
+  if (/^[\s|:-]+$/.test(bare)) return "";
+  return bare.split("|").map(c => c.trim()).filter(c => c).join(": ");
+}
 // Case-insensitive substring over every topic paragraph and every catalog row
-// (gui.md "Help window": no index, no fuzzy matching). Each hit is a result:
-// { ch, slug, label, para } for a paragraph, { ch, slug, label, code } for a row.
+// (gui.md "Help window": no index, no fuzzy matching), matched as they read on
+// screen, so a phrase the source wraps or marks up is still found. Each hit is a
+// result: { ch, slug, label, para } for a paragraph, { ch, slug, label, code } for a row.
 function helpSearch(q) {
   const res = [];
   for (const ch of HELP) {
     for (const t of ch.topics)
       t.body.split(/\n\s*\n/).forEach((para, i) => {
-        if (!para.toLowerCase().includes(q)) return;
-        // The label is the matching physical line (the hit stays the paragraph),
-        // its Markdown marks dropped: a label draws no bold or code.
-        const line = para.split("\n").find(l => l.toLowerCase().includes(q));
-        const plain = (line ?? para.replaceAll("\n", " ")).replace(/\*\*|`/g, "")
-          .trim().replace(/^- /, "");
+        // A code fence's own line is never shown, so it matches nothing.
+        const lines = para.split("\n").filter(l => !l.trim().startsWith("```"))
+          .map(plainText).filter(l => l);
+        const at = lines.join(" ").toLowerCase().indexOf(q);
+        if (at < 0) return;
+        // The label is the shown line the match is in, or the lines it crosses
+        // (the hit stays the paragraph).
+        const span = [];
+        let from = 0;
+        for (const l of lines) {
+          if (from < at + q.length && from + l.length > at) span.push(l);
+          from += l.length + 1;
+        }
         res.push({ ch: ch.id, slug: t.slug, para: i,
-          label: `${ch.title} › ${t.title} › ${plain}` });
+          label: `${ch.title} › ${t.title} › ${span.join(" ")}` });
       });
     for (const r of CATALOG[ch.id] || []) {
-      const cells = [r.severity, r.when, r.effect];
+      const cells = [r.severity, r.when, r.effect].map(plainText);
       const codeHit = r.code.toLowerCase().includes(q);
       const cellHit = cells.findIndex(c => c.toLowerCase().includes(q));
       if (!codeHit && cellHit < 0) continue;
       // The label ends with the cell that matched; a code match shows the When cell.
       res.push({ ch: ch.id, slug: "messages", code: r.code,
-        label: `${ch.title} › Messages › ${r.code}: ${codeHit ? r.when : cells[cellHit]}` });
+        label: `${ch.title} › Messages › ${r.code}: ${codeHit ? cells[1] : cells[cellHit]}` });
     }
   }
   return res;

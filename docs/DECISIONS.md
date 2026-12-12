@@ -21984,3 +21984,15 @@ Why: no whole part fits one Codex round, and cutting all of it into about sevent
 pay again for code a reviewer of another family has already read.
 Plan: no plan edit needed: it routes 0.0.3's converge alone; the worklog's `REL003/converge/review`
 carries it.
+
+## 2026-12-12 — gui — The help search matches text as the window shows it
+Decision: the help window's search matches a topic paragraph or a catalog cell as it reads on
+screen: without its Markdown marks (`**`, backticks, a heading's `#`s, a list item's dash), its
+lines joined by a space, a code fence's own line and a table's rule line left out. A hit's label
+is the shown line the match is in, or both lines when it crosses a line break, and a table row
+reads as its cells joined by ": ". The draft's `helpSearch` does it first; the build follows.
+Why: matching the Markdown source, a phrase the source wraps or marks up ("Reload and Save", bold
+and wrapped after "and") found nothing, a search for `text` hit the invisible ```` ```text ````
+line above a command's synopsis, and labels showed a heading's `###` or a table row's pipes.
+Found by Astra's review of the shell's oldest unread commits (A1ushell1-3 to -5).
+Plan: `plans/core/gui.md` "Help window", the Search bullet.

@@ -59,7 +59,8 @@ each line saying what it waits on.
 - Which code of 0.0.3's last three converge parts no paid round has read (`unread`, under
   `REL003/converge/review`): a SWE-2 Flash search over the worklog has answered; the spot-check found it counting
   a paid round's own fix commits as read, and a second search checked each against the round's commit; the
-  unread commits are cut into ten Codex rounds, briefed, the first to run once a window holds it.
+  unread commits are cut into ten Codex rounds, briefed; the first (`A1ushell1`) is ruled, and its fixes
+  (`a1ushell1fix`) are being made: the draft's help search and the texts are done, the build's slice next.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - Astra's first round over the unread code (`A1ushell1`) ruled: 14 of 20 accepted, three on a real input in the
@@ -11030,13 +11031,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           14 of 20 accepted, three of reach (a), all in the Help window: its search misses a phrase across a soft
           line break or a code span and shows a heading's marks, and a highlighted code block hides its green
           under the block's own background
-          - [ ] **a1ushell1fix** the round's fixes: first the lead's draft edit, `docs/prototypes/index.html`
+          - [~] **a1ushell1fix** the round's fixes: first the lead's draft edit, `docs/prototypes/index.html`
             `helpSearch` matching a paragraph as it reads (soft breaks joined, `**` and backticks dropped, a heading's
             `#`s and fence lines dropped), its label from the shown lines, catalog cells cleaned too (-3 to -5),
             captured and critiqued; with it the CHANGELOG's Ruleset editor line and `core/gui.md`'s "A tool's own
             bars" given the preview's case (-2). Then a sidekick slice on the rest (-6 to -13, -18, -20), its brief
             written from the rulings; -9's test of every registered topic title is looked for in `crates/studio`
-            first
+            first. The draft edit is made (2026-12-12, captures in `.tmp/lead/draft_helpsearch/`), a table row's
+            label read as its cells too (same class as -4), with the Search bullet and a DECISIONS entry; the -2
+            texts are made; `crates/studio` holds no test of every topic title. After the merge, the built
+            window's search is captured beside the draft's (-5's control)
           - [ ] **S1a1ushell1fix** the SWE-2 loop over `a1ushell1fix`
           - [ ] **A2ushell1** Astra's second round on the surface, after `S1a1ushell1fix`'s loop ends
         - [ ] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB)

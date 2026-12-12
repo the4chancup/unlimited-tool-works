@@ -116,9 +116,10 @@
   stretched their panels across it. They now keep their default layout, centred, while the
   player list shows more rows and the Live AATF panel takes the whole width.
 - **Ruleset editor**: in a window larger than the default, the toolbar, the bottom bar and the
-  form stretched across it. They now keep their default width, centred. The preview now
-  stands at the window's right edge, wide enough for the data block's 100 columns, and can no
-  longer be resized.
+  form stretched across it. They now keep their default width, centred. With Show preview
+  on, the bars still span the window and the form keeps its width, centred beside the preview.
+  The preview now stands at the window's right edge, wide enough for the data block's 100
+  columns, and can no longer be resized.
 
 ### Minor fixes
 

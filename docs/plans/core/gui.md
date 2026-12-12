@@ -75,7 +75,10 @@ who works with it open maximizes the window.
 
 A tool's own bars (the Save editor's toolbar, the Ruleset editor's top and bottom bars, the
 Compiler's legend and run bar) are part of its view: they keep their default width and stand
-centred with it, the Save editor's event logo at the end of its toolbar.
+centred with it, the Save editor's event logo at the end of its toolbar. The Ruleset editor
+with its preview shown is the exception: its bars span the pane, the preview stands at the
+pane's right edge, and the rail and the form keep their default width, centred in the room
+the preview leaves, or filling that room where it is narrower.
 
 Dialogs, the help window included, open centred on the window. The Save editor's floating
 windows open against the window's edges, as at the default size: the Comparator, Apply
@@ -607,8 +610,13 @@ Like the settings menu it is **assembled from the tools**, not written centrally
   jump with the hit highlighted: its paragraph or catalog row filled in the drafts' highlight
   green, `#2a3a1e` on the dark panel and `#a7db80` on the light one (the same contrast with
   each panel, 1.41), not the selection blue, which marks a choice. The line is shown as plain text without its Markdown marks
-  (`**`, backticks, a list item's leading dash and indent), since a label draws none: a
-  subheading's hit reads "Saving", not "\*\*Saving\*\*".
+  (`**`, backticks, a heading's `#`s, a list item's leading dash and indent), since a label draws none: a
+  subheading's hit reads "Saving", not "\*\*Saving\*\*", and a table row reads as its cells, "placeholder_kit.dds:
+  The texture of a kit that has none". The search, too, matches a paragraph or a catalog cell as it reads: without
+  those marks and with its lines joined by a space, a code fence's own line and a table's rule line left out. So "Reload and
+  Save", bold in the source and wrapped after "and", is found, and a search for `text` does not hit the
+  ```` ```text ```` line above a command's synopsis, which the window never shows. A hit that crosses a line break
+  is labeled with both lines.
 
   No index and no fuzzy matching: the whole corpus is tens of kilobytes, and a linear scan per
   keystroke costs nothing. Its first job is the one Red's users did by hand: paste a message
