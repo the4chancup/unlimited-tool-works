@@ -382,9 +382,13 @@ pub(crate) fn savefile_menu(ui: &mut egui::Ui, view: &mut SaveView) {
             .clicked()
         {
             let repairs = fix_database_repairs(session.file());
-            session.fix_database();
+            let text = if session.fix_database() {
+                format!("Database fixed: {repairs}")
+            } else {
+                "Database already fixed.".to_owned()
+            };
             view.notice = Some(Notice {
-                text: format!("Database fixed: {repairs}"),
+                text,
                 kind: NoticeKind::Success,
                 action: None,
             });
@@ -762,7 +766,7 @@ enum StatNumOp {
 }
 
 /// A stat number dialog's state (`view.stat_num` while it is open): which
-/// operation the button runs, the players it runs on, the line above the
+/// operation the button runs, the players it runs on, the line beside the
 /// field and the field's value.
 pub(crate) struct StatNum {
     /// Which operation the button runs.
@@ -770,7 +774,7 @@ pub(crate) struct StatNum {
     /// The players the operation runs on — every selected row's player,
     /// so a group's writes land as one undo entry.
     players: Vec<u32>,
-    /// The line over the field (names the player or the group).
+    /// The line beside the field (names the player or the group).
     line: String,
     /// The field's value.
     value: i32,

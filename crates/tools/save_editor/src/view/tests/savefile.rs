@@ -145,6 +145,25 @@ fn fix_database_repairs_the_save_at_once_and_one_undo_restores_it() {
         );
     }
 
+    // A second press finds nothing to repair: no dialog, the notice
+    // says so, and no undo step is added (the count below stays 1).
+    let nodes = open_savefile_menu(&mut window, &mut view);
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "Fix database"),
+        &mut view,
+    );
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert!(
+        !pairs.iter().any(|(_, node)| node.role() == Role::Dialog),
+        "no dialog opens"
+    );
+    assert_eq!(
+        view.notice.as_ref().map(|notice| notice.text.as_str()),
+        Some("Database already fixed."),
+        "the notice says nothing was repaired"
+    );
+
     // One undo step restores every one of them.
     assert_eq!(undo_entries(&mut window, &mut view), 1, "one undo step");
     assert_eq!(player_entry(&view, 70101).appearance.base_copy_id, 70102);
@@ -221,7 +240,19 @@ fn the_fix_database_notice_names_only_the_repairs_the_save_has() {
              reset",
         ),
     ] {
-        let path = fixture(version, &format!("fix_db_notice_{}", version.number()));
+        // PES 2017's fixture carries every repair's records already
+        // fixed, so Fix database would change nothing; one visual flag
+        // gives it a change to make.
+        let path = if version == PesVersion::Pes17 {
+            let dir = crate::test_support::scratch(&format!("fix_db_notice_{}", version.number()));
+            let path = dir.join("EDIT00000000");
+            let mut file = EditFile::from_bytes(&fixture_save(version)).unwrap();
+            file.player_mut(70101).unwrap().edit_flags.face = true;
+            file.save(&path).unwrap();
+            path
+        } else {
+            fixture(version, &format!("fix_db_notice_{}", version.number()))
+        };
         let mut view = SaveView::new();
         view.open(&path);
         view.aesthetics_from_exports = true;

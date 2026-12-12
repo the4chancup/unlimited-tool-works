@@ -665,6 +665,40 @@ fn column_headings(nodes: &[accesskit::Node]) -> Vec<(String, accesskit::Rect)> 
     headings
 }
 
+/// The held cells' `(card, bounds)` pairs as drawn, top to bottom then
+/// left to right: every Label below the headings' row whose text is a
+/// card's name — the held run is the only place a card's name labels a
+/// cell.
+fn held_cells(window: &mut Headless, view: &mut SaveView) -> Vec<(String, accesskit::Rect)> {
+    let nodes = draw(window, view);
+    let row = headings_y(&nodes);
+    let cards: std::collections::BTreeSet<String> = SKILLS
+        .iter()
+        .chain(COM_STYLES.iter())
+        .map(|&card| card_name(card))
+        .collect();
+    let mut cells: Vec<(String, accesskit::Rect)> = nodes
+        .iter()
+        .filter(|node| {
+            node.role() == Role::Label && node.value().is_some_and(|value| cards.contains(value))
+        })
+        .filter_map(|node| {
+            let bounds = node.bounds()?;
+            if bounds.y0 > row {
+                Some((node.value()?.to_owned(), bounds))
+            } else {
+                None
+            }
+        })
+        .collect();
+    cells.sort_by(|a, b| {
+        (a.1.y0, a.1.x0)
+            .partial_cmp(&(b.1.y0, b.1.x0))
+            .expect("drawn bounds")
+    });
+    cells
+}
+
 /// `name`'s row's cell under `heading`: the `role` node whose centre is
 /// inside the column's span and the row's 20-point band. Heading names a
 /// stat and a card, which differ in `role`.
@@ -1965,6 +1999,104 @@ fn the_widths_follow_the_ruleset() {
     assert!(
         scissors.x0 >= aggression.x1 && scissors.x0 < label_bounds(&nodes, "COM playing styles").x0,
         "Scissors Feint heads a Skills column (past Ability stats, before COM)"
+    );
+
+    // A corrected rules file imported under the same file name keeps the
+    // ruleset's key, so the measure `widths` kept under it must be
+    // forgotten: the correction moves Scissors Feint out of the aside
+    // group, and the kept widths would land on the reordered held cards.
+    let dir = path.parent().expect("the fixture's folder").to_path_buf();
+    std::fs::create_dir_all(dir.join("rules")).unwrap();
+    let file = aatf::official_file().replacen("name: \"4cc Autumn 26\"", "name: \"4cc Cup 25\"", 1);
+    assert!(
+        file.contains("4cc Cup 25"),
+        "premise: the name was replaced"
+    );
+    let correction = file.replacen("\"scissors_feint\", ", "", 1);
+    assert_ne!(file, correction, "premise: the correction differs");
+    std::fs::write(dir.join("rules").join("cup.4ccrules"), &file).unwrap();
+    let picked = dir.join("picked").join("cup.4ccrules");
+    std::fs::create_dir_all(picked.parent().unwrap()).unwrap();
+    std::fs::write(&picked, &correction).unwrap();
+
+    // No fixture player holds a card, so /gd/'s first slot's player is
+    // given Scissors Feint and the longest-named skill after it: the
+    // correction moves Scissors Feint from after every skill to before
+    // that one, so the two cards change places and columns.
+    let mut save = EditFile::load(&path).unwrap();
+    let player_id = save.team(722).unwrap().roster[0].player_id;
+    assert_ne!(player_id, 0, "premise: /gd/'s first slot is filled");
+    let scissors = SKILLS
+        .iter()
+        .position(|skill| *skill == "scissors_feint")
+        .expect("scissors_feint is a skill");
+    let later = (scissors + 1..SKILLS.len())
+        .max_by_key(|index| card_name(SKILLS[*index]).len())
+        .expect("a skill after Scissors Feint");
+    let player = save.player_mut(player_id).unwrap();
+    player.skills = pes_savefile::model::PlayerSkills::default();
+    player.skills.skills[scissors] = true;
+    player.skills.skills[later] = true;
+    save.save(&path).unwrap();
+
+    // A fresh view under the first file and one under the correction draw
+    // the held cells at different bounds, or kept widths could not show.
+    let fresh_held = |window: &mut Headless, corrected: bool| {
+        let mut fresh = SaveView::new();
+        fresh.open(&path);
+        fresh.data_dir = Some(dir.clone());
+        fresh.squad_cards_held = true;
+        fresh.selected = Some(Selection::Player(722, 0));
+        if corrected {
+            pick_imported(&mut fresh, "cup.4ccrules", &correction);
+        } else {
+            fresh.imported = crate::session::rules::imported(Some(&dir));
+            fresh.aatf_ruleset = "cup.4ccrules".to_owned();
+        }
+        press_squad(window, &mut fresh);
+        held_cells(window, &mut fresh)
+    };
+    assert_ne!(
+        fresh_held(&mut window, false),
+        fresh_held(&mut window, true),
+        "premise: the two files draw the held cells at different bounds"
+    );
+
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.data_dir = Some(dir.clone());
+    view.imported = crate::session::rules::imported(Some(&dir));
+    view.aatf_ruleset = "cup.4ccrules".to_owned();
+    view.squad_cards_held = true;
+    view.selected = Some(Selection::Player(722, 0));
+    press_squad(&mut window, &mut view);
+    draw(&mut window, &mut view);
+
+    view.rules_file_dialog = Box::new({
+        let picked = picked.clone();
+        move || Some(picked.clone())
+    });
+    view.rules_dialog = Some(crate::view::ruleset_picker::RulesDialog::Pick);
+    for _ in 0..10 {
+        draw(&mut window, &mut view);
+        if view.notice.as_ref().is_some_and(|notice| {
+            notice.text == "4cc Cup 25 imported, replacing the earlier import."
+        }) {
+            break;
+        }
+    }
+    assert_eq!(
+        view.notice.as_ref().map(|notice| notice.text.as_str()),
+        Some("4cc Cup 25 imported, replacing the earlier import.")
+    );
+
+    // Read before any other view draws in this window: another view's
+    // measure would replace the kept one.
+    let kept = held_cells(&mut window, &mut view);
+    assert_eq!(
+        kept,
+        fresh_held(&mut window, true),
+        "the held cells' bounds equal a fresh view's under the correction"
     );
 }
 
