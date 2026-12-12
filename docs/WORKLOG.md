@@ -62,7 +62,8 @@ each line saying what it waits on.
   unread commits are cut into ten Codex rounds, briefed; the first (`A1ushell1`) is ruled, and its fixes
   (`a1ushell1fix`) are merged and the built window's look taken (`a1ushell1look`); their SWE-2 loop ended
   with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) merged; Astra's second round
-  on the surface (`A2ushell1`) has ended, its ruling under way.
+  on the surface (`A2ushell1`) is ruled, 22 of 29 accepted, four on a real input, so its fixes and a third
+  round follow.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
@@ -2138,6 +2139,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           2026-12-12; drafted in `squadTable` (a hidden copy of that heading in Name's), checked by
           `.tmp/lead/heading_height_probe.py` (PES 17, 19 and 21 each one height under All, Owned and None). In the
           build, `grid.rs`'s `widths` takes its `head_height` from the shown columns alone
+        - [/] **sqshow** the build of `cardstoggle` and `headheight`, one sidekick slice (SWE-2 Flash Medium): briefed
+          2026-12-12 in `4cc-studio-temp/sk_sqshow` (branch `sk/sqshow` at `682925737`, `.tmp/brief_sqshow.md`),
+          launched once a build slot is free. `flicker` and `sparse`, then
+          `cellcopy`, then `smooth` follow as slices of their own, each from the last one's merge, since all four
+          meet in `grid.rs`
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
@@ -11363,10 +11369,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               table's width scope. The lead's review folded the four copies of that scope into one helper
               (`column_cell`), seen red without its `set_min_width`. Merged 2026-12-12 (`e44ab246d`, merge
               `747632c2b`): studio_core's 656 tests, clippy and fmt pass
-          - [~] **A2ushell1** Astra's second round on the surface: the first round's fixes and the work after
+          - [x] **A2ushell1** Astra's second round on the surface: the first round's fixes and the work after
             them in the same code (seven commits, 117 KB of diff): briefed 2026-12-12 in `4cc-studio-temp/review_a2ushell1`
             at `ab44b48fb` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell1.diff`), run on Codex 2026-12-12 from 17:09
-            (the five-hour window at 0%, the weekly at 23%): 29 concerns, being ruled
+            (the five-hour window at 0%, the weekly at 23%), ruled 17:47 (`.tmp/duck_rulings.md`): 22 of 29
+            accepted, four of reach (a), so Astra's loop goes on: a search hit's code span stays grey on the green,
+            a Messages row's mark ends with a short Effect, the draft shows a bold phrase's backticks, and a topic
+            table's first column takes egui's 40-point minimum. The rest: five texts, thirteen test gaps, two of
+            CONTRIBUTING's test rules
+            - [ ] **a2ushell1fix** the round's fixes: the lead's draft fix for -3 (`mdInline`'s bold arm), then one
+              sidekick slice; its `PREVENTION.md` rows with the brief. Then its SWE-2 loop, then `A3ushell1`
+            - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
           after `A1ushell1`'s fixes (the five-hour window 0% to 36%, the weekly 10% to 15%). Ruled 12:23
@@ -11796,7 +11809,16 @@ points there.
   Windows still holding it after the test's processes had ended (WinError 32; what held it, not found).
   Its cleanup now tries again while the hold lasts, within the 120 s bound, and still fails past it: a
   scratch check (`.tmp/lead/check_remove_folder.py`) shows a bare cleanup failing with the same error
-  while a file is held open, and the retry removing the folder once the hold ends
+  while a file is held open, and the retry removing the folder once the hold ends. The lead then held sidekick
+  launches until each checkpoint's Windows half ended; the overseer (firing 208) pointed out that RULES has
+  only a push wait for the pipeline, and this cause a slip met once: the hold is dropped (2026-12-12), launches
+  go by the build slots alone. Met again the same day (`DRVHEAD`)
+- [ ] **DRVHEAD** `DRVSLOW`'s cause came back: the merged `sk/cttarget`'s `just test-changed 25c1b2d60` run
+  (2026-12-12 17:39) failed 16 `driver_test.py` tests, each comparing the HEAD the file read at import
+  (`87fb7cacf`) with the HEAD the lead's commit during the run made (`682925737`;
+  `.tmp/process/merge_cttarget_tests.log`). Come back, so it gets the change that removes it: the test reads
+  HEAD where it needs it, or runs on a repository of its own, not the live one. Then the merged crates' tests
+  rerun, with no commit made while they run
 - [x] **MUTP0827** the survivors of the checkpoint pipelines that gated `1e2e1314` (11, log
   `.tmp/process/pipeline_20261212_0827.log`), `93698003` (8, log `.tmp/process/pipeline_20261212_0926.log`) and
   `ab44b48f` (1; the last list in `mutants.diff/missed_all.txt`), each to triage in the fix slice of the loop over its code, rechecked at
