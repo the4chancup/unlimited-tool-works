@@ -62,13 +62,11 @@ each line saying what it waits on.
   unread commits are cut into ten Codex rounds, briefed; the first (`A1ushell1`) is ruled, and its fixes
   (`a1ushell1fix`) are merged and the built window's look taken (`a1ushell1look`); their SWE-2 loop ended
   with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) merged; Astra's second round
-  on the surface is owed.
+  on the surface is briefed for the next Codex window.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
-- Astra's first round over the unread code (`A1ushell1`) ruled: 14 of 20 accepted, three on a real input in the
-  Help window; its fixes next, then the next round at the Codex window.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -3193,8 +3191,13 @@ and no phase closes with one outstanding.
   Probe fired 2026-12-08 ~09:30, a false alarm: a `utw.exe` started from the PC lane's
   mutation scratch tree by a test of the `studio` crate, caught suspended as it started. It
   had exited by the time it was looked at, two more were caught the same way, and moments
-  later none was stopped while new ones kept starting and the lane's log kept moving. If such
-  a false alarm happens again, make the probe skip processes only a few seconds old.
+  later none was stopped while new ones kept starting and the lane's log kept moving. It
+  happened again 2026-12-12 ~11:10: a `utw.exe` caught suspended during the checkpoint
+  pipeline, gone a minute later. So the probe now leaves out a process under a minute old
+  (`MIN_AGE_S`). `.tmp/lead/stopped_probe_check.py` checks both arms on a suspended child: left
+  out as it is, listed by a copy with the filter at 0. A first version that waited past the
+  minute found the child running again after 65 seconds, twice: something on this machine
+  resumed it (no script of ours runs that resumes; cause not found yet).
   The Windhawk setting waits on the maintainer: `docs/maintainer/questions.html` "Has Windhawk been set to
   leave build processes alone"
 - [ ] **PADIDX** 2026-12-01 (a failure, cause not found yet): in words session 2,
@@ -11103,7 +11106,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               table's width scope. The lead's review folded the four copies of that scope into one helper
               (`column_cell`), seen red without its `set_min_width`. Merged 2026-12-12 (`e44ab246d`, merge
               `747632c2b`): studio_core's 656 tests, clippy and fmt pass
-          - [ ] **A2ushell1** Astra's second round on the surface, after `S1a1ushell1fix`'s loop ends
+          - [ ] **A2ushell1** Astra's second round on the surface: the first round's fixes and the work after
+            them in the same code (seven commits, 117 KB of diff): briefed 2026-12-12 in `4cc-studio-temp/review_a2ushell1`
+            at `ab44b48fb` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell1.diff`), for the Codex queue
         - [ ] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB)
         - [ ] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB)
         - [ ] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB)
@@ -11485,8 +11490,8 @@ points there.
   `docs/maintainer/questions.html` ("Where the Compiler's help chapter goes while it has no window"), both trees pictured;
   waits for the answer
 - [/] **MUTP0827** the survivors of the checkpoint pipelines that gated `1e2e1314` (11, log
-  `.tmp/process/pipeline_20261212_0827.log`) and `93698003` (8, log `.tmp/process/pipeline_20261212_0926.log`,
-  list in `mutants.diff/missed_all.txt`), each to triage in the fix slice of the loop over its code, rechecked at
+  `.tmp/process/pipeline_20261212_0827.log`), `93698003` (8, log `.tmp/process/pipeline_20261212_0926.log`) and
+  `ab44b48f` (1; the last list in `mutants.diff/missed_all.txt`), each to triage in the fix slice of the loop over its code, rechecked at
   that slice's HEAD first:
   - the second run's eight, all in `help_window.rs`'s table code from `helptablefix`: `!` deleted in
     `table_cells` and `table_cell_width`, `+` to `-` in `table_column_widths`, `*` to `+` in `table_paragraph`,
@@ -11510,7 +11515,12 @@ points there.
     and `writer.rs` `finish_team`'s `written_configs.insert` for a generated template deleted, whose test
     (`S1a1cobfix2fix-7`'s, TC-OUT-22's stale file) merged after the gated commit, so the next run may find it
     killed. Both go to `A2cobfix2`'s fix slice
-  - State: the help's 17 are done in `s1a1ushell1fixfix`; the Compiler's two wait for `A2cobfix2`'s fix slice
+  - the third run's one (gating `ab44b48f`, log `.tmp/process/pipeline_20261212_1105.log`): the header cell's
+    `set_max_width` in `table_paragraph` deleted. Equivalent, read in egui 0.37's `grid.rs`: a new grid's first
+    frame is an invisible sizing pass, and from the next every header cell is offered its column's width, so
+    the header wraps at that width either way. Its entry is in `.cargo/extra_mutants.toml`
+  - State: the help's 18 are done (17 in `s1a1ushell1fixfix`, one by an entry); the Compiler's two wait for
+    `A2cobfix2`'s fix slice
 - [x] **TRIOREPORT** a review round's grouping counts none of a run's concerns when the run writes them into
   its report and leaves its findings file empty: `S1a1seruleds1acfix`'s flashmax2 did, and the grouped file
   gave it 0 (caught by reading the three runs' files). The second miss of one run's concerns by the grouping,

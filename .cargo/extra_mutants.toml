@@ -386,3 +386,9 @@ path = "crates/tools/export_upgrader/src/upgrade/mod.rs"
 kind = "call"
 description = "in upgrade_export: the retain() statement is deleted | removed: kits.copies .retain(|(input, _)| !dds_dropped.contains(input));"
 why = "every .ftex is converted to .dds, so no Kits/ output ends .ftex, no pair forms there, and no kits copy is ever a dropped .dds"
+
+[[exclude]]
+path = "crates/studio_core/src/shell/help_window.rs"
+kind = "call"
+description = "in table_paragraph: the set_max_width() statement is deleted | removed: ui.set_max_width(*width);"
+why = "a new egui 0.37 grid draws its first frame as an invisible sizing pass; from the next, a header cell is offered its column's width (any column but the last, its width in the frame before; the last, the room to the pane's edge, which the shared widths meet), so the header wraps at its width either way"
