@@ -151,19 +151,37 @@ impl Tool {
     }
 
     /// Enter in the ID cell `entered` names, answered against the teams list the last check
-    /// read: an entry that is no team ID, or an ID another team holds, leaves its note (the
-    /// second asks in the row's place), and any other ID is written.
+    /// read: an entry that is no team ID leaves its note; an ID another team holds is asked
+    /// about in the row's place, but only once the data folder has taken a
+    /// [`id_cell::test_write`] — a folder that refuses leaves the read-only note at once,
+    /// no question asked; and any other ID is written.
     fn enter_id(&mut self, ctx: &ToolContext, egui_ctx: &egui::Context, entered: EnteredId) {
         let Some(list) = self.live_check.teams_list() else {
             return;
         };
-        let note = match id_cell::verdict(&entered.text, list) {
-            Verdict::NotAnId => Note::NotAnId,
-            Verdict::InUse { id, holder } => Note::InUse { id, holder },
-            Verdict::Free(id) => return self.write_id(ctx, egui_ctx, &entered.row, id),
-        };
-        self.id_notes
-            .set(&entered.row, Some(note), self.live_check.rows());
+        match id_cell::verdict(&entered.text, list) {
+            Verdict::NotAnId => {
+                self.id_notes
+                    .set(&entered.row, Some(Note::NotAnId), self.live_check.rows());
+            }
+            Verdict::InUse { id, holder } => {
+                let path = id_cell::teams_list_file(ctx);
+                match id_cell::test_write(path.as_deref()) {
+                    Ok(()) => {
+                        self.id_notes.set(
+                            &entered.row,
+                            Some(Note::InUse { id, holder }),
+                            self.live_check.rows(),
+                        );
+                    }
+                    Err(error) => {
+                        export_grid::clear_typed_id(egui_ctx, &entered.row);
+                        self.write_refused(&entered.row, &error);
+                    }
+                }
+            }
+            Verdict::Free(id) => self.write_id(ctx, egui_ctx, &entered.row, id),
+        }
     }
 
     /// A click on a row's question: No takes the question away, the typed text kept. Yes
@@ -207,12 +225,16 @@ impl Tool {
                 self.id_notes.set(row, None, self.live_check.rows());
                 self.start_check(ctx);
             }
-            Err(error) => {
-                log::warn!("the teams list was not changed: {error:#}");
-                self.id_notes
-                    .set(row, Some(Note::ReadOnly), self.live_check.rows());
-            }
+            Err(error) => self.write_refused(row, &error),
         }
+    }
+
+    /// A teams-list write the folder refused: the error logged and the row's note
+    /// `teams_list_read_only`, shared by `write_id`'s failed write and `enter_id`'s test.
+    fn write_refused(&mut self, row: &str, error: &anyhow::Error) {
+        log::warn!("the teams list was not changed: {error:#}");
+        self.id_notes
+            .set(row, Some(Note::ReadOnly), self.live_check.rows());
     }
 
     /// The Compile menu's Open output folder: `create_output_folder`'s folder opened in
