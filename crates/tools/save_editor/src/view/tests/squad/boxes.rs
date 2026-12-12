@@ -124,11 +124,13 @@ fn space_on_captain_makes_the_active_rows_player_the_captain() {
 #[test]
 fn a_box_clicked_in_a_group_flips_the_card_for_all_of_it() {
     let (mut view, mut window) = gd_cards("squad_boxes_108", &[72203]);
-    pick(&mut window, &mut view, "P72203", "Offensive Awareness");
+    click_beside_heading(&mut window, &mut view, "P72203");
     for name in ["P72206", "P72210"] {
         let nodes = draw(&mut window, &mut view);
-        click_squad_label(&mut window, &mut view, &nodes, name, "Name", true);
+        let node = cell_in_row(&nodes, name, "Heading", Role::CheckBox);
+        ctrl_click(&mut window, node, &mut view);
     }
+    assert_eq!(view.group, vec![(722, 9), (722, 5), (722, 2)]);
     click_heading(&mut window, &mut view, "P72210");
     assert_eq!(holders(&view), [72203, 72206, 72210]);
     undo(&mut window, &mut view);

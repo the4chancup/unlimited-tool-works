@@ -13,8 +13,8 @@ use crate::session::Session;
 use crate::view::{Selection, abilities, info_strip, live_marks, player_list};
 
 use super::block::{
-    Block, GestureCtx, block_cells, gesture, group_rows, move_active, move_step, selected_block,
-    take_keyboard,
+    GestureCtx, cells_for, gesture, group_rows, move_active, move_step, selected_cells,
+    sync_selection, take_keyboard,
 };
 use super::columns::{self, Cell, CellRead, Group, RowRead};
 use super::headings::{HEADING_ACROSS_PAD, HEADING_UP_PAD, HeadingDir, heading, sortable_heading};
@@ -252,7 +252,7 @@ fn last_row(bottom: f32, count: usize, heading_height: f32) -> usize {
 /// A column measured for this draw: its content-x and its width.
 pub(super) struct Placed<'a> {
     /// The column it places.
-    column: &'a columns::Column,
+    pub(super) column: &'a columns::Column,
     /// Its left edge in content coordinates.
     pub(super) x: f32,
     /// Its width.
@@ -371,26 +371,35 @@ pub(super) fn show(
     selection.cell.anchor.column = selection.cell.anchor.column.min(cols.len());
     // The active cell's row is the selected player's, and one selected
     // outside the table (a Live AATF row's click, an undo that moves the
-    // roster) takes the cell to his row. With players selected together it
-    // moves along their rows, so it goes to the first one's only on entering
-    // or when it is on none of them.
-    let picked = group_rows(&rows, team_id, *selection.selected, selection.group);
+    // roster) takes the cell to his row.
     let held = match *selection.selected {
         Some(Selection::Player(team, slot)) if team == team_id => {
             rows.iter().any(|row| row.slot == slot).then_some(slot)
         }
         _ => None,
     };
-    let on_row = match &picked {
-        Some(picked) => picked
-            .iter()
-            .any(|&row| rows[row].slot == selection.cell.slot),
-        None => held == Some(selection.cell.slot),
-    };
+    let on_row = held == Some(selection.cell.slot);
     let followed = std::mem::take(&mut selection.cell.follow) || !on_row;
     if followed {
         alone = true;
         selection.cell.slot = held.unwrap_or(selection.cell.slot);
+        // The players selected together come to the table as their cells
+        // in the active cell's column, every other one selected apart;
+        // without a group on, the cells apart end.
+        selection.cell.apart = if crate::view::group_on(*selection.selected, selection.group) {
+            selection
+                .group
+                .iter()
+                .filter(|&&(team, _)| team == team_id)
+                .skip(1)
+                .map(|&(_, slot)| super::Apart {
+                    slot,
+                    column: selection.cell.column,
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
     }
     // The active cell's row in the table's order, its slot found again
     // each draw: a sort moves the rows under it, not it. A slot the
@@ -415,11 +424,6 @@ pub(super) fn show(
     if alone || !anchor_held {
         selection.cell.anchor.slot = selection.cell.slot;
         selection.cell.anchor.column = selection.cell.column;
-    }
-    // A team's own row, which the Team selector selects, gives way to the
-    // active cell's player.
-    if picked.is_none() && !rows.is_empty() {
-        *selection.selected = Some(Selection::Player(team_id, selection.cell.slot));
     }
     let (widths, head_height) = widths(ui, session, shown, team_id, &cols, &rows);
     // The heading band: the group row over the column headings' row.
@@ -477,6 +481,13 @@ pub(super) fn show(
         rows: &rows,
         marks,
     };
+    // An outside selection became the cells apart above: the players
+    // selected together and the selected player follow them. A team's
+    // own row, which the Team selector selects, gives way to the active
+    // cell's player the same way.
+    if followed {
+        sync_selection(&table_model, selection);
+    }
     let table_id = take_keyboard(ui, table, keys_free && !rows.is_empty());
     let field = egui::Id::unique(TYPING_FIELD);
     let list = egui::Id::unique(PICK_LIST);
@@ -484,6 +495,10 @@ pub(super) fn show(
         let column = columns::at(&cols, column);
         column.is_some_and(|column| !column.choices(file.version()).is_empty())
     };
+    // Enter with cells apart writes the typing and keeps them: the
+    // active cell does not move while any is selected.
+    let enter_kept =
+        !selection.cell.apart.is_empty() && ui.input(|input| input.key_pressed(egui::Key::Enter));
     let listed = ui.input(|input| input.key_pressed(egui::Key::Enter))
         && ui.memory(|memory| memory.focused()) == Some(table_id)
         && has_list(selection.cell.column)
@@ -507,6 +522,7 @@ pub(super) fn show(
     // A move key, a press anywhere and the field losing the keyboard end
     // the typing.
     let ended = if step.is_some()
+        || enter_kept
         || ui.input(|input| input.pointer.any_pressed())
         || ui.memory(|memory| memory.focused()) != Some(field)
     {
@@ -515,9 +531,8 @@ pub(super) fn show(
         None
     };
     let mut edits: Vec<Edit> = ended.map(Edit::Typed).into_iter().collect();
-    let moved = step.is_some_and(|step| {
-        move_active(&table_model, picked.as_deref(), active_row, step, selection)
-    });
+    let step = if enter_kept { None } else { step };
+    let moved = step.is_some_and(|step| move_active(&table_model, active_row, step, selection));
     reveal |= moved;
     // A key may have moved the active cell: its row is found again.
     let active_row = if moved {
@@ -527,18 +542,24 @@ pub(super) fn show(
     } else {
         active_row
     };
-    let block = selected_block(&rows, picked.as_deref(), selection.cell, active_row);
+    // The frame's selection, taken once before the cells and the frozen
+    // band draw: a press during the draw shows from the next frame.
+    let picked_cells = selected_cells(&rows, selection.cell, active_row, cols.len());
+    let selected: std::collections::HashSet<(usize, usize)> =
+        picked_cells.iter().copied().collect();
+    let picked_rows = group_rows(&picked_cells, active_row, !selection.cell.apart.is_empty());
+    let active_column = selection.cell.column;
     if ui.memory(|memory| memory.focused()) == Some(table_id)
         && let Some(at) = selection.cell.column.checked_sub(1)
         && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Space))
     {
-        let cells = block_cells(team_id, &rows, &cols, &block);
+        let cells = cells_for(team_id, &rows, &cols, &picked_cells);
         edits.extend(flip(&cols[at], &rows[active_row], cells));
     }
     if let Some(text) = first_typed(ui, table_id) {
         *selection.typing = Some(Typing {
             text,
-            cells: block_cells(team_id, &rows, &cols, &block),
+            cells: cells_for(team_id, &rows, &cols, &picked_cells),
         });
         // The state the last typing left would put the caret where it was.
         egui::text_edit::TextEditState::default().store(ui.ctx(), field);
@@ -574,7 +595,7 @@ pub(super) fn show(
                     viewport,
                     &table_model,
                     heading_height,
-                    (picked.as_deref(), active_row, &block),
+                    (&selected, active_row, active_column),
                     selection,
                 );
                 if reveal {
@@ -603,11 +624,15 @@ pub(super) fn show(
                 }
             })
     };
-    // The press has moved the selection to the box's cell.
+    // The press has moved the selection to the box's cell; the cells a
+    // box click flips are read again, as the press left them.
     if let Some((row, column)) = box_pressed {
-        let picked = group_rows(&rows, team_id, *selection.selected, selection.group);
-        let block = selected_block(&rows, picked.as_deref(), selection.cell, row);
-        let cells = block_cells(team_id, &rows, &cols, &block);
+        let active_row = rows
+            .iter()
+            .position(|row| row.slot == selection.cell.slot)
+            .unwrap_or(row);
+        let cells = selected_cells(&rows, selection.cell, active_row, cols.len());
+        let cells = cells_for(team_id, &rows, &cols, &cells);
         edits.extend(flip(&cols[column - 1], &rows[row], cells));
     }
     let inner = output.inner_rect;
@@ -658,7 +683,9 @@ pub(super) fn show(
         if !row_rect.is_positive() {
             continue;
         }
-        let row_picked = picked.as_ref().is_some_and(|rows| rows.contains(&index));
+        let row_picked = picked_rows
+            .as_ref()
+            .is_some_and(|rows| rows.contains(&index));
         if row_picked {
             let number = egui::Rect::from_min_size(
                 row_rect.min,
@@ -683,8 +710,8 @@ pub(super) fn show(
         paint_selection(
             ui,
             position,
-            block.0.contains(&index) && block.1.contains(&0),
-            index == active_row && selection.cell.column == 0,
+            selected.contains(&(index, 0)),
+            index == active_row && active_column == 0,
         );
     }
     // The groups' column runs, for the `gstart` edges and the row's
@@ -853,10 +880,12 @@ pub(super) fn show(
         }
     }
     // A sort a heading's click changed takes effect on the next draw:
-    // the block ends with the active cell alone selected.
+    // the block ends with the active cell alone selected, and the
+    // players selected together follow the cells that remain.
     if *selection.sort != sort_before {
         selection.cell.anchor.slot = selection.cell.slot;
         selection.cell.anchor.column = selection.cell.column;
+        sync_selection(&table_model, selection);
     }
     // The frozen columns' cells, in a child clipped to their band: the
     // place in the weak colour, the name's colour codes drawn and
@@ -957,15 +986,7 @@ pub(super) fn show(
                     pos.y - inner.min.y + shown_offset.y,
                 )
             });
-            gesture(
-                ui,
-                &response,
-                pos,
-                Some(index),
-                &gesture_ctx,
-                picked.as_deref(),
-                selection,
-            );
+            gesture(ui, &response, pos, Some(index), &gesture_ctx, selection);
         }
     }
     ui.painter().rect_stroke(
@@ -1012,8 +1033,8 @@ pub(super) fn show(
             .collect();
         let marked = texts.iter().position(|text| *text == own);
         if let Some(text) = lists::show(ui, list, rect, &texts, marked) {
-            let block = selected_block(&rows, picked.as_deref(), selection.cell, active);
-            let cells = block_cells(team_id, &rows, &cols, &block);
+            let cells = selected_cells(&rows, selection.cell, active, cols.len());
+            let cells = cells_for(team_id, &rows, &cols, &cells);
             edits.push(Edit::Typed(Typing { text, cells }));
         }
     }
@@ -1098,14 +1119,21 @@ fn put_left(ui: &mut egui::Ui, rect: egui::Rect, label: egui::Label) {
 
 /// The body cells in view (the draft's `tbody`): the rows the viewport
 /// covers and, of the scrollable columns, those it shows right of the
-/// frozen columns; every cell a widget AccessKit reads. Returns the
-/// rows drawn, for the frozen band's own, and what `gesture` returned.
+/// frozen columns; every cell a widget AccessKit reads. `selected` is the
+/// frame's set of selected `(row, column)` cells, `active_row` and
+/// `active_column` its active cell's — all taken before the draw, so a
+/// press during it shows from the next frame. Returns the rows drawn,
+/// for the frozen band's own, and what `gesture` returned.
 fn cells(
     ui: &mut egui::Ui,
     viewport: egui::Rect,
     table: &TableModel,
     heading_height: f32,
-    (picked, active_row, block): (Option<&[usize]>, usize, &Block),
+    (selected, active_row, active_column): (
+        &std::collections::HashSet<(usize, usize)>,
+        usize,
+        usize,
+    ),
     selection: &mut SelectionState,
 ) -> (std::ops::Range<usize>, Option<(usize, usize)>) {
     let first = first_row(viewport.min.y);
@@ -1136,8 +1164,8 @@ fn cells(
                 egui::vec2(placed.w, ROW_HEIGHT),
             );
             let column = at + 1;
-            let washed = block.0.contains(&index) && block.1.contains(&column);
-            let active = index == active_row && column == selection.cell.column;
+            let washed = selected.contains(&(index, column));
+            let active = index == active_row && column == active_column;
             let mark = row_marks.and_then(|marks| {
                 live_marks::field_mark(&marks, |kind| placed.column.carries(kind, row))
             });
@@ -1280,7 +1308,7 @@ fn cells(
             let pos = response
                 .interact_pointer_pos()
                 .map(|pos| egui::pos2(pos.x - origin.x, pos.y - origin.y));
-            let pressed = gesture(ui, &response, pos, None, &gesture_ctx, picked, selection);
+            let pressed = gesture(ui, &response, pos, None, &gesture_ctx, selection);
             box_pressed = box_pressed.or(pressed);
         }
     }

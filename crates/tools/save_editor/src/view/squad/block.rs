@@ -2,136 +2,196 @@
 //! presses, the drag and the keys that move the active cell and its
 //! block's other corner.
 
-use crate::view::{Selection, group_on, player_list};
+use crate::view::{Selection, player_list};
 
 use super::columns::{Column, RowRead};
 use super::grid::{BOX_SIDE, FROZEN, FROZEN_WIDTHS, ROW_HEIGHT, SelectionState, TableModel};
-use super::{Cell as ActiveCell, Cells};
+use super::{Apart, Cell as ActiveCell, Cells};
 
-/// The rows of the players selected together, as indices in the table's
-/// order; `None` when no group is on or none of its rows is shown (the
-/// draft's `squadGroupRows`).
-pub(super) fn group_rows(
+/// The selected cells as `(row, column)` pairs, each once, in the
+/// draft's `squadCells` order: the block between the anchor and the
+/// active cell in the table's row order — the anchor's slot found the
+/// active cell's way so a sort moves the rows under both — then the
+/// cells apart. A cell apart whose player the table does not show, or
+/// whose column it does not have, is left out. `active_row` is the
+/// active cell's row in the table's order and `columns` the scrollable
+/// columns' count, Pos being column 0.
+pub(super) fn selected_cells(
     rows: &[RowRead],
-    team_id: u32,
-    selected: Option<Selection>,
-    group: &[(u32, u8)],
-) -> Option<Vec<usize>> {
-    if !group_on(selected, group) {
-        return None;
-    }
-    let picked: Vec<usize> = rows
+    cell: &ActiveCell,
+    active_row: usize,
+    columns: usize,
+) -> Vec<(usize, usize)> {
+    let anchor_row = rows
         .iter()
-        .enumerate()
-        .filter_map(|(index, row)| group.contains(&(team_id, row.slot)).then_some(index))
-        .collect();
-    (!picked.is_empty()).then_some(picked)
+        .position(|row| row.slot == cell.anchor.slot)
+        .unwrap_or(active_row);
+    let mut cells = Vec::new();
+    for row in anchor_row.min(active_row)..=anchor_row.max(active_row) {
+        for column in cell.anchor.column.min(cell.column)..=cell.anchor.column.max(cell.column) {
+            cells.push((row, column));
+        }
+    }
+    for apart in &cell.apart {
+        if apart.column > columns {
+            continue;
+        }
+        if let Some(row) = rows.iter().position(|row| row.slot == apart.slot) {
+            let cell = (row, apart.column);
+            if !cells.contains(&cell) {
+                cells.push(cell);
+            }
+        }
+    }
+    cells
 }
 
-/// A press on `row`'s cell in `column` (the draft's `pressRow`, without
-/// its editing and drag parts): with Ctrl the row's player toggles in the
-/// group and the active cell stays on one of the group's rows; without
-/// Ctrl a press inside the group keeps it, one outside ends it, and with
-/// no group on the row's player becomes the selected one. The press sets
-/// both corners of the selected block unless Shift holds the anchor.
+/// The rows of the players selected together (the draft's
+/// `squadGroupRows`): with cells apart, the active cell's row then every
+/// row holding a selected cell, each once; `None` without cells apart,
+/// when no group is on. `cells` is `selected_cells`' answer for the
+/// same draw.
+pub(super) fn group_rows(
+    cells: &[(usize, usize)],
+    active_row: usize,
+    apart: bool,
+) -> Option<Vec<usize>> {
+    if !apart {
+        return None;
+    }
+    let mut rows = vec![active_row];
+    for &(row, _) in cells {
+        if !rows.contains(&row) {
+            rows.push(row);
+        }
+    }
+    Some(rows)
+}
+
+/// The `selected` cells as an edit's `Cells`: each cell's row's roster
+/// slot paired with its column, a column the table lacks dropped, in
+/// slot order for `write_cells`.
+pub(super) fn cells_for(
+    team_id: u32,
+    rows: &[RowRead],
+    columns: &[Column],
+    selected: &[(usize, usize)],
+) -> Cells {
+    let mut cells: Vec<(u8, Column)> = selected
+        .iter()
+        .filter_map(|&(row, column)| {
+            super::columns::at(columns, column).map(|column| (rows[row].slot, column))
+        })
+        .collect();
+    cells.sort_by_key(|&(slot, _)| slot);
+    Cells { team_id, cells }
+}
+
+/// The players selected together follow the selected cells (the draft's
+/// `squadSyncSel`): with cells apart, the rows holding a selected cell —
+/// the active cell's first — are the selected player and the group;
+/// without, the active cell's row is the selected player and no group
+/// is on.
+pub(super) fn sync_selection(table: &TableModel, selection: &mut SelectionState) {
+    let rows = table.rows;
+    let team_id = table.team.id;
+    let Some(active_row) = rows.iter().position(|row| row.slot == selection.cell.slot) else {
+        return;
+    };
+    let cells = selected_cells(rows, selection.cell, active_row, table.placed.len());
+    match group_rows(&cells, active_row, !selection.cell.apart.is_empty()) {
+        Some(group) => {
+            *selection.selected = Some(Selection::Player(team_id, rows[group[0]].slot));
+            *selection.group = if group.len() > 1 {
+                group.iter().map(|&row| (team_id, rows[row].slot)).collect()
+            } else {
+                Vec::new()
+            };
+        }
+        None => {
+            *selection.selected = Some(Selection::Player(team_id, rows[active_row].slot));
+            selection.group.clear();
+        }
+    }
+}
+
+/// A press on `row`'s cell in `column` (the draft's `pressRow`): with
+/// Ctrl the selection's cells join the cells apart and the pressed cell
+/// becomes the active one, its own block — or, pressed already selected,
+/// it leaves them and the last cell selected becomes the active one, the
+/// only selected cell never leaving; without Ctrl a Shift press widens
+/// the active cell's block alone and a plain press ends the cells apart.
+/// Every press syncs the players selected together to the cells. Returns
+/// whether a drag from the press widens the active cell's block — every
+/// press but a Ctrl+press that took a cell out.
 fn press_row(
     table: &TableModel,
     row: usize,
     column: usize,
     modifiers: egui::Modifiers,
     selection: &mut SelectionState,
-) {
+) -> bool {
     let ctrl = modifiers.command;
     let Some(pressed) = table.rows.get(row) else {
-        return;
+        return false;
     };
     let rows = table.rows;
-    let team_id = table.team.id;
+    // Whether the press was a Ctrl+press that added a cell: only its drag
+    // widens the new active cell's block.
+    let mut added = false;
     if ctrl {
-        player_list::toggle_in_group(
-            &mut *selection.selected,
-            &mut *selection.group,
-            team_id,
-            pressed.slot,
-        );
-        let grouped = group_rows(rows, team_id, *selection.selected, selection.group);
-        let selected_row = match *selection.selected {
-            Some(Selection::Player(team, slot)) if team == team_id => rows
-                .iter()
-                .position(|row| row.slot == slot)
-                .map(|row| vec![row]),
-            _ => None,
-        };
-        if let Some(now) = grouped.or(selected_row) {
-            let at = if now.contains(&row) { row } else { now[0] };
-            selection.cell.slot = rows[at].slot;
+        let active_row = rows.iter().position(|row| row.slot == selection.cell.slot);
+        let held: Vec<(u8, usize)> = active_row
+            .map(|active_row| selected_cells(rows, selection.cell, active_row, table.placed.len()))
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(row, column)| (rows[row].slot, column))
+            .collect();
+        let held_len = held.len();
+        let clicked = (pressed.slot, column);
+        let mut rest = held.clone();
+        rest.retain(|&cell| cell != clicked);
+        if rest.len() < held_len {
+            // Taken out: the last cell selected becomes the active one;
+            // the only selected cell stays, unchanged.
+            let Some(last) = rest.pop() else {
+                return false;
+            };
+            selection.cell.slot = last.0;
+            selection.cell.column = last.1;
+            selection.cell.apart = rest
+                .into_iter()
+                .map(|(slot, column)| Apart { slot, column })
+                .collect();
+        } else {
+            selection.cell.apart = held
+                .into_iter()
+                .map(|(slot, column)| Apart { slot, column })
+                .collect();
+            selection.cell.slot = pressed.slot;
+            selection.cell.column = column;
+            added = true;
         }
     } else {
-        let picked = group_rows(rows, team_id, *selection.selected, selection.group);
-        if picked.as_ref().is_some_and(|rows| !rows.contains(&row)) {
-            selection.group.clear();
+        if !modifiers.shift {
+            selection.cell.anchor.slot = pressed.slot;
+            selection.cell.anchor.column = column;
+            selection.cell.apart.clear();
         }
         selection.cell.slot = pressed.slot;
-        if group_rows(rows, team_id, *selection.selected, selection.group).is_none() {
-            *selection.selected = Some(Selection::Player(team_id, pressed.slot));
-        }
+        selection.cell.column = column;
     }
-    selection.cell.column = column;
     if ctrl || !modifiers.shift {
         selection.cell.anchor.slot = selection.cell.slot;
-        selection.cell.anchor.column = column;
+        selection.cell.anchor.column = selection.cell.column;
     }
+    sync_selection(table, selection);
+    !ctrl || added
 }
 
-/// The selection's block: its rows and columns.
-pub(super) type Block = (Vec<usize>, std::ops::RangeInclusive<usize>);
-
-/// The selection's block (the draft's `squadCells`): the rows and
-/// columns its cells fill — the rectangle between the active cell and
-/// its anchor in the table's row order, the anchor's slot found the
-/// active cell's way so a sort moves the rows under both; or, the
-/// players selected together, the block's columns in their rows and no
-/// other row. The wash and the next slice's writes both read it.
-/// `active_row` is the active cell's row in the table's order.
-pub(super) fn selected_block(
-    rows: &[RowRead],
-    picked: Option<&[usize]>,
-    cell: &ActiveCell,
-    active_row: usize,
-) -> Block {
-    let anchor_row = rows
-        .iter()
-        .position(|row| row.slot == cell.anchor.slot)
-        .unwrap_or(active_row);
-    let rows: Vec<usize> = match picked {
-        Some(picked) => picked.to_vec(),
-        None => (anchor_row.min(active_row)..=anchor_row.max(active_row)).collect(),
-    };
-    let columns = cell.anchor.column.min(cell.column)..=cell.anchor.column.max(cell.column);
-    (rows, columns)
-}
-
-/// The cells of `block`, for an edit to go to.
-pub(super) fn block_cells(
-    team_id: u32,
-    rows: &[RowRead],
-    columns: &[Column],
-    block: &Block,
-) -> Cells {
-    Cells {
-        team_id,
-        slots: block.0.iter().map(|&row| rows[row].slot).collect(),
-        columns: block
-            .1
-            .clone()
-            .filter_map(|column| super::columns::at(columns, column))
-            .collect(),
-    }
-}
-
-/// The egui memory id a drag's armed flag is kept under: armed on a
-/// press that was not Ctrl's, so the drag a Ctrl press starts does not
-/// extend the block.
+/// The egui memory id a drag's armed flag is kept under: armed by the
+/// press unless it was a Ctrl+press that took a cell out, so only the
+/// presses the draft arms a drag on extend the block.
 const DRAG_ARMED: &str = "save_editor squad cell drag";
 
 /// The drawn table's facts a row hit region's press or drag reads: the
@@ -177,17 +237,15 @@ fn cell_under(ctx: &GestureCtx, pos: egui::Pos2) -> Option<(usize, usize)> {
 /// `onmouseenter`): the press acts on the button's way down — `press_row`
 /// on the cell under the pointer, `fallback_row`'s for # and Name — and
 /// a held drag moves the active cell to each cell the pointer enters,
-/// the anchor kept, its row alone while players are selected together.
-/// `pos` is the pointer's content position. Returns the row and column
-/// of a cell pressed in its middle, where a box stands, unless Shift or
-/// Ctrl made the press a selection.
+/// the anchor and the cells apart kept. `pos` is the pointer's content
+/// position. Returns the row and column of a cell pressed in its middle,
+/// where a box stands, unless Shift or Ctrl made the press a selection.
 pub(super) fn gesture(
     ui: &egui::Ui,
     response: &egui::Response,
     pos: Option<egui::Pos2>,
     fallback_row: Option<usize>,
     ctx: &GestureCtx,
-    picked: Option<&[usize]>,
     selection: &mut SelectionState,
 ) -> Option<(usize, usize)> {
     let pos = pos?;
@@ -207,17 +265,53 @@ pub(super) fn gesture(
         let cell = at.or_else(|| fallback_row.map(|row| (row, selection.cell.column)));
         let (row, column) = cell?;
         let modifiers = ui.input(|input| input.modifiers);
-        press_row(ctx.table, row, column, modifiers, selection);
+        let on_box = at
+            .and_then(|(_, at_column)| at_column.checked_sub(1))
+            .and_then(|at| ctx.table.placed.get(at))
+            .is_some_and(|placed| {
+                let middle = egui::pos2(
+                    placed.x + placed.w / 2.0,
+                    ctx.heading_height + (row as f32 + 0.5) * ROW_HEIGHT,
+                );
+                egui::Rect::from_center_size(middle, egui::Vec2::splat(BOX_SIDE)).contains(pos)
+            });
+        // A plain press on a selected card's box flips every selected
+        // card and keeps the selection; on any other cell it is a press.
+        let selected_box = on_box
+            && !modifiers.shift
+            && !modifiers.command
+            && at.is_some_and(|(box_row, box_column)| {
+                let is_card = box_column
+                    .checked_sub(1)
+                    .and_then(|at| ctx.table.placed.get(at))
+                    .zip(ctx.table.rows.get(box_row))
+                    .is_some_and(|(placed, row)| {
+                        matches!(placed.column.cell(row), super::columns::Cell::Check(_))
+                    });
+                is_card
+                    && ctx
+                        .table
+                        .rows
+                        .iter()
+                        .position(|row| row.slot == selection.cell.slot)
+                        .is_some_and(|active_row| {
+                            selected_cells(
+                                ctx.table.rows,
+                                selection.cell,
+                                active_row,
+                                ctx.table.placed.len(),
+                            )
+                            .contains(&(box_row, box_column))
+                        })
+            });
+        let armed = if selected_box {
+            false
+        } else {
+            press_row(ctx.table, row, column, modifiers, selection)
+        };
         ui.ctx().data_mut(|data| {
-            data.insert_temp(egui::Id::unique(DRAG_ARMED), !modifiers.command);
+            data.insert_temp(egui::Id::unique(DRAG_ARMED), armed);
         });
-        let placed = ctx.table.placed.get(at?.1.checked_sub(1)?)?;
-        let middle = egui::pos2(
-            placed.x + placed.w / 2.0,
-            ctx.heading_height + (row as f32 + 0.5) * ROW_HEIGHT,
-        );
-        let on_box =
-            egui::Rect::from_center_size(middle, egui::Vec2::splat(BOX_SIDE)).contains(pos);
         return (on_box && !modifiers.shift && !modifiers.command).then_some((row, column));
     }
     let (row, column) = at?;
@@ -228,12 +322,10 @@ pub(super) fn gesture(
     if !armed {
         return None;
     }
-    if picked.is_some() {
-        selection.cell.column = column;
-    } else if let Some(player) = ctx.table.rows.get(row) {
+    if let Some(player) = ctx.table.rows.get(row) {
         selection.cell.slot = player.slot;
         selection.cell.column = column;
-        *selection.selected = Some(Selection::Player(ctx.table.team.id, player.slot));
+        sync_selection(ctx.table, selection);
     }
     None
 }
@@ -309,14 +401,13 @@ pub(super) fn move_step(ui: &egui::Ui, holder: egui::Id) -> Option<(isize, isize
     None
 }
 
-/// Moves the active cell by the step (the draft's `squadMove`): with
-/// players selected together a row step goes from one of their rows to
-/// the next and only a column step moves the cell's column alone;
-/// without, the active cell's row becomes the selected player. Each
-/// edge stops the move. Returns whether the cell moved.
+/// Moves the active cell by the step (the draft's `squadMove`), to the
+/// next row or column whatever is selected: `extend` (Shift) keeps the
+/// anchor and the cells apart, a plain step ends them. Each edge stops
+/// the move. The players selected together follow the cells. Returns
+/// whether the cell moved.
 pub(super) fn move_active(
     table: &TableModel,
-    picked: Option<&[usize]>,
     active_row: usize,
     (dr, dc, extend): (isize, isize, bool),
     selection: &mut SelectionState,
@@ -325,17 +416,7 @@ pub(super) fn move_active(
     if rows.is_empty() {
         return false;
     }
-    let mut row = active_row as isize + dr;
-    if dr != 0
-        && let Some(picked) = picked
-    {
-        let at = picked
-            .iter()
-            .position(|&row| row == active_row)
-            .unwrap_or(0) as isize;
-        row = picked[(at + dr).clamp(0, picked.len() as isize - 1) as usize] as isize;
-    }
-    let row = row.clamp(0, rows.len() as isize - 1) as usize;
+    let row = (active_row as isize + dr).clamp(0, rows.len() as isize - 1) as usize;
     let column =
         (selection.cell.column as isize + dc).clamp(0, table.placed.len() as isize) as usize;
     if row == active_row && column == selection.cell.column {
@@ -346,9 +427,8 @@ pub(super) fn move_active(
     if !extend {
         selection.cell.anchor.slot = selection.cell.slot;
         selection.cell.anchor.column = column;
+        selection.cell.apart.clear();
     }
-    if picked.is_none() {
-        *selection.selected = Some(Selection::Player(table.team.id, selection.cell.slot));
-    }
+    sync_selection(table, selection);
     true
 }
