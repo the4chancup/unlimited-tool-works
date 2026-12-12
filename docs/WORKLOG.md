@@ -55,7 +55,8 @@ each line saying what it waits on.
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
   (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) ruled, its fix slice (`a1cobfix2fix`) running, one part waiting on a question to the maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
   both built on Sonnet, whose trial as a sidekick has ended; the first's SWE-2 round (`S1cmplist`) is ruled, its fixes (`s1cmplistfix`) merged, Astra's round briefed for the next Codex window.
-- The hooks' script round (`S1fgverify`, with `S1timegate` and `S1pclogon`), running on SWE-2.1 and Flash.
+- The hooks' script round (`S1fgverify`, with `S1timegate` and `S1pclogon`) ruled and its fixes made (`s1hooksfix`).
+- The SWE-2 round over the lead's tests (`S1pairingroom` with `S14fasurv`), running on SWE-2.1 and Flash.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2372,8 +2373,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 file onto PES 2019's `/co/` in the 600-point window) shows the list's room there is over its
                 240-point cap and the list reaches the cap, so `pairing_rows` needs no change. Seen failing on the
                 list given half its room (158 points); clippy and fmt clean (`.tmp/lead/pairingroom_clippy.log`)
-                - [ ] **S1pairingroom** its SWE-2 round, one test by the lead with no sidekick, at a free SWE-2.1
-                  hour, in one round with `S14fasurv`, its paid round `A1leadtests` after; brief `.tmp/s1leadtests.md` in
+                - [~] **S1pairingroom** its SWE-2 round, one test by the lead with no sidekick, running on SWE-2.1
+                  and Flash from 06:04, in one round with `S14fasurv`, its paid round `A1leadtests` after; brief `.tmp/s1leadtests.md` in
                   `4cc-studio-temp/review_leadtests` (a worktree at `b237bccaf`, both diffs beside it)
           - [x] **A1seruleds1b** `s1`'s picture dialog and Copy/swap stats, ruled 2026-12-12 05:06
             (`.tmp/duck_rulings.md`): 10 of 15 accepted, two of reach (a): the line named the stronger hand on PES
@@ -9640,7 +9641,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               (A1cobfix2-3 to -7), the texts and comments (-8 to -12, from a search of every text stating where a
               compile's bins, records and loose configs come from), three simplifications (-13 to -15). Running
               from 05:36 in `4cc-studio-temp/sk_a1cobfix2fix` (branch `sk/a1cobfix2fix`, brief
-              `.tmp/brief_a1cobfix2fix.md` there); the lead regenerates the draft help after the merge
+              `.tmp/brief_a1cobfix2fix.md` there); the lead regenerates the draft help after the merge. Its first run
+              ended 06:00 with every deliverable and red run; its rework (`.tmp/brief_a1cobfix2fixr1.md`), running
+              from 06:02: TC-OUT-22's second compile brings a kit config of its own, as Astra's scenario did, rather
+              than asserting the held question's no-change case, plus line widths and one spec sentence
             - [ ] **S1a1cobfix2fix** the SWE-2 loop over `a1cobfix2fix`
             - [ ] **A2cobfix2** Astra's second round, after `S1a1cobfix2fix`'s loop ends
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
@@ -10554,8 +10558,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       `last` starts empty after such a pass. A wrong version (`last` never taken from the pass
                       before) seen red on the existing closing test; by the lead, 2026-12-12. Checks:
                       `.tmp/lead/4fasurv_verify.log` (the crate's tests, clippy), fmt
-                      - [ ] **S14fasurv** its SWE-2 round, the lead's change with no sidekick, in one round with
-                        `S1pairingroom` at a free SWE-2.1 hour; shipped code, so a paid round follows its loop
+                      - [~] **S14fasurv** its SWE-2 round, the lead's change with no sidekick, in one round with
+                        `S1pairingroom`, running from 06:04; shipped code, so a paid round follows its loop
                         (`A1leadtests`, with `S1pairingroom`'s test)
                       - [ ] **A1leadtests** Astra's round over `4FASURV` (`b237bccaf`) and `pairingroom`'s test
                         (`764f39d01`), after `S1pairingroom` and `S14fasurv`'s loop ends
@@ -11330,15 +11334,24 @@ points there.
   `just pipeline` without `run_detached.py` or `run_in_background`, with its test and the share's copy. Done
   2026-12-12 (the share's `897f851`): both recipes run as a command in the foreground are refused, two wrong
   versions seen red (the background call refused, a later word taken for the recipe)
-  - [~] **S1fgverify** its one SWE-2 round (a hook), in one script round with `S1timegate` and `S1pclogon`, running
-    on SWE-2.1 and Flash from 05:01; brief `.tmp/s1hooks.md` in `4cc-studio-temp/review_s1hooks`
-    (a worktree of claude-config-share at `c218a48`, both diffs, the logon file and the RUNBOOK's paragraph beside
-    it)
-- [ ] **PIPEFAIL** the lead keeps chaining commands into `tail` without `set -o pipefail`: the Bash hook refused it
-  four times between 05:00 and 05:25 on 2026-12-12, a fifth at 05:33 (and before, overseer firings 192 and 193), each a retry. The
-  rule and the refusal have not removed the cause. The fix to weigh: the hook's rewrite step (`bash_rewrite.py`)
-  prefixes `set -o pipefail &&` itself where it now refuses, so the command runs as meant; a change to a shared
-  hook, synced to claude-config-share
+  - [x] **S1fgverify** its one SWE-2 round (a hook), in one script round with `S1timegate` and `S1pclogon`
+    (`.tmp/s1hooks.md` in `4cc-studio-temp/review_s1hooks`), ruled 2026-12-12 05:47 (the rulings' "Round
+    S1hooks"): 10 of 23 accepted, three of reach (a): `just --show` refused for nothing, an approximate `~HH:MM`
+    time not read, the logon file's ssh probe able to hang
+    - [x] **s1hooksfix** the round's fixes, the lead's, owing no round, done 2026-12-12 (the share's `32e5da0`):
+      the guard passes `just --show`, `--dry-run` and `--list`, its docstring states the forms it does not read,
+      and three test cases fail on a guard missing each part of its condition; `time_guard.py` reads `~HH:MM`,
+      its refusal names the clock's time, and a test runs it as the hook; each new test seen red. The logon file's
+      ssh probe has 30 seconds and no input (run by hand: 0 on an answer, 124 on a timeout), its comment and the
+      RUNBOOK's sentence say what the driver's start needs the VPS for, and the restart names
+      `.tmp/driver_pc.log`
+- [x] **PIPEFAIL** the lead kept chaining commands into `tail` without `set -o pipefail`: the Bash hook refused it
+  six times between 05:00 and 05:43 on 2026-12-12 (and before, overseer firings 192 and 193), each a retry; the
+  rule and the refusal had not removed the cause. Done 2026-12-12 (the share's `758bc28`): `bash_rewrite.py` puts
+  `set -o pipefail` first in such a chain and the guard no longer refuses it; its tests red without the rewrite,
+  and a live chain ran unrefused
+  - [ ] **S1pipefail** its one SWE-2 round (a hook), at a free SWE-2.1 hour; brief `.tmp/s1pipefail.md` in
+    `4cc-studio-temp/review_s1pipefail` (a worktree of claude-config-share at `32e5da0`, the diff beside it)
 - [ ] **TIMEGATE2** `time_guard.py` reads only times written with their date (`YYYY-MM-DD HH:MM`), so at 05:25 on
   2026-12-12 the lead wrote an Astra run's start three minutes ahead, as a bare "from HH:MM", in the worklog, and
   the guard let it through; the lead saw it against the log's creation time and fixed it before any commit. The
@@ -11350,7 +11363,7 @@ points there.
   slip, overseer firing 190) had already failed once. Caught before any commit. Done the same night (the share's
   `c218a48`): `time_guard.py`, a Write/Edit hook, refuses a `WORKLOG.md` or memory edit whose new text dates a
   time today more than a minute ahead of the clock; two wrong versions seen red, and a live edit refused
-  - [~] **S1timegate** its one SWE-2 round (a hook), in `S1fgverify`'s script round
+  - [x] **S1timegate** its one SWE-2 round (a hook), in `S1fgverify`'s script round, ruled with it
 - [x] **CHKRUN** 2026-12-10, fixed 2026-12-11: a plain checkbox (any but the ability cards', which `a1warnmenufix` made
   close their entry) pressed twice within
   `RUN_PAUSE` leaves nothing to undo, where `plans/save_editor.md` (the paragraph "One entry per gesture") says
@@ -12789,7 +12802,8 @@ points there.
   that loaded `DRIVERSTOP` (`just driver stop` killed the driver alone, then the file started it again):
   the old log was kept, the new one began, the driver ran below normal, and the held lane went on once
   released. Not seen yet: an actual logon
-  - [~] **S1pclogon** its one SWE-2 round (the file and RUNBOOK's sentence), in `S1fgverify`'s script round
+  - [x] **S1pclogon** its one SWE-2 round (the file and RUNBOOK's sentence), in `S1fgverify`'s script round, ruled
+    with it
 - [x] **VPSRUSTUP** 2026-12-07: `mcheck4`'s Linux gates failed five of `commit_test.py`'s tests, new
   since the last Linux gates: each builds a repository under the temp folder, where the VPS's rustup
   had no default toolchain, so rustfmt could not start and `commit.py` read that as a file rustfmt

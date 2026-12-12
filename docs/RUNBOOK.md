@@ -315,10 +315,12 @@ is listed and makes the run exit 1, as untested mutants do, until a whole run of
 triaged.
 
 **The mutation driver's rolling job runs the whole-crate runs nobody waits on.** The driver
-runs on the maintainer's PC: a file in their Startup folder, `utw_mutation_driver.vbs`, starts
-it hidden at logon, once the VPS answers over ssh or after 5 minutes without an answer (the
-driver's start cleans up the VPS's orphaned jobs and sends the queued ones only once), and after a stop the lead starts it again detached
-(`python ~/.claude/tools/run_detached.py <log> just driver run`). It is left running: the diff runs (`mutants-diff`,
+runs on the maintainer's PC. A file in their Startup folder, `utw_mutation_driver.vbs`, starts
+it hidden at logon, once the VPS answers over ssh or after 5 minutes without an answer, since
+the driver's start removes the VPS's orphaned jobs. After a stop, the lead starts it again
+detached, into the same log the logon start keeps
+(`python ~/.claude/tools/run_detached.py .tmp/driver_pc.log just driver run`). It is left
+running: the diff runs (`mutants-diff`,
 `mutants-closure` and so the checkpoint) queue their jobs on it, and refuse when it is not
 running. Whenever its queue holds no job, it queues
 the crate checked longest ago that has a mutant to run, with its extra pass, on `HEAD`'s
