@@ -2125,10 +2125,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           to push back if it complicates too much). Pushed back 2026-12-12: team rows between teams for every key,
           block and sort to step over, and a team named on its captain and Live AATF's team-wide issues, while
           Squad already opens on the selected player's team (DECISIONS "Squad keeps showing one team")
-        - [/] **cardstoggle** the Show row's "Only the cards each player has" box becomes a toggle, Cards: All or
-          Owned (the maintainer, 2026-12-12): the plan's "Showing columns" bullet, SE-GUI-96 and 97, DECISIONS
-          2026-12-12; drafted in `squadFilters` (`.tmp/lead/cardstoggle/owned_page.png`). The build next, with the
-          others
+        - [/] **cardstoggle** the Show row's "Only the cards each player has" box becomes a toggle, Cards: All,
+          Owned or Short (the maintainer, 2026-12-12), Short being Owned with the editor's own short card names
+          (AcroClear), the full name on hover; the setting becomes `squad_cards`. The plan's "Showing columns"
+          bullet, SE-GUI-96 and 97, DECISIONS 2026-12-12; drafted in `squadFilters`, `CARD_SHORT` and `heldName`
+          (`.tmp/lead/cardstoggle/pes21_short_right.png`, `cards_short_probe.py`: on PES 2021 the table 2945 px
+          wide under Owned, 2490 under Short). The build next, with the others
         - [/] **headheight** on PES 19 and 21 saves, switching the Cards toggle moved the whole table (the maintainer,
           2026-12-12): the heading row's height came from the shown headings, a card's the longest there. Now as
           tall as the version's longest heading, shown or not: the plan's "Headings" bullet, SE-GUI-96, DECISIONS

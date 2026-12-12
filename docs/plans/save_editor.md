@@ -1377,10 +1377,14 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   the longest heading the save's version has, shown or not, so the Show row's boxes and the
   Cards toggle never move the table up or down.
 - **Showing columns.** A Show row over the table's right end has a box per group, then All
-  and None, then a Cards toggle, All or Owned. Owned replaces the card groups' columns with
-  each player's cards in order, the n-th card of every player in the n-th column, so they
-  line up and each column is as wide as its widest card; it is for reading only. The boxes
-  and the toggle are a tool setting, as the positions' layout is.
+  and None, then a Cards toggle: All, Owned or Short. Owned replaces the card groups' columns
+  with each player's cards in order, the n-th card of every player in the n-th column, so
+  they line up and each column is as wide as its widest card; it is for reading only. Short
+  is Owned with each card's short name, one word in the name's capitals (AcroClear for
+  Acrobatic Clear, ManMark for Man Marking), and its full name on hover, so more of a
+  player's cards fit on screen. The short names are the editor's own, since the game has
+  none; the draft's `CARD_SHORT` lists them. The boxes and the toggle are a tool setting, as
+  the positions' layout is.
 - **Cells.** A rating is its letter: A on green, B on the selection colour, C plain and weak,
   so the playable positions stand out. A card is a checkbox, Captain a radio (a team has
   one), Stronger foot and hand L or R.
@@ -4199,10 +4203,12 @@ SE-GUI-96  GIVEN Squad on /gd/, the official ruleset picked, player 72203 holdin
                 group is shown; WHEN the Cards
                 toggle is set to Owned THEN the Skills, Tricks and COM playing styles
                 columns give way to two Cards held columns, 72203's row reading Heading then
-                Scissors Feint, 72207's Heading in the first, every other row empty; after
-                each of these clicks the first row's top stands where it did; WHEN a
+                Scissors Feint, 72207's Heading in the first, every other row empty; WHEN it
+                is set to Short THEN 72203's row reads Heading then Scissors, and hovering
+                Scissors shows Scissors Feint; after each of these clicks the first row's top
+                stands where it did; WHEN a
                 held card is clicked and Space pressed THEN nothing changes; WHEN the view is
-                built again from the tool's settings THEN the toggle still reads Owned; GIVEN
+                built again from the tool's settings THEN the toggle still reads Short; GIVEN
                 72203 holding only Heading and the COM playing style Trickster, and the toggle
                 on Owned, WHEN Skills is unticked THEN his row reads Trickster alone; GIVEN the
                 dbc7 ruleset, which sets no cards apart, THEN the Show row has no Tricks and

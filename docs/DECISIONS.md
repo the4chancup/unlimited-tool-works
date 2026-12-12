@@ -22137,3 +22137,13 @@ Why: the maintainer, trying the Cards toggle on PES 19 and PES 21 saves: the lon
 a card's, so switching to Owned shortened the row and the whole table jumped. A row sized to what is
 shown moves the rows under the pointer whenever a group comes or goes.
 Plan: plans/save_editor.md, "The Squad screen", the "Headings" bullet, and SE-GUI-96, edited.
+
+## 2026-12-12 — save_editor — Squad's Cards toggle gains Short, with the editor's own short card names
+Decision: the Cards toggle has a third choice, Short: Owned's layout with each card's short name, one
+word in the name's capitals (AcroClear, ManMark), its full name on hover. The editor defines a short
+name for every skill card and COM playing style (the draft's `CARD_SHORT`). The setting becomes
+`squad_cards`, one of "all", "owned" and "short", in place of the `squad_cards_held` true or false.
+Why: the maintainer's ask: Owned's full names make the cards columns wide, and short names fit more of
+a player's cards on screen. The game has no short names, so they are new. The setting is renamed
+plainly, with no reading of the old key: no release has shipped the Squad screen yet.
+Plan: plans/save_editor.md, "The Squad screen", the "Showing columns" bullet, and SE-GUI-96, edited.

@@ -2847,6 +2847,24 @@ function cardName(key) {
       : i > 0 && SMALL_WORDS.includes(w) ? w
       : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
+// A card's short name, for the Squad table's Cards Short mode: one word in the name's own
+// capitals, so a player's cards fit in narrow columns side by side.
+const CARD_SHORT = {
+  scissors_feint: "Scissors", flip_flap: "FlipFlap", marseille_turn: "Marseille", sombrero: "Sombrero",
+  cut_behind_and_turn: "CutBehind", scotch_move: "Scotch", heading: "Heading", long_range_drive: "LongDrive",
+  knuckle_shot: "Knuckle", acrobatic_finishing: "AcroFinish", heel_trick: "HeelTrick",
+  first_time_shot: "FirstTime", one_touch_pass: "OneTouch", weighted_pass: "Weighted",
+  pinpoint_crossing: "Pinpoint", outside_curler: "OutCurler", rabona: "Rabona", low_lofted_pass: "LowLofted",
+  low_punt_trajectory: "LowPunt", long_throw: "LongThrow", gk_long_throw: "GKThrow", malicia: "Malicia",
+  man_marking: "ManMark", track_back: "TrackBack", acrobatic_clear: "AcroClear", captaincy: "Captaincy",
+  super_sub: "SuperSub", fighting_spirit: "Fighting", double_touch: "DblTouch", crossover_turn: "Crossover",
+  step_on_skill: "StepOn", chip_shot: "ChipShot", dipping_shots: "Dipping", rising_shots: "Rising",
+  no_look_pass: "NoLook", gk_high_punt: "GKPunt", penalty_specialist: "PenSpec",
+  gk_penalty_specialist: "GKPenSpec", interception: "Intercept", long_range_shooting: "LongShoot",
+  through_passing: "ThruPass",
+  trickster: "Trickster", mazing_run: "MazingRun", speeding_bullet: "Speeding", incisive_run: "Incisive",
+  long_ball_expert: "LongBall", early_cross: "EarlyCross", long_ranger: "LongRanger",
+};
 // A stat's name as the open save's PES version shows it, where it is not
 // the id's title case. PES 2021 has PES 2020's names, and calls Form
 // Conditioning, which the draft does not show yet.
@@ -5664,13 +5682,14 @@ const SQUAD_GROUPS = ["general", "main", "positions", "abilities", "skills", "as
 const squadGroupTitle = g => ({ general: "General info", main: "Main stats",
   positions: "Playable positions", abilities: "Ability stats", skills: "Skills",
   aside: asideCards().title, com: "COM playing styles" })[g];
-// The groups shown and the cards-held mode: a tool setting, as the positions' layout is
-// (localStorage stands for the settings file).
+// The groups shown and the Cards toggle (`all`, `owned`, `short`): a tool setting, as the
+// positions' layout is (localStorage stands for the settings file).
 const SQUAD_SHOW = (() => {
   const saved = JSON.parse(localStorage.getItem("save_editor.squad") || "null") || {};
   // A list saved before Other stats became Main stats names it `other`.
   const groups = saved.groups && saved.groups.map(g => g === "other" ? "main" : g);
-  return { groups: groups || SQUAD_GROUPS.slice(), held: !!saved.held };
+  return { groups: groups || SQUAD_GROUPS.slice(),
+    cards: ["owned", "short"].includes(saved.cards) ? saved.cards : "all" };
 })();
 const saveSquadShow = () => localStorage.setItem("save_editor.squad", JSON.stringify(SQUAD_SHOW));
 // The cell selection (row and column indices of the table as drawn), the value being typed,
@@ -5689,7 +5708,7 @@ function squadColumns(team, every) {
     ({ key, group, label, kind: "num", get, put, min, max, field });
   const shown = (stored, max) => [stored + 1, max];
   const cardFields = { skills: ["skills", "cards"], aside: ["skills", "aside", "cards"], com: ["com_styles", "cards"] };
-  const card = (group, list, k) => ({ key: group + ":" + k, group, label: cardName(k), kind: "check",
+  const card = (group, list, k) => ({ key: group + ":" + k, group, label: cardName(k), card: k, kind: "check",
     field: cardFields[group], markOn: p => list(p).includes(k),
     get: p => list(p).includes(k),
     put: (p, on) => { const arr = list(p).filter(s => s !== k); if (on) arr.push(k); setList(p, group, arr); } });
@@ -5733,7 +5752,7 @@ function squadColumns(team, every) {
   if (every) return cols;
   const groups = SQUAD_SHOW.groups;
   const wanted = cols.filter(c => c.group === "frozen" || groups.includes(c.group));
-  if (!SQUAD_SHOW.held) return wanted;
+  if (SQUAD_SHOW.cards === "all") return wanted;
   // Cards held: the card groups' columns give way to one cell listing each player's cards,
   // left-aligned, in the groups' order.
   const cardGroups = ["skills", "aside", "com"].filter(g => groups.includes(g));
@@ -5842,9 +5861,11 @@ function squadCellText(col, p) {
   const x = col.get(p);
   if (col.kind === "check" || col.kind === "radio") return x ? "1" : "0";
   if (col.kind === "side") return x === "left" ? "L" : "R";
-  if (col.kind === "held") return x ? x.label : "";
+  if (col.kind === "held") return x ? heldName(x) : "";
   return String(x);
 }
+// A held card's name as its chip shows it: the short one under Cards Short.
+const heldName = card => SQUAD_SHOW.cards === "short" ? CARD_SHORT[card.card] : card.label;
 function squadCopy() {
   const team = selTeam(), cols = squadColumns(team), rows = squadRows(team, cols);
   const p = rows[SQ.active.r], col = cols[SQ.active.c];
@@ -5978,7 +5999,9 @@ function squadCellContent(col, p) {
   if (col.kind === "radio") return h("span", { class: "sqradio" + (x ? " on" : "") });
   if (col.kind === "side") return x === "left" ? "L" : "R";
   if (col.kind === "pick") return col.short ? x : cardName(x);
-  if (col.kind === "held") return x ? h("span", { class: "chip" }, x.label) : "";
+  // A short name gives the full one on hover.
+  if (col.kind === "held") return x ? h("span", { class: "chip",
+    title: SQUAD_SHOW.cards === "short" ? x.label : null }, heldName(x)) : "";
   return String(x);
 }
 
@@ -6192,10 +6215,11 @@ function squadFilters() {
     mini("All", () => { SQUAD_SHOW.groups = SQUAD_GROUPS.slice(); saveSquadShow(); render(); }),
     mini("None", () => { SQUAD_SHOW.groups = []; saveSquadShow(); render(); }),
     h("span", { class: "vsep" }), weak("Cards"),
-    h("span", { class: "rate", id: "squad-cards" }, [[false, "All"], [true, "Owned"]].map(([held, label]) =>
-      h("span", { class: "sel" + (SQUAD_SHOW.held === held ? " on" : ""),
-        onclick: () => { if (SQUAD_SHOW.held === held) return;
-          SQUAD_SHOW.held = held; saveSquadShow(); render(); } }, label))));
+    h("span", { class: "rate", id: "squad-cards" },
+      [["all", "All"], ["owned", "Owned"], ["short", "Short"]].map(([mode, label]) =>
+        h("span", { class: "sel" + (SQUAD_SHOW.cards === mode ? " on" : ""),
+          onclick: () => { if (SQUAD_SHOW.cards === mode) return;
+            SQUAD_SHOW.cards = mode; saveSquadShow(); render(); } }, label))));
 }
 
 function squadView() {
