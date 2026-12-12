@@ -10,7 +10,6 @@
 
 use std::ops::RangeInclusive;
 
-use pes_savefile::EditFile;
 use pes_savefile::model::names::display_name;
 use studio_core::widgets::{
     add_enabled, add_enabled_ui, menu_button, menu_separator, modal, modal_buttons,
@@ -381,9 +380,9 @@ pub(crate) fn savefile_menu(ui: &mut egui::Ui, view: &mut SaveView) {
             .on_disabled_hover_text(OWNERSHIP_TIP)
             .clicked()
         {
-            let repairs = fix_database_repairs(session.file());
-            let text = if session.fix_database() {
-                format!("Database fixed: {repairs}")
+            let repairs = session.fix_database();
+            let text = if repairs.any() {
+                format!("Database fixed: {}", repairs_text(&repairs))
             } else {
                 "Database already fixed.".to_owned()
             };
@@ -397,35 +396,25 @@ pub(crate) fn savefile_menu(ui: &mut egui::Ui, view: &mut SaveView) {
     });
 }
 
-/// The repairs Fix database writes where the open save's records carry
-/// them, for the notice it raises: base copies where a player has the
-/// base-copy flag (PES 15 to 18), the visual flags always, the teams'
-/// strip flag where a team has it (PES 17) and the kit slots where a
-/// team has them (PES 17).
-fn fix_database_repairs(file: &EditFile) -> String {
-    let mut repairs = Vec::new();
-    if file
-        .players()
-        .iter()
-        .any(|player| player.edit_flags.base_copy.is_some())
-    {
-        repairs.push("base copies repaired");
+/// The repairs `Session::fix_database` reported, in the notice's words and
+/// order: `base copies repaired`, the flags clause — `visual and strip
+/// flags cleared` when both kinds changed, else the one that did — and
+/// `kit slots reset`, joined by `, `.
+fn repairs_text(repairs: &database::Repairs) -> String {
+    let mut parts = Vec::new();
+    if repairs.base_copies {
+        parts.push("base copies repaired");
     }
-    repairs.push(
-        if file
-            .teams()
-            .iter()
-            .any(|team| team.edit_flags.strip.is_some())
-        {
-            "visual and strip flags cleared"
-        } else {
-            "visual flags cleared"
-        },
-    );
-    if file.teams().iter().any(|team| team.kit_slots.is_some()) {
-        repairs.push("kit slots reset");
+    match (repairs.visual, repairs.strip) {
+        (true, true) => parts.push("visual and strip flags cleared"),
+        (true, false) => parts.push("visual flags cleared"),
+        (false, true) => parts.push("strip flags cleared"),
+        (false, false) => {}
     }
-    repairs.join(", ")
+    if repairs.kit_slots {
+        parts.push("kit slots reset");
+    }
+    parts.join(", ")
 }
 
 /// The Set boots and gloves IDs for everyone dialog's state (`view.boglo`

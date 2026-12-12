@@ -239,9 +239,10 @@ fn remove_import(view: &mut SaveView, ctx: &egui::Context, file_name: &str) {
 
 /// The imported list read again from the data folder, and the ruleset
 /// resolved afresh on the next frame along with what was computed under
-/// it: a replaced copy keeps its file name, the key the Cards used badge,
-/// the medals, the AATF checks and the Squad table's measured column
-/// widths are kept under.
+/// it: the Cards used badge, the medals, the AATF checks and the Squad
+/// table's measured column widths. Those are kept under the ruleset's key,
+/// its copy's file name, which a copy replaced under the same name keeps:
+/// so they are reset here, not left to a change of key.
 fn reread_imports(view: &mut SaveView, ctx: &egui::Context) {
     view.imported = rules::imported(view.data_dir.as_deref());
     view.rules = None;
@@ -386,6 +387,9 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                 .on_hover_text(IMPORT_TOOLTIP)
                 .clicked()
             {
+                // An AccessKit pick is no pointer click, so the popup's
+                // close-on-click never sees it: close it here.
+                ui.close();
                 asked = Some(RulesDialog::Pick);
             }
         })

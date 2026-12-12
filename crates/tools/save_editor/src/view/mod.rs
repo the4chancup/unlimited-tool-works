@@ -307,7 +307,8 @@ pub(crate) struct SaveView {
     rules_dialog: Option<ruleset_picker::RulesDialog>,
     /// The ruleset the quick actions, the Cards used badge, the medal
     /// outlines and Live AATF use, resolved from `aatf_ruleset` on the
-    /// first frame and again only when the setting changes.
+    /// first frame and again when the setting changes or an import or a
+    /// removal of an imported ruleset clears it.
     rules: Option<ActiveRules>,
     /// The floating panel drawn over the views, if one is open: one at a
     /// time, since each would otherwise stand under the other; none at
@@ -922,8 +923,9 @@ const PANES_LEFT_INSET: f32 = 2.0;
 /// Shows the window for one frame. `running` is the running-PES probe,
 /// called only when Save runs (a process snapshot is not a frame's cost).
 /// The ruleset is resolved from `view.aatf_ruleset` on the first frame and
-/// again only when the setting changes; a setting naming a ruleset that is
-/// gone raises its warning notice then.
+/// again when the setting changes or an import or a removal of an imported
+/// ruleset clears it; a setting naming a ruleset that is gone raises its
+/// warning notice then.
 pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView, running: &dyn Fn() -> Vec<RunningPes>) {
     set_surrender_on_press(ui.ctx());
     // The undo run's clock, before any widget draws: a widget's push
