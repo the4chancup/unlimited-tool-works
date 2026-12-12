@@ -1900,7 +1900,7 @@ mod tests {
     }
 
     #[test]
-    fn skeletons_disagreeing_past_the_tolerance_conflict() {
+    fn skeletons_disagreeing_at_or_past_the_tolerance_conflict() {
         let templates = Templates::embedded();
         let body = templates.body_skeleton();
         let pair = |offset: f32| {
@@ -1921,10 +1921,10 @@ mod tests {
         assert!(merged_skeleton(&mut parts, body).is_ok());
         // Exactly the tolerance apart is not less than it: a conflict too.
         let mut parts = pair(POSITION_TOLERANCE);
-        assert!(
-            merged_skeleton(&mut parts, body).is_err(),
-            "exactly the tolerance apart conflicts"
-        );
+        let Err(failure) = merged_skeleton(&mut parts, body) else {
+            panic!("skeletons exactly the tolerance apart must conflict")
+        };
+        assert_eq!(failure.code, Code::SklMergeConflict);
         // `3.1e-3` apart is a real difference: `skl_merge_conflict`.
         let mut parts = pair(3.1e-3);
         let Err(failure) = merged_skeleton(&mut parts, body) else {
