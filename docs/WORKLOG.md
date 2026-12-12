@@ -89,7 +89,8 @@ each line saying what it waits on.
   (`A1e`, `A1c`, `A1d`) and the Save editor's code (`A1ha`) done; the last three (the Save editor's tests,
   the widgets, the shell) wait on the maintainer's choice of route, after `A1hb` was cut off with no report.
   The last checkpoint passed at
-  `e2fb477d`, Linux gates included (`.tmp/pipeline_e2fb477d.log`), with two mutants missed (`E2FBSURV`), now tested, their SWE-2 round (`S1e2fbsurv`) running. The
+  `4fa166fc`, Linux gates included (`.tmp/pipeline_0250.log`), with one mutant missed (`4FASURV`), an equivalent one, its statement written out of the code; the one before,
+  at `e2fb477d`, missed two (`E2FBSURV`), now tested, their SWE-2 round (`S1e2fbsurv`) running. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, is named so on that version (the maintainer, 2026-12-11), drafted, its
@@ -2371,7 +2372,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 240-point cap and the list reaches the cap, so `pairing_rows` needs no change. Seen failing on the
                 list given half its room (158 points); clippy and fmt clean (`.tmp/lead/pairingroom_clippy.log`)
                 - [ ] **S1pairingroom** its SWE-2 round, one test by the lead with no sidekick, at a free SWE-2.1
-                  hour
+                  hour, in one round with `S14fasurv`
           - [ ] **A1seruleds1b** `s1`'s picture dialog and Copy/swap stats: the build's part (`5f80dd92b`) and the
             fixes since (`72e54d47e`, `0ce6b36ff`), about 410 new lines; brief `.tmp/a1seruleds1b.md` in
             `4cc-studio-temp/review_a1seruleds1b` (a worktree at `a66e17a07`, the diffs and the part's rulings
@@ -10508,6 +10509,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       - [~] **S1e2fbsurv** its one SWE-2 round, two tests by the lead with no sidekick; brief
                         `.tmp/s1e2fbsurv.md` in `4cc-studio-temp/review_e2fbsurv` (at `4fa166fc9`), started
                         2026-12-12 04:01 (`s1e2fbsurv.trio.log`)
+                    - [x] **4FASURV** the mutant the checkpoint at `4fa166fc` missed (`.tmp/pipeline_0250.log`):
+                      `self.this.clear()` deleted in `Drawn::at` (`studio_core`'s `widgets/window.rs`). The clear
+                      acts only when a pass that draws no suite window falls between two that do, as when Help is
+                      closed with no other window open and the Comparator opened later. A new test draws that
+                      case: egui itself brings the window drawn again to the front, so the record's leftover layer
+                      is never acted on, and the mutant passes every test, an equivalent change. So `at` now
+                      takes `this` once and keeps it or drops it, with no clear to delete, and its doc says why
+                      `last` starts empty after such a pass. A wrong version (`last` never taken from the pass
+                      before) seen red on the existing closing test; by the lead, 2026-12-12. Checks:
+                      `.tmp/lead/4fasurv_verify.log` (the crate's tests, clippy), fmt
+                      - [ ] **S14fasurv** its SWE-2 round, the lead's change with no sidekick, in one round with
+                        `S1pairingroom` at a free SWE-2.1 hour
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
                       merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
                       MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High

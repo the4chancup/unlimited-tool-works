@@ -64,15 +64,17 @@ struct Drawn {
 }
 
 impl Drawn {
-    /// The record as pass number `pass` sees it.
+    /// The record as pass number `pass` sees it. After a pass that drew no
+    /// window, `last` starts empty: egui brings a window drawn again to the
+    /// front itself.
     fn at(mut self, pass: u64) -> Self {
         if self.pass != pass {
+            let this = std::mem::take(&mut self.this);
             self.last = if self.pass + 1 == pass {
-                std::mem::take(&mut self.this)
+                this
             } else {
                 Vec::new()
             };
-            self.this.clear();
             self.pass = pass;
         }
         self
@@ -342,6 +344,56 @@ mod tests {
         assert_eq!(
             ctx.top_layer_id(),
             Some(egui::LayerId::new(egui::Order::Middle, area))
+        );
+    }
+
+    #[test]
+    fn a_window_opened_again_after_none_was_drawn_comes_to_the_front() {
+        let ctx = context(egui::Theme::Dark);
+        let (_, bar) = colours(&ctx);
+        // "Back" shown, then "Help" alone in front of it, then neither, as
+        // when Help is closed with no other window open, then Back again,
+        // as when the Comparator is opened again. The frame reports Back.
+        let show = |ctx: &egui::Context, title: &str, y: f32| {
+            let window = egui::Window::new(title)
+                .collapsible(false)
+                .fixed_pos([20.0, y]);
+            show_window(ctx, window, |ui| {
+                ui.label("Contents");
+                ui.add_space(100.0);
+            })
+            .map(|shown| shown.response.rect)
+        };
+        for _ in 0..2 {
+            run(&ctx, Vec::new(), |ctx| show(ctx, "Back", 20.0));
+        }
+        for _ in 0..2 {
+            run(&ctx, Vec::new(), |ctx| {
+                show(ctx, "Help", 200.0);
+                None
+            });
+        }
+        let help = ctx.top_layer_id().expect("premise: a layer in front");
+        for _ in 0..2 {
+            run(&ctx, Vec::new(), |_| None);
+        }
+        assert_eq!(
+            ctx.top_layer_id(),
+            Some(help),
+            "premise: closed Help's layer stays in front"
+        );
+        let mut shown = run(&ctx, Vec::new(), |ctx| show(ctx, "Back", 20.0));
+        for _ in 0..10 {
+            if !shown.repaint_now {
+                break;
+            }
+            shown = run(&ctx, Vec::new(), |ctx| show(ctx, "Back", 20.0));
+        }
+        let window = shown.window.expect("Back is shown");
+        assert_eq!(
+            bar_fills(&shown.shapes, window),
+            [bar],
+            "Back's title bar once opened again, at {window:?}"
         );
     }
 
