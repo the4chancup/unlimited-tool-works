@@ -69,16 +69,18 @@ each line saying what it waits on.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - The one SWE-2 round on the review round's grouping (`S1swetrio`) ruled, none of its 7 accepted on a
   real input, and its fixes made (`s1swetriofix`), which ends its review.
-- The one SWE-2 round on two review tools' fixes (`S1swe2time`, with `S1triolog`'s), running.
+- The one SWE-2 round on two review tools' fixes (`S1swe2time`, with `S1triolog`'s) ruled: 7 of 12
+  accepted, two on a real input (a search's launch record held no routing rows; a round's log garbled a
+  character); its fixes made (`s1swe2timefix`), which ends its review.
 - Astra's second round over the shell's unread commits (`A1ushell2`) ruled: 15 of 21 accepted, one on a real
-  input (a PES folder setting holding the exe's own path is called missing); its fixes (`a1ushell2fix`)
-  running.
+  input (a PES folder setting holding the exe's own path is called missing); its fixes merged
+  (`a1ushell2fix`), their SWE-2 loop next.
 - Astra's second round over the Compiler's multi-CPK fixes (`A2cobfix2`) ruled: 8 of 16 accepted, none on a
   real input, which ends its loop; its fixes merged (`a2cobfix2fix`), with the checkpoint's last two
   survivors.
 - Astra's second round over the Save editor's dialogs' third part (`A2seruleds1ac`) ruled: 8 of 9 accepted,
   one on a real input (Fix database's notice named repairs it had not made), so its loop goes on; its
-  fixes are briefed as one slice.
+  fixes merged (`a2seruleds1acfix`), their SWE-2 loop next.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2463,8 +2465,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               on a wrong version, three docstrings, two tests opening one save several times, and the draft's
               Fix database emptying Redo when it changed nothing. The lead fixed the draft (both, seen red on
               HEAD's copy by `.tmp/lead/draft_fixdb_made.py`) and SE-GUI-27, committed with this line
-              - [ ] **a2seruleds1acfix** the round's fixes, a sidekick slice (SWE-2 Flash Medium): the notice
-                from the repairs made, the tests and docstrings
+              - [x] **a2seruleds1acfix** the round's fixes, a sidekick slice (SWE-2 Flash Medium): the notice
+                from the repairs made, the tests and docstrings; run 2026-12-12 12:57 to 13:26 in
+                `4cc-studio-temp/sk_a2seruleds1acfix` (branch `sk/a2seruleds1acfix` at `80406b750`, brief
+                `.tmp/brief_a2seruleds1acfix.md` there), reviewed and merged 2026-12-12 13:46: `fix_database`
+                returns the `Repairs` it made, the notice and its three cases, each test seen red. Beyond the
+                brief, the Import row closes the ruleset list itself, which a screen reader's pick left open.
+                The lead rewrote `reread_imports`' doc at the merge
               - [ ] **S1a2seruleds1acfix** the SWE-2 loop over `a2seruleds1acfix`
               - [ ] **A3seruleds1ac** Astra's third round on the part, after that loop ends
         - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
@@ -3658,9 +3665,17 @@ and no phase closes with one outstanding.
       launch was refused because `launchcheck.py` counts a held mutation lane; a change freeing
       it was made and taken back (`69bc363`, reverted by `45f408a`), since it answers the open
       question `held-lane-build-slot`.
-      - [~] **S1swe2time** the one SWE-2 round owed for `825f195` (review tools), with `S1triolog`'s three
-        commits: running since 2026-12-12 13:02 in `4cc-studio-temp/review_s1swe2time` (a worktree of
-        claude-config-share at `23fdea0`, brief `.tmp/s1swe2time.md`, the four commits' diff beside it)
+      - [x] **S1swe2time** the one SWE-2 round owed for `825f195` (review tools), with `S1triolog`'s three
+        commits: run 2026-12-12 13:02 to 13:22 in `4cc-studio-temp/review_s1swe2time` (a worktree of
+        claude-config-share at `23fdea0`), ruled 13:31 (`.tmp/duck_rulings.md`): 7 of 12 accepted, two of
+        reach (a): `launchcheck.py swe` matched no row of accounts.md since its SWE rows begin `SWE-2.1`,
+        and the round's log was cp1252, garbling accounts.md's ellipsis. The rest: route lists in the
+        tests, two usage texts, a reviewer (`swe21x`) the launch guard could never start, FULL.md's
+        reviewer list
+        - [x] **s1swe2timefix** the round's fixes, by the lead, owing no round (claude-config-share
+          `c964e98`): `swe` reads the SWE rows, the trio's log is UTF-8, `swe21x` leaves `duck.py`, the
+          texts name every route, the tests check `swe2` and `flashmax`; three wrong versions seen red
+          (`.tmp/lead/perturb_s1swe2time.py`)
       - [/] **S1n1cic1extra** the review bench's new concerns on `n1cic1fix` (merged code),
         to rule: TC-MOD-110 never proves both parts reached the packed model (Flash Max 3,
         SWE-2.1 2); `fmdl_merged`'s once-per-model dedup untested (SWE-2 4); spec sentences
@@ -11155,12 +11170,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`.tmp/duck_rulings.md`): 15 of 21 accepted, one of reach (a): a PES folder setting holding the
           exe's own path is called missing. The rest: a Help scenario naming a window size the shell never
           lays out, eight test gaps, a test's waits against CONTRIBUTING's rule, and four texts
-          - [~] **a1ushell2fix** the round's fixes, a sidekick slice (SWE-2 Flash Medium), running since
-            2026-12-12 12:29 in `4cc-studio-temp/sk_a1ushell2fix` (branch `sk/a1ushell2fix` at `8fa55004a`,
+          - [x] **a1ushell2fix** the round's fixes, a sidekick slice (SWE-2 Flash Medium), run 2026-12-12
+            12:29 to 13:25 in `4cc-studio-temp/sk_a1ushell2fix` (branch `sk/a1ushell2fix` at `8fa55004a`,
             brief `.tmp/brief_a1ushell2fix.md` there). The lead drew the new tooltip in the draft first
             (`pesSelectorTip`'s `not_folder`, read back in Chromium), logged it (DECISIONS "A PES folder
-            setting holding a file") and rewrote ST-HELP-05 around the shell's zoom
-            (lands with the merge)
+            setting holding a file") and rewrote ST-HELP-05 around the shell's zoom. Reviewed and merged
+            2026-12-12 13:45: the verdict `NotFolder` with its four texts, the eight tests and ST-HELP-05
+            each seen red, the shell's waits stepping egui's clock (`clock_settled`, CONTRIBUTING's wait
+            rule says why), a CHANGELOG line. The lead's fixes at the merge: the toolbar arm of the menu
+            sweep seen red alone, one drag helper for two Help tests, the tactics case's path a PES 2017
+            exe, comments and docs saying what the waits do
           - [ ] **S1a1ushell2fix** the SWE-2 loop over `a1ushell2fix`
           - [ ] **A2ushell2** Astra's next round on the surface, owed by five accepted with one of reach
             (a), after `S1a1ushell2fix`'s loop ends
@@ -11713,8 +11732,8 @@ points there.
   sidekick's launcher, `devin_sidekick.py`, the same: `a1c1fix`'s run had a waiter of its own, and the launcher
   now prints a start line too (`8d750ec`). The first round after the fix (`S1a1c1fix`) logged its launch
   checks from the start, and its log went to the watcher
-  - [~] **S1triolog** the fix's one SWE-2 round, with the next review round of a review tool. `S1swetrio` went
-    without it (missed at its brief), so it rides with `S1swe2time`'s, running since 2026-12-12 13:02
+  - [x] **S1triolog** the fix's one SWE-2 round, with the next review round of a review tool. `S1swetrio` went
+    without it (missed at its brief), so it rode with `S1swe2time`'s, ruled 2026-12-12 13:31 there
 - [x] **VSLINK** 2026-12-11, closed the same day: the update ended at 04:42 and the next build linked. From
   about 04:35 every test build failed to link, `rust-lld` unable to open
   `kernel32.lib` and the Windows SDK's other libraries, though they are on disk (`Windows Kits/10/Lib/10.0.26100.0`).

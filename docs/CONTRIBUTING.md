@@ -611,7 +611,11 @@ Requirements:
     counted only where the code under test counts them. A scroll takes two clock steps:
     egui sets a scroll's target at the end of the frame that asks for it, timed from that
     frame's clock, and moves toward it only from the next frame, so a single step can land
-    on the asking frame and start the animation rather than end it.
+    on the asking frame and start the animation rather than end it. egui's scrolls move at
+    most 0.1 s a frame, and its animations (a window fading in, a header opening) at most
+    the frame's `stable_dt`, which is the predicted 1/60 s when the frame before asked for
+    no repaint. One long step leaves them midway, so the shell's tests wait them out with
+    `clock_settled`, frames of 0.1 s until its time is spent.
   - The input is the smallest that keeps the case, with a premise that it does: three teams
     for a test of their order, thirty for a list that must overflow (asserting its scroll
     bar), not every team of the save.
