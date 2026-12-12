@@ -91,8 +91,8 @@ each line saying what it waits on.
   new, fixed by the lead; its SWE-2 loop ended with its second round (`S2helporder`), ruled and fixed;
   Astra's round on it waits for a Codex window.
 - The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
-  asks of 2026-12-12 (`SQUAD/s5/try`): drafted, built and merged (`sqshow`), its SWE-2 round running
-  (`S1sqshow`); its look beside the draft found the toggle's chosen word grey, not the draft's blue
+  asks of 2026-12-12 (`SQUAD/s5/try`): drafted, built and merged (`sqshow`), its SWE-2 round ruled,
+  ending its loop (`S1sqshow`); its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
   are merged (`sparse`, `flicker`), their review round next.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
@@ -2269,7 +2269,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           a stop on the free models' hourly limit (`FREELIMIT`), its report `.tmp/brief_sqshow_cont.notes.md`
           there. `flicker` and `sparse`, then `cellcopy`, then `smooth` follow as slices of their own, each from
           the last one's merge, since all four meet in `grid.rs`
-          - [/] **sqshowlook** the built window beside the draft under All, Owned and Short, on a PES 2021 save:
+          - [x] **sqshowlook** the built window beside the draft under All, Owned and Short, on a PES 2021 save:
             seen 2026-12-12 on a `look_grid` build at `a193e1e91` (`.tmp/lead/sqshowlook/`: `squad_all.png`,
             `owned.png`, `short.png` beside `draft_all.png`, `draft_owned.png`, `draft_short.png` from
             `.tmp/lead/sqshowlook_draft.py`; the maintainer's PES 2021 save holds placeholders, so rows 01 to 05 were
@@ -2283,12 +2283,24 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               parameter (`info_strip::HeldFill`), the blue one with the selection's edge and text colour. The new
               test reads the Cards toggle's fill, edge and word, seen failing with the grey given to it and with
               its word kept strong; the layout toggle's grey stays held by its own test. save_editor's 1,359 and
-              68 tests, clippy and fmt clean. The look again is `sqshowlook`'s
-              - [ ] **S1sqtoggleblue** its SWE-2 round (shipped code), joining the next round over `sqshow`
-                (`S2sqshow` if `S1sqshow`'s ruling goes on, else a round of its own)
-          - [~] **S1sqshow** its SWE-2 round (shipped code). Briefed in `4cc-studio-temp/review_s1sqshow`
-            (`.tmp/s1sqshow.md` there); its trio started 2026-12-12 23:10, once the `a1collarsfix` sidekick
-            had ended
+              68 tests, clippy and fmt clean. Seen again 2026-12-12 on the `look_grid` build at `ccb771b42`
+              (`.tmp/lead/sqshowlook/`: `pair_owned.png` and `pair_short.png`, each the build's toggle over the
+              draft's; `b2_all.png` for All): the held word's blue fill, edge and light text match the draft, the
+              unheld words unchanged; the Stronger foot and positions layout toggles stay grey (`b2_opened.png`)
+              - [x] **S1sqtoggleblue** its review: `S1sqshow`'s ruling ended the SWE-2 loop, so Astra's round
+                over `sqshow` (`A1sqshow`) covers it
+          - [x] **S1sqshow** its SWE-2 round (shipped code). Briefed in `4cc-studio-temp/review_s1sqshow`
+            (`.tmp/s1sqshow.md` there); its trio ran 2026-12-12 23:10 to 23:32, once the `a1collarsfix`
+            sidekick had ended. Ruled 23:37 (the lead's rulings file, "Round S1sqshow"): 4 of 6 accepted, none
+            on a real input, so the loop ends: an untested tooltip arm (Short with a Live AATF mark), two
+            tests clicking the first of two `All` buttons, two settings docs and a heading comment stating
+            what the code does not do
+            - [ ] **s1sqshowfix** those fixes, the lead's, owing no round: the held-mark hover test under
+              Short, the groups' `All` found beside `None`, `squad_cards`' and `positions_layout`'s docs (any
+              settings write replaces an unknown spelling), the heading row's comment
+            - [ ] **A1sqshow** Astra's round over `sqshow` and `sqtoggleblue` (`ccb771b42`), for a Codex window
+            - [ ] **uniquelabel** the tests' `node_labeled` refuses a label two widgets carry, so a slice that
+              adds a second widget of one name fails the tests that look it up (prevention, S1sqshow-2)
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
@@ -11426,8 +11438,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           Briefed in `4cc-studio-temp/review_s1euviewview` at `92c8c6597`, in two parts of about 600 lines:
           the code (`.tmp/s1euviewview_a.md`, its trio for the hour from 02:01) and the tests
           (`.tmp/s1euviewview_b.md`, from 03:01)
-        - [ ] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
-          each notice, walked in from the sidebar as a tester's build shows it
+        - [/] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
+          each notice, walked in from the sidebar as a tester's build shows it. Seen 2026-12-12 on the
+          `look_grid` build at `ccb771b42` (`.tmp/lead/euviewlook/`: `b_empty.png` beside `draft_empty.png`,
+          `b_one.png` beside `draft_few.png`, `b_run1.png`, `b_run3_1.png`; drafts from
+          `.tmp/lead/euviewlook_draft.py`), `co Spring` from the upgrader's fixtures in the portable copy's
+          `old_exports`. As built and ruled: the row's old name alone, the success notice "Upgraded 1 export"
+          with Open exports folder kept until clicked, Switch to the Compiler taking the accent, and the
+          error notice "No export upgraded: check the log" (an output folder already there) fading after a
+          few seconds, as `plans/core/gui.md` gives a notice with no action. Three differences, for
+          `euviewlookfix`: the empty state stands at the top left under the "Old export" heading, where the
+          draft centres its bold line and the folder's path in a dashed frame with no heading; the CLI's blank
+          separator lines show in the log as empty "Info -" lines; and its refusal "error: the output folder
+          … already exists" shows as an Info line, not an Error. The draft's drop invitation, Browse, the
+          loose switch, Files | Grid and the split Upgrade wait for their own slices
+          - [ ] **euviewlookfix** those three: the empty state drawn as the draft's, blank output lines left
+            out of the window's log, and a refusal shown as an Error line
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
