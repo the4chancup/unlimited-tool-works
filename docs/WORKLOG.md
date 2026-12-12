@@ -2112,6 +2112,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           `.tmp/lead/sparse_draft_probe.py` (`.tmp/lead/sparse/apart.png`: a click on row 5's Pos, a Ctrl+click on
           row 1's Captain and on row 7's name leave those three cells selected, rows 1, 5 and 7 filled). The build
           next, with `flicker` and `cellcopy`, once the code map is in
+        - [/] **draftscroll** in the draft, scrolling the table right and then clicking a cell resets the scroll
+          (the maintainer, 2026-12-12). Not reproduced: in headless Chromium and Firefox, the wheel, Shift+wheel and
+          the arrow keys each keep their offset through a click (`.tmp/lead/squad_scroll_ways.py`,
+          `squad_scroll_probe.py`); a dragged scrollbar could not be tried headless. Asked the maintainer for the
+          browser, the way of scrolling and the cell clicked
         - [/] **cellcopy** Ctrl+C and Ctrl+V on Squad copy a cell's value, not the player's stats (the maintainer,
           2026-12-12): the plan's "Copy and paste" bullet, DECISIONS 2026-12-12; drafted (`squadCopy`,
           `squadPaste`, the Edit menu's entries on Squad), the same probe: a shirt number copied, "PEPSI MAN's
