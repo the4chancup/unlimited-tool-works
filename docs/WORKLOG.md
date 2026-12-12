@@ -62,7 +62,7 @@ each line saying what it waits on.
   unread commits are cut into ten Codex rounds, briefed; the first (`A1ushell1`) is ruled, and its fixes
   (`a1ushell1fix`) are merged and the built window's look taken (`a1ushell1look`); their SWE-2 loop ended
   with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) merged; Astra's second round
-  on the surface is briefed for the next Codex window.
+  on the surface (`A2ushell1`) running.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
@@ -2104,12 +2104,22 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           measured in the built window before and after
         - [ ] **flicker** with the active cell at column 0, row 4, a click on column 4, row 0 shows column 4, row 4
           selected for one frame first
-        - [ ] **sparse** Ctrl+click selects that one cell, as a spreadsheet does, so cells far apart in different
+        - [/] **sparse** Ctrl+click selects that one cell, as a spreadsheet does, so cells far apart in different
           rows and columns can be selected together. Today it adds the row's player, the block's columns applying to
-          every selected row, so a Ctrl+click up and to the right leaves both cells in one column. Plan and draft
-          first
-        - [/] **allteams** every player of the save shown by default, not one team (the maintainer: "let's try", and
-          to push back if it complicates too much). The lead weighs it first
+          every selected row, so a Ctrl+click up and to the right leaves both cells in one column. The plan's
+          bullet "Cells selected apart" and SE-GUI-108 rewritten, DECISIONS 2026-12-12; drafted in
+          `save_editor.js` (`SQ.apart`, `squadCells`, `squadSyncSel`, `squadTable`'s `pressRow`), checked by
+          `.tmp/lead/sparse_draft_probe.py` (`.tmp/lead/sparse/apart.png`: a click on row 5's Pos, a Ctrl+click on
+          row 1's Captain and on row 7's name leave those three cells selected, rows 1, 5 and 7 filled). The build
+          next, with `flicker` and `cellcopy`, once the code map is in
+        - [/] **cellcopy** Ctrl+C and Ctrl+V on Squad copy a cell's value, not the player's stats (the maintainer,
+          2026-12-12): the plan's "Copy and paste" bullet, DECISIONS 2026-12-12; drafted (`squadCopy`,
+          `squadPaste`, the Edit menu's entries on Squad), the same probe: a shirt number copied, "PEPSI MAN's
+          Shirt number copied.", then pasted into two cells selected apart, "3 pasted into 2 cells."
+        - [x] **allteams** every player of the save shown by default, not one team (the maintainer: "let's try", and
+          to push back if it complicates too much). Pushed back 2026-12-12: team rows between teams for every key,
+          block and sort to step over, and a team named on its captain and Live AATF's team-wide issues, while
+          Squad already opens on the selected player's team (DECISIONS "Squad keeps showing one team")
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
@@ -11328,9 +11338,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               table's width scope. The lead's review folded the four copies of that scope into one helper
               (`column_cell`), seen red without its `set_min_width`. Merged 2026-12-12 (`e44ab246d`, merge
               `747632c2b`): studio_core's 656 tests, clippy and fmt pass
-          - [ ] **A2ushell1** Astra's second round on the surface: the first round's fixes and the work after
+          - [~] **A2ushell1** Astra's second round on the surface: the first round's fixes and the work after
             them in the same code (seven commits, 117 KB of diff): briefed 2026-12-12 in `4cc-studio-temp/review_a2ushell1`
-            at `ab44b48fb` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell1.diff`), for the Codex queue
+            at `ab44b48fb` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell1.diff`), running on Codex since 17:09 (the
+            five-hour window at 0%, the weekly at 23%)
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
           after `A1ushell1`'s fixes (the five-hour window 0% to 36%, the weekly 10% to 15%). Ruled 12:23

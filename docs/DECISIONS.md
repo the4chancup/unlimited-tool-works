@@ -22088,3 +22088,34 @@ reassign?" with Yes and No, as the Compiler's draft draws it (`idCell` and `rowM
 Why: the maintainer stamped the draft on 2026-11-22, and a 36-point cell has no room for a question and two
 buttons.
 Plan: plans/team_compiler/gui.md, the "Team ID cell" bullet, edited.
+
+## 2026-12-12 — save_editor — Squad's Ctrl+click selects one cell, as a spreadsheet does
+Decision: Ctrl+click on a Squad cell adds that cell to the selection or takes it out, and Ctrl with a drag
+adds a block, so cells in different rows and columns are selected together. Ctrl+click on a row's number or
+name still adds the player, as his cell in the active cell's column. Shift and a plain drag change only the
+active cell's block; Enter keeps the selection.
+Why: the maintainer, trying the screen, found a sparse selection impossible: Ctrl+click added the row's
+player and applied the block's columns to every selected row, so two cells Ctrl+clicked in different
+columns ended up in one. A spreadsheet's Ctrl+click is what a member expects; the number and name keep the
+old way of typing one value onto players far apart.
+Plan: plans/save_editor.md, "The Squad screen", the "Cells selected apart" bullet (was "Several players
+selected"), and SE-GUI-108, edited.
+
+## 2026-12-12 — save_editor — Squad keeps showing one team
+Decision: the Squad table keeps showing the one team its selector picks, not every player of the save,
+until the maintainer rules otherwise.
+Why: the maintainer asked to try every player by default, and to push back if it complicated too much. It
+does. The table would need the player list's team rows between teams, which every key, block and sort would
+have to step over. And what a team holds once would each need its team named: its captain, and Live AATF's
+team-wide issues. Switching to Squad already shows the selected player's team, so the selector is needed
+only to look at another team.
+Plan: plans/save_editor.md, "The Squad screen", its first paragraph, edited.
+
+## 2026-12-12 — save_editor — On Squad, Ctrl+C and Ctrl+V copy a cell's value
+Decision: on the Squad screen, Ctrl+C copies the active cell's value as plain text, and Ctrl+V writes the
+clipboard's text into every selected cell that takes it, as typing it with Enter does.
+Why: the maintainer's ask, trying the screen: a copy there took the whole player's stats, since the
+active cell's row is the selected player, the target the player list's copy uses. A member copying a
+cell in a table expects the cell, and plain text also pastes into a spreadsheet.
+Plan: plans/save_editor.md, "The Squad screen", the new "Copy and paste" bullet, and the "Ctrl+C and
+Ctrl+V" bullet's pointer to it.

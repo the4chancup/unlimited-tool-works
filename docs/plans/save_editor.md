@@ -1200,6 +1200,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   - on the Tactics view, the preset selector copies the shown preset and the formation
     selector the shown formation, each pasting onto the one shown.
 
+  On the Squad screen they copy and paste a cell's value instead ("The Squad screen", "Copy
+  and paste").
+
   A list row means the selected row, which Up and Down move without a click, so Ctrl+V after
   Down pastes onto the next row, and so does a row reached with no click since the save
   opened. A preset or formation selector stays the target only while its team's row is
@@ -1348,7 +1351,10 @@ default"). It is the screen toggle's fourth screen, `Squad`, named for what it s
 team's players, as the other three are; `Roster` would read as the Savefile menu's roster
 sheet. On it the player list is hidden, since the table shows the same players: only the
 Team selector stays, on the row of the screen toggle, and picks the team the table shows; it
-lists no All teams there, since the table shows one team.
+lists no All teams there, since the table shows one team. It shows one team, not every player
+of the save: under All teams the table would need the player list's team rows between teams,
+which every key, block and sort would have to step over, and what a team holds once (its
+captain, Live AATF's team-wide issues) would each need its team named.
 
 - Switching to Squad sets the Team selector to the selected row's team: the selected
   player's team, or the selected team row.
@@ -1385,19 +1391,27 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   lost. Escape drops it. Space flips the selected cards to the opposite of the active cell's.
   Enter or a double-click on Registered position or Playing style opens its list under the
   cell, which keeps its look, and the pick goes into the selected cells of that column.
-- **Several players selected.** Ctrl+click on a row's cell adds the row's player to the
-  players selected together, or takes him out, as in the player list ("Several players
-  selected" above); a selection made there comes to Squad with it. Their rows' number and name are
-  filled, and the selected cells are the block's columns in their rows and no other row:
-  typing with Enter, Space on a card, a list's pick and a click on a card's box write into
-  those cells, as one undo step, so a value lands on players far apart in the roster
-  without touching those between them. A card's box clicked flips that card for each of
-  them, to the opposite of the clicked one's. Left, Right and Tab move along their rows, and
-  Up, Down and Enter step from one of their rows to the next. Shift with Left or Right,
-  Shift+click or a drag along a row widen the block's columns. A click on another row's
-  cell ends the selection, as a plain click in the player list does, and so does the Team
-  selector. Squad shows one team, and its edits reach only the rows it shows: switching to
-  it drops the selected players of other teams from the selection.
+- **Copy and paste.** On Squad, Ctrl+C copies the active cell's value, not the player's
+  stats: the text the cell shows (88, A, L, a position's code), a card's as 1 or 0, as plain
+  text, so it pastes into a spreadsheet too. Ctrl+V writes the clipboard's text into every
+  selected cell that takes it, as typing it with Enter does, as one undo step; a text no
+  selected cell takes changes nothing, a stats copy's among them. Each publishes its notice:
+  `X's Speed copied.`, `88 pasted into 3 cells.`
+- **Cells selected apart.** Ctrl+click on a cell adds it to the selected cells, or takes it
+  out, as in a spreadsheet, and makes it the active cell, so cells in different rows and
+  columns can be selected together. Ctrl+click on a row's number or name adds that row's
+  cell in the active cell's column, so a value lands on players far apart in the roster
+  without touching those between them. Typing with Enter, Space on a card, a list's pick
+  and a click on a selected card's box write into every selected cell that takes it, as one
+  undo step; a box clicked sets each selected card to the opposite of the clicked one's. Ctrl
+  with a drag adds the dragged block. Shift with an arrow and Shift+click change only the
+  block the active cell is in; the cells added apart stay. Enter keeps the selection; a plain
+  click or drag, an arrow, Tab and the Team selector end it. The rows that hold a selected cell are the players selected together
+  ("Several players selected" above): their number and name are filled, and leaving Squad
+  keeps them selected in the player list; players selected together there come to Squad as
+  their cells in the active cell's column. Squad shows one team, and its edits reach only the
+  rows it shows: switching to it drops the selected players of other teams from the
+  selection.
 - **The selected player.** Without players selected together, the active cell's row is the
   selected player: switching to Squad puts the active cell on his row (with several
   selected together, on the first one's), in the column it was in, and switching back
@@ -4248,8 +4262,13 @@ SE-GUI-108 GIVEN Squad on /gd/, 72203 holding Heading
            THEN those three rows' number and name are filled and no other row's, and their
                 Offensive Awareness cells are the selected ones, 72210's the active one; WHEN 88
                 is typed and Enter pressed THEN the three read 88 and 72204's and 72205's still
-                77, one Undo putting the three back to 77; WHEN Up is pressed THEN 72206's
-                Offensive Awareness is the active cell; WHEN 72210's Heading box is clicked THEN
+                77, one Undo putting the three back to 77, and the three stay selected; WHEN Up
+                is pressed THEN 72206's Offensive Awareness alone is selected; GIVEN 72203's
+                Offensive Awareness clicked, WHEN 72206's Speed and then 72201's Heading are
+                Ctrl+clicked THEN those three cells are the selected ones and no other, 72201's
+                Heading the active one, and WHEN 72206's Speed is Ctrl+clicked again THEN it is
+                no longer selected and 72206's row not filled; GIVEN 72203's, 72206's and
+                72210's Heading cells selected apart, WHEN 72210's Heading box is clicked THEN
                 all three hold Heading, one Undo putting each one's own back; WHEN 72215's Speed
                 is clicked THEN no row is filled and 72215's Speed alone is selected; GIVEN the
                 save on All teams, /gd/'s 72210 and 72212 and /e/'s 71701 selected together on
@@ -4258,11 +4277,14 @@ SE-GUI-108 GIVEN Squad on /gd/, 72203 holding Heading
                 THEN the selector reads All teams and the view is titled `2 players`; GIVEN
                 72203's Speed the active cell, WHEN 72206's number is clicked THEN 72206 is
                 selected and his Speed is the active cell, and WHEN his Pos is clicked THEN his
-                Pos is; GIVEN 72203's, 72206's and 72210's Offensive Awareness selected WHEN
-                Shift+Right is pressed THEN their cells in the next column are selected too, and
-                no cell in the rows between theirs; GIVEN 72203's and 72206's Age selected WHEN
-                the pointer is dragged from 72206's Age to 72208's Nation THEN 72203's and
-                72206's Age and Nation are selected, and no other player's
+                Pos is; GIVEN 72203's, 72206's and 72210's Offensive Awareness selected, 72210's
+                the active cell, WHEN Shift+Right is pressed THEN 72210's cell in the next column
+                is selected too, 72203's and 72206's Offensive Awareness stay selected, and their
+                cells in the next column do not; GIVEN 72203's Age selected and 72206's Age the
+                active cell WHEN the pointer is dragged with Ctrl held from 72206's Age to
+                72208's Nation THEN 72203's Age and the block from 72206's Age to 72208's Nation
+                are selected, and WHEN the pointer is then dragged without Ctrl from 72204's Age
+                to 72205's Age THEN those two alone are selected
 SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
            WHEN Down is pressed
            THEN 72204's Finishing is the active cell and 72204 the selected player; WHEN Right
