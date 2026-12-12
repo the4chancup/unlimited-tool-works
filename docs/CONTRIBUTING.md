@@ -847,8 +847,8 @@ list of those not presented yet. There is one `fix` type for both:
 `git log --grep '^fix(' -- CHANGELOG.md` lists the fixes a release note owes its readers. Do
 not include agent co-authoring lines.
 
-Write the message to a file and commit with `python scripts/commit.py <message file> [git commit
-arguments]`; a merge is `python scripts/commit.py --merge <branch> <message file>`. The script
+Write the message to a file and commit with `just commit <message file> [git commit arguments]`;
+a merge is `just commit --merge <branch> <message file>`. The recipe runs `scripts/commit.py`, which
 checks the message first (`scripts/gates/commit_message.py`: the first line's shape, its type,
 its 120 characters, the blank line before the body, no agent credit) and commits nothing when
 it fails. Nobody commits or merges another way, a lead, a sidekick or a script alike: a script

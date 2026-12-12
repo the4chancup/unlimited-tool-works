@@ -4,6 +4,8 @@
     python scripts/commit.py --merge <branch or commit> <message file>
     python scripts/commit.py --in <worktree> ...    either form, run in that worktree
 
+`just commit <arguments>` runs it from the repository's root.
+
 The message is checked by `scripts/gates/commit_message.py` (the first line's shape, type and
 length, the blank line before the body, no agent credit); a message that fails is printed with
 what is wrong and nothing is committed. The first form then runs `git commit -F <message file>`

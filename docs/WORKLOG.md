@@ -3703,8 +3703,10 @@ and no phase closes with one outstanding.
       records (`refs/checkpoints/pipeline`, moved by `pipeline.py` only once the checkpoint and the Linux
       gates both pass), or to the newest of main's commits made before a push yes. It refuses a commit off
       main and a push that is no fast-forward. Ten wrong versions seen red (`.tmp/lead/perturb_push_list.py`,
-      on a copy); the tests pass on Windows and in WSL
-      - [ ] **S1justpush** its one SWE-2 round (a script), in an SWE-2.1 hour
+      on a copy); the tests pass on Windows and in WSL. Then, the maintainer's ask to match it: `just
+      commit`, the recipe over `scripts/commit.py`, named by CONTRIBUTING and LEAD.md as the way to commit;
+      the Bash guard reads it as the script (claude-config-share `12896ee`, four wrong versions seen red)
+      - [ ] **S1justpush** the one SWE-2 round owed by both (scripts and a hook), in an SWE-2.1 hour
     - [x] **SWE2MORE** 2026-12-09, closed the same day: each SWE-2 review round now runs
       SWE-2.1 High and two SWE-2 Flash Max runs at once (DECISIONS 2026-12-09, RUNBOOK "Review
       rounds"); tally `.tmp/lead/swe2time.md`, the new concerns ruled in the lead's review
