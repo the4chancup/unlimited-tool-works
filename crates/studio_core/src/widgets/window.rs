@@ -8,8 +8,8 @@
 ///
 /// egui has no setting for the bar's colour. It fills the bar with the colour
 /// it gives an open dropdown's button and a menu's button whose submenu is
-/// open, which must keep the grey. So the colour is set in the global style
-/// for the length of the call, and the grey is put back twice:
+/// open, and those two must keep the grey. So the colour is set in the global
+/// style as the call starts, and the grey is put back twice:
 /// - at the start of `add_contents`, in the global style and in the
 ///   contents' own `Ui` (the window copied its style while the colour was
 ///   set), so a popup or menu the contents open takes the grey;

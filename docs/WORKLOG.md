@@ -44,12 +44,13 @@ each line saying what it waits on.
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
   (`s1gamesavefix`) merged, and the loop's second round (`S2gamesave`) is ruled, which ends it; its fixes
-  are made, and Astra's round (`A1gamesave`) has run, its rulings next.
+  are made, and Astra's round (`A1gamesave`) is ruled, ending its loop; its fixes are next, one concern
+  waiting on a question to the maintainer.
 - The Save editor's ruled part `s2`: Astra's rounds over its kit slots dialog (`A1seruledb1`) and its
   Comparator and Apply (`A1seruledb2`) are ruled, the first's tests added (`a1seruledb1fix`), the second's
   fixes next.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
-  the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` running),
+  the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's next),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
   (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) being built, one part waiting on a question to the
   maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
@@ -2416,10 +2417,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               on a check made only for an in-place write (`.tmp/lead/s2gs_red.log`). Checks:
               `.tmp/lead/s2gsfix_verify.log` and `s2gsfix_verify2.log` (the Save editor's, the Export
               upgrader's and `studio`'s tests, clippy, fmt, the drafts' help written again)
-          - [/] **A1gamesave** Astra's round over the game's own save rule and its fixes, run 2026-12-12 from
+          - [x] **A1gamesave** Astra's round over the game's own save rule and its fixes, run 2026-12-12 from
             01:08 to 01:22 on Codex (`4cc-studio-temp/review_gamesave3` at `89a37a1f5`, brief
-            `.tmp/duck_brief.md` there, the three commits' diffs beside it): 28 concerns
-            (`.tmp/duck_brief.report.md` there), ruled next
+            `.tmp/duck_brief.md` there, the three commits' diffs beside it), ruled 01:43 (the rulings' "Round
+            A1gamesave"): 16 accepted, none a real input, 1 held, 2 nits, 11 rejected, so Astra's loop ends
+            - [ ] **a1gamesavefix** the round's fixes, one Flash slice owing no round: five tests (the
+              Compiler's autodetected save, the path's `KONAMI` and `save` names, the flag's unit test on the
+              game's path, a Save as to another file leaving the game's save alone, distinct names for the file
+              read again), the window's help on Save as from a copy, Reload and Save's refusal wording,
+              SE-GUI-21's and -26's text and the tests' citations, the notice bullet, three texts and the
+              settings plan's premise, the Compiler spec's message and "same bytes", shared test helpers; the
+              draft's running-game question (`docs/prototypes/tools/save_editor.js`) is the lead's edit
+            - [ ] **gamesavepre** the held concern (Save as from the game save's `.bak` while the game runs
+              overwrites that backup), waiting on the maintainer's answer (`docs/maintainer/questions.html`,
+              `restore-onto-running-game-save`)
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
@@ -2868,8 +2879,13 @@ and no phase closes with one outstanding.
     them (M6). The lead added the CHANGELOG line. Checks: `.tmp/winbar_verify.log` and `winbar_verify2.log`
     there (2115 tests of `studio_core`, `save_editor` and `export_grid`, clippy, fmt, wasm). Merged
     2026-12-11 (`6334fa46f`, merge `937afa49e`)
-    - [~] **S1winbar** its first SWE-2 round (a trio) over the merge, then Astra's round (shipped code):
-      running since 2026-12-12 01:10 (`.tmp/s1winbar.md` in `4cc-studio-temp/review_winbar`, at `937afa49e`)
+    - [x] **S1winbar** its first SWE-2 round (a trio) over the merge, run 2026-12-12 from 01:10
+      (`.tmp/s1winbar.md` in `4cc-studio-temp/review_winbar`, at `937afa49e`), ruled 01:45 (the rulings'
+      "Round S1winbar"): 2 accepted, none a real input, a nit, 2 rejected, so the SWE loop ends
+      - [x] **s1winbarfix** the round's fixes, by the lead, owing no round, 2026-12-12: the CHANGELOG line
+        no longer calls the bar dark (the light theme's is white), and `show_window`'s doc says the colour
+        is set as the call starts
+    - [ ] **A1winbar** Astra's round over `WINBAR` and `s1winbarfix` (shipped code)
   - [x] **CMPLIST** the Comparator's Second save list in place of `Pick…` (`save_editor.md` "Comparator";
     the draft's `secondSaveCombo` and `cmpChoices`), a sidekick slice on Sonnet (`SONNETSK`), merged
     2026-12-12 (`fc59784f6`, merge `06f7160a6`): the dropdown as the draft has it, the list built when it

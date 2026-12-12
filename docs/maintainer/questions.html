@@ -129,6 +129,31 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<h2>Save editor</h2>
+
+<section class="entry" id="restore-onto-running-game-save">
+  <h3>Putting a save back from its backup while the game runs</h3>
+  <p class="from">From: worklog A1gamesave, its first concern</p>
+  <p>Each time the Save editor writes a save, it keeps the file it replaced as
+  <code>EDIT00000000.bak</code>. Say a member opens that backup while PES 2021 runs and uses Save
+  as onto <code>EDIT00000000</code>. The "PES 2021 is running" dialog comes up, and its Reload and
+  Save reads the game's save and adds only the changes made in the editor since the backup was
+  opened, so the game's save stays as it was. The write then keeps the file it replaced as
+  <code>.bak</code>, over the backup the member opened: both files now hold the game's save, and
+  what the backup held is lost.</p>
+  <p>With the game closed, the same Save as puts the backup back. A fix would refuse this Save as
+  and ask the member to copy the backup elsewhere first; it is needed only if members do this
+  while the game runs.</p>
+  <p class="ask">Do members put a save back from its <code>.bak</code> in the Save editor while the
+  game is running?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="yes"><b>Yes</b></label>
+    <label class="opt"><input type="radio" value="no"><b>No: they close the game first, or swap the files by hand</b></label>
+    <label class="opt"><input type="radio" value="not known"><b>I don't know</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <h2>File explorer</h2>
 
 <section class="entry" id="startup-files">
