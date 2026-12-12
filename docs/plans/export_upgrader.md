@@ -298,7 +298,7 @@ members use (`quick_upgrade.bat`) reads the same two.
   - **The log** starts collapsed when, open, it would push some cells or boxes out of view,
     as the Compiler's does.
   - **Switch to the Compiler** stands left of Upgrade, always enabled but during a run. Once an
-    upgrade has finished it takes the accent colour, the view's one blue button, until the
+    upgrade has written an export it takes the accent colour, the view's one blue button, until the
     next run starts, because the upgraded exports are already in the Compiler's folder and
     it is the next step.
   - **Upgrade** is a split button. Its arrow opens Open old_exports folder, Open exports
@@ -309,7 +309,8 @@ members use (`quick_upgrade.bat`) reads the same two.
   the view upgrades nothing the command line would refuse. The run takes the exports in the
   grid's order, a few folders at a time, so the cells change down the grid as their folders
   are written. The run ends with the notice `Upgraded N exports`, carrying Open exports
-  folder.
+  folder. A run that writes none ends with `No export upgraded: the log says why`, in the
+  error colour and with no action, as no folder holds anything new to open.
   - **Cancel** stops the run. Exports already written stay in `exports`, and one being
     written leaves nothing, by the upgrade's own staging (never a half-migrated output).
   - The window's close during a run asks, as the Compiler's does.
@@ -410,8 +411,8 @@ EU-GUI-02  GIVEN EU-GUI-01's folder and save, the export's Other/ holding one fi
            THEN exports holds the folder `upgrade --savefile` writes (EU-ROOT's naming), the
                 count cell reads `1 out` and its detail lists the Other/ file with
                 leftover_dropped, the log shows the report's lines,
-                the notice `Upgraded 1 export` with Open exports folder is published, and Open
-                the Compiler takes the accent colour; WHEN that is clicked THEN the Compiler's
+                the notice `Upgraded 1 export` with Open exports folder is published, and Switch
+                to the Compiler takes the accent colour; WHEN that is clicked THEN the Compiler's
                 view is active
 EU-GUI-03  GIVEN five old exports, one of them /co/ whose Note holds EU-ROOT-06's unreadable colour entry
            WHEN the view is drawn and Upgrade clicked

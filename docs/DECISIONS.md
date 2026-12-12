@@ -22193,3 +22193,14 @@ Why: with nothing shown as selected, a key that wrote into the hidden cell would
 the member cannot see. Bringing the cell back where it was, not a step on, shows the member
 what the next key acts on before it acts.
 Plan: `plans/save_editor.md` "The Squad screen", the bullet "Clearing the selection" (new).
+
+## 2026-12-12 — export_upgrader — a run that writes no export ends with an error notice, and the Compiler's button stays plain
+Decision: the run's closing notice `Upgraded N exports`, with Open exports folder, is published
+only when the run wrote at least one export. A run that writes none ends with `No export upgraded:
+the log says why`, an error notice with no action. Switch to the Compiler takes the accent colour
+only after a run that wrote an export.
+Why: `Upgraded 0 exports` beside Open exports folder would point at a folder holding nothing new,
+and the accent would send the member on to the Compiler with nothing to compile. The log holds
+each export's refusal, so the notice points there.
+Plan: `plans/export_upgrader.md` "GUI", the bullets "The toolbar" (Switch to the Compiler) and
+"The run"; EU-GUI-02's button name corrected to Switch to the Compiler.
