@@ -65,20 +65,6 @@ fn window_frame(
     run_frame(ctx, app, window_input(ctx, size_px, native_ppp))
 }
 
-/// `window_frame`'s input, for a test that runs the passes itself.
-fn window_input(ctx: &egui::Context, size_px: egui::Vec2, native_ppp: f32) -> egui::RawInput {
-    let mut input = raw_input(Vec::new(), true, None, None);
-    let size_pt = size_px / (ctx.zoom_factor() * native_ppp);
-    input.screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size_pt));
-    let info = input
-        .viewports
-        .get_mut(&egui::ViewportId::ROOT)
-        .expect("`RawInput::default` carries the root viewport");
-    info.native_pixels_per_point = Some(native_ppp);
-    info.inner_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size_pt));
-    input
-}
-
 /// One harness frame for a window whose outer top-left sits at `outer_min`
 /// native pixels, `size_px` native pixels big on a monitor at `native`,
 /// `maximized` reported or not: the rects are pixel rects divided by the

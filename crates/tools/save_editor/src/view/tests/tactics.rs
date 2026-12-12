@@ -3547,6 +3547,13 @@ fn the_set_pes_path_tooltip_says_when_no_folder_is_set() {
         ),
         "The players' portraits are read from the PES 2017 folder. No PES 2017 folder is set."
     );
+    // A folder setting that names a file says so, not that it is missing.
+    let file = std::path::Path::new("D:\\Games\\PES 2017\\PES2017.exe");
+    assert_eq!(
+        crate::view::tactics::set_folder_tip(PesVersion::Pes17, ExeCheck::NotFolder, Some(file)),
+        "The players' portraits are read from the PES 2017 folder. \
+         D:\\Games\\PES 2017\\PES2017.exe is not a folder."
+    );
 }
 
 // The Automatic settings row wraps inside the settings column (the

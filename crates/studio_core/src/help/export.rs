@@ -128,9 +128,9 @@ pub fn run_help(
 
 /// `docs/prototypes/help.js`, the file the drafts draw their help window and their log
 /// lines' texts from: two comment lines naming it, then the help the build assembles as one
-/// `const BUILD_HELP` of JSON, every chapter's topics and catalog rows plus the line above a
-/// Messages table. A test in `studio` fails while the file differs from this text, so a
-/// changed topic or catalog row rewrites it rather than letting a hand-made copy drift. The
+/// `const BUILD_HELP` of JSON, every chapter's topics and catalog rows. A test in `studio`
+/// fails while the file differs from this text, so a changed topic or catalog row rewrites it
+/// rather than letting a hand-made copy drift. The
 /// What's new chapter keeps its place but not its topic: its body is the changelog, which
 /// changes with nearly every commit a member notices, and the drafts show a sample
 /// changelog in its place. Native only: `serde_json` is not built for wasm32.

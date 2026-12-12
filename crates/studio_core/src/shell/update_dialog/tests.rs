@@ -316,7 +316,7 @@ fn the_offer_text_and_details_each_open_the_dialog() {
     // The text's click opens the dialog: the version sentence, the release's
     // notes, and the four buttons.
     click(&egui_ctx, &mut shell.app, text_node(&out.nodes, OFFER_TEXT));
-    let nodes = idle(&egui_ctx, &mut shell.app, 10).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut shell.app, 1.0).nodes;
     text_node(&nodes, "Update available");
     assert!(has_text(&nodes, SENTENCE), "the version sentence is drawn");
     assert!(has_text(&nodes, "polish"), "the notes are drawn");
@@ -344,7 +344,7 @@ fn the_sentence_names_the_version_the_window_is_running() {
     let nodes = frame_until_offer(&egui_ctx, &mut shell.app).nodes;
 
     click(&egui_ctx, &mut shell.app, entry(&nodes, "Details"));
-    let nodes = idle(&egui_ctx, &mut shell.app, 10).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut shell.app, 1.0).nodes;
     assert!(
         has_text(
             &nodes,
@@ -632,7 +632,7 @@ fn the_offer_back_after_a_cancel_is_laid_out_as_it_first_was() {
             .iter()
             .any(|node| node.role() == accesskit::Role::ProgressIndicator)
     });
-    let nodes = idle(&egui_ctx, &mut shell.app, 3).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut shell.app, 0.3).nodes;
     let cancel = entry(&nodes, "Cancel");
     let (narrow, wide) = (cancel.bounds().unwrap(), first[1].unwrap());
     assert!(
@@ -642,7 +642,7 @@ fn the_offer_back_after_a_cancel_is_laid_out_as_it_first_was() {
     click(&egui_ctx, &mut shell.app, cancel);
     drop(go_on);
     frame_until_text(&egui_ctx, &mut shell.app, SENTENCE);
-    let nodes = idle(&egui_ctx, &mut shell.app, 10).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut shell.app, 1.0).nodes;
     assert_eq!(
         ends(&nodes),
         first,
@@ -853,7 +853,7 @@ fn update_failed_says_nothing_was_changed_only_when_so() {
     };
     for (error, second) in [(swap, NOTHING_CHANGED), (not_restored, WAY_OUT)] {
         shell.app.update_dialog.stage = Stage::Failed(Failure::of(&error));
-        let nodes = idle(&egui_ctx, &mut shell.app, 3).nodes;
+        let nodes = clock_settled(&egui_ctx, &mut shell.app, 0.3).nodes;
         text_node(&nodes, &error.to_string());
         text_node(&nodes, second);
         assert_eq!(
@@ -876,7 +876,7 @@ fn the_bar_reads_update_ready_after_the_install_and_details_opens_it_again() {
     assert_ready_bar(&nodes, "after Later");
 
     click(&egui_ctx, &mut shell.app, entry(&nodes, "Details"));
-    let nodes = idle(&egui_ctx, &mut shell.app, 10).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut shell.app, 1.0).nodes;
     text_node(&nodes, READY_SENTENCE);
     assert!(
         !has_text(&nodes, SENTENCE),
@@ -927,7 +927,7 @@ fn the_bar_reads_update_ready_when_the_install_ends_behind_a_held_close() {
     // Details brings the hidden download back, and a second held close hides
     // it again.
     click(&egui_ctx, &mut shell.app, entry(&out.nodes, "Details"));
-    let nodes = idle(&egui_ctx, &mut shell.app, 10).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut shell.app, 1.0).nodes;
     text_node(&nodes, &held);
     let out = frame_closing(&egui_ctx, &mut shell.app);
     assert!(

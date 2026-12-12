@@ -1045,6 +1045,10 @@ pub(super) fn exe_tooltip(check: ExeCheck, folder: &Path, found: &str) -> String
             "{} does not exist. Check the PES folder setting",
             folder.display()
         ),
+        ExeCheck::NotFolder => format!(
+            "{} is not a folder. Check the PES folder setting",
+            folder.display()
+        ),
     }
 }
 
@@ -1066,7 +1070,7 @@ pub(super) fn version_label(version: PesVersion, rail: bool) -> String {
 pub(super) fn selector_color(check: ExeCheck, visuals: &egui::Visuals) -> Option<egui::Color32> {
     let colour = match check {
         ExeCheck::OtherVersion(_) => visuals.error_fg_color,
-        ExeCheck::NoExe | ExeCheck::NoFolder => visuals.warn_fg_color,
+        ExeCheck::NoExe | ExeCheck::NoFolder | ExeCheck::NotFolder => visuals.warn_fg_color,
         ExeCheck::Found => return None,
     };
     if visuals.dark_mode {

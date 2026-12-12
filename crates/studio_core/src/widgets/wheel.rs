@@ -381,9 +381,9 @@ mod tests {
             window
         }
 
-        /// One frame 1/60 s after the last, with `events` as its input.
-        fn frame(&mut self, events: Vec<egui::Event>) {
-            self.time += FRAME;
+        /// One frame `dt` seconds after the last, with `events` as its input.
+        fn step(&mut self, events: Vec<egui::Event>, dt: f64) {
+            self.time += dt;
             let input = egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
@@ -453,6 +453,11 @@ mod tests {
             );
         }
 
+        /// One frame 1/60 s after the last, with `events` as its input.
+        fn frame(&mut self, events: Vec<egui::Event>) {
+            self.step(events, FRAME);
+        }
+
         /// One notch of the wheel (`up` or down) with the pointer at `at`,
         /// then frames until egui's smoothing of it is spent.
         fn notch(&mut self, at: egui::Pos2, up: bool) {
@@ -464,10 +469,11 @@ mod tests {
             self.settle();
         }
 
-        /// Frames with no input for 0.25 s, the wheel's smoothing spent.
+        /// Frames with no input for 0.3 s of clock, the wheel's smoothing
+        /// (0.25 s) spent: egui takes at most 0.1 s of `stable_dt` a frame.
         fn settle(&mut self) {
-            for _ in 0..15 {
-                self.frame(Vec::new());
+            for _ in 0..3 {
+                self.step(Vec::new(), 0.1);
             }
         }
 

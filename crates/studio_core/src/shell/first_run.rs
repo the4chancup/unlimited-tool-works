@@ -513,10 +513,11 @@ mod tests {
         assert_eq!(app.ctx.paths().data_dir.as_deref(), Some(config.as_path()));
     }
 
-    // A first window's session starts the frame the first-run choice sets the
-    // data location: the `start` `with_session_start` was handed runs once,
-    // with the chosen folder — never before the choice, and not again on
-    // later frames — and its return is the app's session folder.
+    // A first window's session starts on the frame after the first-run choice
+    // sets the data location: the choice lands in the release frame's ui pass,
+    // and the `start` `with_session_start` was handed runs in the next frame's
+    // logic — once, with the chosen folder, never before the choice, and not
+    // again on later frames. Its return is the app's session folder.
     #[test]
     fn the_session_start_runs_once_with_the_chosen_folder() {
         let dir = TestDir::new("first_run_session_start");
@@ -546,11 +547,15 @@ mod tests {
             &mut shell.app,
             entry(&nodes, "In my user folder"),
         );
-        idle(&egui_ctx, &mut shell.app, 3);
+        assert!(
+            calls.lock().unwrap().is_empty(),
+            "the choice frame's logic ran before its ui set the data directory"
+        );
+        frame(&egui_ctx, &mut shell.app, Vec::new(), true);
         assert_eq!(
             calls.lock().unwrap().as_slice(),
             std::slice::from_ref(&config),
-            "the start ran once, with the chosen folder"
+            "the start ran once, with the chosen folder, on the frame after"
         );
         assert_eq!(
             shell.app.session_folder.as_deref(),
@@ -558,7 +563,7 @@ mod tests {
             "the app's session folder is what the start returned"
         );
 
-        idle(&egui_ctx, &mut shell.app, 3);
+        clock_settled(&egui_ctx, &mut shell.app, 0.3);
         assert_eq!(
             calls.lock().unwrap().len(),
             1,

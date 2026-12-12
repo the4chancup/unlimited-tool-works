@@ -147,6 +147,15 @@ fn text_shape_in<'a>(
         .find(|shape| shape.galley.text() == text && rect.contains(shape.pos))
 }
 
+/// Hovers the sidebar's PES selector until its tooltip shows: one plain
+/// frame, the hover frame, then clock steps past the click cooldown and
+/// `is_still` with the pointer still.
+fn hover_selector(egui_ctx: &egui::Context, app: &mut StudioApp) -> Vec<accesskit::Node> {
+    let nodes = frame(egui_ctx, app, Vec::new(), true).nodes;
+    frame(egui_ctx, app, hover(combo(&nodes)), true);
+    clock_settled(egui_ctx, app, 0.6).nodes
+}
+
 // TC-GUI-03
 #[test]
 fn the_sidebar_marks_the_active_tool_and_a_click_on_an_entry_switches_to_it() {
@@ -1184,12 +1193,6 @@ fn the_selector_is_colored_by_the_exe_found_in_the_pes_folder() {
         settings.common.pes_folder_path = folder.display().to_string();
         shell_with(settings, vec![a], &[], Some(folder.clone()), vec![calls_a])
     };
-    let hover_selector = |app: &mut StudioApp| {
-        let nodes = frame(&egui_ctx, app, Vec::new(), true).nodes;
-        frame(&egui_ctx, app, hover(combo(&nodes)), true);
-        // `is_still` takes about 0.1 s of frames with no pointer movement.
-        idle(&egui_ctx, app, 8).nodes
-    };
     let visuals = egui::Visuals::dark();
     let color_of =
         |app: &StudioApp| selector_color(app.sidebar.exe_check.as_ref().unwrap().2, &visuals);
@@ -1204,7 +1207,7 @@ fn the_selector_is_colored_by_the_exe_found_in_the_pes_folder() {
         Some(ExeCheck::OtherVersion(PesVersion::Pes19))
     );
     assert_eq!(color_of(&app), Some(visuals.error_fg_color), "red");
-    let nodes = hover_selector(&mut app);
+    let nodes = hover_selector(&egui_ctx, &mut app);
     let expected = format!("{} holds PES2019.exe", dir.display());
     assert!(
         has_text(&nodes, &expected),
@@ -1220,7 +1223,7 @@ fn the_selector_is_colored_by_the_exe_found_in_the_pes_folder() {
         Some(ExeCheck::NoExe)
     );
     assert_eq!(color_of(&app), Some(visuals.warn_fg_color), "amber");
-    let nodes = hover_selector(&mut app);
+    let nodes = hover_selector(&egui_ctx, &mut app);
     assert!(has_text(
         &nodes,
         &format!("There is no PES exe in {}", dir.display())
@@ -1259,10 +1262,28 @@ fn the_selector_is_colored_by_the_exe_found_in_the_pes_folder() {
         Some(ExeCheck::NoFolder)
     );
     assert_eq!(color_of(&app), Some(visuals.warn_fg_color), "amber");
-    let nodes = hover_selector(&mut app);
+    let nodes = hover_selector(&egui_ctx, &mut app);
     assert!(has_text(
         &nodes,
         &format!("{} does not exist", dir.display())
+    ));
+
+    // The setting naming a file (the exe's own path): amber too, the tooltip
+    // says it is not a folder.
+    let dir = test_dir("sidebar_file_not_folder");
+    let exe = dir.join("PES2021.exe");
+    fs::write(&exe, b"").unwrap();
+    let Shell { mut app, .. } = with_pes_folder(&exe);
+    frame(&egui_ctx, &mut app, Vec::new(), true);
+    assert_eq!(
+        app.sidebar.exe_check.as_ref().map(|(_, _, check)| *check),
+        Some(ExeCheck::NotFolder)
+    );
+    assert_eq!(color_of(&app), Some(visuals.warn_fg_color), "amber");
+    let nodes = hover_selector(&egui_ctx, &mut app);
+    assert!(has_text(
+        &nodes,
+        &format!("{} is not a folder", exe.display())
     ));
 
     // The selected version's exe: no colour.
@@ -1298,6 +1319,7 @@ fn the_light_themes_selector_colours_read_on_the_buttons_fill() {
         ExeCheck::OtherVersion(PesVersion::Pes19),
         ExeCheck::NoExe,
         ExeCheck::NoFolder,
+        ExeCheck::NotFolder,
     ] {
         let colour = selector_color(check, &style.visuals).expect("a verdict colour");
         for (state, fill) in [("resting", resting), ("hovered", hovered)] {
@@ -1382,7 +1404,7 @@ fn a_version_change_blocker_disables_the_selector_and_a_pick_saves_the_version()
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
     assert!(combo(&nodes).is_disabled(), "the selector is disabled");
     frame(&egui_ctx, &mut app, hover(combo(&nodes)), true);
-    let nodes = idle(&egui_ctx, &mut app, 8).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
     assert!(
         has_text(&nodes, "A: a compile is running"),
         "the tooltip is the blocking tool's reason"
@@ -1451,8 +1473,8 @@ fn a_wheel_notch_over_the_selector_steps_the_version_once_and_saves() {
 
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
     frame(&egui_ctx, &mut app, wheel_notch(combo(&nodes), false), true);
-    // Frames for the save to apply and for any rest of the notch to show.
-    idle(&egui_ctx, &mut app, 15);
+    // Clock steps: the save applies and any rest of the notch drains.
+    clock_settled(&egui_ctx, &mut app, 0.4);
 
     assert_eq!(
         settings.lock().unwrap().common.pes_version,
@@ -1478,37 +1500,68 @@ fn the_exe_tooltip_says_when_no_folder_is_set() {
     );
 }
 
-// The Found tooltip's first line is the caller's, whole: the sidebar names the
-// tool, the Settings row the tools that work with one game.
+// The Found tooltip's first line is each caller's own: the sidebar's names
+// the tool, the Settings row's the tools that work with one game — read off
+// the shown tooltips, not the strings the test supplies.
 #[test]
 fn the_exe_tooltips_found_line_is_the_callers() {
-    for (line, expected) in [
-        (
-            "The PES version this tool works with",
-            "The PES version this tool works with\nInstalled in D:\\Games\\PES 2021",
+    let dir = TestDir::new("exe_found_tooltips");
+    fs::write(dir.path().join("PES2021.exe"), b"").unwrap();
+    let (a, calls_a) = stub("a", "A", None);
+    let mut settings = test_settings(dir.path());
+    settings.common.pes_version = PesVersion::Pes21;
+    let Shell { mut app, .. } = shell_with(
+        settings,
+        vec![a],
+        &[],
+        Some(dir.path().to_path_buf()),
+        vec![calls_a],
+    );
+    let egui_ctx = test_context();
+    egui_ctx.all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
+
+    // The sidebar's selector: its own first line, then the folder.
+    let nodes = hover_selector(&egui_ctx, &mut app);
+    assert!(
+        has_text(
+            &nodes,
+            &format!(
+                "The PES version this tool works with\nInstalled in {}",
+                dir.path().display()
+            )
         ),
-        (
-            "The PES version for the tools that work with one game",
-            "The PES version for the tools that work with one game\n\
-             Installed in D:\\Games\\PES 2021",
+        "the sidebar's tooltip opens with its own line, then the folder"
+    );
+
+    // The Settings row's combo: the tools' line, never the selector's.
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
+    clock_settled(&egui_ctx, &mut app, 0.3);
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    let row_combo = widget_on_row(&nodes, "PES version", Role::ComboBox);
+    frame(&egui_ctx, &mut app, hover(row_combo), true);
+    let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
+    assert!(
+        has_text(
+            &nodes,
+            &format!(
+                "The PES version for the tools that work with one game\nInstalled in {}",
+                dir.path().display()
+            )
         ),
-    ] {
-        assert_eq!(
-            super::exe_tooltip(
-                crate::ExeCheck::Found,
-                std::path::Path::new("D:\\Games\\PES 2021"),
-                line
-            ),
-            expected
-        );
-    }
+        "the row's tooltip opens with its own line, then the folder"
+    );
+    assert!(
+        !has_text(&nodes, "this tool works with"),
+        "not the selector's first line"
+    );
 }
 
-// The Settings row's tooltips name the tools that work with one game: the
-// label's after its settings key, and the enabled combo's at Found as its first
-// line, never the selector's "this tool".
+// The Settings row's PES version tooltips each say their own piece: the
+// enabled combo's first line names the tools that work with one game, and
+// the label's says the row shares the sidebar's setting.
 #[test]
-fn the_settings_rows_tooltips_name_the_tools_with_one_game() {
+fn the_settings_rows_tooltips_say_what_each_one_promises() {
     let dir = TestDir::new("settings_row_found_tip");
     fs::write(dir.path().join("PES2021.exe"), b"").unwrap();
     let (a, calls_a) = stub("a", "A", None);
@@ -1526,14 +1579,13 @@ fn the_settings_rows_tooltips_name_the_tools_with_one_game() {
 
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
     click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut app, 0.3).nodes;
     let row_combo = widget_on_row(&nodes, "PES version", Role::ComboBox);
     assert!(!row_combo.is_disabled(), "premise: nothing blocks the row");
-    // The click's tooltip cooldown ages out first, then `is_still` takes about
-    // 0.1 s of idle frames.
-    idle(&egui_ctx, &mut app, 8);
+    // Clock steps age out the click's tooltip cooldown and `is_still`.
+    clock_settled(&egui_ctx, &mut app, 0.2);
     frame(&egui_ctx, &mut app, hover(row_combo), true);
-    let nodes = idle(&egui_ctx, &mut app, 8).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
     assert!(
         has_text(
             &nodes,
@@ -1549,14 +1601,14 @@ fn the_settings_rows_tooltips_name_the_tools_with_one_game() {
         "not the selector's first line"
     );
 
-    idle(&egui_ctx, &mut app, 8);
+    clock_settled(&egui_ctx, &mut app, 0.2);
     frame(
         &egui_ctx,
         &mut app,
         hover(text_node(&nodes, "PES version")),
         true,
     );
-    let nodes = idle(&egui_ctx, &mut app, 8).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
     assert!(
         has_text(
             &nodes,
@@ -1673,9 +1725,13 @@ fn under_a_tool_that_does_not_use_it_the_selector_stands_disabled_and_empty() {
         "nothing reads the verdict under B, so the folder is not listed"
     );
 
-    // Its hover says why, and the rest opens the sidebar, where it is the same.
+    // Its hover says why, and the rest opens the sidebar, where it is the
+    // same. The hover opens the overlay, which moves the selector: aim
+    // again once it has landed.
     frame(&egui_ctx, &mut app, hover(combo(&out.nodes)), true);
-    let out = idle(&egui_ctx, &mut app, 10);
+    let out = clock_settled(&egui_ctx, &mut app, 0.6);
+    frame(&egui_ctx, &mut app, hover(combo(&out.nodes)), true);
+    let out = clock_settled(&egui_ctx, &mut app, 0.6);
     let selector = combo(&out.nodes);
     assert!(
         selector.is_disabled(),
@@ -1709,7 +1765,7 @@ fn under_a_tool_that_does_not_use_it_the_selector_stands_disabled_and_empty() {
         true,
         Some(3.0),
     );
-    idle(&egui_ctx, &mut app, 15);
+    clock_settled(&egui_ctx, &mut app, 0.4);
     assert_eq!(
         ctx.common().pes_version,
         PesVersion::Pes19,
@@ -1754,7 +1810,7 @@ fn under_a_tool_that_does_not_use_it_the_selector_stands_disabled_and_empty() {
     // The Settings menu's PES version row still shows and changes the version.
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
     click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut app, 0.3).nodes;
     assert_eq!(
         app.sidebar.exe_listings,
         listings + 1,
@@ -1874,14 +1930,14 @@ fn the_planned_tools_follow_the_registered_ones_grayed_and_inert() {
     assert_eq!(app.active, 0);
 
     // Its tooltip says the tool is coming, and nothing more.
-    idle(&egui_ctx, &mut app, 10);
+    clock_settled(&egui_ctx, &mut app, 0.3);
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
     let node = nodes
         .iter()
         .find(|node| node.value() == Some("Planned one"))
         .unwrap();
     frame(&egui_ctx, &mut app, hover(node), true);
-    let nodes = idle(&egui_ctx, &mut app, 8).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
     assert!(
         nodes
             .iter()
@@ -1999,11 +2055,11 @@ fn a_cli_only_tool_is_a_planned_entry_never_active_and_still_registered() {
     assert_eq!(calls[0].views(), 0, "C's view never ran");
 
     // Its tooltip is a planned entry's: its window is what is coming.
-    idle(&egui_ctx, &mut app, 10);
+    clock_settled(&egui_ctx, &mut app, 0.3);
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
     let node = nodes.iter().find(|node| node.value() == Some("C")).unwrap();
     frame(&egui_ctx, &mut app, hover(node), true);
-    let nodes = idle(&egui_ctx, &mut app, 8).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
     assert!(
         nodes
             .iter()
@@ -2027,7 +2083,7 @@ fn a_cli_only_tool_is_a_planned_entry_never_active_and_still_registered() {
     };
     let (before_a, before_c) = (labeled(&nodes, "A"), labeled(&nodes, "C"));
     click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut app, 0.3).nodes;
     assert_eq!(
         labeled(&nodes, "A"),
         before_a + 1,
@@ -2141,7 +2197,7 @@ fn the_logo_opens_about_and_copy_puts_the_version_block_on_the_clipboard() {
         .find(|node| node.role() == Role::Link && node.label() == Some("Help"))
         .expect("the About popup's Help link");
     click(&egui_ctx, &mut app, link);
-    let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut app, 0.3).nodes;
     assert!(!app.sidebar.about_open, "the Help link closed the popup");
     assert_eq!(
         app.help_window.showing(),

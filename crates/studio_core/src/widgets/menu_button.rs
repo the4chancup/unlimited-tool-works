@@ -277,6 +277,7 @@ mod tests {
     /// separator, top to bottom, and is empty while the menu is closed.
     struct ThreeEntries {
         ctx: egui::Context,
+        widget: Widget,
         rects: Vec<egui::Rect>,
         acted: [bool; 3],
     }
@@ -285,7 +286,7 @@ mod tests {
         fn frame(&mut self, events: Vec<egui::Event>) -> Vec<accesskit::Node> {
             let (rects, acted) = (&mut self.rects, &mut self.acted);
             rects.clear();
-            frame(&self.ctx, events, Widget::MenuButton, |ui| {
+            frame(&self.ctx, events, self.widget, |ui| {
                 // A popup's first frame runs twice: the last pass's rects count.
                 rects.clear();
                 for (index, label) in ["One", "Two", "Three"].into_iter().enumerate() {
@@ -325,55 +326,60 @@ mod tests {
     // ST-COMBO-02
     #[test]
     fn a_menus_entries_meet_so_every_click_on_them_acts() {
-        let mut menu = ThreeEntries {
-            ctx: themed(),
-            rects: Vec::new(),
-            acted: [false; 3],
-        };
-        menu.open();
-        let &[first, second, separator, third] = menu.rects.as_slice() else {
-            panic!("three entries and a separator: {:?}", menu.rects);
-        };
-        for entry in [first, second, third] {
-            assert_eq!(entry.height(), 21.0, "each entry is 21 high: {entry:?}");
-        }
-        assert_eq!(second.min.y, first.max.y, "the first two entries meet");
-        assert_eq!(
-            third.min.y - second.max.y,
-            12.0,
-            "the separator stands in 12 between its neighbours ({separator:?})"
-        );
+        // A bare menu button and one inside the toolbar's `MenuBar`: the bar's
+        // own menu configuration must not cost the entries their meeting rows.
+        for widget in [Widget::MenuButton, Widget::ToolbarMenu] {
+            let mut menu = ThreeEntries {
+                ctx: themed(),
+                widget,
+                rects: Vec::new(),
+                acted: [false; 3],
+            };
+            menu.open();
+            let &[first, second, separator, third] = menu.rects.as_slice() else {
+                panic!("three entries and a separator: {:?}", menu.rects);
+            };
+            for entry in [first, second, third] {
+                assert_eq!(entry.height(), 21.0, "each entry is 21 high: {entry:?}");
+            }
+            assert_eq!(second.min.y, first.max.y, "the first two entries meet");
+            assert_eq!(
+                third.min.y - second.max.y,
+                12.0,
+                "the separator stands in 12 between its neighbours ({separator:?})"
+            );
 
-        menu.click(egui::pos2(first.center().x, first.max.y));
-        assert!(
-            menu.acted[0] != menu.acted[1] && !menu.acted[2],
-            "one of the first two acted: {:?}",
-            menu.acted
-        );
-        assert!(menu.rects.is_empty(), "the menu closed");
+            menu.click(egui::pos2(first.center().x, first.max.y));
+            assert!(
+                menu.acted[0] != menu.acted[1] && !menu.acted[2],
+                "one of the first two acted: {:?}",
+                menu.acted
+            );
+            assert!(menu.rects.is_empty(), "the menu closed");
 
-        let x = first.center().x;
-        let mut y = first.min.y;
-        while y <= third.max.y {
-            if y <= second.max.y || y >= third.min.y {
-                menu.open();
-                menu.click(egui::pos2(x, y));
-                assert!(
-                    menu.acted.contains(&true),
-                    "a click at y = {y} acted on no entry ({first:?}, {second:?}, {third:?})"
-                );
-                for (index, entry) in [first, second, third].into_iter().enumerate() {
-                    if y > entry.min.y && y < entry.max.y {
-                        let mut alone = [false; 3];
-                        alone[index] = true;
-                        assert_eq!(
-                            menu.acted, alone,
-                            "a click inside entry {index}, at y = {y}"
-                        );
+            let x = first.center().x;
+            let mut y = first.min.y;
+            while y <= third.max.y {
+                if y <= second.max.y || y >= third.min.y {
+                    menu.open();
+                    menu.click(egui::pos2(x, y));
+                    assert!(
+                        menu.acted.contains(&true),
+                        "a click at y = {y} acted on no entry ({first:?}, {second:?}, {third:?})"
+                    );
+                    for (index, entry) in [first, second, third].into_iter().enumerate() {
+                        if y > entry.min.y && y < entry.max.y {
+                            let mut alone = [false; 3];
+                            alone[index] = true;
+                            assert_eq!(
+                                menu.acted, alone,
+                                "a click inside entry {index}, at y = {y}"
+                            );
+                        }
                     }
                 }
+                y += 0.5;
             }
-            y += 0.5;
         }
     }
 

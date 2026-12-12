@@ -1091,7 +1091,7 @@ fn the_session_lines_paint_in_the_text_colour_and_the_note_in_the_weak() {
     // The modal fades in over its first frames, every plain label's
     // painted colour dimmed with it; a settled one paints the text at
     // full alpha.
-    let out = idle(&egui_ctx, &mut app, 20);
+    let out = clock_settled(&egui_ctx, &mut app, 2.0);
 
     let visuals = egui_ctx.global_style().visuals.clone();
     assert_ne!(
@@ -1146,9 +1146,10 @@ fn hovering_the_box_shows_when_to_tick_it() {
 
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
     click(&egui_ctx, &mut app, entry(&nodes, REPORT_LABEL));
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    // The modal settles into place a frame after it first draws.
+    let nodes = clock_settled(&egui_ctx, &mut app, 0.3).nodes;
     frame(&egui_ctx, &mut app, hover(earlier_box(&nodes)), true);
-    let nodes = idle(&egui_ctx, &mut app, 8).nodes;
+    let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
     assert!(
         has_text(
             &nodes,
@@ -1248,6 +1249,8 @@ fn installs_names_each_versions_folder_and_check() {
             fs::write(games.join(folder).join(exe), b"").unwrap();
         }
     }
+    // A folder setting that names a file reads "not a folder".
+    fs::write(games.join("a-file"), b"").unwrap();
     let Shell { ctx, _dir, .. } = shell();
     {
         let mut settings = ctx.settings().lock().unwrap();
@@ -1257,6 +1260,7 @@ fn installs_names_each_versions_folder_and_check() {
             (PesVersion::Pes16, "PES 2017"),
             (PesVersion::Pes17, "empty"),
             (PesVersion::Pes18, "missing"),
+            (PesVersion::Pes19, "a-file"),
         ] {
             settings
                 .common
@@ -1272,7 +1276,7 @@ fn installs_names_each_versions_folder_and_check() {
             format!("PES 2016: {} (PES 2017's exe)", folder("PES 2017")),
             format!("PES 2017: {} (no PES exe)", folder("empty")),
             format!("PES 2018: {} (folder not found)", folder("missing")),
-            "PES 2019: no folder set".to_owned(),
+            format!("PES 2019: {} (not a folder)", folder("a-file")),
             "PES 2020: no folder set".to_owned(),
             "PES 2021: no folder set".to_owned(),
         ]

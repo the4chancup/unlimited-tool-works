@@ -120,6 +120,9 @@
   on, the bars still span the window and the form keeps its width, centred beside the preview.
   The preview now stands at the window's right edge, wide enough for the data block's 100
   columns, and can no longer be resized.
+- **All tools**: a PES folder setting holding a file's path, such as the game's exe, is no
+  longer called a missing folder: the tooltip of the sidebar's PES version box now says it is
+  not a folder.
 
 ### Minor fixes
 

@@ -58,21 +58,6 @@ fn frame_at_height(
     run_frame(egui_ctx, app, input)
 }
 
-/// `n` frames at `height` with no input, returning the last: `idle` at a
-/// window height of the test's choosing.
-fn idle_at_height(
-    egui_ctx: &egui::Context,
-    app: &mut StudioApp,
-    n: usize,
-    height: f32,
-) -> FrameOutput {
-    let mut out = frame_at_height(egui_ctx, app, Vec::new(), None, height);
-    for _ in 1..n {
-        out = frame_at_height(egui_ctx, app, Vec::new(), None, height);
-    }
-    out
-}
-
 /// The scroll room's top and bottom: from the head separator's bottom to the
 /// tail separator's top — each separator a `SEPARATOR_SPACING` row flanked by the
 /// layout's 3-point item spacing (egui's own), which the entries never share
@@ -165,8 +150,29 @@ fn in_a_short_window_the_entries_scroll_between_the_head_and_the_tail() {
     let egui_ctx = test_context();
     let labels = TOOLS.map(|(_, label)| label);
 
-    // The rail drawn in the 420-point window.
-    let out = frame_at_height(&egui_ctx, &mut app, Vec::new(), Some(1.0), 420.0);
+    // The rail drawn in the 420-point window, settled: the first frame is a
+    // sizing pass whose selector reports a narrower box than it keeps. The
+    // pointer keeps being "moved" off the rail so the rest that opens the
+    // sidebar never completes.
+    let off = egui::pos2(400.0, 300.0);
+    let mut t = 1.0;
+    let mut out = frame_at_height(
+        &egui_ctx,
+        &mut app,
+        vec![egui::Event::PointerMoved(off)],
+        Some(t),
+        420.0,
+    );
+    for _ in 0..5 {
+        t += 0.1;
+        out = frame_at_height(
+            &egui_ctx,
+            &mut app,
+            vec![egui::Event::PointerMoved(off)],
+            Some(t),
+            420.0,
+        );
+    }
     let (band_top, band_bottom) = scroll_band(&out.nodes);
     let rail_bottom = rail_bottom(&out);
     let head = [bounds(entry(&out.nodes, "4cc")), bounds(combo(&out.nodes))];
@@ -226,7 +232,27 @@ fn in_a_short_window_the_entries_scroll_between_the_head_and_the_tail() {
             420.0,
         );
     }
-    let out = idle_at_height(&egui_ctx, &mut app, 3, 420.0);
+    // Clock steps let the in-flight scroll land: egui's scroll animation
+    // takes at most 0.1 s of `stable_dt` a frame. The pointer keeps being
+    // "moved" off the rail — left resting there the overlay would open. The
+    // wheel frames ran on egui's predicted clock, so the steps jump to an
+    // absolute time past it rather than read it back.
+    let mut out = frame_at_height(
+        &egui_ctx,
+        &mut app,
+        vec![egui::Event::PointerMoved(off)],
+        Some(100.0),
+        420.0,
+    );
+    for step in 1..=5 {
+        out = frame_at_height(
+            &egui_ctx,
+            &mut app,
+            vec![egui::Event::PointerMoved(off)],
+            Some(100.0 + f64::from(step) * 0.1),
+            420.0,
+        );
+    }
     let last = bounds(entry(&out.nodes, "T14"));
     assert!(
         last.y1 <= band_bottom + 0.5 && last.y0 >= band_top - 0.5,
@@ -277,10 +303,10 @@ fn in_a_short_window_the_entries_scroll_between_the_head_and_the_tail() {
         &egui_ctx,
         &mut app,
         vec![egui::Event::PointerMoved(rail_pos)],
-        Some(2.0),
+        Some(101.0),
         420.0,
     );
-    let opened = frame_at_height(&egui_ctx, &mut app, Vec::new(), Some(2.3), 420.0);
+    let opened = frame_at_height(&egui_ctx, &mut app, Vec::new(), Some(101.3), 420.0);
     assert!(
         bounds(entry(&opened.nodes, "T01")).x1 - bounds(entry(&opened.nodes, "T01")).x0 > cell,
         "the sidebar opened on the hover"
@@ -323,10 +349,10 @@ fn in_a_short_window_the_entries_scroll_between_the_head_and_the_tail() {
         &egui_ctx,
         &mut app,
         vec![egui::Event::PointerMoved(egui::pos2(400.0, 300.0))],
-        Some(2.6),
+        Some(101.6),
         780.0,
     );
-    let out = frame_at_height(&egui_ctx, &mut app, Vec::new(), Some(2.7), 780.0);
+    let out = frame_at_height(&egui_ctx, &mut app, Vec::new(), Some(101.7), 780.0);
     let (band_top, band_bottom) = scroll_band(&out.nodes);
     for label in labels {
         let entry_bounds = bounds(entry(&out.nodes, label));
@@ -354,7 +380,7 @@ fn in_a_short_window_the_entries_scroll_between_the_head_and_the_tail() {
         &egui_ctx,
         &mut app,
         wheel_notch(entry(&out.nodes, "T07"), false),
-        Some(2.8),
+        Some(101.8),
         780.0,
     );
     for (label, before) in labels.iter().zip(before) {
@@ -591,8 +617,14 @@ fn a_focused_entry_is_scrolled_into_view() {
         Some("T14"),
         "the last tool entry received focus within 30 tabs"
     );
-    // Frames for the scroll to settle: it animates.
-    let out = idle_at_height(&egui_ctx, &mut app, 20, 420.0);
+    // Clock steps let the scroll's animation land: egui's scroll animation
+    // takes at most 0.1 s of `stable_dt` a frame.
+    let mut settle = egui_ctx.input(|input| input.time);
+    let mut out = frame_at_height(&egui_ctx, &mut app, Vec::new(), Some(settle), 420.0);
+    for _ in 0..6 {
+        settle += 0.1;
+        out = frame_at_height(&egui_ctx, &mut app, Vec::new(), Some(settle), 420.0);
+    }
     let (band_top, band_bottom) = scroll_band(&out.nodes);
 
     let last = bounds(entry(&out.nodes, "T14"));
