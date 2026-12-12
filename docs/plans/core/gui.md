@@ -1675,8 +1675,9 @@ ST-SIDE-03  GIVEN the selector at PES 21 and pes_folder_path resolving to a fold
                  PES2019.exe
             WHEN the sidebar is drawn
             THEN the selector is red and its tooltip names the exe found; GIVEN the folder
-                 holding no PES exe, or missing, THEN the selector is amber and the tooltip
-                 says what was found; GIVEN it holding PES2021.exe THEN neither
+                 holding no PES exe, or missing, or a file in its place (the exe's own path
+                 typed in), THEN the selector is amber and the tooltip says what was found;
+                 GIVEN it holding PES2021.exe THEN neither
 ST-SIDE-04  GIVEN a tool reporting a version_change_blocker
             WHEN the sidebar is drawn
             THEN the selector is disabled with the tool's reason as its tooltip, and the setting keeps its

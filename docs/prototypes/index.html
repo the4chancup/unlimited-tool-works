@@ -1263,7 +1263,7 @@ function closeWindow() {
 const S = { activeTool: "compiler", sidebarOpen: false, pesVersion: "2019",
   // The selector's live check (gui.md "Sidebar" 2): pes_folder_path (** stands
   // for the version's two digits, studio_core's DEFAULT_PES_FOLDER), what the
-  // last exe check found ("selected" / "other" / "none" / "no_folder", with
+  // last exe check found ("selected" / "other" / "none" / "no_folder" / "not_folder", with
   // exeFoundVersion for "other"), a version_change_blocker, the background
   // poll's running PES and the once-per-program-life flag.
   pesFolder: "C:\\Program Files (x86)\\Pro Evolution Soccer 20**",
@@ -1480,7 +1480,7 @@ const runningPesKey = () => !S.runningPes ? "none"
 // reason instead and the combo is disabled.
 // sample wording: the tooltip texts.
 const pesSelectorClass = () =>
-  S.exeFound === "other" ? "err" : S.exeFound === "none" || S.exeFound === "no_folder" ? "warn" : "";
+  S.exeFound === "other" ? "err" : ["none", "no_folder", "not_folder"].includes(S.exeFound) ? "warn" : "";
 // `found` is the first line of a found exe's tip: the sidebar's names "this tool", the
 // settings row's the tools that work with one game.
 function pesSelectorTip(found = "The PES version this tool works with") {
@@ -1491,6 +1491,7 @@ function pesSelectorTip(found = "The PES version this tool works with") {
       + S.exeFoundVersion + ", or check the PES folder setting";
   if (S.exeFound === "none") return "There is no PES exe in " + folder + ". Check the PES folder setting";
   if (S.exeFound === "no_folder") return folder + " does not exist. Check the PES folder setting";
+  if (S.exeFound === "not_folder") return folder + " is not a folder. Check the PES folder setting";
   return found + "\nInstalled in " + folder;
 }
 // The one writer of pes_version (a common setting): a blocked change does not
@@ -2514,7 +2515,7 @@ function renderDraftControls() {
     grp("Sidebar"),
     h("label", { class: "cb" }, "Exe in the PES folder",
       combo([["selected", "the selected version's exe"], ["other", "another version's exe (PES 2017)"],
-        ["none", "no exe"], ["no_folder", "folder missing"]],
+        ["none", "no exe"], ["no_folder", "folder missing"], ["not_folder", "a file, not a folder"]],
         S.exeFound, v => { S.exeFound = v; if (v === "other") S.exeFoundVersion = "2017"; })),
     cb("Match tracker blocks version changes", !!S.blocker, on =>
       S.blocker = on ? { tool: "Match tracker", reason: "The match tracker holds live memory addresses" } : null),
@@ -3517,7 +3518,7 @@ if (TOOLS.some(t => t.id === hashTool && t.registered)) {
   take("pes", v => PES_VERSIONS.includes(v) ? setPesVersion(v)
     : console.warn("link: pes=" + v));
   take("exe", v => {
-    if (["selected", "other", "none", "no_folder"].includes(v)) {
+    if (["selected", "other", "none", "no_folder", "not_folder"].includes(v)) {
       S.exeFound = v;
       if (v === "other") S.exeFoundVersion = "2017";
     } else console.warn("link: exe=" + v);

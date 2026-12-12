@@ -22017,3 +22017,14 @@ change it, so a table wider than the pane ran past its edge and the last column 
 simplest rule that matches the draft's split; equal halves would give a column of short file
 names room it does not use and squeeze the long column beside it.
 Plan: `plans/core/gui.md` "Help window", the paragraph on the reading width.
+
+## 2026-12-12 — studio_core — A PES folder setting holding a file is called "not a folder"
+Decision: the exe check gets a verdict of its own for a PES folder setting that names a file (most
+often the exe's own path, typed or pasted in): the selector is amber, as for a missing folder, and
+its tooltip reads "<path> is not a folder. Check the PES folder setting". A folder that is missing,
+or that cannot be listed, keeps "does not exist".
+Why: every failed listing read as a missing folder, so a member who pasted `PES2021.exe`'s path
+was told a file in front of them does not exist; "not a folder" says what to change. An unlistable
+folder keeps the old text, not a third one: a PES folder a member can play from is one they can
+list, so that case would be a text for no real setup.
+Plan: `plans/core/gui.md` scenario ST-SIDE-03.

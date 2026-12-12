@@ -67,6 +67,11 @@ each line saying what it waits on.
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
+- The one SWE-2 round on the review round's grouping (`S1swetrio`), running.
+- Astra's second round over the shell's unread commits (`A1ushell2`) ruled: 15 of 21 accepted, one on a real
+  input (a PES folder setting holding the exe's own path is called missing); its fixes are next, as a
+  sidekick slice.
+- Astra's second round over the Compiler's multi-CPK fixes (`A2cobfix2`), running on Codex.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -103,9 +108,9 @@ each line saying what it waits on.
   the widgets, the shell) run on Codex over only the code no paid round has read (the maintainer, 2026-12-12),
   once that code is counted (`REL003/converge/review/unread`).
   The last checkpoint passed at
-  `93698003`, Linux gates included (`.tmp/process/pipeline_20261212_0926.log`), with eight mutants missed in
-  the help table's code; the one before, at `1e2e1314`, missed eleven; each goes to the fix slice of the loop
-  over its code (`MUTP0827`). The
+  `ab44b48f`, Linux gates included (`.tmp/process/pipeline_20261212_1105.log`), with one mutant missed in the
+  help table's code, recorded as equivalent; the two before missed nineteen: the help's seventeen are now
+  tested or recorded as equivalent, and the Compiler's two are left for the fix slice of the loop over its code (`MUTP0827`). The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, is named so on that version (the maintainer, 2026-12-11), drafted, its
@@ -2401,9 +2406,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               loop ends: two plan sentences and the help's field set said what the code does not. Its grouping
               missed both Flash runs' findings, written under a shortened name: `swe_trio.py` now reads such a
               file (claude-config-share `1eac851`)
-              - [ ] **S1swetrio** the one SWE-2 round owed on that `swe_trio.py` change (a review tool,
-                changed after a wrong result in real use), and on `TRIOREPORT`'s after it, at a free SWE-2.1
-                hour after the rounds queued: brief `.tmp/s1swetrio.md` in `4cc-studio-temp/review_s1swetrio` (a
+              - [~] **S1swetrio** the one SWE-2 round owed on that `swe_trio.py` change (a review tool,
+                changed after a wrong result in real use), and on `TRIOREPORT`'s after it, running since
+                2026-12-12 12:02: brief `.tmp/s1swetrio.md` in `4cc-studio-temp/review_s1swetrio` (a
                 worktree of claude-config-share at `e14f37e`, the two commits' diff beside it)
               - [x] **s1a1s1bfixfix** the round's fixes, by the lead, owing no round, committed on main 2026-12-12:
                 the two plan sentences, the help's "stronger foot (and hand, from PES 2020)" with the drafts' help
@@ -3631,7 +3636,9 @@ and no phase closes with one outstanding.
       launch was refused because `launchcheck.py` counts a held mutation lane; a change freeing
       it was made and taken back (`69bc363`, reverted by `45f408a`), since it answers the open
       question `held-lane-build-slot`.
-      - [ ] **S1swe2time** the one SWE-2 round owed for `825f195` (review tools).
+      - [ ] **S1swe2time** the one SWE-2 round owed for `825f195` (review tools), with `S1triolog`'s three
+        commits: briefed 2026-12-12 in `4cc-studio-temp/review_s1swe2time` (a worktree of claude-config-share at
+        `23fdea0`, brief `.tmp/s1swe2time.md`, the four commits' diff beside it), for the 13:02 SWE-2.1 hour
       - [/] **S1n1cic1extra** the review bench's new concerns on `n1cic1fix` (merged code),
         to rule: TC-MOD-110 never proves both parts reached the packed model (Flash Max 3,
         SWE-2.1 2); `fmdl_merged`'s once-per-model dedup untested (SWE-2 4); spec sentences
@@ -9723,8 +9730,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 and shared the tests' "nothing reported" check (`assert_not_reported`, seen failing
                 inverted). Merged 2026-12-12 (`2ccd0c51c`, merge `1d1ada740`): the Compiler's tests, clippy,
                 fmt, the text gates and acceptance pass (`.tmp/lead_verify.log` there)
-            - [ ] **A2cobfix2** Astra's second round, over `a1cobfix2fix` and `s1a1cobfix2fixfix` (merges
-              `4d8d15e45` and `1d1ada740`), in the Codex rounds' queue: brief `.tmp/duck_brief.md` in
+            - [~] **A2cobfix2** Astra's second round, over `a1cobfix2fix` and `s1a1cobfix2fixfix` (merges
+              `4d8d15e45` and `1d1ada740`), running on Codex since 2026-12-12 12:24 (a 12:21 start refused: its brief
+              named a git command, which Codex's sandbox cannot run; the brief now names the diff files only): brief `.tmp/duck_brief.md` in
               `4cc-studio-temp/review_a2cobfix2` (a worktree at `340ab35be`, the diffs, briefs and rulings beside it;
               about 100 KB of diff)
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
@@ -11109,7 +11117,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [ ] **A2ushell1** Astra's second round on the surface: the first round's fixes and the work after
             them in the same code (seven commits, 117 KB of diff): briefed 2026-12-12 in `4cc-studio-temp/review_a2ushell1`
             at `ab44b48fb` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell1.diff`), for the Codex queue
-        - [ ] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB)
+        - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
+          to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
+          after `A1ushell1`'s fixes (the five-hour window 0% to 36%, the weekly 10% to 15%). Ruled 12:23
+          (`.tmp/duck_rulings.md`): 15 of 21 accepted, one of reach (a): a PES folder setting holding the
+          exe's own path is called missing. The rest: a Help scenario naming a window size the shell never
+          lays out, eight test gaps, a test's waits against CONTRIBUTING's rule, and four texts
+          - [ ] **a1ushell2fix** the round's fixes, a sidekick slice (SWE-2 Flash Medium)
+          - [ ] **S1a1ushell2fix** the SWE-2 loop over `a1ushell2fix`
+          - [ ] **A2ushell2** Astra's next round on the surface, owed by five accepted with one of reach
+            (a), after `S1a1ushell2fix`'s loop ends
         - [ ] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB)
         - [ ] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB)
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
@@ -11569,8 +11586,15 @@ points there.
   rule and the refusal had not removed the cause. Done 2026-12-12 (the share's `758bc28`): `bash_rewrite.py` puts
   `set -o pipefail` first in such a chain and the guard no longer refuses it; its tests red without the rewrite,
   and a live chain ran unrefused
-  - [ ] **S1pipefail** its one SWE-2 round (a hook), at a free SWE-2.1 hour; brief `.tmp/s1pipefail.md` in
-    `4cc-studio-temp/review_s1pipefail` (a worktree of claude-config-share at `32e5da0`, the diff beside it)
+  - [x] **S1pipefail** its one SWE-2 round (a hook), run 2026-12-12 11:02 to 11:41 in
+    `4cc-studio-temp/review_s1pipefail` (a worktree of claude-config-share at `32e5da0`, brief `.tmp/s1pipefail.md`
+    there), ruled 11:44 (`.tmp/duck_rulings.md`): 3 of 11 groups accepted, none on a real input: no test applied
+    the heredoc rewrite and pipefail to one command, and two docstrings said more than the code does. The rest
+    were edge cases (a `set` in a subshell, `tail` under another name, a pipe wrapped onto the next line) or
+    harmless (a lone pipe given a truthful status)
+    - [x] **s1pipefailfix** the round's fixes, the lead's, owing no round, done 2026-12-12 (the share's
+      `23fdea0`): a test of a heredoc in a chain into `tail`, seen failing on a pipefail line built from the
+      original command, and the three docstrings
 - [ ] **TIMEGATE2** `time_guard.py` reads only times written with their date (`YYYY-MM-DD HH:MM`), so at 05:25 on
   2026-12-12 the lead wrote an Astra run's start three minutes ahead, as a bare "from HH:MM", in the worklog, and
   the guard let it through; the lead saw it against the log's creation time and fixed it before any commit. The
@@ -11651,7 +11675,8 @@ points there.
   sidekick's launcher, `devin_sidekick.py`, the same: `a1c1fix`'s run had a waiter of its own, and the launcher
   now prints a start line too (`8d750ec`). The first round after the fix (`S1a1c1fix`) logged its launch
   checks from the start, and its log went to the watcher
-  - [ ] **S1triolog** the fix's one SWE-2 round, with the next review round of a review tool
+  - [ ] **S1triolog** the fix's one SWE-2 round, with the next review round of a review tool. `S1swetrio` went
+    without it (missed at its brief), so it rides with `S1swe2time`'s, briefed for the 13:02 SWE-2.1 hour
 - [x] **VSLINK** 2026-12-11, closed the same day: the update ended at 04:42 and the next build linked. From
   about 04:35 every test build failed to link, `rust-lld` unable to open
   `kernel32.lib` and the Windows SDK's other libraries, though they are on disk (`Windows Kits/10/Lib/10.0.26100.0`).
