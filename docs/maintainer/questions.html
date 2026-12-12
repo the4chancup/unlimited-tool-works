@@ -96,6 +96,39 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<h2>Compiler</h2>
+
+<section class="entry" id="multicpk-pes15-17">
+  <h3>Which multi-CPK compiles the cups run</h3>
+  <p class="from">From: worklog S1cobfix2, its first concern</p>
+  <p>In multi-CPK mode, a compile now builds on the bins CPK it replaces, but it writes the
+  kit configs held there only when it changes them, so a config it leaves alone is dropped. In
+  game, that kit then uses the config from the CPKs below, without the changes an earlier
+  compile made. Two cases reach this, and each needs a fix only if cups run it.</p>
+  <p>On PES 2015 to 2017, each kit config is a file of its own, and a compile drops every one
+  it does not change: those an earlier compile patched for the kit slots a midcup export
+  leaves out, and those of the teams it does not compile.</p>
+  <p class="ask">Does any cup compile in multi-CPK mode on PES 2015, 2016 or 2017?</p>
+  <div class="options" data-q="pes15-17">
+    <label class="opt"><input type="radio" value="yes"><b>Yes</b>
+      <div class="note">Say below which game.</div></label>
+    <label class="opt"><input type="radio" value="no"><b>No, only on PES 2018 or later</b></label>
+    <label class="opt"><input type="radio" value="not known"><b>I don't know</b></label>
+  </div>
+  <p>On PES 2018 to 2021, every team's kit configs are in one file,
+  <code>UniformParameter.bin</code>, which a compile writes only when it changes it, as any kit
+  an export brings with its config does. So a compile in which no export brings a kit can drop
+  the whole file.</p>
+  <p class="ask">Does a cup ever compile in multi-CPK mode with exports that bring no kits?</p>
+  <div class="options" data-q="no-kits">
+    <label class="opt"><input type="radio" value="yes"><b>Yes</b>
+      <div class="note">Say below when.</div></label>
+    <label class="opt"><input type="radio" value="no"><b>No, such a compile always holds kits</b></label>
+    <label class="opt"><input type="radio" value="not known"><b>I don't know</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <h2>File explorer</h2>
 
 <section class="entry" id="startup-files">

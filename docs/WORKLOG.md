@@ -44,16 +44,16 @@ each line saying what it waits on.
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
   (`s1gamesavefix`) merged, and the loop's second round (`S2gamesave`) is ruled, which ends it; its fixes
-  are made, Astra's round next.
+  are made, and Astra's round (`A1gamesave`) has run, its rulings next.
 - The Save editor's ruled part `s2`: Astra's rounds over its kit slots dialog (`A1seruledb1`) and its
   Comparator and Apply (`A1seruledb2`) are ruled, the first's tests added (`a1seruledb1fix`), the second's
-  fixes next, after `CONDNAME`'s merge.
+  fixes next.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
-  the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`),
+  the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` running),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
-  (`S1cobfix2`) is ruled, its fixes next. The Comparator's Second save list (`CMPLIST`) is merged, built on
-  Sonnet, whose trial as a sidekick (`SONNETSK`) runs; its last slice, the Conditioning name's code
-  (`CONDNAME`), is being built.
+  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) being built, one part waiting on a question to the
+  maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
+  both built on Sonnet, whose trial as a sidekick has ended.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -2416,7 +2416,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               on a check made only for an in-place write (`.tmp/lead/s2gs_red.log`). Checks:
               `.tmp/lead/s2gsfix_verify.log` and `s2gsfix_verify2.log` (the Save editor's, the Export
               upgrader's and `studio`'s tests, clippy, fmt, the drafts' help written again)
-          - [ ] **A1gamesave** Astra's round over the game's own save rule and its fixes, after `s2gamesavefix`
+          - [/] **A1gamesave** Astra's round over the game's own save rule and its fixes, run 2026-12-12 from
+            01:08 to 01:22 on Codex (`4cc-studio-temp/review_gamesave3` at `89a37a1f5`, brief
+            `.tmp/duck_brief.md` there, the three commits' diffs beside it): 28 concerns
+            (`.tmp/duck_brief.report.md` there), ruled next
         - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
@@ -2865,7 +2868,8 @@ and no phase closes with one outstanding.
     them (M6). The lead added the CHANGELOG line. Checks: `.tmp/winbar_verify.log` and `winbar_verify2.log`
     there (2115 tests of `studio_core`, `save_editor` and `export_grid`, clippy, fmt, wasm). Merged
     2026-12-11 (`6334fa46f`, merge `937afa49e`)
-    - [ ] **S1winbar** its first SWE-2 round (a trio) over the merge, then Astra's round (shipped code)
+    - [~] **S1winbar** its first SWE-2 round (a trio) over the merge, then Astra's round (shipped code):
+      running since 2026-12-12 01:10 (`.tmp/s1winbar.md` in `4cc-studio-temp/review_winbar`, at `937afa49e`)
   - [x] **CMPLIST** the Comparator's Second save list in place of `Pick…` (`save_editor.md` "Comparator";
     the draft's `secondSaveCombo` and `cmpChoices`), a sidekick slice on Sonnet (`SONNETSK`), merged
     2026-12-12 (`fc59784f6`, merge `06f7160a6`): the dropdown as the draft has it, the list built when it
@@ -2951,7 +2955,8 @@ and no phase closes with one outstanding.
     CPU than a waiting run". Checked live: a sidekick run in a junctioned worktree, missed through the other
     spelling by the old code (red) and found through both by the new; a search run's own session found by
     its model. No test holds `find_run` or `session_of`; the watcher's test script passes
-- [~] **SONNETSK** Claude Sonnet 5.5 tried as a sidekick (the maintainer, 2026-12-11: "we should evaluate
+- [x] **SONNETSK** Claude Sonnet 5.5 tried as a sidekick, ended 2026-12-12 with `CONDNAME`'s merge: its four
+  slices each landed first time, with no rework, the tally in the lead's memory (the maintainer, 2026-12-11: "we should evaluate
   using Sonnet as a sidekick"), through `claude -p` (`run_claude_sidelead.py` with `claude-sonnet-5-5`) in a
   worktree of its own, on a slice SWE-2 Flash would otherwise take, `ANSWERS1211`'s first. A per-slice tally
   in memory (landed first time or not, rework findings, lead fixes, brief errors it caught, minutes, the
@@ -6487,7 +6492,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 the one after a further input (`compare.py`: 0 pixels differ each time). Why the two layout tests saw
                 an unsettled frame while the window never shows one is not looked into: the tests now settle
                 first, and no member can see the difference
-            - [~] **CONDNAME** PES 2021 calls Form "Conditioning": every place the Save editor names Form (the Main
+            - [x] **CONDNAME** PES 2021 calls Form "Conditioning": every place the Save editor names Form (the Main
               stats' label, the Squad screen's column, the AATF rows' rule column and sentences, the changes lists)
               says so on a PES 2021 save (the plan's "Ability stats" paragraph). Before 0.0.3's cut, since the
               CHANGELOG line claims every stat is named as the game names it. A UI change: the draft first (the
@@ -6509,9 +6514,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               that day; `.tmp/lead/look_widths/shift_*`). Next the code, a sidekick slice on Sonnet, with the
               card columns' gap and the labels' place in it, briefed after `CMPLIST`'s merge, since both may
               meet in the Comparator's tests. A SWE-2 search mapped its code (`.tmp/condname_map.findings.md`).
-              The code is being built on Sonnet since 2026-12-12 00:40 (`4cc-studio-temp/sk_condname`, branch
-              `sk/condname`, brief `.tmp/brief_condname.md` there); after its merge the lead rewrites the
-              CHANGELOG line that says Form keeps its name on PES 2021
+              The code was built on Sonnet 2026-12-12 from 00:16 (`4cc-studio-temp/sk_condname`, brief
+              `.tmp/brief_condname.md`, report `.tmp/brief_condname.notes.md` there): every deliverable, each
+              wrong version red but two the brief mispredicted. The column measured on the open version alone
+              moves the boxes only once General info is squeezed to its floor, so its test draws both versions
+              at the default pane and at 1100; and the card gap left at 14 fails the flush-edge tests, not the
+              one the brief named. The lead's review read the whole diff, reworded one test comment and
+              rewrote the CHANGELOG line that said Form keeps its name on PES 2021. Checks:
+              `.tmp/lead/condname_verify.log` (the three crates' tests, clippy, fmt, the text gates). Merged
+              2026-12-12 (`7e3e873a4`, merge `25f4ddb23`)
+              - [ ] **S1condname** its first SWE-2 round over the merge, then Astra's (shipped code)
+              - [ ] **condnamelook** the built window's Stats screen on a PES 2021 and a PES 2017 save, captured
+                beside the draft's at the default size
             - [x] **S1statnamesfox** its SWE-2.1 round over `7618a558d`, ruled 2026-12-06
               (`.tmp/lead/rulings_statnames.md`): 2 accepted, none of reach (a), so the SWE loop ends: the stats' doc
               comments no longer copy the games' names in brackets (they point at `stat_name`), and the plan's
@@ -9499,12 +9513,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           files, so a SWE-2 loop, then Astra. Ran 2026-12-11 from 23:04 (`.tmp/s1cobfix2.md` in
           `4cc-studio-temp/review_cobfix2r`, at `d6de38982`); its grouping stopped on the free-model limit
           (`FREELIMIT`), so the lead grouped and ruled it by hand 2026-12-12 (the rulings' "Round S1cobfix2"):
-          3 accepted, two of them real inputs, a nit fixed, 2 rejected; fewer than five, so the SWE loop ends
-          - [ ] **s1cobfix2fix** the round's fixes, one sidekick slice owing no round: in multi-CPK mode the bins
-            CPK's own PES 15-17 loose kit configs and shared-IDs records are carried into the bins CPK that
-            replaces it, unless the run writes its own (a second compile on PES 17 otherwise drops the patched
-            configs of absent kit slots, and a side event's compile drops the main cup's records), and
-            `compile::run`'s doc gives the walk's real order
+          2 accepted, one of them a real input, one held as a possible edge case (below), a nit fixed, 2
+          rejected; fewer than five, so the SWE loop ends
+          - [~] **s1cobfix2fix** the round's fixes, one sidekick slice owing no round: in multi-CPK mode the bins
+            CPK's own shared-IDs records are carried into the bins CPK that replaces it, but those of the teams
+            the run plans a record for (a side event's compile otherwise drops the main cup's records), and
+            `compile::run`'s doc gives the walk's real order. Running on SWE-2 Flash since 2026-12-12 01:06
+            (`4cc-studio-temp/sk_cobfix2fix`, branch `sk/cobfix2fix` at `89a37a1f5`, brief
+            `.tmp/brief_cobfix2fix.md` there)
+          - [ ] **cobfix2pre** the held concern, waiting on the maintainer's answer (`docs/maintainer/questions.html`,
+            "Which multi-CPK compiles the cups run"): a multi-CPK compile writes the bins CPK's kit configs only
+            when it changes them, so on PES 15-17 a later compile drops the loose configs it leaves alone
+            (S1cobfix2-1), and on PES 18-21 a compile with no kit drops `UniformParameter.bin` (the lead's
+            S1cobfix2-L1); each part is fixed only if the answer says cups run it
           - [ ] **A1cobfix2** Astra's round over `cobfix2` and `s1cobfix2fix`, after the fix's merge
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
