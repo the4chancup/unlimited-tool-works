@@ -89,8 +89,9 @@ each line saying what it waits on.
   new, fixed by the lead; its SWE-2 loop's first round (`S1helporder`) running.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
-  window running an upgrade end to end (`euview/run`), whose code map runs now, and the Compiler's
-  ID cell (`GRID/rest/ids`).
+  window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
+  and the Compiler's ID cell (`GRID/rest/ids`), both briefed and launched once the checkpoint's Windows
+  half has passed.
   `sk/cttarget` merges once no checkpoint runs; `sk/mips` waits for `sk/findings` (`REL010/merges`).
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
@@ -789,9 +790,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        (TC-GUI-18)
      - [ ] **settings** the Compiler's settings form in its window (TC-GUI-19)
      - [ ] **rows** the row actions, the untagged export's Full and Midcup buttons among them (TC-GUI-08)
-     - [~] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
-       them). Its brief's code map, a SWE-2 Flash search, running since 2026-12-12 16:33 in
-       `4cc-studio-temp/search_gridids` (brief `.tmp/gridids.md`, findings `.tmp/gridids.findings.md`)
+     - [/] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
+       them). Its brief's code map, a SWE-2 Flash search, ran 2026-12-12 16:33 to 16:39 in
+       `4cc-studio-temp/search_gridids` (findings `.tmp/gridids.findings.md` there). Briefed for Opus in
+       `4cc-studio-temp/sk_gridids` (branch `sk/gridids` at `7769e8c5f`, `.tmp/brief_gridids.md`, launch
+       prompt `.tmp/launch_gridids.md`): `TeamsList::assign`, the write and `teams_list_read_only`, the
+       editable cell and a row message's buttons in `export_grid`, the window's verdicts as the draft's
+       `confirmId` orders them. Launched once the checkpoint's Windows half has ended (`DRVSLOW`)
      - [ ] **watcher** the watcher and cache, with TC-GUI-04's `.7z` order: 1a's check reads
        a `.7z` whole at once, where the scenario wants its entry table first and its deep
        check after the folders and zips, within the memory budget (a `.zip`'s deep check, as
@@ -11087,7 +11092,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     piece for both (`GRID/rest/watcher`; the upgrader's `old_exports` folder uses it)
   - [ ] **euview** the Export upgrader's window (`plans/export_upgrader.md` "GUI", its draft
     `docs/prototypes/tools/export_upgrader.js`), in slices:
-    - [~] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
+    - [/] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
       field filled by discovery, Upgrade running the command's own code on a thread, the log
       showing the report's lines, the notice, and Switch to the Compiler taking the accent
       (EU-GUI-02 but its count cell). Its brief's code map, a SWE-2 Flash search, running since
