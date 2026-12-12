@@ -53,14 +53,14 @@ each line saying what it waits on.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's `A1winbar` ruled and fixed, ending its reviews),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
-  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) ruled, its fix slice (`a1cobfix2fix`) merged, its SWE-2 round next; the part held on a question (`cobfix2pre`) closed with no fix, by the maintainer's answer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
+  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) ruled, its fix slice (`a1cobfix2fix`) merged, its SWE-2 round (`S1a1cobfix2fix`) running; the part held on a question (`cobfix2pre`) closed with no fix, by the maintainer's answer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
   both built on Sonnet, whose trial as a sidekick has ended; the first's SWE-2 round (`S1cmplist`) is ruled, its fixes (`s1cmplistfix`) merged, Astra's round briefed for the next Codex window.
 - The hooks' script round (`S1fgverify`, with `S1timegate` and `S1pclogon`) ruled and its fixes made (`s1hooksfix`).
 - Which code of 0.0.3's last three converge parts no paid round has read (`unread`, under
   `REL003/converge/review`): a SWE-2 Flash search over the worklog has answered; the spot-check found it counting
   a paid round's own fix commits as read, and a second search checked each against the round's commit; the
   unread commits are cut into ten Codex rounds, briefed; the first (`A1ushell1`) is ruled, and its fixes
-  (`a1ushell1fix`) are being made: the draft's help search and the texts are done, the build's slice next.
+  (`a1ushell1fix`) are merged; the built window's look and their SWE-2 loop are next.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - Astra's first round over the unread code (`A1ushell1`) ruled: 14 of 20 accepted, three on a real input in the
@@ -2423,7 +2423,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               clippy, fmt, acceptance and comment-refs pass (`.tmp/lead_verify.log` and
               `.tmp/lead_acceptance.log` there)
             - [ ] **S1a1seruleds1acfix** the SWE-2 loop over `a1seruleds1acfix`, at a free SWE-2.1 hour after
-              `S1a1cobfix2fix`'s
+              `S1a1cobfix2fix`'s (the reminder for 09:02 launches it): brief `.tmp/lead/s1a1seruleds1acfix_brief.md`,
+              run from a worktree `4cc-studio-temp/review_a1seruleds1acfix` at `fd4ca3a71`, made at launch
             - [ ] **A2seruleds1ac** Astra's second round, after `S1a1seruleds1acfix`'s loop ends
         - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
@@ -9685,9 +9686,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               2026-12-12 (`064ce5b44`, merge `4d8d15e45`): the lead finished three rewraps and regenerated the
               draft help; checks `G:/scratch/4cc-studio-temp/sk_a1cobfix2fix/.tmp/lead_verify.log` (the
               Compiler's 1794 tests, clippy, fmt, acceptance)
-            - [ ] **S1a1cobfix2fix** the SWE-2 loop over `a1cobfix2fix`, at the 08:02 SWE-2.1 hour: brief
-              `.tmp/lead/s1a1cobfix2fix_brief.md`, run from a worktree `4cc-studio-temp/review_a1cobfix2fix` at
-              `4d8d15e45`, made at launch
+            - [~] **S1a1cobfix2fix** the SWE-2 loop over `a1cobfix2fix`: brief
+              `.tmp/lead/s1a1cobfix2fix_brief.md`, its first round running since 2026-12-12 08:02 from a worktree
+              `4cc-studio-temp/review_a1cobfix2fix` at `4d8d15e45`
             - [ ] **A2cobfix2** Astra's second round, after `S1a1cobfix2fix`'s loop ends
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
@@ -11031,16 +11032,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           14 of 20 accepted, three of reach (a), all in the Help window: its search misses a phrase across a soft
           line break or a code span and shows a heading's marks, and a highlighted code block hides its green
           under the block's own background
-          - [~] **a1ushell1fix** the round's fixes: first the lead's draft edit, `docs/prototypes/index.html`
-            `helpSearch` matching a paragraph as it reads (soft breaks joined, `**` and backticks dropped, a heading's
-            `#`s and fence lines dropped), its label from the shown lines, catalog cells cleaned too (-3 to -5),
-            captured and critiqued; with it the CHANGELOG's Ruleset editor line and `core/gui.md`'s "A tool's own
-            bars" given the preview's case (-2). Then a sidekick slice on the rest (-6 to -13, -18, -20), its brief
-            written from the rulings; -9's test of every registered topic title is looked for in `crates/studio`
-            first. The draft edit is made (2026-12-12, captures in `.tmp/lead/draft_helpsearch/`), a table row's
-            label read as its cells too (same class as -4), with the Search bullet and a DECISIONS entry; the -2
-            texts are made; `crates/studio` holds no test of every topic title. After the merge, the built
-            window's search is captured beside the draft's (-5's control)
+          - [x] **a1ushell1fix** the round's fixes. The lead's draft edit (`3db7072ca`): `helpSearch` matches a
+            paragraph or catalog cell as it reads (marks dropped, lines joined, fence and table rule lines left
+            out), a table row reading as its cells (same class as -4), captures in `.tmp/lead/draft_helpsearch/`,
+            the Search bullet and a DECISIONS entry; the -2 texts. Then the build's slice on Flash Medium
+            (`sk_a1ushell1fix`, brief `.tmp/brief_a1ushell1fix.md` there), every finding seen red; its one
+            contradiction accepted, checked in egui 0.37's `scroll_area.rs`: a scroll's wait takes two clock
+            steps, now in CONTRIBUTING's wait rule. Lead fixes: the anchored-row setup shared
+            (`jump_to_row_30`, seen red again with the Effect cell left out of the mark), the theme greens one
+            constant, a comment. Merged 2026-12-12 (`3624cbc84`, merge `59996cf5b`): studio_core's 642 tests,
+            studio's 130, clippy, fmt and comment-refs pass (`.tmp/lead_verify.log` there)
+          - [ ] **a1ushell1look** the built Help window's search captured beside the draft's, for "Reload and
+            Save", `text` and `placeholder` (-5's control)
           - [ ] **S1a1ushell1fix** the SWE-2 loop over `a1ushell1fix`
           - [ ] **A2ushell1** Astra's second round on the surface, after `S1a1ushell1fix`'s loop ends
         - [ ] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB)
