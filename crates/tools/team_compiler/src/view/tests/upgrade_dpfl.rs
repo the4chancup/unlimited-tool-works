@@ -212,7 +212,7 @@ fn a_list_not_the_official_one_shows_the_button_and_keeps_compile_enabled() {
     );
 }
 
-// TC-DEP-18
+// TC-GUI-33
 #[test]
 fn a_disabled_refs_export_keeps_compile_enabled_and_an_enabled_one_disables_it() {
     let temp = sandbox("view_dpfl_disabled_refs");

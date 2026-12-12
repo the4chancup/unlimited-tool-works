@@ -237,7 +237,7 @@ const BUILD_HELP = {
           "code": "shared_ids_unrecorded",
           "effect": "Its folders are numbered alphabetically, as a `Full` export's are, and may take IDs an installed CPK gives other folders.",
           "severity": "Warning",
-          "when": "A `Midcup` export holds shared `Boots/` or `Gloves/` folders that take a shared ID, and no installed CPK records the team's shared IDs."
+          "when": "A `Midcup` export holds shared `Boots/` or `Gloves/` folders that take a shared ID, and no installed CPK the compile builds on records the team's shared IDs."
         },
         {
           "code": "portrait_conflict",

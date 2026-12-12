@@ -187,7 +187,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "shared_ids_unrecorded",
         CatalogSeverity::Warning,
-        r#"A `Midcup` export holds shared `Boots/` or `Gloves/` folders that take a shared ID, and no installed CPK records the team's shared IDs."#,
+        r#"A `Midcup` export holds shared `Boots/` or `Gloves/` folders that take a shared ID, and no installed CPK the compile builds on records the team's shared IDs."#,
         r#"Its folders are numbered alphabetically, as a `Full` export's are, and may take IDs an installed CPK gives other folders."#,
     ),
     (

@@ -10,11 +10,11 @@
 //! played on one install write that one CPK. The output replacing it carries each
 //! shared-IDs record the run plans none for (`WorkingBins::shared_ids`) and each loose kit
 //! config the run writes no file at (`WorkingBins::carried_kit_configs`). The walk
-//! passes over the installed refs CPK when the run writes one,
-//! since the run replaces it. The same walk keeps every entry path of the CPKs below the
-//! boundary, for the lookups of installed textures and portraits; the bins CPK's own paths
-//! are not among them. `check` makes the
-//! same walk for the paths and the records, reading no bin and no kit config. On PES 15-17
+//! passes over the installed refs CPK when the run holds a refs export that is not
+//! disabled, since the run replaces it. The same walk keeps every entry path of the
+//! CPKs below the boundary, for the lookups of installed textures and portraits; the
+//! bins CPK's own paths are not among them. `check` makes the same walk for the paths
+//! and the records, reading no bin and no kit config. On PES 15-17
 //! `compile`'s walk also gathers the loose kit configs a `Midcup` export's edits start from
 //! (`WorkingBins::loose_kit_configs`).
 
@@ -215,18 +215,19 @@ struct Wanted {
 }
 
 /// The bins a run compiling `cpk_stem` for `version` builds on, taken from the installed
-/// CPKs of the PES folder `pes_folder`, passing over the refs CPK `refs` when the run writes
-/// one. A bin none of them holds comes from its bundled base in the run's `templates`. Also
-/// returned: the entry paths of the CPKs
-/// walked, each team's shared-IDs record (`take_shared_ids`), and the findings. These are a
-/// `bin_source` per bin found or bundled, and `dpfilelist_missing` when the folder has no list
-/// (an Error when the run `deploys`, a Warning when not). `multicpk` is the run writing the
-/// parts layout: `cpk_stem` is then the bins CPK's stem and the walk starts at
-/// the installed CPK of its name itself, so the bins, each team's shared-IDs record and
-/// each loose kit config it holds come through to the output replacing it
-/// (`WorkingBins::shared_ids`, `WorkingBins::carried_kit_configs`), and, on PES 15-17,
-/// its loose kit configs are the ones a `Midcup` export's edits start from. A list, a CPK
-/// or a bin that cannot be read is the error: the run stops rather than build on an older copy.
+/// CPKs of the PES folder `pes_folder`, passing over the refs CPK `refs`, given when the
+/// run holds a refs export that is not disabled. A bin none of them holds comes from its
+/// bundled base in the run's `templates`. Also returned: the entry paths of the CPKs below
+/// the boundary (not the bins CPK's own), each team's shared-IDs record
+/// (`take_shared_ids`), and the findings: a `bin_source` per bin found or bundled, and
+/// `dpfilelist_missing` when the folder has no list (an Error when the run `deploys`, a
+/// Warning when not). `multicpk` is the run writing the parts layout: `cpk_stem` is then
+/// the bins CPK's stem and the walk starts at the installed CPK of its name itself, so the
+/// bins, each team's shared-IDs record and each loose kit config it holds at a path the
+/// run writes no file at come through to the output replacing it
+/// (`WorkingBins::shared_ids`, `WorkingBins::carried_kit_configs`), and, on PES 15-17, its
+/// loose kit configs are the ones a `Midcup` export's edits start from. A list, a CPK or a
+/// bin that cannot be read is the error: the run stops rather than build on an older copy.
 pub(crate) fn working_bins(
     pes_folder: &Path,
     cpk_stem: &CpkStem,
@@ -245,8 +246,8 @@ pub(crate) fn working_bins(
         .into_iter()
         .map(|bin| Wanted { bin, found: None })
         .collect();
-    // Only PES 15-17 keep a kit config as a loose file; Fox's are `UniformParameter.bin`'s
-    // entries.
+    // Only on PES 15-17 do a `Midcup` export's edits start from the loose kit configs; on
+    // Fox they start from `UniformParameter.bin`'s entries.
     let gathers_loose_kit_configs = match version.engine() {
         Engine::Fox => false,
         Engine::PreFox => true,
@@ -552,7 +553,7 @@ fn loose_kit_config_name(path: &str) -> Option<(u16, &str)> {
     let (team_id, name) = path
         .strip_prefix(paths::TEAM_KIT_CONFIGS)?
         .split_once('/')?;
-    let is_team_folder = !team_id.is_empty() && team_id.bytes().all(|byte| byte.is_ascii_digit());
+    let is_team_folder = team_id.bytes().all(|byte| byte.is_ascii_digit());
     if !(is_team_folder && name.ends_with(".bin") && !name.contains('/')) {
         return None;
     }
@@ -1576,5 +1577,22 @@ mod tests {
             bins.carried_kit_configs.is_empty(),
             "no boundary walked, nothing carried"
         );
+    }
+
+    #[test]
+    fn a_loose_kit_config_is_named_by_a_digit_team_folder_and_a_bin_file() {
+        let config = "714_DEF_1st_realUni.bin";
+        assert_eq!(
+            loose_kit_config_name(&format!("{}{config}", paths::kit_config(714, ""))),
+            Some((714, config))
+        );
+        let configs = paths::TEAM_KIT_CONFIGS;
+        for path in [
+            format!("{configs}//{config}"),
+            format!("{configs}+5/{config}"),
+            format!("{configs}7a/{config}"),
+        ] {
+            assert_eq!(loose_kit_config_name(&path), None, "{path}");
+        }
     }
 }
