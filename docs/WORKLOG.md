@@ -54,7 +54,7 @@ each line saying what it waits on.
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
   (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round next, one part waiting on a
   question to the maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
-  both built on Sonnet, whose trial as a sidekick has ended; the first's SWE-2 round (`S1cmplist`) is ruled, its fixes next.
+  both built on Sonnet, whose trial as a sidekick has ended; the first's SWE-2 round (`S1cmplist`) is ruled, its fixes (`s1cmplistfix`) merged, Astra's round (`A1cmplist`) next.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -70,9 +70,9 @@ each line saying what it waits on.
   (`S1a1c1fix`); Astra's second round on the core (`A2seruledc1`) ruled and fixed (`a2c1fix`), which ends the
   core's reviews; the other parts' rounds are briefed and run one at a time: the window's (`A1seruledc2`) ruled
   and its closing fixes made (`a1c2fix`), the kit slots dialog's (`A1seruledb1`) ruled, its two tests added
-  (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) ruled, its fixes being built (`a1seruledb2fix`), then `A1seruleds1b` and
+  (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) ruled, its fixes merged (`a1seruledb2fix`), then `A1seruleds1b` and
   `A1seruleds1ac`. The maintainer's ruling that only a write to the game's own save is checked while its
-  PES runs is merged, its SWE-2 round next (`GAMESAVE`).
+  PES runs is merged with its reviews' fixes, one part waiting on a question to the maintainer (`GAMESAVE`).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: done, every review
@@ -92,7 +92,7 @@ each line saying what it waits on.
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, is named so on that version (the maintainer, 2026-12-11), drafted, its
-  code merged (`CONDNAME`), its SWE-2 round (`S1condname`) and the built window's look (`condnamelook`) owed; the
+  code merged (`CONDNAME`), its SWE-2 round (`S1condname`) ruled, its fix (`s1condnamefix`) on a sidekick, the built window's look (`condnamelook`) owed; the
   Neon round over all the stat names' commits, `N1statnames`, is ruled (7 accepted, none on a real input), its
   fixes merged (`statnamesfix`), which ends the stat names' reviews.
 - The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
@@ -2435,13 +2435,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               game's path, a Save as to another file leaving the game's save alone, distinct names for the file
               read again), the window's help on Save as from a copy, Reload and Save's refusal wording, the
               tests' citations, three texts, the Compiler spec's message and "same bytes", shared test helpers.
-              Running on SWE-2 Flash since 2026-12-12 01:55 (`4cc-studio-temp/sk_a1gamesavefix`, branch
+              Built on SWE-2 Flash from 2026-12-12 01:55 (`4cc-studio-temp/sk_a1gamesavefix`, branch
               `sk/a1gamesavefix` at `4da67a776`, brief `.tmp/brief_a1gamesavefix.md` there). The lead's part:
               SE-GUI-21's and -26's text, the notice bullet and the settings plan's premise, done 2026-12-12; the
               draft (`docs/prototypes/tools/save_editor.js`, `saveFile`, `saveAs`, `dlgGameRunning`) asks only
               for a write to the game's own save, and Reload and Save's notice names the one file written, done
               2026-12-12 (captures `.tmp/lead/draft_gamesave/`: Save as to a backup asks nothing, onto the game's
               save asks, the notice)
+            - [x] **gamesavecite** the citation audit's flag on `running.rs`'s
+              `a_reload_and_save_resolves_the_members_against_the_games_roster` (SE-GUI-21), ruled 2026-12-12 in
+              `scripts/gates/citation_rulings.md` with the rerun's six other flags outside `second_save.rs`:
+              SE-GUI-21, SE-GUI-13 and SE-GUI-15 widened, four rejected as ruled before
             - [ ] **gamesavepre** the held concern (Save as from the game save's `.bak` while the game runs
               overwrites that backup), waiting on the maintainer's answer (`docs/maintainer/questions.html`,
               `restore-onto-running-game-save`)
@@ -2921,12 +2925,20 @@ and no phase closes with one outstanding.
     - [x] **S1cmplist** its first SWE-2 round (a trio), over the merge, run 2026-12-12 from 02:22
       (`.tmp/s1cmplist.md` in `4cc-studio-temp/review_cmplist`, at `163cb2e38`), ruled 02:47 (the rulings'
       "Round S1cmplist"): 6 accepted, none a real input, 1 held, 3 rejected, so the SWE loop ends
-      - [ ] **s1cmplistfix** the round's fixes, one Flash slice of tests owing no round: the list's file checks
-        made once per opening, the checked row clicked to compare again, a wheel pick compared, a notch up from
-        nothing picked, the separator above `Browse…`, the closed width with a short name picked
+      - [x] **s1cmplistfix** merged 2026-12-12 (`8663d00d2`), the round's fixes, one Flash
+        slice of tests owing no round: the list's file checks made once per opening, the checked row clicked to
+        compare again, a wheel pick compared, a notch up from nothing picked, the separator above `Browse…`, the
+        closed width with a short name picked, each seen failing on its wrong version (report
+        `.tmp/brief_s1cmplistfix.notes.md` in `4cc-studio-temp/sk_s1cmplistfix`). Two departures accepted: the
+        notch test reads the pick prompt, `refused` being private; the width test's first state already failed
+        with no `.width`, its third failing on a width that tracks the name. The report's "fmt passed" was
+        wrong: the lead's `just verify-slice` caught it, rustfmt run, then every step passed
+        (`.tmp/lead_verify2.log` there)
+        - [ ] **cmplistcite** `just citation-audit` again, and its flags on `second_save.rs` ruled (five on the
+          merge before it)
       - [ ] **cmplistpre** the held concern G4 (a second wheel notch lands on Export once the first pick shows
         it), waiting on the maintainer's answer (`docs/maintainer/questions.html`, `second-save-wheel-twice`)
-    - [ ] **A1cmplist** Astra's round over `CMPLIST` and `s1cmplistfix` (shipped code), after the fixes merge
+    - [ ] **A1cmplist** Astra's round over `CMPLIST` and `s1cmplistfix` (shipped code), at a Codex window
 - [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
   runs, found 2026-12-11: the overseer's firings 175 and 176 got no answer from their SWE-2.1 halves, and
   the `n1cic2count` sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half
@@ -6570,7 +6582,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               rewrote the CHANGELOG line that said Form keeps its name on PES 2021. Checks:
               `.tmp/lead/condname_verify.log` (the three crates' tests, clippy, fmt, the text gates). Merged
               2026-12-12 (`7e3e873a4`, merge `25f4ddb23`)
-              - [ ] **S1condname** its first SWE-2 round over the merge, then Astra's (shipped code)
+              - [x] **S1condname** its first SWE-2 round over the merge (a trio), run 2026-12-12 from 03:01
+                (`.tmp/s1condname.md` in `4cc-studio-temp/review_condname`, at `4fa166fc9`), ruled 03:20 (the
+                rulings' "Round S1condname"): 1 accepted, not a real input, 2 rejected, a nit, so the SWE loop ends
+                - [~] **s1condnamefix** the round's fix, one Flash slice owing no round: a test that General info's
+                  second-half boxes and Captain's row stay inside the panel at the narrowest window on a PES 2021
+                  save, and if they do not, the first column's floor measured instead of the fixed 344; the
+                  83-character doc line in `interchange.rs` wrapped. Running from 2026-12-12 03:22
+                  (`.tmp/brief_s1condnamefix.md` in `4cc-studio-temp/sk_s1condnamefix`, at `4fa166fc9`); the test
+                  first, the fix decided by the lead if it fails
+              - [ ] **A1condname** Astra's round over `CONDNAME` and `s1condnamefix` (shipped code), after the fix
+                merges
               - [ ] **condnamelook** the built window's Stats screen on a PES 2021 and a PES 2017 save, captured
                 beside the draft's at the default size
             - [x] **S1statnamesfox** its SWE-2.1 round over `7618a558d`, ruled 2026-12-06
@@ -9575,7 +9597,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             when it changes them, so on PES 15-17 a later compile drops the loose configs it leaves alone
             (S1cobfix2-1), and on PES 18-21 a compile with no kit drops `UniformParameter.bin` (the lead's
             S1cobfix2-L1); each part is fixed only if the answer says cups run it
-          - [ ] **A1cobfix2** Astra's round over `cobfix2` and `s1cobfix2fix` (merged)
+          - [ ] **A1cobfix2** Astra's round over `cobfix2` and `s1cobfix2fix` (merged); brief
+            `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1cobfix2` (at `4fa166fc9`, the two diffs, briefs and
+            rulings copied in), run at the Codex window after `A1seruleds1b`
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
@@ -10466,7 +10490,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       boundary, two bones exactly `POSITION_TOLERANCE` apart from 0 (so no rounding), which
                       conflict; both tests were seen red on the `<=` versions, by the lead, 2026-12-12. Checks:
                       `.tmp/lead/e2fb_verify.log` (both crates' tests, clippy, fmt)
-                      - [ ] **S1e2fbsurv** its one SWE-2 round, two tests by the lead with no sidekick
+                      - [ ] **S1e2fbsurv** its one SWE-2 round, two tests by the lead with no sidekick; brief
+                        `.tmp/s1e2fbsurv.md` in `4cc-studio-temp/review_e2fbsurv` (at `4fa166fc9`), run at the next
+                        free SWE-2.1 hour
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
                       merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
                       MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High
@@ -11230,12 +11256,21 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- [ ] **FGVERIFY** a guard for the lead's long checks run in the foreground, found 2026-12-12 by the overseer
+- [x] **FGVERIFY** a guard for the lead's long checks run in the foreground, found 2026-12-12 by the overseer
   (firing 190): `just verify-slice` ran in the foreground for minutes, several times, so a reminder due at 02:03
   was read at 02:19 and a SWE-2.1 hour's run started late. The rule ("Detached for long work") already existed
   and did not hold, so the control is the Bash hook (`background_guard.py`) refusing `just verify-slice` and
-  `just pipeline` without `run_detached.py` or `run_in_background`, with its test and the share's copy. Until
-  then the lead starts both detached, their logs in the watcher.
+  `just pipeline` without `run_detached.py` or `run_in_background`, with its test and the share's copy. Done
+  2026-12-12 (the share's `897f851`): both recipes run as a command in the foreground are refused, two wrong
+  versions seen red (the background call refused, a later word taken for the recipe)
+  - [ ] **S1fgverify** its one SWE-2 round (a hook), in one script round with `S1timegate` and `S1pclogon` (one
+    SWE-2.1 hour for the three, after `S1e2fbsurv`'s)
+- [x] **TIMEGATE** a guard for times written ahead of the clock: on 2026-12-12 the lead wrote a sidekick's start as
+  03:24 in the worklog at 03:22, after `LEAD.md`'s rule to look every time up (written that night for the same
+  slip, overseer firing 190) had already failed once. Caught before any commit. Done the same night (the share's
+  `c218a48`): `time_guard.py`, a Write/Edit hook, refuses a `WORKLOG.md` or memory edit whose new text dates a
+  time today more than a minute ahead of the clock; two wrong versions seen red, and a live edit refused
+  - [ ] **S1timegate** its one SWE-2 round (a hook), in `S1fgverify`'s script round
 - [x] **CHKRUN** 2026-12-10, fixed 2026-12-11: a plain checkbox (any but the ability cards', which `a1warnmenufix` made
   close their entry) pressed twice within
   `RUN_PAUSE` leaves nothing to undo, where `plans/save_editor.md` (the paragraph "One entry per gesture") says
@@ -12674,7 +12709,7 @@ points there.
   that loaded `DRIVERSTOP` (`just driver stop` killed the driver alone, then the file started it again):
   the old log was kept, the new one began, the driver ran below normal, and the held lane went on once
   released. Not seen yet: an actual logon
-  - [ ] **S1pclogon** its one SWE-2 round (the file and RUNBOOK's sentence), with the next script round
+  - [ ] **S1pclogon** its one SWE-2 round (the file and RUNBOOK's sentence), in `S1fgverify`'s script round
 - [x] **VPSRUSTUP** 2026-12-07: `mcheck4`'s Linux gates failed five of `commit_test.py`'s tests, new
   since the last Linux gates: each builds a repository under the temp folder, where the VPS's rustup
   had no default toolchain, so rustfmt could not start and `commit.py` read that as a file rustfmt

@@ -3419,7 +3419,9 @@ SE-GUI-13  GIVEN the save open and a second save of the same version picked in t
                 of another, the open save among them WHEN the Second save list opens THEN it lists
                 `(pick a save)`, the game's save, then the recent saves of that version, newest first,
                 each once and the open save left out, each as its folder and file name hovering its
-                full path, then `Browse…`, which picks any other file;
+                full path, then `Browse…`, which picks any other file; with nothing picked the
+                panel reads `Pick a save of the same version to compare against.`, and a picked
+                file that does not open shows its error in that line's place;
            GIVEN team 734 picked in the team filter WHEN another save is opened THEN the
                 filter reads All teams; WHEN the same path is picked again after the file changed on
                 disk THEN the panel lists the new differences; WHEN Export writes diff.txt
@@ -3449,7 +3451,8 @@ SE-GUI-15  GIVEN the PES 17 save open and no ruleset imported
                 with its line and column or key path, nothing is copied and the list is as it
                 was; WHEN it picks a clean file named like no built-in THEN the file is copied
                 into the data folder's `rules/`, listed under a separator with an × after its
-                text (a description longer than any built-in's ends before the ×) and picked;
+                text, a button named `Remove <text>` (a description longer than any built-in's
+                ends before the ×), and picked;
                 WHEN a file of the same name and description is imported again THEN it
                 replaces the earlier import with no question, the notice reading `<label>
                 imported, replacing the earlier import.`, and one row remains; WHEN any other
@@ -4010,7 +4013,10 @@ SE-GUI-21  manual  GIVEN the game's own save open while its game runs, a player 
                         Reload and Save and Cancel; Cancel leaves the file unchanged; Reload and
                         Save writes a file holding both changes, which shows in game without a
                         restart once Edit mode is opened; GIVEN one field changed both in game
-                        and here THEN the file holds this editor's value
+                        and here THEN the file holds this editor's value; GIVEN two players
+                        selected together and the game trading one of them to another team while
+                        the dialog waits THEN after Reload and Save the next edit through the
+                        selection reaches the players their slots now hold
 SE-GUI-22  GIVEN the save open with "Aesthetics from exports" on and "Edit aesthetics
                 anyway" off (every start of the tool)
            WHEN the Appearance section (open), the team operations menu, the Savefile menu
