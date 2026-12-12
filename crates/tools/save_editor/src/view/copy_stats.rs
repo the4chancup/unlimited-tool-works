@@ -12,6 +12,9 @@ use pes_savefile::EditFile;
 use pes_savefile::interchange::team_toml::labels::POSITIONS;
 use pes_savefile::model::TeamEntry;
 use pes_savefile::model::names::display_name;
+use pes_savefile::schema::fields::PlayerField;
+use pes_savefile::schema::first_version_with;
+use pes_version::PesVersion;
 use studio_core::widgets::{
     FIELD_SPACING, add_enabled, combo_item, modal_buttons, step_choice, wheel_steps,
 };
@@ -176,6 +179,19 @@ fn roster_options(file: &EditFile, team_id: u32) -> Vec<(u8, String)> {
         ));
     }
     options
+}
+
+/// The line's sentence until the first Copy or Swap: the field set in
+/// words, the stronger hand named only on a version whose player record
+/// stores one.
+fn explainer(version: PesVersion) -> &'static str {
+    if first_version_with(PlayerField::StrongerHand).is_some_and(|first| version >= first) {
+        "Copies height, weight, stats, positions, playing style, stronger foot \
+         and hand, skills and COM styles."
+    } else {
+        "Copies height, weight, stats, positions, playing style, stronger foot, \
+         skills and COM styles."
+    }
 }
 
 /// `player_id`'s display name for the result line (the id as a fallback).
@@ -362,13 +378,16 @@ pub(crate) fn window(ui: &mut egui::Ui, view: &mut SaveView) {
             ui.set_min_height(dialog.line_room);
             ui.set_max_width(grid.response.rect.width());
             let text = if dialog.line.is_empty() {
-                "Copies height, weight, stats, positions, playing style, stronger foot \
-                     and hand, skills and COM styles."
+                explainer(session.file().version())
             } else {
                 dialog.line.as_str()
             };
             let label = ui.add(egui::Label::new(egui::RichText::new(text).weak()).wrap());
-            dialog.line_room = dialog.line_room.max(label.rect.height());
+            // Not on the window's first, invisible frame: the grid is not
+            // sized yet, so the line wraps to more rows than it will take.
+            if !ui.is_sizing_pass() {
+                dialog.line_room = dialog.line_room.max(label.rect.height());
+            }
         });
         // The picks name roster slots; the players written are the
         // ones the slots hold this frame, 0 for an unresolved pick

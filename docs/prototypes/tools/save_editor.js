@@ -4609,7 +4609,10 @@ function drawCopyStats() {
     // tallest height it has taken (`w.room`), so a one-line result after the
     // wrapped sentence leaves the buttons where they were.
     h("div", { id: "copy-stats-line", style: "min-height:" + Math.max(18, w.room || 0) + "px; width:0; min-width:100%" },
-      weak(w.line || "Copies height, weight, stats, positions, playing style, stronger foot and hand, skills and COM styles."))),
+      // A version with no stronger hand leaves it out of the sentence.
+      weak(w.line || (version() >= 20
+        ? "Copies height, weight, stats, positions, playing style, stronger foot and hand, skills and COM styles."
+        : "Copies height, weight, stats, positions, playing style, stronger foot, skills and COM styles.")))),
     [button("Copy", () => act(false), { disabled: !!why, title: why }),
      button("Swap", () => act(true), { disabled: !!why, title: why }),
      button("Close", closeCopy)], "copy-stats");
@@ -8018,9 +8021,11 @@ function pictureFileName(t) {
   return (name || String(t.id)) + ".png";
 }
 // The draft writes no file: the pictures a run drew are kept for the draft
-// control's preview (`dlgLastPicture`).
+// control's preview (`dlgLastPicture`), and their paths for the one-team
+// dialog's warning, from either dialog.
 function writePicture(t, file, settings) {
   S.lastPicture = { file, canvas: formationsPicture(t, settings) };
+  S.picturesWritten = (S.picturesWritten || new Set()).add(file);
 }
 const teamLabel = t => displayName(t.name) + " (" + t.id + ")";
 // The team's portraits before its picture: one drawn before they are
@@ -8040,8 +8045,8 @@ const formGrid = (...pairs) => h("div", { class: "pform" },
 // own, not rfd's save-file dialog, since a native dialog has no room for the
 // settings checkbox the range dialog has too. The folder is the one last
 // used (the tool's `formation_pictures_folder` setting, which the range
-// dialog shares), with Browse for rfd's folder picker; the name
-// `<id> <name>.png` is filled in, so a member names the picture they share,
+// dialog shares), with Browse for rfd's folder picker; the team's name is
+// filled in as the file's (`pictureFileName`), so a member names the picture they share,
 // with the settings or without. A name
 // already in the folder is shown before Save, its box in the warning fill
 // with a tooltip, and Save replaces it with no question (P68), as the range
@@ -8086,7 +8091,6 @@ function dlgPictureSave() {
   const write = () => {
     const file = folderIn.value + "\\" + nameIn.value;
     S.picturesFolder = folderIn.value;
-    S.picturesWritten = (S.picturesWritten || new Set()).add(file);
     writePicture(t, file, settings);
     publishNotice(nameIn.value + " written to " + folderIn.value,
       { label: "Open folder", run: openOutputStub }, "success");

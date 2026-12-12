@@ -585,12 +585,34 @@ fn the_formations_picture_dialog_writes_one_png() {
     assert_eq!(scene.notices(), [written(&folder)]);
     assert!(scene.tool.view.tactics.portraits, "the bar's Portraits");
     assert_eq!(scene.table()["portraits"].as_bool(), Some(true));
+    let without_portraits = std::fs::read(&picture).unwrap();
 
-    // Opened again: Portraits as the bar's again; a name already in the
-    // folder shows before Save (`in_folder`'s tests).
+    // Opened again: Portraits as the bar's again. Cancel and Escape each
+    // close the dialog and leave the file as it was; Save writes the
+    // picture with the portraits.
     let nodes = scene.open_dialog();
     assert!(ticked(&nodes, "Portraits"), "Portraits starts as the bar's");
-    scene.press("Cancel");
+    let nodes = scene.press("Cancel");
+    assert!(!dialog_open(&nodes), "Cancel closes the dialog");
+    scene.open_dialog();
+    scene.draw_with(vec![
+        key(egui::Key::Escape, egui::Modifiers::NONE, true),
+        key(egui::Key::Escape, egui::Modifiers::NONE, false),
+    ]);
+    assert!(!dialog_open(&scene.draw()), "Escape closes the dialog");
+    assert_eq!(
+        std::fs::read(&picture).unwrap(),
+        without_portraits,
+        "Cancel and Escape write nothing"
+    );
+    assert!(scene.notices().is_empty(), "nor raise a notice");
+    scene.open_dialog();
+    scene.press("Save");
+    assert_ne!(
+        std::fs::read(&picture).unwrap(),
+        without_portraits,
+        "this picture has the portraits"
+    );
 
     // The bar's Portraits off: the dialog opens with it off.
     let mut table = scene.table();

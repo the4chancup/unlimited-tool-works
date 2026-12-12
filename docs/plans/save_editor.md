@@ -655,7 +655,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
     ("Copied X's stats to Y.", "Swapped the stats of X and Y."), so a window that stays open
     shows what it did. Until the first, the line says what they move, more than the ratings
     a member copies for: `Copies height, weight, stats, positions, playing style, stronger
-    foot and hand, skills and COM styles.`. The line wraps under the grid rather than
+    foot and hand, skills and COM styles.`, or `… stronger foot, skills and COM styles.` before
+    PES 2020, whose player record has no stronger hand. The line wraps under the grid rather than
     widening the window ("Window widths", `core/gui.md` "Other UI components"), and keeps
     the tallest height it has taken since the window opened, so a shorter result after the
     wrapped sentence does not move Copy and Swap from under the pointer.

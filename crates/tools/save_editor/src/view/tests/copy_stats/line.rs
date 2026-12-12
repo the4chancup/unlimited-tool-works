@@ -8,6 +8,10 @@ use super::*;
 /// The sentence the line reads before the first Copy or Swap.
 const EXPLAINER: &str = "Copies height, weight, stats, positions, playing style, stronger foot and hand, skills and COM styles.";
 
+/// `EXPLAINER` on a version whose player record has no stronger hand.
+const EXPLAINER_NO_HAND: &str =
+    "Copies height, weight, stats, positions, playing style, stronger foot, skills and COM styles.";
+
 /// The Label node whose text starts `prefix`.
 fn label_node<'a>(nodes: &'a [accesskit::Node], prefix: &str) -> &'a accesskit::Node {
     nodes
@@ -19,14 +23,13 @@ fn label_node<'a>(nodes: &'a [accesskit::Node], prefix: &str) -> &'a accesskit::
         .unwrap_or_else(|| panic!("no label starting {prefix:?}"))
 }
 
-// SE-GUI-78
-#[test]
-fn the_line_says_what_copy_and_swap_move_until_the_first_and_wraps() {
-    let path = fixture(PesVersion::Pes21, "copy_window_line");
+/// A PES 2021 save, `mark_copy_players`' two players marked, on which the
+/// line wraps: the grid is as wide as the combos' widest option, so every
+/// team and every player but the two marked is renamed short, and the
+/// sentence's one-line width is past the grid's.
+fn wrapping_save(test: &str) -> std::path::PathBuf {
+    let path = fixture(PesVersion::Pes21, test);
     mark_copy_players(&path, PesVersion::Pes21);
-    // The grid is as wide as the combos' widest option: every team and
-    // every player but the two marked renamed short, so the sentence's
-    // one-line width is past it and the line wraps.
     let mut file = EditFile::load(&path).unwrap();
     for team in file.teams_mut() {
         team.name = "T".to_owned();
@@ -37,6 +40,13 @@ fn the_line_says_what_copy_and_swap_move_until_the_first_and_wraps() {
         }
     }
     file.save(&path).unwrap();
+    path
+}
+
+// SE-GUI-78
+#[test]
+fn the_line_says_what_copy_and_swap_move_until_the_first_and_wraps() {
+    let path = wrapping_save("copy_window_line");
     let mut view = SaveView::new();
     view.open(&path);
     let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
@@ -83,6 +93,13 @@ fn the_line_says_what_copy_and_swap_move_until_the_first_and_wraps() {
     assert!(
         label_value(&nodes, EXPLAINER),
         "the explainer before any copy"
+    );
+    let (_, same_frame, shapes) =
+        window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert_eq!(
+        painted_label_color(&same_frame, &shapes, EXPLAINER),
+        window.ctx.global_style().visuals.weak_text_color(),
+        "the line is weak"
     );
     assert!(
         bounds.height() >= 2.0 * f64::from(line_height) - 0.5,
@@ -134,5 +151,58 @@ fn the_line_says_what_copy_and_swap_move_until_the_first_and_wraps() {
         window_and_copy(&nodes),
         before,
         "the window and Copy where they were before the first copy"
+    );
+}
+
+// SE-GUI-78
+#[test]
+fn the_line_names_the_stronger_hand_only_where_the_save_stores_one() {
+    for (version, sentence) in [
+        (PesVersion::Pes19, EXPLAINER_NO_HAND),
+        (PesVersion::Pes20, EXPLAINER),
+    ] {
+        let path = fixture(version, &format!("copy_window_hand_{}", version.number()));
+        mark_copy_players(&path, version);
+        let mut view = SaveView::new();
+        view.open(&path);
+        let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+        let nodes = open_window(&mut window, &mut view);
+        assert!(label_value(&nodes, sentence), "{version:?}: {sentence}");
+    }
+}
+
+// The window's first frame is egui's invisible sizing pass, where the
+// grid packs its columns tight and the line wraps to more rows than it
+// takes once the grid is sized: the line's kept height leaves that out.
+// SE-GUI-78
+#[test]
+fn a_first_opening_keeps_no_more_room_than_a_reopening() {
+    let path = wrapping_save("copy_window_first_opening");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+    let offset = |nodes: &[accesskit::Node]| {
+        let frame = window_bounds(nodes);
+        let copy = node_labeled(nodes, Role::Button, "Copy")
+            .bounds()
+            .expect("Copy's bounds");
+        let line = label_node(nodes, "Copies height")
+            .bounds()
+            .expect("the line's bounds");
+        (copy.y0 - frame.y0, frame.height(), line.height())
+    };
+    let first = offset(&open_window(&mut window, &mut view));
+    let nodes = draw(&mut window, &mut view);
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "Close"),
+        &mut view,
+    );
+    draw(&mut window, &mut view);
+    assert!(view.copy_swap.is_none(), "premise: closed");
+    let again = offset(&open_window(&mut window, &mut view));
+    assert_eq!(
+        first, again,
+        "Copy's place, the window's height and the line's, first opened and opened again"
     );
 }

@@ -1492,8 +1492,9 @@ fn counted_label(
 }
 
 /// The tint of a field whose text a version would crop or a name a
-/// folder already holds: its usual background drawn a quarter toward the
-/// warning colour.
+/// folder already holds: the visuals' `extreme_bg_color` (a text box's
+/// own fill on the dark theme, a shade lighter than it on the light one)
+/// drawn a quarter toward the warning colour.
 pub(super) fn warning_tint(visuals: &egui::Visuals) -> egui::Color32 {
     visuals
         .extreme_bg_color

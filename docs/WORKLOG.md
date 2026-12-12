@@ -53,9 +53,10 @@ each line saying what it waits on.
 - The maintainer's answers of 2026-12-11 (`ANSWERS1211`): six are in the plan, the decisions log and the drafts;
   the build's changes follow, the first two with sidekicks, both merged: the windows' title bar colour (`WINBAR`, its first SWE-2 round `S1winbar` ruled and fixed, Astra's `A1winbar` ruled and fixed, ending its reviews),
   and the Compiler's multi-CPK bins walk with a disabled referees export (`cobfix2`), whose first SWE-2 round
-  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round next, one part waiting on a
+  (`S1cobfix2`) is ruled, its fixes (`s1cobfix2fix`) merged, Astra's round (`A1cobfix2`) running, one part waiting on a
   question to the maintainer. The Comparator's Second save list (`CMPLIST`) and the Conditioning name (`CONDNAME`) are merged,
   both built on Sonnet, whose trial as a sidekick has ended; the first's SWE-2 round (`S1cmplist`) is ruled, its fixes (`s1cmplistfix`) merged, Astra's round briefed for the next Codex window.
+- The hooks' script round (`S1fgverify`, with `S1timegate` and `S1pclogon`), running on SWE-2.1 and Flash.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -71,8 +72,9 @@ each line saying what it waits on.
   (`S1a1c1fix`); Astra's second round on the core (`A2seruledc1`) ruled and fixed (`a2c1fix`), which ends the
   core's reviews; the other parts' rounds are briefed and run one at a time: the window's (`A1seruledc2`) ruled
   and its closing fixes made (`a1c2fix`), the kit slots dialog's (`A1seruledb1`) ruled, its two tests added
-  (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) ruled, its fixes merged (`a1seruledb2fix`), then `A1seruleds1b` and
-  `A1seruleds1ac`. The maintainer's ruling that only a write to the game's own save is checked while its
+  (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) ruled, its fixes merged (`a1seruledb2fix`), the picture dialog
+  and Copy/swap stats' (`A1seruleds1b`) ruled and its fixes made (`a1seruleds1bfix`), a SWE-2 loop and a second
+  Astra round owed; then `A1seruleds1ac`. The maintainer's ruling that only a write to the game's own save is checked while its
   PES runs is merged with its reviews' fixes, one part waiting on a question to the maintainer (`GAMESAVE`).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
@@ -2372,12 +2374,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 240-point cap and the list reaches the cap, so `pairing_rows` needs no change. Seen failing on the
                 list given half its room (158 points); clippy and fmt clean (`.tmp/lead/pairingroom_clippy.log`)
                 - [ ] **S1pairingroom** its SWE-2 round, one test by the lead with no sidekick, at a free SWE-2.1
-                  hour, in one round with `S14fasurv`; brief `.tmp/s1leadtests.md` in
+                  hour, in one round with `S14fasurv`, its paid round `A1leadtests` after; brief `.tmp/s1leadtests.md` in
                   `4cc-studio-temp/review_leadtests` (a worktree at `b237bccaf`, both diffs beside it)
-          - [ ] **A1seruleds1b** `s1`'s picture dialog and Copy/swap stats: the build's part (`5f80dd92b`) and the
-            fixes since (`72e54d47e`, `0ce6b36ff`), about 410 new lines; brief `.tmp/a1seruleds1b.md` in
-            `4cc-studio-temp/review_a1seruleds1b` (a worktree at `a66e17a07`, the diffs and the part's rulings
-            beside it). It starts after `A1seruledb2`
+          - [x] **A1seruleds1b** `s1`'s picture dialog and Copy/swap stats, ruled 2026-12-12 05:06
+            (`.tmp/duck_rulings.md`): 10 of 15 accepted, two of reach (a): the line named the stronger hand on PES
+            2015-2019 saves, and every first opening left a blank row under it (egui's sizing pass); so Astra's loop
+            goes on
+            - [x] **a1seruleds1bfix** the round's fixes, by the lead, 2026-12-12: the line's sentence per version, its
+              kept height past the sizing pass, five test steps, the draft's write record and comment, a docstring;
+              nine wrong versions seen red (`.tmp/lead/a1s1b_perturb.py`)
+            - [ ] **S1a1seruleds1bfix** the SWE-2 loop over `a1seruleds1bfix`, at a free SWE-2.1 hour
+            - [ ] **A2seruleds1b** Astra's second round on the part, after `S1a1seruleds1bfix`'s loop ends
           - [ ] **A1seruleds1ac** `s1`'s Fix database, Set and Add, and the rules file import: the build's parts
             (`5f80dd92b`) and the fixes since (`f63505c5b`, `aeac6df7a`), about 300 new lines; brief
             `.tmp/a1seruleds1ac.md` in `4cc-studio-temp/review_a1seruleds1ac` (a worktree at `a66e17a07`, the
@@ -6611,7 +6618,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 beside the draft's at the default size, done 2026-12-12 on a release build of `37d3f09fa`: no
                 difference. Conditioning on PES 2021 and Form on PES 2017; the second halves' labels and Captain at
                 one x, 20 points further right on PES 2017 in both; no Ability stats label wraps. Captures
-                `.tmp/lead/condnamelook/open{21,17}.png` beside `.tmp/lead/look_widths/look_stats{21,17}_default.png`
+                `.tmp/lead/condnamelook/open{21,17}.png` beside `.tmp/lead/look_widths/look_stats{21,17}_default.png`.
+                No separate row measurement: each capture holds the whole Stats row at the 1280-point window, the
+                Ability stats card's right edge at about 1252 on both saves, and the logical pane is never narrower
+                (`width_zoom`), so no other width reaches the row
             - [x] **S1statnamesfox** its SWE-2.1 round over `7618a558d`, ruled 2026-12-06
               (`.tmp/lead/rulings_statnames.md`): 2 accepted, none of reach (a), so the SWE loop ends: the stats' doc
               comments no longer copy the games' names in brackets (they point at `stat_name`), and the plan's
@@ -9614,9 +9624,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             when it changes them, so on PES 15-17 a later compile drops the loose configs it leaves alone
             (S1cobfix2-1), and on PES 18-21 a compile with no kit drops `UniformParameter.bin` (the lead's
             S1cobfix2-L1); each part is fixed only if the answer says cups run it
-          - [ ] **A1cobfix2** Astra's round over `cobfix2` and `s1cobfix2fix` (merged); brief
+          - [~] **A1cobfix2** Astra's round over `cobfix2` and `s1cobfix2fix` (merged), running from 05:10; brief
             `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1cobfix2` (at `4fa166fc9`, the two diffs, briefs and
-            rulings copied in), run at the Codex window after `A1seruleds1b`
+            rulings copied in)
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
@@ -10510,7 +10520,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       - [x] **S1e2fbsurv** its one SWE-2 round, two tests by the lead with no sidekick; brief
                         `.tmp/s1e2fbsurv.md` in `4cc-studio-temp/review_e2fbsurv` (at `4fa166fc9`), run 2026-12-12
                         from 04:01, ruled 04:24 (the rulings' "Round S1e2fbsurv"): 1 accepted, not a real input,
-                        two nits fixed, so the SWE loop ends
+                        two nits fixed, so the SWE loop ends. The tests take the Compiler's tier, so a paid round
+                        is owed: `N1n1cic`, whose scope now takes `79a7903a2` and `84c0e800f`
                         - [x] **s1e2fbsurvfix** the round's fixes, the lead's, owing no round: `fmdl`'s boundary
                           test moves each of the four position components alone (a version comparing x alone, or
                           x, y and z, passed every merge test), seen red on both and on `<=`
@@ -10528,7 +10539,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       before) seen red on the existing closing test; by the lead, 2026-12-12. Checks:
                       `.tmp/lead/4fasurv_verify.log` (the crate's tests, clippy), fmt
                       - [ ] **S14fasurv** its SWE-2 round, the lead's change with no sidekick, in one round with
-                        `S1pairingroom` at a free SWE-2.1 hour
+                        `S1pairingroom` at a free SWE-2.1 hour; shipped code, so a paid round follows its loop
+                        (`A1leadtests`, with `S1pairingroom`'s test)
+                      - [ ] **A1leadtests** Astra's round over `4FASURV` (`b237bccaf`) and `pairingroom`'s test
+                        (`764f39d01`), after `S1pairingroom` and `S14fasurv`'s loop ends
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
                       merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
                       MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High
@@ -10540,7 +10554,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   loop ends. Its fixes ride with `n1cic2`, which reworks the same code. The Neon round owed is
                   `N1n1cic`
                 - [ ] **N1n1cic** Neon's round over `n1cic1fix` and `n1cic2` together, after `n1cic2` merges: one
-                  paid round over both fixes, on Astra while Neon is set aside
+                  paid round over both fixes, on Astra while Neon is set aside; it also takes `E2FBSURV`'s tests of
+                  the same tolerance (`79a7903a2`, `84c0e800f`)
                 - [x] **n1cicinv** the investigation, one sidekick run (SWE-2 Flash), its report only, nothing
                   merged: done 2026-12-07 (report `.tmp/n1cicinv.notes.md` in `4cc-studio-temp/sk_n1cicinv`, a
                   throwaway probe calling the real `convert_part` on all 85 exports). Of 618 first conflicts per
@@ -11299,8 +11314,8 @@ points there.
   `just pipeline` without `run_detached.py` or `run_in_background`, with its test and the share's copy. Done
   2026-12-12 (the share's `897f851`): both recipes run as a command in the foreground are refused, two wrong
   versions seen red (the background call refused, a later word taken for the recipe)
-  - [ ] **S1fgverify** its one SWE-2 round (a hook), in one script round with `S1timegate` and `S1pclogon` (one
-    SWE-2.1 hour for the three, after `S1e2fbsurv`'s); brief `.tmp/s1hooks.md` in `4cc-studio-temp/review_s1hooks`
+  - [~] **S1fgverify** its one SWE-2 round (a hook), in one script round with `S1timegate` and `S1pclogon`, running
+    on SWE-2.1 and Flash from 05:01; brief `.tmp/s1hooks.md` in `4cc-studio-temp/review_s1hooks`
     (a worktree of claude-config-share at `c218a48`, both diffs, the logon file and the RUNBOOK's paragraph beside
     it)
 - [x] **TIMEGATE** a guard for times written ahead of the clock: on 2026-12-12 the lead wrote a sidekick's start as
@@ -11308,7 +11323,7 @@ points there.
   slip, overseer firing 190) had already failed once. Caught before any commit. Done the same night (the share's
   `c218a48`): `time_guard.py`, a Write/Edit hook, refuses a `WORKLOG.md` or memory edit whose new text dates a
   time today more than a minute ahead of the clock; two wrong versions seen red, and a live edit refused
-  - [ ] **S1timegate** its one SWE-2 round (a hook), in `S1fgverify`'s script round
+  - [~] **S1timegate** its one SWE-2 round (a hook), in `S1fgverify`'s script round
 - [x] **CHKRUN** 2026-12-10, fixed 2026-12-11: a plain checkbox (any but the ability cards', which `a1warnmenufix` made
   close their entry) pressed twice within
   `RUN_PAUSE` leaves nothing to undo, where `plans/save_editor.md` (the paragraph "One entry per gesture") says
@@ -12747,7 +12762,7 @@ points there.
   that loaded `DRIVERSTOP` (`just driver stop` killed the driver alone, then the file started it again):
   the old log was kept, the new one began, the driver ran below normal, and the held lane went on once
   released. Not seen yet: an actual logon
-  - [ ] **S1pclogon** its one SWE-2 round (the file and RUNBOOK's sentence), in `S1fgverify`'s script round
+  - [~] **S1pclogon** its one SWE-2 round (the file and RUNBOOK's sentence), in `S1fgverify`'s script round
 - [x] **VPSRUSTUP** 2026-12-07: `mcheck4`'s Linux gates failed five of `commit_test.py`'s tests, new
   since the last Linux gates: each builds a repository under the temp folder, where the VPS's rustup
   had no default toolchain, so rustfmt could not start and `commit.py` read that as a file rustfmt
