@@ -580,7 +580,7 @@ fn cards_held_marks_the_held_cards_chip() {
     let mut view = SaveView::new();
     view.open(&path);
     view.selected = Some(Selection::Player(722, 0));
-    view.squad_cards_held = true;
+    view.squad_cards = CardsShown::Owned;
     let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
     press_squad(&mut window, &mut view);
     view.live_aatf = true;

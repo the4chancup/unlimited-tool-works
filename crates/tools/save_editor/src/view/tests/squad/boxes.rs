@@ -156,7 +156,7 @@ fn space_over_a_card_and_a_stat_changes_the_card_alone() {
 #[test]
 fn space_on_a_held_card_changes_nothing() {
     let (mut view, mut window) = gd_cards("squad_boxes_held", &[72203]);
-    view.squad_cards_held = true;
+    view.squad_cards = CardsShown::Owned;
     pick(&mut window, &mut view, "P72203", "Cards held");
     press(&mut window, &mut view, egui::Key::Space);
     assert_eq!(holders(&view), [72203]);

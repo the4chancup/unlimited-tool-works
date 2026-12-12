@@ -939,30 +939,7 @@ fn row_width(row: &[&str]) -> f32 {
 /// `positions_layout` setting's view field: a press on an unheld segment
 /// holds it, on the held one it writes nothing.
 fn layout_toggle(ui: &mut egui::Ui, layout: &mut PositionsLayout) {
-    // A Button's text is the Body style's here (the widget's own text
-    // style), the size the segments' galleys are measured at.
-    let font = egui::TextStyle::Body.resolve(ui.style());
-    let mut height = 0.0f32;
-    let segments = PositionsLayout::CHOICES.map(|choice| {
-        let galley = ui.painter().layout_no_wrap(
-            choice.label().to_owned(),
-            font.clone(),
-            egui::Color32::PLACEHOLDER,
-        );
-        height = height.max(galley.size().y);
-        // The draft's `.rate .sel` 5-point padding either side of the word.
-        (choice, choice.label(), galley.size().x + 10.0)
-    });
-    // The row a line of text tall (the draft gives its segments no
-    // vertical padding): `segment_row` sizes its buttons to
-    // `interact_size.y`, set to their words' height for the row and
-    // restored for the grid's rows.
-    let interact = ui.spacing().interact_size.y;
-    ui.spacing_mut().interact_size.y = height;
-    if let Some((picked, _)) = info_strip::segment_row(ui, &segments, *layout, true) {
-        *layout = picked;
-    }
-    ui.spacing_mut().interact_size.y = interact;
+    info_strip::word_toggle(ui, PositionsLayout::CHOICES, PositionsLayout::label, layout);
 }
 
 /// The 13 positions in the selected `layout` (the draft's `POS_LAYOUT`),

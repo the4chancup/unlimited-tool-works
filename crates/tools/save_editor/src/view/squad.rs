@@ -25,6 +25,9 @@ mod headings;
 mod lists;
 mod sort;
 
+pub(crate) use columns::CardsShown;
+#[cfg(test)]
+pub(super) use columns::{COM_STYLE_SHORT, SKILL_SHORT};
 pub(super) use grid::forget_widths;
 pub(super) use sort::Sort;
 
@@ -198,7 +201,7 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
     let shown = columns::Shown {
         rules: view.rules.as_ref(),
         groups: view.squad_groups.as_slice(),
-        held: view.squad_cards_held,
+        cards: view.squad_cards,
     };
     // Live AATF's held check, read once: the table's marks stand only
     // while the held result is this team's, worded under the active

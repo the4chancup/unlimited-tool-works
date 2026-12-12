@@ -1417,6 +1417,41 @@ pub(super) fn segment_row<T: Copy + PartialEq>(
     picked
 }
 
+/// A settings toggle of `choices`, each segment its word (`label`)
+/// padded 5 points a side (the draft's `.rate .sel`), the row a line of
+/// text tall, the held one `held`: a press on an unheld segment holds
+/// it, on the held one nothing changes.
+pub(super) fn word_toggle<T: Copy + PartialEq, const N: usize>(
+    ui: &mut egui::Ui,
+    choices: [T; N],
+    label: impl Fn(T) -> &'static str,
+    held: &mut T,
+) {
+    // A Button's text is the Body style's here (the widget's own text
+    // style), the size the segments' galleys are measured at.
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let mut height = 0.0f32;
+    let segments = choices.map(|choice| {
+        let galley = ui.painter().layout_no_wrap(
+            label(choice).to_owned(),
+            font.clone(),
+            egui::Color32::PLACEHOLDER,
+        );
+        height = height.max(galley.size().y);
+        (choice, label(choice), galley.size().x + 10.0)
+    });
+    // The row a line of text tall (the draft gives its segments no
+    // vertical padding): `segment_row` sizes its buttons to
+    // `interact_size.y`, set to their words' height for the row and
+    // restored after it.
+    let interact = ui.spacing().interact_size.y;
+    ui.spacing_mut().interact_size.y = height;
+    if let Some((picked, _)) = segment_row(ui, &segments, *held, true) {
+        *held = picked;
+    }
+    ui.spacing_mut().interact_size.y = interact;
+}
+
 /// The `Left | Right` two-choice toggle of the `Stronger foot`/`Stronger
 /// hand` rows (the draft's `.rate.lr`: the two choices equal halves of
 /// `field_width`, `segment_row`'s point apart, the held one filled the

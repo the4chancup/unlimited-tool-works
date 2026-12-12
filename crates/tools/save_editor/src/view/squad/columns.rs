@@ -45,9 +45,9 @@ pub(super) enum Group {
     Aside(&'static str),
     /// The COM playing styles.
     Com,
-    /// The cards-held columns the "Only the cards each player has" box
-    /// puts in the card groups' place: one per place in the team's
-    /// longest list of held cards.
+    /// The cards-held columns the Cards toggle's Owned and Short put in
+    /// the card groups' place: one per place in the team's longest list
+    /// of held cards.
     Held,
 }
 
@@ -123,15 +123,78 @@ pub(super) enum CellRead {
     ComStyle(usize),
     /// A cards-held column: the `place`-th card the player holds, in the
     /// replaced card columns' order (`cards`, shared by the run's
-    /// columns).
+    /// columns); `short` is the Cards Short toggle, whose chips read
+    /// `HeldCard::short_name`.
     Held {
         /// Every card the replaced columns would have shown, in their
         /// order.
         cards: Arc<[HeldCard]>,
         /// Which place this column reads.
         place: usize,
+        /// The Cards Short toggle: chips show the short name, the full
+        /// name on hover.
+        short: bool,
     },
 }
+
+/// A `SKILLS` card's short name, index-aligned with `SKILLS`: the game
+/// has no short names, so these are the editor's own, one word in the
+/// name's capitals, for the Cards Short toggle's narrower chips.
+pub(crate) const SKILL_SHORT: [&str; 41] = [
+    "Scissors",
+    "FlipFlap",
+    "Marseille",
+    "Sombrero",
+    "CutBehind",
+    "Scotch",
+    "Heading",
+    "LongDrive",
+    "Knuckle",
+    "AcroFinish",
+    "HeelTrick",
+    "FirstTime",
+    "OneTouch",
+    "Weighted",
+    "Pinpoint",
+    "OutCurler",
+    "Rabona",
+    "LowLofted",
+    "LowPunt",
+    "LongThrow",
+    "GKThrow",
+    "Malicia",
+    "ManMark",
+    "TrackBack",
+    "AcroClear",
+    "Captaincy",
+    "SuperSub",
+    "Fighting",
+    "DblTouch",
+    "Crossover",
+    "StepOn",
+    "ChipShot",
+    "Dipping",
+    "Rising",
+    "NoLook",
+    "GKPunt",
+    "PenSpec",
+    "GKPenSpec",
+    "Intercept",
+    "LongShoot",
+    "ThruPass",
+];
+
+/// A `COM_STYLES` card's short name, index-aligned with `COM_STYLES`, on
+/// `SKILL_SHORT`'s terms.
+pub(crate) const COM_STYLE_SHORT: [&str; 7] = [
+    "Trickster",
+    "MazingRun",
+    "Speeding",
+    "Incisive",
+    "LongBall",
+    "EarlyCross",
+    "LongRanger",
+];
 
 /// A card a cards-held column can list: a skill (the Skills and aside
 /// groups share `skills`) or a COM playing style, by its index. The two
@@ -162,6 +225,14 @@ impl HeldCard {
         match self {
             HeldCard::Skill(index) | HeldCard::Aside(index) => card_name(SKILLS[index]),
             HeldCard::ComStyle(index) => card_name(COM_STYLES[index]),
+        }
+    }
+
+    /// The card's short name, the Cards Short toggle's chip text.
+    fn short_name(self) -> &'static str {
+        match self {
+            HeldCard::Skill(index) | HeldCard::Aside(index) => SKILL_SHORT[index],
+            HeldCard::ComStyle(index) => COM_STYLE_SHORT[index],
         }
     }
 
@@ -207,8 +278,12 @@ pub(super) enum Cell {
     /// the chip (`None` on an empty place) and how many cards the player
     /// holds — the count every held column sorts by.
     Held {
-        /// The card's name, `None` for an empty place.
+        /// The card's name as its chip shows it, `None` for an empty
+        /// place: the short name under the Cards Short toggle.
         card: Option<String>,
+        /// The card's full name, `Some` only under Cards Short: the
+        /// chip's hover text, the mark's lines under it as ever.
+        full: Option<String>,
         /// The player's held cards' count.
         count: usize,
     },
@@ -292,16 +367,64 @@ fn typed_number<T: FromStr + PartialOrd>(text: &str, range: RangeInclusive<T>) -
     text.parse().ok().filter(|number| range.contains(number))
 }
 
+/// What the Show row's Cards toggle leaves shown (the draft's
+/// `SQUAD_SHOW.cards`): a column per card, each player's own cards, or
+/// the same under short names. Kept as the `squad_cards` setting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CardsShown {
+    /// A column per card, as the card groups' own columns.
+    All,
+    /// Each player's own cards side by side, the card groups' columns
+    /// giving way to one per place in the team's longest held list.
+    Owned,
+    /// `Owned` with each card under a short name (`SKILL_SHORT`,
+    /// `COM_STYLE_SHORT`), its full name on hover.
+    Short,
+}
+
+impl CardsShown {
+    /// The modes in the toggle's order.
+    pub(crate) const CHOICES: [CardsShown; 3] =
+        [CardsShown::All, CardsShown::Owned, CardsShown::Short];
+
+    /// The segment's text.
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            CardsShown::All => "All",
+            CardsShown::Owned => "Owned",
+            CardsShown::Short => "Short",
+        }
+    }
+
+    /// The `squad_cards` setting's spelling of the mode.
+    pub(crate) fn setting(self) -> &'static str {
+        match self {
+            CardsShown::All => "all",
+            CardsShown::Owned => "owned",
+            CardsShown::Short => "short",
+        }
+    }
+
+    /// The mode `setting` spells; an unknown spelling reads as `All`.
+    pub(crate) fn from_setting(setting: &str) -> CardsShown {
+        match setting {
+            "owned" => CardsShown::Owned,
+            "short" => CardsShown::Short,
+            _ => CardsShown::All,
+        }
+    }
+}
+
 /// What the Show row leaves shown: the ruleset (the aside group's title
-/// and cards), the `squad_groups` keys ticked and the cards-held box —
-/// `columns`, `grid::show` and `widths` all read it.
+/// and cards), the `squad_groups` keys ticked and the Cards toggle's
+/// mode — `columns`, `grid::show` and `widths` all read it.
 pub(super) struct Shown<'a> {
     /// The active ruleset, for the aside group's title.
     pub(super) rules: Option<&'a ActiveRules>,
     /// The `squad_groups` setting: the group keys shown.
     pub(super) groups: &'a [String],
-    /// The `squad_cards_held` setting.
-    pub(super) held: bool,
+    /// The `squad_cards` setting.
+    pub(super) cards: CardsShown,
 }
 
 /// The scrollable columns the table draws for `version` under `shown`
@@ -462,10 +585,12 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
     columns.retain(|column| column.field.is_none_or(|field| stored.contains(&field)));
     // A group the Show row leaves unticked gets no column.
     columns.retain(|column| shown.groups.iter().any(|key| key == column.group.key()));
-    if !shown.held {
+    // The Cards toggle's All: a column per card, the card groups'
+    // own columns kept.
+    if shown.cards == CardsShown::All {
         return columns;
     }
-    // The cards-held box: the shown card groups' columns give way to one
+    // Owned and Short: the shown card groups' columns give way to one
     // column per place in the team's longest list of held cards; with
     // none of the three groups shown there is none.
     let is_cards = |group: Group| matches!(group, Group::Skills | Group::Aside(_) | Group::Com);
@@ -495,6 +620,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
             cell: CellRead::Held {
                 cards: cards.clone(),
                 place,
+                short: shown.cards == CardsShown::Short,
             },
         });
     }
@@ -600,7 +726,7 @@ impl Column {
             CellRead::Skill(_) | CellRead::ComStyle(_) => self
                 .card()
                 .is_some_and(|card| card.held(player) && marks_card(kind, card)),
-            CellRead::Held { cards, place } => {
+            CellRead::Held { cards, place, .. } => {
                 held_card(cards, player, *place).is_some_and(|card| marks_card(kind, card))
             }
             CellRead::Rating(at) => {
@@ -695,16 +821,26 @@ impl Column {
                 Some(player) => Cell::Check(player.skills.com_styles[index]),
                 None => Cell::Text("?".to_owned()),
             },
-            CellRead::Held { ref cards, place } => match row.player {
-                Some(player) => Cell::Held {
-                    card: held_card(cards, player, place).map(|card| card.name()),
-                    count: held_count(cards, player),
-                },
-                None => Cell::Held {
-                    card: None,
-                    count: 0,
-                },
-            },
+            CellRead::Held {
+                ref cards,
+                place,
+                short,
+            } => {
+                let held = row
+                    .player
+                    .and_then(|player| held_card(cards, player, place));
+                Cell::Held {
+                    card: held.map(|card| {
+                        if short {
+                            card.short_name().to_owned()
+                        } else {
+                            card.name()
+                        }
+                    }),
+                    full: held.filter(|_| short).map(|card| card.name()),
+                    count: row.player.map_or(0, |player| held_count(cards, player)),
+                }
+            }
         }
     }
 
