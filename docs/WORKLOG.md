@@ -97,9 +97,10 @@ each line saying what it waits on.
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
   and the Compiler's ID cell (`GRID/rest/ids`). The ID cell is merged and its first review round is
-  ruled, 7 of 13 accepted, one on a real input, so a fix slice and a second round follow. Both halves of
-  the upgrader's slice are merged, the shared run (`euview/run/share`) and the window itself
-  (`euview/run/view`), their review rounds and the window's look next. The Compiler's settings form is
+  ruled, 7 of 13 accepted, one on a real input; its fixes are being built (`gridids1fix`), a second round
+  to follow. Both halves of the upgrader's slice are merged, the shared run (`euview/run/share`) and the
+  window itself (`euview/run/view`); the first's review round is running (`S1euviewshare`), the window's
+  round and look next. The Compiler's settings form is
   merged, its review round and its look next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is next, for a Codex window.
@@ -840,8 +841,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          field, two texts state a rule without the code's other cases, three test gaps. The slice's change
          to `docs/prototypes/help.js` is `just draft-help`'s rewrite of the build's message catalog (the file
          is never edited by hand, and a `studio` test fails while it differs), not a draft edit, so it stays
-       - [ ] **gridids1fix** `S1gridids`' fixes, one slice, after `settings` merges (both edit
-         `team_compiler/src/lib.rs`)
+       - [~] **gridids1fix** `S1gridids`' fixes, one slice: SWE-2 Flash Medium from 2026-12-12 20:57 in
+         `4cc-studio-temp/sk_gridids1fix` (branch `sk/gridids1fix` at `ad7cf47a8`, brief
+         `.tmp/brief_gridids1fix.md` there), stopped at once on the free models' limit and resumed 21:02
+         (`.tmp/brief_gridids1fix_cont.md`)
        - [ ] **S2gridids** the loop's second round, over `gridids1fix`
      - [ ] **watcher** the watcher and cache, with TC-GUI-04's `.7z` order: 1a's check reads
        a `.7z` whole at once, where the scenario wants its entry table first and its deep
@@ -2136,7 +2139,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           measured in the built window before and after
         - [~] **flicker** with the active cell at column 0, row 4, a click on column 4, row 0 shows column 4, row 4
           selected for one frame first. Built with `sparse`, one slice: SWE-2 Flash Medium from 2026-12-12 20:18
-          in `4cc-studio-temp/sk_sqsparse` (brief `.tmp/brief_sqsparse.md` there)
+          in `4cc-studio-temp/sk_sqsparse` (brief `.tmp/brief_sqsparse.md` there), stopped 20:57 on the free
+          models' limit and resumed 21:02 (`.tmp/brief_sqsparse_cont.md`)
         - [~] **sparse** Ctrl+click selects that one cell, as a spreadsheet does, so cells far apart in different
           rows and columns can be selected together. Today it adds the row's player, the block's columns applying to
           every selected row, so a Ctrl+click up and to the right leaves both cells in one column. The plan's
@@ -3237,6 +3241,11 @@ and no phase closes with one outstanding.
   with the real error, `commit_test.py` 80 tests on Windows and WSL
   - [ ] **S1commitheld** its one SWE-2 round (a commit tool). Briefed in `4cc-studio-temp/review_s1commitheld`
     (`.tmp/s1commitheld.md` there), its trio for the hour from 23:01
+- [ ] **FINDREAD** a review round's findings files read through a filter: twice the lead ruled a round saying
+  its three findings files were read whole, from a command that cut their lines (`cut -c`, `head`,
+  `grep -v`), caught both times by the overseer (firings 205 and 212; `S1gridids`' rereading changed no
+  ruling). A recurrence, so a control is owed: the Bash guard refusing a command that passes a
+  `*.findings.md` through such a filter, synced to claude-config-share
 - [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
   runs, found 2026-12-11: the overseer's firings 175 and 176 got no answer from their SWE-2.1 halves, and
   the `n1cic2count` sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half
@@ -3305,7 +3314,10 @@ and no phase closes with one outstanding.
     contradict one of those two hours. The maintainer's ruling the same night: at most one SWE-2.1 run
     starts per clock hour, in place of the three runs at a time, and Flash runs count toward no cap, with
     implementation kept on Flash Medium; the review skill's `accounts.md` holds the routing. Each new hour
-    with a refusal is checked against the estimate
+    with a refusal is checked against the estimate. Met 2026-12-12 at 20:57 by three Flash Medium sidekicks
+    at once (`sparse` after 39 minutes, `a2ushell1fix` after 17, `gridids1fix` before its first step), in the
+    hour of `S1gridids`' SWE-2.1 run; each resumed after the reset, the hour's tokens not yet checked against
+    the estimate (`.tmp/lead/freeusage.py`)
 - [/] **FINDRUN** the stall watch (`duck/devin_watch.py`'s `find_run`) missed a Devin run started with a
   relative `--config` path, found 2026-12-11: it resolved the path against its own folder, so for the
   review resumed by hand (`S1n1cic2fix`'s SWE-2.1 run) it took the run's child `acp` process, which has no
@@ -11295,9 +11307,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         702; clippy and fmt clean. Briefed in `4cc-studio-temp/sk_euviewshare` (`.tmp/brief_euviewshare.md`),
         it ran from 17:39 with three stops on the free models' hourly limit (`FREELIMIT`), its report in
         `.tmp/brief_euviewshare_cont.md.notes.md` there
-        - [ ] **S1euviewshare** its SWE-2 loop's first round (shipped code), then Astra's, which may take it
-          with `view`. Briefed in `4cc-studio-temp/review_s1euviewshare` (`.tmp/s1euviewshare.md` there),
-          its trio for the hour from 21:01
+        - [~] **S1euviewshare** its SWE-2 loop's first round (shipped code), then Astra's, which may take it
+          with `view`: the trio running from 2026-12-12 21:02 in `4cc-studio-temp/review_s1euviewshare`
+          (`.tmp/s1euviewshare.md` there)
       - [x] **view** the upgrader's window on it, from the map's pointers: the list of `old_exports`, the
         Save field filled by discovery, Upgrade running `upgrade --all` over `old_exports` into the exports
         folder the Compiler reads, the log, the closing notice and Switch to the Compiler's accent. Until
@@ -11518,7 +11530,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               d_bold_code.png`), -11 was fixed with the plan's chapter list (`10fb63e01`), and -4 is the
               `proposals.html` card P76. The rest, one slice: SWE-2 Flash Medium from 2026-12-12 20:40 in
               `4cc-studio-temp/sk_a2ushell1fix` (branch `sk/a2ushell1fix` at `6a38f6a06`, brief
-              `.tmp/brief_a2ushell1fix.md` there); its `PREVENTION.md` rows written. Then its SWE-2 loop, then
+              `.tmp/brief_a2ushell1fix.md` there), stopped 20:57 on the free models' limit and resumed 21:02
+              (`.tmp/brief_a2ushell1fix_cont.md`); its `PREVENTION.md` rows written. Then its SWE-2 loop, then
               `A3ushell1`. Its brief's code map, a SWE-2 Flash search, ran 2026-12-12 20:12 to 20:34 in
               `4cc-studio-temp/search_a2ushell1fix` (findings `.tmp/a2ushell1fix.findings.md` there)
             - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
