@@ -7,8 +7,8 @@ that exist when it is given, so `--before TIME` sends the newest of main's own c
 that one, made before TIME (`2026-12-12 15:40`, as `git rev-list --before` reads it; a commit
 merged from a branch is not main's own, and is sent with its merge).
 
-It fetches first, then refuses a commit that is not in main's history and a push that would
-not be a fast-forward (origin's main moved past what is sent). It prints each commit it sends
+It refuses a commit that is not in main's history, then fetches origin's main and refuses a push
+that would not be a fast-forward (origin's main moved past what is sent). It prints each commit it sends
 with its time, then pushes that commit, never the branch, so later commits stay here.
 """
 
@@ -44,7 +44,7 @@ def main(argv: list[str]) -> int:
     match argv[1:]:
         case []:
             before = None
-        case ["--before", time]:
+        case ["--before", time] if time:
             before = time
         case _:
             sys.exit(USAGE)
@@ -57,7 +57,7 @@ def main(argv: list[str]) -> int:
     if before:
         sha = out("rev-list", "-1", "--first-parent", f"--before={before}", passed)
         if not sha:
-            sys.exit(f"no commit of main's up to {passed[:8]} was made before {before}")
+            sys.exit(f"no commit on main up to {passed[:8]} was made before {before}")
     out("fetch", "--quiet", REMOTE, "main")
     remote = out("rev-parse", f"{REMOTE}/main")
     if contains(remote, sha):
@@ -66,7 +66,9 @@ def main(argv: list[str]) -> int:
     if not contains(sha, remote):
         sys.exit(f"not a fast-forward: {REMOTE}'s main ({remote[:8]}) is not in {sha[:8]}'s history")
     log = out("log", "--format=%h %cd %s", "--date=format:%Y-%m-%d %H:%M", f"{remote}..{sha}")
-    print(f"pushing {len(log.splitlines())} commits to {REMOTE}'s main, up to {sha[:8]}:\n{log}", flush=True)
+    count = len(log.splitlines())
+    print(f"pushing to {REMOTE}'s main, up to {sha[:8]}, {count} commit{'s' if count > 1 else ''}:\n{log}",
+          flush=True)
     return subprocess.run(["git", "push", REMOTE, f"{sha}:refs/heads/main"], cwd=ROOT).returncode
 
 

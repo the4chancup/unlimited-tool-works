@@ -89,7 +89,7 @@ a green run is the sentence "main can be pushed": the last run must have gated t
 commit that touches code, on both systems. A run whose checkpoint and Linux gates both pass
 moves a second ref, `refs/checkpoints/pipeline`, and `just push` sends main up to that commit
 and no further: `refs/checkpoints/gated` cannot be pushed from, because the checkpoint moves it
-before the Linux gates end, whatever they find. A push yes covers the commits that exist when
+without waiting for the Linux gates or what they find. A push yes covers the commits that exist when
 the maintainer gives it, so `just push --before "<the yes's time>"` stops at the newest of
 main's commits made before it.
 

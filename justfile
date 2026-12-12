@@ -135,8 +135,9 @@ pipeline *args:
 checkpoint-status *args:
     {{python}} scripts/gates/checkpoint.py status {{args}}
 
-# The one way to commit or merge: the message checked, then the commit-time gates (scripts/commit.py;
-# `--merge <branch>`, `--in <worktree>`). Each argument reaches the script whole, as `cargo`'s do above.
+# The one way to commit or merge: the message checked and, for a commit, the commit-time gates
+# (scripts/commit.py; `--merge <branch>`, `--in <worktree>`). Each argument reaches the script whole, as
+# `cargo`'s do above.
 [windows]
 [positional-arguments]
 [script("python")]

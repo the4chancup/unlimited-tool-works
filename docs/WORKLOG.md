@@ -87,15 +87,16 @@ each line saying what it waits on.
   none of its accepted concerns on a real input, its closing fixes made (`s1a2seruleds1acfixfix`);
   Astra's third round on the part waits for a Codex window.
 - The help's chapter order (`HELPORDER`), the maintainer's answer: the Compiler's chapter right after What's
-  new, fixed by the lead; its SWE-2 loop's first round (`S1helporder`) ruled and fixed, a second owed.
-- `just push` and `just commit` (`JUSTPUSH`): their one SWE-2 round (`S1justpush`) has ended, its ruling owed.
+  new, fixed by the lead; its SWE-2 loop's first round (`S1helporder`) ruled and fixed, the second
+  (`S2helporder`) running since 18:05.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
   and the Compiler's ID cell (`GRID/rest/ids`), the second running on Opus since 17:38, the first stopped
-  before its first step by the free models' hourly limit and resumed after 18:01. The Compiler's settings
-  form is briefed (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings`
-  (`REL010/merges`), whose first Astra round (`A1findings/marker`, the `marker` slice) is running.
+  before its first step by the free models' hourly limit and running again since 18:05
+  (`euview/run/share`). The Compiler's settings form is briefed (`GRID/rest/settings`). `sk/cttarget` is
+  merged; `sk/mips` waits for `sk/findings` (`REL010/merges`), whose first Astra round
+  (`A1findings/marker`, the `marker` slice) has ended, its ruling owed.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -3812,7 +3813,7 @@ and no phase closes with one outstanding.
         copied defer-or-convert block (SWE-2 8, SWE-2.1 8). Findings in
         `4cc-studio-temp/bench_<model>/.tmp/bench_<model>.findings.md`, rulings to the
         `S1n1cic1fix` section of `.tmp/lead/rulings_compilein.md`.
-    - [/] **JUSTPUSH** 2026-12-12, the maintainer's offer ("feel free to make a just push"): `just push
+    - [x] **JUSTPUSH** 2026-12-12, the maintainer's offer ("feel free to make a just push"): `just push
       [--before TIME]` sends main up to the last commit a `just pipeline` run passed whole, which a new ref
       records (`refs/checkpoints/pipeline`, moved by `pipeline.py` only once the checkpoint and the Linux
       gates both pass), or to the newest of main's commits made before a push yes. It refuses a commit off
@@ -3826,10 +3827,18 @@ and no phase closes with one outstanding.
       user, `utwbuild`, under the gates venv) both pass a spaced argument whole, where the old `push`
       recipe split it on both. Its first real push, 2026-12-12 after the checkpoint on `25c1b2d60`:
       `--before "2026-12-12 15:40"` sent three commits, up to `0b928be48`, the later ones left for the next yes
-      - [/] **S1justpush** the one SWE-2 round owed by both (scripts and a hook): run 2026-12-12 16:58 to 17:35
+      - [x] **S1justpush** the one SWE-2 round owed by both (scripts and a hook): run 2026-12-12 16:58 to 17:35
         in `4cc-studio-temp/review_s1justpush` (brief `.tmp/s1justpush.md`), its SWE-2.1 run the hour from
-        16:01 UTC's. Its three runs ended; the grouping stopped on the free models' hourly limit
-        (`FREELIMIT`), so the rulings work from the three findings files. Ruling owed
+        16:01 UTC's. The grouping stopped on the free models' hourly limit (`FREELIMIT`), so the rest were
+        ruled from the three findings files. Ruled 2026-12-12 18:07 (the lead's rulings file, "Round
+        S1justpush"): 9 accepted, none on a real input, 2 nits, 8 rejected; one round only, so it closes
+        - [x] **justpushfix** its fixes, the lead's: an empty `--before` is a usage error, not "no limit";
+          the docstring's order, the justfile's merge clause and RUNBOOK's reason for not pushing from
+          `refs/checkpoints/gated` match the code; "1 commit"; three tests added or tightened (a time
+          past the passed commit, a merge's listed commits, the failed checkpoint leaving `PASSED`); the
+          guard's `-m` refusal names `just commit` where `scripts/commit.py` exists (claude-config-share
+          `236a247`). Eight wrong versions seen red on copies (`.tmp/lead/justpushfix_perturb.py`,
+          `justpushfix_guard_perturb.py`); the tests pass on Windows and in WSL
     - [x] **SWE2MORE** 2026-12-09, closed the same day: each SWE-2 review round now runs
       SWE-2.1 High and two SWE-2 Flash Max runs at once (DECISIONS 2026-12-09, RUNBOOK "Review
       rounds"); tally `.tmp/lead/swe2time.md`, the new concerns ruled in the lead's review
@@ -11140,9 +11149,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `kits` 338, `context` 374, `warnings` 296, `phrase` 257. No two slices of one surface fit in
     about 500 together, so each runs alone, `marker` and `collars` first (they change what a compile
     writes), then the others by the same cost
-    - [~] **marker** its round: briefed 2026-12-12 in `4cc-studio-temp/sk_squad_s3b`
-      (`.tmp/a1marker.md`, diff `.tmp/a1marker.diff`, its five commits), running on Codex since 2026-12-12
-      17:53 (the five-hour window at 38%, the weekly at 29%)
+    - [/] **marker** its round: briefed 2026-12-12 in `4cc-studio-temp/sk_squad_s3b`
+      (`.tmp/a1marker.md`, diff `.tmp/a1marker.diff`, its five commits), run on Codex from 2026-12-12
+      17:53 to 18:06; its report (`.tmp/a1marker.report.md` there) waits for its ruling
   - [ ] **A1held** the other held branches, one round each: `sk/saveearly`, `sk/shirtnum`, `sk/pitch`, `sk/portraits`,
     `sk/firstrun`, `sk/rulesundo`, `sk/music`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines).
     `sk/pitch` and `sk/portraits` change one file from different bases: the later of their two rounds asks whether both
@@ -11188,10 +11197,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       discovery, the draft's functions, the tests' harness. It ended 16:39. The Compiler's run
       (`RunLog`'s thread, its event drain and its closing lines) is `pub(crate)` in `team_compiler`,
       so the slice is cut in two, both on SWE-2 Flash Medium:
-      - [ ] **share** the run's mechanics moved into `studio_core` as `CommandRun`, the Compiler on it,
+      - [~] **share** the run's mechanics moved into `studio_core` as `CommandRun`, the Compiler on it,
         its tests unchanged: briefed 2026-12-12 in `4cc-studio-temp/sk_euviewshare` (branch
         `sk/euviewshare` at `90fa3f87d`, `.tmp/brief_euviewshare.md`). Launched 2026-12-12 17:39, it stopped
-        before its first step on the free models' hourly limit (`FREELIMIT`); resumed after 18:01
+        before its first step on the free models' hourly limit (`FREELIMIT`); resumed 18:05 (`.run2.log`)
       - [ ] **view** the upgrader's window on it, from the map's pointers
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
@@ -11807,9 +11816,10 @@ points there.
     (`.tmp/lead/rulings_helporder.md`): 5 accepted, one on a real input (the bundled readme's version,
     already fixed in `90fa3f87d`); the others, wrong facts in the spec (the version line, the Chapters
     sentence, the registered tools) and the tasks page's 0.0.3 cards, fixed by the lead with this line
-  - [ ] **S2helporder** the loop's second round, over `90fa3f87d` and the fixes' commit, its brief settling
-    that the Compiler gets no changelog line and the `--version` test's literal stage; then Astra's round
-    (`A1helporder`)
+  - [~] **S2helporder** the loop's second round, over `90fa3f87d` and the fixes' commit, its brief settling
+    that the Compiler gets no changelog line and the `--version` test's literal stage; running since
+    2026-12-12 18:05 in `4cc-studio-temp/review_s2helporder` (`.tmp/s2helporder.trio.log`), the hour from
+    17:01 UTC's SWE-2.1 run; then Astra's round (`A1helporder`)
 - [x] **DRVSLOW** 2026-12-12 the pipeline on `0b928be4` failed: `scripts/mutation/driver_test.py` was stopped at the
   gate's 900 s limit ("a test hangs", `.tmp/process/pipeline_20261212_1545.log`), where it took 241 s at 13:50 and
   57 s on the VPS the same run. Cause: load. The file starts many Git Bash processes, slow on Windows, and the lead's

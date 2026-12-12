@@ -67,7 +67,7 @@ class Push(unittest.TestCase):
         code, printed = self.run_push()
         self.assertEqual(code, 0)
         self.assertEqual(self.origin_main(), second)
-        self.assertIn(f"pushing 1 commits to origin's main, up to {second[:8]}:", printed)
+        self.assertIn(f"pushing to origin's main, up to {second[:8]}, 1 commit:", printed)
         short = git(self.repo, "rev-parse", "--short", second)
         self.assertIn(f"{short} 2026-12-12 10:00 second", printed)
         self.assertNotIn("third", printed)
@@ -85,10 +85,31 @@ class Push(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(self.origin_main(), second)
 
+    def test_before_a_time_past_the_passed_commit_sends_that_commit_and_no_later_one(self) -> None:
+        second = self.commit("second", "10:00")
+        self.commit("third", "11:00")
+        self.passed(second)
+        code, _ = self.run_push("--before", "2026-12-12 12:00 +0000")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.origin_main(), second)
+
+    def test_a_merge_sent_lists_its_branchs_commits(self) -> None:
+        git(self.repo, "checkout", "-q", "-b", "side")
+        self.commit("side", "10:20")
+        git(self.repo, "checkout", "-q", "main")
+        git(self.repo, "merge", "-q", "--no-ff", "-m", "merge", "side", date="2026-12-12T11:00:00+0000")
+        merge = git(self.repo, "rev-parse", "HEAD")
+        self.passed(merge)
+        code, printed = self.run_push()
+        self.assertEqual(code, 0)
+        self.assertEqual(self.origin_main(), merge)
+        self.assertIn(f"up to {merge[:8]}, 2 commits:", printed)
+        self.assertIn("2026-12-12 10:20 side", printed)
+
     def test_before_a_time_with_no_commit_is_refused(self) -> None:
         self.passed(self.commit("second", "10:00"))
         code, _ = self.run_push("--before", "2026-12-12 08:00 +0000")
-        self.assertIn("no commit of main's", code)
+        self.assertIn("no commit on main", code)
         self.assertEqual(self.origin_main(), self.first)
 
     def test_no_pipeline_pass_is_refused(self) -> None:
@@ -124,7 +145,7 @@ class Push(unittest.TestCase):
 
     def test_a_flag_without_its_time_or_an_unknown_one_is_a_usage_error(self) -> None:
         self.passed(self.commit("second", "10:00"))
-        for flags in (["--before"], ["--now"], ["--before", "x", "y"]):
+        for flags in (["--before"], ["--before", ""], ["--now"], ["--before", "x", "y"]):
             with self.subTest(flags=flags):
                 code, _ = self.run_push(*flags)
                 self.assertEqual(code, push.USAGE)

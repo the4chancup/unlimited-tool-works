@@ -209,6 +209,7 @@ class Main(unittest.TestCase):
         self.assertIn("`just checkpoint` failed", printed)
         self.assertNotIn("passed", printed)
         self.assertFalse(self.marker.exists())
+        self.assert_passed_moved(commands, False)
 
     def test_failed_remote_gates_fail_a_run_whose_checkpoint_passed(self) -> None:
         code, commands, printed = self.run_main(["--remote"], fail="just gates-remote")
