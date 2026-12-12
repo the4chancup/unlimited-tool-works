@@ -170,10 +170,10 @@ pub(super) const COLUMN_WIDTHS_ID: &str = "save_editor player column widths";
 const GRID_ROOM_ID: &str = "save_editor positions grid room";
 
 /// The Skills column's narrowest width, and the first pass's estimate:
-/// the card columns' 330 with their 6-point inset inside the frame's
-/// own. A grid's discarded sizing pass measures narrower and must not
-/// hand the first column the room.
-const SECOND_COLUMN_MIN: f32 = 350.0;
+/// the card columns' width plus the 20 points the panel's frame and the
+/// 6-point inset take around them. A grid's discarded sizing pass
+/// measures narrower and must not hand the first column the room.
+const SECOND_COLUMN_MIN: f32 = cards::TWO_COLUMN_WIDTH + 20.0;
 /// The Ability stats column's narrowest width, and the first pass's
 /// estimate: the draft's 205.1, the column's one width on every version
 /// (`stat_label_width`). A grid's discarded sizing pass measures it
@@ -350,7 +350,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                 "Main stats",
                 None,
                 0.0,
-                |ui, title| info_strip::captain_title(ui, title, captain, locks),
+                |ui, title| info_strip::captain_title(ui, title, captain, locks, version),
                 |ui| {
                     ui.spacing_mut().item_spacing.y = FIELD_SPACING;
                     info_strip::main_stats(
@@ -723,11 +723,11 @@ pub(crate) fn maybe_end_row(ui: &mut egui::Ui, index: usize, per_row: usize) {
 /// draft's `+ 1`/`v - 1`).
 #[derive(Clone, Copy)]
 pub(super) struct SmallStat {
-    /// The diff row's name for the field (`terms::row_term`); the control
-    /// draws `shown`.
+    /// The diff row's name for the field (`terms::row_term`), read through
+    /// `label_on`; the control draws `shown`.
     pub(super) label: &'static str,
     /// The control's drawn label (the weak foot's two share one's:
-    /// "Weak Foot: Usage", then "Accuracy").
+    /// "Weak Foot: Usage", then "Accuracy"), read through `shown_on`.
     pub(super) shown: &'static str,
     /// The schema field gating it.
     pub(super) field: PlayerField,
@@ -741,6 +741,28 @@ pub(super) struct SmallStat {
     pub(super) get: fn(&PlayerStats) -> Option<u8>,
     /// The stored write.
     pub(super) set: fn(&mut PlayerStats, u8),
+}
+
+impl SmallStat {
+    /// The diff row's and the Squad column's name for the field on `version`.
+    pub(super) fn label_on(&self, version: PesVersion) -> String {
+        self.named_on(version, self.label)
+    }
+
+    /// The control's drawn label on `version`.
+    pub(super) fn shown_on(&self, version: PesVersion) -> String {
+        self.named_on(version, self.shown)
+    }
+
+    /// `stored`, except for Form, the one entry whose name depends on the
+    /// version: it is the game's (`stat_name`).
+    fn named_on(&self, version: PesVersion, stored: &str) -> String {
+        if self.field == PlayerField::Form {
+            stat_name(version, "form")
+        } else {
+            stored.to_owned()
+        }
+    }
 }
 
 /// An ability stat's shown range, the `number_field` range the stats
@@ -805,13 +827,14 @@ pub(super) fn small_stat(
     stats: &PlayerStats,
     small: &SmallStat,
 ) {
+    let shown = small.shown_on(session.version());
     match (small.get)(stats) {
         Some(stored) => {
             number(
                 ui,
                 session,
                 player_id,
-                small.shown,
+                shown,
                 stored + small.shift,
                 small.min..=small.max,
                 move |player, shown| {
@@ -820,7 +843,7 @@ pub(super) fn small_stat(
             );
         }
         None => {
-            gated_label(ui, small.shown, gating_tooltip(small.field));
+            gated_label(ui, &shown, gating_tooltip(small.field));
             gated_number(ui, gating_tooltip(small.field));
         }
     }

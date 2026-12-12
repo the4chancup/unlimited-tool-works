@@ -157,10 +157,10 @@ fn every_ranges_top_fits_the_fields_bit_width() {
     }
 }
 
-// The Main stats' labels are fixed strings, not looked up per version:
-// every game names these stats so but PES 2021, which calls Form
-// Conditioning, an open question. Naming it so would need them looked up
-// through `stat_name` like the ability column.
+// The Main stats' diff and column names are the game's, looked up
+// through `stat_name` on the open save's version: PES 2021 calls Form
+// Conditioning. Form and Injury Resistance draw these names as their
+// labels too; the weak foot's two draw shortened ones.
 #[test]
 fn the_small_stats_labels_are_the_games_names() {
     for (field, stat) in [
@@ -175,12 +175,16 @@ fn the_small_stats_labels_are_the_games_names() {
             .expect("a Main stats field");
         for version in PesVersion::ALL {
             assert_eq!(
-                small.label,
+                small.label_on(version),
                 stat_name(version, stat),
                 "{version:?} {field:?}"
             );
         }
     }
+    let form = &SMALL_STATS[0];
+    assert_eq!(form.field, PlayerField::Form, "premise");
+    assert_eq!(form.shown_on(PesVersion::Pes21), "Conditioning");
+    assert_eq!(form.shown_on(PesVersion::Pes17), "Form");
 }
 
 /// An empty roster slot fails the badge's check, naming the slot as

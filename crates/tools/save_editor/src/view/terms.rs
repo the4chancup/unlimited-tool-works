@@ -288,7 +288,7 @@ fn player_field_term(version: PesVersion, diff: &PlayerDiff) -> Term {
         .find(|stat| stat.field == field)
     {
         let shift = u32::from(small.shift);
-        return numbers(small.label, old + shift, new + shift);
+        return numbers(small.label_on(version), old + shift, new + shift);
     }
     if let Some(index) = ABILITY_FIELDS.iter().position(|ability| *ability == field) {
         return numbers(stat_name(version, ABILITY_STATS[index]), old, new);

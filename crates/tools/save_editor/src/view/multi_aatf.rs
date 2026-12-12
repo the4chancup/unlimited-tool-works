@@ -355,7 +355,7 @@ pub(super) fn group_lines(
             lines.push(format!(
                 "    {}  {}  {}",
                 severity_word(violation.severity),
-                rule_name(&violation.kind),
+                rule_name(&violation.kind, wording.version),
                 sentence(violation, team_id, wording)
             ));
             for line in violation_detail(violation, players, wording) {
@@ -583,6 +583,39 @@ mod tests {
                 "    Error  Height  height 183 takes no bracket (185 has room)",
                 "    Error  Special rule  Tall goalkeepers are 189: GKs in this bracket must be 189cm",
             ]
+        );
+    }
+
+    /// On a PES 2021 save a Form violation's copied row names its rule
+    /// Conditioning.
+    #[test]
+    fn a_pes_2021_form_row_is_copied_as_conditioning() {
+        let file = EditFile::from_bytes(&pes_savefile::fixture_save(PesVersion::Pes21))
+            .expect("the PES 2021 fixture");
+        let choice = rules::resolve("autumn26", &[]);
+        let key = CheckKey {
+            revision: 0,
+            ids: vec![701],
+            ruleset: choice.key,
+            suggestions: false,
+        };
+        let checks = vec![Ok(aatf::TeamCheck {
+            violations: vec![aatf::Violation {
+                slot: Some(0),
+                severity: aatf::Severity::Error,
+                kind: aatf::ViolationKind::Form {
+                    value: 8,
+                    target: 4,
+                },
+            }],
+            medal_system: None,
+            height_system: None,
+        })];
+        let text = copy_text(&file, choice.rules.ruleset(), &key, &checks);
+        let row = "    Error  Conditioning  Conditioning 8, where the rules want 4";
+        assert!(
+            text.lines().any(|line| line == row),
+            "the copied rows: {text}"
         );
     }
 

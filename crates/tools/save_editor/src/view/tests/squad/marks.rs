@@ -367,7 +367,7 @@ fn each_field_rule_marks_its_own_column() {
                 value: 2,
                 target: 4,
             },
-            Some("Form"),
+            Some("Conditioning"),
         ),
         (
             K::InjuryResistance { value: 2, max: 1 },
