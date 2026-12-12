@@ -19,6 +19,7 @@ use kit_config::KitSlot;
 use pes_version::PesVersion;
 use uniparam::UniformParameter;
 
+use self::shared_ids::SharedIds;
 use crate::templates::Templates;
 
 /// One color as the bins hold it: red, green, blue.
@@ -367,6 +368,11 @@ pub(crate) struct WorkingBins {
     /// reopen every CPK for a few 120-byte files. A `Full` export never uses them. Empty on Fox,
     /// whose kit configs are `uniform_parameter`'s entries, and when no walk is made.
     pub(crate) loose_kit_configs: BTreeMap<String, Vec<u8>>,
+    /// Each team's shared-IDs record the bins CPK itself holds, in multi-CPK mode (the walk's
+    /// boundary): the output replacing it carries each one whose team the run plans no record
+    /// for. Empty outside multi-CPK mode, when no bins CPK is installed, and when no walk is
+    /// made.
+    pub(crate) shared_ids: BTreeMap<u16, SharedIds>,
 }
 
 impl WorkingBins {
@@ -383,6 +389,7 @@ impl WorkingBins {
                 .uniform_parameter_base(version)
                 .map(|bytes| UniformParameter::read(bytes).expect(parses)),
             loose_kit_configs: BTreeMap::new(),
+            shared_ids: BTreeMap::new(),
         }
     }
 }

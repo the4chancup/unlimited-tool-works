@@ -447,11 +447,12 @@ impl CpkOutput {
     /// `bins`' the same way, each `Full` export's team of `team_kits` keeping only its kit
     /// tasks' kits in its record, then each committed kit's entry merged into its team's record
     /// in commit order; then each planned shared-IDs record, the planned assignment whatever
-    /// the folders' tasks' outcomes; with parts, the teams parts are finished after the sink,
-    /// the slots left over written as the placeholder (no part and no placeholder when no
-    /// file is written). Returns whether a CPK was written, the entries written across the run's
-    /// outputs so far (`self.entries`: the sink's, the parts' and the refs CPK's), the
-    /// findings to report: `kit_configs`'
+    /// the folders' tasks' outcomes, then each record the bins CPK held for a team with none
+    /// planned (`WorkingBins::shared_ids`); with parts, the teams parts are finished after
+    /// the sink, the slots left over written as the placeholder (no part and no placeholder
+    /// when no file is written). Returns whether a CPK was written, the entries written
+    /// across the run's outputs so far (`self.entries`: the sink's, the parts' and the refs
+    /// CPK's), the findings to report: `kit_configs`'
     /// (or `loose_kit_configs`') FPC findings, one `bin_header_repaired` per working bin that
     /// had a header wrong, naming the teams, and a `duplicate_path` for each bin an override
     /// replaced; and the manifest positions of the batches committed.
@@ -496,6 +497,7 @@ impl CpkOutput {
             uni_color,
             uniform_parameter,
             loose_kit_configs: installed_kit_configs,
+            shared_ids: carried_ids,
         } = bins;
         let mut messages = Vec::new();
         // The bins hold what every committed kit contributed, so they are built only once
@@ -572,9 +574,16 @@ impl CpkOutput {
         }
         self.add_bin(paths::UNI_COLOR, &bin.into_bytes(), &mut messages)?;
         // Each planned shared-IDs record, the planned assignment whatever the folders'
-        // tasks' outcomes, beside the bins.
+        // tasks' outcomes, then each record the bins CPK held for a team with none planned,
+        // beside the bins.
         for (team_id, record) in shared_ids {
             self.add_bin(&paths::shared_ids(*team_id), &record.write(), &mut messages)?;
+        }
+        for (team_id, record) in carried_ids {
+            let planned = shared_ids.iter().any(|(planned, _)| *planned == team_id);
+            if !planned {
+                self.add_bin(&paths::shared_ids(team_id), &record.write(), &mut messages)?;
+            }
         }
         self.sink.finish()?;
         if let Some(parts) = self.parts {

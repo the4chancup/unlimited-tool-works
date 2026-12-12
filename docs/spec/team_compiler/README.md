@@ -2667,6 +2667,12 @@ TC-OUT-20  GIVEN teams_cpk_name teams2, a DPFL reserving 4cc_51_teams2 and 4cc_4
            WHEN a multi-CPK compile runs
            THEN the written 4cc_08_bins.cpk's TeamColor.bin holds that team's row unchanged, and
                 each compiled team's row is its export's
+TC-OUT-21  GIVEN teams_cpk_name teams2, an installed 4cc_08_bins.cpk holding the shared-IDs
+           records of a team no export of the run compiles and of a compiled Midcup team, and
+           a CPK listed below it holding the record of another team no export compiles
+           WHEN a multi-CPK compile runs
+           THEN the written 4cc_08_bins.cpk holds the first team's record unchanged and the
+                compiled team's planned record, and no record of the team the lower CPK holds
 TC-DEP-01  GIVEN a PES folder with PES2021.exe, download/DpFileList.bin listing 4cc_99_test (with
            multicpk_mode on, every CPK the run writes) and an old download/4cc_99_test.cpk
            WHEN the tracer is compiled for PES 21

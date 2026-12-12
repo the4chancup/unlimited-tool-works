@@ -10,7 +10,8 @@ use std::path::Path;
 
 use uniparam::UniformParameter;
 
-use crate::bins::{dpfl_bytes, install_cpk, install_names};
+use crate::bins::{dpfl_bytes, install_cpk, install_names, record};
+use crate::clean_model;
 use crate::common::{Run, Sandbox};
 use crate::compile::{cpk_entries, kit_texture, pes21_settings, tracer_player_file};
 use crate::compile_exports::{TEAM_COLOR, UNI_COLOR, UNIFORM_PARAMETER, bundled_team_color};
@@ -326,16 +327,26 @@ fn a_second_slot_run_is_filled_by_its_own_stem_and_the_first_is_left_alone() {
     }
 }
 
-// TC-OUT-20
-#[test]
-fn a_teams2_compile_keeps_the_main_cups_teams_in_the_bins_cpk() {
-    let sandbox = sandbox_with("multicpk_teams2_bins", &EXPORTS);
+/// A sandbox holding the three tracers for a `teams2` multi-CPK compile, its templates'
+/// DPFL reserving the bins CPK and the `teams2` slot.
+fn teams2_sandbox(name: &str) -> Sandbox {
+    let sandbox = sandbox_with(name, &EXPORTS);
     sandbox.write(
         "data/templates/DpFileList.bin",
         &dpfl_bytes(&["4cc_08_bins.cpk", "4cc_41_teams.cpk", "4cc_51_teams2.cpk"]),
     );
-    // The main cup's installed bins CPK: team 730's row in colors no export of this run
-    // sets, which the compile must carry into the bins CPK it writes.
+    sandbox
+}
+
+/// `multicpk_settings` with `teams_cpk_name` teams2.
+fn teams2_settings(sandbox: &Sandbox) -> String {
+    multicpk_settings(sandbox, "teams_cpk_name = \"teams2\"\n")
+}
+
+// TC-OUT-20
+#[test]
+fn a_teams2_compile_keeps_the_main_cups_teams_in_the_bins_cpk() {
+    let sandbox = teams2_sandbox("multicpk_teams2_bins");
     install_names(
         &sandbox,
         &["4cc_08_bins.cpk", "4cc_41_teams.cpk", "4cc_51_teams2.cpk"],
@@ -348,7 +359,7 @@ fn a_teams2_compile_keeps_the_main_cups_teams_in_the_bins_cpk() {
         "4cc_08_bins.cpk",
         &[(TEAM_COLOR, &installed_color)],
     );
-    let settings = multicpk_settings(&sandbox, "teams_cpk_name = \"teams2\"\n");
+    let settings = teams2_settings(&sandbox);
 
     let run = compile(&sandbox, &settings);
 
@@ -369,6 +380,76 @@ fn a_teams2_compile_keeps_the_main_cups_teams_in_the_bins_cpk() {
             "team {team}'s row is its export's"
         );
     }
+}
+
+// TC-OUT-21
+#[test]
+fn a_teams2_compile_keeps_the_main_cups_shared_ids_records_in_the_bins_cpk() {
+    let sandbox = teams2_sandbox("multicpk_teams2_shared_ids");
+    install_names(
+        &sandbox,
+        &[
+            "4cc_06_gameplay.cpk",
+            "4cc_08_bins.cpk",
+            "4cc_41_teams.cpk",
+            "4cc_51_teams2.cpk",
+        ],
+    );
+    // The main cup's installed bins CPK: team 730's record, a team no export of this run
+    // compiles, and team 714's, which the co export's planned record replaces. A CPK
+    // listed below it holds team 731's record, which the walk merges but the bins CPK's
+    // replacement does not carry.
+    let record_730 = record(&[(1284, "Nike")]);
+    let record_714 = record(&[(644, "adidas")]);
+    install_cpk(
+        &sandbox,
+        "4cc_08_bins.cpk",
+        &[
+            (
+                "unlimited-tool-works/shared_ids/730.toml",
+                record_730.as_slice(),
+            ),
+            (
+                "unlimited-tool-works/shared_ids/714.toml",
+                record_714.as_slice(),
+            ),
+        ],
+    );
+    install_cpk(
+        &sandbox,
+        "4cc_06_gameplay.cpk",
+        &[(
+            "unlimited-tool-works/shared_ids/731.toml",
+            record(&[(1324, "Asics")]).as_slice(),
+        )],
+    );
+    // The co export resends a shared boots folder the installed record does not name, so
+    // its planned record keeps 644 and gives the folder the next free shared ID, 645.
+    let export = "exports/co Midcup Tracer";
+    sandbox.write(&format!("{export}/Boots/Birk/boots.fmdl"), &clean_model());
+    sandbox.write(&format!("{export}/Players/06 - B/Birk.boots"), b"");
+    sandbox.write(&format!("{export}/Players/07 - C/Birk.boots"), b"");
+    sandbox.complete(export);
+    let settings = teams2_settings(&sandbox);
+
+    let run = compile(&sandbox, &settings);
+
+    assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
+    let written = cpk_entries(&sandbox.root.join("output/4cc_08_bins.cpk"));
+    assert_eq!(
+        written.get("unlimited-tool-works/shared_ids/730.toml"),
+        Some(&record_730),
+        "team 730's record, carried unchanged"
+    );
+    assert_eq!(
+        written.get("unlimited-tool-works/shared_ids/714.toml"),
+        Some(&record(&[(644, "adidas"), (645, "Birk")])),
+        "team 714's planned record"
+    );
+    assert!(
+        !written.contains_key("unlimited-tool-works/shared_ids/731.toml"),
+        "a lower CPK's record is not carried"
+    );
 }
 
 // TC-CLI-05

@@ -173,8 +173,9 @@ impl CpkLayout {
 /// directory's `overrides/` folder unless in test mode, reported as events, then collects the
 /// compiled exports' notes into `<output_folder>/teamnotes.txt`. Its resources are the
 /// embedded ones or the data directory's `templates/` files replacing them (`templates`), and
-/// its bins are built on those of the installed CPKs the walk reads, the boundary itself first
-/// in multi-CPK mode, listed before its first but the refs CPK (`bins::installed`). Returns
+/// its bins are built on those of the installed CPKs listed before its first, nearest first,
+/// but the refs CPK, and in multi-CPK mode on those of the bins CPK itself before them
+/// (`bins::installed`). Returns
 /// the worst severity reported: a `templates/` file or an installed bin that cannot be read, an
 /// installed `DpFileList.bin` that does not list the run's CPKs, an output that cannot be written
 /// or put in place, a team the parts cannot take, or an export file that changes while the run
