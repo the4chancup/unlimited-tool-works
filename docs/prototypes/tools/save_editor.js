@@ -5681,7 +5681,7 @@ const SQ = { anchor: { r: 0, c: 0 }, active: { r: 0, c: 0 }, typed: null, sort: 
 // One column: its group, its heading (`label`, the full name, also the tooltip's), how a
 // cell draws (`kind`) and the value's read and write. `num` takes digits in [min, max];
 // `rating` C, B or A; `side` L or R; `pick` a choice of `choices`; `check` Space or a click.
-function squadColumns(team) {
+function squadColumns(team, every) {
   const v = version();
   // `field` is the Live AATF field whose marks the column's cells carry (violationField's
   // names); `markOn` limits a group-wide field to the cells that break it.
@@ -5730,6 +5730,7 @@ function squadColumns(team) {
   for (const k of SKILLS.filter(k => has(k) && !aside.includes(k))) cols.push(card("skills", p => p.skills, k));
   for (const k of aside.filter(has)) cols.push(card("aside", p => p.skills, k));
   for (const k of COM_STYLES) cols.push(card("com", p => p.com_styles, k));
+  if (every) return cols;
   const groups = SQUAD_SHOW.groups;
   const wanted = cols.filter(c => c.group === "frozen" || groups.includes(c.group));
   if (!SQUAD_SHOW.held) return wanted;
@@ -6045,8 +6046,16 @@ function squadTable(team) {
     return th;
   };
   const heldCount = cols.filter(c => c.kind === "held").length;
+  // The row as tall as the tallest heading the save's version has, shown or not, so the Show
+  // row's boxes and the Cards toggle never move the table up or down: a hidden copy of that
+  // heading stands in the Name heading, laid out as the shown ones are.
+  const measure = document.createElement("canvas").getContext("2d");
+  measure.font = getComputedStyle(document.body).font;
+  const tallest = squadColumns(team, true).filter(c => !c.short)
+    .reduce((a, c) => measure.measureText(c.label).width > measure.measureText(a).width ? c.label : a, "");
+  const ghost = h("span", { class: "rot", style: "visibility:hidden; width:0; overflow:hidden" }, tallest);
   const headRow = h("tr", { class: "sqheads" },
-    h("th", { class: "fz fz0" }, "#"), h("th", { class: "fz fz1" }, "Name"),
+    h("th", { class: "fz fz0" }, "#"), h("th", { class: "fz fz1" }, ghost, "Name"),
     headCell(cols[0], "fz fz2"),
     ...cols.slice(1).flatMap((col, c) => col.kind === "held" && col.place > 0 ? []
       : [headCell(col, col.group !== cols[c].group ? "gstart" : "", col.kind === "held" ? heldCount : 0)]));
@@ -6182,8 +6191,11 @@ function squadFilters() {
     })),
     mini("All", () => { SQUAD_SHOW.groups = SQUAD_GROUPS.slice(); saveSquadShow(); render(); }),
     mini("None", () => { SQUAD_SHOW.groups = []; saveSquadShow(); render(); }),
-    h("span", { class: "vsep" }),
-    box("Only the cards each player has", SQUAD_SHOW.held, on => { SQUAD_SHOW.held = on; saveSquadShow(); }));
+    h("span", { class: "vsep" }), weak("Cards"),
+    h("span", { class: "rate", id: "squad-cards" }, [[false, "All"], [true, "Owned"]].map(([held, label]) =>
+      h("span", { class: "sel" + (SQUAD_SHOW.held === held ? " on" : ""),
+        onclick: () => { if (SQUAD_SHOW.held === held) return;
+          SQUAD_SHOW.held = held; saveSquadShow(); render(); } }, label))));
 }
 
 function squadView() {

@@ -2125,6 +2125,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           to push back if it complicates too much). Pushed back 2026-12-12: team rows between teams for every key,
           block and sort to step over, and a team named on its captain and Live AATF's team-wide issues, while
           Squad already opens on the selected player's team (DECISIONS "Squad keeps showing one team")
+        - [/] **cardstoggle** the Show row's "Only the cards each player has" box becomes a toggle, Cards: All or
+          Owned (the maintainer, 2026-12-12): the plan's "Showing columns" bullet, SE-GUI-96 and 97, DECISIONS
+          2026-12-12; drafted in `squadFilters` (`.tmp/lead/cardstoggle/owned_page.png`). The build next, with the
+          others
+        - [/] **headheight** on PES 19 and 21 saves, switching the Cards toggle moved the whole table (the maintainer,
+          2026-12-12): the heading row's height came from the shown headings, a card's the longest there. Now as
+          tall as the version's longest heading, shown or not: the plan's "Headings" bullet, SE-GUI-96, DECISIONS
+          2026-12-12; drafted in `squadTable` (a hidden copy of that heading in Name's), checked by
+          `.tmp/lead/heading_height_probe.py` (PES 17, 19 and 21 each one height under All, Owned and None). In the
+          build, `grid.rs`'s `widths` takes its `head_height` from the shown columns alone
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid

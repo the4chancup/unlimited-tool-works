@@ -1373,12 +1373,14 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   scrolls both ways. The name is not edited here, but on Stats.
 - **Headings** read upwards, so a column is only as wide as its values, and give their full
   name in a tooltip that opens at once, since a member scanning for a column cannot wait for
-  egui's usual delay. A position's heading is its code, read across.
+  egui's usual delay. A position's heading is its code, read across. Their row is as tall as
+  the longest heading the save's version has, shown or not, so the Show row's boxes and the
+  Cards toggle never move the table up or down.
 - **Showing columns.** A Show row over the table's right end has a box per group, then All
-  and None, then "Only the cards each player has". That mode replaces the card groups'
-  columns with each player's cards in order, the n-th card of every player in the n-th
-  column, so they line up and each column is as wide as its widest card; it is for reading
-  only. The boxes are a tool setting, as the positions' layout is.
+  and None, then a Cards toggle, All or Owned. Owned replaces the card groups' columns with
+  each player's cards in order, the n-th card of every player in the n-th column, so they
+  line up and each column is as wide as its widest card; it is for reading only. The boxes
+  and the toggle are a tool setting, as the positions' layout is.
 - **Cells.** A rating is its letter: A on green, B on the selection colour, C plain and weak,
   so the playable positions stand out. A card is a checkbox, Captain a radio (a team has
   one), Stronger foot and hand L or R.
@@ -4194,14 +4196,15 @@ SE-GUI-96  GIVEN Squad on /gd/, the official ruleset picked, player 72203 holdin
            WHEN the Show row's Ability stats is unticked
            THEN the Ability stats heading and its columns are gone; WHEN None is clicked THEN
                 only the slot, name and Pos columns are left; WHEN All is clicked THEN every
-                group is shown; WHEN "Only the
-                cards each player has" is ticked THEN the Skills, Tricks and COM playing styles
+                group is shown; WHEN the Cards
+                toggle is set to Owned THEN the Skills, Tricks and COM playing styles
                 columns give way to two Cards held columns, 72203's row reading Heading then
-                Scissors Feint, 72207's Heading in the first, every other row empty; WHEN a
+                Scissors Feint, 72207's Heading in the first, every other row empty; after
+                each of these clicks the first row's top stands where it did; WHEN a
                 held card is clicked and Space pressed THEN nothing changes; WHEN the view is
-                built again from the tool's settings THEN the box is still ticked; GIVEN
-                72203 holding only Heading and the COM playing style Trickster, and that box
-                ticked, WHEN Skills is unticked THEN his row reads Trickster alone; GIVEN the
+                built again from the tool's settings THEN the toggle still reads Owned; GIVEN
+                72203 holding only Heading and the COM playing style Trickster, and the toggle
+                on Owned, WHEN Skills is unticked THEN his row reads Trickster alone; GIVEN the
                 dbc7 ruleset, which sets no cards apart, THEN the Show row has no Tricks and
                 no Free cards box; GIVEN a window wider than the default THEN the Show row
                 ends where the line under the title does, and the table starts below it
@@ -4221,7 +4224,7 @@ SE-GUI-97  GIVEN Squad on /gd/, 72210's Speed set to 90 and 72204's to 70
                 the ability stat Heading's and the card Heading's included; GIVEN the table
                 sorted by Stronger hand WHEN a PES 15 save, which has no such column, is opened
                 and Squad clicked THEN the rows are in roster order and no triangle is drawn;
-                GIVEN SE-GUI-96's held cards and "Only the cards each player has" ticked WHEN
+                GIVEN SE-GUI-96's held cards and the Cards toggle on Owned WHEN
                 the first Cards held heading is clicked THEN 72203's row is first and 72207's
                 second
 SE-GUI-98  GIVEN Squad on /gd/

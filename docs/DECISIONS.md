@@ -22119,3 +22119,21 @@ active cell's row is the selected player, the target the player list's copy uses
 cell in a table expects the cell, and plain text also pastes into a spreadsheet.
 Plan: plans/save_editor.md, "The Squad screen", the new "Copy and paste" bullet, and the "Ctrl+C and
 Ctrl+V" bullet's pointer to it.
+
+## 2026-12-12 — save_editor — Squad's cards box becomes a Cards toggle, All or Owned
+Decision: the Show row's "Only the cards each player has" box is replaced by a two-way toggle
+labelled Cards, All or Owned, styled like the screen toggle. All shows every card's column, Owned
+each player's own cards side by side. It is the same tool setting as the box.
+Why: the maintainer's ask. A toggle names both modes where the box named only one, and it takes less
+of the Show row's width.
+Plan: plans/save_editor.md, "The Squad screen", the "Showing columns" bullet, and SE-GUI-96 and
+SE-GUI-97, edited.
+
+## 2026-12-12 — save_editor — Squad's heading row keeps one height for a version
+Decision: the Squad table's row of headings is as tall as the longest heading the save's version
+has, whether its column is shown or not, so ticking a Show box or switching the Cards toggle never
+moves the table up or down.
+Why: the maintainer, trying the Cards toggle on PES 19 and PES 21 saves: the longest heading there is
+a card's, so switching to Owned shortened the row and the whole table jumped. A row sized to what is
+shown moves the rows under the pointer whenever a group comes or goes.
+Plan: plans/save_editor.md, "The Squad screen", the "Headings" bullet, and SE-GUI-96, edited.
