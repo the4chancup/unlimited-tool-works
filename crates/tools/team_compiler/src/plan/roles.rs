@@ -1787,8 +1787,9 @@ pub(crate) enum CollarFile {
     /// material names, a `.model` on Fox to an FMDL with the templates' `uniform.mtl` as its
     /// `.mtl`). It claims the stock collar its name gives and is written in its place.
     Compiled,
-    /// A glTF, which the compiler does not read yet: planning drops it with
-    /// `model_gltf_unsupported`, the file alone, and the export compiles without it.
+    /// A glTF, which the compiler does not read yet: validation reports
+    /// `model_gltf_unsupported` on its file, which is dropped, the export compiling without
+    /// it, in `check` and `compile` alike.
     Unsupported,
     /// Any other kind, which the structure pass keeps only with the strict file-type check
     /// off (`file_type_disallowed`): passed over, with no task and no finding.

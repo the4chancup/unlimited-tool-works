@@ -673,8 +673,8 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_gltf_unsupported",
         CatalogSeverity::Error,
-        r#"A model is a `.glb` or `.gltf`, which the compiler does not read yet, with none of its name in the game's own format beside it. `compile` reports it; `check` reports it for a `Collars/` file alone."#,
-        r#"The folder is left out, and a player folder linking it is left out with it (a `Collars/` or `Common/` file is left out alone), even with `pass_through` on. Convert the model to the game's own format."#,
+        r#"A model is a `.glb` or `.gltf`, which the compiler does not read yet. `compile` reports one with no model of its name in the game's own format beside it, and ignores one with such a model beside it. A `Collars/` glTF is reported even beside a model of its name, and it is the only one `check` reports."#,
+        r#"The folder is left out, and a player folder linking it is left out with it (a `Collars/` or `Common/` file is left out alone), even with `pass_through` on. Convert the model to the game's own format; a `Collars/` glTF is reported even beside the converted model, so move the glTF out of `Collars/`."#,
     ),
     (
         "model_conversion_failed",

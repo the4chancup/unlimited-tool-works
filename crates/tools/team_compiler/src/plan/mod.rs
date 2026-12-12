@@ -709,10 +709,12 @@ pub(crate) enum TaskKind {
         /// The export's root `ref_marker.dds`.
         marker: FileDescriptor,
     },
-    /// The team's collar: its `Collars/collar_<ID>` model in the format the target reads
-    /// (`.fmdl` on Fox, `.model` on pre-Fox) written unchanged in place of stock collar `id`,
-    /// keeping the materials its author gave it. One task per team export holding a collar it
-    /// claimed (`collars::export_collar`).
+    /// The team's collar: its `Collars/collar_<ID>` model written in place of stock collar
+    /// `id`, keeping the materials its author gave it. One already in the target's format
+    /// goes out as it is, but for a pre-Fox `.model` the conversion pre-check flags, which
+    /// is posed onto the version's skeleton first; one in the other engine's format is
+    /// converted. One task per team export holding a collar it claimed
+    /// (`collars::export_collar`).
     Collar {
         /// The collar file.
         file: FileDescriptor,

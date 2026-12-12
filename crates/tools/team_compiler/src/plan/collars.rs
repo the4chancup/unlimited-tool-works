@@ -375,6 +375,14 @@ mod tests {
             dropped_files(&report, "collar_id_conflict"),
             Vec::<String>::new()
         );
+        assert!(
+            report.messages.iter().all(|message| !matches!(
+                &message.scope,
+                Scope::File { path, .. } if path.as_str() == "Collars/collar_12.dds"
+            )),
+            "{:?}",
+            report.messages
+        );
         assert_eq!(kit_collars(&report), [(0, "p1", None)]);
     }
 

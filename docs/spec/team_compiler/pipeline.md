@@ -1217,9 +1217,10 @@ not a serial scheduling requirement.
   A glTF collar is dropped in validation with `model_gltf_unsupported`, so `check` reports it too,
   the file alone, since a collar is its own unit (its export compiles without it, as it does
   without a conflicting one). A collar already in the target's format, a `.model` on pre-Fox as
-  an FMDL on Fox, is written unchanged, its author's material names kept: the author made it
-  for that engine, and renaming what the game already finds would turn a working collar into a
-  guess.
+  an FMDL on Fox, keeps its author's material names: the author made it for that engine, and
+  renaming what the game already finds would turn a working collar into a guess. Its bytes go
+  out as they are, but a `.model` on pre-Fox the conversion pre-check flags is first posed
+  onto the version's skeleton, as a player's `.model` is.
 
   Only a model directly in `Collars/` is a collar: one below a subfolder, kept when the
   file-type check is lenient (`file_type_disallowed`, Info), is neither named, claimed nor
@@ -1247,8 +1248,10 @@ not a serial scheduling requirement.
   empty. A file named for the FPC collar, 105, never reaches it: the deep pass refuses it first,
   as `collar_id_conflict` with FPC the claimant, since replacing that collar would break FPC teams
   everywhere. An export holds one collar: the configs
-  take one ID, so a second valid `collar_<ID>` file of the same export, in path order, is the
-  same conflict, the export itself its claimant.
+  take one ID. Its `Collars/` files are read in path order: the first valid `collar_<ID>` file
+  whose ID no export claimed is kept, and every other valid `collar_<ID>` file is the same
+  conflict, naming the export that claimed its ID or, when its ID is unclaimed, the export
+  itself, which by then holds a collar.
 
   "All of the team's kit configs" includes, for a `Midcup` export, the kit slots it does not
   resend. Their entries in the working `UniformParameter.bin` get the collar in place, as they

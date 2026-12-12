@@ -122,9 +122,10 @@ pub(crate) type Finding = (Code, Vec<(&'static str, String)>);
 
 /// Why a task failed: the finding reported on its folder (its file, for a portrait; its main
 /// file, for the logo). A merge conflict between parts has its own code
-/// (`merge_material_conflict`, `skl_merge_conflict`), and so has conversion's texture finding
-/// (`texture_codec_unsupported`); any other error is `folder_pack_failed` carrying the error
-/// chain.
+/// (`merge_material_conflict`, `skl_merge_conflict`), conversion's texture finding its own
+/// (`texture_codec_unsupported`), and a model's conversion failure `model_conversion_failed`
+/// or `vertex_too_far_from_origin`, a collar's among them; `folder_pack_failed`, carrying the
+/// error chain, is the fallback for an error no code classifies.
 pub(crate) struct TaskFailure {
     /// The finding's code.
     pub(crate) code: Code,
