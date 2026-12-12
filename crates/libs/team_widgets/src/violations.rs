@@ -1722,7 +1722,8 @@ mod tests {
     }
 
     /// On a PES 2021 save a Form violation's row names the rule Conditioning
-    /// in the drawn rule column and in the row's accessible line.
+    /// in the drawn rule column, whole in both columns' widths, and in the
+    /// row's accessible line.
     #[test]
     fn a_pes_2021_form_row_names_its_rule_conditioning() {
         let violations = [violation(
@@ -1741,30 +1742,45 @@ mod tests {
             violations: &violations,
             starting_eleven: &[],
         }];
-        let wording = Wording {
-            version: PesVersion::Pes21,
-            ..official_17()
-        };
-        let mut window = Headless::new();
-        let (nodes, shapes, _) = window.list_worded(
-            &teams,
-            wording,
-            ListUse::Editing {
-                show_suggestions: false,
-                one_column: false,
-            },
-            vec![],
-        );
-        let error_color = window
-            .ctx
-            .style_of(window.ctx.theme())
-            .visuals
-            .error_fg_color;
-        assert_eq!(painted_text_color(&shapes, "Conditioning"), error_color);
-        assert_eq!(
-            drawn_lines(&nodes).last().map(String::as_str),
-            Some("Conditioning: Conditioning 8, where the rules want 4")
-        );
+        for one_column in [false, true] {
+            let wording = Wording {
+                version: PesVersion::Pes21,
+                ..official_17()
+            };
+            let mut window = Headless::new();
+            let (nodes, shapes, _) = window.list_worded(
+                &teams,
+                wording,
+                ListUse::Editing {
+                    show_suggestions: false,
+                    one_column,
+                },
+                vec![],
+            );
+            let error_color = window
+                .ctx
+                .style_of(window.ctx.theme())
+                .visuals
+                .error_fg_color;
+            assert_eq!(painted_text_color(&shapes, "Conditioning"), error_color);
+            // A cut galley keeps its job's whole text, so the colour's match
+            // above would pass on "Conditi…" too.
+            let elided = shapes.iter().find_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(shape) if shape.galley.job.text == "Conditioning" => {
+                    Some(shape.galley.elided)
+                }
+                _ => None,
+            });
+            assert_eq!(
+                elided,
+                Some(false),
+                "one_column {one_column}: Conditioning is drawn whole"
+            );
+            assert_eq!(
+                drawn_lines(&nodes).last().map(String::as_str),
+                Some("Conditioning: Conditioning 8, where the rules want 4")
+            );
+        }
     }
 
     /// Clicking a player's row selects him; a team's row is not clickable.

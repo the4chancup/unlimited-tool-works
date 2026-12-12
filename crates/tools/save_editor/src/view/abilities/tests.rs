@@ -157,10 +157,11 @@ fn every_ranges_top_fits_the_fields_bit_width() {
     }
 }
 
-// The Main stats' diff and column names are the game's, looked up
-// through `stat_name` on the open save's version: PES 2021 calls Form
-// Conditioning. Form and Injury Resistance draw these names as their
-// labels too; the weak foot's two draw shortened ones.
+// The Main stats' diff and column names are the game's, the names
+// `stat_name` gives on the open save's version: Form's is looked up by
+// version, since PES 2021 calls it Conditioning, and the other three are
+// stored. Form and Injury Resistance draw these names as their labels
+// too; the weak foot's two draw shortened ones.
 #[test]
 fn the_small_stats_labels_are_the_games_names() {
     for (field, stat) in [
