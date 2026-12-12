@@ -143,7 +143,8 @@ each line saying what it waits on.
   `S1cttarget` and Astra's `A1cttarget` ruled, the fixes `a1r` committed, the built window matches the draft (`look`);
   the branch merges now that no 0.0.3 is cut (`REL010`).
 - Hand-made mip levels (8.47's `mips`): slice `b1`, the `_mip` files, committed on `sk/mips`; its SWE-2.1 round `S1mips`
-  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed; `a` ruled, its fixes `a2r` committed: the branch's review is done, and it merges now that no 0.0.3 is cut).
+  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed; `a` ruled, its fixes `a2r` committed: the branch's own review is done). The branch is built on `sk/findings`'
+  slices, so it merges after them, once their Astra rounds are done (`A1findings`).
 - The hair the game loads by name (`NEON`'s hair part): its SWE-2 rounds are done, the last after the surviving
   mutant's fix (`SURV1205`); Neon's round `N1hair` is ruled (6 accepted) and its fixes merged (`hairfix`);
   Astra's loop runs on Codex, sized to its rounds, after 0.0.3's last converge rounds.
@@ -3716,7 +3717,12 @@ and no phase closes with one outstanding.
       main and a push that is no fast-forward. Ten wrong versions seen red (`.tmp/lead/perturb_push_list.py`,
       on a copy); the tests pass on Windows and in WSL. Then, the maintainer's ask to match it: `just
       commit`, the recipe over `scripts/commit.py`, named by CONTRIBUTING and LEAD.md as the way to commit;
-      the Bash guard reads it as the script (claude-config-share `12896ee`, four wrong versions seen red)
+      the Bash guard reads it as the script (claude-config-share `12896ee`, four wrong versions seen red).
+      The first real `just push --before "2026-12-12 15:40"` stopped at the usage text: both recipes
+      passed their arguments through the recipe shell, which split the time at its space. They now hand
+      each argument to the script whole, as the `cargo` recipe does: on Windows both pass a spaced
+      argument whole. `just` is not installed in WSL, so their Linux form, copied from `cargo`'s, was not
+      run
       - [ ] **S1justpush** the one SWE-2 round owed by both (scripts and a hook), in an SWE-2.1 hour
     - [x] **SWE2MORE** 2026-12-09, closed the same day: each SWE-2 review round now runs
       SWE-2.1 High and two SWE-2 Flash Max runs at once (DECISIONS 2026-12-09, RUNBOOK "Review
@@ -11041,9 +11047,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     search maps it, running since 2026-12-12 16:18 in `4cc-studio-temp/search_rel010scope` (a worktree at
     `c49222cdc`, brief `.tmp/rel010scope.md`, findings `.tmp/rel010scope.findings.md`); the lead cuts the
     slices from its map
-  - [ ] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
+  - [/] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
-    corrected as its branch merges
+    corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `acdc68e46`:
+    `sk/cttarget`, its reviews done, merges cleanly, once no checkpoint is running on main; `sk/mips` holds
+    42 of `sk/findings`' commits under its own 8, so it waits for `A1findings` and merges after
+    `sk/findings`. Merging `sk/findings` meets about 40 conflicting hunks in 26 files (the Compiler's
+    processing and `check`, its spec, the Save editor's team TOML, the help and roadmap pages), a slice of
+    its own; `sk/mips` meets nearly the same files, so most of its conflicts go with that slice
 - [/] **REL003** Release 0.0.3, skipped (the maintainer, 2026-12-12; DECISIONS "No 0.0.3"): no 0.0.3 is cut,
   and its open steps below now lead to Release 0.1.0 (`REL010`). It was to hold the fixes and finished
   features since 0.0.2, with work still

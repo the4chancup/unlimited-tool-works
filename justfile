@@ -136,14 +136,33 @@ checkpoint-status *args:
     {{python}} scripts/gates/checkpoint.py status {{args}}
 
 # The one way to commit or merge: the message checked, then the commit-time gates (scripts/commit.py;
-# `--merge <branch>`, `--in <worktree>`)
+# `--merge <branch>`, `--in <worktree>`). Each argument reaches the script whole, as `cargo`'s do above.
+[windows]
+[positional-arguments]
+[script("python")]
 commit *args:
-    {{python}} scripts/commit.py {{args}}
+    import subprocess, sys
+    sys.exit(subprocess.run([sys.executable, "scripts/gates/low_priority.py", sys.executable, "scripts/commit.py", *sys.argv[1:]]).returncode)
+
+[unix]
+[positional-arguments]
+commit *args:
+    {{python}} scripts/commit.py "$@"
 
 # Main pushed up to the last commit a `just pipeline` run passed whole, or with `--before TIME` the
-# newest of main's commits before then (scripts/gates/push.py)
+# newest of main's commits before then (scripts/gates/push.py). The time keeps its space
+# (`--before "2026-12-12 15:40"`), as `cargo`'s arguments do above.
+[windows]
+[positional-arguments]
+[script("python")]
 push *args:
-    {{python}} scripts/gates/push.py {{args}}
+    import subprocess, sys
+    sys.exit(subprocess.run([sys.executable, "scripts/gates/low_priority.py", sys.executable, "scripts/gates/push.py", *sys.argv[1:]]).returncode)
+
+[unix]
+[positional-arguments]
+push *args:
+    {{python}} scripts/gates/push.py "$@"
 
 # Gate 3 over the packages the working tree changes since `base` and the packages depending on them
 test-changed base="HEAD":
