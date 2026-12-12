@@ -1614,10 +1614,12 @@ function helpTopics(ch) {
     : ch.topics;
 }
 // Jump to a target inside the open window: the topic, the row or paragraph to
-// highlight, and its chapter opened in the tree.
-function helpGo(tool, topic, anchor, para) {
+// highlight, and its chapter opened in the tree. `needle`, a search hit's text,
+// finds the line to show when the paragraph is taller than the pane.
+function helpGo(tool, topic, anchor, para, needle) {
   S.help.tool = tool; S.help.topic = topic;
   S.help.anchor = anchor || null; S.help.para = para == null ? null : para;
+  S.help.needle = needle || null;
   S.help.scrollPending = true; S.helpScroll.topic = 0;
   open.add("help/" + tool); open.delete("closed:help/" + tool);
   render();
@@ -1767,8 +1769,30 @@ function drawHelpTopic(right) {
   if (!S.help.scrollPending) return false;
   S.help.scrollPending = false;
   const hl = right.querySelector(".hl");
-  if (hl) hl.scrollIntoView(); else right.scrollTop = 0;
+  if (!hl) right.scrollTop = 0;
+  else if (hl.offsetHeight <= right.clientHeight || !S.help.needle) hl.scrollIntoView();
+  else {
+    // A paragraph taller than the pane (a long list): its matching line at the top.
+    const at = hitLine(hl, S.help.needle).getBoundingClientRect().top;
+    right.scrollTop += (at - right.getBoundingClientRect().top) / winScale();
+  }
   return true;
+}
+// Where `needle` (lower case) sits in `hl`: a range over it inside one text node,
+// or the innermost element holding it where it crosses a bold or code span.
+function hitLine(hl, needle) {
+  const walk = document.createTreeWalker(hl, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) {
+    const i = n.data.toLowerCase().indexOf(needle);
+    if (i < 0) continue;
+    const r = document.createRange();
+    r.setStart(n, i); r.setEnd(n, i + needle.length);
+    return r;
+  }
+  const reads = el => el.textContent.toLowerCase().replace(/\s+/g, " ").includes(needle);
+  let el = hl;
+  for (let inner; (inner = [...el.children].find(reads));) el = inner;
+  return el;
 }
 // The generated Messages topic: one row per catalog entry, the code's cell
 // carrying a msg-<code> id for anchors, the severity coloured (a cell holding
@@ -1835,7 +1859,10 @@ function drawHelpResults(right) {
   const res = helpSearch(S.help.search.trim().toLowerCase());
   if (!res.length) right.append(weak("Nothing matches."));
   right.append(h("div", { class: "help-res" }, res.map(r => h("span", { class: "sel",
-    onclick: () => { S.help.search = ""; helpGo(r.ch, r.slug, r.code, r.para); } }, r.label))));
+    onclick: () => {
+      const needle = S.help.search.trim().toLowerCase();
+      S.help.search = ""; helpGo(r.ch, r.slug, r.code, r.para, needle);
+    } }, r.label))));
 }
 // Title-row dragging: the window follows the pointer, the drop writes
 // S.helpWindow.x/y.

@@ -40,7 +40,10 @@ would drift apart.
   teams list**, the successor to Red's interactive prompt.
 
   The entry is validated on confirm: numeric and in the 701–920 range (violations keep the cell
-  red with the reason in the tooltip). An ID **already assigned to another team** asks for
+  red with the reason in the tooltip). A valid entry then tests the data folder with a write, as
+  the draft's `confirmId` does, before any question: a folder that refuses keeps the cell red with
+  `teams_list_read_only` in its tooltip at once, so no one is asked to reassign an ID the folder
+  will not take. An ID **already assigned to another team** asks for
   confirmation before overwriting the old entry: the row's cells give way to the question
   ("{id} is in use by {team}; reassign?") with Yes and No beside it, and No brings the cells back
   with the typed ID kept.

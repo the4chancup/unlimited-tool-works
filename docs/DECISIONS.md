@@ -22204,3 +22204,27 @@ and the accent would send the member on to the Compiler with nothing to compile.
 each export's refusal, so the notice points there.
 Plan: `plans/export_upgrader.md` "GUI", the bullets "The toolbar" (Switch to the Compiler) and
 "The run"; EU-GUI-02's button name corrected to Switch to the Compiler.
+
+## 2026-12-12 — export_upgrader — a run that writes no export ends with "No export upgraded: check the log"
+Decision: the error notice of a run that writes no export reads `No export upgraded: check the log`,
+in place of `No export upgraded: the log says why`. The rest of the earlier entry stands: no action
+on that notice, and Switch to the Compiler left plain.
+Why: the maintainer kept the design on `ui_decisions.html` and changed its wording: the notice tells
+the member what to do next.
+Plan: `plans/export_upgrader.md` "GUI", the bullet "The run".
+
+## 2026-12-12 — studio_core — a help search hit in a paragraph taller than the window opens at its line
+Decision: P76 accepted. A search hit whose paragraph is taller than the window (a long list is one
+paragraph) opens scrolled to the matching line, not to the paragraph's top; the whole paragraph is
+still marked. A paragraph that fits jumps as before.
+Why: a hit on a long list's last item opened far above it, the matching line off screen (Astra,
+A2ushell1-4: "import back onto it" opened What's new at the top of its list of changes).
+Plan: `plans/core/gui.md`, the help's "Search" bullet.
+
+## 2026-12-12 — team_compiler — the ID cell tests the data folder before asking to reassign an ID
+Decision: Enter on a valid ID tests the data folder with a write first, as the draft's `confirmId`
+does. A folder that refuses keeps the cell red with `teams_list_read_only` at once, before any
+"{id} is in use by {team}; reassign?" question. Asking first, as built, is passed over.
+Why: the maintainer's answer to `id-cell-read-only-order`: no one should be asked to reassign an ID
+the folder will not take.
+Plan: `plans/team_compiler/gui.md`, the ID cell's paragraph on validation.

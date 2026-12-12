@@ -161,12 +161,12 @@ impl Tool {
     /// The run's end, as the notice it publishes: the exports it wrote counted
     /// from its `migration_clean` findings — `Upgraded N export(s)` with Open
     /// exports folder when at least one was written (Switch to the Compiler
-    /// takes the accent until the next run starts), `No export upgraded: the
-    /// log says why` in the error colour with no action when none was.
+    /// takes the accent until the next run starts), `No export upgraded: check
+    /// the log` in the error colour with no action when none was.
     fn finish_run(&mut self, ctx: &ToolContext) {
         if self.upgraded == 0 {
             ctx.notify(Notice {
-                text: "No export upgraded: the log says why".to_owned(),
+                text: "No export upgraded: check the log".to_owned(),
                 kind: NoticeKind::Error,
                 action: None,
             });

@@ -309,7 +309,7 @@ members use (`quick_upgrade.bat`) reads the same two.
   the view upgrades nothing the command line would refuse. The run takes the exports in the
   grid's order, a few folders at a time, so the cells change down the grid as their folders
   are written. The run ends with the notice `Upgraded N exports`, carrying Open exports
-  folder. A run that writes none ends with `No export upgraded: the log says why`, in the
+  folder. A run that writes none ends with `No export upgraded: check the log`, in the
   error colour and with no action, as no folder holds anything new to open.
   - **Cancel** stops the run. Exports already written stay in `exports`, and one being
     written leaves nothing, by the upgrade's own staging (never a half-migrated output).

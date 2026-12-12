@@ -826,8 +826,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        found the row's cells skipped on Enter's frame (fixed, its test seen red), the window resolving the
        teams list's path with a copy of the check's code (now `cli::teams_list_path`, shared) and RD-88
        naming a team picker. A balls export's blank cell has no tooltip, the draft's referee text not
-       fitting it. Its order against the draft's waits on the maintainer (questions page,
-       `id-cell-read-only-order`). Tests: export_grid 90, team_compiler 1,098 and its CLI suite 702,
+       fitting it. Its order against the draft's was answered 2026-12-12: the draft's (`idfolderfirst`). Tests: export_grid 90, team_compiler 1,098 and its CLI suite 702,
        teams_list 27; clippy and fmt clean. Its brief's code map, a SWE-2 Flash search, ran 2026-12-12 16:33 to 16:39 in
        `4cc-studio-temp/search_gridids` (findings `.tmp/gridids.findings.md` there). Briefed for Opus in
        `4cc-studio-temp/sk_gridids` (branch `sk/gridids` at `7769e8c5f`, `.tmp/brief_gridids.md`, launch
@@ -846,6 +845,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          `.tmp/brief_gridids1fix.md` there), stopped at once on the free models' limit and resumed 21:02
          (`.tmp/brief_gridids1fix_cont.md`)
        - [ ] **S2gridids** the loop's second round, over `gridids1fix`
+       - [ ] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
+         question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
+         DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph): a slice after
+         `gridids1fix` merges, its files being the same
+       - [ ] **mut60278** the checkpoint at `60278c86`'s seven mutation survivors (`mutants.diff/missed_all.txt`):
+         five in the ID cell's code (`id_cell.rs` `team_of`'s `&&`, `write`'s `NotFound` guard; `lib.rs`
+         `tick`'s `rows_replaced` and `write_id`'s `set`; `export_grid` `grid.rs:421` `buttons`' `+`), read
+         against `gridids1fix`'s tests at its review; one in `team_widgets` `still_pitch` (`ba9c3d441`'s
+         pictures), each given a test or ruled equivalent
      - [ ] **watcher** the watcher and cache, with TC-GUI-04's `.7z` order: 1a's check reads
        a `.7z` whole at once, where the scenario wants its entry table first and its deep
        check after the folders and zips, within the memory budget (a `.zip`'s deep check, as
@@ -3241,11 +3249,11 @@ and no phase closes with one outstanding.
   with the real error, `commit_test.py` 80 tests on Windows and WSL
   - [ ] **S1commitheld** its one SWE-2 round (a commit tool). Briefed in `4cc-studio-temp/review_s1commitheld`
     (`.tmp/s1commitheld.md` there), its trio for the hour from 23:01
-- [ ] **FINDREAD** a review round's findings files read through a filter: twice the lead ruled a round saying
-  its three findings files were read whole, from a command that cut their lines (`cut -c`, `head`,
-  `grep -v`), caught both times by the overseer (firings 205 and 212; `S1gridids`' rereading changed no
-  ruling). A recurrence, so a control is owed: the Bash guard refusing a command that passes a
-  `*.findings.md` through such a filter, synced to claude-config-share
+- [x] **FINDREAD** a review round's findings files read through a filter, twice (overseer firings 205 and
+  212): 2026-12-12, claude-config-share `66a1c21`, the Bash guard hook `findings_guard.py` refuses a
+  command naming a `*.findings.md` file when a reader takes it as an argument, or when a filter reads
+  from a pipe after the file is named; 7 tests, each of its three likeliest wrong versions seen failing
+  them
 - [/] **FREELIMIT** the Devin service refuses SWE-2 runs for minutes at a time on a limit of free-model
   runs, found 2026-12-11: the overseer's firings 175 and 176 got no answer from their SWE-2.1 halves, and
   the `n1cic2count` sidekick stopped midway, all three on the same refusal. So the overseer's SWE-2.1 half
@@ -3293,8 +3301,13 @@ and no phase closes with one outstanding.
   its report, `a1markerfix`), each one's resume for its report refused too; with them the round's two Flash
   Max reviews and the overseer. Three Flash sidekicks beside a SWE-2.1 review overran the hour. All four
   resumed after the reset: the review at 19:02 (ended 19:09), the sidekicks at 19:09, one at a time, each on a
-  short continuation brief (`<brief>_cont.md`). How many Flash sidekicks may start beside a SWE-2.1 review
-  waits on the maintainer (questions page, `flash-beside-review`).
+  short continuation brief (`<brief>_cont.md`). The maintainer's answer, 2026-12-12 (`flash-beside-review`):
+  SWE-2.1 starts only while no implementation runs, or it becomes the bottleneck. So a SWE-2.1 review
+  starts only while no Devin sidekick runs, at most one an hour as before, and a sidekick never waits for a
+  review (`accounts.md`; `launchcheck.py swe21` refuses, claude-config-share `3a7184d`, private `0af9f79`).
+  The maintainer also floated dropping SWE-2.1 reviews; over the nine trio rounds ruled since 2026-12-10,
+  SWE-2.1 alone found 15 of the 39 accepted concerns (2 of the 4 of reach (a)), Flash Max alone 7, both 17
+  (`.tmp/lead/swe21_census.py`), so they stay unless the maintainer says otherwise.
   Each new hour with a hit is added here. If the hits keep coming, a review round steps down from the trio to one or
   two SWE runs per round (the maintainer, 2026-12-11: "Depending on how quickly the hourly limit is hit, we
   might even need to step down from the trio review to a single or dual SWE review per run"), which is the
@@ -11316,15 +11329,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `cells` reads each export, a row shows only its old name, the left half of the Files look's block
         head (the lead's ruling); the list is read once, on the first frame, until the folder watcher. Two
         cases the plan left open, decided 2026-12-12 (DECISIONS): a run that writes no export ends with an
-        error notice and leaves the button plain, shown on `ui_decisions.html` (`eu-no-export-written`,
-        the draft's toolbar with each notice put in by hand). Merged 2026-12-12 (`sk/euviewview`,
+        error notice and leaves the button plain, kept by the maintainer on `ui_decisions.html`
+        (`eu-no-export-written`) with the wording `No export upgraded: check the log` (DECISIONS 2026-12-12). Merged 2026-12-12 (`sk/euviewview`,
         `8245595a3`): SWE-2 Flash Medium from 19:56, landed first time. The lead's review moved two tooltips
         written twice into one string each and the tests' reference upgrade and Upgrade click into helpers,
         seen red through the helper on a run writing into a fixed `exports`. The window's own error state
         ("The folder cannot be read") has no test; the brief ordered none. Tests: export_upgrader 332, its
         CLI suite 155, the golden 3; clippy and fmt clean. Brief and report in `4cc-studio-temp/sk_euviewview`
         (`.tmp/brief_euviewview.md`, `.tmp/brief_euviewview.notes.md`)
-        - [ ] **S1euviewview** its SWE-2 loop's first round (shipped code), then Astra's, with `share`'s
+        - [ ] **S1euviewview** its SWE-2 loop's first round (shipped code), then Astra's, with `share`'s.
+          Briefed in `4cc-studio-temp/review_s1euviewview` at `92c8c6597`, in two parts of about 600 lines:
+          the code (`.tmp/s1euviewview_a.md`, its trio for the hour from 01:01) and the tests
+          (`.tmp/s1euviewview_b.md`, from 02:01)
         - [ ] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
           each notice, walked in from the sidebar as a tester's build shows it
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
@@ -11527,13 +11543,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             CONTRIBUTING's test rules
             - [~] **a2ushell1fix** the round's fixes: the lead's draft fix for -3 is made (`mdInline`'s bold arm
               renders its inside, so "The `Common` folder" shows no backticks; `.tmp/lead/draft_helpsearch/
-              d_bold_code.png`), -11 was fixed with the plan's chapter list (`10fb63e01`), and -4 is the
-              `proposals.html` card P76. The rest, one slice: SWE-2 Flash Medium from 2026-12-12 20:40 in
+              d_bold_code.png`), -11 was fixed with the plan's chapter list (`10fb63e01`), and -4 became P76,
+              accepted 2026-12-12 (`hitline`). The rest, one slice: SWE-2 Flash Medium from 2026-12-12 20:40 in
               `4cc-studio-temp/sk_a2ushell1fix` (branch `sk/a2ushell1fix` at `6a38f6a06`, brief
               `.tmp/brief_a2ushell1fix.md` there), stopped 20:57 on the free models' limit and resumed 21:02
               (`.tmp/brief_a2ushell1fix_cont.md`); its `PREVENTION.md` rows written. Then its SWE-2 loop, then
               `A3ushell1`. Its brief's code map, a SWE-2 Flash search, ran 2026-12-12 20:12 to 20:34 in
               `4cc-studio-temp/search_a2ushell1fix` (findings `.tmp/a2ushell1fix.findings.md` there)
+            - [ ] **hitline** P76: a search hit in a paragraph taller than the window opens scrolled to its
+              line, the paragraph still marked whole (DECISIONS 2026-12-12; `plans/core/gui.md` "Search"): the
+              draft first, then a slice after `a2ushell1fix` merges, as it changes the same `help_window.rs`
             - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code

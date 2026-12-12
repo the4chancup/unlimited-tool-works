@@ -114,23 +114,6 @@ in <code>DECISIONS.md</code>.</p>
   <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
 </section>
 
-<section class="entry" id="p76">
-  <h3>P76: A help search hit inside a long list scrolls to the item it matched</h3>
-  <p class="from">From: Astra's review of the help window (A2ushell1-4); <code>plans/core/gui.md</code>, the help's Search bullet</p>
-  <p>Clicking a search hit opens its topic at the top of the paragraph that holds the match, and marks the whole
-  paragraph. A list counts as one paragraph, so a hit on a list's last item can open far above it: searching
-  <code>import back onto it</code> opens What's new at the top of a long list of changes, and the matching
-  line is off screen below.</p>
-  <p><b>Adds:</b> when the marked paragraph is taller than the window, the jump brings the matching item
-  into view instead of the paragraph's top; the whole paragraph stays marked.</p>
-  <p><b>Costs:</b> the jump has to know where the match sits inside a paragraph, in the build and in the
-  draft; a short paragraph jumps as it does now.</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
-    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
-</section>
 
 <h2>Ruled earlier</h2>
 <details>
@@ -158,6 +141,7 @@ in <code>DECISIONS.md</code>.</p>
     <li>P62, a release's first start picks the PES last played: accepted 2026-12-11, for when releases ship no settings file, "A release will ship no settings file, once the window replaces quick_compile.bat".</li>
     <li>P65, a warning when Astra's reviews would run on an older model: vetoed 2026-12-10, "the machinery is contained".</li>
     <li>P66 to P75, the Save editor dialogs pass: accepted 2026-12-07, P66 with a Reload and Save button in place of Save, P68, P70, P71, P74 and P75 with the changes the maintainer asked for, "the dialogs pass's proposals P66 to P75 accepted, and one width per window".</li>
+    <li>P76, a help search hit inside a tall paragraph scrolls to the line it matched: accepted 2026-12-12, "a help search hit in a paragraph taller than the window opens at its line".</li>
   </ul>
 </details>
 

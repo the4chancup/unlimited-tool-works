@@ -583,7 +583,7 @@ fn the_notice_counts_only_the_exports_written() {
     let ShellRequest::Notify(notice) = w.requests.try_recv().unwrap() else {
         panic!("the run's end sends a notice")
     };
-    assert_eq!(notice.text, "No export upgraded: the log says why");
+    assert_eq!(notice.text, "No export upgraded: check the log");
     assert_eq!(notice.kind, NoticeKind::Error);
     assert!(notice.action.is_none(), "the error notice has no action");
     let nodes = draw_empty(&mut w);
