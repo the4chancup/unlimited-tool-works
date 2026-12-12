@@ -6210,7 +6210,7 @@ function squadTable(team) {
   return scroller;
 }
 
-// The groups' boxes and the cards-held mode, right-aligned on a row of their own over the
+// The groups' boxes and the Cards toggle, right-aligned on a row of their own over the
 // table: on the title row they left the team's name too little room.
 function squadFilters() {
   const box = (label, on, flip) => cb(label, on, flip);
@@ -6238,9 +6238,11 @@ function squadView() {
     // The row and its line where the other screens draw them (viewTitle's margins).
     h("div", { class: "pheader strong", style: "margin:5.75px 0 4px; display:flex; align-items:center; gap:8px" },
       pageToggle(), h("span", {}, h("span", { class: "weak" }, String(team.id)), " ", ...nameSpans(team.name))),
-    h("div", { class: "sep", style: "margin:9.25px 0 7px" }), squadFilters());
+    h("div", { class: "sep", style: "margin:9.25px 0 7px" }));
+  // The Show row under the head, not inside the title's column: it ends at the title's right
+  // edge and may reach under the Team selector, so a narrow window does not cut it off.
   return h("div", { class: "squad-view", "data-panel": "squad" },
-    h("div", { class: "squad-head" }, teamSelector(false), title), squadTable(team));
+    h("div", { class: "squad-head" }, teamSelector(false), title), squadFilters(), squadTable(team));
 }
 
 // The team view: the team's name as the title, the name/short-name/colour

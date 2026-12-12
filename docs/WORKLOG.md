@@ -2139,6 +2139,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           2026-12-12; drafted in `squadTable` (a hidden copy of that heading in Name's), checked by
           `.tmp/lead/heading_height_probe.py` (PES 17, 19 and 21 each one height under All, Owned and None). In the
           build, `grid.rs`'s `widths` takes its `head_height` from the shown columns alone
+        - [x] **showrow** 2026-12-12 with the three-way toggle the draft's Show row overflowed the toolbar (the
+          maintainer): the draft kept it inside the title's column. It now stands under the head, ending at the
+          title's right edge and free to reach under the Team selector, as the build already places it
+          (`squad.rs`: "its room from the table's left edge"); seen at the default window
+          (`.tmp/lead/cardstoggle/head_1620.png`, `show_row_probe.py`)
         - [/] **sqshow** the build of `cardstoggle` and `headheight`, one sidekick slice (SWE-2 Flash Medium): briefed
           2026-12-12 in `4cc-studio-temp/sk_sqshow` (branch `sk/sqshow` at `682925737`, `.tmp/brief_sqshow.md`),
           launched once a build slot is free. `flicker` and `sparse`, then
