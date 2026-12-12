@@ -409,20 +409,21 @@ fn an_undo_that_moves_the_group_keeps_the_active_cell_on_its_rows() {
     click_squad_label(&mut window, &mut view, &nodes, "P72203", prowess, false);
     let nodes = draw(&mut window, &mut view);
     click_squad_label(&mut window, &mut view, &nodes, "P72210", "Name", true);
-    assert_eq!(view.group, vec![(722, 2), (722, 3)]);
+    assert_eq!(view.group, vec![(722, 3), (722, 2)]);
     assert_eq!(view.squad_cell.slot, 3, "premise: 72210's cell is active");
 
     undo(&mut window, &mut view);
     draw(&mut window, &mut view);
-    assert_eq!(view.group, vec![(722, 2), (722, 9)]);
-    assert_eq!(view.squad_cell.slot, 2, "on 72203's row, not 72204's");
+    assert_eq!(view.group, vec![(722, 9), (722, 2)]);
+    assert_eq!(view.squad_cell.slot, 9, "on 72210's row, not 72204's");
 }
 
-// With players selected together Up steps from one of their rows to the
-// next — 72210's to 72206's, not the row above's — and the group holds.
-// SE-GUI-108
+// With cells apart an arrow steps to the next row, not to the next row
+// holding a selected cell: Shift+Up from 72210's widens the block to
+// 72209's and keeps the cells apart, a plain Up goes on to 72208's and
+// ends them. SE-GUI-108
 #[test]
-fn up_steps_between_the_groups_rows() {
+fn up_steps_to_the_next_row_and_a_plain_step_ends_the_cells_apart() {
     let (mut view, mut window) =
         squad_selection_window("squad_block_group_step", 1600.0, DEFAULT_PANE.y);
     let prowess = "Offensive Awareness";
@@ -432,9 +433,24 @@ fn up_steps_between_the_groups_rows() {
         let nodes = draw(&mut window, &mut view);
         click_squad_label(&mut window, &mut view, &nodes, name, "Name", true);
     }
-    assert_eq!(view.group, vec![(722, 2), (722, 5), (722, 9)]);
+    assert_eq!(view.group, vec![(722, 9), (722, 5), (722, 2)]);
     assert_eq!(view.squad_cell.slot, 9, "premise: 72210's cell is active");
 
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowUp,
+        egui::Modifiers::SHIFT,
+    );
+    assert_eq!(
+        view.squad_cell.slot, 8,
+        "Shift+Up stepped to 72209's row, the row above"
+    );
+    assert_eq!(
+        view.squad_cell.anchor.slot, 9,
+        "the anchor stayed on 72210's"
+    );
+    assert_eq!(view.squad_cell.apart.len(), 2, "the cells apart stayed");
     press_key(
         &mut window,
         &mut view,
@@ -442,26 +458,18 @@ fn up_steps_between_the_groups_rows() {
         egui::Modifiers::NONE,
     );
     assert_eq!(
-        view.squad_cell.slot, 5,
-        "Up stepped to 72206's row, the group's row above 72210's"
+        view.squad_cell.slot, 7,
+        "Up stepped to 72208's row, not to 72206's"
     );
-    assert_eq!(
-        view.group,
-        vec![(722, 2), (722, 5), (722, 9)],
-        "the group holds"
+    assert!(
+        view.group.is_empty() && view.squad_cell.apart.is_empty(),
+        "the plain step ended the cells apart"
     );
-    press_key(
-        &mut window,
-        &mut view,
-        egui::Key::ArrowDown,
-        egui::Modifiers::NONE,
-    );
-    assert_eq!(view.squad_cell.slot, 9, "Down stepped back to 72210's row");
 }
 
-// Shift+Right widens the block's columns over the group's rows alone:
-// the rows between the players' are not washed.
-// SE-GUI-108
+// Shift+Right widens the active cell's block alone: its row's cells under
+// the two columns wash, the cells apart keep theirs, and the rows between
+// are not washed. SE-GUI-108
 #[test]
 fn the_block_under_a_group_washes_their_rows_alone() {
     let (mut view, mut window) =
@@ -488,13 +496,21 @@ fn the_block_under_a_group_washes_their_rows_alone() {
         .position(|(text, _)| text == prowess)
         .expect("Offensive Awareness heads a column");
     let two = [prowess, headings[at + 1].0.as_str()];
-    for name in ["P72203", "P72206", "P72210"] {
-        for heading in two {
-            assert!(
-                cell_washed(&shapes, &nodes, &visuals, name, heading),
-                "{name}'s cell under {heading} is washed"
-            );
-        }
+    for heading in two {
+        assert!(
+            cell_washed(&shapes, &nodes, &visuals, "P72210", heading),
+            "72210's cell under {heading} is washed"
+        );
+    }
+    for name in ["P72203", "P72206"] {
+        assert!(
+            cell_washed(&shapes, &nodes, &visuals, name, prowess),
+            "{name}'s Offensive Awareness cell is washed"
+        );
+        assert!(
+            !cell_washed(&shapes, &nodes, &visuals, name, headings[at + 1].0.as_str()),
+            "{name}'s cell under the next column is not washed"
+        );
     }
     for name in ["P72204", "P72205", "P72207", "P72208", "P72209"] {
         for heading in two {
@@ -718,8 +734,9 @@ fn a_drag_onto_the_headings_picks_no_row() {
     assert_eq!(view.squad_cell.slot, 19, "the active cell is still 72220's");
 }
 
-// With players selected together a drag moves the block's columns and not
-// its rows, and the drag a Ctrl press starts moves neither.
+// A plain press ends the cells apart, and the drag from it moves the
+// active cell over the block's rows and columns; the drag a Ctrl press
+// starts widens the new active cell's block alone, the cells apart kept.
 // SE-GUI-108
 #[test]
 fn a_drag_under_a_group_widens_its_columns() {
@@ -739,13 +756,14 @@ fn a_drag_under_a_group_widens_its_columns() {
         at("P72208", "Nation"),
         &mut view,
     );
-    assert_eq!(
-        view.squad_cell.slot, 5,
-        "the active cell stays in 72206's row"
-    );
+    assert_eq!(view.squad_cell.slot, 7, "the active cell is 72208's");
     assert_eq!(view.squad_cell.column, column + 1, "its column is Nation");
+    assert_eq!(view.squad_cell.anchor.slot, 5, "the anchor is 72206's");
     assert_eq!(view.squad_cell.anchor.column, column, "the anchor is Age");
-    assert_eq!(view.group, vec![(722, 2), (722, 5)], "the group holds");
+    assert!(
+        view.group.is_empty(),
+        "the plain press ended the cells apart"
+    );
 
     let ctrl = egui::Modifiers::COMMAND;
     window.frame(
@@ -762,6 +780,13 @@ fn a_drag_under_a_group_widens_its_columns() {
     window.frame(pointer_at_with(onto, false, ctrl), |ui| {
         show(ui, &mut view, &|| Vec::new())
     });
-    assert_eq!(view.group, vec![(722, 2), (722, 5), (722, 9)]);
-    assert_eq!(view.squad_cell.column, column, "the Ctrl press's column");
+    assert_eq!(
+        view.group,
+        vec![(722, 9), (722, 5), (722, 6), (722, 7)],
+        "the cells apart's rows and the active cell's"
+    );
+    assert_eq!(view.squad_cell.slot, 9, "72210's cell is active");
+    assert_eq!(view.squad_cell.column, column + 1, "its column is Nation");
+    assert_eq!(view.squad_cell.anchor.column, column, "the anchor is Age");
+    assert_eq!(view.squad_cell.apart.len(), 6, "the cells apart stayed");
 }

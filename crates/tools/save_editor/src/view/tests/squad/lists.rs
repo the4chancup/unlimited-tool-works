@@ -259,10 +259,12 @@ fn the_marked_pick_writes_the_group_and_a_pes16_style_keeps_its_value() {
         cb.positions.registered = pos_code("CB");
         session.edit_players(vec![between, gk, cb]);
     }
-    pick(&mut window, &mut view, "P72203", "Pos");
+    // 72203 (CB) is the active cell, so its list marks CB; 72202 (GK) is
+    // the cell apart.
+    pick(&mut window, &mut view, "P72202", "Pos");
     let nodes = draw(&mut window, &mut view);
-    click_squad_label(&mut window, &mut view, &nodes, "P72202", "Name", true);
-    pick(&mut window, &mut view, "P72203", "Pos");
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", "Name", true);
+    assert_eq!(view.squad_cell.slot, 2, "premise: 72203's cell is active");
     press(&mut window, &mut view, egui::Key::Enter);
     let nodes = draw(&mut window, &mut view);
     click(&mut window, list_row(&nodes, "CB"), &mut view);

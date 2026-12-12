@@ -43,12 +43,24 @@ pub(super) struct Anchor {
     pub(super) column: usize,
 }
 
+/// A cell selected apart (the draft's `SQ.apart` entry): its player's
+/// roster slot and its column, counted as the active cell's, so a sort
+/// moves the cell with its row.
+#[derive(Clone, Copy)]
+pub(super) struct Apart {
+    /// The player's roster slot; a slot the shown team does not hold
+    /// selects nothing.
+    pub(super) slot: u8,
+    /// The column index, counted as `Cell::column` counts it.
+    pub(super) column: usize,
+}
+
 /// The Squad table's active cell (the draft's `SQ.active` and
 /// `SQ.follow`): its player's roster slot, so a sort that moves the rows
 /// keeps the cell on its player; its column as the selection counts them,
 /// the frozen Pos column 0 and the scrollable columns after it; the
-/// block's other corner; and whether the next draw first moves it to
-/// the selected player.
+/// block's other corner; the cells selected apart; and whether the next
+/// draw first moves it to the selected player.
 #[derive(Default)]
 pub(super) struct Cell {
     /// The active player's roster slot; a slot the shown team does not
@@ -58,20 +70,25 @@ pub(super) struct Cell {
     pub(super) column: usize,
     /// The block's other corner.
     pub(super) anchor: Anchor,
+    /// The cells selected apart, as the draft's `SQ.apart`: a Ctrl+press
+    /// on a cell adds it here and makes it the active cell, its own
+    /// block; a plain press or move ends them.
+    pub(super) apart: Vec<Apart>,
     /// Set when Squad is entered or a player is selected outside the
     /// table; the next draw puts `slot` on the selected player's, scrolls
     /// it into view and clears this.
     pub(super) follow: bool,
 }
 
-/// The cells an edit of the Squad table goes to.
+/// The cells an edit of the Squad table goes to: each selected cell's
+/// row and column paired, so a sparse selection writes each cell its own
+/// column's value.
 pub(super) struct Cells {
     /// The team the table shows.
     team_id: u32,
-    /// The selected rows' roster slots.
-    slots: Vec<u8>,
-    /// The selected columns.
-    columns: Vec<columns::Column>,
+    /// The selected cells: each row's roster slot and its column, in
+    /// slot order so `write_cells` groups a row's columns.
+    cells: Vec<(u8, columns::Column)>,
 }
 
 /// Text being typed over the Squad table's selected cells (the draft's
@@ -279,11 +296,14 @@ fn write_cells(
         return;
     };
     let mut players = Vec::new();
-    for &slot in &cells.slots {
+    let mut at = 0;
+    while at < cells.cells.len() {
+        let slot = cells.cells[at].0;
         let place = &mut team.roster[usize::from(slot)];
         let mut player = file.player(place.player_id).cloned();
-        for column in &cells.columns {
-            apply(column, place, player.as_mut());
+        while at < cells.cells.len() && cells.cells[at].0 == slot {
+            apply(&cells.cells[at].1, place, player.as_mut());
+            at += 1;
         }
         players.extend(player);
     }
