@@ -5,6 +5,7 @@
 //! log panel.
 
 mod pictures;
+mod settings_form;
 mod toolbar;
 mod upgrade_dpfl;
 
@@ -25,6 +26,7 @@ use crate::gui_run::RunLog;
 use crate::messages::{self, TOOL_ID};
 use crate::view::pictures::Pictures;
 
+pub(crate) use settings_form::SettingsForm;
 pub(crate) use upgrade_dpfl::DpflDialog;
 use upgrade_dpfl::Outcome;
 

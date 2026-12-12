@@ -57,7 +57,8 @@ pub use modal::{
     dialog_form, dialog_page, modal, modal_body_min_width, modal_buttons, modal_fit_contents,
     modal_frame, modal_sentence_gap,
 };
-pub(crate) use settings_row::{PathCommit, path_row, path_row_commit, row_label};
+pub(crate) use settings_row::{PathCommit, path_row_commit};
+pub use settings_row::{PathKind, path_row, row_label, text_row};
 pub use slider::slider;
 pub use text_box::{number_box, number_box_look, text_box, text_box_border};
 pub use toolbar::{consume_ctrl, toolbar, toolbar_framed, toolbar_separator};

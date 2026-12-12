@@ -22,9 +22,10 @@ use pes_version::PesVersion;
 use crate::settings::{CommonSettings, Theme, pes_folder_pattern};
 use crate::tool::{ShellRequest, StudioTool, ToolContext};
 use crate::widgets::{
-    CHECKBOX_ROW_HEIGHT, FIELD_SPACING, PathCommit, add_enabled, add_enabled_ui, checkbox,
-    checkbox_row, checkbox_without_text, combo_item, number_arrows, number_box, number_wheel_steps,
-    path_row, path_row_commit, row_label, step_choice, step_number, wheel_steps,
+    CHECKBOX_ROW_HEIGHT, FIELD_SPACING, PathCommit, PathKind, add_enabled, add_enabled_ui,
+    checkbox, checkbox_row, checkbox_without_text, combo_item, number_arrows, number_box,
+    number_wheel_steps, path_row, path_row_commit, row_label, step_choice, step_number,
+    wheel_steps,
 };
 
 use super::sidebar::{SETTINGS_LABEL, Sidebar, exe_tooltip, version_blocker, version_label};
@@ -155,6 +156,7 @@ impl SettingsMenu {
                     "The folder PES is installed in. ** stands for the version's two \
                      digits, so the folder follows the PES version (20** is \
                      2019 for PES 2019).",
+                    PathKind::Folder,
                     &mut self.pes_folder,
                     &mut common.pes_folder_path,
                 );
@@ -196,6 +198,7 @@ impl SettingsMenu {
                             &label,
                             &key,
                             "Used instead of the PES folder above, unless it is empty.",
+                            PathKind::Folder,
                             self.per_version_folders.entry(version).or_default(),
                             &mut current,
                         ) {
@@ -215,6 +218,7 @@ impl SettingsMenu {
                     "exports_folder_path",
                     "The folder the Compiler reads exports from. A relative path \
                      starts from the folder UTW.exe is in.",
+                    PathKind::Folder,
                     &mut self.exports_folder,
                     &mut exports,
                 ) {

@@ -1,0 +1,260 @@
+//! The Compiler's section of the settings menu, as the draft `docs/prototypes/index.html`'s
+//! `TOOL_SETTINGS_SPEC` draws it: one row per `[compiler]` key, in the draft's order, each
+//! with the draft's label and tip and the widget its setting's type takes. It reads the
+//! table it is given and reports the one key a member changed; the tool writes it.
+
+use std::collections::BTreeMap;
+
+use studio_core::widgets::{
+    CHECKBOX_ROW_HEIGHT, FIELD_SPACING, PathKind, checkbox_row, checkbox_without_text, combo_item,
+    number_box, path_row, row_label, step_choice, text_row, wheel_steps,
+};
+
+use crate::settings::DdsCompression;
+
+/// The widget a row draws, from its setting's type.
+#[derive(Clone, Copy)]
+enum Kind {
+    /// A CPK name: a text edit.
+    Text,
+    /// A path: a text edit and a Browse button that picks this kind of path.
+    Path(PathKind),
+    /// An on or off setting: a checkbox.
+    Bool,
+    /// A count of bytes: a number box.
+    Bytes,
+    /// `dds_compression`: a combo of Auto, On and Off.
+    DdsCompression,
+}
+
+/// One row of the section: the settings key, the label a member reads, the widget, and
+/// the tip the label's tooltip gives after the key.
+struct Row {
+    key: &'static str,
+    label: &'static str,
+    kind: Kind,
+    tip: &'static str,
+}
+
+/// The section's rows, in the draft's order.
+const ROWS: [Row; 12] = [
+    Row {
+        key: "cpk_name",
+        label: "Output CPK name",
+        kind: Kind::Text,
+        tip: "The name of the CPK the compile makes, without .cpk, when Cup DLC mode is \
+              off. The game loads only a CPK its DpFileList.bin lists.",
+    },
+    Row {
+        key: "output_folder_path",
+        label: "Output folder",
+        kind: Kind::Path(PathKind::Folder),
+        tip: "Where the compile writes its aesthetics patch, its team notes and any CPK \
+              it does not install in the game. A relative path starts from the folder \
+              UTW.exe is in.",
+    },
+    Row {
+        key: "savefile_path",
+        label: "Savefile",
+        kind: Kind::Path(PathKind::File),
+        tip: "The save the compile's aesthetics patch is applied to. auto is the game's \
+              own save in Documents\\KONAMI, for the PES version above.",
+    },
+    Row {
+        key: "multicpk_mode",
+        label: "Cup DLC mode",
+        kind: Kind::Bool,
+        tip: "For making a cup's DLC: the teams are split over numbered teams CPKs, each \
+              filled up to the part size cap, and the files every team shares go into \
+              the bins CPK. Off, everything goes into the one CPK named above.",
+    },
+    Row {
+        key: "teams_cpk_name",
+        label: "Teams CPK name",
+        kind: Kind::Text,
+        tip: "Cup DLC mode only. The name the teams CPKs share: each CPK DpFileList.bin \
+              lists as 4cc_<number>_<this name> is one, and they are filled in order of \
+              their number.",
+    },
+    Row {
+        key: "cpk_part_max_size",
+        label: "Teams part size cap",
+        kind: Kind::Bytes,
+        tip: "Cup DLC mode only. The most bytes one teams CPK holds before the next is \
+              started; 3221225472 bytes are 3 GiB.",
+    },
+    Row {
+        key: "bins_cpk_name",
+        label: "Bins CPK name",
+        kind: Kind::Text,
+        tip: "Cup DLC mode only. The name of the CPK that holds the files every team \
+              shares, without .cpk.",
+    },
+    Row {
+        key: "refs_cpk_name",
+        label: "Refs CPK name",
+        kind: Kind::Text,
+        tip: "The name of the referees CPK, without .cpk. It is made when the exports \
+              include a /refs/ export.",
+    },
+    Row {
+        key: "dds_compression",
+        label: "DDS compression",
+        kind: Kind::DdsCompression,
+        tip: "PES 2015 to 2017 only. Whether textures are compressed, which makes the \
+              CPKs smaller. Auto compresses them in Cup DLC mode.",
+    },
+    Row {
+        key: "strict_file_type_check",
+        label: "Strict file type check",
+        kind: Kind::Bool,
+        tip: "On, a file whose type an export may not hold is an error; off, it only gets \
+              an info message.",
+    },
+    Row {
+        key: "pass_through",
+        label: "Keep folders with errors",
+        kind: Kind::Bool,
+        tip: "Usually only for making a cup's DLC: a file or folder with a content error \
+              is compiled anyway, where it can be. A folder whose name, roster number or \
+              required files are wrong is still left out.",
+    },
+    Row {
+        key: "teams_list_path",
+        label: "Teams list file",
+        kind: Kind::Path(PathKind::File),
+        tip: "The teams list each team's ID is taken from. A relative path starts from \
+              the data folder.",
+    },
+];
+
+/// The `dds_compression` combo's choices, in its list's order.
+const DDS_CHOICES: [DdsCompression; 3] = [
+    DdsCompression::Auto,
+    DdsCompression::On,
+    DdsCompression::Off,
+];
+
+/// The section's state across frames: the text and path rows' edit buffers, by settings
+/// key, each following the table's value while its edit has no focus.
+#[derive(Default)]
+pub(crate) struct SettingsForm {
+    buffers: BTreeMap<&'static str, String>,
+}
+
+impl SettingsForm {
+    /// Draws the section over `table`, the `[compiler]` table as read this frame. Returns
+    /// the key a member changed and its new value, written as the settings file spells
+    /// it. A value of a type its row cannot show is drawn as an empty edit, off, 0 or
+    /// Auto, and left in the table as it is until the row is changed.
+    pub(crate) fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        table: &toml::Table,
+    ) -> Option<(&'static str, toml::Value)> {
+        let mut changed = None;
+        egui::Grid::new("compiler-settings")
+            .num_columns(2)
+            .spacing(egui::vec2(ui.spacing().item_spacing.x, FIELD_SPACING))
+            .min_row_height(CHECKBOX_ROW_HEIGHT)
+            .show(ui, |ui| {
+                for row in &ROWS {
+                    if let Some(value) = self.row(ui, row, table.get(row.key)) {
+                        changed = Some((row.key, value));
+                    }
+                }
+            });
+        changed
+    }
+
+    /// One row over `value`, the table's value of its key; the new value when the member
+    /// changed it.
+    fn row(
+        &mut self,
+        ui: &mut egui::Ui,
+        row: &Row,
+        value: Option<&toml::Value>,
+    ) -> Option<toml::Value> {
+        match row.kind {
+            Kind::Text => self.edit(ui, row, value, None),
+            Kind::Path(kind) => self.edit(ui, row, value, Some(kind)),
+            Kind::Bool => {
+                let label = row_label(ui, row.label, row.key, row.tip);
+                let mut on = value.and_then(toml::Value::as_bool).unwrap_or_default();
+                let changed = checkbox_row(ui, |ui| checkbox_without_text(ui, &mut on))
+                    .labelled_by(label.id)
+                    .changed();
+                ui.end_row();
+                changed.then_some(toml::Value::Boolean(on))
+            }
+            Kind::Bytes => {
+                let label = row_label(ui, row.label, row.key, row.tip);
+                let mut bytes = value.and_then(toml::Value::as_integer).unwrap_or_default();
+                // Typed digits commit on Enter or focus loss, as a text row's do, so a
+                // half-typed size never reaches the file.
+                let changed = ui
+                    .add(number_box(
+                        egui::DragValue::new(&mut bytes).update_while_editing(false),
+                    ))
+                    .labelled_by(label.id)
+                    .changed();
+                ui.end_row();
+                changed.then_some(toml::Value::Integer(bytes))
+            }
+            Kind::DdsCompression => {
+                let label = row_label(ui, row.label, row.key, row.tip);
+                let stored = value
+                    .and_then(|value| value.clone().try_into::<DdsCompression>().ok())
+                    .unwrap_or(DdsCompression::Auto);
+                let mut picked = stored;
+                let combo = egui::ComboBox::from_id_salt(("compiler-settings", row.key))
+                    .selected_text(dds_label(picked))
+                    .show_ui(ui, |ui| {
+                        for choice in DDS_CHOICES {
+                            combo_item(ui, &mut picked, choice, dds_label(choice));
+                        }
+                    })
+                    .response
+                    .labelled_by(label.id);
+                if let Some(next) = step_choice(DDS_CHOICES, &picked, wheel_steps(ui, &combo)) {
+                    picked = next;
+                }
+                ui.end_row();
+                (picked != stored).then(|| {
+                    toml::Value::try_from(picked)
+                        .expect("a choice is written as a bool or \"auto\"")
+                })
+            }
+        }
+    }
+
+    /// A text row, or a path row whose Browse picks `browse`, over `value`; the new text
+    /// once an edit or a pick commits it.
+    fn edit(
+        &mut self,
+        ui: &mut egui::Ui,
+        row: &Row,
+        value: Option<&toml::Value>,
+        browse: Option<PathKind>,
+    ) -> Option<toml::Value> {
+        let mut current = value
+            .and_then(toml::Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let buffer = self.buffers.entry(row.key).or_default();
+        let committed = match browse {
+            Some(kind) => path_row(ui, row.label, row.key, row.tip, kind, buffer, &mut current),
+            None => text_row(ui, row.label, row.key, row.tip, buffer, &mut current),
+        };
+        committed.then_some(toml::Value::String(current))
+    }
+}
+
+/// The combo's text for `choice`.
+fn dds_label(choice: DdsCompression) -> &'static str {
+    match choice {
+        DdsCompression::Auto => "Auto",
+        DdsCompression::On => "On",
+        DdsCompression::Off => "Off",
+    }
+}

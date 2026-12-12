@@ -52,7 +52,7 @@ use crate::check::live::{LiveCheck, Polled};
 use crate::gui_run::RunLog;
 use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::TOOL_ID;
-use crate::view::{DpflDialog, GridDetail, Intent};
+use crate::view::{DpflDialog, GridDetail, Intent, SettingsForm};
 
 /// The Compiler, as registered with the `studio` binary. Its window state is
 /// the run log — the `compile` the Compile button started, and its lines — the
@@ -69,6 +69,8 @@ pub struct Tool {
     /// table: the rows, the toolbar's buttons and an open dialog all describe what a
     /// check found under them, so a change to either checks the grid again.
     checked_settings: Option<(CommonSettings, toml::Table)>,
+    /// The edit buffers of the tool's section of the settings menu.
+    settings_form: SettingsForm,
     /// The running-PES probe the savefile step asks: the real process list in
     /// production, a stub reporting no game under `cargo test` (`running_probe`),
     /// the in-process command-line tests' probe through `with_running_probe`.
@@ -92,6 +94,7 @@ impl Tool {
             id_notes: IdNotes::default(),
             log_panel: LogPanel::new(TOOL_ID),
             checked_settings: None,
+            settings_form: SettingsForm::default(),
             running,
         }
     }
@@ -339,8 +342,18 @@ impl StudioTool for Tool {
         }
     }
 
-    fn settings_view(&mut self, ui: &mut egui::Ui, _ctx: &ToolContext) {
-        ui.label("The Compiler's settings are not built yet.");
+    fn has_settings_view(&self) -> bool {
+        true
+    }
+
+    fn settings_view(&mut self, ui: &mut egui::Ui, ctx: &ToolContext) {
+        let mut table = ctx.tool_settings(TOOL_ID);
+        // The table as read with only the changed key replaced, so a key the
+        // section does not draw survives.
+        if let Some((key, value)) = self.settings_form.show(ui, &table) {
+            table.insert(key.to_owned(), value);
+            ctx.set_tool_settings(TOOL_ID, table);
+        }
     }
 
     fn default_settings(&self) -> toml::Table {
