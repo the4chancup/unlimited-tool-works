@@ -45,6 +45,9 @@ struct Scene {
     /// folders, in the recents' order.
     newest: PathBuf,
     older: PathBuf,
+    /// The recent PES 17 save whose file the scene deletes: a test writes
+    /// it back so a list built again lists it.
+    gone: PathBuf,
     /// How many times discovery ran.
     discoveries: Rc<Cell<usize>>,
 }
@@ -83,6 +86,7 @@ fn scene(test: &str) -> Scene {
         game,
         newest,
         older,
+        gone,
         discoveries,
     }
 }
@@ -226,11 +230,54 @@ fn the_list_is_built_once_while_open() {
     assert_eq!(scene.discoveries.get(), 2, "built again when it reopens");
 }
 
+// The list is not checked again while it stays open: a save written
+// while it is open is not listed until it closes and opens again.
+// SE-GUI-13
+#[test]
+fn the_list_is_not_built_again_while_it_stays_open() {
+    let mut scene = scene("comparator_second_list_kept");
+    let pairs = open_second_list(&mut scene.window, &mut scene.view);
+    let before = list_labels(&pairs);
+    assert!(
+        !before.contains(&folder_and_file(&scene.gone)),
+        "premise: the gone save is not listed: {before:?}"
+    );
+
+    std::fs::write(&scene.gone, fixture_save(PesVersion::Pes17)).unwrap();
+    draw(&mut scene.window, &mut scene.view);
+    draw(&mut scene.window, &mut scene.view);
+    let pairs = draw_pairs(&mut scene.window, &mut scene.view);
+    assert_eq!(
+        list_labels(&pairs),
+        before,
+        "a save written while the list is open is not listed"
+    );
+
+    // Closed and opened again, the list is built anew and holds it.
+    let pairs = draw_pairs(&mut scene.window, &mut scene.view);
+    let combo = second_save_combo(&pairs).clone();
+    click(&mut scene.window, &combo, &mut scene.view);
+    draw(&mut scene.window, &mut scene.view);
+    let pairs = open_second_list(&mut scene.window, &mut scene.view);
+    assert_eq!(
+        list_labels(&pairs),
+        [
+            PICK_A_SAVE.to_owned(),
+            folder_and_file(&scene.game),
+            folder_and_file(&scene.newest),
+            folder_and_file(&scene.gone),
+            folder_and_file(&scene.older),
+            BROWSE.to_owned(),
+        ],
+        "the recents' order, the written-back save between newest and older"
+    );
+}
+
 // SE-GUI-13
 #[test]
 fn the_wheel_steps_through_the_listed_saves() {
     let mut scene = scene("comparator_second_wheel");
-    let mut step = |up: bool| {
+    fn step(scene: &mut Scene, up: bool) -> Option<PathBuf> {
         // Export appears with the first pick and moves the dropdown left:
         // the pointer goes to where it stands now.
         let pairs = draw_pairs(&mut scene.window, &mut scene.view);
@@ -238,14 +285,50 @@ fn the_wheel_steps_through_the_listed_saves() {
         notch(&mut scene.window, &mut scene.view, at, up);
         idle_frames(&mut scene.window, &mut scene.view, 3);
         picked_path(&scene.view).map(Path::to_path_buf)
-    };
-    assert_eq!(step(false), Some(scene.game.clone()), "down from none");
-    assert_eq!(step(false), Some(scene.newest.clone()), "down again");
-    assert_eq!(step(true), Some(scene.game.clone()), "up");
+    }
     assert_eq!(
-        step(true),
+        step(&mut scene, false),
+        Some(scene.game.clone()),
+        "down from none"
+    );
+    compared(&mut scene.window, &mut scene.view);
+    assert_eq!(
+        step(&mut scene, false),
+        Some(scene.newest.clone()),
+        "down again"
+    );
+    assert_eq!(step(&mut scene, true), Some(scene.game.clone()), "up");
+    assert_eq!(
+        step(&mut scene, true),
         Some(scene.game.clone()),
         "up to (pick a save) keeps the pick"
+    );
+}
+
+// A notch up over the closed dropdown with nothing picked picks
+// nothing: `(pick a save)` is the list's first row, and a step to it
+// changes nothing — no pick, no refusal, no comparison.
+// SE-GUI-13
+#[test]
+fn a_notch_up_with_nothing_picked_picks_nothing() {
+    let mut scene = scene("comparator_second_wheel_up_none");
+    let pairs = draw_pairs(&mut scene.window, &mut scene.view);
+    let at = centre(second_save_combo(&pairs));
+    notch(&mut scene.window, &mut scene.view, at, true);
+    idle_frames(&mut scene.window, &mut scene.view, 3);
+    assert_eq!(picked_path(&scene.view), None, "nothing picked");
+    // `refused` is private to the comparator: the pick prompt stands
+    // only while nothing is picked and nothing was refused.
+    let lines = window_lines(&mut scene.window, &mut scene.view, "Comparator");
+    assert!(
+        lines
+            .iter()
+            .any(|line| line == "Pick a save of the same version to compare against."),
+        "the pick prompt stands, so no refusal is shown: {lines:?}"
+    );
+    assert!(
+        scene.view.comparator.comparison.pending.is_none(),
+        "no comparison pending"
     );
 }
 
@@ -272,6 +355,101 @@ fn the_pick_a_save_row_changes_nothing() {
     );
 }
 
+// A click on the checked row picks and compares again: the file may
+// have changed on disk since the pick.
+// SE-GUI-13
+#[test]
+fn a_click_on_the_checked_row_compares_again() {
+    let mut scene = scene("comparator_second_repick_checked");
+    click_list_row(
+        &mut scene.window,
+        &mut scene.view,
+        &folder_and_file(&scene.newest),
+    );
+    compared(&mut scene.window, &mut scene.view);
+    let revision = scene
+        .view
+        .comparator
+        .picked
+        .as_ref()
+        .expect("a picked save")
+        .1
+        .revision();
+
+    // The picked file rewritten on disk under the same path.
+    let picked = picked_save(
+        scene.newest.parent().expect("the backups dir"),
+        scene
+            .newest
+            .file_name()
+            .and_then(|name| name.to_str())
+            .expect("a file name"),
+        |file| {
+            file.player_mut(73404)
+                .expect("73404 is a player")
+                .basic
+                .height = 180;
+        },
+    );
+    assert_eq!(picked, scene.newest, "the rewrite lands on the listed path");
+    click_list_row(
+        &mut scene.window,
+        &mut scene.view,
+        &folder_and_file(&scene.newest),
+    );
+    let picked = scene.view.comparator.picked.as_ref().expect("still picked");
+    assert_ne!(picked.1.revision(), revision, "the save was read again");
+    compared(&mut scene.window, &mut scene.view);
+    let pairs = scroll_to(
+        &mut scene.window,
+        &mut scene.view,
+        "Height 180 \u{2192} 185",
+    );
+    comparator_button(&pairs, "Height 180 \u{2192} 185");
+}
+
+// One separator stands between the saves and `Browse…`, and only
+// there.
+// SE-GUI-13
+#[test]
+fn the_only_separator_stands_between_the_saves_and_browse() {
+    let mut scene = scene("comparator_second_separator");
+    open_second_list(&mut scene.window, &mut scene.view);
+    let (_, pairs, shapes) = scene
+        .window
+        .frame_ids(Vec::new(), |ui| show(ui, &mut scene.view, &|| Vec::new()));
+    let rows = popup_rows(&pairs);
+    let bounds: Vec<accesskit::Rect> = rows
+        .iter()
+        .map(|(_, node)| node.bounds().expect("a row's bounds"))
+        .collect();
+    assert_eq!(bounds.len(), 5, "premise: the five rows");
+    let stroke = scene
+        .window
+        .ctx
+        .global_style()
+        .visuals
+        .widgets
+        .noninteractive
+        .bg_stroke;
+    let lines = separator_lines(&shapes, bounds[0], stroke, bounds[0].y0);
+    assert_eq!(lines.len(), 1, "one separator line: {lines:?}");
+    let gaps: Vec<usize> = bounds
+        .windows(2)
+        .map(|pair| {
+            lines
+                .iter()
+                .filter(|&&y| pair[0].y1 <= y && y <= pair[1].y0)
+                .count()
+        })
+        .collect();
+    assert_eq!(
+        gaps,
+        [0, 0, 0, 1],
+        "between the last save's row and Browse…, nowhere else"
+    );
+}
+
 // The closed dropdown is as wide as its widest text, the picked save's
 // folder and file name included, plus the combo's chrome.
 // SE-GUI-13
@@ -287,6 +465,34 @@ fn the_closed_dropdown_is_as_wide_as_its_widest_text_plus_the_chrome() {
     let label = folder_and_file(&scene.newest);
     click_list_row(&mut scene.window, &mut scene.view, &label);
     compared(&mut scene.window, &mut scene.view);
+    let pairs = draw_pairs(&mut scene.window, &mut scene.view);
+    assert_combo_width(
+        &scene.window,
+        second_save_combo(&pairs),
+        &[PICK_A_SAVE.to_owned(), BROWSE.to_owned(), label],
+    );
+
+    // A picked save whose folder and file name measures narrower than
+    // `(pick a save)` keeps the closed width at its floor.
+    let dir = scratch_of(&scene.view);
+    let short = save_in(&dir, "x", "EDIT", PesVersion::Pes17);
+    browse(&mut scene.window, &mut scene.view, short.clone());
+    compared(&mut scene.window, &mut scene.view);
+    let label = folder_and_file(&short);
+    let style = scene.window.ctx.style_of(scene.window.ctx.theme());
+    let font = egui::TextStyle::Button.resolve(&style);
+    let width = |text: &str| {
+        scene.window.ctx.fonts_mut(|fonts| {
+            fonts
+                .layout_no_wrap(text.to_owned(), font.clone(), egui::Color32::WHITE)
+                .size()
+                .x
+        })
+    };
+    assert!(
+        width(PICK_A_SAVE) - width(&label) > 1.0,
+        "premise: {label:?} measures narrower than {PICK_A_SAVE:?}"
+    );
     let pairs = draw_pairs(&mut scene.window, &mut scene.view);
     assert_combo_width(
         &scene.window,
