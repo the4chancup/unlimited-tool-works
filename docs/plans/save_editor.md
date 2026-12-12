@@ -2117,6 +2117,14 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
     2017 save, 255 under 123), so a fixed 255 left a change no row could show after a round
     trip back to the instruction as opened ("No target -> No target").
 
+  Counter Target takes an outfield player, since PES 2019's picker lists the ten outfield
+  players only and shows a keeper stored as the target as OFF (`spec/pes_savefile/model.md`
+  "What PES 2019's Edit mode shows of a written team"). While its target is being picked, the
+  keeper is no candidate: he gets no corner brackets, and a click on him does nothing. A Counter Target whose target is
+  the keeper, written by another tool or made the keeper since, shows Unassigned, and the file
+  keeps its byte. Defensive and Anchoring offer every starter: what the game offers for those
+  two is not measured yet.
+
   Under an instruction that takes none of ours the disabled target shows no player of ours:
   "An opponent" under a held Tight Marking (its byte is the opposing formation's slot), "No
   target" under the rest (the game reads no target there).
@@ -3350,6 +3358,14 @@ SE-GUI-12  GIVEN the team view's Tactics on preset 1, and /vg/ League 27, which 
                 eleven, every formation unchanged; WHEN a set-piece role is assigned from the palette THEN the taker field
                 holds that player; WHEN "players to join attack" is in its assignment mode and
                 two pitch players are clicked THEN those two are the setting's players
+SE-GUI-112 GIVEN the PES 21 save's team 701 (/3/) on preset 1, Defence 1 set to Counter
+                Target and its target picked: the starter of formation slot 5
+           WHEN he is made the keeper
+           THEN the target reads Unassigned, and the saved file still holds his index there;
+                WHEN the target is picked again THEN every pitch player but the keeper
+                carries the candidates' corner brackets, and a click on the keeper leaves the
+                target Unassigned and the pick armed; GIVEN Attack 1 set to Defensive THEN
+                the keeper carries them too, and a click on him makes him its target
 SE-GUI-42  GIVEN the PES 21 save's team 718 (/f/) on preset 1's Kick-off, that formation and
                 its LMF PARTY HARD's overalls and ratings (LMF A and LWF A) set from the
                 draft's PES 21 sample save (the fixture's teams carry a fresh save's

@@ -4,6 +4,7 @@
 //! highlighted chip and the candidates' corner brackets on the pitch say
 //! it.
 
+use pes_savefile::model::instruction::Instruction;
 use pes_savefile::model::tactics::{SetPieceTakers, TeamTactics};
 use pes_savefile::schema::fields::{InstructionSide, TacticsField};
 use pes_savefile::schema::instruction;
@@ -39,14 +40,31 @@ impl Assign {
     /// Whether the armed mode can take the starter in roster `slot`, so
     /// his marker gets the candidates' corners: join takes its members (a
     /// click removes them) and anyone else only while the list has room;
-    /// a role and a target take every starter.
-    pub(crate) fn takes(self, tactics: &TeamTactics, slot: u8) -> bool {
+    /// a role takes every starter; a target takes a starter only while
+    /// the armed instruction still takes a player, and then not the
+    /// keeper under Counter Target, whose picker offers the ten outfield
+    /// players alone (PES 2019). `version` decodes the armed pick's
+    /// instruction and `preset` is `view.preset`'s clamped index.
+    pub(crate) fn takes(
+        self,
+        version: PesVersion,
+        tactics: &TeamTactics,
+        preset: usize,
+        slot: u8,
+    ) -> bool {
         match self {
             Assign::Join => {
                 let list = &tactics.players_to_join_attack;
                 list.contains(&slot) || list.contains(&u8::MAX)
             }
-            Assign::Role(_) | Assign::Target { .. } => true,
+            Assign::Role(_) => true,
+            Assign::Target { side, index } => {
+                let inst =
+                    super::instructions::instruction_at(version, tactics, preset, side, index);
+                inst.is_some_and(|inst| inst.takes_player())
+                    && !(inst == Some(Instruction::CounterTarget)
+                        && Some(slot) == super::keeper(tactics, preset))
+            }
         }
     }
 
@@ -57,9 +75,11 @@ impl Assign {
     /// first and 255 filling the end (a member leaving moves the later
     /// ones up, a non-member joins after the members, a fourth on a full
     /// list is ignored); join stays
-    /// armed; a target writes the starter's roster slot and disarms, but
-    /// only while that slot's instruction still takes a player (an
-    /// instruction changed while armed writes nothing and disarms).
+    /// armed; a target writes the clicked starter's roster slot and
+    /// disarms while the armed instruction still takes a player; one
+    /// changed to an instruction that takes none writes nothing and
+    /// disarms. Under Counter Target the keeper's click writes nothing
+    /// and leaves the pick armed.
     /// `version` is the save's (the target's instruction decode).
     pub(crate) fn write(
         self,
@@ -95,19 +115,26 @@ impl Assign {
                 list.copy_from_slice(&members);
             }
             Assign::Target { side, index } => {
-                let preset = &mut tactics.presets[view.preset.min(2)];
+                let shown = view.preset.min(2);
+                let keeper = super::keeper(tactics, shown);
+                let preset = &mut tactics.presets[shown];
                 let entries = match side {
                     InstructionSide::Attack => preset.attack_instructions.as_mut(),
                     InstructionSide::Defence => preset.defence_instructions.as_mut(),
                 };
-                if let Some(entry) = entries.and_then(|entries| entries.get_mut(index))
-                    && entry.player != slot
-                    && instruction::decode(version, entry.instruction)
+                if let Some(entry) = entries.and_then(|entries| entries.get_mut(index)) {
+                    let inst = instruction::decode(version, entry.instruction)
                         .ok()
-                        .flatten()
-                        .is_some_and(|inst| inst.takes_player())
-                {
-                    entry.player = slot;
+                        .flatten();
+                    // Counter Target's picker offers the ten outfield
+                    // players alone (PES 2019): the keeper's click
+                    // writes nothing and the pick stays armed.
+                    if inst == Some(Instruction::CounterTarget) && Some(slot) == keeper {
+                        return;
+                    }
+                    if entry.player != slot && inst.is_some_and(|inst| inst.takes_player()) {
+                        entry.player = slot;
+                    }
                 }
                 view.assign = None;
             }

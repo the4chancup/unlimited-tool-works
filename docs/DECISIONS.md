@@ -22147,3 +22147,14 @@ Why: the maintainer's ask: Owned's full names make the cards columns wide, and s
 a player's cards on screen. The game has no short names, so they are new. The setting is renamed
 plainly, with no reading of the old key: no release has shipped the Squad screen yet.
 Plan: plans/save_editor.md, "The Squad screen", the "Showing columns" bullet, and SE-GUI-96, edited.
+## 2026-12-05 — save_editor — Counter Target's target is an outfield player
+Decision: while Counter Target's target is being picked, the keeper carries no pick marks and a
+click on him does nothing. A Counter Target whose target is the keeper shows Unassigned, and the
+file keeps its byte. Defensive and Anchoring still offer every starter. This holds on every
+version.
+Why: PES 2019's picker lists the ten outfield players only and shows a keeper stored as the
+target as OFF, so showing his name would claim a target the game does not use. The byte is kept,
+not cleared, because the editor writes no change the member did not make. Only PES 2019 and only
+Counter Target were looked at: a rule per version or per instruction would wait on looks at the
+others.
+Plan: `plans/save_editor.md` "the target-player pick" paragraph edited and SE-GUI-112 added.

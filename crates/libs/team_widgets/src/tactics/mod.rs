@@ -829,6 +829,7 @@ pub fn advanced_instructions(
     illegal_formations: bool,
 ) -> bool {
     let shown = view.preset.min(2);
+    let keeper = keeper(tactics, shown);
     let preset = &mut tactics.presets[shown];
     let opened = opened.and_then(|tactics| tactics.presets.get(shown));
     let before = preset.clone();
@@ -843,7 +844,10 @@ pub fn advanced_instructions(
             opened,
             view,
             roster,
-            illegal_formations,
+            instructions::TableContext {
+                keeper,
+                illegal_formations,
+            },
         );
     });
     *preset != before
@@ -1102,6 +1106,22 @@ pub(crate) fn raw_name<'a>(roster: &[RosterRow<'a>], slot: u8) -> Option<&'a str
         .filter(|name| !name.is_empty())
 }
 
+/// The keeper's roster slot in `tactics`' preset `preset` (0 to 2): the
+/// starter of the formation slot whose position is GK in the preset's
+/// kick-off formation (`formations[0]`). Make GK swaps starters, never
+/// formation slots, so the keeper's formation slot is the same in every
+/// formation. `None` on a version or preset that fields no keeper.
+pub(crate) fn keeper(tactics: &TeamTactics, preset: usize) -> Option<u8> {
+    let preset = tactics.presets.get(preset)?;
+    let slot = preset
+        .formations
+        .first()?
+        .players
+        .iter()
+        .position(|slot| slot.position == 0)?;
+    Some(tactics.starting_eleven[slot])
+}
+
 /// A tactics field's row as the Tactics tab words it, for the Save
 /// editor's unsaved-changes prompt: the field's label, prefixed by its
 /// preset ("Preset 1 · Support range"), and the two stored values as the
@@ -1181,15 +1201,29 @@ pub fn tactics_term(
                     format!("{row} · Target"),
                     worded(old, |byte| {
                         instructions::target_text(
-                            instructions::instruction_at(version, old_tactics, preset, side, index),
+                            instructions::instruction_at(
+                                version,
+                                old_tactics,
+                                usize::from(preset),
+                                side,
+                                usize::from(index),
+                            ),
                             byte,
+                            keeper(old_tactics, usize::from(preset)),
                             old_roster,
                         )
                     }),
                     worded(new, |byte| {
                         instructions::target_text(
-                            instructions::instruction_at(version, new_tactics, preset, side, index),
+                            instructions::instruction_at(
+                                version,
+                                new_tactics,
+                                usize::from(preset),
+                                side,
+                                usize::from(index),
+                            ),
                             byte,
+                            keeper(new_tactics, usize::from(preset)),
                             new_roster,
                         )
                     }),

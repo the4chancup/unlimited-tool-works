@@ -7,7 +7,7 @@ use pes_savefile::schema::fields::PresetField;
 use pes_savefile::schema::instruction;
 use pes_version::PesVersion;
 
-use super::instructions::{NO_TARGET, target_text};
+use super::instructions::{NO_TARGET, shown_target, target_text};
 use super::{
     ATTACK_DEFENCE_LABEL, OFFSIDE_TRAP_LABEL, PRESET_CHANGE_LABEL, RosterRow, SLIDERS,
     STYLE_TOGGLES, SUBSTITUTION_LABEL, TAC_DEFENSIVE, TAC_OFFENSIVE, instruction_text,
@@ -56,6 +56,7 @@ pub fn preset_settings(
     else {
         return lines;
     };
+    let keeper = super::keeper(tactics, preset);
     lines.push(SettingsLine::Gap);
     lines.push(SettingsLine::Heading("Advanced instructions"));
     for (side, entries) in [("Attack", attack), ("Defence", defence)] {
@@ -64,6 +65,7 @@ pub fn preset_settings(
                 version,
                 format!("{side} {}", index + 1),
                 entry,
+                keeper,
                 roster,
             ));
         }
@@ -86,12 +88,15 @@ fn stored_value(preset: &TacticsPreset, field: PresetField) -> u32 {
 
 /// One instruction's line, `label` its row's ("Attack 1"), and its target's
 /// line under it when the instruction takes one of the team's players and
-/// one is set. A byte the version's table does not decode reads
-/// "Unknown (0xNN)", as the unsaved-changes rows read it.
+/// one is set — read through `shown_target`, so a Counter Target naming
+/// the keeper (`keeper`, the preset's) shows no target line. A byte the
+/// version's table does not decode reads "Unknown (0xNN)", as the
+/// unsaved-changes rows read it.
 fn instruction_lines(
     version: PesVersion,
     label: String,
     entry: &AdvancedInstruction,
+    keeper: Option<u8>,
     roster: &[RosterRow<'_>],
 ) -> Vec<SettingsLine> {
     let decoded = instruction::decode(version, entry.instruction)
@@ -99,10 +104,13 @@ fn instruction_lines(
         .flatten();
     let value = instruction_text(version, entry.instruction);
     let mut lines = vec![SettingsLine::Setting { label, value }];
-    if decoded.is_some_and(|inst| inst.takes_player()) && entry.player != NO_TARGET {
+    if decoded.is_some_and(|inst| inst.takes_player())
+        && shown_target(decoded, entry.player, keeper) != NO_TARGET
+    {
         lines.push(SettingsLine::Target(target_text(
             decoded,
             entry.player,
+            keeper,
             roster,
         )));
     }
@@ -242,6 +250,42 @@ mod tests {
         assert_eq!(
             preset_settings(version, &tactics, 0, &roster_rows(&rows)),
             expected
+        );
+    }
+
+    // A Counter Target whose target is the keeper shows no target line
+    // (the game reads it as none); Defensive still names him.
+    #[test]
+    fn a_keeper_under_counter_target_shows_no_target_line() {
+        let version = PesVersion::Pes21;
+        let mut tactics = fixture_tactics(version);
+        let encode = |inst| instruction::encode(version, inst).expect("PES 21 stores it");
+        let preset = &mut tactics.presets[0];
+        let attack = preset
+            .attack_instructions
+            .as_mut()
+            .expect("PES 21 has instructions");
+        attack[0] = AdvancedInstruction {
+            instruction: encode(Instruction::CounterTarget),
+            player: 0,
+        };
+        attack[1] = AdvancedInstruction {
+            instruction: encode(Instruction::Defensive),
+            player: 0,
+        };
+        let rows = named_roster();
+        let lines = preset_settings(version, &tactics, 0, &roster_rows(&rows));
+        let targets: Vec<String> = lines
+            .iter()
+            .filter_map(|line| match line {
+                SettingsLine::Target(name) => Some(name.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            targets,
+            ["Player 01".to_owned()],
+            "only Defensive's target line, the keeper's name"
         );
     }
 
