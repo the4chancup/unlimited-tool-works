@@ -8,13 +8,24 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
+use kit_config::{KitConfig, KitSlot, TexturePresence, texture_names};
+use pes_version::PesVersion;
 use uniparam::UniformParameter;
 
-use crate::bins::{dpfl_bytes, install_cpk, install_names, record};
+use crate::bins::{
+    KITS, dpfl_bytes, install_cpk, install_kit_bins, install_names, install_pre_fox_p1,
+    installed_configs, p2_export, record, shirt_144_config, team_config_path, write_fpc_player,
+};
 use crate::clean_model;
+use crate::collars::P1_SHIRT_144_CONFIG_TOML;
 use crate::common::{Run, Sandbox};
-use crate::compile::{cpk_entries, kit_texture, pes21_settings, tracer_player_file};
-use crate::compile_exports::{TEAM_COLOR, UNI_COLOR, UNIFORM_PARAMETER, bundled_team_color};
+use crate::compile::{
+    cpk_entries, kit_texture, pes_settings, pes21_settings, tracer_kit, tracer_player_file,
+};
+use crate::compile_exports::{
+    TEAM_COLOR, UNI_COLOR, UNIFORM_PARAMETER, bundled_team_color, bundled_uni_color, config_path,
+    record_of, uni_record, with_uni_record,
+};
 use crate::deploy::{install_pes, templates_folder, tracer_copy};
 use crate::patch_written;
 use crate::referees::{REFEREE_CONFIGS, REFS, write_refs_with_marker};
@@ -303,12 +314,8 @@ fn a_single_cpk_past_the_cap_is_a_warning_and_is_written_whole() {
 // TC-OUT-16
 #[test]
 fn a_second_slot_run_is_filled_by_its_own_stem_and_the_first_is_left_alone() {
-    let sandbox = sandbox_with("multicpk_teams2", &EXPORTS);
-    sandbox.write(
-        "data/templates/DpFileList.bin",
-        &dpfl_bytes(&["4cc_08_bins.cpk", "4cc_41_teams.cpk", "4cc_51_teams2.cpk"]),
-    );
-    let settings = multicpk_settings(&sandbox, "teams_cpk_name = \"teams2\"\n");
+    let sandbox = teams2_sandbox("multicpk_teams2");
+    let settings = teams2_settings(&sandbox);
 
     let run = compile(&sandbox, &settings);
 
@@ -351,35 +358,241 @@ fn a_teams2_compile_keeps_the_main_cups_teams_in_the_bins_cpk() {
         &sandbox,
         &["4cc_08_bins.cpk", "4cc_41_teams.cpk", "4cc_51_teams2.cpk"],
     );
+    // The main cup's installed bins CPK: team 730's row, record and config, a team no
+    // export of this run compiles, all distinct from the bundled ones; the compiled
+    // teams' rows seeded with trailing colours the exports do not set.
     let mut installed_color = bundled_team_color();
-    let row = (730 - 100) * 16;
-    installed_color[row + 4..row + 16].copy_from_slice(&[0x5a; 12]);
+    let edits = [0xc1, 0x12, 0x00, 0x41, 0x41, 0x41];
+    for (team, seed) in [(702, [0x02; 6]), (707, [0x07; 6]), (714, [0xa6; 6])] {
+        assert_ne!(
+            seed, edits,
+            "team {team}'s seed is not its export's colours"
+        );
+        let row = (team - 100) * 16;
+        installed_color[row + 10..row + 16].copy_from_slice(&seed);
+    }
+    let row_730 = (730 - 100) * 16;
+    installed_color[row_730 + 4..row_730 + 16].copy_from_slice(&[0x5a; 12]);
+    let installed_uni =
+        with_uni_record(&bundled_uni_color(), 730, &record_of(730, 1, &[[0x2a; 8]]));
+    let config_730 = installed_configs(&[(730, KitSlot::P1)]);
     install_cpk(
         &sandbox,
         "4cc_08_bins.cpk",
-        &[(TEAM_COLOR, &installed_color)],
+        &[
+            (TEAM_COLOR, &installed_color),
+            (UNI_COLOR, &installed_uni),
+            (UNIFORM_PARAMETER, &config_730),
+        ],
     );
     let settings = teams2_settings(&sandbox);
 
     let run = compile(&sandbox, &settings);
 
     assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
+    let lines = run.messages();
+    for bin in ["TeamColor.bin", "UniColor.bin", "UniformParameter.bin"] {
+        let line = format!("Info bin_source [Keep] (bin={bin}, cpk=4cc_08_bins.cpk)");
+        assert!(lines.contains(&line), "{line}: {lines:#?}");
+    }
     let written = cpk_entries(&sandbox.root.join("output/4cc_08_bins.cpk"));
     let team_color = &written[TEAM_COLOR];
     assert_eq!(
-        team_color[row..row + 16],
-        installed_color[row..row + 16],
+        team_color[row_730..row_730 + 16],
+        installed_color[row_730..row_730 + 16],
         "team 730's row is the installed bins CPK's, unchanged"
     );
-    // Each compiled team's row is its export's colors.txt: #c11200 and #414141.
+    assert_eq!(
+        uni_record(&written[UNI_COLOR], 730),
+        uni_record(&installed_uni, 730),
+        "team 730's record is the installed bins CPK's, unchanged"
+    );
+    let uniform_parameter = UniformParameter::read(&written[UNIFORM_PARAMETER]).unwrap();
+    let installed_up = UniformParameter::read(&config_730).unwrap();
+    assert_eq!(
+        uniform_parameter.get("730_DEF_1st_realUni.bin"),
+        installed_up.get("730_DEF_1st_realUni.bin"),
+        "team 730's config is the installed bins CPK's, unchanged"
+    );
+    // Each compiled team's row is its installed row with bytes 4 to 10 set to its export's
+    // colors: #c11200 and #414141.
     for team in [702, 707, 714] {
         let row = (team - 100) * 16;
+        let mut expected = installed_color[row..row + 16].to_vec();
+        expected[4..10].copy_from_slice(&edits);
         assert_eq!(
-            team_color[row + 4..row + 10],
-            [0xc1, 0x12, 0x00, 0x41, 0x41, 0x41],
-            "team {team}'s row is its export's"
+            team_color[row..row + 16],
+            expected,
+            "team {team}'s whole row is its seeded row with its export's colours set"
         );
     }
+}
+
+/// The installed-list names a multi-CPK compile's walk sees: the bins CPK, then the teams
+/// slots.
+fn bins_and_teams() -> Vec<&'static str> {
+    std::iter::once("4cc_08_bins.cpk")
+        .chain(TEAMS_SLOTS)
+        .collect()
+}
+
+/// p4's kit config template, encoded for PES 21 with p4's texture names (TC-KIT-34's).
+fn p4_template() -> Vec<u8> {
+    let names = texture_names(
+        714,
+        KitSlot::P4,
+        TexturePresence {
+            kit: true,
+            ..TexturePresence::default()
+        },
+    );
+    KitConfig::template()
+        .encode_with_names(PesVersion::Pes21, &names)
+        .to_vec()
+}
+
+/// The output bins CPK's `UniformParameter.bin`.
+fn output_uniform_parameter(sandbox: &Sandbox) -> UniformParameter {
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_08_bins.cpk"));
+    UniformParameter::read(&entries[UNIFORM_PARAMETER]).unwrap()
+}
+
+/// Asserts the output bins CPK holds p4's template as its loose file and team 730's loose
+/// config `config_730` byte for byte.
+fn assert_bins_configs(sandbox: &Sandbox, config_730: &[u8], path_730: &str) {
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_08_bins.cpk"));
+    let template = p4_template();
+    assert_eq!(
+        entries.get(&config_path("4th")).map(Vec::as_slice),
+        Some(template.as_slice()),
+        "p4's loose config is the template"
+    );
+    assert_eq!(
+        entries.get(path_730).map(Vec::as_slice),
+        Some(config_730),
+        "team 730's config is carried unchanged"
+    );
+}
+
+// TC-OUT-22
+#[test]
+fn a_second_compile_keeps_the_generated_config_s_loose_file() {
+    let sandbox = Sandbox::new("multicpk_carried_configs_fox");
+    // TC-KIT-34's export and install: the co Midcup Kits export with p4's kit.dds alone,
+    // the installed bins CPK also holding team 730's loose p1 config.
+    sandbox.write(&format!("{KITS}/Kits/p4/kit.dds"), &tracer_kit());
+    sandbox.complete(KITS);
+    install_names(&sandbox, &bins_and_teams());
+    let config_730 = shirt_144_config(PesVersion::Pes21, 730, KitSlot::P1, false);
+    let path_730 = team_config_path(730, KitSlot::P1);
+    install_kit_bins(&sandbox, &[(&path_730, &config_730)]);
+    let settings = multicpk_settings(&sandbox, "");
+
+    let first = compile(&sandbox, &settings);
+    assert_eq!(first.exit_code(), 0, "{:#?}", first.messages());
+    assert_bins_configs(&sandbox, &config_730, &path_730);
+    // The first compile generated p4's config: it is `UniformParameter.bin`'s entry too.
+    let uniform_parameter = output_uniform_parameter(&sandbox);
+    assert_eq!(
+        uniform_parameter.get("714_DEF_4th_realUni.bin"),
+        Some(p4_template().as_slice()),
+        "p4's UniformParameter.bin entry is the template"
+    );
+
+    // The bins CPK written is installed; the export gains p1 with its own config, so the
+    // second compile writes `UniformParameter.bin` while the loose file was lost.
+    fs::copy(
+        sandbox.root.join("output/4cc_08_bins.cpk"),
+        sandbox.root.join("PES/download/4cc_08_bins.cpk"),
+    )
+    .unwrap();
+    sandbox.write(&format!("{KITS}/Kits/p1/kit.dds"), &tracer_kit());
+    sandbox.write(
+        &format!("{KITS}/Kits/p1/config.toml"),
+        P1_SHIRT_144_CONFIG_TOML,
+    );
+    sandbox.complete(KITS);
+    let second = compile(&sandbox, &settings);
+
+    assert_eq!(second.exit_code(), 0, "{:#?}", second.messages());
+    assert!(
+        !second
+            .messages()
+            .iter()
+            .any(|line| line.contains("kit_config_generated")),
+        "{:?}",
+        second.messages()
+    );
+    assert_bins_configs(&sandbox, &config_730, &path_730);
+    // p4's entry is the one the first compile wrote, kept from the installed bins CPK;
+    // p1's is the export's own config.
+    let uniform_parameter = output_uniform_parameter(&sandbox);
+    assert_eq!(
+        uniform_parameter.get("714_DEF_4th_realUni.bin"),
+        Some(p4_template().as_slice()),
+        "p4's UniformParameter.bin entry is the template"
+    );
+    let p1 = shirt_144_config(PesVersion::Pes21, 714, KitSlot::P1, false);
+    assert_eq!(
+        uniform_parameter.get(&KitSlot::P1.config_name(714)),
+        Some(p1.as_slice()),
+        "p1's UniformParameter.bin entry is the export's config"
+    );
+}
+
+/// Asserts the output bins CPK holds team 714's p1 config with the FPC values, once, and
+/// `run` reported `kit_config_fpc_adjusted` for p1 when `adjusted`.
+fn assert_p1_fpc(sandbox: &Sandbox, run: &Run, adjusted: bool) {
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_08_bins.cpk"));
+    let expected = shirt_144_config(PesVersion::Pes17, 714, KitSlot::P1, true);
+    assert_eq!(
+        entries.get(&config_path("1st")),
+        Some(&expected),
+        "p1's config is the installed one with the FPC values"
+    );
+    assert!(
+        !run.messages()
+            .iter()
+            .any(|line| line.contains("duplicate_path")),
+        "{:?}",
+        run.messages()
+    );
+    let reported = run
+        .messages()
+        .iter()
+        .any(|line| line.contains("kit_config_fpc_adjusted") && line.contains("slot=p1"));
+    assert_eq!(reported, adjusted, "{:?}", run.messages());
+}
+
+// TC-OUT-23
+#[test]
+fn a_second_compile_keeps_the_edited_loose_config() {
+    let sandbox = Sandbox::new("multicpk_carried_configs_prefox");
+    // TC-BIN-18's install and export, multi-CPK for PES 17.
+    p2_export(&sandbox);
+    write_fpc_player(&sandbox, "co Midcup Kits");
+    sandbox.complete_for(KITS, PesVersion::Pes17, &[]);
+    install_pre_fox_p1(&sandbox);
+    install_names(&sandbox, &bins_and_teams());
+    let settings = format!(
+        "{}[compiler]\nmulticpk_mode = true\n",
+        pes_settings(&sandbox, 17)
+    );
+
+    let first = sandbox.run(&settings, &["compile", "--no-deploy"]);
+    assert_eq!(first.exit_code(), 0, "{:#?}", first.messages());
+    assert_p1_fpc(&sandbox, &first, true);
+
+    // The bins CPK written is installed, and the export compiled again.
+    fs::copy(
+        sandbox.root.join("output/4cc_08_bins.cpk"),
+        sandbox.root.join("PES/download/4cc_08_bins.cpk"),
+    )
+    .unwrap();
+    let second = sandbox.run(&settings, &["compile", "--no-deploy"]);
+
+    assert_eq!(second.exit_code(), 0, "{:#?}", second.messages());
+    assert_p1_fpc(&sandbox, &second, false);
 }
 
 // TC-OUT-21

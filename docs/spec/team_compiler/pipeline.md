@@ -1538,14 +1538,19 @@ not a serial scheduling requirement.
   CPKs are added further down the list.
 
   One exception: in multi-CPK mode the walk starts at the bins CPK itself (`bins_cpk_name`),
-  for the working bins as for the shared-IDs records. Both cups played on one install, the
-  main cup and a side event compiling into `teams2`, write that one CPK, so a compile
-  replacing `4cc_08_bins.cpk` builds on what it holds: each compiled team's colours, kits and
-  record are rebuilt from its export, and every other team keeps its own, the other cup's
-  teams included. Its entries are not used for the texture and portrait lookups, which still
-  start below it. A single-CPK or Midcup compile still skips its own CPK: reading it would
-  keep a row it once copied from a lower CPK after that CPK is compiled again with a newer
-  one.
+  the copy installed in `download/`, for the working bins, the shared-IDs records and the
+  loose kit configs. Both cups played on one install, the main cup and a side event compiling
+  into `teams2`, write that one CPK, so a compile replacing `4cc_08_bins.cpk` builds on what
+  it holds, and the bins CPK it writes keeps what the run does not rebuild: each team's
+  shared-IDs record the run plans none for, and each loose kit config the run writes no file
+  at, on every version. On PES 2018 to 2021 such a file sits beside its
+  `UniformParameter.bin` entry, and the game needs both. A compiled team's colours, kits and
+  record follow its export's coverage as in any other compile, so a `Midcup` export extends
+  what the team has. The bins CPK's entries are not used for the texture and portrait
+  lookups, which still start below it. A single-CPK or Midcup compile still skips its own
+  CPK, and only the bins CPK's own records and configs are carried, never a lower CPK's:
+  reading them would keep a row once copied from a lower CPK after that CPK is compiled again
+  with a newer one.
 
   Each bin is taken from the first CPK the walk finds it in, with the supplying CPK reported;
   the bundled bases only serve from-scratch compiles. A bin no CPK of the walk holds comes from
@@ -1553,9 +1558,10 @@ not a serial scheduling requirement.
   `DpFileList.bin` (`dpfilelist_missing`), or a list that does not name the run's CPK, so
   nothing is known to come before it (the rule the texture lookup of "Resolved decisions"
   follows). A listed CPK with no file in `download/` is passed over. The walk opens every CPK
-  listed before the run's, also once each bin is found: the texture lookup ("Resolved
-  decisions", "A texture a model names must exist") needs every table of contents, and each is
-  read once per run.
+  listed before the run's, but the installed refs CPK when the run writes one (a referees
+  export disabled by a `NO_USE` file writes none), also once each bin is found: the texture
+  lookup ("Resolved decisions", "A texture a model names must exist") needs every table of
+  contents, and each is read once per run.
 
   The walk runs before any export is read, and a list, a CPK or a bin in it that cannot be read
   stops the run there (`installed_bin_unreadable`, Fatal), so the previous CPK is kept. We

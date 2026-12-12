@@ -174,8 +174,9 @@ impl CpkLayout {
 /// compiled exports' notes into `<output_folder>/teamnotes.txt`. Its resources are the
 /// embedded ones or the data directory's `templates/` files replacing them (`templates`), and
 /// its bins are built on those of the installed CPKs listed before its first, nearest first,
-/// but the refs CPK, and in multi-CPK mode on those of the bins CPK itself before them
-/// (`bins::installed`). Returns
+/// passing over the refs CPK only when the run writes one (a referees export disabled by a
+/// `NO_USE` file writes none), and in multi-CPK mode on those of the bins CPK itself before
+/// them (`bins::installed`). Returns
 /// the worst severity reported: a `templates/` file or an installed bin that cannot be read, an
 /// installed `DpFileList.bin` that does not list the run's CPKs, an output that cannot be written
 /// or put in place, a team the parts cannot take, or an export file that changes while the run
@@ -291,13 +292,13 @@ pub(crate) fn list_findings(
 
 /// The bins the run builds on, from the installed CPKs of the PES folder listed before
 /// `layout`'s boundary but the refs CPK `refs` the run replaces, or the bundled bases in
-/// `templates`, and the entry paths of the installed CPKs walked, for the lookups of installed
-/// textures and portraits, with the walk's findings reported first. In multi-CPK mode the
-/// boundary is the bins CPK, whose installed copy the walk starts at, for the working bins
-/// and the shared-IDs records alike. A file of the walk that cannot be read is
-/// `installed_bin_unreadable`, Fatal, and `None`: the run stops before any export is read,
-/// the previous CPK kept, rather than build on an older copy that its CPK, loaded above it,
-/// would put back for every team.
+/// `templates`, and the entry paths of the installed CPKs walked below the boundary, for the
+/// lookups of installed textures and portraits, with the walk's findings reported first.
+/// In multi-CPK mode the boundary is the bins CPK, whose installed copy the walk starts
+/// at, for the working bins, the shared-IDs records and the loose kit configs alike. A
+/// file of the walk that cannot be read is `installed_bin_unreadable`, Fatal, and `None`:
+/// the run stops before any export is read, the previous CPK kept, rather than build on an
+/// older copy that its CPK, loaded above it, would put back for every team.
 fn working_bins(
     inputs: &RunInputs,
     layout: &CpkLayout,

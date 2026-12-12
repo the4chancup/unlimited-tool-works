@@ -2662,17 +2662,28 @@ TC-OUT-19  GIVEN a PES 17 export whose slot 05 holds ingame_face.toml, a boots m
            THEN the run exits 0, the .mtl stands at <player>/boots/ and at <player>/gloves/,
                 each package's files below its own subfolder of the player's folder
 TC-OUT-20  GIVEN teams_cpk_name teams2, a DPFL reserving 4cc_51_teams2 and 4cc_41_teams, and an
-           installed 4cc_08_bins.cpk whose TeamColor.bin holds a row for a team no export of the
-           run compiles
+           installed 4cc_08_bins.cpk whose TeamColor.bin, UniColor.bin and UniformParameter.bin
+           hold a row, a record and a config of a team no export of the run compiles
            WHEN a multi-CPK compile runs
-           THEN the written 4cc_08_bins.cpk's TeamColor.bin holds that team's row unchanged, and
-                each compiled team's row is its export's
+           THEN each bin is reported from 4cc_08_bins.cpk, the written one keeps that team's
+                row, record and config unchanged, and each compiled team's row is its
+                installed row with its export's colours set
 TC-OUT-21  GIVEN teams_cpk_name teams2, an installed 4cc_08_bins.cpk holding the shared-IDs
            records of a team no export of the run compiles and of a compiled Midcup team, and
            a CPK listed below it holding the record of another team no export compiles
            WHEN a multi-CPK compile runs
            THEN the written 4cc_08_bins.cpk holds the first team's record unchanged and the
                 compiled team's planned record, and no record of the team the lower CPK holds
+TC-OUT-22  GIVEN multicpk_mode on, TC-KIT-34's export and install, the installed
+           4cc_08_bins.cpk also holding a loose kit config of a team no export compiles
+           WHEN the export is compiled for PES 21, the bins CPK written is installed, and
+                the export, given p1/ with its config.toml, is compiled again
+           THEN the second bins CPK holds p4's template both as UniformParameter.bin's entry
+                and as its loose file, and the other team's loose config unchanged
+TC-OUT-23  GIVEN multicpk_mode on and TC-BIN-18's install and export
+           WHEN it is compiled for PES 17, the bins CPK written is installed, and it is
+                compiled again
+           THEN both bins CPKs hold p1's config with the FPC values, once each
 TC-DEP-01  GIVEN a PES folder with PES2021.exe, download/DpFileList.bin listing 4cc_99_test (with
            multicpk_mode on, every CPK the run writes) and an old download/4cc_99_test.cpk
            WHEN the tracer is compiled for PES 21
@@ -2760,10 +2771,15 @@ TC-DEP-17  GIVEN TC-DEP-09's install with a 4cc_38_balls.cpk too, and its faces 
            WHEN upgrade-dpfl --yes runs, and again once the faces CPK is closed
            THEN the first run is refused naming the faces CPK (exit code 3), with the balls CPK
                 renamed and nothing else in download/ changed, and the second finishes the upgrade
-TC-DEP-18  GIVEN an installed DPFL lacking the referees CPK, and a refs export disabled by NO_USE
+TC-DEP-18  GIVEN an installed DPFL lacking the referees CPK, a refs export disabled by NO_USE,
+           and an active team export
            WHEN a deploying compile runs
-           THEN it reports export_disabled for the refs export and no dpfilelist_outdated, exits 0,
-                and writes and installs no referees CPK
+           THEN it reports export_disabled for the refs export and no dpfilelist_outdated,
+                exits 0, installs the team's CPK, and writes and installs no referees CPK
+TC-DEP-19  GIVEN TC-DEP-18's list and an enabled refs export
+           WHEN a deploying compile runs
+           THEN dpfilelist_outdated is a Fatal naming 4cc_18_referees.cpk, and nothing is
+                installed
 ```
 
 **Phase 5 scope.** `compile` writes the aesthetics patch to the output folder and applies it to

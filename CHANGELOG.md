@@ -96,7 +96,8 @@
   same case does.
 - **Compiler**: in multi-CPK mode, a side event's compile into `teams2` wrote the bins CPK with
   its own teams' colors and kit configs alone, so the main cup's left the game. A multi-CPK
-  compile now builds on the bins CPK it replaces, and the teams it doesn't compile keep theirs.
+  compile now builds on the bins CPK installed in the game, and the teams it doesn't compile
+  keep theirs.
 - **Compiler**: a deploying compile stopped with `dpfilelist_outdated` when `DpFileList.bin`
   didn't list the referees CPK, even with the referees export disabled by a `NO_USE` file. A
   disabled referees export is now left out entirely.
