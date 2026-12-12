@@ -313,10 +313,19 @@ impl HelpWindow {
                         .push_id(("help-para", index), |ui| {
                             ui.set_max_width(ui.available_width().min(READING_WIDTH));
                             if self.highlight_para == Some(index) {
+                                let hit = crate::theme::palette(ui.visuals()).search_hit;
                                 egui::Frame::new()
-                                    .fill(crate::theme::palette(ui.visuals()).search_hit)
+                                    .fill(hit)
+                                    .corner_radius(
+                                        ui.visuals().widgets.noninteractive.corner_radius,
+                                    )
                                     .inner_margin(egui::Margin::same(4))
                                     .show(ui, |ui| {
+                                        // The viewer paints a code block's
+                                        // background in `extreme_bg_color` over
+                                        // the frame's fill: inside the hit it is
+                                        // the hit colour too.
+                                        ui.visuals_mut().extreme_bg_color = hit;
                                         CommonMarkViewer::new().show(ui, cache, para);
                                     })
                                     .response
@@ -448,10 +457,13 @@ fn paragraphs(body: &str) -> Vec<&str> {
 }
 
 /// The draft's `helpSearch`: case-insensitive substring over every paragraph of every
-/// topic and every catalog row (code, severity, when, effect), in chapter order. A
-/// paragraph hit is labeled `<chapter> › <topic> › <its first matching line>`, a row hit
-/// `<chapter> › Messages › <code>: <when, or the cell that matched>` — the line or the
-/// cell shown without its Markdown marks.
+/// topic and every catalog row (code, severity, when, effect), in chapter order, each
+/// matched as the window shows it — `plain_text` per line, a paragraph's shown lines
+/// joined by one space, a fence's own line left out — so a phrase the source wraps or
+/// marks up is still found. A paragraph hit is labeled `<chapter> › <topic> › <the
+/// shown lines the match overlaps, joined by a space>`, a row hit `<chapter> ›
+/// Messages › <code>: <the cleaned cell that matched, the when cell for a code
+/// match>`.
 fn search(chapters: &[(&'static str, HelpSection)], query: &str) -> Vec<SearchResult> {
     let needle = query.trim().to_lowercase();
     let mut results = Vec::new();
@@ -461,15 +473,30 @@ fn search(chapters: &[(&'static str, HelpSection)], query: &str) -> Vec<SearchRe
     for (chapter, (_, section)) in chapters.iter().enumerate() {
         for (topic, entry) in section.topics.iter().enumerate() {
             for (index, para) in paragraphs(entry.body).iter().enumerate() {
-                if !para.to_lowercase().contains(&needle) {
-                    continue;
-                }
-                // The label's line is the paragraph's first matching physical line.
-                let line = para
+                // The paragraph as shown: its lines less a fence's own, each
+                // through `plain_text`, the empty ones dropped, joined by a space.
+                let shown: Vec<String> = para
                     .lines()
-                    .find(|line| line.to_lowercase().contains(&needle))
-                    .map(str::to_owned)
-                    .unwrap_or_else(|| para.replace('\n', " "));
+                    .filter(|line| !line.trim().starts_with("```"))
+                    .map(plain_text)
+                    .filter(|line| !line.is_empty())
+                    .collect();
+                let lowered: Vec<String> = shown.iter().map(|line| line.to_lowercase()).collect();
+                let haystack = lowered.join(" ");
+                let Some(at) = haystack.find(&needle) else {
+                    continue;
+                };
+                // The label is the shown lines the match overlaps: one line
+                // mostly, two when the match crosses the join's space.
+                let mut label_lines = Vec::new();
+                let mut from = 0;
+                for (line, lowered_line) in shown.iter().zip(&lowered) {
+                    let end = from + lowered_line.len();
+                    if from < at + needle.len() && end > at {
+                        label_lines.push(line.as_str());
+                    }
+                    from = end + 1;
+                }
                 results.push(SearchResult {
                     chapter,
                     topic,
@@ -479,22 +506,22 @@ fn search(chapters: &[(&'static str, HelpSection)], query: &str) -> Vec<SearchRe
                         "{} › {} › {}",
                         section.title,
                         entry.title,
-                        plain_text(&line)
+                        label_lines.join(" ")
                     ),
                 });
             }
         }
         for row in &section.messages {
-            let cells = [row.severity, row.when, row.effect];
+            let cells: [String; 3] = [row.severity, row.when, row.effect].map(plain_text);
             let code_hit = row.code.to_lowercase().contains(&needle);
             let cell = cells
                 .iter()
                 .position(|cell| cell.to_lowercase().contains(&needle));
             // A code match shows the when cell; a cell's match shows that cell.
             let text = if code_hit {
-                row.when
+                &cells[1]
             } else if let Some(cell) = cell {
-                cells[cell]
+                &cells[cell]
             } else {
                 continue;
             };
@@ -503,23 +530,41 @@ fn search(chapters: &[(&'static str, HelpSection)], query: &str) -> Vec<SearchRe
                 topic: section.topics.len(),
                 paragraph: None,
                 code: Some(row.code),
-                label: format!(
-                    "{} › Messages › {}: {}",
-                    section.title,
-                    row.code,
-                    plain_text(text)
-                ),
+                label: format!("{} › Messages › {}: {}", section.title, row.code, text),
             });
         }
     }
     results
 }
 
-/// A topic line as a label shows it: no `**`, no backticks, no list item's leading dash.
+/// A Markdown source line as the window shows it, for `search`: `**` and backticks
+/// dropped, then a table row (a line starting with `|`) reads as its non-empty
+/// cells, each trimmed, joined by `": "`, its `|---|` rule line reading as nothing;
+/// any other line also loses a leading run of `#` and a space (a heading) or a
+/// leading `- ` (a list item).
 fn plain_text(line: &str) -> String {
     let unmarked = line.replace("**", "").replace('`', "");
-    let trimmed = unmarked.trim();
-    trimmed.strip_prefix("- ").unwrap_or(trimmed).to_owned()
+    let bare = unmarked.trim();
+    if bare.starts_with('|') {
+        if bare.chars().all(|c| matches!(c, ' ' | '|' | ':' | '-')) {
+            return String::new();
+        }
+        return bare
+            .split('|')
+            .map(str::trim)
+            .filter(|cell| !cell.is_empty())
+            .collect::<Vec<_>>()
+            .join(": ");
+    }
+    let hashes = bare.bytes().take_while(|&b| b == b'#').count();
+    let stripped = if let Some(rest) = bare.strip_prefix("- ") {
+        rest
+    } else if hashes > 0 && bare[hashes..].starts_with(' ') {
+        &bare[hashes + 1..]
+    } else {
+        bare
+    };
+    stripped.to_owned()
 }
 
 /// The generated Messages topic's table (the draft's `messagesTable`): a header row,
@@ -823,6 +868,99 @@ mod tests {
         assert_eq!(hits[0].paragraph, Some(1));
     }
 
+    /// One chapter whose one topic's body is `body`, for the search's
+    /// shown-text cases.
+    fn body_section(body: &'static str) -> Vec<(&'static str, HelpSection)> {
+        vec![(
+            "save-editor",
+            HelpSection {
+                title: "Save editor",
+                topics: vec![HelpTopic {
+                    slug: "command-line",
+                    title: "Running from a terminal",
+                    body,
+                }],
+                messages: Vec::new(),
+            },
+        )]
+    }
+
+    #[test]
+    fn a_search_matches_the_paragraph_as_shown_not_its_markdown_source() {
+        // A phrase the source wraps and marks up: bold across a soft break.
+        let chapters = body_section("Leave Edit mode first. **Reload and\nSave** then reads it.\n");
+        let hits = search(&chapters, "reload and save");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(
+            hits[0].label,
+            "Save editor › Running from a terminal › Leave Edit mode first. Reload and Save then reads it."
+        );
+        assert_eq!(hits[0].paragraph, Some(0));
+
+        // A match inside the first of two shown lines labels that line alone.
+        let chapters = body_section("First line hits here.\nSecond line does not.\n");
+        let hits = search(&chapters, "first line");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(
+            hits[0].label,
+            "Save editor › Running from a terminal › First line hits here."
+        );
+
+        // A fenced block's own lines are never shown, so they match nothing.
+        let chapters = body_section("```text\nUTW save-editor export-toml\n```\n");
+        assert!(search(&chapters, "text").is_empty());
+        let hits = search(&chapters, "export-toml");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(
+            hits[0].label,
+            "Save editor › Running from a terminal › UTW save-editor export-toml"
+        );
+
+        // A heading's `#` marks are not shown.
+        let chapters = body_section("### Useful\n\nMore text.\n");
+        let hits = search(&chapters, "useful");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(
+            hits[0].label,
+            "Save editor › Running from a terminal › Useful"
+        );
+
+        // A table row reads as its cells; its rule line reads as nothing.
+        let chapters = body_section(
+            "| File | Replaces |\n|---|---|\n| `placeholder_kit.dds` | The texture of a kit that has none |\n",
+        );
+        let hits = search(&chapters, "placeholder");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(
+            hits[0].label,
+            "Save editor › Running from a terminal › placeholder_kit.dds: The texture of a kit that has none"
+        );
+        assert!(search(&chapters, "---").is_empty());
+    }
+
+    #[test]
+    fn a_catalog_rows_hit_matches_and_labels_its_cells_as_shown() {
+        let chapters = vec![(
+            "c",
+            HelpSection {
+                title: "Compiler",
+                topics: Vec::new(),
+                messages: vec![CatalogRow {
+                    code: "c_code",
+                    severity: "Info",
+                    when: "The root holds a `NO_USE.txt` marker file.",
+                    effect: "plain",
+                }],
+            },
+        )];
+        let hits = search(&chapters, "no_use.txt marker");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(
+            hits[0].label,
+            "Compiler › Messages › c_code: The root holds a NO_USE.txt marker file."
+        );
+    }
+
     // A catalog row's label drops the same marks: the When cell is rendered
     // Markdown like a topic's body, so `players.txt` and `**bold**` list plain.
     #[test]
@@ -964,16 +1102,13 @@ mod tests {
         shell
     }
 
-    /// F1 opens the help, `settle` frames let the window land, a click focuses
+    /// F1 opens the help, a few frames let the window land, a click focuses
     /// the search box and `query` is typed as one `Text` event: the frame after.
-    fn search_for(
-        egui_ctx: &egui::Context,
-        app: &mut StudioApp,
-        query: &str,
-        settle: usize,
-    ) -> FrameOutput {
+    fn search_for(egui_ctx: &egui::Context, app: &mut StudioApp, query: &str) -> FrameOutput {
         frame(egui_ctx, app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(egui_ctx, app, settle).nodes;
+        // The window fades in and its chapter's header opens over counted
+        // frames: the node lands within a handful.
+        let nodes = idle(egui_ctx, app, 4).nodes;
         click(egui_ctx, app, search_box(&nodes));
         frame(
             egui_ctx,
@@ -993,9 +1128,15 @@ mod tests {
         query: &str,
         entry_label: &str,
     ) -> FrameOutput {
-        let nodes = search_for(egui_ctx, app, query, 15).nodes;
+        let nodes = search_for(egui_ctx, app, query).nodes;
         click(egui_ctx, app, entry(&nodes, entry_label));
-        idle(egui_ctx, app, 15)
+        // The jump's scroll animates over the input time, past the messages
+        // table's sizing pass and the frame the scroll is asked on: counted
+        // frames, then clock steps — the first can be the frame the scroll's
+        // target is set on, the second lands the animation.
+        idle(egui_ctx, app, 4);
+        frame_after(egui_ctx, app, 0.5);
+        frame_after(egui_ctx, app, 0.5)
     }
 
     // ST-HELP-05
@@ -1018,17 +1159,26 @@ mod tests {
             // iteration stands for a program run at that window size.
             let egui_ctx = test_context();
             let Shell { mut app, .. } = help_shell(dir.path());
-            let input = |events: Vec<egui::Event>| {
-                let mut input = raw_input(events, true, None, None);
+            let input = |events: Vec<egui::Event>, time: Option<f64>| {
+                let mut input = raw_input(events, true, time, None);
                 input.screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen));
                 input
             };
-            run_frame(&egui_ctx, &mut app, input(vec![key(egui::Key::F1, true)]));
-            // The window fades in: its node lands a few frames after it opens.
-            let mut out = run_frame(&egui_ctx, &mut app, input(Vec::new()));
-            for _ in 0..15 {
-                out = run_frame(&egui_ctx, &mut app, input(Vec::new()));
+            run_frame(
+                &egui_ctx,
+                &mut app,
+                input(vec![key(egui::Key::F1, true)], None),
+            );
+            // The window fades in over the input time: counted frames for
+            // its node to land, then one clock step.
+            for _ in 0..3 {
+                run_frame(&egui_ctx, &mut app, input(Vec::new(), None));
             }
+            let out = run_frame(
+                &egui_ctx,
+                &mut app,
+                input(Vec::new(), Some(egui_ctx.input(|i| i.time) + 0.5)),
+            );
             let bounds = help_window_node(&out.nodes)
                 .expect("the help window is drawn")
                 .bounds()
@@ -1052,7 +1202,7 @@ mod tests {
         let Shell { mut app, .. } = help_shell(dir.path());
         let egui_ctx = test_context();
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         let bounds = help_window_node(&nodes)
             .expect("the help window is drawn")
             .bounds()
@@ -1108,7 +1258,7 @@ mod tests {
         // F1 opens the window on the active tool's chapter, its first topic drawn.
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
         // The chapter's header animates open over about 0.2 s of frames.
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         assert!(
             help_window_node(&nodes).is_some(),
             "F1 opened the help window"
@@ -1160,7 +1310,7 @@ mod tests {
 
         // Clicking it draws the catalog: every code with its severity.
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         assert_eq!(app.help_window.showing(), Some(("b", "messages")));
         for text in ["beta_warn", "Warning", "beta_fatal", "Fatal"] {
             assert!(has_text(&nodes, text), "the catalog row is drawn: {text}");
@@ -1237,7 +1387,7 @@ mod tests {
         assert_eq!(rail, ["Alpha", "Beta", "Gamma"], "the rail's order");
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         assert_eq!(
             top_down(&nodes, &[Role::DisclosureTriangle]),
             [
@@ -1262,7 +1412,7 @@ mod tests {
         let egui_ctx = test_context();
 
         // A catalog code lists its row as "<chapter> › Messages › <code>: <when>".
-        let nodes = search_for(&egui_ctx, &mut app, "beta_warn", 10).nodes;
+        let nodes = search_for(&egui_ctx, &mut app, "beta_warn").nodes;
         click(
             &egui_ctx,
             &mut app,
@@ -1330,7 +1480,7 @@ mod tests {
         let Shell { mut app, .. } = help_shell(dir.path());
         let egui_ctx = test_context();
 
-        search_for(&egui_ctx, &mut app, "alpha", 10);
+        search_for(&egui_ctx, &mut app, "alpha");
         let nodes = idle(&egui_ctx, &mut app, 4).nodes;
 
         let bounds = |label: &str| {
@@ -1387,7 +1537,7 @@ mod tests {
         );
         let egui_ctx = test_context();
 
-        search_for(&egui_ctx, &mut app, "zzwide", 10);
+        search_for(&egui_ctx, &mut app, "zzwide");
         let out = idle(&egui_ctx, &mut app, 4);
 
         let label = format!("Alpha › Alpha start › {}", "zzwide ".repeat(40).trim_end());
@@ -1477,7 +1627,7 @@ mod tests {
             .find(|node| node.role() == Role::Link && node.label() == Some("alpha_error"))
             .expect("the code's link node");
         click(&egui_ctx, &mut app, link);
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         assert_eq!(
             app.help_window.showing(),
             Some(("a", "messages")),
@@ -1579,9 +1729,9 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
 
         // The wrapped label is the `Label` node carrying the whole cell text; its
         // `TextRun` children are per row (each one line tall).
@@ -1665,9 +1815,9 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
 
         let when = label_bounds(&nodes, "condition long enough")
             .expect("the long When cell")
@@ -1740,9 +1890,9 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
 
         let top = |code: &str| {
             label_bounds(&nodes, code)
@@ -1783,7 +1933,7 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         // A selectable_label reports its selected state as a toggle; the open
         // chapter's first topic is selected, the rest are not.
         let toggled = |nodes: &[accesskit::Node], label: &str| {
@@ -1797,7 +1947,7 @@ mod tests {
         assert_eq!(toggled(&nodes, "Messages"), Some(Some(Toggled::False)));
 
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         assert_eq!(toggled(&nodes, "Beta topic"), Some(Some(Toggled::False)));
         assert_eq!(toggled(&nodes, "Beta more"), Some(Some(Toggled::False)));
         assert_eq!(toggled(&nodes, "Messages"), Some(Some(Toggled::True)));
@@ -1813,7 +1963,7 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let shapes = idle(&egui_ctx, &mut app, 15).shapes;
+        let shapes = idle(&egui_ctx, &mut app, 5).shapes;
         let strong = egui_ctx
             .style_of(egui_ctx.theme())
             .visuals
@@ -2070,7 +2220,7 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         assert_eq!(app.help_window.showing(), Some(("a", "a-one")));
         let bounds = |text: &str| {
             label_bounds(&nodes, text)
@@ -2109,8 +2259,8 @@ mod tests {
             vec![calls_a],
         );
         let egui_ctx = test_context();
-        let input = |events: Vec<egui::Event>| {
-            let mut input = raw_input(events, true, None, None);
+        let input = |events: Vec<egui::Event>, time: Option<f64>| {
+            let mut input = raw_input(events, true, time, None);
             input.screen_rect = Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
                 egui::vec2(1280.0, 800.0),
@@ -2118,11 +2268,21 @@ mod tests {
             input
         };
 
-        run_frame(&egui_ctx, &mut app, input(vec![key(egui::Key::F1, true)]));
-        let mut out = run_frame(&egui_ctx, &mut app, input(Vec::new()));
-        for _ in 0..15 {
-            out = run_frame(&egui_ctx, &mut app, input(Vec::new()));
+        run_frame(
+            &egui_ctx,
+            &mut app,
+            input(vec![key(egui::Key::F1, true)], None),
+        );
+        // The window fades in over the input time: counted frames for its
+        // node to land, then one clock step.
+        for _ in 0..3 {
+            run_frame(&egui_ctx, &mut app, input(Vec::new(), None));
         }
+        let out = run_frame(
+            &egui_ctx,
+            &mut app,
+            input(Vec::new(), Some(egui_ctx.input(|i| i.time) + 0.5)),
+        );
         let pane_right = help_window_node(&out.nodes)
             .and_then(accesskit::Node::bounds)
             .expect("the help window's bounds")
@@ -2215,8 +2375,11 @@ mod tests {
             "Long › Long topic › zzdistinct target.",
         );
         // The jump's scroll animates over up to 0.3 s, longer than the jump's
-        // settling frames: let it land.
-        let out = idle(&egui_ctx, &mut app, 25);
+        // settling frames: counted frames, then clock steps past it — the
+        // first can be the frame the scroll's target is set on.
+        idle(&egui_ctx, &mut app, 4);
+        frame_after(&egui_ctx, &mut app, 0.5);
+        let out = frame_after(&egui_ctx, &mut app, 0.5);
         assert_eq!(
             app.help_window.highlight(),
             (Some(55), None),
@@ -2252,7 +2415,7 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         // The first paragraph is in view at the top.
         let first = label_bounds(&nodes, "firstpara opener").expect("first paragraph");
         assert!(first.bounds().unwrap().y0 >= pane_top(&nodes));
@@ -2276,7 +2439,7 @@ mod tests {
             true,
         );
         // egui smooths wheel input across frames: the queued delta drains over a few.
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         let first = label_bounds(&nodes, "firstpara opener");
         assert!(
             first.is_none() || first.unwrap().bounds().unwrap().y1 <= pane_top(&nodes),
@@ -2285,7 +2448,7 @@ mod tests {
 
         // A topic jump scrolls the pane back to its top.
         click(&egui_ctx, &mut app, entry(&nodes, "Long topic"));
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 6).nodes;
         let first = label_bounds(&nodes, "firstpara opener").expect("first paragraph");
         assert!(
             first.bounds().unwrap().y0 >= pane_top(&nodes) - 1.0,
@@ -2322,7 +2485,9 @@ mod tests {
         });
         let nodes = idle(&egui_ctx, &mut app, 2).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Open help"));
-        let nodes = idle(&egui_ctx, &mut app, 20).nodes;
+        idle(&egui_ctx, &mut app, 4);
+        frame_after(&egui_ctx, &mut app, 0.5);
+        let nodes = frame_after(&egui_ctx, &mut app, 0.5).nodes;
         assert_eq!(app.help_window.showing(), Some(("b", "messages")));
         assert_eq!(app.help_window.highlight(), (None, Some("row_30")));
 
@@ -2372,7 +2537,7 @@ mod tests {
         });
         let nodes = idle(&egui_ctx, &mut app, 2).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Open help"));
-        let nodes = idle(&egui_ctx, &mut app, 20).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 6).nodes;
         let before = label_bounds(&nodes, "row_30")
             .expect("the anchored row")
             .bounds()
@@ -2397,7 +2562,7 @@ mod tests {
             ],
             true,
         );
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         let moved = match label_bounds(&nodes, "row_30") {
             Some(node) => before - node.bounds().unwrap().y0,
             None => f64::MAX,
@@ -2408,21 +2573,18 @@ mod tests {
         );
     }
 
-    // The draft's `hl.scrollIntoView()` stands the hit at the pane's top: a jump's
-    // anchored row lands there, the scroll's own margin under it. The row's
-    // When cell wraps over several lines, so the code cell stands in the row's
-    // middle and the mark's top is the row's.
-    #[test]
-    fn a_row_jump_scrolls_the_row_to_the_topic_panes_top() {
-        let dir = TestDir::new("help_rowtop");
-        let mut section = rows_section();
-        section.messages[30].when = Box::leak("when it happens ".repeat(12).into_boxed_str());
+    /// `section` as the stub tool `b`'s help, opened at its `row_30` by a
+    /// notice's Open help action: the frame once the jump's scroll has landed.
+    /// The scroll animates over up to 0.3 s past a modal's settle frames:
+    /// counted frames, then two clock steps, since the first can be the frame
+    /// the scroll's target is set on.
+    fn jump_to_row_30(dir: &std::path::Path, section: HelpSection) -> (egui::Context, FrameOutput) {
         let (b, calls_b) = stub_help("b", "Beta", None, section);
         let Shell { mut app, ctx, .. } = shell_with(
-            test_settings(dir.path()),
+            test_settings(dir),
             vec![b],
             &[],
-            Some(dir.path().to_path_buf()),
+            Some(dir.to_path_buf()),
             vec![calls_b],
         );
         let egui_ctx = test_context();
@@ -2441,10 +2603,23 @@ mod tests {
         });
         let nodes = idle(&egui_ctx, &mut app, 2).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Open help"));
-        // The jump's scroll animates over up to 0.3 s, past a modal's settle
-        // frames: let it land.
-        let out = idle(&egui_ctx, &mut app, 25);
+        idle(&egui_ctx, &mut app, 4);
+        frame_after(&egui_ctx, &mut app, 0.5);
+        let out = frame_after(&egui_ctx, &mut app, 0.5);
         assert_eq!(app.help_window.highlight(), (None, Some("row_30")));
+        (egui_ctx, out)
+    }
+
+    // The draft's `hl.scrollIntoView()` stands the hit at the pane's top: a jump's
+    // anchored row lands there, the scroll's own margin under it. The row's
+    // When cell wraps over several lines, so the code cell stands in the row's
+    // middle and the mark's top is the row's.
+    #[test]
+    fn a_row_jump_scrolls_the_row_to_the_topic_panes_top() {
+        let dir = TestDir::new("help_rowtop");
+        let mut section = rows_section();
+        section.messages[30].when = Box::leak("when it happens ".repeat(12).into_boxed_str());
+        let (egui_ctx, out) = jump_to_row_30(dir.path(), section);
 
         let code = label_bounds(&out.nodes, "row_30").expect("the anchored row's code node");
         // The row's mark, the hit green over its four cells: its top is the
@@ -2480,6 +2655,55 @@ mod tests {
         );
     }
 
+    // The mark is the four cells' union: a row tall on its Effect cell alone
+    // still gets its green over the cell's text, first line to last.
+    #[test]
+    fn a_row_jump_marks_a_row_tall_on_its_effect_cell() {
+        let dir = TestDir::new("help_roweff");
+        let mut section = rows_section();
+        section.messages[30].effect = Box::leak("effectwrap ".repeat(40).into_boxed_str());
+        let (egui_ctx, out) = jump_to_row_30(dir.path(), section);
+
+        let code = label_bounds(&out.nodes, "row_30").expect("the anchored row's code node");
+        let green = crate::theme::palette(&egui_ctx.global_style().visuals).search_hit;
+        let mark = out
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Rect(shape)
+                    if shape.fill == green && shape.rect.contains(centre(code)) =>
+                {
+                    Some(shape.rect)
+                }
+                _ => None,
+            })
+            .expect("the hit green marks the row");
+
+        // The Effect cell's painted text: its galleys wrapped over the cell's
+        // lines, their union's top the first line's and its bottom the last's.
+        let mut text = egui::Rect::NOTHING;
+        for clipped in &out.shapes {
+            if let egui::Shape::Text(shape) = &clipped.shape
+                && shape.galley.text().contains("effectwrap")
+            {
+                text = text.union(egui::Rect::from_min_size(shape.pos, shape.galley.size()));
+            }
+        }
+        assert_ne!(
+            text,
+            egui::Rect::NOTHING,
+            "the Effect cell's text is painted"
+        );
+        assert!(
+            mark.min.y <= text.min.y + 0.5,
+            "the mark covers the Effect text's first line ({mark:?} vs {text:?})"
+        );
+        assert!(
+            mark.max.y >= text.max.y - 0.5,
+            "the mark covers the Effect text's last line ({mark:?} vs {text:?})"
+        );
+    }
+
     #[test]
     fn a_when_cell_link_jumps_to_its_target() {
         let dir = TestDir::new("help_celllink");
@@ -2499,12 +2723,12 @@ mod tests {
         // Alpha's chapter opens on `alpha-start`; click its Messages entry, then the
         // link in the first row's When cell.
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         assert_eq!(app.help_window.showing(), Some(("a", "alpha-start")));
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "the other topic"));
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         assert_eq!(
             app.help_window.showing(),
             Some(("b", "beta-topic")),
@@ -2519,7 +2743,7 @@ mod tests {
         let Shell { mut app, .. } = help_shell(dir.path());
         let egui_ctx = test_context();
 
-        let nodes = search_for(&egui_ctx, &mut app, "alpha", 15).nodes;
+        let nodes = search_for(&egui_ctx, &mut app, "alpha").nodes;
         assert!(
             has_label(
                 &nodes,
@@ -2531,7 +2755,7 @@ mod tests {
         // A click on another topic's tree entry (Beta's open chapter) jumps to it
         // and clears the box.
         click(&egui_ctx, &mut app, entry(&nodes, "Beta more"));
-        idle(&egui_ctx, &mut app, 15);
+        idle(&egui_ctx, &mut app, 5);
         assert!(
             app.help_window.search_text().is_empty(),
             "the tree click cleared the search box"
@@ -2611,9 +2835,9 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         let code = label_bounds(&nodes, "a_very_long_message_code_with_forty_characters_x")
             .expect("the code node");
         assert!(
@@ -2639,9 +2863,9 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
         assert!(has_text(&nodes, "bold"), "the strong text is drawn");
         assert!(has_text(&nodes, "code"), "the code span is drawn");
         assert!(
@@ -2661,7 +2885,7 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let out = idle(&egui_ctx, &mut app, 15);
+        let out = idle(&egui_ctx, &mut app, 5);
 
         // The panel's right edge: the window's content left (the search box spans
         // the content width, so its own left edge is the panel's) plus the panel's
@@ -2699,17 +2923,24 @@ mod tests {
         );
     }
 
-    /// A chapter carrying the longest topic name the tools have (each tool's
-    /// `Running from a terminal`), under the Save editor's own title.
+    /// A chapter carrying the longest topic name a tool has: the Save
+    /// editor's `The team view and the Team menu`
+    /// (`crates/tools/save_editor/src/lib.rs`), under the Save editor's own
+    /// title.
     fn terminal_section() -> HelpSection {
         HelpSection {
             title: "Save editor",
             topics: vec![HelpTopic {
-                slug: "command-line",
-                title: "Running from a terminal",
+                slug: "team",
+                title: "The team view and the Team menu",
                 body: "Run it from a terminal.\n",
             }],
-            messages: Vec::new(),
+            messages: vec![CatalogRow {
+                code: "team_info",
+                severity: "Info",
+                when: "the team view opens",
+                effect: "it lists the team",
+            }],
         }
     }
 
@@ -2733,7 +2964,8 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let out = idle(&egui_ctx, &mut app, 15);
+        idle(&egui_ctx, &mut app, 4);
+        let out = frame_after(&egui_ctx, &mut app, 0.5);
         let content_left = search_box(&out.nodes)
             .bounds()
             .expect("the search box carries bounds")
@@ -2747,7 +2979,7 @@ mod tests {
         let edge = tree_right_edge(&out, separator);
         for (role, label) in [
             (Role::DisclosureTriangle, "First run and data location"),
-            (Role::Button, "Running from a terminal"),
+            (Role::Button, "The team view and the Team menu"),
         ] {
             let bounds = out
                 .nodes
@@ -2760,6 +2992,25 @@ mod tests {
                 "{label:?} ends at {} past the tree's edge at {edge}",
                 bounds.x1
             );
+            // The painted text ends left of the edge too, wrapped or not:
+            // the galleys starting left of it (the topic pane's own copy of
+            // the title starts right of it and is not the tree's).
+            let text_right = out
+                .shapes
+                .iter()
+                .filter_map(|clipped| match &clipped.shape {
+                    egui::Shape::Text(shape)
+                        if shape.galley.text().contains(label) && f64::from(shape.pos.x) < edge =>
+                    {
+                        Some(f64::from(shape.pos.x) + f64::from(shape.galley.size().x))
+                    }
+                    _ => None,
+                })
+                .fold(f64::NEG_INFINITY, f64::max);
+            assert!(
+                text_right > f64::NEG_INFINITY && text_right <= edge,
+                "{label:?}'s painted text ends at {text_right} past the tree's edge at {edge}"
+            );
         }
         assert!(
             (edge - content_left - 220.0).abs() <= 1.0,
@@ -2768,9 +3019,10 @@ mod tests {
         );
     }
 
-    // A topic's row in the tree is not a control, but the selection blue
-    // never fills without its edge: the shown topic's blue is stroked in
-    // the fill's `edge_color` at rest.
+    // A tree row is not a control, but the selection blue never fills
+    // without its edge: the shown entry's blue is stroked in the fill's
+    // `edge_color` at rest — the Messages entry's too, picked by
+    // `shown_messages` rather than a topic index.
     #[test]
     fn the_shown_topics_row_draws_its_blue_with_its_edge() {
         let dir = TestDir::new("help_tree_row_edge");
@@ -2787,15 +3039,29 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let out = idle(&egui_ctx, &mut app, 15);
+        let nodes = idle(&egui_ctx, &mut app, 5).nodes;
+        click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
+        idle(&egui_ctx, &mut app, 4);
+        // The click leaves the pointer on the row, whose edge paints only at
+        // rest: move it off before the measured frame.
+        frame(
+            &egui_ctx,
+            &mut app,
+            vec![egui::Event::PointerMoved(egui::pos2(4.0, 4.0))],
+            true,
+        );
+        let out = idle(&egui_ctx, &mut app, 2);
+        assert_eq!(
+            app.help_window.showing(),
+            Some(("save-editor", "messages")),
+            "premise: the Messages entry is the shown one"
+        );
         let topic = out
             .nodes
             .iter()
-            .find(|node| {
-                node.role() == Role::Button && node.label() == Some("Running from a terminal")
-            })
+            .find(|node| node.role() == Role::Button && node.label() == Some("Messages"))
             .and_then(accesskit::Node::bounds)
-            .expect("the topic's row");
+            .expect("the Messages row");
         let blue = egui_ctx.global_style().visuals.selection.bg_fill;
         let edge = crate::theme::edge_color(&egui_ctx.global_style().visuals, blue);
         let over: Vec<_> = out
@@ -2839,7 +3105,8 @@ mod tests {
         let egui_ctx = test_context();
 
         frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-        let out = idle(&egui_ctx, &mut app, 15);
+        idle(&egui_ctx, &mut app, 4);
+        let out = frame_after(&egui_ctx, &mut app, 0.5);
         let bounds = |label: &str| {
             out.nodes
                 .iter()
@@ -2907,86 +3174,224 @@ mod tests {
         );
     }
 
+    /// Each theme with its search-hit green, written out rather than read from
+    /// the palette, so a lookup that ignores the theme fails.
+    const HIT_GREENS: [(crate::settings::Theme, egui::Color32); 2] = [
+        (
+            crate::settings::Theme::Dark,
+            egui::Color32::from_rgb(0x2a, 0x3a, 0x1e),
+        ),
+        (
+            crate::settings::Theme::Light,
+            egui::Color32::from_rgb(0xa7, 0xdb, 0x80),
+        ),
+    ];
+
     // A search jump's mark is the drafts' highlight green, not the selection
-    // blue, which marks a choice.
+    // blue, which marks a choice: each theme's own value, the frame's corner
+    // radius read from the style as the catalog row's mark's is.
     #[test]
     fn a_search_jump_fills_the_paragraph_in_the_hit_green() {
         let dir = TestDir::new("help_parahit");
-        let Shell { mut app, .. } = help_shell(dir.path());
+        let mut window_fills = Vec::new();
+        for (theme, green) in HIT_GREENS {
+            let Shell {
+                mut app, settings, ..
+            } = help_shell(dir.path());
+            settings.lock().unwrap().common.theme = theme;
+            let egui_ctx = test_context();
+
+            let out = jump_through_search(
+                &egui_ctx,
+                &mut app,
+                "TeAmS",
+                "Alpha › Alpha start › Alpha keeps its TEAMS in a folder.",
+            );
+            assert_eq!(
+                app.help_window.highlight(),
+                (Some(0), None),
+                "premise: the jump marked the paragraph"
+            );
+
+            let paragraph = label_bounds(&out.nodes, "Alpha keeps its TEAMS")
+                .expect("the jumped-to paragraph's node");
+            let at = centre(paragraph);
+            let fills = |colour| {
+                out.shapes.iter().any(|clipped| match &clipped.shape {
+                    egui::Shape::Rect(shape) => shape.fill == colour && shape.rect.contains(at),
+                    _ => false,
+                })
+            };
+            let mark = out
+                .shapes
+                .iter()
+                .find_map(|clipped| match &clipped.shape {
+                    egui::Shape::Rect(shape) if shape.fill == green && shape.rect.contains(at) => {
+                        Some(shape)
+                    }
+                    _ => None,
+                })
+                .unwrap_or_else(|| {
+                    panic!("the hit green fills a rect over the paragraph ({theme:?})")
+                });
+            let radius = egui_ctx
+                .global_style()
+                .visuals
+                .widgets
+                .noninteractive
+                .corner_radius;
+            assert_ne!(
+                radius,
+                egui::CornerRadius::ZERO,
+                "premise: the style's corner radius is non-zero"
+            );
+            assert_eq!(
+                mark.corner_radius, radius,
+                "the hit frame's corners ({theme:?})"
+            );
+            assert!(
+                fills(green),
+                "the hit green fills a rect over the paragraph ({theme:?})"
+            );
+            assert!(
+                !fills(egui_ctx.global_style().visuals.selection.bg_fill),
+                "the selection blue does not mark a search hit ({theme:?})"
+            );
+            window_fills.push(egui_ctx.global_style().visuals.window_fill);
+        }
+        assert_ne!(
+            window_fills[0], window_fills[1],
+            "premise: the two themes' window fills differ"
+        );
+    }
+
+    // A code block's own background is `extreme_bg_color`, painted over the
+    // hit's frame: inside the mark it takes the hit green too, so the block's
+    // text still stands on green.
+    #[test]
+    fn a_search_jump_marks_a_fenced_blocks_text_on_the_hit_green() {
+        let dir = TestDir::new("help_fencehit");
+        let mut section = beta_section();
+        section.topics[0].body = "Run it:\n\n```text\nUTW save-editor export-toml\n```\n";
+        let (b, calls_b) = stub_help("b", "Beta", None, section);
+        let Shell { mut app, .. } = shell_with(
+            test_settings(dir.path()),
+            vec![b],
+            &[],
+            Some(dir.path().to_path_buf()),
+            vec![calls_b],
+        );
         let egui_ctx = test_context();
 
         let out = jump_through_search(
             &egui_ctx,
             &mut app,
-            "TeAmS",
-            "Alpha › Alpha start › Alpha keeps its TEAMS in a folder.",
+            "export-toml",
+            "Beta › Beta topic › UTW save-editor export-toml",
         );
         assert_eq!(
             app.help_window.highlight(),
-            (Some(0), None),
-            "premise: the jump marked the paragraph"
+            (Some(1), None),
+            "premise: the jump marked the fenced paragraph"
         );
 
-        let paragraph = label_bounds(&out.nodes, "Alpha keeps its TEAMS")
-            .expect("the jumped-to paragraph's node");
-        let at = centre(paragraph);
-        let fills = |colour| {
-            out.shapes.iter().any(|clipped| match &clipped.shape {
-                egui::Shape::Rect(shape) => shape.fill == colour && shape.rect.contains(at),
-                _ => false,
+        // The block's text: the monospace galley holding the command, in the
+        // topic pane (the results list's label holds it too, in body text).
+        let (text_index, text_rect) = out
+            .shapes
+            .iter()
+            .enumerate()
+            .find_map(|(index, clipped)| match &clipped.shape {
+                egui::Shape::Text(shape)
+                    if shape.galley.text().contains("UTW save-editor export-toml")
+                        && shape.galley.job.sections.iter().any(|section| {
+                            section.format.font_id.family == egui::FontFamily::Monospace
+                        }) =>
+                {
+                    Some((
+                        index,
+                        egui::Rect::from_min_size(shape.pos, shape.galley.size()),
+                    ))
+                }
+                _ => None,
             })
-        };
-        assert!(
-            fills(crate::theme::palette(&egui_ctx.global_style().visuals).search_hit),
-            "the hit green fills a rect over the paragraph"
-        );
-        assert!(
-            !fills(egui_ctx.global_style().visuals.selection.bg_fill),
-            "the selection blue does not mark a search hit"
+            .expect("the block's text is painted");
+        let at = text_rect.center();
+        // The topmost filled rect painted under the text and holding the
+        // point: the block's own background.
+        let under = out.shapes[..text_index]
+            .iter()
+            .rev()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Rect(shape)
+                    if shape.fill != egui::Color32::TRANSPARENT && shape.rect.contains(at) =>
+                {
+                    Some(shape.fill)
+                }
+                _ => None,
+            })
+            .expect("a filled rect lies under the block's text at its centre");
+        assert_eq!(
+            under,
+            crate::theme::palette(&egui_ctx.global_style().visuals).search_hit,
+            "the block's background is the hit green"
         );
     }
 
     // The catalog row's mark is the same green, opaque and painted under the
-    // row's text (the shapes are in paint order: a lower index is under).
+    // row's text (the shapes are in paint order: a lower index is under), on
+    // each theme's own value.
     #[test]
     fn a_row_jump_marks_the_row_in_the_hit_green_under_its_text() {
         let dir = TestDir::new("help_rowhit");
-        let Shell { mut app, .. } = help_shell(dir.path());
-        let egui_ctx = test_context();
+        let mut window_fills = Vec::new();
+        for (theme, green) in HIT_GREENS {
+            let Shell {
+                mut app, settings, ..
+            } = help_shell(dir.path());
+            settings.lock().unwrap().common.theme = theme;
+            let egui_ctx = test_context();
 
-        let out = jump_through_search(
-            &egui_ctx,
-            &mut app,
-            "beta_warn",
-            "Beta › Messages › beta_warn: beta warns",
-        );
-        assert_eq!(
-            app.help_window.highlight(),
-            (None, Some("beta_warn")),
-            "premise: the jump marked the row"
-        );
+            let out = jump_through_search(
+                &egui_ctx,
+                &mut app,
+                "beta_warn",
+                "Beta › Messages › beta_warn: beta warns",
+            );
+            assert_eq!(
+                app.help_window.highlight(),
+                (None, Some("beta_warn")),
+                "premise: the jump marked the row"
+            );
 
-        let row = label_bounds(&out.nodes, "beta_warn").expect("the marked row's code cell");
-        let at = centre(row);
-        let green = crate::theme::palette(&egui_ctx.global_style().visuals).search_hit;
-        let mut fill_index = None;
-        let mut text_index = None;
-        for (index, clipped) in out.shapes.iter().enumerate() {
-            match &clipped.shape {
-                egui::Shape::Rect(shape) if shape.fill == green && shape.rect.contains(at) => {
-                    fill_index.get_or_insert(index);
+            let row = label_bounds(&out.nodes, "beta_warn").expect("the marked row's code cell");
+            let at = centre(row);
+            let mut fill_index = None;
+            let mut text_index = None;
+            for (index, clipped) in out.shapes.iter().enumerate() {
+                match &clipped.shape {
+                    egui::Shape::Rect(shape) if shape.fill == green && shape.rect.contains(at) => {
+                        fill_index.get_or_insert(index);
+                    }
+                    egui::Shape::Text(shape) if shape.galley.text() == "beta_warn" => {
+                        text_index.get_or_insert(index);
+                    }
+                    _ => {}
                 }
-                egui::Shape::Text(shape) if shape.galley.text() == "beta_warn" => {
-                    text_index.get_or_insert(index);
-                }
-                _ => {}
             }
+            let fill_index =
+                fill_index.unwrap_or_else(|| panic!("the hit green fills the row ({theme:?})"));
+            let text_index = text_index.expect("the row's code text is drawn");
+            assert!(
+                fill_index < text_index,
+                "the mark is painted under the row's text: shape {fill_index} before \
+                 {text_index} ({theme:?})"
+            );
+            window_fills.push(egui_ctx.global_style().visuals.window_fill);
         }
-        let fill_index = fill_index.expect("the hit green fills the row");
-        let text_index = text_index.expect("the row's code text is drawn");
-        assert!(
-            fill_index < text_index,
-            "the mark is painted under the row's text: shape {fill_index} before {text_index}"
+        assert_ne!(
+            window_fills[0], window_fills[1],
+            "premise: the two themes' window fills differ"
         );
     }
 }

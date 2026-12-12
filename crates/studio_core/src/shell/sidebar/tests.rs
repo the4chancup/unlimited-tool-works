@@ -808,11 +808,13 @@ fn an_inactive_row_paints_no_background_until_it_is_touched() {
     );
 }
 
-// A row is not a control, so the theme's resting stroke, a live control's
-// edge, does not reach it: the active row at rest paints its fill with no
-// edge, and a hovered one the hovered stroke it has.
+// What this reads is the row's egui frame, not the selection's edge —
+// `resting_edge` strokes the fill's `edge_color` over the row separately
+// (`the_active_row_alone_draws_the_selections_edge`). The frame's own stroke
+// is the theme's resting grey a live control would carry: a row paints none
+// at rest, and the hovered stroke it has hovered.
 #[test]
-fn an_active_row_paints_no_edge_at_rest_and_the_hover_stroke_hovered() {
+fn an_active_rows_frame_has_no_resting_stroke_and_the_hovered_stroke_hovered() {
     let Shell { mut app, _dir, .. } = shell();
     let egui_ctx = test_context();
 
@@ -1001,6 +1003,23 @@ fn the_active_row_alone_draws_the_selections_edge() {
         edge_at(&out, entry(&out.nodes, "A").bounds().unwrap(), edge).is_some(),
         "the active row carries the light edge"
     );
+}
+
+// The resting edge strokes the row's whole rect in either place: opened by
+// resting on another entry, the active row's edge is as wide as its open
+// row, not only the icon cell the rail's row shares with it.
+#[test]
+fn the_active_rows_edge_spans_its_open_row() {
+    let Shell { mut app, _dir, .. } = shell();
+    let egui_ctx = test_context();
+
+    let rail = frame_at(&egui_ctx, &mut app, Vec::new(), true, Some(0.9));
+    let out = open_sidebar(&egui_ctx, &mut app, entry(&rail.nodes, "B"), 1.0);
+    let visuals = egui_ctx.style_of(egui_ctx.theme()).visuals.clone();
+    let edge = crate::theme::edge_color(&visuals, visuals.selection.bg_fill);
+    let bounds = entry(&out.nodes, "A").bounds().unwrap();
+    edge_at(&out, bounds, edge)
+        .expect("the active row's edge spans its open row, not only the icon cell");
 }
 
 // No entry keeps room for a bar at its left: the only fill a row paints
@@ -3318,8 +3337,13 @@ fn every_rail_icon_sits_at_the_icon_cells_centre_on_the_rail_and_open() {
         .filter(|entry| entry.id != "save-editor")
         .map(|entry| entry.icon)
         .collect();
-    // The registered stub's icon, the help's and the gear's.
-    glyphs.extend(["i", crate::icons::QUESTION, crate::icons::GEAR]);
+    // The registered stub's icon, the help's, the gear's and the report's.
+    glyphs.extend([
+        "i",
+        crate::icons::QUESTION,
+        crate::icons::GEAR,
+        crate::icons::WARNING,
+    ]);
     let (rail, open) = rail_and_open_at_draft_window("Save editor");
     let row = rail_bounds(&rail.nodes, "Save editor");
     let cell = row.x1 - row.x0;

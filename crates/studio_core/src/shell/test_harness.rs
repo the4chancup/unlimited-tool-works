@@ -792,6 +792,15 @@ pub(super) fn idle(ctx: &egui::Context, app: &mut StudioApp, n: usize) -> FrameO
     out
 }
 
+/// One frame with no input whose clock is `seconds` past the context's last:
+/// egui's animations, scrolls and cooldowns read the input time, so this one
+/// frame lands what a run of `idle` frames would take many of, each drawing
+/// the whole view.
+pub(super) fn frame_after(ctx: &egui::Context, app: &mut StudioApp, seconds: f64) -> FrameOutput {
+    let time = ctx.input(|input| input.time) + seconds;
+    frame_at(ctx, app, Vec::new(), true, Some(time))
+}
+
 /// A node carries `needle` as its text: label-role nodes (plain text, tooltips, the
 /// planned entries) keep theirs in `value`.
 pub(super) fn has_text(nodes: &[accesskit::Node], needle: &str) -> bool {

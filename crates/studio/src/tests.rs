@@ -168,6 +168,29 @@ fn every_catalog_row_is_written_for_a_member() {
     assert!(hits.is_empty(), "{}", hits.join("\n"));
 }
 
+// The longest topic title a tool carries is the fixture of studio_core's
+// tree-width test (`terminal_section` in `shell::help_window`'s tests): a
+// tool whose title outgrows it moves that fixture, so the 220-point tree is
+// held to the real longest name.
+#[test]
+fn no_topic_title_is_longer_than_the_tree_width_tests() {
+    const LONGEST: &str = "The team view and the Team menu";
+    let mut longer = Vec::new();
+    for tool in tools() {
+        for topic in &tool.help().topics {
+            if topic.title.chars().count() > LONGEST.chars().count() {
+                longer.push(format!("{} {}: {:?}", tool.id(), topic.slug, topic.title));
+            }
+        }
+    }
+    assert!(
+        longer.is_empty(),
+        "a topic title is longer than {LONGEST:?}; put it in studio_core's \
+         tree-width test as the longest: {}",
+        longer.join("\n")
+    );
+}
+
 /// The bundled file's `pes_folder_path` line.
 const BUNDLED_PES_FOLDER_LINE: &str =
     "pes_folder_path = 'C:\\Program Files (x86)\\Pro Evolution Soccer 20**'";
