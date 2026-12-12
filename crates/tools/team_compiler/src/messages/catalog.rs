@@ -1239,8 +1239,8 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "teams_list_read_only",
         CatalogSeverity::Warning,
-        r#"An ID typed into an export's ID cell in the grid could not be added to the teams list, because the data folder cannot be written to."#,
-        r#"The teams list is not changed. Make the data folder writable, then type the ID again."#,
+        r#"An ID typed into an export's ID cell in the grid could not be added to the teams list: the data folder is missing or cannot be written to, or the teams list there cannot be read."#,
+        r#"The teams list is not changed. Make the data folder writable or fix `teams_list.txt`, then type the ID again."#,
     ),
     (
         "export_tag_missing",

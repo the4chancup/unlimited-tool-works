@@ -207,6 +207,12 @@ pub fn clear_typed_id(ctx: &egui::Context, row: &str) {
     ctx.data_mut(|data| data.remove::<String>(typed_id_memory(row)));
 }
 
+/// The text the member typed into the ID cell of the row `row`, if the cell holds any:
+/// what [`clear_typed_id`] drops.
+pub fn typed_id(ctx: &egui::Context, row: &str) -> Option<String> {
+    ctx.data(|data| data.get_temp::<String>(typed_id_memory(row)))
+}
+
 /// A row's height: a line's for each of its lines, one at least.
 fn row_height(row: &Row) -> f32 {
     let lines = match &row.body {
@@ -556,8 +562,9 @@ impl Grid<'_> {
 
     /// The ID cell of the row keyed `row`: the ID in the strong text on the widgets' grey,
     /// nothing, or `???` on the error red, there as a field to type into when the cell has a
-    /// tooltip; each with its tooltip on hover. Returns the field's text when Enter confirmed
-    /// it this frame.
+    /// tooltip; each with its tooltip on hover. While a check runs, the cell takes the
+    /// Checking colours and offers no field, as every cell does. Returns the field's text
+    /// when Enter confirmed it this frame.
     fn id_cell(&mut self, id: &IdCell, row: &str, rect: Rect) -> Option<String> {
         let visuals = self.ui.visuals();
         let (fill, colour, text, tooltip) = match id {
@@ -580,9 +587,15 @@ impl Grid<'_> {
                 tooltip.as_deref(),
             ),
         };
-        let field = match id {
-            IdCell::Missing { tooltip: Some(_) } => tooltip,
-            IdCell::Known(_) | IdCell::Blank { .. } | IdCell::Missing { tooltip: None } => None,
+        let field = match (self.checking, id) {
+            (false, IdCell::Missing { tooltip: Some(_) }) => tooltip,
+            _ => None,
+        };
+        let (fill, colour) = if self.checking {
+            let checking_look = look(CellState::Checking, None, visuals);
+            (checking_look.fill, checking_look.text)
+        } else {
+            (fill, colour)
         };
         let painter = self.ui.painter();
         painter.rect_filled(rect, RADIUS, fill);

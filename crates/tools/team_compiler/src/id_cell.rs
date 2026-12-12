@@ -100,9 +100,9 @@ pub(crate) fn teams_list_file(ctx: &ToolContext) -> Option<PathBuf> {
 
 /// Gives `team` the ID `id` in the teams list at `path` ([`TeamsList::assign`]): the list
 /// is read from there (the bundled list when the file is missing), then written back whole,
-/// replacing the file. Any failure leaves the file as it was: no `path` (a relative setting
-/// with no data folder), a
-/// file that cannot be read or is no teams list, a write the folder refuses.
+/// replacing the file. Any failure leaves the file as it was: no `path` (a relative
+/// setting with no data folder), a file that cannot be read or is no teams list, a write
+/// the folder refuses.
 pub(crate) fn write(path: Option<&Path>, id: TeamId, team: TeamName) -> anyhow::Result<()> {
     let path = path.context("there is no data folder to write the teams list in")?;
     let parsed = match fs::read_to_string(path) {
@@ -309,5 +309,30 @@ mod tests {
         assert!(write(Some(&path), id(713), team("egg")).is_err());
         assert_eq!(fs::read_to_string(&data).unwrap(), "a file");
         assert!(write(None, id(713), team("egg")).is_err());
+    }
+
+    #[test]
+    fn a_file_that_is_no_teams_list_fails_the_write_and_keeps_its_bytes() {
+        let temp = scratch("id_cell_write_unparseable");
+        let path = temp.path().join("teams_list.txt");
+        fs::write(&path, "not a teams list").unwrap();
+        assert!(write(Some(&path), id(713), team("egg")).is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"not a teams list");
+    }
+
+    #[test]
+    fn a_path_that_is_a_folder_fails_the_write_and_creates_nothing() {
+        let temp = scratch("id_cell_write_folder");
+        let path = temp.path().join("teams_list.txt");
+        fs::create_dir(&path).unwrap();
+        let error = write(Some(&path), id(713), team("egg")).unwrap_err();
+        assert!(
+            format!("{error:#}").contains("cannot read"),
+            "the read's own error: {error:#}"
+        );
+        assert!(
+            fs::read_dir(&path).unwrap().next().is_none(),
+            "nothing created inside it"
+        );
     }
 }

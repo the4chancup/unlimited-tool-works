@@ -166,17 +166,30 @@ impl Tool {
             .set(&entered.row, Some(note), self.live_check.rows());
     }
 
-    /// A click on a row's question: Yes gives its team the ID it asked about, No takes the
-    /// question away, the typed text kept.
+    /// A click on a row's question: No takes the question away, the typed text kept. Yes
+    /// answers from the ID cell's current text, as the draft's `confirmId(r, true)` does:
+    /// a text that is no team ID leaves the `NotAnId` note in the question's place, and any
+    /// other is written — Yes being the answer to "reassign?".
     fn answer_question(&mut self, ctx: &ToolContext, egui_ctx: &egui::Context, button: RowButton) {
-        let Some(Note::InUse { id, .. }) = self.id_notes.get(&button.row) else {
+        if !matches!(self.id_notes.get(&button.row), Some(Note::InUse { .. })) {
+            return;
+        }
+        if button.index != id_cell::YES {
+            self.id_notes.set(&button.row, None, self.live_check.rows());
+            return;
+        }
+        let Some(list) = self.live_check.teams_list() else {
             return;
         };
-        if button.index == id_cell::YES {
-            let id = *id;
-            self.write_id(ctx, egui_ctx, &button.row, id);
-        } else {
-            self.id_notes.set(&button.row, None, self.live_check.rows());
+        let text = export_grid::typed_id(egui_ctx, &button.row).unwrap_or_default();
+        match id_cell::verdict(&text, list) {
+            Verdict::NotAnId => {
+                self.id_notes
+                    .set(&button.row, Some(Note::NotAnId), self.live_check.rows())
+            }
+            Verdict::InUse { id, .. } | Verdict::Free(id) => {
+                self.write_id(ctx, egui_ctx, &button.row, id);
+            }
         }
     }
 
