@@ -417,9 +417,13 @@ TC-GUI-18  GIVEN `UTW --gui compiler compile` with an export in the exports fold
                 warnings alone still close it), and stays open otherwise; a manual Compile click
                 with the setting on never closes it
 TC-GUI-19  GIVEN the settings menu open on the Compiler's section
-           WHEN cpk_name is edited
-           THEN the settings file's [compiler] table holds the new value and the next
-                compile writes a CPK of that name
+           WHEN a row is changed: cpk_name typed and Enter pressed, a checkbox clicked, DDS
+                compression picked, or the part size cap typed and Enter pressed
+           THEN the settings file's [compiler] table holds the new value as the file spells it
+                (`true`, `"auto"`, a whole number of bytes), every other key as it was, and
+                the next compile writes a CPK of the new cpk_name; a text typed with no Enter
+                and no focus loss is not written; each row's label tooltip leads with its
+                settings key
 TC-GUI-20  GIVEN a referee export whose players.txt lists slots 1, 2 and 35, slots 1 and 35
                  backed by the same model folder
            WHEN the view draws its row

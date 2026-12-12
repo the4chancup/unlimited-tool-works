@@ -62,8 +62,8 @@ each line saying what it waits on.
   unread commits are cut into ten Codex rounds, briefed; the first (`A1ushell1`) is ruled, and its fixes
   (`a1ushell1fix`) are merged and the built window's look taken (`a1ushell1look`); their SWE-2 loop ended
   with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) merged; Astra's second round
-  on the surface (`A2ushell1`) is ruled, 22 of 29 accepted, four on a real input, so its fixes and a third
-  round follow.
+  on the surface (`A2ushell1`) is ruled, 22 of 29 accepted, four on a real input; its fixes are being built
+  (`a2ushell1fix`), a third round to follow.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
@@ -97,10 +97,10 @@ each line saying what it waits on.
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
   and the Compiler's ID cell (`GRID/rest/ids`). The ID cell is merged and its first review round is
-  running (`S1gridids`). The first half of the upgrader's slice is merged too (`euview/run/share`), its
-  review round next; the second half, the window
-  itself, is being built (`euview/run/view`). The Compiler's settings form is being built
-  (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
+  ruled, 7 of 13 accepted, one on a real input, so a fix slice and a second round follow. Both halves of
+  the upgrader's slice are merged, the shared run (`euview/run/share`) and the window itself
+  (`euview/run/view`), their review rounds and the window's look next. The Compiler's settings form is
+  merged, its review round and its look next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is next, for a Codex window.
 
@@ -801,17 +801,24 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      - [ ] **autorun** `UTW --gui compiler compile` compiles once the first check ends, closing on
        success when `quick_compile_close_on_success` says so, and `quick_compile.bat` takes that form
        (TC-GUI-18). Its brief's code map is `settings`' search
-     - [~] **settings** the Compiler's settings form in its window (TC-GUI-19), running on Opus since
-       2026-12-12 19:43 in `4cc-studio-temp/sk_gridsettings` (branch `sk/gridsettings` at `60278c868`,
-       `.tmp/brief_gridsettings.md`, log `.tmp/sk_gridsettings.run.log`): the Compiler's section of the
-       settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead wrote
-       from the bundled `settings.toml`'s comments. Its brief's code map, a SWE-2
+     - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
+       the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
+       wrote from the bundled `settings.toml`'s comments. Merged 2026-12-12 (`sk/gridsettings`,
+       `6901846e9`): Opus, landed first time. It added `text_row` beside `path_row` in `studio_core`, the two
+       sharing one commit, and `PathKind` for a Browse that picks a file. The lead's review: the rows match
+       the draft word for word (the slice's `.tmp/compare_rows.py`, rerun); its checkboxes are drawn as the
+       common rows above them are (`checkbox_row`), not bare as the Save editor's one row, the closer sibling;
+       TC-GUI-19 widened to the rows the tests cite. Tests: studio, studio_core and team_compiler 2,606;
+       clippy and fmt clean. The help's "in the settings file" stays true; naming the menu there is
+       `REL010/wiring`'s help topics. Ran on Opus from 2026-12-12 19:43 in `4cc-studio-temp/sk_gridsettings`
+       (`.tmp/brief_gridsettings.md`, report `.tmp/brief_gridsettings.report.md` there). Its brief's code map, a SWE-2
        Flash search shared with `autorun`, run 2026-12-12 16:53 to 16:58 in
-       `4cc-studio-temp/search_gridsettings` (findings `.tmp/gridsettings.findings.md` there). The
-       Compiler declares no section yet (`has_settings_view` false, `settings_view` a placeholder line);
-       the draft's menu lists all twelve `[compiler]` keys. `autorun` comes after `euview/run/share`: it
-       needs the shell to call `gui_run` (`main` refuses `--gui` today) and a run's `Complete` event kept,
-       which `gui_run.rs` drops and `share` moves
+       `4cc-studio-temp/search_gridsettings` (findings `.tmp/gridsettings.findings.md` there). `autorun`
+       comes after `euview/run/share`: it needs the shell to call `gui_run` (`main` refuses `--gui` today)
+       and a run's `Complete` event kept, which `gui_run.rs` drops and `share` moves
+       - [ ] **S1gridsettings** its SWE-2 loop's first round (shipped code), over `6901846e9`, then Astra's
+       - [ ] **settingslook** the built menu's Compiler section beside the draft's, in a build whose version
+         carries `vgl27` (every other build keeps the Compiler command-line only and leaves its section out)
      - [ ] **rows** the row actions, the untagged export's Full and Midcup buttons among them (TC-GUI-08)
      - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
        them). Merged 2026-12-12 (`sk/gridids`, `6041f10a0`): Opus, landed first time; the lead's review
@@ -826,11 +833,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        prompt `.tmp/launch_gridids.md`): `TeamsList::assign`, the write and `teams_list_read_only`, the
        editable cell and a row message's buttons in `export_grid`, the window's verdicts as the draft's
        `confirmId` orders them. Ran on Opus from 2026-12-12 17:38 (`.tmp/sk_gridids.run.log` there)
-       - [~] **S1gridids** its SWE-2 loop's first round (shipped code), then Astra's: the trio running
-         from 2026-12-12 20:01 in `4cc-studio-temp/review_s1gridids` (brief `.tmp/s1gridids.md` there).
-         The slice's change to `docs/prototypes/help.js` is `just draft-help`'s rewrite of the build's
-         message catalog (the file is never edited by hand, and a `studio` test fails while it differs),
-         not a draft edit, so it stays
+       - [x] **S1gridids** its SWE-2 loop's first round (shipped code): the trio ran 2026-12-12 from 20:01 in
+         `4cc-studio-temp/review_s1gridids` (brief `.tmp/s1gridids.md` there), ruled 20:44
+         (`.tmp/duck_rulings.md`): 7 of 13 accepted, one of reach (a), so the loop goes on: a second team can
+         take an ID just written while the grid checks again, the reassign question's Yes ignores a corrected
+         field, two texts state a rule without the code's other cases, three test gaps. The slice's change
+         to `docs/prototypes/help.js` is `just draft-help`'s rewrite of the build's message catalog (the file
+         is never edited by hand, and a `studio` test fails while it differs), not a draft edit, so it stays
+       - [ ] **gridids1fix** `S1gridids`' fixes, one slice, after `settings` merges (both edit
+         `team_compiler/src/lib.rs`)
+       - [ ] **S2gridids** the loop's second round, over `gridids1fix`
      - [ ] **watcher** the watcher and cache, with TC-GUI-04's `.7z` order: 1a's check reads
        a `.7z` whole at once, where the scenario wants its entry table first and its deep
        check after the folders and zips, within the memory budget (a `.zip`'s deep check, as
@@ -11265,7 +11277,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     piece for both (`GRID/rest/watcher`; the upgrader's `old_exports` folder uses it)
   - [ ] **euview** the Export upgrader's window (`plans/export_upgrader.md` "GUI", its draft
     `docs/prototypes/tools/export_upgrader.js`), in slices:
-    - [~] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
+    - [x] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
       field filled by discovery, Upgrade running the command's own code on a thread, the log
       showing the report's lines, the notice, and Switch to the Compiler taking the accent
       (EU-GUI-02 but its count cell). Its brief's code map, a SWE-2 Flash search, running since
@@ -11286,15 +11298,23 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [ ] **S1euviewshare** its SWE-2 loop's first round (shipped code), then Astra's, which may take it
           with `view`. Briefed in `4cc-studio-temp/review_s1euviewshare` (`.tmp/s1euviewshare.md` there),
           its trio for the hour from 21:01
-      - [~] **view** the upgrader's window on it, from the map's pointers: the list of `old_exports`, the
+      - [x] **view** the upgrader's window on it, from the map's pointers: the list of `old_exports`, the
         Save field filled by discovery, Upgrade running `upgrade --all` over `old_exports` into the exports
         folder the Compiler reads, the log, the closing notice and Switch to the Compiler's accent. Until
         `cells` reads each export, a row shows only its old name, the left half of the Files look's block
         head (the lead's ruling); the list is read once, on the first frame, until the folder watcher. Two
         cases the plan left open, decided 2026-12-12 (DECISIONS): a run that writes no export ends with an
         error notice and leaves the button plain, shown on `ui_decisions.html` (`eu-no-export-written`,
-        the draft's toolbar with each notice put in by hand). On SWE-2 Flash Medium from 2026-12-12 19:56 in
-        `4cc-studio-temp/sk_euviewview` (brief `.tmp/brief_euviewview.md` there)
+        the draft's toolbar with each notice put in by hand). Merged 2026-12-12 (`sk/euviewview`,
+        `8245595a3`): SWE-2 Flash Medium from 19:56, landed first time. The lead's review moved two tooltips
+        written twice into one string each and the tests' reference upgrade and Upgrade click into helpers,
+        seen red through the helper on a run writing into a fixed `exports`. The window's own error state
+        ("The folder cannot be read") has no test; the brief ordered none. Tests: export_upgrader 332, its
+        CLI suite 155, the golden 3; clippy and fmt clean. Brief and report in `4cc-studio-temp/sk_euviewview`
+        (`.tmp/brief_euviewview.md`, `.tmp/brief_euviewview.notes.md`)
+        - [ ] **S1euviewview** its SWE-2 loop's first round (shipped code), then Astra's, with `share`'s
+        - [ ] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
+          each notice, walked in from the sidebar as a tester's build shows it
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
@@ -11493,13 +11513,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             a Messages row's mark ends with a short Effect, the draft shows a bold phrase's backticks, and a topic
             table's first column takes egui's 40-point minimum. The rest: five texts, thirteen test gaps, two of
             CONTRIBUTING's test rules
-            - [/] **a2ushell1fix** the round's fixes: the lead's draft fix for -3 is made (`mdInline`'s bold arm
+            - [~] **a2ushell1fix** the round's fixes: the lead's draft fix for -3 is made (`mdInline`'s bold arm
               renders its inside, so "The `Common` folder" shows no backticks; `.tmp/lead/draft_helpsearch/
-              d_bold_code.png`), and -4 is the `proposals.html` card P76; then one sidekick slice, its brief and
-              `PREVENTION.md` rows still to write. Then its SWE-2 loop, then `A3ushell1`. Its brief's code map, a
-              SWE-2 Flash search of where each accepted concern stands at `173fd4225`, running since 2026-12-12
-              20:12 in `4cc-studio-temp/search_a2ushell1fix` (brief `.tmp/a2ushell1fix.md`, findings
-              `.tmp/a2ushell1fix.findings.md`)
+              d_bold_code.png`), -11 was fixed with the plan's chapter list (`10fb63e01`), and -4 is the
+              `proposals.html` card P76. The rest, one slice: SWE-2 Flash Medium from 2026-12-12 20:40 in
+              `4cc-studio-temp/sk_a2ushell1fix` (branch `sk/a2ushell1fix` at `6a38f6a06`, brief
+              `.tmp/brief_a2ushell1fix.md` there); its `PREVENTION.md` rows written. Then its SWE-2 loop, then
+              `A3ushell1`. Its brief's code map, a SWE-2 Flash search, ran 2026-12-12 20:12 to 20:34 in
+              `4cc-studio-temp/search_a2ushell1fix` (findings `.tmp/a2ushell1fix.findings.md` there)
             - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
