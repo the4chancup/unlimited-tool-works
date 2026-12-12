@@ -3419,7 +3419,14 @@ SE-GUI-13  GIVEN the save open and a second save of the same version picked in t
                 of another, the open save among them WHEN the Second save list opens THEN it lists
                 `(pick a save)`, the game's save, then the recent saves of that version, newest first,
                 each once and the open save left out, each as its folder and file name hovering its
-                full path, then `Browse…`, which picks any other file; with nothing picked the
+                full path, then `Browse…` under a separator, which picks any other file; the list
+                is built when it opens and kept until it closes, so a save written meanwhile is
+                listed the next time; a click on a listed save picks and compares it, the one
+                already picked included, and a click on `(pick a save)` changes nothing; the wheel
+                over the closed dropdown steps through `(pick a save)` and the saves, stopping at
+                both ends, each step acting as a click on the row it lands on; the closed dropdown
+                is at least as wide as
+                `(pick a save)` and `Browse…`; with nothing picked the
                 panel reads `Pick a save of the same version to compare against.`, and a picked
                 file that does not open shows its error in that line's place;
            GIVEN team 734 picked in the team filter WHEN another save is opened THEN the

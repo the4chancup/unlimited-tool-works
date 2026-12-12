@@ -92,7 +92,7 @@ each line saying what it waits on.
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, is named so on that version (the maintainer, 2026-12-11), drafted, its
-  code merged (`CONDNAME`), its SWE-2 round (`S1condname`) ruled, its fix (`s1condnamefix`) on a sidekick, the built window's look (`condnamelook`) owed; the
+  code merged (`CONDNAME`), its SWE-2 round (`S1condname`) ruled with nothing accepted, Astra's (`A1condname`) next, the built window's look (`condnamelook`) owed; the
   Neon round over all the stat names' commits, `N1statnames`, is ruled (7 accepted, none on a real input), its
   fixes merged (`statnamesfix`), which ends the stat names' reviews.
 - The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
@@ -2934,8 +2934,9 @@ and no phase closes with one outstanding.
         with no `.width`, its third failing on a width that tracks the name. The report's "fmt passed" was
         wrong: the lead's `just verify-slice` caught it, rustfmt run, then every step passed
         (`.tmp/lead_verify2.log` there)
-        - [ ] **cmplistcite** `just citation-audit` again, and its flags on `second_save.rs` ruled (five on the
-          merge before it)
+        - [x] **cmplistcite** `just citation-audit` rerun on the merge 2026-12-12: seven flags on
+          `second_save.rs`, all accepted, SE-GUI-13 widened with the Second save list's behaviour (built when it
+          opens, the clicks, the wheel, the separator, the width floor)
       - [ ] **cmplistpre** the held concern G4 (a second wheel notch lands on Export once the first pick shows
         it), waiting on the maintainer's answer (`docs/maintainer/questions.html`, `second-save-wheel-twice`)
     - [ ] **A1cmplist** Astra's round over `CMPLIST` and `s1cmplistfix` (shipped code), at a Codex window
@@ -6584,15 +6585,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               2026-12-12 (`7e3e873a4`, merge `25f4ddb23`)
               - [x] **S1condname** its first SWE-2 round over the merge (a trio), run 2026-12-12 from 03:01
                 (`.tmp/s1condname.md` in `4cc-studio-temp/review_condname`, at `4fa166fc9`), ruled 03:20 (the
-                rulings' "Round S1condname"): 1 accepted, not a real input, 2 rejected, a nit, so the SWE loop ends
-                - [~] **s1condnamefix** the round's fix, one Flash slice owing no round: a test that General info's
-                  second-half boxes and Captain's row stay inside the panel at the narrowest window on a PES 2021
-                  save, and if they do not, the first column's floor measured instead of the fixed 344; the
-                  83-character doc line in `interchange.rs` wrapped. Running from 2026-12-12 03:22
-                  (`.tmp/brief_s1condnamefix.md` in `4cc-studio-temp/sk_s1condnamefix`, at `4fa166fc9`); the test
-                  first, the fix decided by the lead if it fails
-              - [ ] **A1condname** Astra's round over `CONDNAME` and `s1condnamefix` (shipped code), after the fix
-                merges
+                rulings' "Round S1condname"): its one acceptance (G2) re-ruled rejected at 03:57 on the fix slice's
+                measurement, so none accepted, 3 rejected, a nit; the SWE loop ends
+                - [x] **s1condnamefix** merged 2026-12-12 (`bbf5837f5`), the round's fix, one Flash slice owing no
+                  round, run from 03:22
+                  (`.tmp/brief_s1condnamefix.md` in `4cc-studio-temp/sk_s1condnamefix`, report
+                  `.tmp/brief_s1condnamefix.notes.md` there). Its test, General info's and Main stats' second-half
+                  boxes against their panel's edge at a 904-wide pane, failed (22 points past), but the shell zooms
+                  the whole UI under the 1280 design width, so no window's pane is under 1224, where the
+                  flush-edge tests pass: the 904 was the brief's premise, wrong. The test dropped; the
+                  83-character doc line's wrap in `interchange.rs` kept
+              - [ ] **A1condname** Astra's round over `CONDNAME` (shipped code), at a Codex window; its brief
+                settles that the logical pane is never under 1224
               - [ ] **condnamelook** the built window's Stats screen on a PES 2021 and a PES 2017 save, captured
                 beside the draft's at the default size
             - [x] **S1statnamesfox** its SWE-2.1 round over `7618a558d`, ruled 2026-12-06
