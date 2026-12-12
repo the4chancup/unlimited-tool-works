@@ -77,6 +77,11 @@ pub(super) const CELL_PAD: f32 = 4.0;
 /// the same number of held columns with other cards in them, so the
 /// same widths would land on other columns.
 const WIDTHS_ID: &str = "save_editor squad column widths";
+
+/// What `widths` keeps under `WIDTHS_ID`: the team, the save's revision,
+/// the ruleset's key (its file name), the Show row's groups and held flag
+/// the measure is of, then the measure itself.
+type KeptWidths = (u32, u64, Option<String>, Vec<String>, bool, (Vec<f32>, f32));
 /// The egui id of the field text is typed in.
 const TYPING_FIELD: &str = "save_editor squad typing";
 
@@ -116,9 +121,7 @@ fn widths(
     let id = egui::Id::unique(WIDTHS_ID);
     let revision = session.revision();
     let ruleset = shown.rules.map(|active| active.key.as_str());
-    let kept = ui.ctx().data(|data| {
-        data.get_temp::<(u32, u64, Option<String>, Vec<String>, bool, (Vec<f32>, f32))>(id)
-    });
+    let kept = ui.ctx().data(|data| data.get_temp::<KeptWidths>(id));
     if let Some((at_team, at_revision, at_ruleset, at_groups, at_held, measured)) = kept
         && at_team == team_id
         && at_revision == revision
@@ -183,20 +186,28 @@ fn widths(
         })
         .collect();
     let measured = (widths, (head_height + HEADING_UP_PAD).max(across));
+    let kept: KeptWidths = (
+        team_id,
+        revision,
+        ruleset.map(str::to_owned),
+        shown.groups.to_vec(),
+        shown.held,
+        measured.clone(),
+    );
     ui.ctx().data_mut(|data| {
-        data.insert_temp(
-            id,
-            (
-                team_id,
-                revision,
-                ruleset.map(str::to_owned),
-                shown.groups.to_vec(),
-                shown.held,
-                measured.clone(),
-            ),
-        )
+        data.insert_temp(id, kept);
     });
     measured
+}
+
+/// Drops the column widths `widths` measured and kept under `WIDTHS_ID`:
+/// an imported rules file replacing a copy under the same file name
+/// keeps the ruleset's key, so a measure taken of the old file's columns
+/// would land on the new file's.
+pub(in crate::view) fn forget_widths(ctx: &egui::Context) {
+    ctx.data_mut(|data| {
+        data.remove::<KeptWidths>(egui::Id::unique(WIDTHS_ID));
+    });
 }
 
 /// The first row index still in view: `top` is the viewport's top in

@@ -5,8 +5,10 @@
 //! command rather than a ruleset. A pick writes `view.aatf_ruleset`,
 //! which `Tool::view` writes back to the setting; the next frame's `show`
 //! resolves it, and the caches keyed to the ruleset follow. The import and
-//! the × do their file work in `session::rules` and show its outcome in
-//! their dialogs (`dialog`).
+//! the × do their file work in `session::rules`: an import that succeeds
+//! raises a notice and one refused shows a dialog (`dialog`'s errors
+//! dialog, or a refusal), while the × asks first (`dialog`'s Remove
+//! question) and reports only a removal that fails.
 
 use std::sync::Arc;
 
@@ -75,7 +77,8 @@ pub(super) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     // The picker before the dialogs, so the dialog its file needs is drawn
     // on this frame too: a modal's first frame only measures it.
     if matches!(view.rules_dialog, Some(RulesDialog::Pick)) {
-        view.rules_dialog = (view.rules_file_dialog)().and_then(|path| check(view, &path));
+        view.rules_dialog =
+            (view.rules_file_dialog)().and_then(|path| check(view, ui.ctx(), &path));
     }
     view.rules_dialog = match view.rules_dialog.take() {
         // A pick was answered just above.
@@ -94,7 +97,7 @@ pub(super) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
 /// loads is a `picked` step with its bytes (a built-in's name then adds
 /// `refused`), and one that does not a `could not read` — the file a
 /// member reports is the one that failed.
-fn check(view: &mut SaveView, path: &std::path::Path) -> Option<RulesDialog> {
+fn check(view: &mut SaveView, ctx: &egui::Context, path: &std::path::Path) -> Option<RulesDialog> {
     let file = path.file_name().map_or_else(
         || path.display().to_string(),
         |name| name.to_string_lossy().into_owned(),
@@ -133,7 +136,7 @@ fn check(view: &mut SaveView, path: &std::path::Path) -> Option<RulesDialog> {
         }
         ImportCheck::Clean(import) => {
             journal::picked(path, &view.recorder, bytes);
-            finish_import(view, &file, &import);
+            finish_import(view, ctx, &file, &import);
             None
         }
     }
@@ -152,7 +155,7 @@ fn unreadable(file: String, error: impl std::fmt::Display) -> RulesDialog {
 /// notice; a refusal when there is no data folder or the copy fails —
 /// either one a `refused` or `could not write` step (`rules::import`
 /// records the rest).
-fn finish_import(view: &mut SaveView, file: &str, import: &rules::Import) {
+fn finish_import(view: &mut SaveView, ctx: &egui::Context, file: &str, import: &rules::Import) {
     let Some(data_dir) = view.data_dir.as_deref() else {
         let message =
             format!("{file} was not imported because there is no data folder to keep its copy in.");
@@ -180,7 +183,7 @@ fn finish_import(view: &mut SaveView, file: &str, import: &rules::Import) {
         }
     }
     // Also after a failure: a replaced copy may be gone by then.
-    reread_imports(view);
+    reread_imports(view, ctx);
 }
 
 /// The success notice an import raises: `<description> imported.`, or
@@ -211,7 +214,7 @@ fn import_notice(import: &rules::Import) -> String {
 /// The imported copy `file_name` deleted; when it was the ruleset in use,
 /// the first built-in one is picked, with no notice, since the member
 /// chose to remove it.
-fn remove_import(view: &mut SaveView, file_name: &str) {
+fn remove_import(view: &mut SaveView, ctx: &egui::Context, file_name: &str) {
     let data_dir = view
         .data_dir
         .as_deref()
@@ -231,20 +234,22 @@ fn remove_import(view: &mut SaveView, file_name: &str) {
             });
         }
     }
-    reread_imports(view);
+    reread_imports(view, ctx);
 }
 
 /// The imported list read again from the data folder, and the ruleset
 /// resolved afresh on the next frame along with what was computed under
 /// it: a replaced copy keeps its file name, the key the Cards used badge,
-/// the medals and the AATF checks are kept under.
-fn reread_imports(view: &mut SaveView) {
+/// the medals, the AATF checks and the Squad table's measured column
+/// widths are kept under.
+fn reread_imports(view: &mut SaveView, ctx: &egui::Context) {
     view.imported = rules::imported(view.data_dir.as_deref());
     view.rules = None;
     view.cards.reset();
     view.medals.reset();
     view.live.check.reset();
     view.multi_aatf.check.reset();
+    super::squad::forget_widths(ctx);
 }
 
 /// The refusal for a file that does not load: its findings, one a line
@@ -286,7 +291,7 @@ fn remove_dialog(
     );
     match answer {
         Some(true) => {
-            remove_import(view, &file_name);
+            remove_import(view, ui.ctx(), &file_name);
             None
         }
         Some(false) => None,

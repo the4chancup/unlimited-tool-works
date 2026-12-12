@@ -1693,7 +1693,7 @@ const BUILD_HELP = {
           "title": "The window"
         },
         {
-          "body": "**Cards used**\n\n**Cards used** counts the non-free cards the player holds: the skills and COM\nplaying styles that count against his tier's limit under the AATF rules in use\n(the ruleset picked in the dropdown on the toolbar).\n\n**Tricks and Free cards**\n\nWhen the AATF rules in use set some cards apart, a second skills panel stands\nbetween Skills and COM playing styles. **Tricks** holds the ruleset's tricks, which\nits free trick allowance usually covers. A ruleset without tricks shows **Free\ncards** instead, the skills its free-card rules name, including those free only\nfor a tier, a position or the captain.\n",
+          "body": "**Cards used**\n\n**Cards used** counts the non-free cards the player holds: the skills and COM\nplaying styles that count against his tier's limit under the AATF rules in use\n(the ruleset picked in the dropdown on the toolbar).\n\nTo add a cup's own rules, pick **Import rules file…** at the bottom of that\ndropdown and choose the cup's `.4ccrules` file. When the cup sends a corrected\nfile, import it the same way: it replaces the earlier import with the same file\nname or the same name in the list.\n\n**Tricks and Free cards**\n\nWhen the AATF rules in use set some cards apart, a second skills panel stands\nbetween Skills and COM playing styles. **Tricks** holds the ruleset's tricks, which\nits free trick allowance usually covers. A ruleset without tricks shows **Free\ncards** instead, the skills its free-card rules name, including those free only\nfor a tier, a position or the captain.\n",
           "slug": "abilities",
           "title": "Abilities & Skills"
         },

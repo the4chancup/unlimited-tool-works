@@ -243,12 +243,14 @@ fn a_file_with_errors_is_refused_listing_its_findings() {
 
 /// A clean file named like no built-in is copied into the data folder's
 /// `rules/`, listed under the built-ins with an × at its row's right end,
-/// and picked, with a success notice. The same file name imported again
-/// replaces the earlier import with no question, the notice naming it:
-/// the corrected rules under the same file name, the same file picked
-/// twice, and a file of another name whose description an earlier
-/// import has each leave one row, the new file's, which is the ruleset
-/// in use.
+/// and picked, with a success notice. Imported again, a file replaces the
+/// earlier import with no question, and one row is left, the new file's:
+/// the corrected rules under the same file name (the notice names the
+/// import replaced, and the new copy is the ruleset in use), a second
+/// correction keeping the file name and the description (the notice says
+/// it replaces the earlier import), and a file of another name whose
+/// description the import has (the notice names it, and the old copy is
+/// deleted).
 // SE-GUI-15
 // SE-GUI-79
 #[test]
@@ -453,20 +455,18 @@ fn an_imported_rows_x_reports_its_name_enabled() {
 
 /// A file matching one import by its file name and another by its
 /// description replaces both with no question, the notice naming each;
-/// one row remains.
+/// the import matching neither keeps its row.
 // SE-GUI-15
 #[test]
 fn a_reimport_matching_two_imports_names_both() {
     let (mut tool, ctx, requests, dir) = tool_with("ruleset_import_two", "autumn26");
     place_import(&dir, "autumn25.4ccrules", &renamed("4cc Autumn 25"));
     place_import(&dir, "vgl25.4ccrules", &renamed("/vg/ League 25"));
+    place_import(&dir, "spring25.4ccrules", &renamed("4cc Spring 25"));
+    let correction = format!("{}\n// The cup's correction.\n", renamed("/vg/ League 25"));
     stub_picker(
         &mut tool,
-        Some(picked(
-            &dir,
-            "autumn25.4ccrules",
-            &renamed("/vg/ League 25"),
-        )),
+        Some(picked(&dir, "autumn25.4ccrules", &correction)),
     );
     let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
     tool_frame(&mut window, &mut tool, &ctx, Vec::new());
@@ -483,6 +483,22 @@ fn a_reimport_matching_two_imports_names_both() {
         ]
     );
     assert!(!dir.join("rules").join("vgl25.4ccrules").exists());
+    assert_eq!(
+        std::fs::read_to_string(dir.join("rules").join("autumn25.4ccrules")).unwrap(),
+        correction,
+        "the copy holds the picked file's bytes"
+    );
+    assert!(
+        dir.join("rules").join("spring25.4ccrules").exists(),
+        "the import no collision touched survives"
+    );
+    assert_eq!(
+        ctx.tool_settings("save-editor")["aatf_ruleset"].as_str(),
+        Some("autumn25.4ccrules"),
+        "the new copy is picked"
+    );
+    let nodes = nodes_of(&tool_frame(&mut window, &mut tool, &ctx, Vec::new()));
+    assert_eq!(dropdown(&nodes).value(), Some("/vg/ League 25"));
 
     // The replaced copy of the other name is a `removed` step; the one of
     // the same name was overwritten, not deleted.
@@ -496,7 +512,10 @@ fn a_reimport_matching_two_imports_names_both() {
         "the other name's copy: {lines:?}"
     );
     let pairs = open_dropdown(&mut window, &mut tool, &ctx);
-    assert_eq!(popup_labels(&pairs), rows_with(&["/vg/ League 25"]));
+    assert_eq!(
+        popup_labels(&pairs),
+        rows_with(&["/vg/ League 25", "4cc Spring 25"])
+    );
 }
 
 /// A file whose description a built-in ruleset has is refused naming the

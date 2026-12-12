@@ -594,7 +594,8 @@ mod tests {
 
     /// A file of an import's file name, or of its description, names the
     /// import it replaces; once imported, one row remains, the new file's.
-    /// One matching two imports, one by each, replaces both.
+    /// One matching two imports, one by each, replaces both; an import
+    /// matching neither keeps its row.
     #[test]
     fn an_import_of_an_earlier_ones_name_or_description_replaces_it() {
         // (picked file name, its description)
@@ -631,7 +632,9 @@ mod tests {
         let dir = crate::test_support::scratch("import_replace_two");
         copy_in(&dir, "autumn25.4ccrules", "4cc Autumn 25");
         copy_in(&dir, "vgl25.4ccrules", "/vg/ League 25");
-        let path = picked(&dir, "autumn25.4ccrules", &renamed("/vg/ League 25"));
+        copy_in(&dir, "spring25.4ccrules", "4cc Spring 25");
+        let text = format!("{}\n// The cup's correction.\n", renamed("/vg/ League 25"));
+        let path = picked(&dir, "autumn25.4ccrules", &text);
         let replacing = clean(check_import(
             &path,
             &std::fs::read_to_string(&path).unwrap(),
@@ -645,7 +648,18 @@ mod tests {
             ]
         );
         import(&dir, &replacing, &Recorder::default()).unwrap();
-        assert_eq!(rows(&dir), [row("autumn25.4ccrules", "/vg/ League 25")]);
+        assert_eq!(
+            std::fs::read_to_string(dir.join(RULES_FOLDER).join("autumn25.4ccrules")).unwrap(),
+            text,
+            "the copy holds the picked file's bytes"
+        );
+        assert_eq!(
+            rows(&dir),
+            [
+                row("autumn25.4ccrules", "/vg/ League 25"),
+                row("spring25.4ccrules", "4cc Spring 25")
+            ]
+        );
     }
 
     /// The × deletes the copy, and the list no longer holds it.

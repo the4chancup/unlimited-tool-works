@@ -272,11 +272,15 @@ pub(crate) fn fix_database(file: &EditFile) -> (Vec<PlayerEntry>, Vec<TeamEntry>
 impl Session {
     /// Fix database, as one sealed undo entry holding every changed
     /// player and team: the pure `fix_database` computes the changed
-    /// entries, `edit_entries` applies them. The aesthetics
+    /// entries, `edit_entries` applies them. Returns whether a record
+    /// changed — `changed` gives the session a new `revision()`, so the
+    /// caller compares it before and after. The aesthetics
     /// lock is the menu's to apply, not this function's.
-    pub(crate) fn fix_database(&mut self) {
+    pub(crate) fn fix_database(&mut self) -> bool {
+        let before = self.revision();
         let (players, teams) = fix_database(self.file());
         self.edit_entries(players, teams);
+        self.revision() != before
     }
 }
 

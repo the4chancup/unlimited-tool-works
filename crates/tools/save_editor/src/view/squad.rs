@@ -25,6 +25,7 @@ mod headings;
 mod lists;
 mod sort;
 
+pub(super) use grid::forget_widths;
 pub(super) use sort::Sort;
 
 /// The block's other corner (the draft's `SQ.anchor`): a plain press

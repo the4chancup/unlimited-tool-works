@@ -36,6 +36,18 @@ pub(super) fn dialog_field<'a>(
     fields[0]
 }
 
+/// The buttons inside the open number dialog titled `title`, their labels
+/// left to right.
+fn dialog_buttons(pairs: &[(accesskit::NodeId, accesskit::Node)], title: &str) -> Vec<String> {
+    let mut buttons: Vec<(f64, String)> = super::prompt::dialog_nodes(pairs, title)
+        .into_iter()
+        .filter(|node| node.role() == Role::Button)
+        .filter_map(|node| Some((node.bounds()?.x0, node.label()?.to_owned())))
+        .collect();
+    buttons.sort_by(|a, b| a.0.total_cmp(&b.0));
+    buttons.into_iter().map(|(_, label)| label).collect()
+}
+
 /// Opens the number dialog of `item` and answers it with `value`.
 pub(super) fn run_stat_dialog(
     window: &mut Headless,
@@ -489,24 +501,30 @@ pub(super) fn slot_label(entry: &PlayerEntry, slot: usize) -> String {
     format!("{:02} {position} {}", slot + 1, display_name(&entry.name))
 }
 
-// The two menu dialogs' headings are their titles (`StatNum::title`):
-// the heading text is what a member reads the dialog by.
+// The two menu dialogs' headings are their titles (`StatNum::title`),
+// and their buttons read the operation then Cancel — never OK.
 #[test]
 fn the_menu_dialogs_draw_their_headings() {
     let path = fixture(PesVersion::Pes21, "player_dialog_headings");
     let mut view = SaveView::new();
     view.open(&path);
     let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
-    for (item, title) in [
-        ("Set all stats", "Set all stats"),
-        ("Bump all stats", "Bump all stats"),
+    for (item, title, button) in [
+        ("Set all stats", "Set all stats", "Set"),
+        ("Bump all stats", "Bump all stats", "Add"),
     ] {
         let nodes = open_menu(&mut window, &mut view, "Player", "Set all stats");
         click(&mut window, menu_item(&nodes, item), &mut view);
-        let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let nodes: Vec<accesskit::Node> = pairs.iter().map(|(_, node)| node.clone()).collect();
         assert!(
             label_value(&nodes, title),
             "the {item:?} dialog draws its heading {title:?}"
+        );
+        assert_eq!(
+            dialog_buttons(&pairs, title),
+            [button, "Cancel"],
+            "{title}'s buttons"
         );
         click(
             &mut window,
@@ -1313,5 +1331,3 @@ fn every_fpc_path_writes_the_settings_hide_ids() {
         "Show leaves the previous setting's IDs alone"
     );
 }
-
-mod number_dialog;
