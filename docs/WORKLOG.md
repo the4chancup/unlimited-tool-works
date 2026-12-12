@@ -817,7 +817,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        `4cc-studio-temp/search_gridsettings` (findings `.tmp/gridsettings.findings.md` there). `autorun`
        comes after `euview/run/share`: it needs the shell to call `gui_run` (`main` refuses `--gui` today)
        and a run's `Complete` event kept, which `gui_run.rs` drops and `share` moves
-       - [ ] **S1gridsettings** its SWE-2 loop's first round (shipped code), over `6901846e9`, then Astra's
+       - [ ] **S1gridsettings** its SWE-2 loop's first round (shipped code), over `6901846e9`, then Astra's;
+         briefed in `4cc-studio-temp/review_s1gridsettings` (`.tmp/s1gridsettings.md` there), its trio for the
+         hour from 01:01
        - [ ] **settingslook** the built menu's Compiler section beside the draft's, in a build whose version
          carries `vgl27` (every other build keeps the Compiler command-line only and leaves its section out)
      - [ ] **rows** the row actions, the untagged export's Full and Midcup buttons among them (TC-GUI-08)
@@ -2241,7 +2243,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           the last one's merge, since all four meet in `grid.rs`
           - [ ] **sqshowlook** the built window beside the draft under All, Owned and Short, on a PES 2021 save
           - [ ] **S1sqshow** its SWE-2 round (shipped code). Briefed in `4cc-studio-temp/review_s1sqshow`
-            (`.tmp/s1sqshow.md` there), its trio for the hour from 22:01
+            (`.tmp/s1sqshow.md` there), its trio for the hour from 23:01 (each SWE-2.1 start waits for no
+            Devin sidekick to run)
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
@@ -3258,7 +3261,7 @@ and no phase closes with one outstanding.
   tests run at the checkpoint after its merge (a merge runs no gate); its test seen red on the old code
   with the real error, `commit_test.py` 80 tests on Windows and WSL
   - [ ] **S1commitheld** its one SWE-2 round (a commit tool). Briefed in `4cc-studio-temp/review_s1commitheld`
-    (`.tmp/s1commitheld.md` there), its trio for the hour from 23:01
+    (`.tmp/s1commitheld.md` there), its trio for the hour from 00:01
 - [x] **FINDREAD** a review round's findings files read through a filter, twice (overseer firings 205 and
   212): 2026-12-12, claude-config-share `66a1c21`, the Bash guard hook `findings_guard.py` refuses a
   command naming a `*.findings.md` file when a reader takes it as an argument, or when a filter reads
@@ -11354,8 +11357,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/brief_euviewview.md`, `.tmp/brief_euviewview.notes.md`)
         - [ ] **S1euviewview** its SWE-2 loop's first round (shipped code), then Astra's, with `share`'s.
           Briefed in `4cc-studio-temp/review_s1euviewview` at `92c8c6597`, in two parts of about 600 lines:
-          the code (`.tmp/s1euviewview_a.md`, its trio for the hour from 01:01) and the tests
-          (`.tmp/s1euviewview_b.md`, from 02:01)
+          the code (`.tmp/s1euviewview_a.md`, its trio for the hour from 02:01) and the tests
+          (`.tmp/s1euviewview_b.md`, from 03:01)
         - [ ] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
           each notice, walked in from the sidebar as a tester's build shows it
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
