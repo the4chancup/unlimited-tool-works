@@ -1933,10 +1933,12 @@ ST-HELP-04  GIVEN the built binary
             THEN stdout is the chapter's Markdown; WHEN `UTW help --export <dir>` runs
                  THEN <dir> holds one .md file per chapter, each tool's ending with its Messages
                  topic
-ST-HELP-05  GIVEN Studio's window at 1037 × 648 points
+ST-HELP-05  GIVEN Studio's window at 1280 × 600 points
             WHEN the help window opens for the first time
-            THEN its rectangle is 933 × 583 points (90% of the window's, under 1000 × 600),
-                 centered in the window; GIVEN the window at 1280 × 800 THEN 1000 × 600
+            THEN its rectangle is 1000 × 540 points (its height 90% of the window's, under
+                 600), centered in the window; GIVEN the window at 1280 × 800 THEN 1000 × 600;
+                 GIVEN it at 1037 × 648, which the shell lays out at 1280 × 800 with the UI
+                 zoomed to 81% (under 1280 points of width) THEN 1000 × 600 layout points
 ```
 
 **Report a problem** (`architecture.md` "Repro bundles")

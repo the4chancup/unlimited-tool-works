@@ -69,8 +69,8 @@ each line saying what it waits on.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - The one SWE-2 round on the review round's grouping (`S1swetrio`), running.
 - Astra's second round over the shell's unread commits (`A1ushell2`) ruled: 15 of 21 accepted, one on a real
-  input (a PES folder setting holding the exe's own path is called missing); its fixes are next, as a
-  sidekick slice.
+  input (a PES folder setting holding the exe's own path is called missing); its fixes (`a1ushell2fix`)
+  running.
 - Astra's second round over the Compiler's multi-CPK fixes (`A2cobfix2`), running on Codex.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
@@ -11123,7 +11123,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`.tmp/duck_rulings.md`): 15 of 21 accepted, one of reach (a): a PES folder setting holding the
           exe's own path is called missing. The rest: a Help scenario naming a window size the shell never
           lays out, eight test gaps, a test's waits against CONTRIBUTING's rule, and four texts
-          - [ ] **a1ushell2fix** the round's fixes, a sidekick slice (SWE-2 Flash Medium)
+          - [~] **a1ushell2fix** the round's fixes, a sidekick slice (SWE-2 Flash Medium), running since
+            2026-12-12 12:29 in `4cc-studio-temp/sk_a1ushell2fix` (branch `sk/a1ushell2fix` at `8fa55004a`,
+            brief `.tmp/brief_a1ushell2fix.md` there). The lead drew the new tooltip in the draft first
+            (`pesSelectorTip`'s `not_folder`, read back in Chromium), logged it (DECISIONS "A PES folder
+            setting holding a file") and rewrote ST-HELP-05 around the shell's zoom
+            (lands with the merge)
           - [ ] **S1a1ushell2fix** the SWE-2 loop over `a1ushell2fix`
           - [ ] **A2ushell2** Astra's next round on the surface, owed by five accepted with one of reach
             (a), after `S1a1ushell2fix`'s loop ends
