@@ -8,7 +8,8 @@
 //! multi-CPK mode the run's own CPK is the bins CPK, whose installed copy the walk opens
 //! first: it supplies the working bins and the loose kit configs as the CPKs below it do,
 //! since both cups played on one install write that one CPK, and it holds each team's
-//! shared-IDs record, which the run's output replaces. The walk
+//! shared-IDs record, which the output replacing it carries for every team the run plans
+//! none for. The walk
 //! passes over the installed refs CPK when the run writes one,
 //! since the run replaces it. The same walk keeps every entry path of the CPKs below the
 //! boundary, for the lookups of installed textures and portraits; the bins CPK's own paths
@@ -220,8 +221,9 @@ struct Wanted {
 /// `bin_source` per bin found or bundled, and `dpfilelist_missing` when the folder has no list
 /// (an Error when the run `deploys`, a Warning when not). `multicpk` is the run writing the
 /// parts layout: `cpk_stem` is then the bins CPK's stem and the walk starts at
-/// the installed CPK of its name itself, so the bins, the loose kit configs and each team's
-/// shared-IDs record it holds come through to the output replacing it. A list, a CPK or a
+/// the installed CPK of its name itself, so the bins and each team's shared-IDs record it
+/// holds come through to the output replacing it (`WorkingBins::shared_ids`), and its loose
+/// kit configs are the ones a `Midcup` export's edits start from. A list, a CPK or a
 /// bin that cannot be read is the error: the run stops rather than build on an older copy.
 pub(crate) fn working_bins(
     pes_folder: &Path,
@@ -250,12 +252,21 @@ pub(crate) fn working_bins(
     let mut messages = Vec::new();
     let mut bins = WorkingBins::bundled(version, templates);
     let mut shared_ids = BTreeMap::new();
+    // The boundary CPK's listed name, which no CPK listed before it has: its records alone
+    // are carried into `bins.shared_ids` for the output that replaces it, kept apart from
+    // the merged map because a lower CPK's records must not be: that CPK is compiled again
+    // with its own newer ones.
+    let boundary = deploy::cpk_file_name(cpk_stem);
     let walked = walk(pes_folder, cpk_stem, refs, multicpk, |cpk, name| {
         take_bins(cpk, name, &mut wanted, &mut bins)?;
         if gathers_loose_kit_configs {
             take_loose_kit_configs(cpk, &mut bins.loose_kit_configs)?;
         }
-        take_shared_ids(cpk, &mut shared_ids)
+        take_shared_ids(
+            cpk,
+            &mut shared_ids,
+            (name == boundary).then_some(&mut bins.shared_ids),
+        )
     })?;
     let installed = match walked {
         Walk::NotMade => InstalledPaths::Unknown,
@@ -311,7 +322,7 @@ pub(crate) fn installed_paths(
     };
     let mut shared_ids = BTreeMap::new();
     match walk(pes_folder, &cpk_stem, refs.as_ref(), multicpk, |cpk, _| {
-        take_shared_ids(cpk, &mut shared_ids)
+        take_shared_ids(cpk, &mut shared_ids, None)
     }) {
         Ok(Walk::Walked(paths)) => InstalledPaths::Known(WalkedCpks { paths, shared_ids }),
         Ok(Walk::NotMade | Walk::NoList(_)) => InstalledPaths::Unknown,
@@ -481,10 +492,12 @@ fn take_loose_kit_configs(
 /// unwrapped when it is WESYS-compressed and parsed: the walk goes nearest CPK first, so the
 /// record kept is the topmost. A record that does not parse is as unreadable as a bin that
 /// does not, found here rather than when the CPK is finished. At the boundary the records are
-/// taken too: the previous output put them there.
+/// taken too: the previous output put them there, and `carried`, given only for the boundary
+/// CPK, gets each of them as well, for the bins CPK that replaces it.
 fn take_shared_ids(
     cpk: &mut InstalledCpk,
     records: &mut BTreeMap<u16, SharedIds>,
+    mut carried: Option<&mut BTreeMap<u16, SharedIds>>,
 ) -> anyhow::Result<()> {
     let new: Vec<_> = cpk
         .entries()
@@ -504,6 +517,9 @@ fn take_shared_ids(
             .into_owned();
         let record =
             SharedIds::read(&bytes).with_context(|| format!("cannot read {path_in_cpk}"))?;
+        if let Some(carried) = carried.as_deref_mut() {
+            carried.insert(team, record.clone());
+        }
         records.insert(team, record);
     }
     Ok(())
@@ -1337,19 +1353,34 @@ mod tests {
             boots: BTreeMap::from([(645, "Boundary".to_owned())]),
             ..SharedIds::default()
         };
+        // Team 715's record the bins CPK alone holds, team 716's the lower CPK alone.
+        let boundary_only = SharedIds {
+            boots: BTreeMap::from([(646, "BoundaryOnly".to_owned())]),
+            ..SharedIds::default()
+        };
+        let lower_only = SharedIds {
+            boots: BTreeMap::from([(647, "LowerOnly".to_owned())]),
+            ..SharedIds::default()
+        };
         install_cpk(
             pes,
             "4cc_06_gameplay.cpk",
-            &[(&paths::shared_ids(714), &below_record.write())],
+            &[
+                (&paths::shared_ids(714), &below_record.write()),
+                (&paths::shared_ids(716), &lower_only.write()),
+            ],
         );
         install_cpk(
             pes,
             "4cc_08_bins.cpk",
-            &[(&paths::shared_ids(714), &boundary_record.write())],
+            &[
+                (&paths::shared_ids(714), &boundary_record.write()),
+                (&paths::shared_ids(715), &boundary_only.write()),
+            ],
         );
         let stem = CpkStem::new("4cc_08_bins").unwrap();
 
-        let (_, installed, _) = working_bins(
+        let (bins, installed, _) = working_bins(
             pes,
             &stem,
             None,
@@ -1364,9 +1395,21 @@ mod tests {
             Some(&boundary_record),
             "the previous output's record, in the bins CPK itself, wins over the one below"
         );
+        // The bins CPK's own records are carried into the output replacing it; the lower
+        // CPK's are merged for the lookups but not carried.
+        assert_eq!(bins.shared_ids.len(), 2, "the bins CPK's records alone");
+        assert_eq!(bins.shared_ids.get(&714), Some(&boundary_record));
+        assert_eq!(bins.shared_ids.get(&715), Some(&boundary_only));
+        assert!(
+            !bins.shared_ids.contains_key(&716),
+            "a lower CPK's record is not carried"
+        );
+        assert_eq!(installed.shared_ids(715), Some(&boundary_only));
+        assert_eq!(installed.shared_ids(716), Some(&lower_only));
 
-        // Single-CPK mode: the run's own CPK is not read; the record comes from below it.
-        let (_, installed, _) = working_bins(
+        // Single-CPK mode: the run's own CPK is not read; the record comes from below it,
+        // and nothing is carried.
+        let (bins, installed, _) = working_bins(
             pes,
             &stem,
             None,
@@ -1376,6 +1419,7 @@ mod tests {
             &Templates::embedded(),
         )
         .unwrap();
+        assert!(bins.shared_ids.is_empty(), "no boundary, nothing carried");
         assert_eq!(installed.shared_ids(714), Some(&below_record));
         // `check`'s walk reads the records too, the boundary's first with `multicpk` on.
         for (multicpk, record) in [(true, &boundary_record), (false, &below_record)] {

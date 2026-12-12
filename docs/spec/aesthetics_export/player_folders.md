@@ -933,7 +933,7 @@ shared folder took which ID, in `unlimited-tool-works/shared_ids/<team_id>.toml`
 reads; on both engines):
 
 ```toml
-# Written by Unlimited Tool Works; do not edit.
+# Written by the Compiler; do not edit.
 [boots]
 1690 = "Crocs"
 [gloves]
