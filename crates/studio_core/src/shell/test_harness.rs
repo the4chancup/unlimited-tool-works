@@ -18,7 +18,7 @@ use crate::help::{HelpSection, HelpTarget};
 use crate::settings::Settings;
 use crate::status::ToolActivity;
 use crate::tool::{AppPaths, CliError, PlannedTool, StudioTool, ToolContext};
-use crate::widgets::{LogLine, LogPanel, checkbox_without_text, path_row};
+use crate::widgets::{LogLine, LogPanel, PathKind, checkbox_without_text, path_row};
 
 /// What `activity()` reports while a stub works: `(tool_label, progress, elapsed)`.
 pub(super) type Activity = (&'static str, Option<(usize, usize)>, Duration);
@@ -222,6 +222,7 @@ impl StudioTool for StubTool {
                         "A tool's file",
                         "tool_file",
                         "A tool's file path row.",
+                        PathKind::File,
                         &mut self.file_buffer,
                         current,
                     );

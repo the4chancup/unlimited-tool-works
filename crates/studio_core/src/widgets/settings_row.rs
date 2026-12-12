@@ -1,9 +1,10 @@
 //! A settings row, the draft `docs/prototypes/index.html`'s `sRow`: the label cell, its
 //! tooltip leading with the settings key, and the widget cell. `path_row` is the one row
-//! every section's path setting draws, the common folders' and a tool's alike, so
-//! no tool's path commits differently from the common ones. The text edit commits on
-//! Enter or focus loss, never per keystroke, and the Browse button opens `rfd`'s
-//! native folder picker, a pick committing at once.
+//! every section's path setting draws, and `text_row` the one its other text settings
+//! draw, the common grid's and a tool's alike, so no tool's text commits differently
+//! from the common ones. Their edits commit on Enter or focus loss, never per
+//! keystroke, and a path row's Browse button opens `rfd`'s native folder or file
+//! picker, a pick committing at once.
 
 use std::path::PathBuf;
 
@@ -14,7 +15,7 @@ use super::text_box::text_box;
 /// by hand still finds it. An empty `tip` leaves the key alone, for a label that says it all.
 /// The tip is written for the member, not copied from the field's
 /// doc comment, which is written for the developer.
-pub(crate) fn row_label(ui: &mut egui::Ui, label: &str, key: &str, tip: &str) -> egui::Response {
+pub fn row_label(ui: &mut egui::Ui, label: &str, key: &str, tip: &str) -> egui::Response {
     let text = if tip.is_empty() {
         key.to_owned()
     } else {
@@ -23,13 +24,38 @@ pub(crate) fn row_label(ui: &mut egui::Ui, label: &str, key: &str, tip: &str) ->
     ui.label(label).on_hover_text(text)
 }
 
+/// What a path row's Browse button picks: the kind of path its setting holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PathKind {
+    /// A folder, through the native folder picker.
+    Folder,
+    /// A file, through the native file picker.
+    File,
+}
+
 /// A path row: the edit binds `buffer` and commits it to `current` when it loses focus
 /// or Enter is pressed, returning whether the commit changed the setting; the Browse
-/// button after the edit opens the native folder picker and a pick sets the buffer and
-/// the setting at once (a commit). While the row has no focus the buffer follows
+/// button after the edit opens the native picker for `kind`, and a pick sets the buffer
+/// and the setting at once (a commit). While the row has no focus the buffer follows
 /// `current`, so a change made outside the menu (the notice's "Fix PES path") still
 /// shows.
-pub(crate) fn path_row(
+pub fn path_row(
+    ui: &mut egui::Ui,
+    label: &str,
+    key: &str,
+    tip: &str,
+    kind: PathKind,
+    buffer: &mut String,
+    current: &mut String,
+) -> bool {
+    path_row_commit(ui, label, key, tip, kind, buffer, current).is_some()
+}
+
+/// A text row: a path row without Browse, its edit egui's default width. The edit
+/// binds `buffer` and commits it to `current` when it loses focus or Enter is
+/// pressed, returning whether the commit changed the setting; while the row has no
+/// focus the buffer follows `current`.
+pub fn text_row(
     ui: &mut egui::Ui,
     label: &str,
     key: &str,
@@ -37,7 +63,12 @@ pub(crate) fn path_row(
     buffer: &mut String,
     current: &mut String,
 ) -> bool {
-    path_row_commit(ui, label, key, tip, buffer, current).is_some()
+    let label = row_label(ui, label, key, tip);
+    let response = ui
+        .add(text_box(egui::TextEdit::singleline(buffer)))
+        .labelled_by(label.id);
+    ui.end_row();
+    commit_edit(ui, &response, buffer, current)
 }
 
 /// How a path row's setting changed this frame: typed into the edit, or picked with
@@ -46,7 +77,7 @@ pub(crate) fn path_row(
 pub(crate) enum PathCommit {
     /// The edit committed on Enter or focus loss, its text stored as typed.
     Typed,
-    /// Browse's picker returned a folder, stored as `Path::display` writes it.
+    /// Browse's picker returned a path, stored as `Path::display` writes it.
     Picked,
 }
 
@@ -64,6 +95,7 @@ pub(crate) fn path_row_commit(
     label: &str,
     key: &str,
     tip: &str,
+    kind: PathKind,
     buffer: &mut String,
     current: &mut String,
 ) -> Option<PathCommit> {
@@ -75,13 +107,7 @@ pub(crate) fn path_row_commit(
                     egui::TextEdit::singleline(buffer).desired_width(PATH_EDIT_WIDTH),
                 ))
                 .labelled_by(label.id);
-            // `rfd`'s pickers are native-only, so the wasm row is the edit
-            // alone.
-            #[cfg(not(target_arch = "wasm32"))]
-            let picked = browse(ui);
-            #[cfg(target_arch = "wasm32")]
-            let picked: Option<PathBuf> = None;
-            (response, picked)
+            (response, browse(ui, kind))
         })
         .inner;
     ui.end_row();
@@ -90,12 +116,24 @@ pub(crate) fn path_row_commit(
         *current = buffer.clone();
         return Some(PathCommit::Picked);
     }
+    commit_edit(ui, &response, buffer, current).then_some(PathCommit::Typed)
+}
+
+/// The commit of a text or path row's edit, given the edit's `response`: once the
+/// edit loses focus (Enter included), `buffer` is stored in `current`, returning
+/// whether that changed it; while the edit has no focus, `buffer` follows `current`.
+fn commit_edit(
+    ui: &egui::Ui,
+    response: &egui::Response,
+    buffer: &mut String,
+    current: &mut String,
+) -> bool {
     if response.lost_focus() {
         if buffer == current {
-            return None;
+            return false;
         }
         *current = buffer.clone();
-        return Some(PathCommit::Typed);
+        return true;
     }
     // The buffer follows `current` only while the edit lacks focus in
     // egui's memory: `Response::has_focus` is also false while the
@@ -104,15 +142,91 @@ pub(crate) fn path_row_commit(
     if !ui.ctx().memory(|memory| memory.has_focus(response.id)) {
         *buffer = current.clone();
     }
-    None
+    false
 }
 
 /// The Browse button and the native picker it opens, `rfd`'s blocking folder
-/// dialog; `Some` only on a pick.
+/// or file dialog as `kind` asks; `Some` only on a pick.
 #[cfg(not(target_arch = "wasm32"))]
-fn browse(ui: &mut egui::Ui) -> Option<PathBuf> {
+fn browse(ui: &mut egui::Ui, kind: PathKind) -> Option<PathBuf> {
     if !ui.button("Browse").clicked() {
         return None;
     }
-    rfd::FileDialog::new().pick_folder()
+    let dialog = rfd::FileDialog::new();
+    match kind {
+        PathKind::Folder => dialog.pick_folder(),
+        PathKind::File => dialog.pick_file(),
+    }
+}
+
+/// `rfd`'s pickers are native-only, so the wasm row is the edit alone.
+#[cfg(target_arch = "wasm32")]
+fn browse(_ui: &mut egui::Ui, _kind: PathKind) -> Option<PathBuf> {
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::widgets::test_support::{context, frame};
+
+    // A text row's edit starts with the setting, takes typing without storing it,
+    // and stores it on Enter, reporting the commit on that frame alone.
+    #[test]
+    fn a_text_row_commits_on_enter_not_per_keystroke() {
+        let ctx = context(egui::Theme::Dark);
+        let mut buffer = String::new();
+        let mut current = "4cc_99_test".to_owned();
+        let mut draw = |ui: &mut egui::Ui| {
+            let grid = egui::Grid::new("row").show(ui, |ui| {
+                text_row(ui, "Name", "name", "", &mut buffer, &mut current)
+            });
+            (
+                grid.response.rect,
+                grid.inner,
+                buffer.clone(),
+                current.clone(),
+            )
+        };
+        let (_, (rect, _, shown, _)) = frame(&ctx, Vec::new(), &mut draw);
+        assert_eq!(shown, "4cc_99_test", "the edit follows the setting");
+        // The edit is the grid's right-hand cell.
+        let at = egui::pos2(rect.right() - 4.0, rect.center().y);
+        let button = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame(
+            &ctx,
+            vec![egui::Event::PointerMoved(at), button(true)],
+            &mut draw,
+        );
+        frame(&ctx, vec![button(false)], &mut draw);
+        let key = |key, modifiers| egui::Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers,
+        };
+        let typing = vec![
+            key(egui::Key::A, egui::Modifiers::COMMAND),
+            egui::Event::Text("4cc_75_midcup".to_owned()),
+        ];
+        let (_, (_, committed, shown, stored)) = frame(&ctx, typing, &mut draw);
+        assert_eq!(
+            shown, "4cc_75_midcup",
+            "premise: the typing reached the edit"
+        );
+        assert!(!committed, "no commit while typing");
+        assert_eq!(stored, "4cc_99_test", "the setting holds the old text");
+        let enter = key(egui::Key::Enter, egui::Modifiers::NONE);
+        let (_, (_, committed, _, stored)) = frame(&ctx, vec![enter], &mut draw);
+        assert!(committed, "Enter commits");
+        assert_eq!(stored, "4cc_75_midcup");
+        let (_, (_, committed, _, _)) = frame(&ctx, Vec::new(), &mut draw);
+        assert!(!committed, "the next frame commits nothing more");
+    }
 }

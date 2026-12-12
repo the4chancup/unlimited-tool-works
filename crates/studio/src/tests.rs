@@ -84,17 +84,17 @@ fn the_vgl27_build_marks_no_tool_cli_only() {
 }
 
 // The settings menu draws a section for the tools with a settings form alone: the
-// Ruleset editor's table holds only what it writes for itself, the Export upgrader's
-// nothing, and the Compiler's form is not built yet.
+// Ruleset editor's table holds only what it writes for itself, and the Export
+// upgrader's nothing.
 #[test]
-fn the_save_editor_alone_has_a_settings_form() {
+fn the_compiler_and_the_save_editor_alone_have_a_settings_form() {
     let mut with_form: Vec<&str> = tools()
         .iter()
         .filter(|tool| tool.has_settings_view())
         .map(|tool| tool.id())
         .collect();
     with_form.sort_unstable();
-    assert_eq!(with_form, ["save-editor"]);
+    assert_eq!(with_form, ["compiler", "save-editor"]);
 }
 
 #[test]
