@@ -1,16 +1,16 @@
 //! The Squad screen's Show row (the draft's `squadFilters`): a row of
 //! boxes over the table's right end — `Show` in the weak colour, a
 //! checkbox per column group in the Stats screen's order, the `All`
-//! and `None` buttons, a vertical line, and the "Only the cards each
-//! player has" box. What it shows is the `squad_groups` and
-//! `squad_cards_held` settings, which `Tool::view` syncs.
+//! and `None` buttons, a vertical line, the weak `Cards` label and its
+//! `All` `Owned` `Short` toggle. What it shows is the `squad_groups`
+//! and `squad_cards` settings, which `Tool::view` syncs.
 
 use studio_core::widgets::checkbox;
 
 use crate::settings::default_squad_groups;
-use crate::view::{SaveView, abilities};
+use crate::view::{SaveView, abilities, info_strip};
 
-use super::columns::Group;
+use super::columns::{CardsShown, Group};
 
 /// The gap between the row's items (the draft's `.squad-filters` 10px).
 const GAP: f32 = 10.0;
@@ -76,10 +76,8 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) -> egui::Rect {
                         let (_, rect) =
                             ui.allocate_space(egui::vec2(1.0, ui.spacing().interact_size.y));
                         separator_x = Some(rect.center().x);
-                        let mut held = view.squad_cards_held;
-                        if checkbox(ui, &mut held, "Only the cards each player has").changed() {
-                            view.squad_cards_held = held;
-                        }
+                        ui.label(egui::RichText::new("Cards").weak());
+                        cards_toggle(ui, &mut view.squad_cards);
                     },
                 );
                 let used = inner.response.rect;
@@ -103,6 +101,14 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) -> egui::Rect {
         );
     }
     row
+}
+
+/// The `Cards` `All` `Owned` `Short` toggle after the vertical line
+/// (the draft's `#squad-cards`), drawn as the Playable positions
+/// grid's layout toggle draws its own. `cards` is the `squad_cards`
+/// setting's view field.
+fn cards_toggle(ui: &mut egui::Ui, cards: &mut CardsShown) {
+    info_strip::word_toggle(ui, CardsShown::CHOICES, CardsShown::label, cards);
 }
 
 /// `key`'s tick in the `squad_groups` list: pushed when ticked and not

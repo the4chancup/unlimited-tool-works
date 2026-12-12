@@ -1,5 +1,6 @@
 use super::*;
 
+use crate::view::squad::{COM_STYLE_SHORT, SKILL_SHORT};
 use studio_core::StudioTool;
 
 /// `gd_named`'s save with every /gd/ player's cards cleared and only
@@ -56,11 +57,11 @@ fn row_texts(nodes: &[accesskit::Node], name: &str) -> Vec<String> {
 // 72203 holding Heading and Scissors Feint and 72207 Heading alone:
 // unticking Ability stats takes its group heading and columns, None
 // leaves the slot, name and Pos columns alone, All restores every
-// group, and the held box swaps the Skills, Tricks and COM playing
-// styles columns for two Cards held columns — 72203's row reading
-// Heading then Scissors Feint, 72207's Heading in the first, every
-// other row empty. A held card clicked and Space pressed changes
-// nothing, and the box stays ticked.
+// group, and the Cards toggle's Owned swaps the Skills, Tricks and COM
+// playing styles columns for two Cards held columns — 72203's row
+// reading Heading then Scissors Feint, 72207's Heading in the first,
+// every other row empty. A held card clicked and Space pressed changes
+// nothing.
 // SE-GUI-96
 #[test]
 fn the_show_row_by_clicks() {
@@ -136,10 +137,11 @@ fn the_show_row_by_clicks() {
         "All restored the group"
     );
 
-    // The held box swaps the card columns for each player's own cards.
+    // The Cards toggle's Owned swaps the card columns for each player's
+    // own cards.
     click(
         &mut window,
-        node_labeled(&nodes, Role::CheckBox, "Only the cards each player has"),
+        node_labeled(&nodes, Role::Button, "Owned"),
         &mut view,
     );
     let nodes = draw(&mut window, &mut view);
@@ -154,11 +156,7 @@ fn the_show_row_by_clicks() {
         !has_heading(&nodes, "Scissors Feint"),
         "the card columns are gone"
     );
-    assert_eq!(
-        node_labeled(&nodes, Role::CheckBox, "Only the cards each player has").toggled(),
-        Some(accesskit::Toggled::True),
-        "the box is ticked"
-    );
+    assert!(chosen(&nodes, "Owned"), "the Owned segment is held");
 
     // 72203's row reads Heading then Scissors Feint; 72207's Heading
     // alone in the first column; every other row's places empty.
@@ -237,8 +235,9 @@ fn the_show_row_by_clicks() {
 }
 
 // The Show row's two settings survive a restart, as the positions
-// layout's does: Skills unticked and the held box ticked by the row's
-// own clicks are written on the frame, and a new Tool reads them.
+// layout's does: Skills unticked and the Cards toggle's Short picked
+// by the row's own clicks are written on the frame, and a new Tool
+// reads them; a spelling the toggle does not know reads as All.
 // SE-GUI-96
 #[test]
 fn the_squad_show_settings_survive_a_restart() {
@@ -259,8 +258,8 @@ fn the_squad_show_settings_survive_a_restart() {
     let skills = node_labeled(&nodes, Role::CheckBox, "Skills");
     press_release(&mut window, centre(skills), |ui| tool.view(ui, &ctx));
     let (_, nodes, _) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    let held = node_labeled(&nodes, Role::CheckBox, "Only the cards each player has");
-    press_release(&mut window, centre(held), |ui| tool.view(ui, &ctx));
+    let short = node_labeled(&nodes, Role::Button, "Short");
+    press_release(&mut window, centre(short), |ui| tool.view(ui, &ctx));
     window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
 
     let settings = ctx.tool_settings(crate::messages::TOOL_ID);
@@ -277,11 +276,9 @@ fn the_squad_show_settings_survive_a_restart() {
         "the unticked key left the list"
     );
     assert_eq!(
-        settings
-            .get("squad_cards_held")
-            .and_then(toml::Value::as_bool),
-        Some(true),
-        "the held box written"
+        settings.get("squad_cards").and_then(toml::Value::as_str),
+        Some("short"),
+        "the Cards toggle's pick written"
     );
 
     // The editor started again holds both.
@@ -296,13 +293,19 @@ fn the_squad_show_settings_survive_a_restart() {
             .any(|group| group == "skills"),
         "the restart holds the untick"
     );
-    assert!(
-        restarted.view.squad_cards_held,
-        "the restart holds the held box"
+    assert_eq!(
+        restarted.view.squad_cards,
+        CardsShown::Short,
+        "the restart holds the Cards toggle's pick"
+    );
+    assert_eq!(
+        CardsShown::from_setting("bogus"),
+        CardsShown::All,
+        "an unknown spelling reads as All"
     );
 }
 
-// SE-GUI-97's held clause: with the held cards and the box ticked, the
+// SE-GUI-97's held clause: with the Cards toggle's Owned picked, the
 // first Cards held heading clicked puts 72203 (two cards) first and
 // 72207 (one) second; the second click puts the other players first,
 // in roster order, then 72207, then 72203 — the sort ranks by how
@@ -316,7 +319,7 @@ fn the_cards_held_heading_sorts_by_count() {
     let mut view = SaveView::new();
     view.open(&path);
     view.selected = Some(Selection::Player(722, 0));
-    view.squad_cards_held = true;
+    view.squad_cards = CardsShown::Owned;
     let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
     press_squad(&mut window, &mut view);
     let order = |nodes: &[accesskit::Node]| -> Vec<String> {
@@ -358,7 +361,8 @@ fn the_cards_held_heading_sorts_by_count() {
 // The held list follows the groups: one player holding one skill and
 // one COM style; with Skills unticked the Cards held column reads the
 // COM style and is as wide as a first draw with that choice makes it —
-// the widths' cache keeps the shown groups beside the ruleset.
+// the widths' cache keeps the shown groups and Cards mode beside the
+// ruleset.
 // SE-GUI-96
 #[test]
 fn the_held_list_follows_the_groups() {
@@ -383,7 +387,7 @@ fn the_held_list_follows_the_groups() {
     let mut view = SaveView::new();
     view.open(&path);
     view.selected = Some(Selection::Player(722, 0));
-    view.squad_cards_held = true;
+    view.squad_cards = CardsShown::Owned;
     let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
     press_squad(&mut window, &mut view);
     // A draw with every group ticked, so the widths' cache holds that
@@ -406,7 +410,7 @@ fn the_held_list_follows_the_groups() {
     let mut fresh = SaveView::new();
     fresh.open(&path);
     fresh.selected = Some(Selection::Player(722, 0));
-    fresh.squad_cards_held = true;
+    fresh.squad_cards = CardsShown::Owned;
     fresh.squad_groups.retain(|group| group != "skills");
     let mut fresh_window = Headless::sized(12000.0, DEFAULT_PANE.y);
     press_squad(&mut fresh_window, &mut fresh);
@@ -467,9 +471,9 @@ fn no_box_for_a_group_the_ruleset_lacks() {
     assert_eq!(view.squad_groups, every);
 }
 
-// With None clicked no upward heading is left to give the headings'
-// row its height: it is still as tall as an across heading's line and
-// pad, so the painted #, Name and Pos lie inside their cells.
+// With None clicked no shown column gives the headings' row an upward
+// heading: the row's height still comes from every heading the
+// version has, so the painted #, Name and Pos lie inside their cells.
 // SE-GUI-96
 #[test]
 fn none_keeps_the_frozen_headings_whole() {
@@ -516,9 +520,10 @@ fn a_wide_windows_show_row_ends_at_the_titles_edge() {
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let visuals = window.ctx.global_style().visuals.clone();
     let table = table_rect(&shapes, visuals.extreme_bg_color);
-    // The row's last item, the held box, ends at the title's right edge.
-    let held = node_labeled(&nodes, Role::CheckBox, "Only the cards each player has");
-    let bounds = held.bounds().expect("the held box's bounds");
+    // The row's last item, the Cards toggle's Short segment, ends at
+    // the title's right edge.
+    let short = node_labeled(&nodes, Role::Button, "Short");
+    let bounds = short.bounds().expect("the Short segment's bounds");
     let right = title_right(&shapes, table.min.y);
     assert!(
         (bounds.x1 - right).abs() < 1.0,
@@ -529,5 +534,219 @@ fn a_wide_windows_show_row_ends_at_the_titles_edge() {
     assert!(
         f64::from(table.min.y) > bounds.y1,
         "the table starts under the Show row"
+    );
+}
+
+// The Cards toggle's Short draws each held card under its short name,
+// the full name on hover; Owned draws the full names.
+// SE-GUI-96
+#[test]
+fn the_cards_short_names_hover_the_full() {
+    let path = gd_held("squad_cards_short");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    let nodes = draw(&mut window, &mut view);
+
+    // Short pressed through its segment.
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "Short"),
+        &mut view,
+    );
+    let nodes = draw(&mut window, &mut view);
+    let cells = row_texts(&nodes, "P72203");
+    let heading = cells
+        .iter()
+        .position(|text| text.as_str() == "Heading")
+        .expect("the Heading chip");
+    let scissors = cells
+        .iter()
+        .position(|text| text.as_str() == "Scissors")
+        .expect("the Scissors short chip");
+    assert!(heading < scissors, "Heading then Scissors: {cells:?}");
+    assert!(
+        !cells.iter().any(|text| text == "Scissors Feint"),
+        "no full name under Short: {cells:?}"
+    );
+
+    // Hovering the short chip names the full card.
+    let chip = nodes
+        .iter()
+        .find(|node| node.value() == Some("Scissors"))
+        .expect("the Scissors chip's node");
+    let tip = tooltip_containing(&mut window, &mut view, centre(chip), "Scissors Feint")
+        .expect("the chip's hover names the full card");
+    assert!(tip.contains("Scissors Feint"), "{tip:?}");
+
+    // Owned draws the full names again.
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "Owned"),
+        &mut view,
+    );
+    let nodes = draw(&mut window, &mut view);
+    let cells = row_texts(&nodes, "P72203");
+    assert!(
+        cells.iter().any(|text| text == "Scissors Feint"),
+        "Owned's full name: {cells:?}"
+    );
+    assert!(
+        !cells.iter().any(|text| text.as_str() == "Scissors"),
+        "no short name under Owned: {cells:?}"
+    );
+}
+
+// The short names are the editor's own, one word each: every entry
+// non-empty and holding no space, all 48 distinct across the two
+// tables, and the draft's pairs holding.
+// SE-GUI-96
+#[test]
+fn the_cards_short_names_table() {
+    let all: Vec<&str> = SKILL_SHORT
+        .iter()
+        .chain(COM_STYLE_SHORT.iter())
+        .copied()
+        .collect();
+    assert_eq!(all.len(), 48, "41 skills and 7 COM styles");
+    for name in &all {
+        assert!(!name.is_empty(), "a short name is empty");
+        assert!(!name.contains(' '), "{name:?} holds a space");
+    }
+    let mut sorted = all.clone();
+    sorted.sort_unstable();
+    sorted.dedup();
+    assert_eq!(sorted.len(), 48, "the short names are distinct");
+
+    let skill = |id: &str| {
+        SKILLS
+            .iter()
+            .position(|skill| *skill == id)
+            .map(|index| SKILL_SHORT[index])
+    };
+    let com = |id: &str| {
+        COM_STYLES
+            .iter()
+            .position(|style| *style == id)
+            .map(|index| COM_STYLE_SHORT[index])
+    };
+    for (got, want) in [
+        (skill("scissors_feint"), Some("Scissors")),
+        (skill("outside_curler"), Some("OutCurler")),
+        (skill("man_marking"), Some("ManMark")),
+        (skill("acrobatic_clear"), Some("AcroClear")),
+        (skill("through_passing"), Some("ThruPass")),
+        (com("trickster"), Some("Trickster")),
+        (com("long_ranger"), Some("LongRanger")),
+    ] {
+        assert_eq!(got, want, "the short name of {want:?}");
+    }
+}
+
+// Under Short the held chips are narrower than under Owned, so more of
+// a player's cards fit on screen: the first held column is narrower.
+// SE-GUI-96
+#[test]
+fn the_cards_short_columns_are_narrower() {
+    let path = gd_named("squad_cards_width");
+    let scissors = SKILLS
+        .iter()
+        .position(|skill| *skill == "scissors_feint")
+        .expect("scissors_feint is a skill");
+    let ranger = COM_STYLES
+        .iter()
+        .position(|style| *style == "long_ranger")
+        .expect("long_ranger is a COM style");
+    {
+        let mut file = EditFile::load(&path).unwrap();
+        for id in gd_ids(&file) {
+            let player = file.player_mut(id).unwrap();
+            player.skills = pes_savefile::model::PlayerSkills::default();
+            if id == 72203 {
+                player.skills.skills[scissors] = true;
+                player.skills.com_styles[ranger] = true;
+            }
+        }
+        file.save(&path).unwrap();
+    }
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+
+    // The first held column's width: each chip's label starts the same
+    // inset into its cell, so the second label's left edge stands one
+    // column width right of the first's.
+    let column_width = |nodes: &[accesskit::Node], first: &str, second: &str| {
+        let cells = row_cells(nodes, "P72203");
+        let left = |text: &str| {
+            cells
+                .iter()
+                .find(|node| node.value() == Some(text))
+                .and_then(|node| node.bounds())
+                .unwrap_or_else(|| panic!("the {text} chip's bounds"))
+                .x0
+        };
+        left(second) - left(first)
+    };
+
+    view.squad_cards = CardsShown::Owned;
+    let nodes = draw(&mut window, &mut view);
+    let owned = column_width(&nodes, "Scissors Feint", "Long Ranger");
+    view.squad_cards = CardsShown::Short;
+    let nodes = draw(&mut window, &mut view);
+    let short = column_width(&nodes, "Scissors", "LongRanger");
+    assert!(
+        short < owned,
+        "Short's first held column {short} is narrower than Owned's {owned}"
+    );
+}
+
+// The headings' row keeps the height of the longest heading the save's
+// version has, shown or not: Cards Owned, Cards Short, Show's None
+// and All again leave the first row's top where All put it.
+// SE-GUI-96
+#[test]
+fn the_heading_row_keeps_its_height_under_every_show_choice() {
+    let path = gd_named("squad_cards_height");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+
+    let top = |nodes: &[accesskit::Node]| {
+        let name = squad_rows(nodes)
+            .into_iter()
+            .next()
+            .expect("a player row")
+            .1;
+        label_bounds(nodes, &name).y0
+    };
+    let nodes = draw(&mut window, &mut view);
+    let all = top(&nodes);
+    for cards in [CardsShown::Owned, CardsShown::Short] {
+        view.squad_cards = cards;
+        let nodes = draw(&mut window, &mut view);
+        assert!(
+            (top(&nodes) - all).abs() < 0.5,
+            "{cards:?} moved the first row's top"
+        );
+    }
+    view.squad_groups.clear();
+    let nodes = draw(&mut window, &mut view);
+    assert!(
+        (top(&nodes) - all).abs() < 0.5,
+        "Show's None moved the first row's top"
+    );
+    view.squad_groups = crate::settings::default_squad_groups();
+    view.squad_cards = CardsShown::All;
+    let nodes = draw(&mut window, &mut view);
+    assert!(
+        (top(&nodes) - all).abs() < 0.5,
+        "All again moved the first row's top"
     );
 }

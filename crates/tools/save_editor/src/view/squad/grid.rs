@@ -80,8 +80,16 @@ const WIDTHS_ID: &str = "save_editor squad column widths";
 
 /// What `widths` keeps under `WIDTHS_ID`: the team, the save's revision,
 /// the ruleset's key (its built-in stem or imported file name), the Show
-/// row's groups and held flag the measure is of, then the measure itself.
-type KeptWidths = (u32, u64, Option<String>, Vec<String>, bool, (Vec<f32>, f32));
+/// row's groups and Cards mode the measure is of, then the measure
+/// itself.
+type KeptWidths = (
+    u32,
+    u64,
+    Option<String>,
+    Vec<String>,
+    columns::CardsShown,
+    (Vec<f32>, f32),
+);
 /// The egui id of the field text is typed in.
 const TYPING_FIELD: &str = "save_editor squad typing";
 
@@ -106,10 +114,13 @@ const NAME_MARK_INSET: f32 = 4.0;
 /// their width, a row's value its width — plus `CELL_PAD` each side,
 /// and the row as tall as the longest upward heading's text plus
 /// `HEADING_UP_PAD` (the draft's `.sqheads th`; the headings read
-/// upwards so a column is only as wide as its values). Measured once
-/// per shown team, ruleset and Show choices at a save's revision and
-/// kept under `WIDTHS_ID`: a frame runs per input event, and the font
-/// pass over every column's every row is too much for one.
+/// upwards so a column is only as wide as its values). The row's height
+/// comes from every heading the save's version has, the columns the
+/// Show row hides among them, so no Show choice moves the table; the
+/// widths still come from the shown columns. Measured once per shown
+/// team, ruleset and Show choices at a save's revision and kept under
+/// `WIDTHS_ID`: a frame runs per input event, and the font pass over
+/// every column's every row is too much for one.
 fn widths(
     ui: &egui::Ui,
     session: &Session,
@@ -122,12 +133,12 @@ fn widths(
     let revision = session.revision();
     let ruleset = shown.rules.map(|active| active.key.as_str());
     let kept = ui.ctx().data(|data| data.get_temp::<KeptWidths>(id));
-    if let Some((at_team, at_revision, at_ruleset, at_groups, at_held, measured)) = kept
+    if let Some((at_team, at_revision, at_ruleset, at_groups, at_cards, measured)) = kept
         && at_team == team_id
         && at_revision == revision
         && at_ruleset.as_deref() == ruleset
         && at_groups == shown.groups
-        && at_held == shown.held
+        && at_cards == shown.cards
     {
         return measured;
     }
@@ -136,13 +147,28 @@ fn widths(
         ui.painter()
             .layout_no_wrap(text.to_owned(), font.clone(), egui::Color32::PLACEHOLDER)
     };
-    // The row's height comes from every column, not only those in
-    // view: it is the same however far the table is scrolled. It is at
-    // least what a heading that reads across needs — its line and
-    // `HEADING_ACROSS_PAD` — since with no group ticked no upward
-    // heading is left to give it its height.
+    // The row's height comes from every column the save's version has,
+    // the Show row's hidden ones among them, not only those in view or
+    // shown: it is the same however far the table is scrolled and under
+    // every Show choice. It is at least what a heading that reads
+    // across needs — its line and `HEADING_ACROSS_PAD` — since with no
+    // group ticked no upward heading is left to give it its height.
     let across = ui.text_style_height(&egui::TextStyle::Body) + HEADING_ACROSS_PAD;
-    let mut head_height = 0.0_f32;
+    let all_groups = crate::settings::default_squad_groups();
+    let every = columns::columns(
+        session.file().version(),
+        &columns::Shown {
+            rules: shown.rules,
+            groups: &all_groups,
+            cards: columns::CardsShown::All,
+        },
+        rows,
+    );
+    let head_height = every
+        .iter()
+        .filter(|column| column.reads_up())
+        .map(|column| galley(&column.heading).mesh_bounds.width())
+        .fold(0.0_f32, f32::max);
     let widths: Vec<f32> = cols
         .iter()
         .map(|column| {
@@ -153,7 +179,6 @@ fn widths(
                 // column is as wide as its widest chip.
                 0.0
             } else if column.reads_up() {
-                head_height = head_height.max(heading.mesh_bounds.width());
                 heading.size().y
             } else {
                 heading.size().x
@@ -191,7 +216,7 @@ fn widths(
         revision,
         ruleset.map(str::to_owned),
         shown.groups.to_vec(),
-        shown.held,
+        shown.cards,
         measured.clone(),
     );
     ui.ctx().data_mut(|data| {
@@ -1225,9 +1250,28 @@ fn cells(
                     .placed
                     .iter()
                     .find(|placed| x >= placed.x && x < placed.x + placed.w)?;
-                let marks = table.marks?.row(row.slot);
-                live_marks::field_mark(&marks, |kind| column.column.carries(kind, row))
+                // A Cards Short chip names its card's full name on
+                // hover, the cell's mark lines under it as ever.
+                let full = match column.column.cell {
+                    CellRead::Held { .. } => match column.column.cell(row) {
+                        Cell::Held {
+                            full: Some(full), ..
+                        } => Some(full),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                let mark = table.marks.and_then(|source| {
+                    live_marks::field_mark(&source.row(row.slot), |kind| {
+                        column.column.carries(kind, row)
+                    })
                     .map(|mark| mark.tooltip)
+                });
+                match (full, mark) {
+                    (Some(full), Some(mark)) => Some(format!("{full}\n{mark}")),
+                    (Some(full), None) => Some(full),
+                    (None, mark) => mark,
+                }
             });
             let response = match tip {
                 Some(tip) => response.on_hover_text(tip),

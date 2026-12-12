@@ -5,8 +5,8 @@
 //! `aesthetics_from_exports` ("Aesthetics from exports", the aesthetics lock's setting),
 //! `scroll_names` and `portraits` (the Tactics formation bar's checkboxes),
 //! `positions_layout` (the Playable positions grid's layout toggle),
-//! `squad_groups` and `squad_cards_held` (the Squad screen's Show row: the column groups ticked
-//! and its cards-held box), `team_category` (the team selector's radio buttons),
+//! `squad_groups` and `squad_cards` (the Squad screen's Show row: the column groups ticked
+//! and its Cards toggle), `team_category` (the team selector's radio buttons),
 //! `formation_pictures_folder`,
 //! `formation_pictures_flat` and `formation_pictures_settings` (the formation pictures'
 //! folder, grain box and settings box), `last_folder` (the folder the file
@@ -92,10 +92,12 @@ pub(crate) struct SaveEditorSettings {
     /// know stays in the list.
     #[serde(default = "default_squad_groups")]
     pub(crate) squad_groups: Vec<String>,
-    /// The Show row's "Only the cards each player has" box, off by
-    /// default: on, the card groups' columns give way to each player's
-    /// own cards in a list.
-    pub(crate) squad_cards_held: bool,
+    /// The Show row's Cards toggle: `CardsShown`'s spellings (`all`,
+    /// `owned`, `short`); an unknown one reads as `all`, kept in the
+    /// file until the member presses a segment. A view setting, as
+    /// `squad_groups` is.
+    #[serde(default = "default_squad_cards")]
+    pub(crate) squad_cards: String,
     /// The folder the last save was opened from, by whichever of the opens: the file
     /// picker starts there while it exists, so a member who keeps his saves in a folder
     /// of his own is taken back to it. Written on every open, as `scroll_names` is.
@@ -119,7 +121,7 @@ impl Default for SaveEditorSettings {
             portraits: default_portraits(),
             positions_layout: default_positions_layout(),
             squad_groups: default_squad_groups(),
-            squad_cards_held: false,
+            squad_cards: default_squad_cards(),
             team_category: default_team_category(),
             formation_pictures_folder: "formations".to_owned(),
             formation_pictures_flat: false,
@@ -159,6 +161,11 @@ pub(crate) fn default_squad_groups() -> Vec<String> {
     .iter()
     .map(|key| (*key).to_owned())
     .collect()
+}
+
+/// `squad_cards`'s default: a column per card.
+fn default_squad_cards() -> String {
+    crate::view::CardsShown::All.setting().to_owned()
 }
 
 /// `team_category`'s default: every cup team listed.

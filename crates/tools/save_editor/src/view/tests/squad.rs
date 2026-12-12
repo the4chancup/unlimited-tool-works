@@ -2045,7 +2045,7 @@ fn the_widths_follow_the_ruleset() {
     view.data_dir = Some(dir.clone());
     view.imported = crate::session::rules::imported(Some(&dir));
     view.aatf_ruleset = "cup.4ccrules".to_owned();
-    view.squad_cards_held = true;
+    view.squad_cards = CardsShown::Owned;
     let before = held_cells(&mut window, &mut view);
     assert_eq!(before.len(), 2, "premise: the player's two held chips");
 
@@ -2076,7 +2076,7 @@ fn the_widths_follow_the_ruleset() {
     let mut corrected = SaveView::new();
     corrected.open(&path);
     corrected.data_dir = Some(dir.clone());
-    corrected.squad_cards_held = true;
+    corrected.squad_cards = CardsShown::Owned;
     corrected.selected = Some(Selection::Player(722, 0));
     pick_imported(&mut corrected, "cup.4ccrules", &correction);
     press_squad(&mut window, &mut corrected);

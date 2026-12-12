@@ -68,6 +68,7 @@ use crate::session::selection::{self, TeamCategory, TeamChoice};
 use crate::settings::RecentSave;
 
 pub(crate) use abilities::PositionsLayout;
+pub(crate) use squad::CardsShown;
 
 /// The list row the selection names: a team by id, or a player by team
 /// and roster slot.
@@ -204,9 +205,9 @@ pub(crate) struct SaveView {
     /// `Group::key` spellings; `Tool::view` syncs it with the
     /// `squad_groups` setting as `positions_layout` is.
     pub(crate) squad_groups: Vec<String>,
-    /// The Show row's "Only the cards each player has" box; `Tool::view`
-    /// syncs it with the `squad_cards_held` setting as `squad_groups` is.
-    pub(crate) squad_cards_held: bool,
+    /// The Show row's Cards toggle; `Tool::view` syncs it with the
+    /// `squad_cards` setting as `squad_groups` is.
+    pub(crate) squad_cards: CardsShown,
     /// Per team, the roster slot of the player last shown on it since the
     /// save opened (emptied on open): the row a player screen's segment
     /// selects from the team's row, the team's first filled slot when
@@ -624,7 +625,7 @@ impl SaveView {
             squad_typing: None,
             squad_all: false,
             squad_groups: crate::settings::default_squad_groups(),
-            squad_cards_held: false,
+            squad_cards: CardsShown::All,
             last_shown: HashMap::new(),
             click_kind: None,
             reveal_selected: None,
