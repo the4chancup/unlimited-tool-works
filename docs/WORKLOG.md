@@ -11711,7 +11711,12 @@ points there.
   slip met once: no gate. The pipeline reran at 16:13 with no other build beside it, and `driver_test.py`
   passed; the run failed on `release_test.py` instead, on Windows and Linux alike: `c49222cdc` moved the
   workspace to `0.1.0-dev` and left the bundled readme's first line at `0.0.3-dev`. Fixed in `90fa3f87d`;
-  the pipeline reran at 16:33 (`.tmp/process/pipeline_20261212_1633.log`)
+  the pipeline reran at 16:33 (`.tmp/process/pipeline_20261212_1633.log`). That run failed in
+  `select_tests_test.py`, a test whose assertions passed: its temporary folder could not be removed,
+  Windows still holding it after the test's processes had ended (WinError 32; what held it, not found).
+  Its cleanup now tries again while the hold lasts, within the 120 s bound, and still fails past it: a
+  scratch check (`.tmp/lead/check_remove_folder.py`) shows a bare cleanup failing with the same error
+  while a file is held open, and the retry removing the folder once the hold ends
 - [x] **MUTP0827** the survivors of the checkpoint pipelines that gated `1e2e1314` (11, log
   `.tmp/process/pipeline_20261212_0827.log`), `93698003` (8, log `.tmp/process/pipeline_20261212_0926.log`) and
   `ab44b48f` (1; the last list in `mutants.diff/missed_all.txt`), each to triage in the fix slice of the loop over its code, rechecked at

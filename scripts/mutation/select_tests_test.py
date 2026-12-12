@@ -97,6 +97,21 @@ def end_process(pid: int) -> None:
         raise AssertionError(f"process {pid} outlived taskkill")
 
 
+def remove_folder(temp: tempfile.TemporaryDirectory) -> None:
+    """Remove `temp`, trying again while Windows still holds it: once a test's processes are
+    gone, something outside their tree can keep the folder busy a moment longer. A hold that
+    lasts past the bound is still an error."""
+    deadline = time.monotonic() + 120
+    while True:
+        try:
+            temp.cleanup()
+            return
+        except PermissionError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(0.1)
+
+
 class ChangedLines(unittest.TestCase):
     def test_equal(self):
         self.assertIsNone(select_tests.changed_lines(b"a\nb\n", b"a\nb\n"))
@@ -448,7 +463,7 @@ class Main(unittest.TestCase):
         not before. Run from a folder that holds no `select_tests.py`, as cargo-mutants
         runs it from its copy of the tree."""
         temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
+        self.addCleanup(remove_folder, temp)
         pidfile = Path(temp.name) / "cargo.pid"
         code = (
             "import os,subprocess,sys;"
