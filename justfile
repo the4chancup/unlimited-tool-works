@@ -83,6 +83,7 @@ test:
     {{script_test}} scripts/gates/wsl_tests_test.py
     {{script_test}} scripts/gates/wsl_gates_test.py
     {{script_test}} scripts/gates/pipeline_test.py
+    {{script_test}} scripts/gates/push_test.py
     {{script_test}} scripts/mutation/mutants_test.py
     {{script_test}} scripts/mutation/windows_only_census_test.py
     {{script_test}} scripts/mutation/select_tests_test.py
@@ -134,6 +135,11 @@ pipeline *args:
 checkpoint-status *args:
     {{python}} scripts/gates/checkpoint.py status {{args}}
 
+# Main pushed up to the last commit a `just pipeline` run passed whole, or with `--before TIME` the
+# newest of main's commits before then (scripts/gates/push.py)
+push *args:
+    {{python}} scripts/gates/push.py {{args}}
+
 # Gate 3 over the packages the working tree changes since `base` and the packages depending on them
 test-changed base="HEAD":
     {{script_test}} scripts/gates/run_tests_test.py
@@ -144,6 +150,7 @@ test-changed base="HEAD":
     {{script_test}} scripts/gates/wsl_tests_test.py
     {{script_test}} scripts/gates/wsl_gates_test.py
     {{script_test}} scripts/gates/pipeline_test.py
+    {{script_test}} scripts/gates/push_test.py
     {{script_test}} scripts/mutation/mutants_test.py
     {{script_test}} scripts/mutation/windows_only_census_test.py
     {{script_test}} scripts/mutation/select_tests_test.py

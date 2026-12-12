@@ -111,6 +111,16 @@ class Main(unittest.TestCase):
         """The commands run in the gate, after its checkout."""
         return [c for c in commands if c[0] == "just"]
 
+    def assert_passed_moved(self, commands, moved: bool) -> None:
+        """`PASSED` moved to the commit gated, in main, after every step, or not moved."""
+        update = ["git", "update-ref", pipeline.PASSED, HEAD]
+        updates = [c for c in commands if c[:2] == ["git", "update-ref"]]
+        self.assertEqual(updates, [update] if moved else [])
+        if moved:
+            self.assertEqual(self.where[" ".join(update[1:])], pipeline.ROOT)
+            last_step = max(i for i, c in enumerate(commands) if c[0] in ("just", "wait"))
+            self.assertGreater(commands.index(update), last_step)
+
     WSL_START = ["wsl.exe", "-d", pipeline.DISTRO, "-u", pipeline.BUILD_USER, "--", "true"]
 
     def test_the_linux_gates_run_in_wsl_on_the_commit_gated_after_the_checkpoint(self) -> None:
@@ -128,6 +138,7 @@ class Main(unittest.TestCase):
         self.assertEqual(self.marked, [True, True], "the marker stands while each step runs")
         self.host.assert_not_called()
         self.assertIn("passed the checkpoint and the Linux gates", printed)
+        self.assert_passed_moved(commands, True)
         self.assertFalse(self.marker.exists())
 
     def test_a_run_frees_its_slot_only_once_it_builds_nothing_more_here(self) -> None:
@@ -188,6 +199,7 @@ class Main(unittest.TestCase):
         self.assertEqual(self.locked_at_refusal, [pipeline.mutants.REMOTE_LOCK])
         self.assertIs(self.lane_shard, False, "a running shard is left to `just gates-remote`")
         self.assertIn("passed the checkpoint and the Linux gates", printed)
+        self.assert_passed_moved(commands, True)
 
     def test_a_failed_checkpoint_still_waits_for_the_remote_gates_and_keeps_its_code(self) -> None:
         code, commands, printed = self.run_main(["--remote"], fail="just checkpoint")
@@ -199,10 +211,11 @@ class Main(unittest.TestCase):
         self.assertFalse(self.marker.exists())
 
     def test_failed_remote_gates_fail_a_run_whose_checkpoint_passed(self) -> None:
-        code, _, printed = self.run_main(["--remote"], fail="just gates-remote")
+        code, commands, printed = self.run_main(["--remote"], fail="just gates-remote")
         self.assertEqual(code, 1)
         self.assertIn(f"`just gates-remote` failed on {HEAD[:8]}", printed)
         self.assertNotIn("passed", printed)
+        self.assert_passed_moved(commands, False)
 
     def test_remote_refuses_a_busy_remote_before_the_checkpoint(self) -> None:
         code, commands, _ = self.run_main(["--remote"], refusal="the gates run there")
@@ -236,18 +249,21 @@ class Main(unittest.TestCase):
         self.assertNotIn(self.WSL_START, commands)
         self.host.assert_not_called()
         self.assertIn("the Linux gates are still owed", printed)
+        self.assert_passed_moved(commands, False)
 
     def test_a_failed_checkpoint_runs_no_linux_gates_and_keeps_its_code(self) -> None:
         code, commands, printed = self.run_main([], fail="just checkpoint")
         self.assertEqual(code, 1)
         self.assertEqual(self.steps(commands), [["just", "checkpoint"]])
+        self.assert_passed_moved(commands, False)
         self.assertIn("`just checkpoint` failed", printed)
         self.assertFalse(self.marker.exists())
 
     def test_failed_linux_gates_keep_their_code(self) -> None:
-        code, _, printed = self.run_main([], fail="just gates-wsl")
+        code, commands, printed = self.run_main([], fail="just gates-wsl")
         self.assertEqual(code, 1)
         self.assertIn(f"`just gates-wsl {HEAD}` failed", printed)
+        self.assert_passed_moved(commands, False)
 
     def test_no_mutants_reaches_the_checkpoint(self) -> None:
         _, commands, _ = self.run_main(["--no-mutants"])

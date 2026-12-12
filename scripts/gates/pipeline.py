@@ -7,7 +7,8 @@ longer: work stood still after every slice. Here both run from the gate worktree
 (`../4cc-studio-temp/gate`, or the folder `STUDIO_GATE_WORKTREE` names), detached at the
 commit main's HEAD was on when this started, with that worktree's own `target/`. The ref
 `refs/checkpoints/gated` is the repository's, shared by every worktree, so a pass moves it
-as a checkpoint run in main does, and `just checkpoint-status` in main reads it.
+as a checkpoint run in main does, and `just checkpoint-status` in main reads it. A run whose
+checkpoint and Linux gates both pass also moves `PASSED`, the ref `just push` sends.
 
 What it gates is a commit: work not committed in main is not part of the run, and commits
 made while it runs wait for the next one. A failure is fixed by a commit on top, as one CI
@@ -53,6 +54,10 @@ WAITING = ROOT / ".tmp" / "pipeline.waiting"
 # Past this, a long-lived tree's `target/` is mostly caches and older builds.
 TRIM_GB = 30
 REMOTE_GATES = ["just", "gates-remote"]
+# The last commit a run passed whole, the checkpoint and the Linux gates: what `just push`
+# sends. `refs/checkpoints/gated` cannot say it, since the checkpoint moves that ref before
+# the Linux gates have passed, and whatever their outcome.
+PASSED = "refs/checkpoints/pipeline"
 # Before each line the VPS's gates print, which comes in among the checkpoint's.
 GATES_PREFIX = "linux gates | "
 
@@ -152,6 +157,7 @@ def main(argv: list[str]) -> int:
         if local:
             print(f"{head[:8]} passed the checkpoint; the Linux gates are still owed")
         else:
+            git(ROOT, "update-ref", PASSED, head)
             print(f"{head[:8]} passed the checkpoint and the Linux gates")
         return 0
     finally:

@@ -3698,6 +3698,13 @@ and no phase closes with one outstanding.
         copied defer-or-convert block (SWE-2 8, SWE-2.1 8). Findings in
         `4cc-studio-temp/bench_<model>/.tmp/bench_<model>.findings.md`, rulings to the
         `S1n1cic1fix` section of `.tmp/lead/rulings_compilein.md`.
+    - [/] **JUSTPUSH** 2026-12-12, the maintainer's offer ("feel free to make a just push"): `just push
+      [--before TIME]` sends main up to the last commit a `just pipeline` run passed whole, which a new ref
+      records (`refs/checkpoints/pipeline`, moved by `pipeline.py` only once the checkpoint and the Linux
+      gates both pass), or to the newest of main's commits made before a push yes. It refuses a commit off
+      main and a push that is no fast-forward. Ten wrong versions seen red (`.tmp/lead/perturb_push_list.py`,
+      on a copy); the tests pass on Windows and in WSL
+      - [ ] **S1justpush** its one SWE-2 round (a script), in an SWE-2.1 hour
     - [x] **SWE2MORE** 2026-12-09, closed the same day: each SWE-2 review round now runs
       SWE-2.1 High and two SWE-2 Flash Max runs at once (DECISIONS 2026-12-09, RUNBOOK "Review
       rounds"); tally `.tmp/lead/swe2time.md`, the new concerns ruled in the lead's review
