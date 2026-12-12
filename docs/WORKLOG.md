@@ -64,7 +64,7 @@ each line saying what it waits on.
   with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) merged; Astra's second round
   on the surface (`A2ushell1`) is ruled, 22 of 29 accepted, four on a real input; its fixes are merged
   (`a2ushell1fix`), their SWE-2 loop next, then Astra's third round. A search hit in a tall paragraph
-  opening at its matching line (proposal P76) is building (`hitline`).
+  opening at its matching line (proposal P76) is built, its review next (`hitline`).
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
@@ -104,7 +104,7 @@ each line saying what it waits on.
   closing fixes made (`s1euviewsharefix`); the window's round and look next. The Compiler's settings form is
   merged, its review round and its look next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
-  committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, its closing fixes next.
+  committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes are being built (`a1collarsfix`).
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -856,9 +856,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          sidekick re-exported `typed_id` in `export_grid/src/lib.rs`, outside its files, which a `pub fn` in a
          private module needs. Merged 2026-12-12 21:57 (`7da7b0b2a`, merge `95b3df615`): export_grid 91,
          team_compiler 1,109 and its CLI suite 702, studio 98; clippy and fmt clean
-       - [ ] **S2gridids** the loop's second round, over `gridids1fix` and `idfolderfirst`: briefed 2026-12-12
-         in `4cc-studio-temp/review_s2gridids` at `f0123d45b` (`.tmp/s2gridids.md`, diffs
-         `.tmp/gridids1fix.diff` and `.tmp/idfolderfirst.diff`), for the SWE-2.1 hour from 2026-12-13 04:01
+       - [ ] **S2gridids** the loop's second round, over `gridids1fix`, `idfolderfirst` and `mut60278`'s tests
+         (`651281cd8`): briefed 2026-12-12 in `4cc-studio-temp/review_s2gridids` at `651281cd8`
+         (`.tmp/s2gridids.md`, diffs `.tmp/gridids1fix.diff`, `.tmp/idfolderfirst.diff` and
+         `.tmp/mut60278.diff`), for the SWE-2.1 hour from 2026-12-13 04:01
        - [x] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
@@ -2266,7 +2267,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           a stop on the free models' hourly limit (`FREELIMIT`), its report `.tmp/brief_sqshow_cont.notes.md`
           there. `flicker` and `sparse`, then `cellcopy`, then `smooth` follow as slices of their own, each from
           the last one's merge, since all four meet in `grid.rs`
-          - [ ] **sqshowlook** the built window beside the draft under All, Owned and Short, on a PES 2021 save
+          - [/] **sqshowlook** the built window beside the draft under All, Owned and Short, on a PES 2021 save:
+            seen 2026-12-12 on a `look_grid` build at `a193e1e91` (`.tmp/lead/sqshowlook/`: `squad_all.png`,
+            `owned.png`, `short.png` beside `draft_all.png`, `draft_owned.png`, `draft_short.png` from
+            `.tmp/lead/sqshowlook_draft.py`; the maintainer's PES 2021 save holds placeholders, so rows 01 to 05 were
+            given seven cards each in the open copy, never saved). The heading row keeps one height under all three,
+            the Cards group and its "Cards held" column, the chips and the short names match. One difference: the
+            toggle's chosen word is filled grey where the draft fills it with the selection blue, as every `.rate`
+            toggle but the positions grid's layout (`#pos-layout`, grey on purpose) does. Cause: the lead's review
+            made both toggles draw through `info_strip::word_toggle`, which draws the layout toggle's grey
+            - [ ] **sqtoggleblue** `word_toggle` takes the chosen word's fill, the selection blue for the Cards toggle
+              and the grey for the layout one, with a test reading each toggle's painted fill; then the look again
           - [ ] **S1sqshow** its SWE-2 round (shipped code). Briefed in `4cc-studio-temp/review_s1sqshow`
             (`.tmp/s1sqshow.md` there), its trio for the hour from 23:01 (each SWE-2.1 start waits for no
             Devin sidekick to run)
@@ -11312,7 +11323,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       2026-12-12 22:28 to 22:42. Ruled
       22:47 (the lead's rulings file, "Round A1collars"): 9 accepted, none on a real input, 4 rejected, so
       Astra's loop on `collars` ends; the closing fixes owe no round
-      - [ ] **a1collarsfix** those fixes, one slice on `sk/findings`: five texts that state what the code does not
+      - [~] **a1collarsfix** those fixes, one SWE-2 Flash Medium slice on `sk/findings`, from 2026-12-12 22:52 in
+        `sk_squad_s3b` (`.tmp/brief_a1collarsfix.md`): five texts that state what the code does not
         do (the claim rule's order, `model_gltf_unsupported`'s row for a collar's glTF, a collar "written
         unchanged", two docs on where a glTF collar is dropped and reported, `TaskFailure`'s fallback) and four
         tests made to fail on the wrong versions the rulings name (TC-CMN-03's bin p1, TC-CMN-12's `check` and
@@ -11622,15 +11634,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [ ] **S1a2ushell1fix** the SWE-2 loop's first round over `a2ushell1fix` (shipped code), then
               `A3ushell1`: briefed 2026-12-12 in `4cc-studio-temp/review_s1a2ushell1fix` at `95b3df615`
               (`.tmp/s1a2ushell1fix.md`, diff `.tmp/a2ushell1fix.diff`), for the SWE-2.1 hour from 2026-12-13 05:01
-            - [~] **hitline** P76: a search hit in a paragraph taller than the window opens scrolled to its
+            - [/] **hitline** P76: a search hit in a paragraph taller than the window opens scrolled to its
               line, the paragraph still marked whole (DECISIONS 2026-12-12; `plans/core/gui.md` "Search"): the
               draft first, then a slice after `a2ushell1fix` merges, as it changes the same `help_window.rs`.
               The draft is done (`helpGo`'s needle, `hitLine`); the slice's code map, a SWE-2 Flash search,
               ran 2026-12-12 22:05 to 22:09 in `4cc-studio-temp/search_hitline` (`.tmp/hitline.findings.md`
               there): the Markdown viewer draws a paragraph as many labels and returns none, so the slice reads
               the hit paragraph's painted text runs on the scroll's frame to find the line. SWE-2 Flash Medium
-              from 22:22 in `4cc-studio-temp/sk_hitline` (branch `sk/hitline` at `860eca99e`, brief
-              `.tmp/brief_hitline.md` there)
+              from 22:22 to 22:55 in `4cc-studio-temp/sk_hitline` (branch `sk/hitline` at `860eca99e`, brief
+              `.tmp/brief_hitline.md` there, its report `.tmp/brief_hitline.notes.md`); the lead's review next
             - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
