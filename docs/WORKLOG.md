@@ -104,7 +104,7 @@ each line saying what it waits on.
   closing fixes made (`s1euviewsharefix`); the window's round and look next. The Compiler's settings form is
   merged, its review round and its look next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
-  committed (`a1markerfix`); `collars`' round is next, for a Codex window.
+  committed (`a1markerfix`); `collars`' round runs on Codex (`A1findings/collars`).
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -11301,6 +11301,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         683, aesthetics_export 280, kit_config 38; clippy and fmt clean. Briefed in `sk_squad_s3b`
         (`.tmp/brief_a1markerfix.md`), it ran from 18:18 with a stop on the free models' hourly limit
         (`FREELIMIT`), its report `.tmp/brief_a1markerfix_cont.md.notes.md` there
+    - [~] **collars** its round: briefed in `4cc-studio-temp/sk_squad_s3b` (`.tmp/a1collars.md`, diff
+      `.tmp/a1collars.diff`, 85 KB, its three commits), the worktree at `c8dc16d4f`; run on Codex from
+      2026-12-12 22:28 (the five-hour window at 0%, the weekly at 36%)
   - [ ] **A1held** the other held branches, one round each: `sk/saveearly`, `sk/shirtnum`, `sk/pitch`, `sk/portraits`,
     `sk/firstrun`, `sk/rulesundo`, `sk/music`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines).
     `sk/pitch` and `sk/portraits` change one file from different bases: the later of their two rounds asks whether both
