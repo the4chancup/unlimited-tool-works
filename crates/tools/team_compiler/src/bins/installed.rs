@@ -224,9 +224,9 @@ struct Wanted {
 /// parts layout: `cpk_stem` is then the bins CPK's stem and the walk starts at
 /// the installed CPK of its name itself, so the bins, each team's shared-IDs record and
 /// each loose kit config it holds come through to the output replacing it
-/// (`WorkingBins::shared_ids`, `WorkingBins::carried_kit_configs`), and its loose
-/// kit configs are the ones a `Midcup` export's edits start from. A list, a CPK or a
-/// bin that cannot be read is the error: the run stops rather than build on an older copy.
+/// (`WorkingBins::shared_ids`, `WorkingBins::carried_kit_configs`), and, on PES 15-17,
+/// its loose kit configs are the ones a `Midcup` export's edits start from. A list, a CPK
+/// or a bin that cannot be read is the error: the run stops rather than build on an older copy.
 pub(crate) fn working_bins(
     pes_folder: &Path,
     cpk_stem: &CpkStem,

@@ -2676,14 +2676,23 @@ TC-OUT-21  GIVEN teams_cpk_name teams2, an installed 4cc_08_bins.cpk holding the
                 compiled team's planned record, and no record of the team the lower CPK holds
 TC-OUT-22  GIVEN multicpk_mode on, TC-KIT-34's export and install, the installed
            4cc_08_bins.cpk also holding a loose kit config of a team no export compiles
+           and a stale loose config at p4's path, with no UniformParameter.bin entry for p4
            WHEN the export is compiled for PES 21, the bins CPK written is installed, and
                 the export, given p1/ with its config.toml, is compiled again
-           THEN the second bins CPK holds p4's template both as UniformParameter.bin's entry
+           THEN the first bins CPK holds p4's loose file once, the template, and
+                the second bins CPK holds p4's template both as UniformParameter.bin's entry
                 and as its loose file, and the other team's loose config unchanged
 TC-OUT-23  GIVEN multicpk_mode on and TC-BIN-18's install and export
            WHEN it is compiled for PES 17, the bins CPK written is installed, and it is
                 compiled again
            THEN both bins CPKs hold p1's config with the FPC values, once each
+TC-OUT-24  GIVEN multicpk_mode on, TC-KIT-34's install, the installed 4cc_08_bins.cpk also
+           holding team 714's loose p1 config with the FPC values set, and the loose config of
+           a team no export compiles
+           WHEN the co Midcup Kits export, holding p1/ with its kit.dds and config.toml, is
+                compiled for PES 21
+           THEN the teams part holds p1's config, the export's, the bins CPK holds no file at
+                p1's loose path, and the other team's loose config is unchanged
 TC-DEP-01  GIVEN a PES folder with PES2021.exe, download/DpFileList.bin listing 4cc_99_test (with
            multicpk_mode on, every CPK the run writes) and an old download/4cc_99_test.cpk
            WHEN the tracer is compiled for PES 21

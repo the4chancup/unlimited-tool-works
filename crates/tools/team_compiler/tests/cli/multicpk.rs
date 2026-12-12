@@ -375,14 +375,14 @@ fn a_teams2_compile_keeps_the_main_cups_teams_in_the_bins_cpk() {
     installed_color[row_730 + 4..row_730 + 16].copy_from_slice(&[0x5a; 12]);
     let installed_uni =
         with_uni_record(&bundled_uni_color(), 730, &record_of(730, 1, &[[0x2a; 8]]));
-    let config_730 = installed_configs(&[(730, KitSlot::P1)]);
+    let uniform_parameter_730 = installed_configs(&[(730, KitSlot::P1)]);
     install_cpk(
         &sandbox,
         "4cc_08_bins.cpk",
         &[
             (TEAM_COLOR, &installed_color),
             (UNI_COLOR, &installed_uni),
-            (UNIFORM_PARAMETER, &config_730),
+            (UNIFORM_PARAMETER, &uniform_parameter_730),
         ],
     );
     let settings = teams2_settings(&sandbox);
@@ -408,7 +408,7 @@ fn a_teams2_compile_keeps_the_main_cups_teams_in_the_bins_cpk() {
         "team 730's record is the installed bins CPK's, unchanged"
     );
     let uniform_parameter = UniformParameter::read(&written[UNIFORM_PARAMETER]).unwrap();
-    let installed_up = UniformParameter::read(&config_730).unwrap();
+    let installed_up = UniformParameter::read(&uniform_parameter_730).unwrap();
     assert_eq!(
         uniform_parameter.get("730_DEF_1st_realUni.bin"),
         installed_up.get("730_DEF_1st_realUni.bin"),
@@ -479,17 +479,26 @@ fn assert_bins_configs(sandbox: &Sandbox, config_730: &[u8], path_730: &str) {
 fn a_second_compile_keeps_the_generated_config_s_loose_file() {
     let sandbox = Sandbox::new("multicpk_carried_configs_fox");
     // TC-KIT-34's export and install: the co Midcup Kits export with p4's kit.dds alone,
-    // the installed bins CPK also holding team 730's loose p1 config.
+    // the installed bins CPK also holding a stale p4 loose config and team 730's loose p1
+    // config.
     sandbox.write(&format!("{KITS}/Kits/p4/kit.dds"), &tracer_kit());
     sandbox.complete(KITS);
     install_names(&sandbox, &bins_and_teams());
+    let stale_p4 = shirt_144_config(PesVersion::Pes21, 714, KitSlot::P4, false);
+    assert_ne!(
+        stale_p4,
+        p4_template(),
+        "the stale p4 config is not the template"
+    );
+    let path_p4 = team_config_path(714, KitSlot::P4);
     let config_730 = shirt_144_config(PesVersion::Pes21, 730, KitSlot::P1, false);
     let path_730 = team_config_path(730, KitSlot::P1);
-    install_kit_bins(&sandbox, &[(&path_730, &config_730)]);
+    install_kit_bins(&sandbox, &[(&path_p4, &stale_p4), (&path_730, &config_730)]);
     let settings = multicpk_settings(&sandbox, "");
 
     let first = compile(&sandbox, &settings);
     assert_eq!(first.exit_code(), 0, "{:#?}", first.messages());
+    assert_not_reported(&first, "duplicate_path");
     assert_bins_configs(&sandbox, &config_730, &path_730);
     // The first compile generated p4's config: it is `UniformParameter.bin`'s entry too.
     let uniform_parameter = output_uniform_parameter(&sandbox);
@@ -515,14 +524,7 @@ fn a_second_compile_keeps_the_generated_config_s_loose_file() {
     let second = compile(&sandbox, &settings);
 
     assert_eq!(second.exit_code(), 0, "{:#?}", second.messages());
-    assert!(
-        !second
-            .messages()
-            .iter()
-            .any(|line| line.contains("kit_config_generated")),
-        "{:?}",
-        second.messages()
-    );
+    assert_not_reported(&second, "kit_config_generated");
     assert_bins_configs(&sandbox, &config_730, &path_730);
     // p4's entry is the one the first compile wrote, kept from the installed bins CPK;
     // p1's is the export's own config.
@@ -550,13 +552,7 @@ fn assert_p1_fpc(sandbox: &Sandbox, run: &Run, adjusted: bool) {
         Some(&expected),
         "p1's config is the installed one with the FPC values"
     );
-    assert!(
-        !run.messages()
-            .iter()
-            .any(|line| line.contains("duplicate_path")),
-        "{:?}",
-        run.messages()
-    );
+    assert_not_reported(run, "duplicate_path");
     let reported = run
         .messages()
         .iter()
@@ -593,6 +589,61 @@ fn a_second_compile_keeps_the_edited_loose_config() {
 
     assert_eq!(second.exit_code(), 0, "{:#?}", second.messages());
     assert_p1_fpc(&sandbox, &second, false);
+}
+
+// TC-OUT-24
+#[test]
+fn a_kit_tasks_loose_config_is_not_carried_into_the_bins_cpk() {
+    let sandbox = Sandbox::new("multicpk_carried_configs_fox_part");
+    sandbox.write(&format!("{KITS}/Kits/p1/kit.dds"), &tracer_kit());
+    sandbox.write(
+        &format!("{KITS}/Kits/p1/config.toml"),
+        P1_SHIRT_144_CONFIG_TOML,
+    );
+    sandbox.complete(KITS);
+    install_names(&sandbox, &bins_and_teams());
+    let stale_p1 = shirt_144_config(PesVersion::Pes21, 714, KitSlot::P1, true);
+    let path_p1 = config_path("1st");
+    assert_ne!(
+        stale_p1,
+        shirt_144_config(PesVersion::Pes21, 714, KitSlot::P1, false),
+        "the stale p1 config is not the export's"
+    );
+    let config_730 = shirt_144_config(PesVersion::Pes21, 730, KitSlot::P1, false);
+    let path_730 = team_config_path(730, KitSlot::P1);
+    install_kit_bins(&sandbox, &[(&path_p1, &stale_p1), (&path_730, &config_730)]);
+    let settings = multicpk_settings(&sandbox, "");
+
+    let run = compile(&sandbox, &settings);
+
+    assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
+    let teams = cpk_entries(&sandbox.root.join("output/4cc_41_teams.cpk"));
+    let p1 = shirt_144_config(PesVersion::Pes21, 714, KitSlot::P1, false);
+    assert_eq!(
+        teams.get(&path_p1).map(Vec::as_slice),
+        Some(p1.as_slice()),
+        "the teams part holds the export's p1 config"
+    );
+    let bins = cpk_entries(&sandbox.root.join("output/4cc_08_bins.cpk"));
+    assert!(
+        !bins.contains_key(&path_p1),
+        "the bins CPK holds no p1 loose config"
+    );
+    assert_eq!(
+        bins.get(&path_730).map(Vec::as_slice),
+        Some(config_730.as_slice()),
+        "team 730's config is carried unchanged"
+    );
+    assert_not_reported(&run, "duplicate_path");
+}
+
+/// Asserts `run` reported no line holding `code`.
+fn assert_not_reported(run: &Run, code: &str) {
+    assert!(
+        !run.messages().iter().any(|line| line.contains(code)),
+        "{code}: {:?}",
+        run.messages()
+    );
 }
 
 // TC-OUT-21
