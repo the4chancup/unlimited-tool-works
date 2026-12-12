@@ -1,9 +1,11 @@
 //! The Export upgrader: exports in the old (AET) layout migrated to the Studio
 //! player-folder format the Compiler reads (`spec/export_upgrader.md`).
 //!
-//! `Tool` registers the tool with the shell: its help chapter and its
-//! `export-upgrader` command line. The window is not built; `view` shows a
-//! placeholder line. The migration itself lives in `upgrade`:
+//! `Tool` registers the tool with the shell: its window (`view` lists
+//! `old_exports`, fills the Save field from save discovery, and runs the
+//! command's own `upgrade --all` on a thread when Upgrade is clicked), its
+//! help chapter and its `export-upgrader` command line. The migration itself
+//! lives in `upgrade`:
 //! the old export is read through `source`, its Note through `note`, the
 //! roster through `roster`, the player folders planned by `players` (a
 //! referee export's roster and folders by `referees`), the kit folders by
@@ -38,20 +40,92 @@ pub mod test_exports;
 mod test_support;
 mod texture_pairs;
 mod upgrade;
+mod view;
 
-use studio_core::{CliError, HelpSection, HelpTopic, StudioTool, ToolContext};
+use std::io;
+use std::path::PathBuf;
+
+use pes_version::PesVersion;
+use studio_core::{
+    CliError, CommandRun, EventLines, HelpSection, HelpTopic, LogLine, LogPanel, StudioTool,
+    ToolContext,
+};
 
 use crate::messages::TOOL_ID;
+use crate::view::Discover;
 
-/// The Export upgrader, as registered with the `studio` binary. No window
-/// state yet: the view is a placeholder.
-#[derive(Default)]
-pub struct Tool;
+/// The Export upgrader, as registered with the `studio` binary. Its state is
+/// the window's: the `old_exports` listing read once on the first frame, the
+/// Save field discovery fills until the member edits it, and the run's log
+/// and count while an upgrade goes.
+pub struct Tool {
+    /// The Save field's text: the newest save discovery found for the
+    /// selected version until `save_edited`, which discovery then never
+    /// overwrites.
+    save_text: String,
+    /// Whether the member edited the Save field.
+    save_edited: bool,
+    /// The PES version save discovery last ran for; `None` before the
+    /// window's first frame.
+    discovered_for: Option<PesVersion>,
+    /// Save discovery for the field: the shell's Documents folder in the
+    /// window, a folder of the test's own under `cargo test`.
+    discover: Discover,
+    /// `old_exports`'s listing, read once on the window's first frame:
+    /// `exports_in`'s exports in its order, or why the folder cannot be read.
+    exports: Option<io::Result<Vec<PathBuf>>>,
+    /// The upgrade's run while one goes; a window closed mid-run detaches its
+    /// thread, as the Compiler's does.
+    run: Option<CommandRun>,
+    /// The run's log formatter: export ids restart with each run, so it is
+    /// reset at each start.
+    formatter: EventLines,
+    /// The log's lines: the run's events through the formatter, then the
+    /// closing lines `Ended` brings.
+    lines: Vec<LogLine>,
+    /// The exports the run wrote, counted from its `migration_clean`
+    /// findings — the verdict an export gets only when it was written.
+    upgraded: usize,
+    /// Whether the last run wrote an export: Switch to the Compiler takes the
+    /// accent until the next run starts.
+    written: bool,
+    /// The log panel at the window's bottom.
+    log_panel: LogPanel,
+}
 
 impl Tool {
     /// The tool.
     pub fn new() -> Tool {
-        Tool
+        Tool {
+            save_text: String::new(),
+            save_edited: false,
+            discovered_for: None,
+            discover: view::default_discover(),
+            exports: None,
+            run: None,
+            formatter: EventLines::new(),
+            lines: Vec::new(),
+            upgraded: 0,
+            written: false,
+            log_panel: LogPanel::new(TOOL_ID),
+        }
+    }
+
+    /// The tool whose save discovery walks `documents` instead of the shell's
+    /// own: the tests', which must never list the developer's saves.
+    #[cfg(test)]
+    pub(crate) fn with_documents(documents: PathBuf) -> Tool {
+        let mut tool = Tool::new();
+        tool.discover = Box::new(move |version| {
+            pes_savefile::discovery::discover_savefiles_in(&documents, version)
+        });
+        tool
+    }
+}
+
+impl Default for Tool {
+    fn default() -> Tool {
+        Tool::new()
     }
 }
 
@@ -68,10 +142,16 @@ impl StudioTool for Tool {
         studio_core::icons::EXPORT_UPGRADER
     }
 
-    fn view(&mut self, ui: &mut egui::Ui, _ctx: &ToolContext) {
-        ui.label(
-            "The Export upgrader's window is not built yet; its command runs from a terminal.",
-        );
+    fn view(&mut self, ui: &mut egui::Ui, ctx: &ToolContext) {
+        self.refresh(ctx);
+        if let Some(view::Intent::Upgrade) = view::show(ui, ctx, self) {
+            self.upgrade(ctx);
+        }
+    }
+
+    /// The run's poll, each frame as the Compiler's `tick` does.
+    fn tick(&mut self, ctx: &ToolContext) {
+        self.tick_run(ctx);
     }
 
     /// The tool has no settings.
@@ -125,23 +205,5 @@ mod tests {
         assert!(tool.default_settings().is_empty());
         assert_eq!(tool.help().topics.len(), 2);
         assert!(tool.targets_pes_version());
-    }
-
-    #[test]
-    fn one_frame_of_the_view_paints_the_placeholder_line() {
-        let (ctx, _events_rx) = crate::test_support::test_ctx();
-        let mut tool = Tool::new();
-        let egui_ctx = egui::Context::default();
-        let mut output = egui_ctx.run_ui(egui::RawInput::default(), |ui| tool.view(ui, &ctx));
-        let shapes = std::mem::take(&mut output.shapes);
-        // Nothing renders here, so the frame's texture deltas are dropped on purpose.
-        output.drop_without_applying_deltas();
-        assert!(
-            shapes.iter().any(|clipped| matches!(
-                &clipped.shape,
-                egui::Shape::Text(shape) if shape.galley.text().contains("window is not built yet")
-            )),
-            "no painted text carried the placeholder line"
-        );
     }
 }
