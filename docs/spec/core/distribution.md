@@ -226,15 +226,8 @@ settings or lost their reason to exist:
 
 ### Versioning: one workspace version, one exception
 
-The suite uses a **single workspace version** for every crate that ships in the `studio` binary. Set
-once in the root `Cargo.toml`:
-
-```toml
-[workspace.package]
-version = "0.0.1"
-```
-
-Every tool and lib crate inherits it via `version.workspace = true`. Bumping is one line, applied to
+The suite uses a **single workspace version** for every crate that ships in the `studio` binary, set
+once as `version` under the root `Cargo.toml`'s `[workspace.package]`. Every tool and lib crate inherits it via `version.workspace = true`. Bumping is one line, applied to
 all crates at once.
 
 Rationale:
@@ -252,8 +245,8 @@ Rationale:
   one version axis.
 
 A release is cut (tag, GitHub Release, `.7z` asset) when there's something to distribute; not every
-commit is a release. The workspace version is the next-release version; the tag is what the updater
-compares against.
+commit is a release. Between releases the workspace version is the next release's with `-dev` after
+it (`0.1.0-dev`); the tag is what the updater compares against.
 
 The suite ships `0.x` releases from the 0.0.1 preview (`plans/core/development_plan.md`
 "Divegrass Before Christmas") and 0.1.0 (end of Phase 8) until 1.0.0 (the same plan's
@@ -264,8 +257,8 @@ So no alias, deprecation or compatibility shim keeps a renamed or removed surfac
 command, a flag, a settings key, a file name) before 1.0.0: the `0.x` releases are there to keep
 the suite free of contracts, and a shim is one.
 
-The version a member sees is `v{CARGO_PKG_VERSION}` followed by its release stage (` pre-alpha`
-for 0.0.x, ` alpha` from 0.1.0) and, on a debug build, ` (debug)`. The status bar shows it, and
+The version a member sees is `v{CARGO_PKG_VERSION}`, then its release stage while there is one
+(` pre-alpha` for 0.0.x, ` alpha` from 0.1.0, nothing from 1.0.0) and, on a debug build, ` (debug)`. The status bar shows it, and
 `--version` prints it beside the executable's name (`UTW v0.1.0 alpha`), the line a bug report
 quotes. The stage comes from the version's major and minor numbers in one function, so a version
 bump cannot leave a stale word.

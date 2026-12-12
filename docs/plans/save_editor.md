@@ -1389,6 +1389,10 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
 - **Cells.** A rating is its letter: A on green, B on the selection colour, C plain and weak,
   so the playable positions stand out. A card is a checkbox, Captain a radio (a team has
   one), Stronger foot and hand L or R.
+- **The medal tier.** A player the active ruleset recognizes as a medal tier has his Pos
+  cell outlined inside its edge in the tier's colour, with the outline and colours of a
+  starter's badge on the pitch ("A starter's badge", below), which also frames a position. Any other tier, a ruleset that
+  does not load, or none, gets no outline.
 - **Editing, as in a spreadsheet.** Arrows and Tab move, and Page Up and Page Down by seven
   rows; Shift with an arrow, Shift+click or a drag selects a block. Typing replaces the value,
   and Enter or a move writes it into every selected cell that takes it, as one undo step: 88
@@ -1396,6 +1400,9 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   control on the Stats screen can set, so 120 over an ability changes nothing. A click
   elsewhere, a save and closing the window also write what was typed, which would otherwise be
   lost. Escape drops it. Space flips the selected cards to the opposite of the active cell's.
+  A click on a selected card's box, with several cells selected, as a block or apart, sets
+  every selected card to the opposite of the clicked one's, as one undo step, and keeps the
+  selection.
   Enter or a double-click on Registered position or Playing style opens its list under the
   cell, which keeps its look, and the pick goes into the selected cells of that column.
 - **Copy and paste.** On Squad, Ctrl+C copies the active cell's value, not the player's
@@ -1410,7 +1417,7 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   cell in the active cell's column, so a value lands on players far apart in the roster
   without touching those between them. Typing with Enter, Space on a card, a list's pick
   and a click on a selected card's box write into every selected cell that takes it, as one
-  undo step; a box clicked sets each selected card to the opposite of the clicked one's. Ctrl
+  undo step. Ctrl
   with a drag adds the dragged block. Shift with an arrow and Shift+click change only the
   block the active cell is in; the cells added apart stay. Enter keeps the selection; a plain
   click or drag, an arrow, Tab and the Team selector end it. The rows that hold a selected cell are the players selected together
@@ -1419,6 +1426,11 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   their cells in the active cell's column. Squad shows one team, and its edits reach only the
   rows it shows: switching to it drops the selected players of other teams from the
   selection.
+- **Clearing the selection.** A click on the table's empty space, below or beside the rows,
+  writes what was typed and clears the selection: no cell is selected or active, and players
+  selected together go back to one, the selected player staying the one whose row held the
+  active cell. Until a cell is clicked, typing, Space, Enter, Ctrl+C and Ctrl+V do nothing;
+  an arrow, Tab, Page Up or Page Down brings the active cell back where it was.
 - **The selected player.** Without players selected together, the active cell's row is the
   selected player: switching to Squad puts the active cell on his row (with several
   selected together, on the first one's), in the column it was in, and switching back
@@ -4263,7 +4275,9 @@ SE-GUI-98  GIVEN Squad on /gd/
 SE-GUI-99  GIVEN Squad on /gd/, 72201 the captain, 72203 holding Heading
            WHEN 72201's Heading cell is clicked, 72203's Shift+clicked and Space pressed
            THEN neither holds Heading; WHEN Space is pressed again THEN both hold it, each
-                press one undo step; WHEN 72205's Captain cell is clicked THEN its radio is
+                press one undo step; WHEN 72201's Heading box is clicked THEN none of 72201,
+                72202 and 72203 holds it, as one undo step, and their three cells stay
+                selected; WHEN 72205's Captain cell is clicked THEN its radio is
                 filled and 72201's empty, the team's captain is roster slot 4 (counting from
                 0), and one Undo makes 72201 the captain again
 SE-GUI-100 GIVEN Squad on /gd/

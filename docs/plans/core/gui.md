@@ -586,7 +586,7 @@ README and the 913-line `readme_advanced.md`), and the bundled readme shrinks to
 Like the settings menu it is **assembled from the tools**, not written centrally:
 
 - **Chapters.** `studio_core` contributes the core chapters (setting up, first run and data
-  location, updates, and "What's new": the repository's `CHANGELOG.md` embedded at build time,
+  location, updates, reporting a problem, and "What's new": the repository's `CHANGELOG.md` embedded at build time,
   see `distribution.md` "Changelog and version display"), which come first in the chapter
   tree; the tools' chapters follow in registry order, the Compiler's first, even in a build
   whose rail draws a command-line-only tool after the tools with a window. Red's `readme_advanced.md` maps onto
@@ -1916,7 +1916,8 @@ ST-HELP-01  GIVEN the Compiler active
             WHEN F1 is pressed, or the sidebar's ? clicked
             THEN the help window opens on the Compiler's chapter, the chapter tree lists
                  one chapter per registered tool in registry order after the core chapters
-                 (a command-line-only tool keeps its place, though the rail draws it last), and
+                 (a command-line-only tool keeps its place, though the rail draws it after
+                 the tools with a window), and
                  the chapter's last topic, Messages, lists every code of the tool's catalog with
                  its severity
 ST-HELP-02  GIVEN the help window open

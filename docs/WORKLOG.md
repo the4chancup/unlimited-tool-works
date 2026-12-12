@@ -87,8 +87,8 @@ each line saying what it waits on.
   none of its accepted concerns on a real input, its closing fixes made (`s1a2seruleds1acfixfix`);
   Astra's third round on the part waits for a Codex window.
 - The help's chapter order (`HELPORDER`), the maintainer's answer: the Compiler's chapter right after What's
-  new, fixed by the lead; its SWE-2 loop's first round (`S1helporder`) ruled and fixed, the second
-  (`S2helporder`) stopped near its end on the free models' hourly limit, resumed after 19:01.
+  new, fixed by the lead; its SWE-2 loop ended with its second round (`S2helporder`), ruled and fixed;
+  Astra's round on it waits for a Codex window.
 - The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
   asks of 2026-12-12 (`SQUAD/s5/try`): drafted, and the build's slice (`sqshow`) running since 18:18.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
@@ -2127,11 +2127,31 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           nothing. Held press then release, in Firefox and Chromium: the offset (1286) and the pressed cell stay,
           one redraw (`.tmp/lead/scroll_click_ff.py`); the arrow keys still bring the active cell into view
           (`squad_keys_reveal.py`). The cause is the draft's own (it rebuilds the table's elements); the build keeps
-          its offset in egui's scroll state, so none is owed there (from egui's design, not tried in the build)
+          its offset in egui's scroll state, so none is owed there (from egui's design, not tried in the build).
+          The maintainer's try of 2026-12-12 in Firefox found the scroll, the right margin and the Show row's place
+          all fine (the tasks card `squad-draft-retry`, now gone)
         - [ ] **sqmargin** the build's Squad screen, its title's line, Show row and table, ends where the other
           screens' frames end, 14 points before the window's right edge, as the draft now has it (the Show row's
           test measures it against the table's edge, no longer the title's) (the maintainer, 2026-12-12; DECISIONS 2026-12-12;
           `.tmp/lead/right_margin_probe.py` measures the draft's). A slice after `sqshow`, which owns the grid's files
+        - [ ] **sqmedal** the build's Pos cell outlined in the player's medal tier's colour, as a starter's badge
+          on the pitch is (the maintainer, 2026-12-12, after the Name cell outlined first was too large; DECISIONS
+          2026-12-12; the plan's bullet "The medal tier"). Drafted in `save_editor.js` `squadTable`'s cells
+          (`.tmp/lead/medalbox/names_firefox.png`: team 701's four medal players' Pos cells outlined, two gold,
+          two bronze, by `.tmp/lead/squad_medal_box_probe.py`). Its build slice adds a
+          scenario clause; with `sqboxblock`, after `sqshow`
+        - [ ] **sqclear** the build: a click on the table's empty space clears the selection (the maintainer,
+          2026-12-12; the plan's bullet "Clearing the selection", DECISIONS 2026-12-12). Drafted (`SQ.none`, the
+          scroller's `onmousedown`, `squadKey`, `squadCopy`, `squadPaste`); `.tmp/lead/squad_empty_click_probe.py`
+          in Firefox and Chromium, the draft's window maximized: a dragged block, then a press under the rows,
+          leaves no cell selected or active, a digit types nothing, and Down brings back the active cell where it
+          was. Not tried: a press on a classic scroll bar keeping the selection (headless browsers draw overlay
+          bars, which take no room). With `sqmedal` and `sqboxblock`, after `sqshow`
+        - [ ] **sqboxblock** the build: a click on a selected card's box flips every selected card in a block too,
+          not only in cells selected apart (the maintainer, 2026-12-12: it failed after a drag). The build reads as
+          having the same gap, not tried there (`view/squad/block.rs` `gesture` runs `press_row` before it reports
+          the box). Drafted: the same probe drags over three rows of the first card column and clicks the middle box, all three flipping, the old
+          condition flipping the middle one alone; SE-GUI-99 extended
         - [/] **cellcopy** Ctrl+C and Ctrl+V on Squad copy a cell's value, not the player's stats (the maintainer,
           2026-12-12): the plan's "Copy and paste" bullet, DECISIONS 2026-12-12; drafted (`squadCopy`,
           `squadPaste`, the Edit menu's entries on Squad), the same probe: a shirt number copied, "PEPSI MAN's
@@ -3220,7 +3240,9 @@ and no phase closes with one outstanding.
   2026-12-12, 18:01-19:01: 4, at 18:31 to 18:34: `S2helporder`'s SWE-2.1 run (the hour's one, from 18:05)
   near its end, and the three Flash Medium sidekicks beside it (`euview/run/share`, `sqshow` after writing
   its report, `a1markerfix`), each one's resume for its report refused too; with them the round's two Flash
-  Max reviews and the overseer. Three Flash sidekicks beside a SWE-2.1 review overran the hour.
+  Max reviews and the overseer. Three Flash sidekicks beside a SWE-2.1 review overran the hour. All four
+  resumed after the reset: the review at 19:02 (ended 19:09), the sidekicks at 19:09, one at a time, each on a
+  short continuation brief (`<brief>_cont.md`).
   Each new hour with a hit is added here. If the hits keep coming, a review round steps down from the trio to one or
   two SWE runs per round (the maintainer, 2026-12-11: "Depending on how quickly the hourly limit is hit, we
   might even need to step down from the trio review to a single or dual SWE review per run"), which is the
@@ -11834,12 +11856,14 @@ points there.
     (`.tmp/lead/rulings_helporder.md`): 5 accepted, one on a real input (the bundled readme's version,
     already fixed in `90fa3f87d`); the others, wrong facts in the spec (the version line, the Chapters
     sentence, the registered tools) and the tasks page's 0.0.3 cards, fixed by the lead with this line
-  - [/] **S2helporder** the loop's second round, over `90fa3f87d` and the fixes' commit, its brief settling
-    that the Compiler gets no changelog line and the `--version` test's literal stage; running since
-    2026-12-12 18:05 in `4cc-studio-temp/review_s2helporder` (`.tmp/s2helporder.trio.log`), the hour from
-    17:01 UTC's SWE-2.1 run. Its two Flash Max runs ended; the SWE-2.1 run stopped at 18:31 on the free
-    models' hourly limit (`FREELIMIT`), its findings file written; its resume is due after 19:01, then the
-    grouping. Then Astra's round (`A1helporder`)
+  - [x] **S2helporder** the loop's second round, over `90fa3f87d` and the fixes' commit, run 2026-12-12 from
+    18:05 in `4cc-studio-temp/review_s2helporder`; its SWE-2.1 run, stopped at 18:31 on the free models'
+    hourly limit (`FREELIMIT`), resumed by hand 19:02 to 19:09. Ruled 19:13 from the three findings files
+    (the lead's rulings file, "Round S2helporder"): 7 accepted, none on a real input, so the SWE-2 loop ends.
+    Fixed by the lead, owing no round: the spec's version setting and `-dev` between releases, the stage's
+    "nothing from 1.0.0", the plan's registered tools and core chapters, the spec's chapter order after the
+    core chapters, ST-HELP-01's rail wording, `help::chapters`' doc comment
+  - [ ] **A1helporder** Astra's round over `HELPORDER`'s code and texts, for a Codex window
 - [x] **DRVSLOW** 2026-12-12 the pipeline on `0b928be4` failed: `scripts/mutation/driver_test.py` was stopped at the
   gate's 900 s limit ("a test hangs", `.tmp/process/pipeline_20261212_1545.log`), where it took 241 s at 13:50 and
   57 s on the VPS the same run. Cause: load. The file starts many Git Bash processes, slow on Windows, and the lead's

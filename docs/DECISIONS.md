@@ -22168,3 +22168,28 @@ Why: the table ran 6 points further, so the right margin shrank when Squad was p
 maintainer, 2026-12-12); one edge for every screen, not the table reaching the view's edge, which
 read as a narrower margin on that one screen.
 Plan: `plans/save_editor.md` "The Squad screen", its first paragraph, edited.
+
+## 2026-12-12 — save_editor — Squad outlines a medal tier's position; a box clicked in a block flips the block's cards
+Decision (the maintainer asked for both): a player the active ruleset recognizes as a medal tier
+has his Pos cell outlined in the tier's colour, with the outline of a starter's badge on the
+pitch. The Name cell was outlined first, and the maintainer found it too large. A click on a selected card's box, with several cells selected, sets every selected card to
+the opposite of the clicked one's and keeps the selection, whether the cells were selected as a
+block (Shift, a drag) or apart (Ctrl+click). It worked for cells selected apart alone: a plain
+press on a block's cell ended the block first.
+Why: Squad showed a player's medal tier nowhere, while the pitch does; the same outline round
+a position reads the same on both screens. A box click that acts on one kind of selection and
+not the other made the same gesture give two results.
+Plan: `plans/save_editor.md` "The Squad screen", the bullets "The medal tier" (new), "Editing, as
+in a spreadsheet" and "Cells selected apart" edited, SE-GUI-99 extended.
+
+## 2026-12-12 — save_editor — a click on the Squad table's empty space clears the selection
+Decision (the maintainer asked for the clearing; the lead chose the rest): a click on the
+table's empty space, below or beside the rows, writes what was typed and clears the selection,
+so no cell shows as selected or active. The selected player stays the one whose row held the
+active cell, since every other screen shows a selected player; players selected together go
+back to that one. Keys that edit or copy do nothing until a cell is clicked, and a key that
+moves brings the active cell back where it was rather than a step from it.
+Why: with nothing shown as selected, a key that wrote into the hidden cell would edit a value
+the member cannot see. Bringing the cell back where it was, not a step on, shows the member
+what the next key acts on before it acts.
+Plan: `plans/save_editor.md` "The Squad screen", the bullet "Clearing the selection" (new).

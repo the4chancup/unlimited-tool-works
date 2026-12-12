@@ -322,6 +322,10 @@ input[type=checkbox]:indeterminate:not(:disabled) { box-shadow: inset 0 0 0 1px 
 /* A row of the players selected together: its number and name filled as the player list
    fills a selected row. */
 #squad-table td.fz.picked { background: var(--sel-bg); }
+/* A medal tier's registered position: the badge's outline (MEDAL_OUTLINE) inside the cell's
+   edge, clear of the line under the row. */
+#squad-table td.medal::after { content: ""; position: absolute; inset: 1px 1px 2px;
+  border: 1.5px solid var(--medal); border-radius: 2px; pointer-events: none; }
 #squad-table td.typing { color: var(--strong); text-align: left; }
 #squad-table td.sq-held, #squad-table th.sq-held { text-align: left; }
 #squad-table .gname { position: sticky; left: 236px; }
@@ -5589,6 +5593,7 @@ function pageToggle() {
         S.group = kept.length > 1 ? kept : null;
       }
       SQ.follow = true;
+      SQ.none = false;
       S.squad = true;
       render(); updateLink();
       return;
@@ -5710,7 +5715,10 @@ const saveSquadShow = () => localStorage.setItem("save_editor.squad", JSON.strin
 // The cell selection (row and column indices of the table as drawn), the value being typed,
 // the sort and the scroll offsets, kept across redraws as egui keeps a widget's state.
 const SQ = { anchor: { r: 0, c: 0 }, active: { r: 0, c: 0 }, typed: null, sort: null,
-  scroll: { left: 0, top: 0 }, dragging: false, reveal: false, follow: false, apart: [] };
+  scroll: { left: 0, top: 0 }, dragging: false, reveal: false, follow: false, apart: [],
+  // A click on the table's empty space cleared the selection: no cell is selected or active
+  // until a cell's click, or a key that moves, brings the active cell back where it was.
+  none: false };
 
 // One column: its group, its heading (`label`, the full name, also the tooltip's), how a
 // cell draws (`kind`) and the value's read and write. `num` takes digits in [min, max];
@@ -5884,12 +5892,12 @@ const heldName = card => SQUAD_SHOW.cards === "short" ? CARD_SHORT[card.card] : 
 function squadCopy() {
   const team = selTeam(), cols = squadColumns(team), rows = squadRows(team, cols);
   const p = rows[SQ.active.r], col = cols[SQ.active.c];
-  if (!p || !col) return;
+  if (!p || !col || SQ.none) return;
   if (navigator.clipboard) navigator.clipboard.writeText(squadCellText(col, p)).catch(() => {});
   publishNotice(displayName(p.name) + "'s " + col.label + " copied.", null, "success");
 }
 function squadPaste() {
-  if (!navigator.clipboard) return;
+  if (!navigator.clipboard || SQ.none) return;
   navigator.clipboard.readText().then(text => {
     const team = selTeam(), cols = squadColumns(team), rows = squadRows(team, cols);
     const n = squadSetBlock(rows, cols, col => squadParse(col, text) !== undefined,
@@ -5928,6 +5936,12 @@ function squadKey(e, rows, cols) {
   const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
     PageUp: [-PAGE_ROWS, 0], PageDown: [PAGE_ROWS, 0] };
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (SQ.none) {
+    // With nothing selected, a key that moves brings the active cell back where it was;
+    // the others have no cell to act on.
+    if (moves[k] || k === "Tab") { SQ.none = false; e.preventDefault(); render(); }
+    return;
+  }
   if (moves[k]) { squadCommit(rows, cols); squadMove(rows, cols, ...moves[k], e.shiftKey); }
   else if (k === "Tab") { squadCommit(rows, cols); squadMove(rows, cols, 0, e.shiftKey ? -1 : 1, false); }
   else if (k === "Enter") {
@@ -6047,7 +6061,7 @@ function squadTable(team) {
   }
   const picked = squadGroupRows(rows, cols);
   const selected = new Set(squadCells(rows, cols).map(([r, c]) => r + "," + c));
-  const inSel = (r, c) => selected.has(r + "," + c);
+  const inSel = (r, c) => !SQ.none && selected.has(r + "," + c);
   // The group headings' row: the frozen columns' corner, then one cell per group run.
   const groupRow = h("tr", { class: "sqgroups" }, h("th", { class: "fz fz0 corner", colspan: 3 }));
   let i = 1;
@@ -6104,6 +6118,7 @@ function squadTable(team) {
   // a Ctrl+click.
   const pressRow = (e, p, r, c) => {
     squadCommit(rows, cols);
+    SQ.none = false;
     if (e.ctrlKey || e.metaKey) {
       const id = a => a.slot + "|" + a.key, cell = { slot: p.slot, key: cols[c].key };
       const held = squadCells(rows, cols).map(([hr, hc]) => ({ slot: rows[hr].slot, key: cols[hc].key }));
@@ -6140,18 +6155,22 @@ function squadTable(team) {
     ...cols.map((col, c) => {
       const typing = SQ.typed !== null && r === SQ.active.r && c === SQ.active.c;
       const mark = squadMark(p, col);
-      const cls = ["sq-" + col.kind,
+      // The registered position outlined in his medal tier's colour, as his badge on the pitch is.
+      const medal = c === 0 && MEDAL_MARK[(recognizedTier(p, RULESETS[D.ruleset]) || {}).id];
+      const cls = ["sq-" + col.kind, medal ? "medal" : "",
         c === 0 ? "fz fz2" : col.group !== cols[c - 1].group ? "gstart" : "",
         col.kind === "rating" ? "r" + col.get(p).toLowerCase() : "",
-        inSel(r, c) ? "insel" : "", r === SQ.active.r && c === SQ.active.c ? "active" : "",
+        inSel(r, c) ? "insel" : "", !SQ.none && r === SQ.active.r && c === SQ.active.c ? "active" : "",
         typing ? "typing" : "", mark ? "sqmarked" : "", sortedCol(col) ? "sorted" : ""].filter(Boolean).join(" ");
       return h("td", { class: cls, "data-cell": r + "," + c, title: mark ? mark.title : null,
+        style: medal ? "--medal:" + medal : null,
         onmousedown: e => {
           if (e.button !== 0) return;
           const onBox = col.kind === "check" && e.target.classList.contains("sqbox");
-          // A click on the box of a card among the cells selected apart sets every selected
-          // card to the opposite of the clicked one's, keeping the selection.
-          if (onBox && SQ.apart.length && inSel(r, c) && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+          // A click on the box of a card among several selected cells, a block's or cells
+          // selected apart, sets every selected card to the opposite of the clicked one's,
+          // keeping the selection.
+          if (onBox && inSel(r, c) && selected.size > 1 && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
             squadCommit(rows, cols);
             squadSetBlock(rows, cols, x => x.kind === "check", !col.get(p), col.label);
             render();
@@ -6190,6 +6209,16 @@ function squadTable(team) {
   });
   const scroller = h("div", { class: "squad-scroll", tabindex: 0,
     onkeydown: e => squadKey(e, rows, cols),
+    // A press on the space below or beside the rows, not on a scroll bar (past the client
+    // area), writes what was typed and clears the selection; the selected player stays.
+    onmousedown: e => {
+      const s = e.currentTarget;
+      if (e.button !== 0 || e.target !== s || e.offsetX >= s.clientWidth || e.offsetY >= s.clientHeight) return;
+      squadCommit(rows, cols);
+      SQ.apart = []; SQ.anchor = { ...SQ.active }; SQ.none = true;
+      squadSyncSel(team, rows, cols);
+      render();
+    },
     onscroll: e => { SQ.scroll = { left: e.target.scrollLeft, top: e.target.scrollTop }; } }, table);
   // Restored once the redraw has put the table in place, before a frame is drawn: drawn
   // once at the left edge, the table puts another cell under a held press, which takes it as
@@ -10538,6 +10567,7 @@ function linkOpen(scr, keys) {
     if (keys.page === "squad") {
       S.squad = true;
       SQ.follow = true;
+      SQ.none = false;
       S.squadAll = S.teamSel === "all";
       if (S.squadAll) S.teamSel = String(selTeam().id);
     } else if (keys.page === "appearance") S.page = "appearance";

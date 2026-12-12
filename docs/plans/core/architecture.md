@@ -208,8 +208,8 @@ fn tools(ctx: &egui::Context) -> Vec<Box<dyn StudioTool>> {
 }
 ```
 
-That is the full registry; the three tools registered today are the first, second and fourth
-(`spec/core/architecture.md` "Tool plugin interface").
+That is the full registry; the tools registered today are listed in `spec/core/architecture.md`
+"Tool plugin interface".
 
 **The PES folder's check and setting.** `ctx.pes_exe_check_for(version)` says whether the
 folder the settings resolve for `version` (`CommonSettings::pes_folder_for`) holds that
