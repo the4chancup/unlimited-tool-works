@@ -22005,3 +22005,15 @@ Why: the built window drew the block's alignment spaces into the one-line label 
 sentence, where the draft's page had collapsed them; outside its block the gap lines nothing up.
 Found by the built window's look beside the draft (a1ushell1look).
 Plan: `plans/core/gui.md` "Help window", the Search bullet.
+
+## 2026-12-12 — gui — A help topic's table wraps its cells inside the pane
+Decision: the Help window draws a topic's Markdown table itself, as it draws the Messages table:
+the table keeps the pane's width, its columns share it in proportion to their widest cells
+(each keeping its full width when all fit), and each cell's text wraps inside its column, as
+the draft's HTML table does.
+Why: `egui_commonmark` lays a table out in a `Grid` whose cells never wrap, with no option to
+change it, so a table wider than the pane ran past its edge and the last column was cut
+("(PES 2018, and PE" in the Compiler's "What goes in an export"). Sharing by widest cell is the
+simplest rule that matches the draft's split; equal halves would give a column of short file
+names room it does not use and squeeze the long column beside it.
+Plan: `plans/core/gui.md` "Help window", the paragraph on the reading width.
