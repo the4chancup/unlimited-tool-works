@@ -838,7 +838,7 @@ fn an_active_rows_frame_has_no_resting_stroke_and_the_hovered_stroke_hovered() {
     assert_eq!(
         frame.stroke,
         egui::Stroke::NONE,
-        "a row at rest paints no edge"
+        "the row's frame carries no resting stroke"
     );
 
     let out = frame_at(
@@ -1024,6 +1024,10 @@ fn the_active_rows_edge_spans_its_open_row() {
 
     let rail = frame_at(&egui_ctx, &mut app, Vec::new(), true, Some(0.9));
     let out = open_sidebar(&egui_ctx, &mut app, entry(&rail.nodes, "B"), 1.0);
+    assert!(
+        entry(&out.nodes, "A").bounds().unwrap().width() > f64::from(RAIL_WIDTH),
+        "the overlay is open"
+    );
     let visuals = egui_ctx.style_of(egui_ctx.theme()).visuals.clone();
     let edge = crate::theme::edge_color(&visuals, visuals.selection.bg_fill);
     let bounds = entry(&out.nodes, "A").bounds().unwrap();
