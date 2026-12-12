@@ -45,6 +45,21 @@ fn has_labeled(nodes: &[accesskit::Node], role: Role, label: &str) -> bool {
     })
 }
 
+/// The Show row's `All` beside `None`, the groups' one: the Cards
+/// toggle's first word is an `All` button too.
+fn groups_all(nodes: &[accesskit::Node]) -> &accesskit::Node {
+    let none = node_labeled(nodes, Role::Button, "None")
+        .bounds()
+        .expect("None's bounds");
+    let x = |node: &&accesskit::Node| node.bounds().expect("All's bounds").x0;
+    nodes
+        .iter()
+        .filter(|node| node.role() == Role::Button && node.label() == Some("All"))
+        .filter(|node| x(node) < none.x0)
+        .max_by(|a, b| x(a).total_cmp(&x(b)))
+        .expect("an All left of None")
+}
+
 /// `name`'s row's cell texts in column order.
 fn row_texts(nodes: &[accesskit::Node], name: &str) -> Vec<String> {
     row_cells(nodes, name)
@@ -126,11 +141,7 @@ fn the_show_row_by_clicks() {
     );
 
     // All restores every group.
-    click(
-        &mut window,
-        node_labeled(&nodes, Role::Button, "All"),
-        &mut view,
-    );
+    click(&mut window, groups_all(&nodes), &mut view);
     let nodes = draw(&mut window, &mut view);
     assert!(
         has_labeled(&nodes, Role::Label, "Ability stats"),
@@ -518,11 +529,7 @@ fn no_box_for_a_group_the_ruleset_lacks() {
     );
     assert_eq!(view.squad_groups, ["later"]);
     let nodes = draw(&mut window, &mut view);
-    click(
-        &mut window,
-        node_labeled(&nodes, Role::Button, "All"),
-        &mut view,
-    );
+    click(&mut window, groups_all(&nodes), &mut view);
     let mut every = vec!["later".to_owned()];
     every.extend(crate::settings::default_squad_groups());
     assert_eq!(view.squad_groups, every);

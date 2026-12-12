@@ -1,4 +1,5 @@
 use super::super::live_marks::{checked, live_result_held, violation};
+use crate::view::squad::SKILL_SHORT;
 
 use super::*;
 
@@ -640,6 +641,25 @@ fn cards_held_marks_the_held_cards_chip() {
     assert!(
         near(skill_chip) < near(trick_chip) && near(skill_chip) < near(com_chip),
         "the mark is the skill's chip's, not the run's every chip"
+    );
+
+    // Under Short the marked chip's hover names the full card first and
+    // the mark's rule under it.
+    view.squad_cards = CardsShown::Short;
+    let nodes = draw(&mut window, &mut view);
+    let full = card_name(SKILLS[skill]);
+    let short = row_cells(&nodes, "P72203")
+        .into_iter()
+        .find(|node| node.value() == Some(SKILL_SHORT[skill]))
+        .expect("premise: the skill's short chip");
+    let tip = tooltip_containing(&mut window, &mut view, super::centre(short), &full)
+        .expect("the short chip's tooltip");
+    let lines: Vec<&str> = tip.lines().collect();
+    assert_eq!(lines.len(), 2, "the full name and the rule: {tip:?}");
+    assert_eq!(lines[0], full, "the full name first: {tip:?}");
+    assert!(
+        lines[1].starts_with("Required card:"),
+        "the mark's rule second: {tip:?}"
     );
 }
 

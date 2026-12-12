@@ -92,7 +92,7 @@ each line saying what it waits on.
   Astra's round on it waits for a Codex window.
 - The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
   asks of 2026-12-12 (`SQUAD/s5/try`): drafted, built and merged (`sqshow`), its SWE-2 round ruled,
-  ending its loop (`S1sqshow`); its look beside the draft is done, the toggle's chosen word now blue as the draft has it
+  ending its loop (`S1sqshow`), its fixes made (`s1sqshowfix`); its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
   are merged (`sparse`, `flicker`), their review round next.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
@@ -2295,9 +2295,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             on a real input, so the loop ends: an untested tooltip arm (Short with a Live AATF mark), two
             tests clicking the first of two `All` buttons, two settings docs and a heading comment stating
             what the code does not do
-            - [ ] **s1sqshowfix** those fixes, the lead's, owing no round: the held-mark hover test under
-              Short, the groups' `All` found beside `None`, `squad_cards`' and `positions_layout`'s docs (any
-              settings write replaces an unknown spelling), the heading row's comment
+            - [x] **s1sqshowfix** those fixes, the lead's, owing no round, committed 2026-12-12: the held-mark
+              test ends under Short, hovering the marked chip (the full name, then the rule); the two tests
+              click the groups' `All` found left of `None`; `squad_cards`', `positions_layout`'s and
+              `team_category`'s docs say the window's next settings write replaces an unknown spelling; the
+              heading row's comment loses its wrong reason. Each test seen red on its wrong versions, each
+              text read against the code (the lead's rulings file, after "Round S1sqshow"). save_editor's
+              1,359 and 68 tests, clippy and fmt clean
             - [ ] **A1sqshow** Astra's round over `sqshow` and `sqtoggleblue` (`ccb771b42`), for a Codex window
             - [ ] **uniquelabel** the tests' `node_labeled` refuses a label two widgets carry, so a slice that
               adds a second widget of one name fails the tests that look it up (prevention, S1sqshow-2)

@@ -151,8 +151,7 @@ fn widths(
     // the Show row's hidden ones among them, not only those in view or
     // shown: it is the same however far the table is scrolled and under
     // every Show choice. It is at least what a heading that reads
-    // across needs — its line and `HEADING_ACROSS_PAD` — since with no
-    // group ticked no upward heading is left to give it its height.
+    // across needs: its line and `HEADING_ACROSS_PAD`.
     let across = ui.text_style_height(&egui::TextStyle::Body) + HEADING_ACROSS_PAD;
     let all_groups = crate::settings::default_squad_groups();
     let every = columns::columns(

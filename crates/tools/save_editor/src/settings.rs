@@ -65,14 +65,15 @@ pub(crate) struct SaveEditorSettings {
     pub(crate) portraits: bool,
     /// The Playable positions grid's layout (the toggle under the panel's
     /// title): `PositionsLayout`'s spellings (`pitch`, `left`, `list`);
-    /// an unknown one reads as `pitch`, kept in the file until the member
-    /// presses a segment. A view setting, as `scroll_names` is.
+    /// an unknown one reads as `pitch`, and is written as `pitch` the next
+    /// time the editor's window writes its settings (the Settings page's
+    /// write keeps the spelling). A view setting, as `scroll_names` is.
     #[serde(default = "default_positions_layout")]
     pub(crate) positions_layout: String,
     /// The team selector's category (the radio buttons under its teams): which of the cup's
     /// team ranges the dropdown and the list show. `TeamCategory`'s spellings
-    /// (`all`, `4cc`, `vgl`, `invitational`); an unknown one reads as `all`, kept in the
-    /// file until the member picks a category.
+    /// (`all`, `4cc`, `vgl`, `invitational`); an unknown one reads as `all`, and is written
+    /// as `all` the next time the editor's window writes its settings, as `positions_layout`'s.
     #[serde(default = "default_team_category")]
     pub(crate) team_category: String,
     /// The folder the formation pictures are written to, as Save last wrote one there. A
@@ -93,9 +94,9 @@ pub(crate) struct SaveEditorSettings {
     #[serde(default = "default_squad_groups")]
     pub(crate) squad_groups: Vec<String>,
     /// The Show row's Cards toggle: `CardsShown`'s spellings (`all`,
-    /// `owned`, `short`); an unknown one reads as `all`, kept in the
-    /// file until the member presses a segment. A view setting, as
-    /// `squad_groups` is.
+    /// `owned`, `short`); an unknown one reads as `all`, and is written
+    /// as `all` the next time the editor's window writes its settings,
+    /// as `positions_layout`'s. A view setting, as `squad_groups` is.
     #[serde(default = "default_squad_cards")]
     pub(crate) squad_cards: String,
     /// The folder the last save was opened from, by whichever of the opens: the file
