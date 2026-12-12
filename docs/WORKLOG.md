@@ -69,11 +69,13 @@ each line saying what it waits on.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - The one SWE-2 round on the review round's grouping (`S1swetrio`) ruled, none of its 7 accepted on a
   real input, and its fixes made (`s1swetriofix`), which ends its review.
+- The one SWE-2 round on two review tools' fixes (`S1swe2time`, with `S1triolog`'s), running.
 - Astra's second round over the shell's unread commits (`A1ushell2`) ruled: 15 of 21 accepted, one on a real
   input (a PES folder setting holding the exe's own path is called missing); its fixes (`a1ushell2fix`)
   running.
 - Astra's second round over the Compiler's multi-CPK fixes (`A2cobfix2`) ruled: 8 of 16 accepted, none on a
-  real input, which ends its loop; its fixes are briefed as one slice.
+  real input, which ends its loop; its fixes merged (`a2cobfix2fix`), with the checkpoint's last two
+  survivors.
 - Astra's second round over the Save editor's dialogs' third part (`A2seruleds1ac`) ruled: 8 of 9 accepted,
   one on a real input (Fix database's notice named repairs it had not made), so its loop goes on; its
   fixes are briefed as one slice.
@@ -115,7 +117,7 @@ each line saying what it waits on.
   The last checkpoint passed at
   `ab44b48f`, Linux gates included (`.tmp/process/pipeline_20261212_1105.log`), with one mutant missed in the
   help table's code, recorded as equivalent; the two before missed nineteen: the help's seventeen are now
-  tested or recorded as equivalent, and the Compiler's two are left for the fix slice of the loop over its code (`MUTP0827`). The
+  tested or recorded as equivalent, and the Compiler's two are settled in `a2cobfix2fix` (`MUTP0827`). The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, is named so on that version (the maintainer, 2026-12-11), drafted, its
@@ -3656,9 +3658,9 @@ and no phase closes with one outstanding.
       launch was refused because `launchcheck.py` counts a held mutation lane; a change freeing
       it was made and taken back (`69bc363`, reverted by `45f408a`), since it answers the open
       question `held-lane-build-slot`.
-      - [ ] **S1swe2time** the one SWE-2 round owed for `825f195` (review tools), with `S1triolog`'s three
-        commits: briefed 2026-12-12 in `4cc-studio-temp/review_s1swe2time` (a worktree of claude-config-share at
-        `23fdea0`, brief `.tmp/s1swe2time.md`, the four commits' diff beside it), for the 13:02 SWE-2.1 hour
+      - [~] **S1swe2time** the one SWE-2 round owed for `825f195` (review tools), with `S1triolog`'s three
+        commits: running since 2026-12-12 13:02 in `4cc-studio-temp/review_s1swe2time` (a worktree of
+        claude-config-share at `23fdea0`, brief `.tmp/s1swe2time.md`, the four commits' diff beside it)
       - [/] **S1n1cic1extra** the review bench's new concerns on `n1cic1fix` (merged code),
         to rule: TC-MOD-110 never proves both parts reached the packed model (Flash Max 3,
         SWE-2.1 2); `fmdl_merged`'s once-per-model dedup untested (SWE-2 4); spec sentences
@@ -9757,9 +9759,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               none of reach (a), so Astra's loop on the surface ends: three tests that pass on wrong code, a
               window test citing a deploying run's scenario, and texts still stating the walk's reach and its
               referees condition as they were. The spec and plan texts are the lead's, committed with this line
-              - [ ] **a2cobfix2fix** the round's closing fixes, owing no round, a sidekick slice (SWE-2 Flash
-                Medium) with `MUTP0827`'s two Compiler survivors: the tests, the code's texts and the
-                member-facing `shared_ids_unrecorded` text, then `just draft-help` and `just citation-audit`
+              - [x] **a2cobfix2fix** the round's closing fixes, owing no round, a sidekick slice (SWE-2 Flash
+                Medium) with `MUTP0827`'s two Compiler survivors, run 2026-12-12 12:49 to 13:14 in
+                `4cc-studio-temp/sk_a2cobfix2fix`, reviewed and merged the same day: the three tests seen red on
+                their wrong versions (TC-OUT-22's p1 config is shirt model 160, model 176 being an FPC
+                shirt), the window test citing TC-GUI-33, the code's texts and the member-facing
+                `shared_ids_unrecorded` text, the help's draft copy regenerated. `just citation-audit` passed
+                the moved citation and flagged three older pairs, ruled in `citation_rulings.md`: TC-GUI-33
+                and SE-GUI-78 widened
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
@@ -11536,7 +11543,7 @@ points there.
   new; no ruling of the maintainer's covers the difference (the overseer's firing 198). Asked 2026-12-12 on
   `docs/maintainer/questions.html` ("Where the Compiler's help chapter goes while it has no window"), both trees pictured;
   waits for the answer
-- [/] **MUTP0827** the survivors of the checkpoint pipelines that gated `1e2e1314` (11, log
+- [x] **MUTP0827** the survivors of the checkpoint pipelines that gated `1e2e1314` (11, log
   `.tmp/process/pipeline_20261212_0827.log`), `93698003` (8, log `.tmp/process/pipeline_20261212_0926.log`) and
   `ab44b48f` (1; the last list in `mutants.diff/missed_all.txt`), each to triage in the fix slice of the loop over its code, rechecked at
   that slice's HEAD first:
@@ -11561,7 +11568,8 @@ points there.
     empty or non-digit name fails the `parse` after (only a `+5` differs), so the empty-name check is redundant;
     and `writer.rs` `finish_team`'s `written_configs.insert` for a generated template deleted, whose test
     (`S1a1cobfix2fix-7`'s, TC-OUT-22's stale file) merged after the gated commit, so the next run may find it
-    killed. Both go to `A2cobfix2`'s fix slice
+    killed. Both settled in `a2cobfix2fix`: the empty-name check removed, with a unit test of the folder
+    names it takes; deleting the insert now fails TC-OUT-22 on a duplicate path
   - the third run's one (gating `ab44b48f`, log `.tmp/process/pipeline_20261212_1105.log`): the header cell's
     `set_max_width` in `table_paragraph` deleted. Equivalent, read in egui 0.37's `grid.rs`: a new grid's first
     frame is an invisible sizing pass, and from the next every header cell is offered its column's width, so
@@ -11705,8 +11713,8 @@ points there.
   sidekick's launcher, `devin_sidekick.py`, the same: `a1c1fix`'s run had a waiter of its own, and the launcher
   now prints a start line too (`8d750ec`). The first round after the fix (`S1a1c1fix`) logged its launch
   checks from the start, and its log went to the watcher
-  - [ ] **S1triolog** the fix's one SWE-2 round, with the next review round of a review tool. `S1swetrio` went
-    without it (missed at its brief), so it rides with `S1swe2time`'s, briefed for the 13:02 SWE-2.1 hour
+  - [~] **S1triolog** the fix's one SWE-2 round, with the next review round of a review tool. `S1swetrio` went
+    without it (missed at its brief), so it rides with `S1swe2time`'s, running since 2026-12-12 13:02
 - [x] **VSLINK** 2026-12-11, closed the same day: the update ended at 04:42 and the next build linked. From
   about 04:35 every test build failed to link, `rust-lld` unable to open
   `kernel32.lib` and the Windows SDK's other libraries, though they are on disk (`Windows Kits/10/Lib/10.0.26100.0`).

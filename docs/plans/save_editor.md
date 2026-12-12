@@ -3707,7 +3707,10 @@ SE-GUI-78  GIVEN the save open on player A of team 701
            THEN a window titled Copy/swap stats opens with Source and Destination both on A,
                 Copy and Swap disabled and their hover saying the two are the same player,
                 the line `Copies height, weight, stats, …` under the grid, wrapped at the
-                grid's width when longer, and the view under it still takes clicks; WHEN the
+                grid's width when longer and naming the stronger hand only on a PES 2020 or
+                2021 save (the earlier games' saves store none), and the view under it still
+                takes clicks; WHEN the window is closed and opened again THEN Copy, the
+                window's height and the line's are as at its first opening; WHEN the
                 Source's player dropdown is set to B and Copy is clicked THEN A holds B's
                 field set, the window is still open, as wide as before with Copy where it
                 was, and its line reads

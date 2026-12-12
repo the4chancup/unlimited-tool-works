@@ -360,9 +360,12 @@ TC-GUI-33  GIVEN a PES 2017 install whose DpFileList.bin is the old faces/unifor
                 file alone is deleted and its line is dpfilelist_cpk_deleted; GIVEN Cancel
                 THEN nothing in download/ changes; GIVEN the list made the official one after
                 the check THEN the click opens no dialog, the upgrade runs, deleting nothing,
-                and the button is gone; GIVEN a PES 2021 list that is the official one but for
-                4cc_18_referees.cpk, an active team export and the refs export disabled by
-                NO_USE THEN the check reports no dpfilelist_outdated and Compile is enabled,
+                and the button is gone; GIVEN the official list with a CPK it names missing
+                from download/ THEN the check reports dpfilelist_cpk_missing, the button
+                shows and Compile stays enabled, and after an upgrade that only writes that
+                CPK's placeholder the button is gone; GIVEN a PES 2021 list that is the
+                official one but for 4cc_18_referees.cpk, an active team export and the refs
+                export disabled by NO_USE THEN the check reports no dpfilelist_outdated and Compile is enabled,
                 and once NO_USE is removed the next check reports it and Compile is disabled
 TC-GUI-13  GIVEN a run in flight over two exports
            WHEN Cancel is clicked
