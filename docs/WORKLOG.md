@@ -91,7 +91,8 @@ each line saying what it waits on.
   Astra's round on it waits for a Codex window.
 - The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
   asks of 2026-12-12 (`SQUAD/s5/try`): drafted, built and merged (`sqshow`), its look beside the
-  draft next.
+  draft next. Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
+  are being built (`sparse`, `flicker`).
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -2121,9 +2122,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         17:05 in `4cc-studio-temp/search_squadtry` (findings `.tmp/squadtry.findings.md` there)
         - [ ] **smooth** scrolling sideways is not smooth: find what the table draws each frame that it need not,
           measured in the built window before and after
-        - [ ] **flicker** with the active cell at column 0, row 4, a click on column 4, row 0 shows column 4, row 4
-          selected for one frame first
-        - [/] **sparse** Ctrl+click selects that one cell, as a spreadsheet does, so cells far apart in different
+        - [~] **flicker** with the active cell at column 0, row 4, a click on column 4, row 0 shows column 4, row 4
+          selected for one frame first. Built with `sparse`, one slice: SWE-2 Flash Medium from 2026-12-12 20:18
+          in `4cc-studio-temp/sk_sqsparse` (brief `.tmp/brief_sqsparse.md` there)
+        - [~] **sparse** Ctrl+click selects that one cell, as a spreadsheet does, so cells far apart in different
           rows and columns can be selected together. Today it adds the row's player, the block's columns applying to
           every selected row, so a Ctrl+click up and to the right leaves both cells in one column. The plan's
           bullet "Cells selected apart" and SE-GUI-108 rewritten, DECISIONS 2026-12-12; drafted in
