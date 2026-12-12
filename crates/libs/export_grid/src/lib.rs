@@ -22,6 +22,6 @@ pub use detail::{
     CellKey, Detail, EnteredId, GridResponse, Place, RowButton, Sources, cell_places,
     open_folder_button, open_of,
 };
-pub use grid::{clear_typed_id, show};
+pub use grid::{clear_typed_id, show, typed_id};
 pub use legend::{LegendEntry, legend};
 pub use rows::{ColumnGroup, Columns, IdCell, Line, Row, RowBody, Tone};

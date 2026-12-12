@@ -132,6 +132,24 @@ fn a_team_the_list_lacks_shows_question_marks_on_the_error_red() {
 }
 
 #[test]
+fn a_missing_id_cell_while_checking_draws_no_field_in_the_checking_colour() {
+    let rows = [typing_row("Type its ID")];
+    let drawn = draw(&COLUMNS, &rows, true);
+    assert!(
+        !drawn
+            .nodes
+            .iter()
+            .any(|node| node.role() == egui::accesskit::Role::TextInput),
+        "no field while the grid checks"
+    );
+    assert_eq!(
+        drawn.fill_at(drawn.one("???")),
+        Some(dark().strong_text_color()),
+        "the Checking fill"
+    );
+}
+
+#[test]
 fn a_row_with_no_id_draws_a_blank_id_cell() {
     let row = Row {
         id: Some(IdCell::Blank { tooltip: None }),
@@ -153,6 +171,22 @@ fn a_row_with_no_id_draws_a_blank_id_cell() {
     });
     assert!(!text, "no text painted in the blank cell");
     assert!(drawn.all("???").is_empty(), "no question marks");
+    // Its node is the one filling the ID cell's rect; `on_hover_text` would leave its
+    // text as the node's description.
+    let cell = drawn
+        .nodes
+        .iter()
+        .find(|node| {
+            node.bounds().is_some_and(|bounds| {
+                (bounds.x0 - f64::from(id.min.x)).abs() < 0.01
+                    && (bounds.y0 - f64::from(id.min.y)).abs() < 0.01
+                    && (bounds.x1 - f64::from(id.max.x)).abs() < 0.01
+                    && (bounds.y1 - f64::from(id.max.y)).abs() < 0.01
+            })
+        })
+        .expect("the blank ID cell's node");
+    assert_eq!(cell.role(), egui::accesskit::Role::Label);
+    assert_eq!(cell.description(), None, "no tooltip");
 }
 
 // The ID cell's node reads the ID, but the ID is painted, not drawn by the node.
@@ -201,8 +235,6 @@ fn a_message_stands_where_the_cells_would_in_its_tone_s_colour() {
     }
 }
 
-// The Export upgrader's shape: three named lines a row, with word cells over two kit
-// columns each.
 /// `team_row` asking "Full or Midcup?" in place of its cells, with the two buttons that
 /// answer it.
 fn asking_row() -> Row {
@@ -360,6 +392,8 @@ fn each_id_cell_shows_its_tooltip_on_hover() {
     }
 }
 
+// The Export upgrader's shape: three named lines a row, with word cells over two kit
+// columns each.
 #[test]
 fn a_row_of_three_named_lines_draws_its_names_and_its_wide_word_cells() {
     let word = |text: &str| {

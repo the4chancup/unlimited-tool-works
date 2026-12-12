@@ -47,9 +47,9 @@ fn frame(
     window.frame(events, |ui| tool.view(ui, ctx)).1
 }
 
-/// A click into the `???` ID cell, its text replaced by `text`, then Enter; the nodes of the
-/// frame after Enter, which shows what it changed.
-fn enter_id(
+/// A click into the `???` ID cell and `text` typed into it, no Enter; the nodes of the
+/// frame after.
+fn type_id(
     window: &mut Headless,
     tool: &mut Tool,
     ctx: &ToolContext,
@@ -62,7 +62,18 @@ fn enter_id(
     let mut typed = vec![key(egui::Key::End)];
     typed.extend((0..8).map(|_| key(egui::Key::Backspace)));
     typed.push(egui::Event::Text(text.to_owned()));
-    frame(window, tool, ctx, typed);
+    frame(window, tool, ctx, typed)
+}
+
+/// A click into the `???` ID cell, its text replaced by `text`, then Enter; the nodes of the
+/// frame after Enter, which shows what it changed.
+fn enter_id(
+    window: &mut Headless,
+    tool: &mut Tool,
+    ctx: &ToolContext,
+    text: &str,
+) -> Vec<accesskit::Node> {
+    type_id(window, tool, ctx, text);
     frame(window, tool, ctx, vec![key(egui::Key::Enter)]);
     frame(window, tool, ctx, Vec::new())
 }
@@ -105,6 +116,35 @@ fn an_id_typed_and_entered_is_written_to_the_teams_list_and_every_row_checked_ag
 
 // TC-GUI-07
 #[test]
+fn the_recheck_a_write_starts_draws_the_id_cell_with_no_field() {
+    let (_temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_recheck");
+    enter_id(&mut window, &mut tool, &ctx, "713");
+    // The check the write started is in flight until a `tick` takes its outcome: the
+    // frames below run none, so it stays in flight for the test's length.
+    assert!(
+        tool.live_check.is_running(),
+        "the write's re-check is in flight"
+    );
+    let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+    let cell = node_rect(id_cell(&nodes)).expect("the ??? cell's bounds");
+    let field = nodes.iter().any(|node| {
+        node.role() == accesskit::Role::TextInput
+            && node.bounds().is_some_and(|bounds| {
+                let rect = egui::Rect::from_min_max(
+                    egui::pos2(bounds.x0 as f32, bounds.y0 as f32),
+                    egui::pos2(bounds.x1 as f32, bounds.y1 as f32),
+                );
+                rect.intersects(cell)
+            })
+    });
+    assert!(
+        !field,
+        "the egg row's ID cell offers no field while the check runs"
+    );
+}
+
+// TC-GUI-07
+#[test]
 fn an_id_another_team_holds_asks_first_and_is_written_only_on_yes() {
     let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_reassign");
     let root = temp.path();
@@ -131,6 +171,58 @@ fn an_id_another_team_holds_asks_first_and_is_written_only_on_yes() {
     assert_eq!(id_on_disk(root, "egg"), Some(702));
     assert_eq!(id_on_disk(root, "a"), None, "/a/ lost the ID");
     finish_check(&mut tool, &ctx);
+}
+
+// TC-GUI-07
+#[test]
+fn yes_on_the_question_writes_the_id_the_field_now_holds() {
+    let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_yes_current");
+    let root = temp.path();
+    let nodes = enter_id(&mut window, &mut tool, &ctx, "702");
+    assert!(
+        shows_text(&nodes, "702 is in use by /a/; reassign?"),
+        "premise: the question"
+    );
+    // The field is changed without Enter, then Yes: the draft's `confirmId(r, true)`
+    // judges the field's current text, not the ID the question asked about.
+    let nodes = type_id(&mut window, &mut tool, &ctx, "714");
+    click_labeled(&mut window, &nodes, "Yes", &mut tool, &ctx);
+    assert_eq!(
+        id_on_disk(root, "egg"),
+        Some(714),
+        "the field's ID, not 702"
+    );
+    assert_eq!(id_on_disk(root, "a"), Some(702), "/a/ kept its ID");
+    assert_eq!(
+        id_on_disk(root, "co"),
+        None,
+        "/co/ lost 714 to the reassign"
+    );
+    finish_check(&mut tool, &ctx);
+}
+
+// TC-GUI-07
+#[test]
+fn yes_on_the_question_with_no_team_id_leaves_the_not_an_id_note() {
+    let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_yes_not_an_id");
+    let root = temp.path();
+    let before = list_text(root);
+    enter_id(&mut window, &mut tool, &ctx, "702");
+    let nodes = type_id(&mut window, &mut tool, &ctx, "abc");
+    let nodes = click_labeled(&mut window, &nodes, "Yes", &mut tool, &ctx);
+    assert_eq!(list_text(root), before, "nothing written");
+    assert!(
+        !shows_text(&nodes, "702 is in use by /a/; reassign?"),
+        "the question is gone"
+    );
+    assert!(shows_text(&nodes, "abc"), "the field keeps abc");
+    id_tooltip_is(
+        &mut window,
+        &mut tool,
+        &ctx,
+        &nodes,
+        "A team ID is a number from 701 to 920",
+    );
 }
 
 // TC-GUI-07

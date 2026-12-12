@@ -609,7 +609,8 @@ pub(crate) enum Code {
     /// discarded.
     SourceChangedDuringRun,
     /// An ID typed into the grid's ID cell could not be written to the teams list: there is
-    /// no data folder, or it takes no file. The list on disk is unchanged.
+    /// no data folder, it takes no file, or the list there cannot be read as a teams list.
+    /// The list on disk is unchanged.
     TeamsListReadOnly,
 }
 
