@@ -513,7 +513,7 @@ fn the_menu_dialogs_draw_their_headings() {
         ("Set all stats", "Set all stats", "Set"),
         ("Bump all stats", "Bump all stats", "Add"),
     ] {
-        let nodes = open_menu(&mut window, &mut view, "Player", "Set all stats");
+        let nodes = open_menu(&mut window, &mut view, "Player", item);
         click(&mut window, menu_item(&nodes, item), &mut view);
         let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
         let nodes: Vec<accesskit::Node> = pairs.iter().map(|(_, node)| node.clone()).collect();

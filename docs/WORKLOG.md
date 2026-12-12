@@ -85,7 +85,7 @@ each line saying what it waits on.
   (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) ruled, its fixes merged (`a1seruledb2fix`), the picture dialog
   and Copy/swap stats' (`A1seruleds1b`) ruled and its fixes made (`a1seruleds1bfix`), a SWE-2 loop and a second
   Astra round owed; the dialogs' third part (`A1seruleds1ac`) ruled, its fixes (`a1seruleds1acfix`) merged, their SWE-2 round
-  (`S1a1seruleds1acfix`) running, a second Astra round owed. The maintainer's ruling that only a write to the game's own save is checked while its
+  (`S1a1seruleds1acfix`) ended, its closing fixes made (`s1a1seruleds1acfixfix`), a second Astra round owed. The maintainer's ruling that only a write to the game's own save is checked while its
   PES runs is merged with its reviews' fixes, one part waiting on a question to the maintainer (`GAMESAVE`).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
@@ -2401,7 +2401,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               missed both Flash runs' findings, written under a shortened name: `swe_trio.py` now reads such a
               file (claude-config-share `1eac851`)
               - [ ] **S1swetrio** the one SWE-2 round owed on that `swe_trio.py` change (a review tool,
-                changed after a wrong result in real use), at a free SWE-2.1 hour after the rounds queued
+                changed after a wrong result in real use), at a free SWE-2.1 hour after the rounds queued: brief
+                `.tmp/s1swetrio.md` in `4cc-studio-temp/review_s1swetrio` (a worktree of claude-config-share at
+                `1eac851`, the diff beside it)
               - [x] **s1a1s1bfixfix** the round's fixes, by the lead, owing no round, committed on main 2026-12-12:
                 the two plan sentences, the help's "stronger foot (and hand, from PES 2020)" with the drafts' help
                 regenerated (`just draft-help`), and `tinted`'s docstring
@@ -2426,9 +2428,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               draft help. Merged 2026-12-12 (`9c66cc561`, merge `fd4ca3a71`): the Save editor's 1419 tests,
               clippy, fmt, acceptance and comment-refs pass (`.tmp/lead_verify.log` and
               `.tmp/lead_acceptance.log` there)
-            - [~] **S1a1seruleds1acfix** the SWE-2 loop over `a1seruleds1acfix`: brief
-              `.tmp/lead/s1a1seruleds1acfix_brief.md`, its first round running since 2026-12-12 09:02 from a
-              worktree `4cc-studio-temp/review_a1seruleds1acfix` at `fd4ca3a71`
+            - [x] **S1a1seruleds1acfix** the SWE-2 loop over `a1seruleds1acfix`, one round run 09:02 to 09:22
+              from `4cc-studio-temp/review_a1seruleds1acfix` at `fd4ca3a71`, ruled 2026-12-12 09:25
+              (`.tmp/duck_rulings.md`): 2 accepted, none of reach (a), so the loop ends: two comments stated a
+              step or a key without its other case. Its grouping missed a run's three concerns, written into
+              its report (`TRIOREPORT`)
+              - [x] **s1a1seruleds1acfixfix** the round's closing fixes, by the lead, owing no round, committed
+                on main 2026-12-12: `Session::fix_database`'s and `KeptWidths`' comments, and the headings
+                test opening the menu for each item
             - [ ] **A2seruleds1ac** Astra's second round, after `S1a1seruleds1acfix`'s loop ends
         - [/] **GAMESAVE** only a write to the game's own save is checked while its PES runs (the maintainer,
           2026-12-11; DECISIONS "only a write to the game's own save is checked", plan "Writing a save while its
@@ -11453,10 +11460,33 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- [ ] **HELPORDER** the help's chapter order in a build whose Compiler is command-line only: the build lists the
+- [/] **HELPORDER** the help's chapter order in a build whose Compiler is command-line only: the build lists the
   Compiler's chapter after the window tools' (it follows the rail, `763a47f22`), the draft right after What's
-  new; no ruling of the maintainer's covers the difference (the overseer's firing 198). Next: a
-  `questions.html` card with both pictures (the built tree and the draft's), with no recommended option
+  new; no ruling of the maintainer's covers the difference (the overseer's firing 198). Asked 2026-12-12 on
+  `docs/maintainer/questions.html` ("Where the Compiler's help chapter goes while it has no window"), both trees pictured;
+  waits for the answer
+- [ ] **MUTP0827** the 11 survivors of the checkpoint pipeline that gated `1e2e1314` (log
+  `.tmp/process/pipeline_20261212_0827.log`, list in `mutants.diff/missed_all.txt`, which the next run sets aside),
+  each to triage in the fix slice of the loop over its code, rechecked at that slice's HEAD first:
+  - nine in `help_window.rs`'s `search` label lines and `plain_text` (`<`/`>` and `+` in the label's overlap,
+    `&&` and `>` in `plain_text`, the `.trim()` on a fence line, the `' '` and `':'` of the rule-line pattern):
+    `S1a1ushell1fix`'s fix slice. Triaged at `93698003f`: the overlap's `<` to `<=` and `>` to `>=`, and
+    `plain_text`'s `hashes > 0` to `>=`, are equivalent, since the needle and each line are trimmed; `from = end
+    + 1` made `- 1` or `* 1` is a missing test (a hit on the last word of a paragraph's middle line, labelled
+    with the next line); the other four change only a line no shipped help file holds (a census of every help
+    chapter and the CHANGELOG: rule lines are all `|---|---|`, no fence is indented, no line starts with `#`
+    and no space), so the slice weighs a test against dropping what serves no input
+  - `installed.rs` `loose_kit_config_name`'s `&&` to `||`: the same result for every real folder name, since an
+    empty or non-digit name fails the `parse` after (only a `+5` differs), so the empty-name check is redundant;
+    and `writer.rs` `finish_team`'s `written_configs.insert` for a generated template deleted, whose test
+    (`S1a1cobfix2fix-7`'s, TC-OUT-22's stale file) merged after the gated commit, so the next run may find it
+    killed. Both go to `A2cobfix2`'s fix slice
+- [ ] **TRIOREPORT** a review round's grouping counts none of a run's concerns when the run writes them into
+  its report and leaves its findings file empty: `S1a1seruleds1acfix`'s flashmax2 did, and the grouped file
+  gave it 0 (caught by reading the three runs' files). The second miss of one run's concerns by the grouping,
+  after a shortened name (claude-config-share `1eac851`). Fix: the grouping brief names each run's report
+  beside its findings file, to be read too. In `S1swetrio`'s fix slice, since that round reviews the same
+  function
 - [x] **HELPTABLE** a help table wider than the pane is cut at its edge in the built window, found 2026-12-12
   by `a1ushell1look` (`.tmp/lead/built_helpsearch/d_jump_table.png`): the Compiler's "What goes in an
   export" table loses the end of its Replaces column ("(PES 2018, and PE"). The draft wraps both columns'

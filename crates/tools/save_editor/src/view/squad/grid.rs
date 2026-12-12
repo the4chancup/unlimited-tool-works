@@ -79,8 +79,8 @@ pub(super) const CELL_PAD: f32 = 4.0;
 const WIDTHS_ID: &str = "save_editor squad column widths";
 
 /// What `widths` keeps under `WIDTHS_ID`: the team, the save's revision,
-/// the ruleset's key (its file name), the Show row's groups and held flag
-/// the measure is of, then the measure itself.
+/// the ruleset's key (its built-in stem or imported file name), the Show
+/// row's groups and held flag the measure is of, then the measure itself.
 type KeptWidths = (u32, u64, Option<String>, Vec<String>, bool, (Vec<f32>, f32));
 /// The egui id of the field text is typed in.
 const TYPING_FIELD: &str = "save_editor squad typing";
