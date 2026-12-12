@@ -208,9 +208,33 @@ pub(crate) fn write_rosters_tsv(
     journal::write_and_record(recorder, path, text.as_bytes())
 }
 
+/// Which of Fix database's four repairs changed a record, for the notice
+/// the menu raises: each set only by a repair that changed a field, so an
+/// already-fixed save gets none.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Repairs {
+    /// A base copy's id or flag was repaired.
+    pub(crate) base_copies: bool,
+    /// A player's visual flag (face, hair, physique or strip) was set and
+    /// cleared.
+    pub(crate) visual: bool,
+    /// A team's strip flag was set and cleared.
+    pub(crate) strip: bool,
+    /// A team's kit slots left their defaults and went back to them.
+    pub(crate) kit_slots: bool,
+}
+
+impl Repairs {
+    /// Whether any repair changed a record.
+    pub(crate) fn any(&self) -> bool {
+        self.base_copies || self.visual || self.strip || self.kit_slots
+    }
+}
+
 /// The changed players and teams Fix database writes, for
 /// `Session::edit_entries` (each entry cloned, repaired, kept only when
-/// it differs): the repair reads, `edit_entries` writes.
+/// it differs), and the `Repairs` recording which of the four kinds of
+/// repair changed a field: the repair reads, `edit_entries` writes.
 ///
 /// On every player of a cup roster the four visual flags clear; where the
 /// record has the base-copy flag (PES 15 to 18) a copy id naming another
@@ -219,8 +243,9 @@ pub(crate) fn write_rosters_tsv(
 /// where the record has it (PES 17), and the kit slots go back to their
 /// defaults where the record has them (PES 17 again). The other teams and
 /// players are left as the save holds them.
-pub(crate) fn fix_database(file: &EditFile) -> (Vec<PlayerEntry>, Vec<TeamEntry>) {
+pub(crate) fn fix_database(file: &EditFile) -> (Vec<PlayerEntry>, Vec<TeamEntry>, Repairs) {
     let cup_players = cup_player_ids(file);
+    let mut repairs = Repairs::default();
     let mut players = Vec::new();
     for player in file
         .players()
@@ -234,16 +259,25 @@ pub(crate) fn fix_database(file: &EditFile) -> (Vec<PlayerEntry>, Vec<TeamEntry>
                     && repaired.appearance.base_copy_id != 0 =>
             {
                 repaired.appearance.base_copy_id = 0;
+                repairs.base_copies = true;
             }
             Some(true)
                 if repaired.appearance.base_copy_id == repaired.id
                     || repaired.appearance.base_copy_id == 0 =>
             {
                 repaired.edit_flags.base_copy = Some(false);
+                repairs.base_copies = true;
             }
             // A consistent base copy, and PES 19 to 21's `None` (the
             // record has no flag): neither repairs.
             Some(_) | None => {}
+        }
+        if repaired.edit_flags.face
+            || repaired.edit_flags.hair
+            || repaired.edit_flags.physique
+            || repaired.edit_flags.strip
+        {
+            repairs.visual = true;
         }
         repaired.edit_flags.face = false;
         repaired.edit_flags.hair = false;
@@ -256,30 +290,36 @@ pub(crate) fn fix_database(file: &EditFile) -> (Vec<PlayerEntry>, Vec<TeamEntry>
     let mut teams = Vec::new();
     for team in cup_teams(file) {
         let mut repaired = team.clone();
+        if repaired.edit_flags.strip == Some(true) {
+            repairs.strip = true;
+        }
         if repaired.edit_flags.strip.is_some() {
             repaired.edit_flags.strip = Some(false);
         }
         if let Some(slots) = repaired.kit_slots.as_mut() {
-            *slots = default_kit_slots(team.id);
+            let defaults = default_kit_slots(team.id);
+            if *slots != defaults {
+                repairs.kit_slots = true;
+                *slots = defaults;
+            }
         }
         if repaired != *team {
             teams.push(repaired);
         }
     }
-    (players, teams)
+    (players, teams, repairs)
 }
 
 impl Session {
     /// Fix database: the pure `fix_database` computes the changed players
     /// and teams, and `edit_entries` applies them as one sealed undo entry,
-    /// pushing nothing when none changed. Returns whether a record changed,
-    /// read from `revision()` before and after. The aesthetics lock is the
+    /// pushing nothing when none changed. Returns the `Repairs` of what
+    /// changed, none set when no record did. The aesthetics lock is the
     /// menu's to apply, not this function's.
-    pub(crate) fn fix_database(&mut self) -> bool {
-        let before = self.revision();
-        let (players, teams) = fix_database(self.file());
+    pub(crate) fn fix_database(&mut self) -> Repairs {
+        let (players, teams, repairs) = fix_database(self.file());
         self.edit_entries(players, teams);
-        self.revision() != before
+        repairs
     }
 }
 
@@ -525,7 +565,7 @@ mod tests {
         }
         file.team_mut(701).unwrap().edit_flags.strip = Some(true);
 
-        let (players, teams) = fix_database(&file);
+        let (players, teams, _) = fix_database(&file);
 
         let first = players
             .iter()
@@ -581,7 +621,7 @@ mod tests {
         );
         file.player_mut(70101).unwrap().appearance.base_copy_id = 70102;
 
-        let (players, _) = fix_database(&file);
+        let (players, _, _) = fix_database(&file);
 
         let kept = players
             .iter()

@@ -222,9 +222,29 @@ fn fix_database_repairs_the_save_at_once_and_one_undo_restores_it() {
     );
 }
 
-// The notice names only the repairs the open save's records carry:
-// every clause derives from them, the visual flags being the one repair
-// every version has.
+/// Fix database chosen on the save at `path`: the notice it raises.
+fn fix_database_notice(path: &Path) -> String {
+    let mut view = SaveView::new();
+    view.open(path);
+    view.aesthetics_from_exports = true;
+    view.edit_aesthetics = true;
+    let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+    let nodes = open_savefile_menu(&mut window, &mut view);
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "Fix database"),
+        &mut view,
+    );
+    window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    view.notice
+        .expect("Fix database raises a notice")
+        .text
+        .clone()
+}
+
+// The notice names the repairs that changed a record, not every repair
+// the save's version has: a PES 17 save repaired before and edited since
+// hears only `visual flags cleared`.
 // SE-GUI-27
 #[test]
 fn the_fix_database_notice_names_only_the_repairs_the_save_has() {
@@ -234,11 +254,7 @@ fn the_fix_database_notice_names_only_the_repairs_the_save_has() {
             PesVersion::Pes18,
             "Database fixed: base copies repaired, visual flags cleared",
         ),
-        (
-            PesVersion::Pes17,
-            "Database fixed: base copies repaired, visual and strip flags cleared, kit slots \
-             reset",
-        ),
+        (PesVersion::Pes17, "Database fixed: visual flags cleared"),
     ] {
         // PES 2017's fixture carries every repair's records already
         // fixed, so Fix database would change nothing; one visual flag
@@ -253,24 +269,46 @@ fn the_fix_database_notice_names_only_the_repairs_the_save_has() {
         } else {
             fixture(version, &format!("fix_db_notice_{}", version.number()))
         };
-        let mut view = SaveView::new();
-        view.open(&path);
-        view.aesthetics_from_exports = true;
-        view.edit_aesthetics = true;
-        let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
-        let nodes = open_savefile_menu(&mut window, &mut view);
-        click(
-            &mut window,
-            node_labeled(&nodes, Role::Button, "Fix database"),
-            &mut view,
-        );
-        window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-        assert_eq!(
-            view.notice.as_ref().map(|notice| notice.text.as_str()),
-            Some(notice),
-            "{version}'s notice"
-        );
+        assert_eq!(fix_database_notice(&path), notice, "{version}'s notice");
     }
+
+    // A PES 17 save needing all four repairs names all four: a stray
+    // base-copy id, a visual flag, a team's strip flag and a kit slot off
+    // its default, set on the fixture as the case above sets its flag.
+    let dir = crate::test_support::scratch("fix_db_notice_all");
+    let path = dir.join("EDIT00000000");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes17)).unwrap();
+    {
+        let player = file.player_mut(70101).unwrap();
+        player.edit_flags.base_copy = Some(false);
+        player.appearance.base_copy_id = 70102;
+        player.edit_flags.face = true;
+    }
+    file.team_mut(701).unwrap().edit_flags.strip = Some(true);
+    file.team_mut(701)
+        .unwrap()
+        .kit_slots
+        .as_mut()
+        .expect("PES 17 kit slots")[0] = KitSlot {
+        number: 5,
+        binding: 12345,
+    };
+    file.save(&path).unwrap();
+    assert_eq!(
+        fix_database_notice(&path),
+        "Database fixed: base copies repaired, visual and strip flags cleared, kit slots reset"
+    );
+
+    // Only a team's strip flag changed: the strip clause alone.
+    let dir = crate::test_support::scratch("fix_db_notice_strip");
+    let path = dir.join("EDIT00000000");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes17)).unwrap();
+    file.team_mut(701).unwrap().edit_flags.strip = Some(true);
+    file.save(&path).unwrap();
+    assert_eq!(
+        fix_database_notice(&path),
+        "Database fixed: strip flags cleared"
+    );
 }
 
 // The lock's Savefile half: under the lock Fix database is disabled with

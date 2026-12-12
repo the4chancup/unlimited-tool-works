@@ -273,86 +273,6 @@ fn the_bump_dialog_prefills_the_last_n_used() {
     assert_eq!(field.value(), Some("7"), "the last bump is prefilled");
 }
 
-// The number dialogs draw as the draft's `dlgNum`: the sentence and the
-// number box share one row (the draft's `.num-row`), the box at the dialog's
-// right edge in line with Cancel under it, at least 12 points from the
-// sentence, and the buttons 10 points under the row.
-#[test]
-fn the_number_dialogs_box_stands_on_its_sentences_row_at_the_right_edge() {
-    let path = fixture(PesVersion::Pes21, "player_set_layout");
-    let mut view = SaveView::new();
-    view.open(&path);
-    let name = display_name(&player_entry(&view, 70101).name);
-    for (item, line) in [
-        ("Set all stats", set_line(&name)),
-        ("Bump all stats", bump_line(&name)),
-    ] {
-        let mut view = SaveView::new();
-        view.open(&path);
-        let mut window = Headless::new();
-        let nodes = open_menu(&mut window, &mut view, "Player", "Set all stats");
-        click(&mut window, menu_item(&nodes, item), &mut view);
-        let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-        let dialog = super::prompt::dialog_nodes(&pairs, &line);
-        let bounds_of = |role: Role, text: &str| {
-            dialog
-                .iter()
-                .find(|node| {
-                    node.role() == role
-                        && (node.value() == Some(text) || node.label() == Some(text))
-                })
-                .and_then(|node| node.bounds())
-                .unwrap_or_else(|| panic!("{item}: no {role:?} {text:?} in the dialog"))
-        };
-        let sentence = bounds_of(Role::Label, &line);
-        let cancel = bounds_of(Role::Button, "Cancel");
-        // The modal's 12-point margin and 1-point stroke put its content 13 in.
-        let outer = window
-            .ctx
-            .memory(|memory| memory.area_rect(egui::Id::unique("save_editor_stat_num")))
-            .expect("the dialog's area");
-        assert!(
-            (sentence.x0 - f64::from(outer.left() + 13.0)).abs() <= 1.0,
-            "{item}: the sentence's left {} is the content's left {}",
-            sentence.x0,
-            outer.left() + 13.0
-        );
-        let field = dialog_field(&pairs, &line)
-            .bounds()
-            .expect("the box's bounds");
-        assert!(
-            (field.x1 - cancel.x1).abs() <= 0.5,
-            "{item}: the box's right {} is Cancel's right {}",
-            field.x1,
-            cancel.x1
-        );
-        assert!(
-            (field.width() - 52.0).abs() <= 0.5,
-            "{item}: the box's width {} is the drafts' 52",
-            field.width()
-        );
-        let centre = |b: accesskit::Rect| (b.y0 + b.y1) / 2.0;
-        assert!(
-            (centre(field) - centre(sentence)).abs() <= 1.0,
-            "{item}: the box's centre {} is the sentence's centre {}",
-            centre(field),
-            centre(sentence)
-        );
-        assert!(
-            field.x0 - sentence.x1 >= 12.0 - 0.5,
-            "{item}: the box's left {} is at least 12 right of the sentence's end {}",
-            field.x0,
-            sentence.x1
-        );
-        assert!(
-            (cancel.y0 - (field.y1 + 10.0)).abs() <= 1.0,
-            "{item}: Cancel's top {} is 10 under the box's bottom {}",
-            cancel.y0,
-            field.y1
-        );
-    }
-}
-
 // A sentence wider than the modal's room widens the row to the sentence, the
 // 12-point gap and the 52-point box, and no more: the box stands exactly 12
 // right of the sentence's end.
@@ -502,19 +422,23 @@ pub(super) fn slot_label(entry: &PlayerEntry, slot: usize) -> String {
 }
 
 // The two menu dialogs' headings are their titles (`StatNum::title`),
-// and their buttons read the operation then Cancel — never OK.
+// and their buttons read the operation then Cancel — never OK. The number
+// box draws as the draft's `dlgNum`: the sentence and the box share one
+// row (the draft's `.num-row`), the box at the dialog's right edge in
+// line with Cancel under it, at least 12 points from the sentence, and
+// the buttons 10 points under the row.
 #[test]
 fn the_menu_dialogs_draw_their_headings() {
     let path = fixture(PesVersion::Pes21, "player_dialog_headings");
     let mut view = SaveView::new();
     view.open(&path);
+    let name = display_name(&player_entry(&view, 70101).name);
     let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
-    for (item, title, button) in [
-        ("Set all stats", "Set all stats", "Set"),
-        ("Bump all stats", "Bump all stats", "Add"),
+    for (item, title, button, line) in [
+        ("Set all stats", "Set all stats", "Set", set_line(&name)),
+        ("Bump all stats", "Bump all stats", "Add", bump_line(&name)),
     ] {
-        let nodes = open_menu(&mut window, &mut view, "Player", item);
-        click(&mut window, menu_item(&nodes, item), &mut view);
+        choose(&mut window, &mut view, "Player", item);
         let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
         let nodes: Vec<accesskit::Node> = pairs.iter().map(|(_, node)| node.clone()).collect();
         assert!(
@@ -525,6 +449,64 @@ fn the_menu_dialogs_draw_their_headings() {
             dialog_buttons(&pairs, title),
             [button, "Cancel"],
             "{title}'s buttons"
+        );
+
+        let dialog = super::prompt::dialog_nodes(&pairs, &line);
+        let bounds_of = |role: Role, text: &str| {
+            dialog
+                .iter()
+                .find(|node| {
+                    node.role() == role
+                        && (node.value() == Some(text) || node.label() == Some(text))
+                })
+                .and_then(|node| node.bounds())
+                .unwrap_or_else(|| panic!("{item}: no {role:?} {text:?} in the dialog"))
+        };
+        let sentence = bounds_of(Role::Label, &line);
+        let cancel = bounds_of(Role::Button, "Cancel");
+        // The modal's 12-point margin and 1-point stroke put its content 13 in.
+        let outer = window
+            .ctx
+            .memory(|memory| memory.area_rect(egui::Id::unique("save_editor_stat_num")))
+            .expect("the dialog's area");
+        assert!(
+            (sentence.x0 - f64::from(outer.left() + 13.0)).abs() <= 1.0,
+            "{item}: the sentence's left {} is the content's left {}",
+            sentence.x0,
+            outer.left() + 13.0
+        );
+        let field = dialog_field(&pairs, &line)
+            .bounds()
+            .expect("the box's bounds");
+        assert!(
+            (field.x1 - cancel.x1).abs() <= 0.5,
+            "{item}: the box's right {} is Cancel's right {}",
+            field.x1,
+            cancel.x1
+        );
+        assert!(
+            (field.width() - 52.0).abs() <= 0.5,
+            "{item}: the box's width {} is the drafts' 52",
+            field.width()
+        );
+        let centre = |b: accesskit::Rect| (b.y0 + b.y1) / 2.0;
+        assert!(
+            (centre(field) - centre(sentence)).abs() <= 1.0,
+            "{item}: the box's centre {} is the sentence's centre {}",
+            centre(field),
+            centre(sentence)
+        );
+        assert!(
+            field.x0 - sentence.x1 >= 12.0 - 0.5,
+            "{item}: the box's left {} is at least 12 right of the sentence's end {}",
+            field.x0,
+            sentence.x1
+        );
+        assert!(
+            (cancel.y0 - (field.y1 + 10.0)).abs() <= 1.0,
+            "{item}: Cancel's top {} is 10 under the box's bottom {}",
+            cancel.y0,
+            field.y1
         );
         click(
             &mut window,

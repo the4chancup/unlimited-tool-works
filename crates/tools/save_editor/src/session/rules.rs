@@ -147,12 +147,15 @@ pub(crate) fn check_import(path: &Path, text: &str, imported: &[Imported]) -> Im
 }
 
 /// `import` copied into `data_dir`'s `rules/` (created when missing), then
-/// the copies it replaces deleted. The copy is written whole to a temporary
-/// file beside it, then renamed over its name, so a write that fails leaves
-/// the list as it was, an earlier copy of the same name included. The copy
-/// is an `imported <picked> as <copy>` step — the app's own copies stay
-/// out of the bundle — a failed one `could not write`, and each replaced
-/// copy a `removed` step (`could not remove` on its failure).
+/// the copies it replaces removed: the one sharing the copy's file name
+/// overwritten by it, the rest deleted. The copy is written whole to a
+/// temporary file beside it, then renamed over its name, so a write that
+/// fails leaves the list as it was, an earlier copy of the same name
+/// included. The copy is an `imported <picked> as <copy>` step — the
+/// app's own copies stay out of the bundle — a failed one `could not
+/// write`, and each replaced copy under another file name a `removed`
+/// step (`could not remove` on its failure); the copy overwritten under
+/// the same file name gets no step of its own.
 pub(crate) fn import(data_dir: &Path, import: &Import, recorder: &Recorder) -> std::io::Result<()> {
     let folder = data_dir.join(RULES_FOLDER);
     let copy = folder.join(&import.file_name);

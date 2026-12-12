@@ -471,10 +471,12 @@ fn a_reimport_matching_two_imports_names_both() {
     let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
     tool_frame(&mut window, &mut tool, &ctx, Vec::new());
     click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
+    let pairs = tool_frame(&mut window, &mut tool, &ctx, Vec::new());
     assert!(
-        !dialog_up(&tool_frame(&mut window, &mut tool, &ctx, Vec::new())),
-        "no question"
+        !pairs.iter().any(|(_, node)| node.role() == Role::ListBox),
+        "the import leaves the combo's popup closed"
     );
+    assert!(!dialog_up(&pairs), "no question");
     assert_eq!(
         notices(&requests),
         [
