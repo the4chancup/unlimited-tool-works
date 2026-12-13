@@ -23,6 +23,10 @@ use crate::test_support::scratch;
 
 mod detail;
 
+/// The Note the kit cells' tests write as `co Note.txt`: `/co/` with kit
+/// colour entries for the first and second player kits and the goalkeeper.
+const KIT_NOTE: &str = "Team: /co/\r\n\r\nKit Colours:\r\n- 1st player: 035 110 061 - 198 198 198\r\n- 2nd player: 035 035 035 - 113 147 083 - 7\r\n- 1st GK: 000 000 000 - 000 000 000\r\n";
+
 /// A headless window: one egui context with AccessKit on and animations off,
 /// run a frame at a time; the last frame's repaint ask and painted shapes.
 struct Headless {
@@ -1307,11 +1311,7 @@ fn the_kit_cells_show_each_kit_s_colours_and_icon() {
         &w,
         "co Spring",
         &[
-            (
-                "co Note.txt",
-                "Team: /co/\r\n\r\nKit Colours:\r\n- 1st player: 035 110 061 - 198 198 198\r\n- 2nd player: 035 035 035 - 113 147 083 - 7\r\n- 1st GK: 000 000 000 - 000 000 000\r\n"
-                    .as_bytes(),
-            ),
+            ("co Note.txt", KIT_NOTE.as_bytes()),
             ("Kit Configs/XXX_DEF_1st_realUni.bin", config.as_slice()),
         ],
     );

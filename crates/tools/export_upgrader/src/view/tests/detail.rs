@@ -3,16 +3,17 @@
 //! opens the old path, and the note an export with an Error carries.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use egui::accesskit;
-use export_grid::Open;
+use export_grid::{Open, Position, RowBody};
 use pes_version::PesVersion;
 
 use super::{
-    Window, bad_note_window, button, centre, collect, copy_dir, draw, draw_empty, game_save,
-    grid_row, old_export, open, painted, press, read_directly, read_to_end, release,
+    KIT_NOTE, Window, bad_note_window, button, centre, collect, copy_dir, draw, draw_empty,
+    fixture_export, game_save, grid_row, old_export, open, painted, planned_outputs, press,
+    read_directly, read_to_end, release, wear,
 };
 
 /// The note every cell but the label carries while the export holds an Error.
@@ -90,11 +91,48 @@ fn paints(w: &Window, text: &str) -> bool {
 /// wrapper folder `name/` inside as the archives on disk hold it, completed
 /// for a clean upgrade first.
 fn archive_export(w: &Window, name: &str) {
+    archive_export_files(w, name, &[]);
+}
+
+/// A read folder export with its save discovered and its read done.
+fn read_folder_export(w: &mut Window, name: &str) {
+    old_export(w, name);
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(w);
+    read_to_end(w);
+}
+
+/// `co Spring` with `files` added and `wears` set on its save, the save
+/// discovered and the read done; the window and the save's path, for the
+/// tests' read-directly premises.
+fn read_window(
+    test: &str,
+    files: &[(&str, &[u8])],
+    wears: &[(u32, u32, u32)],
+) -> (Window, PathBuf) {
+    let mut w = open(test, PesVersion::Pes21);
+    fixture_export(&w, "co Spring", files);
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    wear(&save, wears);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    (w, save)
+}
+
+/// `name`'s fixture folder plus `files`, zipped as
+/// `old_exports/<name>.zip` with the folder inside one wrapper folder, as
+/// `archive_export` packs the fixture alone.
+fn archive_export_files(w: &Window, name: &str, files: &[(&str, &[u8])]) {
     let src = w.root.join("archive_src").join(name);
     let from = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures")
         .join(name);
     copy_dir(&from, &src);
+    for (path, bytes) in files {
+        let file = src.join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, bytes).unwrap();
+    }
     crate::test_support::complete_old(&src);
     let mut files = Vec::new();
     collect(&src, &src, &mut files);
@@ -113,14 +151,6 @@ fn archive_export(w: &Window, name: &str) {
     zip.finish().unwrap();
 }
 
-/// A read folder export with its save discovered and its read done.
-fn read_folder_export(w: &mut Window, name: &str) {
-    old_export(w, name);
-    game_save(&w.documents, PesVersion::Pes21, None);
-    draw_empty(w);
-    read_to_end(w);
-}
-
 /// Idle frames past the pointer's double-click delay and the pinned window's
 /// hold on it, so the next click counts as its own first click and the window
 /// takes the pointer again: twenty of a 60th of a second.
@@ -128,6 +158,39 @@ fn rest(w: &mut Window) {
     for _ in 0..20 {
         draw_empty(w);
     }
+}
+
+/// The Escape key went down: the pinned detail window closes.
+fn escape(w: &mut Window) {
+    draw(
+        w,
+        vec![egui::Event::Key {
+            key: egui::Key::Escape,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::default(),
+        }],
+    );
+}
+
+/// The p1 kit config's bytes, read from the fixture.
+fn kit_config() -> Vec<u8> {
+    fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/kit_configs/4CCG VGL26/XXX_DEF_1st_realUni.bin"),
+    )
+    .unwrap()
+}
+
+/// The files the kit cell's tests add to `co Spring`: the kit Note, the p1
+/// config and a p1 texture.
+fn kit_files(config: &[u8]) -> [(&'static str, &[u8]); 3] {
+    [
+        ("co Note.txt", KIT_NOTE.as_bytes()),
+        ("Kit Configs/XXX_DEF_1st_realUni.bin", config),
+        ("Kit Textures/u0XXXp1.dds", b"texture"),
+    ]
 }
 
 // EU-GUI-11
@@ -272,4 +335,320 @@ fn the_error_note_is_on_every_cell_but_the_label() {
     read_folder_export(&mut w, "co Spring");
     click_cell(&mut w, "05");
     assert!(!paints(&w, UNWRITTEN), "a clean export's face cell");
+}
+
+// EU-GUI-11
+#[test]
+fn a_folder_two_players_wear_shows_its_link_in_each_wearer_s_window() {
+    let (mut w, save) = read_window(
+        "detail_worn_shared",
+        &[("Boots/k0431/boots.fmdl", b"boots")],
+        &[(71403, 431, 0), (71404, 431, 0)],
+    );
+    // The premises: slots 03 and 04 wear 0431, so the folder stays shared
+    // and a `.boots` link is planned in each wearer's player folder.
+    let read = read_directly(&w, "co Spring", &save);
+    assert_eq!(
+        read.worn
+            .iter()
+            .map(|f| f.wearers.clone())
+            .collect::<Vec<_>>(),
+        [vec![3, 4]],
+        "one worn folder, worn by slots 03 and 04"
+    );
+    let link_of = |slot: u8| {
+        planned_outputs(&read)
+            .iter()
+            .find(|output| {
+                output.starts_with(&format!("{}/", read.folders[&slot]))
+                    && output.ends_with(".boots")
+            })
+            .unwrap_or_else(|| panic!("a .boots link planned in slot {slot:02}'s folder"))
+            .to_string()
+    };
+
+    // Both wearers' cells read `0431`; the click opens whichever the grid
+    // meets first, so the window's wearer is read off its title.
+    let nodes = click_cell(&mut w, "0431");
+    let title = nodes
+        .iter()
+        .filter_map(|node| node.value())
+        .find(|value| value.starts_with("/co/ boots "))
+        .expect("the worn cell's window title");
+    assert!(
+        title == "/co/ boots 03" || title == "/co/ boots 04",
+        "{title}"
+    );
+    let wearer: u8 = title
+        .rsplit(' ')
+        .next()
+        .and_then(|slot| slot.parse().ok())
+        .expect("the title ends in the wearer's slot");
+    let link = link_of(wearer);
+    for text in ["From", "Boots/k0431", "To", link.as_str()] {
+        labeled(&nodes, text);
+    }
+    assert!(
+        paints(
+            &w,
+            "The save has players 03, 04 wear them: the folder stays shared, a link in each player's folder."
+        ),
+        "the shared sentence naming both wearers"
+    );
+}
+
+// EU-GUI-11
+#[test]
+fn a_folder_one_player_wears_moves_into_his_folder_or_stays_shared() {
+    // Moved: on the Fox engine the one wearer's folder merges into his.
+    let (mut w, save) = read_window(
+        "detail_worn_moved",
+        &[("Boots/k0430 - Crocs/boots.fmdl", b"boots")],
+        &[(71405, 430, 0)],
+    );
+    let read = read_directly(&w, "co Spring", &save);
+    let player = read.folders[&5].clone();
+    assert!(
+        planned_outputs(&read).contains(&format!("{player}/boots.fmdl").as_str()),
+        "the folder's file is copied into his player folder: {:?}",
+        planned_outputs(&read)
+    );
+    drop(read);
+    let nodes = click_cell(&mut w, "0430");
+    labeled(&nodes, "/co/ boots 05");
+    for text in ["From", "Boots/k0430 - Crocs", "To", player.as_str()] {
+        labeled(&nodes, text);
+    }
+    assert!(
+        paints(
+            &w,
+            "The save has player 05 alone wear them: they move into his folder."
+        ),
+        "the move sentence"
+    );
+
+    // Kept shared: a file his folder already holds with other bytes keeps
+    // the folder shared on the Fox engine too (the face folder's
+    // `boots.fmdl` against the worn folder's).
+    let (mut w, save) = read_window(
+        "detail_worn_kept_shared",
+        &[
+            ("Boots/k0430 - Crocs/boots.fmdl", b"boots"),
+            ("Faces/XXX05 - A/boots.fmdl", b"face"),
+        ],
+        &[(71405, 430, 0)],
+    );
+    let read = read_directly(&w, "co Spring", &save);
+    let player = read.folders[&5].clone();
+    let link = planned_outputs(&read)
+        .iter()
+        .find(|output| output.starts_with(&format!("{player}/")) && output.ends_with(".boots"))
+        .expect("a .boots link planned in his player folder")
+        .to_string();
+    assert!(
+        !read.planned.iter().any(|write| {
+            matches!(
+                write,
+                crate::staging::PlannedWrite::Copy { input, output }
+                    if input.starts_with("Boots/k0430 - Crocs/")
+                        && output.starts_with(&format!("{player}/"))
+            )
+        }),
+        "nothing of the worn folder is copied into his: {:?}",
+        planned_outputs(&read)
+    );
+    drop(read);
+    let nodes = click_cell(&mut w, "0430");
+    labeled(&nodes, "/co/ boots 05");
+    for text in ["From", "Boots/k0430 - Crocs", "To", link.as_str()] {
+        labeled(&nodes, text);
+    }
+    assert!(
+        paints(
+            &w,
+            "The save has player 05 alone wear them: the folder stays shared, a link in his folder."
+        ),
+        "the alone-and-shared sentence"
+    );
+}
+
+// EU-GUI-11
+#[test]
+fn a_kit_cell_shows_its_inputs_and_opens_the_first() {
+    let config = kit_config();
+    let files = kit_files(&config);
+    let (mut w, save) = read_window("detail_kit_paths", &files, &[]);
+    // The premises: `Kits/p1/colors.txt` is planned (the Note gives the
+    // kit its colors) and the texture's copy is planned under `Kits/p1/`.
+    let read = read_directly(&w, "co Spring", &save);
+    assert!(
+        planned_outputs(&read).contains(&"Kits/p1/colors.txt"),
+        "premise: Kits/p1/colors.txt is planned: {:?}",
+        planned_outputs(&read)
+    );
+    let input = read
+        .planned
+        .iter()
+        .find_map(|write| match write {
+            crate::staging::PlannedWrite::Copy { input, output }
+                if output.starts_with("Kits/p1/") =>
+            {
+                Some(input.clone())
+            }
+            _ => None,
+        })
+        .expect("a copy planned under Kits/p1");
+    drop(read);
+
+    let nodes = click_cell(&mut w, "K1");
+    labeled(&nodes, "/co/ kit K1");
+    for text in [
+        "From",
+        input.as_str(),
+        "co Note.txt: the kit's colors",
+        "To",
+        "Kits/p1",
+    ] {
+        labeled(&nodes, text);
+    }
+
+    // Past the pin's hold the cell takes the pointer again; the window
+    // closes first so it does not cover the cell.
+    escape(&mut w);
+    rest(&mut w);
+    let opened = record_opens(&mut w);
+    double_click_cell(&mut w, "K1");
+    assert_eq!(
+        *opened.lock().unwrap(),
+        vec![Open::Select(
+            w.root.join("old_exports/co Spring").join(&input)
+        )],
+        "the first input's file selected in its folder"
+    );
+}
+
+// EU-GUI-11
+#[test]
+fn the_team_files_and_portraits_cells_show_their_paths() {
+    let mut w = open("detail_files_paths", PesVersion::Pes21);
+    fixture_export(
+        &w,
+        "co Spring",
+        &[
+            ("Common/kit/sock.dds", b"sock"),
+            ("Collars/collar.fmdl", b"collar"),
+            ("Portraits/player_XXX05.dds", b"portrait"),
+        ],
+    );
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let export = w.root.join("old_exports/co Spring");
+
+    // The Note cell: From the Note, To the root files it writes.
+    let nodes = click_cell(&mut w, "Note");
+    labeled(&nodes, "/co/ file Note");
+    for text in ["From", "co Note.txt", "To", "colors.txt, notes.txt"] {
+        labeled(&nodes, text);
+    }
+
+    // The Logo, Common and Collar cells: From the export's folder as it
+    // spells it, To the outputs' first segments.
+    for (cell, from, to) in [
+        ("Logo", "Logo", "logo.png"),
+        ("Common", "Common", "Common"),
+        ("Collar", "Collars", "Collars"),
+    ] {
+        let nodes = click_cell(&mut w, cell);
+        labeled(&nodes, &format!("/co/ file {cell}"));
+        for text in ["From", from, "To", to] {
+            labeled(&nodes, text);
+        }
+    }
+
+    // The portraits cell: From the export's Portraits folder, To
+    // `Portraits`, and a double-click opens the folder.
+    let row = grid_row(&w, "co Spring");
+    let RowBody::Lines(lines) = &row.body else {
+        panic!("a read export is lines: {:?}", row.body)
+    };
+    let Position::Cell(portraits) = &lines[0].groups[1][0] else {
+        panic!("the Face line's portraits position holds the portraits cell")
+    };
+    let text = portraits.text.clone();
+    let nodes = click_cell(&mut w, &text);
+    labeled(&nodes, "/co/ portraits");
+    for text in ["From", "Portraits", "To", "Portraits"] {
+        labeled(&nodes, text);
+    }
+    escape(&mut w);
+    rest(&mut w);
+    let opened = record_opens(&mut w);
+    double_click_cell(&mut w, &text);
+    assert_eq!(
+        *opened.lock().unwrap(),
+        vec![Open::Folder(export.join("Portraits"))],
+        "the Portraits folder"
+    );
+}
+
+// EU-GUI-11
+#[test]
+fn the_left_out_cell_shows_each_path_and_opens_nothing() {
+    let mut w = open("detail_left_out", PesVersion::Pes21);
+    fixture_export(&w, "co Spring", &[]);
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+
+    // The premise: `Other/readme.txt` alone is left out.
+    let row = grid_row(&w, "co Spring");
+    let RowBody::Lines(lines) = &row.body else {
+        panic!("a read export is lines: {:?}", row.body)
+    };
+    let Position::Cell(left_out) = &lines[2].groups[1][0] else {
+        panic!("the Gloves line's portraits position holds the left-out cell")
+    };
+    assert_eq!(left_out.text, "1 out");
+    let text = left_out.text.clone();
+
+    let nodes = click_cell(&mut w, &text);
+    labeled(&nodes, "/co/ left");
+    for text in [
+        "From",
+        "Other/readme.txt",
+        "To",
+        "not carried: listed here and in the log",
+    ] {
+        labeled(&nodes, text);
+    }
+    escape(&mut w);
+    rest(&mut w);
+    let opened = record_opens(&mut w);
+    double_click_cell(&mut w, &text);
+    assert!(
+        opened.lock().unwrap().is_empty(),
+        "the left-out count stands for no one path: {:?}",
+        opened.lock().unwrap()
+    );
+}
+
+// EU-GUI-11
+#[test]
+fn an_archive_export_s_kit_cell_selects_the_archive() {
+    let mut w = open("detail_kit_archive", PesVersion::Pes21);
+    let config = kit_config();
+    archive_export_files(&w, "co Spring", &kit_files(&config));
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let opened = record_opens(&mut w);
+    let archive = w.root.join("old_exports/co Spring.zip");
+
+    double_click_cell(&mut w, "K1");
+    assert_eq!(
+        *opened.lock().unwrap(),
+        vec![Open::Select(archive)],
+        "the archive selected, not a folder inside it"
+    );
 }
