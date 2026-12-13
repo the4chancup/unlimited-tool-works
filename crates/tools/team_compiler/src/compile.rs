@@ -25,12 +25,13 @@ use pes_savefile::interchange::aesthetics_patch::{AestheticsPatch, PatchTeam};
 use pes_version::PesVersion;
 use pipeline::{Cancelled, CpkStem, MemoryBudget, Permit};
 use studio_core::{Disposition, ExportId, Message, RunningPes, Scope, Severity, ToolContext};
+use vtree::ScopePath;
 
 use crate::bins::WorkingBins;
 use crate::bins::installed::{self, InstalledPaths};
 use crate::cancel::RunCancel;
 use crate::cli::{self, RunInputs};
-use crate::events::{RunEvents, Stage};
+use crate::events::{RunEvents, Stage, TaskStarts, task_outcome};
 use crate::messages::{Code, size_text, tool_message};
 use crate::output::deploy::{self, DeployFailure, Download, Installed, Staging};
 use crate::output::parts::{self, TeamsParts, Unplaced};
@@ -517,6 +518,12 @@ fn build(
         .into_iter()
         .map(|(export_id, index)| (index, export_id))
         .collect();
+    // Each task's export and folder-or-file by manifest position, for the `FolderStatus`
+    // the writer reports when the task's batch commits.
+    let task_folders: Vec<(ExportId, ScopePath)> = tasks
+        .iter()
+        .map(|task| (task.export_id, task.kind.folder_path()))
+        .collect();
 
     // `target` is the path the output is promoted to, which a failure names: the previous
     // output there is what a failed run leaves (in multi-CPK mode, the CPKs of the output
@@ -591,9 +598,11 @@ fn build(
         Arc::clone(&budget),
         compress_dds,
     );
+    let task_starts = events.task_starts();
     let (coordinated, (mut events, written)) = std::thread::scope(|scope| {
         let (batches_tx, batches_rx) = unbounded();
         let last_tasks = &last_tasks;
+        let task_folders = &task_folders;
         let team_colors = &team_colors;
         let team_kits = &team_kits;
         let shared_ids = &shared_ids;
@@ -610,6 +619,7 @@ fn build(
                 &mut output,
                 &mut events,
                 last_tasks,
+                task_folders,
                 task_count,
                 budget,
             )
@@ -634,7 +644,14 @@ fn build(
             (events, written)
         });
         let coordinated = pool.in_place_scope(|pool_scope| {
-            coordinate(sources, tasks, &context, &batches_tx, pool_scope)
+            coordinate(
+                sources,
+                tasks,
+                &context,
+                &task_starts,
+                &batches_tx,
+                pool_scope,
+            )
         });
         drop(batches_tx);
         let written = writer.join().expect("the writer thread does not panic");
@@ -1110,18 +1127,20 @@ struct SourceChange {
 
 /// The coordinator: every task's files read from its export's source, in manifest order, and
 /// the task handed to `pool` with its permit, acquired from the run's budget (`context`'s),
-/// each finished batch sent to `batches` with its entries' bytes charged to that budget. Each
-/// export's source is opened once for all its tasks, which the manifest keeps together, or
-/// read through the `.7z` validation kept open for them. After
-/// each read the files read are checked against the source's revision; on a change no further
-/// task is read or spawned, the spawned ones finish, and the change is returned. A cancelled
-/// budget stops the coordinator before the next task's read and at a waiting acquire, with
-/// no change to report: the window's Cancel cancels it, and so does the writer's
-/// `cpk_write_failed`, which the writer reports itself.
+/// each finished batch sent to `batches` with its entries' bytes charged to that budget. A
+/// task's worker reports its `Processing` through `task_starts` as it starts, so a task
+/// still queued in the pool is not reported as processing. Each export's source is opened
+/// once for all its tasks, which the manifest keeps together, or read through the `.7z`
+/// validation kept open for them. After each read the files read are checked against the
+/// source's revision; on a change no further task is read or spawned, the spawned ones
+/// finish, and the change is returned. A cancelled budget stops the coordinator before the
+/// next task's read and at a waiting acquire, with no change to report: the window's Cancel
+/// cancels it, and so does the writer's `cpk_write_failed`, which the writer reports itself.
 fn coordinate<'scope>(
     sources: Vec<CompileSource>,
     tasks: Vec<BuildTask>,
     context: &'scope CompileContext,
+    task_starts: &'scope TaskStarts,
     batches: &'scope Sender<TaskBatch>,
     pool: &rayon::Scope<'scope>,
 ) -> Option<SourceChange> {
@@ -1131,6 +1150,7 @@ fn coordinate<'scope>(
                       files: Result<TaskFiles, SourceFailure>,
                       permit: Option<Arc<Permit>>| {
         pool.spawn(move |_| {
+            task_starts.started(task.export_id, task.kind.folder_path());
             let mut batch = task_batch(index, task, files, context);
             // The findings' `made` time is the task's own finish, before the batch waits
             // on the writer behind a slower task.
@@ -1256,19 +1276,21 @@ fn source_change<'a>(
 }
 
 /// The writer thread's work: each batch received is committed in manifest order, then every
-/// committed batch's messages reported, its `Progress` (`done` of `tasks_total`, the
-/// manifest's task count), and its export's `ExportProcessed` after the export's last task
-/// (`last_tasks`, by manifest position). Each arrival that commits batches then reports one
-/// `MetricsUpdated`: the entries written so far, and the bytes `budget` holds once the
-/// committed batches have dropped their permits. Returns the first error writing the CPK,
-/// once every batch has been received. A failed `submit` cancels the budget, so the
-/// coordinator stops reading and the pool stops processing the rest of the run: the failure
-/// this function returns is the finding the run reports.
+/// committed batch's messages reported, its `FolderStatus` outcome (`task_folders` names the
+/// task's export and folder-or-file by manifest position), its `Progress` (`done` of
+/// `tasks_total`, the manifest's task count), and its export's `ExportProcessed` after the
+/// export's last task (`last_tasks`, by manifest position). Each arrival that commits
+/// batches then reports one `MetricsUpdated`: the entries written so far, and the bytes
+/// `budget` holds once the committed batches have dropped their permits. Returns the first
+/// error writing the CPK, once every batch has been received. A failed `submit` cancels the
+/// budget, so the coordinator stops reading and the pool stops processing the rest of the
+/// run: the failure this function returns is the finding the run reports.
 fn write_batches(
     batches: Receiver<TaskBatch>,
     output: &mut CpkOutput,
     events: &mut RunEvents,
     last_tasks: &BTreeMap<usize, ExportId>,
+    task_folders: &[(ExportId, ScopePath)],
     tasks_total: usize,
     budget: &Arc<MemoryBudget>,
 ) -> anyhow::Result<()> {
@@ -1289,9 +1311,14 @@ fn write_batches(
         };
         let any_committed = !committed.is_empty();
         for (index, finished, messages) in committed {
+            let (export_id, path) = task_folders
+                .get(index)
+                .expect("a committed batch's index is a manifest position");
+            let outcome = task_outcome(&messages);
             for message in messages {
                 events.message_made(message, finished);
             }
+            events.folder_status(*export_id, path.clone(), outcome);
             if let Some(export_id) = last_tasks.get(&index) {
                 events.processed(*export_id);
             }
@@ -1507,6 +1534,11 @@ mod tests {
         )
     }
 
+    /// A `TaskStarts` for `coordinate` tests: its events go to a receiver no test reads.
+    fn task_starts() -> TaskStarts {
+        run_events(false).0.task_starts()
+    }
+
     /// `coordinate` over the tracer's source and `tasks` on a spawned thread with a budget of
     /// `cap` bytes, the batches dropped as they arrive (the writer's role, so permits free
     /// mid-run): the change it returned, the budget's peak and the batches the drain thread
@@ -1520,6 +1552,7 @@ mod tests {
             let budget = MemoryBudget::new(cap);
             let sources = vec![listed(tracer_source())];
             let context = context_with(&budget);
+            let starts = task_starts();
             let pool = rayon::ThreadPoolBuilder::new()
                 .num_threads(2)
                 .build()
@@ -1534,8 +1567,9 @@ mod tests {
                 }
                 sent_tx.send(sent).unwrap();
             });
-            let change = pool
-                .in_place_scope(|scope| coordinate(sources, tasks, &context, &batches_tx, scope));
+            let change = pool.in_place_scope(|scope| {
+                coordinate(sources, tasks, &context, &starts, &batches_tx, scope)
+            });
             drop(batches_tx);
             let sent = sent_rx.recv().unwrap();
             done_tx.send((change, budget.peak(), sent)).unwrap();
@@ -1551,14 +1585,16 @@ mod tests {
         tasks: Vec<BuildTask>,
     ) -> (Option<SourceChange>, Vec<TaskBatch>) {
         let context = context_with(budget);
+        let starts = task_starts();
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(2)
             .build()
             .unwrap();
         let (batches_tx, batches_rx) = unbounded();
 
-        let change =
-            pool.in_place_scope(|scope| coordinate(sources, tasks, &context, &batches_tx, scope));
+        let change = pool.in_place_scope(|scope| {
+            coordinate(sources, tasks, &context, &starts, &batches_tx, scope)
+        });
         drop(batches_tx);
 
         let mut batches: Vec<TaskBatch> = batches_rx.iter().collect();
@@ -1769,6 +1805,7 @@ mod tests {
         let budget = MemoryBudget::new(1 << 30);
         budget.cancel();
         let context = context_with(&budget);
+        let starts = task_starts();
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(2)
             .build()
@@ -1781,6 +1818,7 @@ mod tests {
                 sources,
                 grouped_tasks(&[], &[10, 20, 30]),
                 &context,
+                &starts,
                 &batches_tx,
                 scope,
             )
@@ -1802,6 +1840,7 @@ mod tests {
         let budget = MemoryBudget::new(1 << 30);
         budget.cancel();
         let context = context_with(&budget);
+        let starts = task_starts();
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(2)
             .build()
@@ -1814,6 +1853,7 @@ mod tests {
                 sources,
                 grouped_tasks(&[], &[10, 20, 30]),
                 &context,
+                &starts,
                 &batches_tx,
                 scope,
             )
@@ -1916,6 +1956,7 @@ mod tests {
                 &mut output,
                 &mut events,
                 &BTreeMap::new(),
+                &[(ExportId(0), ScopePath::new("Kits/p1").unwrap())],
                 1,
                 &budget
             )
@@ -1972,6 +2013,10 @@ mod tests {
             &mut output,
             &mut events,
             &BTreeMap::new(),
+            &[
+                (ExportId(0), ScopePath::new("Kits/p1").unwrap()),
+                (ExportId(0), ScopePath::new("Kits/g1").unwrap()),
+            ],
             2,
             &MemoryBudget::new(1 << 30),
         )

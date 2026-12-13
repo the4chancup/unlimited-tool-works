@@ -984,23 +984,27 @@ fn a_compile_reports_progress_per_task_and_ends_with_one_complete_holding_the_co
 
 /// What the run strip reads of `run`'s events, in order, one line each: `stage <stage>`,
 /// `progress <processed>`, `metrics <files> <bytes> <memory>` and `complete`; a finding is
-/// `message <code>`, any other event `other`.
+/// `message <code>`, a task's `FolderStatus` is left out (the run strip never reads it), any
+/// other event `other`.
 pub(crate) fn strip_events(run: &Run) -> Vec<String> {
     use studio_core::PipelineEvent;
 
     run.events
         .iter()
-        .map(|envelope| match &envelope.event {
-            PipelineEvent::StageChanged { stage } => format!("stage {stage}"),
-            PipelineEvent::Progress { processed, .. } => format!("progress {processed}"),
+        .filter_map(|envelope| match &envelope.event {
+            PipelineEvent::FolderStatus { .. } => None,
+            PipelineEvent::StageChanged { stage } => Some(format!("stage {stage}")),
+            PipelineEvent::Progress { processed, .. } => Some(format!("progress {processed}")),
             PipelineEvent::MetricsUpdated {
                 files_written,
                 bytes_written,
                 memory_in_use,
-            } => format!("metrics {files_written} {bytes_written} {memory_in_use}"),
-            PipelineEvent::Complete { .. } => "complete".to_owned(),
-            PipelineEvent::Message(message) => format!("message {}", message.code.code),
-            _ => "other".to_owned(),
+            } => Some(format!(
+                "metrics {files_written} {bytes_written} {memory_in_use}"
+            )),
+            PipelineEvent::Complete { .. } => Some("complete".to_owned()),
+            PipelineEvent::Message(message) => Some(format!("message {}", message.code.code)),
+            _ => Some("other".to_owned()),
         })
         .collect()
 }

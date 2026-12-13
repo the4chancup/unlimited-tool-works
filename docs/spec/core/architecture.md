@@ -580,8 +580,8 @@ pub enum PipelineEvent {
 
 pub enum FolderStatus {
     // FolderStatus is retained as the widget/event status type for typed BuildTasks.
-    // It applies to each task's owning UI scope: its folder/slot cell for model and
-    // kit work, or the containing row label for non-folder task scopes.
+    // A compile sends one per task start and one per task end, naming the task's
+    // folder or file; the view places it in a cell as it places a finding.
     // Check phase (folder watcher)
     Unchecked,       // not yet validated
     Checking,        // validation in progress
@@ -589,10 +589,12 @@ pub enum FolderStatus {
     FullOk,          // deep-checked, no issues
     Warning,         // checked with warnings (does not block compilation)
     PartialError,    // shallow check found errors (list may be incomplete)
-    Error,           // deep check found errors (authoritative list)
+    Error,           // deep check found errors (authoritative list); as a run's outcome,
+                     // the task failed and its folder was not written
     // Compile phase (Compile pressed). Every checked cell is implicitly
     // pending once compilation starts, so there is no pending state;
-    // Processing keeps the check-phase color and bolds the label instead.
+    // Processing keeps the check-phase color, and the view adds a bar
+    // sweeping the cell's bottom edge.
     // Processing eligibility depends on effective disposition, not severity
     // alone: DropSlot removes one roster assignment, DropFolder/DropExport scopes
     // skip, and DropFile scopes process remaining content and end as DoneWithErrors.

@@ -88,7 +88,8 @@ pub enum PipelineEvent {
         /// The export.
         export_id: ExportId,
     },
-    /// A folder (player, kit, shared) inside an export changed state.
+    /// A task's folder or file inside an export changed state: the Compiler sends Processing
+    /// when a worker starts the task, then its outcome once the task's output is committed.
     FolderStatus {
         /// The export the folder belongs to.
         export_id: ExportId,
@@ -169,7 +170,8 @@ pub enum PipelineEvent {
 /// The state of one grid cell: a folder or slot during the check phase, then during compilation.
 ///
 /// There is no "pending" compile state: every checked cell is implicitly pending once compilation
-/// starts, and `Processing` keeps the check-phase color while bolding the label.
+/// starts, and `Processing` keeps the check-phase color and the view adds a bar sweeping the
+/// cell's bottom edge.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FolderStatus {
     /// Not validated yet.
@@ -184,7 +186,8 @@ pub enum FolderStatus {
     Warning,
     /// Shallow check found errors; the list may be incomplete.
     PartialError,
-    /// Deep check found errors; the list is authoritative.
+    /// Deep check found errors; the list is authoritative. As a run's outcome: the task
+    /// failed and its folder was not written.
     Error,
     /// Being processed by the pipeline.
     Processing,
