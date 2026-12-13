@@ -54,8 +54,8 @@ each line saying what it waits on.
   four differences fixed (`cellslookfix`) and seen fixed in a built window. The cells' detail window (`detail`) comes
   in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the second, the other
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, a kit's config
-  missing from its From to be fixed next. The thirteen mutants the last mutation run missed in the
-  upgrader are answered with tests, under review (`bc79upgrader`).
+  missing from its From being fixed (`detailfix`). The thirteen mutants the last mutation run missed in
+  the upgrader are answered and merged (`bc79upgrader`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -11327,7 +11327,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           `version_row`), joined to the next round on the shell
                       - [ ] **S1widthfix** its SWE-2 round over the lead's test fix, joined to the next round on
                         the upgrader's window
-                    - [/] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
+                    - [ ] **CK2D4B** the checkpoint pipeline at `2d4b06474` (`just pipeline --remote` from main,
+                      detached, in the watcher), due once `s2autorunfix` and `bc79upgrader` landed
+                    - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
                       case-blind matches; `read.rs`' kit-copy filters and an `||`; `gui_run.rs`' error lines; `view/mod.rs`'
@@ -11336,11 +11338,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       filters are the two stale exclusions' mutants, their code moved unchanged from `upgrade_export`
                       into `read_export` by the `read` slice, so the entries now name `read.rs` and `read_export`
                       (`.cargo/extra_mutants.toml`). The rest:
-                      - [~] **bc79upgrader** the upgrader's other thirteen, each a test or an exclusion with its
-                        reason, read at main since `window` changed `grid_rows.rs` and `view/mod.rs` (merged
-                        `59bbf3bd9`); it shares those files with `detail/paths`, so the two run one after the other.
-                        SWE-2 Flash, from 2026-12-13 10:26 in `4cc-studio-temp/sk_bc79upgrader` at `379835dc1` (brief
-                        `.tmp/brief_bc79upgrader.md` there)
+                      - [x] **bc79upgrader** the upgrader's other thirteen: nine tests answer ten, each seen red
+                        on its mutant; three excluded in `.cargo/extra_mutants.toml` with their reasons (`load_save`'s
+                        `loose`, never read by the save's load; `unread_row`'s `ready`, unreadable until the loose
+                        switch, `finish`; `tick_reads`' line, which needs the read's thread to panic), `--list`
+                        showing each matched. Merged 2026-12-13 (`f5d13909d`, merge `2d4b06474`): SWE-2 Flash,
+                        10:26 to 10:50 in `4cc-studio-temp/sk_bc79upgrader`, landed first time; the lead reworded one
+                        test comment `comment-refs` flagged. export_upgrader's tests, clippy, fmt and the text gates
+                        pass (`.tmp/lead_bc79_verify.log` there)
+                        - [ ] **S1bc79upgrader** its SWE-2 round (tests and the mutation table), joined to
+                          `S1detailwindow`'s
                       - the Compiler's `request_repaint_after` in `tick`: answered by `s1autorunfix`'s test of the
                         repaint (`afafa7637`)
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
@@ -11946,10 +11953,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               DECISIONS 2026-11-22 chose; the draft predated that and now takes the same form, with `/` in paths
               and Red's kit config names (DECISIONS 2026-12-13). One difference goes to `detailfix`, two to the
               maintainer (`leftout-window`, `portraits-paths`); Copy messages waits for `log`
-            - [ ] **detailfix** a kit cell's From lacks its config: the read decodes it and writes `config.toml`
+            - [~] **detailfix** a kit cell's From lacks its config: the read decodes it and writes `config.toml`
               rather than copying it, so the brief's "each planned Copy" rule misses it (the brief's own
               error; an FTEX texture converted to DDS is missed the same way). After `bc79upgrader` merges (it
-              owns the tests), before `S1detailpaths`, which then covers it
+              owns the tests), before `S1detailpaths`, which then covers it. SWE-2 Flash, from 2026-12-13
+              10:58 in `4cc-studio-temp/sk_detailfix` at `2d4b06474` (brief `.tmp/brief_detailfix.md` there)
             - [ ] **leftout-window** the left-out window's list, per file with its own reason (the draft) or a
               finding per file (the build): waits for the maintainer (`questions.html`)
             - [ ] **portraits-paths** the portraits cell's From and To, the draft's one file pattern or the
