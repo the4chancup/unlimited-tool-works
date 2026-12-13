@@ -47,8 +47,8 @@ each line saying what it waits on.
   which need the window in front (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
-  (`s2autorunfix`), and Astra's round is owed. Astra's round over the Squad screen's sparse grid runs
-  (`A1sqsparse`). Astra's round over the settings section is
+  (`s2autorunfix`), and Astra's round is owed. Astra's round over the Squad screen's cells selected apart is
+  ruled (`A1sqsparse`), its fix slice briefed for the hour after the free-model limit's reset. Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
@@ -58,8 +58,8 @@ each line saying what it waits on.
   in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the second, the other
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
   missing from its From is fixed and merged (`detailfix`); the third, the read's findings as log lines
-  (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is being
-  built by a sidekick. The thirteen mutants the last mutation run missed in
+  (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is half
+  built by a sidekick the hourly limit stopped, to resume after its reset. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`).
@@ -2473,12 +2473,22 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 block, `press_row`'s add arm keeping the earlier cells apart and the active cell alone), and on
                 that version only the new test failed of the 120 Squad tests; save_editor's tests, clippy and fmt
                 pass (`.tmp/lead/s2sqsparsefix_verify.log`)
-            - [~] **A1sqsparse** Astra's round over `sparse`, `flicker`, `s1sqsparsefix` and `s2sqsparsefix`, owed now
-              the SWE-2 loop has ended; both parts run from 2026-12-13 19:07 on the window that reset then. Briefed 2026-12-13 in
-              `4cc-studio-temp/review_a1sqsparse` at `538d7ae06`, in two parts: A, the code (`.tmp/a1sqsparse_a.md`,
-              the three commits' diffs of `view/squad.rs`, `squad/block.rs`, `squad/grid.rs`, about 360 new lines);
-              B, its tests (`.tmp/a1sqsparse_b.md`, about 530); the SWE-2 rulings copied in as
-              `.tmp/sqsparse_rulings.md`
+            - [x] **A1sqsparse** Astra's round over `sparse`, `flicker`, `s1sqsparsefix` and `s2sqsparsefix`, owed once
+              the SWE-2 loop had ended. Briefed 2026-12-13 in `4cc-studio-temp/review_a1sqsparse` at `538d7ae06`, in two
+              parts: A, the code (`.tmp/a1sqsparse_a.md`, the three commits' diffs of `view/squad.rs`, `squad/block.rs`,
+              `squad/grid.rs`, about 360 new lines); B, its tests (`.tmp/a1sqsparse_b.md`, about 530). Both ran 19:07
+              to 19:19, ruled 19:27 (`.tmp/duck_rulings.md`, `A1sqsparse`): part a 10 of 18 accepted, four of reach
+              (a) (an undo's roster move sending a cell apart's write to another player or column, a box click in its
+              sorted column turning into a block, a drag leaving a pick list open and empty); part b 19 of 24, test
+              gaps and their cost. Astra's loop goes on
+              - [ ] **a1sqsparsefix** its fixes, one slice: the cells apart remapped through an undo's roster trade
+                (-1, -2), a held button moving the active cell only once the pointer moves (-4), no drag from a name
+                (-6), `1` and `0` typed over cards (-7), the pick list closed by a table press (-8), the help (-11),
+                four docs (-12, -13, -14), the four nits; and part b's tests. Briefed 2026-12-13 for a SWE-2 Flash
+                sidekick in `4cc-studio-temp/sk_a1sqsparsefix`, branch `sk/a1sqsparsefix` at `124d8a830` (brief
+                `.tmp/brief_a1sqsparsefix.md`, the two reports copied beside it); it starts after the free-model
+                limit's reset at 20:01 (a reminder set)
+              - [ ] **S1a1sqsparsefix** its SWE-2 loop, then Astra's second round (`A2sqsparse`)
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
               (questions.html `sq-sort-apart`); the build keeps each cell's column until then
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
@@ -3728,6 +3738,9 @@ and no phase closes with one outstanding.
   2026-12-13, 11:01-12:01: 1, at 11:30: `S1hitline`'s SWE-2.1 run (from 10:55, still going at 11:01, so the
   hour's one) and its resume for the report, with its two Flash Max reviews, the `detailfix` Flash sidekick
   (10:58 to 11:10) and the overseer beside it; resumed after the reset.
+  2026-12-13, 19:01-20:01: 1, at 19:22: `S1detaillog` part a's SWE-2.1 run (from 18:31, still going at 19:01,
+  so the hour's one), with the `outcome` Flash sidekick started at 19:05 beside it (a sidekick never waits)
+  and the overseer; resumed after the reset (a reminder at 20:03).
   Each new hour with a hit is added here. If the hits keep coming, a review round steps down from the trio to one or
   two SWE runs per round (the maintainer, 2026-12-11: "Depending on how quickly the hourly limit is hit, we
   might even need to step down from the trio review to a single or dual SWE review per run"), which is the
@@ -12098,7 +12111,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 double-click on a worn, the Note and a carried cell (-4), two left-out paths (-5), a kit with no Note
                 entry and the kit From read as one ordered list (-6, -11), a gloves case (-7), two Common files
                 (-8), the nit -9. Before `outcome`'s slice, which also touches `grid_rows.rs`
-              - [ ] **S2detaile** part e's second round, over `s1detailefix`
+              - [ ] **S2detaile** part e's second round, over `s1detailefix`: briefed 2026-12-13 in
+                `4cc-studio-temp/review_detaile2` at `124d8a830`, two parts (`.tmp/s2detaile_a.md` the code and the
+                kit tests, 122 diff lines and the file's lines 864-1128; `_b` the other paths tests, about 445),
+                the first round's rulings copied in as `.tmp/s1detaile_rulings.md`; queued after `S1detaillog`
               - [x] **s1detaildfix** part d's fixes, the lead's, no round of their own: the parse-error test
                 clicks Upgrade on a referee export and reads the painted log line (-1), the referee test checks the
                 label was read (-2), the stopped test reads the `no_old_export` text (the nit -4), the portrait
@@ -12159,7 +12175,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               `6fcda4b38..500378933`, briefs in `4cc-studio-temp/review_detaillog` at `4373a67c7`
               (`.tmp/s1detaillog_a.md` the code and its edits to older tests, 629 diff lines; `_b` the new
               `view/tests/log.rs`, 459)
-        - [~] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
+        - [/] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
           export's verdict, an Error's outline kept (EU-GUI-03's rest). Its code map: a SWE-2 Flash search
           from 2026-12-13 17:41 in `4cc-studio-temp/search_euoutcome` at `4373a67c7` (brief
           `.tmp/euoutcome_search.md` there). A SWE-2 Flash slice from 2026-12-13 19:05 in
@@ -12167,7 +12183,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           there): each envelope's `run_id` names the export (the keys listed at the click, in `--all`'s order),
           a `migration_clean` under it marks it written, and the read's cells take the outcome's states until
           the next run or read. Left out: the light bar on a cell being written, and a read after a run (the
-          rows stay the pre-run read's, so a second run shows the exports the first wrote as Not written)
+          rows stay the pre-run read's, so a second run shows the exports the first wrote as Not written).
+          The free-model limit stopped it at 19:22 with its edits in the tree and no report; it resumes after the
+          reset at 20:01 (`.tmp/brief_euoutcome_cont.md`), on Flash rather than Sonnet, the week's Claude usage
+          being ahead of its pace
     - [ ] **strip** the run strip and its counts, made one widget with the Compiler's, never a copy;
       Cancel, and the close prompt during a run (EU-GUI-08, 12)
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
