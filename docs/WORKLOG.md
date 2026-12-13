@@ -62,7 +62,8 @@ each line saying what it waits on.
   merged, its SWE-2 round owed; its look found one difference, fixed and seen fixed (`outcomelook`). The
   window's run strip, Cancel and close prompt, shared with the Compiler, are mapped (the upgrader's `strip`),
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
-  merged (`stripcancel`), its round owed, the close prompt next. The thirteen mutants the last mutation run missed in
+  merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
+  being mapped. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
@@ -1139,8 +1140,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        a `.7z` whole at once, where the scenario wants its entry table first and its deep
        check after the folders and zips, within the memory budget (a `.zip`'s deep check, as
        built, is right)
-     - [ ] **run** a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
-       naming why (TC-GUI-14)
+     - [~] **run** a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
+       naming why (TC-GUI-14). Its code map: a SWE-2 Flash search from 2026-12-13 22:54 in
+       `4cc-studio-temp/search_tcrun` at `4bb94bbf2` (brief `.tmp/tcrun_search.md` there, findings
+       `.tmp/tcrun_search.md.findings.md`)
        - [ ] **runlook** [after run] the maintainer's look at a compile run in the window, on exports
          that pass the check (the maintainer, 2026-12-12, answering the grid's first card: it looks
          fine so far, and the verdict waits for such a run). Its card goes on the tasks page once
@@ -3889,6 +3892,11 @@ and no phase closes with one outstanding.
   (inferred from one process; not yet seen on a build tool). The fix is a Windhawk setting
   (exclude build and script processes from injection, or narrow the mods' "all processes"
   targets), the maintainer's to make; the `7z.exe` was ended at the maintainer's word.
+  Third sight, 2026-12-13 ~22:52 (the watcher's `stopped_probe.py`): a `claude.exe auth status --json`
+  from an npx copy of the Claude Agent SDK, started 21:20:49, its parent gone, every thread suspended.
+  Its modules were its own exe and one Windows DLL, so it stopped before any DLL could be injected:
+  this one was created suspended and never resumed, not frozen by Windhawk. Whose launcher made it is
+  not known; it held up no run of ours, and is left as it is
   Control: the watcher probes `python .tmp/lead/stopped_probe.py` (stopped processes outside
   Windows' own folders), so a frozen run wakes the lead within minutes instead of hours.
   Probe fired 2026-12-01 ~19:48 on no run of ours: Firefox's `crashhelper.exe` (started
@@ -3916,11 +3924,18 @@ and no phase closes with one outstanding.
   docs-only commit made before a compaction, which `rules/scripts-and-git.md` allows. Its test seen failing
   on the global files dropped and on the project's put first; the loop restarted on the new code at 21:23
   - [ ] **S1ovrules** its SWE-2 round (a review tool: one round)
-- [ ] **MIDSLEEP** 2026-12-13, the overseer's firing 238: a foreground `sleep 45` in the middle of a chain
+- [x] **MIDSLEEP** 2026-12-13, the overseer's firing 238: a foreground `sleep 45` in the middle of a chain
   (`context_usage.py; sleep 45; tail ...`, 21:59) ran, where the harness blocks only a chain that starts with
-  `sleep`; the same wait came back at 20:17 and 20:38, costing the turn its minutes each time. The fix: a
-  Bash hook refusal of any foreground `sleep` past a few seconds wherever it stands in the command, the
-  message naming `run_in_background` and Monitor; a recurrence in real use, so a control is owed
+  `sleep`; the same wait came back at 20:17 and 20:38, costing the turn its minutes each time. Fixed
+  2026-12-13 in claude-config-share `f7032c6`: `background_guard.py` refuses a foreground `sleep` of more than
+  `FOREGROUND_SLEEP_MAX` (5) seconds wherever it stands, naming `run_in_background` and Monitor; its tests
+  seen red on five wrong versions (`.tmp/lead/bgperturb/perturb.py`)
+  - [ ] **S1midsleep** its one SWE-2 round (a hook)
+- [x] **P83** 2026-12-13, every SWE review round asks for over-engineering (accepted on the proposals page,
+  DECISIONS 2026-12-13): `swe_trio.py` ends each run's copy of the brief with `profiles/reviewer.md`'s
+  paragraph, claude-config-share `d940660`; its test seen red on three wrong versions
+  (`.tmp/lead/trioperturb/perturb.py`)
+  - [ ] **S1p83** its one SWE-2 round (a review tool)
 - [ ] **PADIDX** 2026-12-01 (a failure, cause not found yet): in words session 2,
   `game.py pad-serve`'s virtual pad landed at XInput index 1 and none of its input reached
   PES 2017; the run stopped the server and started a replacement of its own on the same
@@ -12279,7 +12294,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           the first run wrote show Not written. Checked 2026-12-13 on `6407ea531`'s release build
           (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...
           already exists", so Not written is true. No change
-    - [~] **strip** the run strip and its counts, made one widget with the Compiler's, never a copy;
+    - [x] **strip** (all three slices merged 2026-12-13) the run strip and its counts, made one widget with the Compiler's, never a copy;
       Cancel, and the close prompt during a run (EU-GUI-08, 12). Its code map: a SWE-2 Flash search from
       2026-12-13 20:55 in `4cc-studio-temp/search_eustrip` at `3eff1fa59` (brief `.tmp/eustrip_search.md`
       there, findings `.tmp/eustrip_search.md.findings.md`), ended 20:59: nothing of the strip, Cancel or the
@@ -12299,10 +12314,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `4cc-studio-temp/sk_stripcancel` (brief `.tmp/brief_stripcancel.md`, my rulings `.tmp/lead_rulings.md`
         there). The crate's tests, clippy and fmt pass on my re-run (`.tmp/lead_verify.log` there)
         - [ ] **S1stripcancel** its SWE-2 loop's first round (shipped code), then Astra's
-      - [ ] **stripclose** the close prompt during a run, the Compiler's moved to `studio_core` and shared. The
-        draft's `closeRequest` is in (`An upgrade is running`, Cancel and close, Keep upgrading; capture
-        `.tmp/lead/canceldraft/d_close.png`); briefed once `stripcancel` merges, as both edit the upgrader's
-        `lib.rs` and `view/mod.rs`
+      - [x] **stripclose** 2026-12-13 `0669fbcc3`, merged `0df7f624c`: the close prompt during a run, the
+        Compiler's moved to `studio_core::widgets::close_prompt` by the lead (`33a392379`; the Compiler's six
+        close tests pass on it and three failed on its words swapped) and shared: the upgrader holds its close
+        with `An upgrade is running`, Cancel and close, Keep upgrading (draft `closeRequest`). SWE-2 Flash,
+        22:50 to 23:01, in `4cc-studio-temp/sk_stripclose` (brief `.tmp/brief_stripclose.md`, my rulings
+        `.tmp/lead_rulings.md` there). The crate's tests, the Compiler's close tests, clippy and fmt pass on my
+        re-run (`.tmp/lead_verify.log` there). Its look beside `d_close.png` waits for `testbuild`'s walk
+        - [ ] **S1stripclose** its SWE-2 loop's first round (shipped code), then Astra's
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
     - [ ] **finish** the referee export's row, drafted first (8.17b), the loose switch's dialog, the

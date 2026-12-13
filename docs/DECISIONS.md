@@ -22396,3 +22396,13 @@ Why: the plan keeps the exports a cancelled run wrote, while the draft cleared e
 ready for the Compiler. No notice, as in the draft: the member chose the stop, and the strip says
 what it wrote.
 Plan: `plans/export_upgrader.md`, "The run", its Cancel bullet.
+
+## 2026-12-13 — review tools — every SWE review round asks for over-engineering
+Decision: `swe_trio.py` ends each run's copy of a review brief with the reviewer profile's
+paragraph asking for over-engineering (`profiles/reviewer.md`, "Also report over-engineering"),
+read from that file. The grouping run is not asked, and a search run through `duck.py` alone
+is not either (P83, accepted).
+Why: Astra's and the Geminis' profile asks every review for it, while the SWE models review on
+the worker profile, so the request had to be in each brief, and 41 of 95 recent SWE review
+prompts lacked it. A reviewer asked only for gaps adds a case for each edge it can name.
+Plan: the `duck` skill's `FULL.md`, section 2b, the worker-profile bullet.
