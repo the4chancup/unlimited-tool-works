@@ -59,7 +59,9 @@ each line saying what it waits on.
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
   missing from its From is fixed and merged (`detailfix`); the third, the read's findings as log lines
   (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is
-  merged, its SWE-2 round owed; its look found one difference, fixed and seen fixed (`outcomelook`). The thirteen mutants the last mutation run missed in
+  merged, its SWE-2 round owed; its look found one difference, fixed and seen fixed (`outcomelook`). The
+  window's run strip, Cancel and close prompt, shared with the Compiler, have their code map running (the
+  upgrader's `strip`). The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
@@ -12228,13 +12230,29 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             Committed `6407ea531`, and seen fixed on its release build (`b2_after.png`): `/co/`'s left-out cell
             keeps its Ready fill and Warning ring
         - [ ] **writebar** the light bar along a cell being written (`plans/export_upgrader.md` "Cell states",
-          as the Compiler's)
+          as the Compiler's). Waits for the maintainer (`questions.html` `upgrade-sweep`): the draft sweeps
+          each cell on its own (DECISIONS 2026-11-26), while the upgrade reads a whole export, then writes it
+          in one pass (`upgrade/mod.rs` `upgrade_export`), so the build can tell only the export being
+          upgraded. `export_grid` has no processing state yet (the Compiler's comes with its `run`, TC-GUI-12):
+          whichever lands first builds the bar there, for both tools
+        - [ ] **parallelrun** the run upgrades the ready exports in parallel, a few at a time
+          (`plans/export_upgrader.md` "The run"); the built run upgrades them one after another
+          (`upgrade/mod.rs` `run`), found 2026-12-13
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
           the first run wrote show Not written. Checked 2026-12-13 on `6407ea531`'s release build
           (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...
           already exists", so Not written is true. No change
-    - [ ] **strip** the run strip and its counts, made one widget with the Compiler's, never a copy;
-      Cancel, and the close prompt during a run (EU-GUI-08, 12)
+    - [~] **strip** the run strip and its counts, made one widget with the Compiler's, never a copy;
+      Cancel, and the close prompt during a run (EU-GUI-08, 12). Its code map: a SWE-2 Flash search from
+      2026-12-13 20:55 in `4cc-studio-temp/search_eustrip` at `3eff1fa59` (brief `.tmp/eustrip_search.md`
+      there, findings `.tmp/eustrip_search.md.findings.md`), ended 20:59: nothing of the strip, Cancel or the
+      close prompt is shared today, all of it `team_compiler`'s own. Two slices, in this order:
+      - [ ] **stripline** the strip's text pieces and their drawing moved to `studio_core` for both tools; the
+        upgrader's counts, its run's line until the next read (DECISIONS 2026-12-13), `Upgrading · mm:ss`
+        during a run (its count waits for `upgrade-sweep`, as `writebar` does) and its activity in the status
+        bar and the title
+      - [ ] **stripcancel** Cancel during a run, a write cut short leaving nothing in `exports`, and the close
+        prompt, shared with the Compiler's
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
     - [ ] **finish** the referee export's row, drafted first (8.17b), the loose switch's dialog, the

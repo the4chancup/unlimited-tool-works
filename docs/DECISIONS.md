@@ -22376,3 +22376,12 @@ second team typing it would take it without the reassign question. The draft's `
 Checking case and keeps the field: that look is passed over for this reason, and the
 `ui_decisions.html` card `id-cell-checking` shows both.
 Plan: `plans/team_compiler/gui.md`, the "Team ID cell" bullet, its paragraph on the teams-list write.
+
+## 2026-12-13 — export_upgrader — the run's line in the strip stays until the next read
+Decision: after a run, the upgrader's strip gives the run's line and the counts it leaves out until
+the next read of the old exports, which brings back the whole count. The cells' outcomes go at the
+same read.
+Why: the line and its shortened counts describe the run whose outcomes the cells show. A read after
+it (the Save field edited) can change which exports are ready, and the shortened counts would then
+leave out that change. The plan said "after a run" with no end.
+Plan: `plans/export_upgrader.md`, "The strip" bullet.

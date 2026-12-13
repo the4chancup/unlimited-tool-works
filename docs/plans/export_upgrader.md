@@ -298,7 +298,7 @@ members use (`quick_upgrade.bat`) reads the same two.
 - **The toolbar** is the Compiler's:
   - **The strip.** Before any run it gives the counts
     (`13 old exports · 8 ready · 1 with errors · 3 cannot be read · 2 with warnings`).
-    After a run it gives the run's line and only the counts that line leaves out
+    After a run, until the next read, it gives the run's line and only the counts that line leaves out
     (`Upgrade finished in 00:18 · 7 written to exports · 2 with errors · 3 cannot be read ·
     2 with warnings`): the exports written are the ones that were ready, and those with
     errors are the ones not written, so naming both would say each twice. During a run it

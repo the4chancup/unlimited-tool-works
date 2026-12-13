@@ -238,6 +238,32 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="upgrade-sweep">
+  <h3>The Export upgrader: which cells sweep during a run</h3>
+  <p class="from">From: worklog <code>writebar</code>, the lead, 2026-12-13</p>
+  <p>During an upgrade, a cell being written keeps its colour, and the Compiler's light bar
+  sweeps its bottom edge. In the draft each cell sweeps on its own, a few at a time, each ending
+  when its own folder is written. DECISIONS 2026-11-26 planned it so, like the Compiler's run,
+  "since it has no reason to differ".</p>
+  <p>The upgrade does give a reason: it reads a whole export, then writes all its folders in one pass. So
+  the built window can tell which export is being upgraded, but not which of its cells.</p>
+  <ul>
+    <li>With the export's cells sweeping together, the build shows what it can tell today. Its
+    cells already take their outcome together, when the export ends.</li>
+    <li>With each cell sweeping on its own, as in the draft, the upgrade itself has to be split
+    into one task per cell, because a cell's write begins only after the whole export is read.</li>
+  </ul>
+  <p>The strip's line during a run follows the same choice: it counts the exports upgraded, or,
+  as in the draft, the cells' folders written (<code>Upgrading · 00:12 · 40 of 96 folders
+  written</code>). The bar is not built and the line shows no count until you choose.</p>
+  <p class="ask">During a run, which cells should sweep?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="the export's cells together"><b>Every cell of the export being upgraded</b>, together</label>
+    <label class="opt"><input type="radio" value="each cell on its own"><b>Each cell on its own</b>, as the draft does, with the upgrade split into a task per cell</label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>
