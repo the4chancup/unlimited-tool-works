@@ -63,8 +63,8 @@ each line saying what it waits on.
   window's run strip, Cancel and close prompt, shared with the Compiler, are mapped (the upgrader's `strip`),
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
-  mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), their SWE-2 round owed, and
-  the compile's per-task events are being built (`runevents`). The thirteen mutants the last mutation run missed in
+  mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
+  per-task events that feed them (`runevents`), both their SWE-2 rounds owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
@@ -1150,9 +1150,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        bar, and the window keeps no cell state during a run; a dropped export's cells are already Blocked
        from the check. To slice: events per task, the window's cell states, then the bar, each drafted
        against `team_compiler.js` `startRun` and `sweepEl`
-       - [~] **runevents** the compile sends a `FolderStatus` per task: `Processing` from its worker as it
-         starts, its outcome from the writer as its batch commits. On SWE-2 Flash from 2026-12-14 00:14 in
-         `4cc-studio-temp/sk_runevents` at `d5b2835ec` (brief `.tmp/brief_runevents.md` there)
+       - [x] **runevents** 2026-12-14, the compile sends a `FolderStatus` per task: `Processing` from its
+         worker as it starts, its outcome from the writer as its batch commits. Merged (`sk/runevents`,
+         `c4f0bba49`): SWE-2 Flash, 21 minutes, landed first time. The lead's part: the spec's event list
+         and `FolderStatus` comments, TC-CLI-11 extended to the per-task statuses its new test proves
+         - [ ] **S1runevents** the SWE-2 round over `runevents` (its loop, then Astra's round), owed; one
+           round may cover it with `S1runcells`
        - [x] **runcells** 2026-12-14, the window's cells take the run's outcomes (`plans/team_compiler/gui.md`
          "Cell states", the paragraphs after the no-op compile; DECISIONS 2026-12-13), fed by events in its
          tests. Merged (`sk/runcells`, `90f99294c`): SWE-2 Flash, 31 minutes, landed first time. The lead's
@@ -1167,7 +1170,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          dropped export's cells stay blocked through a compile, no task of it runs, and a folder with a
          DropFile finding ends done with errors. The blocked cell's cause line is already built
          (`export_grid/src/detail.rs`, `Blocked: this export is skipped (…)`, its tests in
-         `detail/tests.rs`), so this is a test slice unless the test finds a gap
+         `detail/tests.rs`), so this is a test slice unless the test finds a gap. Its test is the first to
+         drive a real compile into the cells: `runcells` was tested on events made by hand, `runevents` on
+         the command line's stream, so a path the compile sends that the layouts place elsewhere would show
+         only here
        - [ ] **runlook** [after run] the maintainer's look at a compile run in the window, on exports
          that pass the check (the maintainer, 2026-12-12, answering the grid's first card: it looks
          fine so far, and the verdict waits for such a run). Its card goes on the tasks page once
