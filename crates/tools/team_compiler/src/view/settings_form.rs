@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use studio_core::widgets::{
     CHECKBOX_ROW_HEIGHT, FIELD_SPACING, PathKind, checkbox_row, checkbox_without_text, combo_item,
-    number_box, path_row, row_label, step_choice, text_row, wheel_steps,
+    combo_width, number_box, path_row, row_label, step_choice, text_row, wheel_steps,
 };
 
 use crate::settings::DdsCompression;
@@ -129,7 +129,7 @@ const ROWS: [Row; 12] = [
 ];
 
 /// The `dds_compression` combo's choices, in its list's order.
-const DDS_CHOICES: [DdsCompression; 3] = [
+pub(crate) const DDS_CHOICES: [DdsCompression; 3] = [
     DdsCompression::Auto,
     DdsCompression::On,
     DdsCompression::Off,
@@ -209,6 +209,7 @@ impl SettingsForm {
                 let mut picked = stored;
                 let combo = egui::ComboBox::from_id_salt(("compiler-settings", row.key))
                     .selected_text(dds_label(picked))
+                    .width(combo_width(ui, DDS_CHOICES.map(dds_label)))
                     .show_ui(ui, |ui| {
                         for choice in DDS_CHOICES {
                             combo_item(ui, &mut picked, choice, dds_label(choice));
@@ -251,7 +252,7 @@ impl SettingsForm {
 }
 
 /// The combo's text for `choice`.
-fn dds_label(choice: DdsCompression) -> &'static str {
+pub(crate) fn dds_label(choice: DdsCompression) -> &'static str {
     match choice {
         DdsCompression::Auto => "Auto",
         DdsCompression::On => "On",

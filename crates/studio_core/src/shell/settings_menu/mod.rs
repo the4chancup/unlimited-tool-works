@@ -23,8 +23,8 @@ use crate::settings::{CommonSettings, Theme, pes_folder_pattern};
 use crate::tool::{ShellRequest, StudioTool, ToolContext};
 use crate::widgets::{
     CHECKBOX_ROW_HEIGHT, FIELD_SPACING, PathCommit, PathKind, add_enabled, add_enabled_ui,
-    checkbox, checkbox_row, checkbox_without_text, combo_item, number_arrows, number_box,
-    number_wheel_steps, path_row, path_row_commit, row_label, step_choice, step_number,
+    checkbox, checkbox_row, checkbox_without_text, combo_item, combo_width, number_arrows,
+    number_box, number_wheel_steps, path_row, path_row_commit, row_label, step_choice, step_number,
     wheel_steps,
 };
 
@@ -358,6 +358,10 @@ impl SettingsMenu {
                 let mut picked = common.theme;
                 let combo = egui::ComboBox::from_id_salt("settings-theme")
                     .selected_text(theme_label(picked))
+                    .width(combo_width(
+                        ui,
+                        [theme_label(Theme::Dark), theme_label(Theme::Light)],
+                    ))
                     .show_ui(ui, |ui| {
                         combo_item(ui, &mut picked, Theme::Dark, "Dark");
                         combo_item(ui, &mut picked, Theme::Light, "Light");
@@ -430,6 +434,10 @@ fn version_row(
     let combo = add_enabled_ui(ui, blocker.is_none(), |ui| {
         egui::ComboBox::from_id_salt("settings-pes-version")
             .selected_text(version_label(picked, false))
+            .width(combo_width(
+                ui,
+                PesVersion::ALL.map(|version| version_label(version, false)),
+            ))
             .show_ui(ui, |ui| {
                 for version in PesVersion::ALL {
                     combo_item(ui, &mut picked, version, version_label(version, false));
