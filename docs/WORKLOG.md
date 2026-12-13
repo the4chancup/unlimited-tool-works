@@ -43,7 +43,7 @@ each line saying what it waits on.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look and SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
-  round is ruled, ending its loop (`A1gridids`), its fixes on a sidekick now (`a1grididsfix`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
+  round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
   (`s2autorunfix`), and Astra's round is owed. Astra's round over the settings section is
@@ -1059,15 +1059,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          briefed 2026-12-13 in `4cc-studio-temp/review_a1gridids` at `49191c6d7` (`.tmp/a1gridids.md`), run on
          Codex 14:07 to 14:20, ruled 14:39 (`.tmp/duck_rulings.md`): 14 of 25 accepted, none of reach (a), which
          ends Astra's loop. Its plan and spec texts (-23, -24) fixed by the lead with the rulings
-       - [~] **a1grididsfix** `A1gridids`' fixes, one slice, no round of its own, SWE-2 Flash Medium from
-         2026-12-13 14:43 in `4cc-studio-temp/sk_a1grididsfix` (branch `sk/a1grididsfix` at `ddd4c005a`, brief
-         `.tmp/brief_a1grididsfix.md` there): a settings change takes the
-         open questions away (-2); a row message holds several parts, so the question stands beside "Full or
-         Midcup?" and "Old export format" as the draft's `rowMessage` has them (-7); the field dark inside the
-         red cell, as the draft's `idCell` (-9, -15); tests (-11, -13, -14, -16, -18, -19, -25); the refusal's
-         catalog row, code doc and spec row name the `teams_list_path` file (-21)
+       - [x] **a1grididsfix** `A1gridids`' fixes, no round of its own: a settings change takes the open
+         questions away (-2); a row's message is a list of messages, each with its buttons, so the question
+         stands after "Full or Midcup?" and "Old export format" as the draft's `rowMessage` has them, and a
+         button reports its label (-7); egui's own field inside the red cell, as the draft's `idCell` (-9, -15);
+         tests (-11, -13, -14, -16, -18, -19, -25); the refusal's catalog row, code doc and spec row name the
+         `teams_list_path` file (-21). Merged 2026-12-13 (`58175fb5a`): SWE-2 Flash Medium, 14:43 to 15:19 in
+         `4cc-studio-temp/sk_a1grididsfix`, each test seen failing on a wrong version but Yes on a free ID's,
+         which the lead ran. The lead's fix: a second message was placed from the window's x taken as the
+         grid's, its gap counted twice; a test draws three messages with the grid set in from the window's
+         edge, seen failing on both. Four crates' tests, clippy, fmt and the text gates pass in the worktree
+         (`.tmp/lead_verify.log`, `.tmp/text_gates.log` there)
        - [ ] **idcelllook** the built ID cell beside the draft's `idCell` and `rowMessage`, at each state a member
-         reaches (unlisted, typed, each note, the question, Checking), after `a1grididsfix` merges
+         reaches (unlisted, typed, each note, the question beside a row's message, Checking), with `closelook2`
+         in the same build
        - [x] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
@@ -11401,8 +11406,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         sentence is gone since `ddd4c005a`: nothing to answer. The lead's, 2026-12-13: `match_share`'s
                         `to_lowercase` gets a test, seen failing on the mutant; `draw_topic`'s `>` at 358 a
                         line-pinned exclusion (it differs only for a paragraph exactly the pane's height). Left:
-                        `grid_rows.rs` 637's `&&` in `worn_destination`, after `a1grididsfix` merges, which owns
-                        `export_upgrader`'s files now
+                        `grid_rows.rs` 637's `&&` in `worn_destination`, free to take since `a1grididsfix` merged
                         - [ ] **S1c5c4fsurv** its SWE-2 round (a test and an exclusion, shipped code's tests),
                           joined to the next round on the help window
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
@@ -12021,11 +12025,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               resumed after the reset. Part a ran from 13:25; two of its runs met the limit and were resumed at
               14:05 and 14:14, the last ending 14:32; ruled 14:44 (`.tmp/duck_rulings.md`, `S1detaila`): 10 of 14
               accepted, all docs but the Compiler legend's words, none of reach (a), so part a's loop ends.
-              Parts b, c, e, d wait for no Devin sidekick to run (`a1grididsfix` runs now)
+              Parts b, c, e, d start next, no Devin sidekick running since `a1grididsfix` merged
               - [ ] **s1detailafix** part a's fixes, the lead's or a small slice, no round of their own: nine docs
                 in `export_grid`'s `detail.rs`, `cells.rs`, `rows.rs` and the upgrader's `lib.rs`, the Compiler's
-                `LEGEND` read from `StateWords::CHECK`, `WindowLook` deriving `Eq`; after `a1grididsfix` merges,
-                which owns those crates' files now
+                `LEGEND` read from `StateWords::CHECK`, `WindowLook` deriving `Eq`; free to take since
+                `a1grididsfix` merged
           - [x] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
             (with the wearers' sentence), the kits, the portraits, the team files and the left-out count (its
             list, no double-click), as the draft's `oldExport` and `detailPanel` give them. A worn cell's To is
