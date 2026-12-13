@@ -19,7 +19,7 @@ use crate::cli::UpgradeArgs;
 use crate::kits;
 use crate::messages;
 use crate::note;
-use crate::players::ItemKind;
+use crate::players::{ItemKind, WornFolder};
 use crate::source;
 use crate::staging::PlannedWrite;
 use crate::upgrade::{self, ExportRead, ReadOutcome};
@@ -256,9 +256,17 @@ fn read_outcome_row(
         }
     }
     let mut lines = vec![
-        face_line(read, &face_slots, portraits, &kit_cells, path, &label),
-        boots_line(read, &worn, note_path.is_some(), note_cell, &team_files),
-        gloves_line(read, &worn, left_out),
+        face_line(
+            read,
+            &face_slots,
+            portraits,
+            &kit_cells,
+            path,
+            &label,
+            note_path,
+        ),
+        boots_line(read, &worn, note_path, note_cell, &team_files, path, &label),
+        gloves_line(read, &worn, left_out, path, &label),
     ];
     if !ready {
         unwritten(&mut lines);
@@ -381,8 +389,9 @@ fn within(path: &str, folder: &str) -> bool {
 }
 
 /// The row's `Face` line: a cell per player slot that has a folder, the
-/// portraits count, and a kit cell per kit the read plans or flags. `path` is
-/// the export's own and `label` the row label's text, for the cells' windows.
+/// portraits count, and a kit cell per kit the read plans or flags. `path`
+/// is the export's own and `label` the row label's text, for the cells'
+/// windows; `note_path` the Note's, for a kit cell's colors line.
 fn face_line(
     read: &ExportRead,
     slots: &BTreeMap<u8, Vec<Message>>,
@@ -390,6 +399,7 @@ fn face_line(
     kits: &BTreeMap<KitSlot, Vec<Message>>,
     path: &Path,
     label: &str,
+    note_path: Option<&str>,
 ) -> Line {
     let archive = source::is_archive(path);
     let players: Vec<Position> = (1..=23)
@@ -408,13 +418,13 @@ fn face_line(
                 .map(|face| vec![face.clone()])
                 .unwrap_or_default();
             cell.to = read.folders.get(&slot).cloned();
-            cell.open = if archive {
-                Some(Open::Select(path.to_path_buf()))
-            } else {
+            cell.open = cell_open(
+                path,
+                archive,
                 read.faces
                     .get(&slot)
-                    .map(|face| Open::Folder(path.join(face)))
-            };
+                    .map(|face| Open::Folder(path.join(face))),
+            );
             Position::Cell(Box::new(cell))
         })
         .collect();
@@ -423,30 +433,48 @@ fn face_line(
         portraits,
     );
     portrait.width = Width::Wide;
+    portrait.title = Some(format!("{label} portraits"));
+    let folder = segment_of(read, "portraits");
+    portrait.from = folder.iter().cloned().collect();
+    portrait.to = portraits_planned(read).then(|| "Portraits".to_owned());
+    portrait.open = cell_open(
+        path,
+        archive,
+        folder.map(|folder| Open::Folder(path.join(folder))),
+    );
     Line {
         name: Some("Face"),
         groups: vec![
             players,
             vec![Position::Cell(Box::new(portrait))],
-            kit_positions(read, kits),
+            kit_positions(read, kits, path, label, note_path),
         ],
     }
 }
 
 /// The row's `Boots` line: each worn boots folder's ID in four digits under
 /// its wearers, the Note cell — or its empty place — in the portraits
-/// group, and Logo, Common and Collar on the kit group.
+/// group, and Logo, Common and Collar on the kit group. `path` is the
+/// export's own and `label` the row label's text, for the cells' windows;
+/// `note_path` the Note's.
 fn boots_line(
     read: &ExportRead,
     worn: &BTreeMap<(ItemKind, u8), Vec<Message>>,
-    has_note: bool,
+    note_path: Option<&str>,
     note: Vec<Message>,
     team_files: &BTreeMap<&'static str, Vec<Message>>,
+    path: &Path,
+    label: &str,
 ) -> Line {
-    let portraits = if has_note {
+    let archive = source::is_archive(path);
+    let portraits = if let Some(note_path) = note_path {
         let mut cell = found_cell("Note".to_owned(), note);
         cell.width = Width::Wide;
         cell.text_size = TextSize::Word;
+        cell.title = Some(format!("{label} file Note"));
+        cell.from = vec![note_path.to_owned()];
+        cell.to = note_to(read);
+        cell.open = cell_open(path, archive, Some(Open::Select(path.join(note_path))));
         Position::Cell(Box::new(cell))
     } else {
         Position::Empty
@@ -456,7 +484,9 @@ fn boots_line(
         ItemKind::Boots,
         worn,
         vec![portraits],
-        team_file_positions(read, team_files),
+        team_file_positions(read, team_files, path, label),
+        path,
+        label,
     )
 }
 
@@ -467,6 +497,8 @@ fn gloves_line(
     read: &ExportRead,
     worn: &BTreeMap<(ItemKind, u8), Vec<Message>>,
     left_out: Vec<Message>,
+    path: &Path,
+    label: &str,
 ) -> Line {
     let portraits = if left_out.is_empty() {
         Position::Empty
@@ -474,6 +506,18 @@ fn gloves_line(
         let mut cell = found_cell(format!("{} out", left_out.len()), left_out);
         cell.width = Width::Wide;
         cell.text_size = TextSize::Word;
+        cell.title = Some(format!("{label} left"));
+        cell.from = cell
+            .messages
+            .iter()
+            .filter_map(|message| match &message.scope {
+                Scope::File { path, .. } | Scope::Folder { path, .. } => {
+                    Some(path.as_str().to_owned())
+                }
+                _ => None,
+            })
+            .collect();
+        cell.to = Some("not carried: listed here and in the log".to_owned());
         Position::Cell(Box::new(cell))
     };
     item_line(
@@ -482,51 +526,71 @@ fn gloves_line(
         worn,
         vec![portraits],
         vec![Position::Empty; 10],
+        path,
+        label,
     )
 }
 
 /// A Boots or Gloves line: its players group from the worn folders, then
-/// the caller's portraits-group position and kit-group positions.
+/// the caller's portraits-group position and kit-group positions. `path`
+/// is the export's own and `label` the row label's text, for the worn
+/// cells' windows.
 fn item_line(
     read: &ExportRead,
     kind: ItemKind,
     worn: &BTreeMap<(ItemKind, u8), Vec<Message>>,
     middle: Vec<Position>,
     kit_group: Vec<Position>,
+    path: &Path,
+    label: &str,
 ) -> Line {
     Line {
         name: Some(match kind {
             ItemKind::Boots => "Boots",
             ItemKind::Gloves => "Gloves",
         }),
-        groups: vec![worn_players(read, kind, worn), middle, kit_group],
+        groups: vec![
+            worn_players(read, kind, worn, path, label),
+            middle,
+            kit_group,
+        ],
     }
 }
 
 /// A Boots or Gloves line's player positions: under each slot whose save
 /// record wears a folder of `kind`, a cell holding the folder's own ID in
-/// four digits and the findings on it; `Empty` elsewhere.
+/// four digits and the findings on it; `Empty` elsewhere. `path` is the
+/// export's own and `label` the row label's text, for the cells' windows.
 fn worn_players(
     read: &ExportRead,
     kind: ItemKind,
     worn: &BTreeMap<(ItemKind, u8), Vec<Message>>,
+    path: &Path,
+    label: &str,
 ) -> Vec<Position> {
-    let mut cells: BTreeMap<u8, (u32, Vec<Message>)> = BTreeMap::new();
+    let archive = source::is_archive(path);
+    let mut cells: BTreeMap<u8, (u32, &WornFolder, Vec<Message>)> = BTreeMap::new();
     for folder in read.worn.iter().filter(|folder| folder.kind == kind) {
         for &wearer in &folder.wearers {
             let entry = cells
                 .entry(wearer)
-                .or_insert_with(|| (folder.id, Vec::new()));
+                .or_insert_with(|| (folder.id, folder, Vec::new()));
             entry
-                .1
+                .2
                 .extend(worn.get(&(kind, wearer)).into_iter().flatten().cloned());
         }
     }
     (1..=23)
         .map(|slot| match cells.get(&slot) {
-            Some((id, messages)) => {
+            Some(&(id, folder, ref messages)) => {
                 let mut cell = found_cell(format!("{id:04}"), messages.clone());
                 cell.text_size = TextSize::Id;
+                cell.title = Some(format!("{label} {} {slot:02}", kind_word(kind)));
+                cell.from = vec![folder.folder.clone()];
+                cell.open = cell_open(path, archive, Some(Open::Folder(path.join(&folder.folder))));
+                let (to, note) = worn_destination(read, folder, slot, kind);
+                cell.to = to;
+                cell.notes.extend(note);
                 Position::Cell(Box::new(cell))
             }
             None => Position::Empty,
@@ -534,47 +598,194 @@ fn worn_players(
         .collect()
 }
 
+/// The kind's word in a worn cell's title and its link suffix: `boots`,
+/// `gloves`.
+fn kind_word(kind: ItemKind) -> &'static str {
+    match kind {
+        ItemKind::Boots => "boots",
+        ItemKind::Gloves => "gloves",
+    }
+}
+
+/// A worn cell's `to` and note: the link file the read plans in the
+/// wearer's player folder for a folder that stays shared, the wearer's
+/// folder itself for one that moves into it, `(None, None)` for a folder
+/// nothing of which is written.
+fn worn_destination(
+    read: &ExportRead,
+    folder: &WornFolder,
+    wearer: u8,
+    kind: ItemKind,
+) -> (Option<String>, Option<String>) {
+    let Some(player) = read.folders.get(&wearer) else {
+        return (None, None);
+    };
+    let prefix = format!("{player}/");
+    let suffix = format!(".{}", kind_word(kind));
+    let link = read.planned.iter().find_map(|write| match write {
+        PlannedWrite::Bytes { output, .. } => {
+            let rest = output.strip_prefix(&prefix)?;
+            (rest.ends_with(&suffix) && !rest.contains('/')).then(|| output.clone())
+        }
+        _ => None,
+    });
+    if let Some(link) = link {
+        return (Some(link), Some(worn_note(folder, true)));
+    }
+    let moved = read.planned.iter().any(|write| match write {
+        PlannedWrite::Copy { input, output } => {
+            within(input, &folder.folder) && output.starts_with(&prefix)
+        }
+        _ => false,
+    });
+    if moved {
+        return (Some(player.clone()), Some(worn_note(folder, false)));
+    }
+    (None, None)
+}
+
+/// The note a worn cell carries (`detailPanel`): who wears the folder and
+/// so whether it stays shared — a link in each player's folder, or in the
+/// one wearer's — or moves into his. `linked` says a link file is planned
+/// in the wearer's folder; without one the folder moved.
+fn worn_note(folder: &WornFolder, linked: bool) -> String {
+    let wearers = folder
+        .wearers
+        .iter()
+        .map(|wearer| format!("{wearer:02}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    if folder.wearers.len() > 1 {
+        format!(
+            "The save has players {wearers} wear them: the folder stays shared, a link in each player's folder."
+        )
+    } else if linked {
+        format!(
+            "The save has player {wearers} alone wear them: the folder stays shared, a link in his folder."
+        )
+    } else {
+        format!("The save has player {wearers} alone wear them: they move into his folder.")
+    }
+}
+
 /// The Boots line's kit group: Logo, Common and Collar, each a wide cell —
 /// or `EmptyWide` where the export holds no file under that folder — then
-/// four empty columns.
+/// four empty columns. `path` is the export's own and `label` the row
+/// label's text, for the cells' windows.
 fn team_file_positions(
     read: &ExportRead,
     team_files: &BTreeMap<&'static str, Vec<Message>>,
+    path: &Path,
+    label: &str,
 ) -> Vec<Position> {
+    let archive = source::is_archive(path);
     let mut positions: Vec<Position> = TEAM_FILES
         .into_iter()
         .map(|(text, segment)| {
-            if has_segment(read, segment) {
-                let mut cell = found_cell(
-                    text.to_owned(),
-                    team_files.get(text).cloned().unwrap_or_default(),
-                );
-                cell.width = Width::Wide;
-                cell.text_size = TextSize::Word;
-                Position::Cell(Box::new(cell))
-            } else {
-                Position::EmptyWide
-            }
+            let Some(folder) = segment_of(read, segment) else {
+                return Position::EmptyWide;
+            };
+            let mut cell = found_cell(
+                text.to_owned(),
+                team_files.get(text).cloned().unwrap_or_default(),
+            );
+            cell.width = Width::Wide;
+            cell.text_size = TextSize::Word;
+            cell.title = Some(format!("{label} file {text}"));
+            cell.from = vec![folder.clone()];
+            cell.to = carried_to(read, &folder);
+            cell.open = cell_open(path, archive, Some(Open::Folder(path.join(&folder))));
+            Position::Cell(Box::new(cell))
         })
         .collect();
     positions.extend(std::iter::repeat_n(Position::Empty, 4));
     positions
 }
 
-/// Whether some file of the export has `segment` as its first path
-/// segment, letter case aside.
-fn has_segment(read: &ExportRead, segment: &str) -> bool {
-    read.export.files.iter().any(|file| {
-        file.split('/')
+/// The first segment of the export file lying under `segment`, as the
+/// export spells it (`Logo`'s `logo`, `Collars`'s `collars`); first
+/// segments compare letter case aside.
+fn segment_of(read: &ExportRead, segment: &str) -> Option<String> {
+    read.export.files.iter().find_map(|file| {
+        let first = file.split('/').next()?;
+        first
+            .eq_ignore_ascii_case(segment)
+            .then(|| first.to_owned())
+    })
+}
+
+/// The `open` an export-relative path gives a cell: an archive export
+/// selects the archive file itself; a folder export opens `open` as given —
+/// a folder opened, or a file selected in its folder. `None` stays `None`.
+fn cell_open(export: &Path, archive: bool, open: Option<Open>) -> Option<Open> {
+    if archive {
+        open.map(|_| Open::Select(export.to_path_buf()))
+    } else {
+        open
+    }
+}
+
+/// The `to` of a carried folder's cell (Logo, Common, Collar): the distinct
+/// first segments of the outputs the planned copies write for inputs under
+/// `folder`, in planned order, joined `, `; `None` when none is planned.
+fn carried_to(read: &ExportRead, folder: &str) -> Option<String> {
+    let mut tops: Vec<&str> = Vec::new();
+    for write in &read.planned {
+        let PlannedWrite::Copy { input, output } = write else {
+            continue;
+        };
+        let Some((first, _)) = input.split_once('/') else {
+            continue;
+        };
+        if !first.eq_ignore_ascii_case(folder) {
+            continue;
+        }
+        let top = output.split('/').next().unwrap_or(output);
+        if !tops.contains(&top) {
+            tops.push(top);
+        }
+    }
+    (!tops.is_empty()).then(|| tops.join(", "))
+}
+
+/// The Note cell's `to`: the root files the Note writes, `colors.txt` and
+/// `notes.txt` as `root_files` holds them, joined `, `.
+fn note_to(read: &ExportRead) -> Option<String> {
+    let names: Vec<&str> = read
+        .root_files
+        .iter()
+        .map(|(name, _)| *name)
+        .filter(|name| matches!(*name, "colors.txt" | "notes.txt"))
+        .collect();
+    (!names.is_empty()).then(|| names.join(", "))
+}
+
+/// Whether a planned write lands under `Portraits/`.
+fn portraits_planned(read: &ExportRead) -> bool {
+    read.planned.iter().any(|write| {
+        let output = match write {
+            PlannedWrite::Copy { output, .. } | PlannedWrite::Bytes { output, .. } => output,
+        };
+        output
+            .split('/')
             .next()
-            .is_some_and(|first| first.eq_ignore_ascii_case(segment))
+            .is_some_and(|first| first.eq_ignore_ascii_case("portraits"))
     })
 }
 
 /// The Face line's kit positions, left to right: a cell where the read
 /// plans a write under the kit's folder or a finding lands on it, `Empty`
-/// elsewhere.
-fn kit_positions(read: &ExportRead, kits: &BTreeMap<KitSlot, Vec<Message>>) -> Vec<Position> {
+/// elsewhere. `path` is the export's own and `label` the row label's text,
+/// for the cells' windows; `note_path` the Note's, for a kit cell's colors
+/// line.
+fn kit_positions(
+    read: &ExportRead,
+    kits: &BTreeMap<KitSlot, Vec<Message>>,
+    path: &Path,
+    label: &str,
+    note_path: Option<&str>,
+) -> Vec<Position> {
+    let archive = source::is_archive(path);
     KIT_SLOTS
         .iter()
         .map(|slot| {
@@ -582,8 +793,37 @@ fn kit_positions(read: &ExportRead, kits: &BTreeMap<KitSlot, Vec<Message>>) -> V
             if messages.is_empty() && !kit_planned(read, *slot) {
                 return Position::Empty;
             }
-            let mut cell = found_cell(kit_name(*slot), messages);
+            let name = kit_name(*slot);
+            let mut cell = found_cell(name.clone(), messages);
             cell.kit_icon = kit_icon(read, *slot);
+            cell.title = Some(format!("{label} kit {name}"));
+            let folder = format!("Kits/{}/", slot.as_str());
+            let mut from = Vec::new();
+            let mut first_input = None;
+            for write in &read.planned {
+                let PlannedWrite::Copy { input, output } = write else {
+                    continue;
+                };
+                if output.starts_with(&folder) && !from.contains(input) {
+                    first_input = first_input.or(Some(input));
+                    from.push(input.clone());
+                }
+            }
+            let colors = format!("Kits/{}/colors.txt", slot.as_str());
+            if let Some(note) = note_path
+                && read.planned.iter().any(|write| {
+                    matches!(write, PlannedWrite::Bytes { output, .. } if output == &colors)
+                })
+            {
+                from.push(format!("{note}: the kit's colors"));
+            }
+            cell.from = from;
+            cell.to = Some(format!("Kits/{}", slot.as_str()));
+            cell.open = cell_open(
+                path,
+                archive,
+                first_input.map(|input| Open::Select(path.join(input))),
+            );
             Position::Cell(Box::new(cell))
         })
         .collect()
