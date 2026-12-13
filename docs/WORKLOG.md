@@ -41,7 +41,7 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
-  its run strip built on Opus, its review next; the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
+  its run strip merged too (`strip`), its SWE-2 round owed; the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
   round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed.
   The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
@@ -116,7 +116,8 @@ each line saying what it waits on.
   real input, so its fixes run (`s1euviewviewfix`) and a second round follows. The Compiler's settings form is
   merged and its look taken, its two differences from the draft fixed (`settingslookfix`), its review
   round next (`GRID/rest/settings`). The `--gui` launch that compiles and may close the window is
-  merged (`autorun`), its round owed; Cancel's first slice is merged and its run strip runs (`cancel`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
+  merged (`autorun`), its first round's part A run and its rulings owed (`S1autorun`); Cancel's first
+  slice and its run strip are merged, their SWE-2 rounds owed (`cancel`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
   `conflict`'s round is ruled, ending its loop, and its closing fixes committed (`a1conflictfix`).
@@ -839,13 +840,22 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            before it ends: the run's end and the cancel handle (`.tmp/s1cancelstop_a.md`), the compile's side
            (`.tmp/s1cancelstop_b.md`), the window and the docs (`.tmp/s1cancelstop_c.md`); queued behind the
            SWE-2 rounds before it
-       - [/] **strip** the run strip's live line (stage, elapsed time, files written with their size,
+       - [x] **strip** the run strip's live line (stage, elapsed time, files written with their size,
          memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
          bytes (the plan's "Run strip" bullet, DECISIONS 2026-12-13), and the tool's activity for the
-         status bar; with it, the view's own 100 ms repaint while a run goes gives way to the strip's
-         clock. On Opus from 2026-12-13 05:03 in `4cc-studio-temp/sk_strip` (branch `sk/strip` at
-         `49191c6d7`, brief `.tmp/brief_strip.md` there, log `.tmp/sk_strip.log`); ended 05:53, its report
-         `.tmp/brief_strip.report.md` there; the lead's review is next
+         status bar; the view's own 100 ms repaint during a run goes, a run's events waking the window.
+         Merged 2026-12-13 (`sk/strip`, `609f25048`): Opus, 05:03 to 05:53, landed first time (brief and
+         report `.tmp/brief_strip*.md` there). The lead's review (`.tmp/lead/rulings_strip.md`): `1 file
+         written` for one file taken; ST-CLI-03 widened to the stages, the figures and the bytes, which the
+         new CLI tests cite; a test of the two guards that keep the compile's line through a later
+         DpFileList upgrade, each guard deleted seen red; the spec's event enum gains the two events. Checks
+         rerun in the worktree, all passing (`.tmp/lead/strip_verify.log`: the seven crates' tests, clippy,
+         fmt and the text gates). The draft's ` — ` between the line and the counts, against
+         CONTRIBUTING's em-dash ban, is asked on `questions.html`
+         - [ ] **striplook** the strip in the built window beside the draft's `toolbar()`: the live line
+           ticking each second with no input, the status bar and the title while another tool is in view,
+           the run's line once it ends
+         - [ ] **S1strip** its SWE-2 loop's first round (shipped code), then Astra's
        - [ ] **close** the close prompt during a run (TC-GUI-23, ST-RUN-06), the Compiler's cancelling
          first and the Export upgrader's running to its end, through `hold_close`. Its model, Opus or
          SWE-2, is asked on `questions.html`
@@ -856,10 +866,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        (`just verify-slice`), and `gui_launch` passed on Linux. The branch commit moved the built autorun
        into the spec ("Launch modes", the trait's `gui_run`, the Compiler's settings and CLI). Its look
        goes with `wiring`, before which every build but the VGL organizer's refuses the launch
-       - [ ] **S1autorun** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in
+       - [/] **S1autorun** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in
          `4cc-studio-temp/review_s1autorun` at `6f2350910`, in three parts, each started when the round
          before it ends: the shell's side and the spec texts (`.tmp/s1autorun_a.md`), the Compiler's code
-         (`.tmp/s1autorun_b.md`), the tests (`.tmp/s1autorun_c.md`); queued after `S2gridids`
+         (`.tmp/s1autorun_b.md`), the tests (`.tmp/s1autorun_c.md`). Part A ran 2026-12-13 05:48 to 06:05,
+         its rulings owed; part B starts after `S1sqsparse`'s part A
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
        wrote from the bundled `settings.toml`'s comments. Merged 2026-12-12 (`sk/gridsettings`,
@@ -2306,7 +2317,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           - [ ] **S1sqsparse** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in two parts
             in `4cc-studio-temp/review_s1sqsparse` at `a193e1e91`: A, the selection model in `block.rs`
             (`.tmp/s1sqsparse_a.md`); B, its state, write and drawing in `squad.rs` and `grid.rs`
-            (`.tmp/s1sqsparse_b.md`); each a SWE-2.1 hour's start, after the queue's
+            (`.tmp/s1sqsparse_b.md`). Part A is the next SWE-2.1 start, once no Devin sidekick runs
+            (the `rows` sidekick runs now); `S1autorun`'s part B follows it, then this part B
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
           scroll (the maintainer, in Firefox, with four pictures). Earlier probes clicked faster than a frame and
           kept the offset. Cause: a press redraws the table, which put its scroll back only on the next frame; for
@@ -11715,7 +11727,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           cell, the findings placed by the old folder holding them, the states Not read yet, Reading,
           Ready, Warning and Error, the legend; Upgrade enabled once an export is ready. SWE-2 Flash, from
           2026-12-13 in `4cc-studio-temp/sk_euviewcells` at `36cd740a7` (brief
-          `.tmp/brief_euviewcells_rows.md` there)
+          `.tmp/brief_euviewcells_rows.md` there). Its first run, 05:58 to 06:06, stopped on the brief's
+          error: the crate did not depend on `export_grid` and the brief left `Cargo.toml` out of its files
+          (M6, a capability the brief granted that the code lacked; no control beyond the stop the brief
+          asks for, which cost a free run eight minutes). The lead added the dependency, which the plan's
+          "GUI" already names; resumed on `.tmp/brief_euviewcells_rows_r1.md`, the rows kept as the grid
+          takes them, with no clone per frame
         - [ ] **lines** the Boots and Gloves lines, the kit cells with their swatches, the team files'
           cells (Note, Logo, Common, Collar) and the left-out count cell, each taking its findings from
           the label

@@ -164,6 +164,44 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="strip-dash">
+  <h3>The dash between the Compiler's run line and its counts</h3>
+  <p class="from">From: worklog <code>strip</code>, the lead, 2026-12-13</p>
+  <p>Once a compile ends, the Compiler's strip shows the run's line, then the grid's counts,
+  joined by a long dash as the draft you accepted shows them:
+  <code>Compile finished in 00:42 · 1184 files written (612 MB) — 2 exports · 1 with errors</code>.
+  <code>CONTRIBUTING.md</code> bans long dashes in any text a member reads, UI text included. The
+  build keeps the draft's dash until you choose.</p>
+  <p class="ask">Which separator should the strip use?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="keep the dash"><b>Keep the dash</b>: it separates two groups here, it is not punctuation in a sentence</label>
+    <label class="opt"><input type="radio" value="a vertical bar"><b>A vertical bar</b>: <code>… (612 MB) | 2 exports · 1 with errors</code></label>
+    <label class="opt"><input type="radio" value="a wider gap"><b>A wider gap</b>, with no character</label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
+<section class="entry" id="review-queue-room">
+  <h3>The SWE-2.1 review queue grows faster than it runs</h3>
+  <p class="from">From: the overseer's note of 2026-12-13 06:02, the lead</p>
+  <p>Under your rules in <code>accounts.md</code>, a SWE-2.1 review round starts only while no
+  Devin sidekick runs, and a sidekick never waits for a review. So each new Flash slice holds the
+  next round back:</p>
+  <ul>
+    <li>The queue holds about ten rounds, about seventeen parts of three reviews each.</li>
+    <li>One part started in the last hour. The next waits for the <code>rows</code> sidekick to end.</li>
+    <li>Each merged slice adds a round, and Astra's rounds wait for these loops to end.</li>
+  </ul>
+  <p class="ask">How should the queue get through?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="accept the delay"><b>Accept the delay</b> as it is</label>
+    <label class="opt"><input type="radio" value="trio beside one sidekick"><b>Let a round run beside one Flash sidekick</b>, both meeting the hourly limit</label>
+    <label class="opt"><input type="radio" value="hold new slices"><b>Hold new Flash slices</b> while the queue is over a size you name</label>
+    <label class="opt"><input type="radio" value="raise the cap"><b>Start more than one SWE-2.1 run an hour</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>
