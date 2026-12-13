@@ -808,14 +808,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        window repainted after a refused preflight). That fix goes into `studio_core::CommandRun`, which both
        the Compiler's and the Export upgrader's windows run on: its end is read from the thread's
        `JoinHandle`, where DECISIONS 2026-10-19 "a run's events wake the GUI on emit" sends the verdict as the
-       run channel's last message before a wake (`S1euviewshare-3`)
+       run channel's last message before a wake (`S1euviewshare-3`). A run that `autorun` started and the
+       member cancels never closes the window, whatever its exit code (TC-GUI-18)
      - [ ] **autorun** `UTW --gui compiler compile` compiles once the first check ends, closing on
-       success when `quick_compile_close_on_success` says so, and `quick_compile.bat` takes that form
-       (TC-GUI-18). Its brief's code map is `settings`' search. Next, since `share` has merged: the lead
-       drafts `quick_compile_close_on_success`'s row in the draft's `TOOL_SETTINGS_SPEC` (the draft has it
-       only among its draft controls), then briefs the slice on Opus, beside the review queue (Opus draws on
-       no free model's hour). The code map is at `0d5b725ee`, before `share` moved the run into
-       `studio_core::CommandRun`: read where `Complete` goes now
+       success when `quick_compile_close_on_success` says so (TC-GUI-18, ST-RUN-03), and the setting's
+       row in the Compiler's settings section, drafted 2026-12-13 in `TOOL_SETTINGS_SPEC`. The window
+       closes on a run that exits 0, the code the command line gives a run with no Error finding, so the
+       slice needs no `Complete` event: `CommandRun`'s end hands the code over. `quick_compile.bat` keeps
+       its console form until `wiring` takes the Compiler out of `CLI_ONLY` (`plans/core/architecture.md`
+       "Launch modes"). On Opus, briefed from the `settings` slice's search and a read of HEAD
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
        wrote from the bundled `settings.toml`'s comments. Merged 2026-12-12 (`sk/gridsettings`,
@@ -11574,7 +11575,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       Compiler, the close prompt and Browse (EU-GUI-04 to 07, 09, 10)
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
-    `quick_upgrade.bat` dropped, the help topics of both views, and their CHANGELOG lines
+    `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
+    readme's lines on it, the help topics of both views, and their CHANGELOG lines
   - [/] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `acdc68e46`:

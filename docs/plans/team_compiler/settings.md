@@ -38,12 +38,16 @@ What exists of this is in `spec/team_compiler/settings.md` "CLI".
 The GUI autorun form extends the spec's command list:
 
 ```text
-UTW --gui compiler compile [exports-root] [--mode normal|test|sideload]   # GUI autorun
+UTW --gui compiler compile [--mode normal|test|sideload]   # GUI autorun
 ```
 
 The `--gui` form (the core plan's "Launch modes") is what `quick_compile.bat` runs. The tool's
 `gui_run` implementation accepts `compile` only (`check` is meaningless in the GUI, where
-checking is live). It queues the compile until the initial exports check has completed, then
+checking is live), with `--mode` as its one option. The window compiles the exports its grid
+shows, from the `exports_folder_path` setting, as a click does. An exports folder or `--export`
+would compile something the grid does not show, and the other options would make the run
+differ from a click's, so each is refused at startup, as a command `gui_run` does not implement
+is. It queues the compile until the initial exports check has completed, then
 triggers the same code path as the Compile button with the parsed `--mode`.
 `quick_compile_close_on_success` governs what happens when that run ends.
 

@@ -22252,3 +22252,17 @@ run sees only what a mutant of a changed line can express, while a reviewer also
 mutant reaches: a call no test observes, a test that stops short of the window.
 Plan: no plan edit needed: `RUNBOOK.md` "Review rounds" already has one critique cover "both the
 code and the assertions".
+
+## 2026-12-13 — team_compiler, studio — `--gui compiler compile` takes `--mode` alone
+Decision: the Compiler's GUI autorun accepts `compile` with `--mode` and no other argument. An
+exports folder, `--export`, `--timestamps`, `--no-deploy` or `--edit-mode-closed` is refused at
+startup with a message and no window, as `check` is. A tool the build shows only as a planned
+entry (`cli_only`) refuses every `--gui` command the same way. Each refusal comes before the
+log, the crash monitor and the session's recording start.
+Why: the window compiles the exports its grid shows, from the `exports_folder_path` setting, as
+a click does (TC-GUI-18: "indistinguishable from a click's"). The plan's grammar listed an
+exports folder, which would have compiled a folder the grid never checked, and the other
+options would make the run differ from a click's. A refusal made
+before the log and the monitor start leaves nothing behind to stop.
+Plan: `plans/team_compiler/settings.md` "CLI" (the grammar and the paragraph under it);
+`plans/core/architecture.md` "Launch modes".

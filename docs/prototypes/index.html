@@ -1334,7 +1334,7 @@ S.settings = {
       multicpk_mode: false, teams_cpk_name: "teams", cpk_part_max_size: 3221225472,
       bins_cpk_name: "4cc_08_bins", refs_cpk_name: "4cc_18_referees",
       dds_compression: "Auto", strict_file_type_check: true, pass_through: false,
-      teams_list_path: "teams_list.txt",
+      teams_list_path: "teams_list.txt", quick_compile_close_on_success: false,
     },
     "save-editor": { aatf_ruleset: "autumn26", aesthetics_from_exports: false },
     "export-upgrader": {},
@@ -2053,7 +2053,8 @@ function settingChanged() { saveSettings(); render(); }
 // Browse button of that kind, a number a number input, an enum a combo of its
 // variants) and the row's tip, a sentence for the member (the label's tooltip).
 // The Export upgrader has no settings, so the menu draws no section for it.
-// The Compiler's labels and tips are the build's; the other tools' are sample wording.
+// The Compiler's labels and tips are the build's, but for quick_compile_close_on_success,
+// whose wording its slice builds; the other tools' are sample wording.
 const TOOL_SETTINGS_SPEC = {
   "compiler": [
     ["cpk_name", "Output CPK name", "text", "The name of the CPK the compile makes, without .cpk, when Cup DLC mode is off. The game loads only a CPK its DpFileList.bin lists."],
@@ -2068,6 +2069,10 @@ const TOOL_SETTINGS_SPEC = {
     ["strict_file_type_check", "Strict file type check", "bool", "On, a file whose type an export may not hold is an error; off, it only gets an info message."],
     ["pass_through", "Keep folders with errors", "bool", "Usually only for making a cup's DLC: a file or folder with a content error is compiled anyway, where it can be. A folder whose name, roster number or required files are wrong is still left out."],
     ["teams_list_path", "Teams list file", "file", "The teams list each team's ID is taken from. A relative path starts from the data folder."],
+    // The Compiler draft's own quick_compile_close_on_success box, beside its Start as
+    // quick_compile.bat button, is the GIVEN its autorun reads; this row shows where a
+    // member finds the setting.
+    ["quick_compile_close_on_success", "Close after quick compile", "bool", "When quick_compile.bat started the compile, the window closes once the run ends with no error. It stays open after an error, a cancel or CPKs that could not be installed in the game. Warnings alone do not keep it open."],
   ],
   // The ruleset is the toolbar's dropdown (aatf_ruleset), not a row here. The draft's own
   // Aesthetics from exports control (its side panel) is the GIVEN the views read; this row
