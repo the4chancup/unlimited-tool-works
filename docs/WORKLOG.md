@@ -62,7 +62,7 @@ each line saying what it waits on.
   merged, its SWE-2 round owed; its look found one difference, fixed and seen fixed (`outcomelook`). The
   window's run strip, Cancel and close prompt, shared with the Compiler, are mapped (the upgrader's `strip`),
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
-  running (`stripcancel`), the close prompt next. The thirteen mutants the last mutation run missed in
+  merged (`stripcancel`), its round owed, the close prompt next. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
@@ -3916,6 +3916,11 @@ and no phase closes with one outstanding.
   docs-only commit made before a compaction, which `rules/scripts-and-git.md` allows. Its test seen failing
   on the global files dropped and on the project's put first; the loop restarted on the new code at 21:23
   - [ ] **S1ovrules** its SWE-2 round (a review tool: one round)
+- [ ] **MIDSLEEP** 2026-12-13, the overseer's firing 238: a foreground `sleep 45` in the middle of a chain
+  (`context_usage.py; sleep 45; tail ...`, 21:59) ran, where the harness blocks only a chain that starts with
+  `sleep`; the same wait came back at 20:17 and 20:38, costing the turn its minutes each time. The fix: a
+  Bash hook refusal of any foreground `sleep` past a few seconds wherever it stands in the command, the
+  message naming `run_in_background` and Monitor; a recurrence in real use, so a control is owed
 - [ ] **PADIDX** 2026-12-01 (a failure, cause not found yet): in words session 2,
   `game.py pad-serve`'s virtual pad landed at XInput index 1 and none of its input reached
   PES 2017; the run stopped the server and started a replacement of its own on the same
@@ -12286,12 +12291,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         caught it and the sidekick took `co Junk`, a stopped read. Its strip helper reads painted text, since
         accesskit gives a scrolled log's lines unscrolled bounds
         - [ ] **S1stripline** its SWE-2 loop's first round (shipped code), then Astra's
-      - [~] **stripcancel** Cancel during a run: the run checked before each export and between the files it
-        writes, a write cut short removing its staging folder, and the window's line, outcomes and accent after
-        it (DECISIONS 2026-12-13, what a cancelled run leaves; the draft's `cancelRun` fixed to match,
-        captures `.tmp/lead/canceldraft/`). SWE-2 Flash from 2026-12-13 22:09 in
-        `4cc-studio-temp/sk_stripcancel`, branch `sk/stripcancel` at `8aef45125` (brief
-        `.tmp/brief_stripcancel.md` there)
+      - [x] **stripcancel** 2026-12-13 `47dace063`, merged `10a0789fe`: Cancel during a run: the run checked before each export
+        and between the files it writes, a write cut short removing its staging folder, and the window's line,
+        outcomes and accent after it (DECISIONS 2026-12-13, what a cancelled run leaves; the draft's
+        `cancelRun` fixed to match, captures `.tmp/lead/canceldraft/`). SWE-2 Flash, 22:09 to about 22:29, in
+        `4cc-studio-temp/sk_stripcancel` (brief `.tmp/brief_stripcancel.md`, my rulings `.tmp/lead_rulings.md`
+        there). The crate's tests, clippy and fmt pass on my re-run (`.tmp/lead_verify.log` there)
+        - [ ] **S1stripcancel** its SWE-2 loop's first round (shipped code), then Astra's
       - [ ] **stripclose** the close prompt during a run, the Compiler's moved to `studio_core` and shared. The
         draft's `closeRequest` is in (`An upgrade is running`, Cancel and close, Keep upgrading; capture
         `.tmp/lead/canceldraft/d_close.png`); briefed once `stripcancel` merges, as both edit the upgrader's
