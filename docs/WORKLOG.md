@@ -46,8 +46,8 @@ each line saying what it waits on.
   (`a1sqshowfix`), their SWE-2 round owed.
   The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
-  cells come in four slices, the first merged (`rows`), its look and SWE-2 round owed; the next, its Boots and Gloves
-  lines, kits and team files (`lines`), runs on a sidekick.
+  cells come in four slices, the first merged (`rows`), its look and SWE-2 round owed; the second, its Boots and Gloves
+  lines, kits and team files, is merged too (`lines`), its look and SWE-2 round owed.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -103,7 +103,8 @@ each line saying what it waits on.
   ending its loop (`S1sqshow`), its fixes made (`s1sqshowfix`), and the tests' label lookup made to refuse a
   label two widgets share (`uniquelabel`), its round owed; its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
-  are merged (`sparse`, `flicker`), the first part of their review round running (`S1sqsparse`).
+  are merged (`sparse`, `flicker`), the first part of their review round ruled and the second owed
+  (`S1sqsparse`).
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -873,8 +874,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          before it ends: the shell's side and the spec texts (`.tmp/s1autorun_a.md`), the Compiler's code
          (`.tmp/s1autorun_b.md`), the tests (`.tmp/s1autorun_c.md`). Part A ran 2026-12-13 05:48 to 06:05,
          ruled 06:30 (rulings "Round S1autorun part A"): one accepted, a spec sentence listing the disabled
-         click's cases without a run already going, and one nit; part B starts once `S1sqsparse`'s part A
-         has ended
+         click's cases without a run already going, and one nit; part B starts after `S1sqsparse`'s
+         part B, which runs from 07:24
          - [ ] **s1autorunfix** the round's fixes over its three parts, in one slice once part C is ruled
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
@@ -2322,8 +2323,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           - [~] **S1sqsparse** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in two parts
             in `4cc-studio-temp/review_s1sqsparse` at `a193e1e91`: A, the selection model in `block.rs`
             (`.tmp/s1sqsparse_a.md`); B, its state, write and drawing in `squad.rs` and `grid.rs`
-            (`.tmp/s1sqsparse_b.md`). Part A runs from 2026-12-13 06:20; `S1autorun`'s part B follows it,
-            then this part B
+            (`.tmp/s1sqsparse_b.md`). Part A ran 2026-12-13 06:20 to 06:48 and is ruled (rulings
+            "Round S1sqsparse part A"): 6 accepted, one of reach (a) (a plain arrow at the table's edge keeps a block
+            selected), so the loop runs a second round over both parts' fixes. Part B runs from 2026-12-13
+            07:24
+            - [ ] **s1sqsparsefix** the accepted concerns of parts A and B, in one slice once part B is ruled
+            - [ ] **S2sqsparse** the loop's second round, over that slice
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
           scroll (the maintainer, in Firefox, with four pictures). Earlier probes clicked faster than a frame and
           kept the offset. Cause: a press redraws the table, which put its scroll back only on the next frame; for
@@ -11222,7 +11227,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       of `set_max_width`; in `team_compiler`, `fire_autorun` deleted from `tick` (`lib.rs:432`).
                       Answered 2026-12-13 by the lead (`cbebsurvfix` below, `bc799a428`). The pipeline runs
                       again from 06:46 (`.tmp/process/pipeline_20261213b.log`)
-                      - [ ] **cbebsurvfix** the seven answered: `gui_launch`'s launches waited on at most
+                      - [x] **cbebsurvfix** 2026-12-13 (`bc799a428`), the seven answered: `gui_launch`'s launches waited on at most
                         120 s, through `await_exit` moved from `crash_dump.rs` into the tests' shared
                         `common` module, so a launch that opens the window fails the test inside the runs'
                         150 s floor rather than timing out; the two `matches!` alternatives excluded, since only
@@ -11764,12 +11769,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [ ] **rowslook** the grid in the built window beside the draft's `grid()`: the legend, a read
             export's Face line, a message row, the Reading paint while a read runs
           - [ ] **S1euviewcellsrows** its SWE-2 round (shipped code)
-        - [~] **lines** the Boots and Gloves lines, the kit cells with their swatches, the team files'
+        - [x] **lines** the Boots and Gloves lines, the kit cells with their swatches, the team files'
           cells (Note, Logo, Common, Collar) and the left-out count cell, each taking its findings from
           the label (one finding, one cell: DECISIONS 2026-12-13). Its code map: a SWE-2 Flash search,
           2026-12-13 06:44 to 06:47 in `4cc-studio-temp/search_euviewcells` (findings
           `.tmp/lines_search.md.findings.md` there). SWE-2 Flash, in `4cc-studio-temp/sk_euviewcells`
-          (brief `.tmp/brief_euviewcells_lines.md` there)
+          from `8730c1b30` (brief `.tmp/brief_euviewcells_lines.md` there). Its first run, 06:59 to 07:22,
+          built the slice; the lead's review (`.tmp/lead/rulings_lines.md`) sent one rework, resumed 07:26 on
+          `.tmp/brief_euviewcells_lines_r1.md`: the team files in one table, the tests' copied setup shared,
+          and a test of the three empty places no test reached; it ended 07:32, landed as asked, and the lead
+          corrected one test helper's doc. Merged 2026-12-13 (`65b6401b7`, merge `cfe9e4f5a`): export_upgrader
+          345, 155 and 3, export_grid 92, aesthetics_export 262, team_compiler's all passing, clippy and fmt
+          clean (`.tmp/lead_lines_verify.log` there; main's code identical to the branch's)
+          - [ ] **lineslook** the three lines in the built window beside the draft's `gridRows`: worn IDs, a
+            kit's swatch, the team files' cells, an empty Collar's place, the left-out count
+          - [ ] **S1euviewcellslines** its SWE-2 round (shipped code)
         - [ ] **detail** the detail window with the upgrader's state names, From and To, the wearers, the
           left-out list, Open the old folder, Copy messages on a label; a double-click opens the old path;
           log lines act for cells (EU-GUI-11)

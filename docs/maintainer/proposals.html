@@ -114,6 +114,23 @@ in <code>DECISIONS.md</code>.</p>
   <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="p77">
+  <h3>P77: A hook that refuses inline Python</h3>
+  <p class="from">From: the lead, after running <code>python -c</code> twice on 2026-12-13 at 05:56,
+  having said at 05:12 it would not happen again</p>
+  <p>Your rule is that a script is written to a file, read back, and only then run. Nothing
+  enforces it: the rule is only words, and they did not hold.</p>
+  <p><b>Adds:</b> the Bash hook refuses a command that runs <code>python -c</code> or pipes code into
+  <code>python -</code>, naming the rule, as it already refuses a hidden <code>launchcheck.py</code>.</p>
+  <p><b>Costs:</b> a few lines in the hook and its test. A one-line check that would have been
+  harmless inline must go through a file too.</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
+    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
+</section>
+
 
 <h2>Ruled earlier</h2>
 <details>
