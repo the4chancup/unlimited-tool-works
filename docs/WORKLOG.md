@@ -52,7 +52,7 @@ each line saying what it waits on.
   files, merged too (`lines`), both their SWE-2 rounds owed; their look beside the draft is taken and its
   four differences fixed (`cellslookfix`) and seen fixed in a built window. The cells' detail window (`detail`) comes
   in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the other
-  cells' paths next.
+  cells' paths being built (`paths`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -2367,9 +2367,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               it added a press-frame assertion beyond the brief (the replaced selection still shown), kept.
               Merged 2026-12-13 (`51f16cb5d`, merge `b7d619a48`): save_editor 1,366 and 68, clippy and fmt clean
               (`.tmp/lead_s1sqsparsefix_verify.log` there)
-            - [ ] **S2sqsparse** the loop's second round, over that slice. Briefed 2026-12-13 in
+            - [/] **S2sqsparse** the loop's second round, over that slice. Briefed 2026-12-13 in
               `4cc-studio-temp/review_s2sqsparse` at `19509d7a4` (`.tmp/s2sqsparse.md`, one part over the fix's
-              580-line diff); it starts once no Devin sidekick runs
+              580-line diff); ran 09:22 to 09:48 (`G:/scratch/4cc-studio-temp/review_s2sqsparse`, grouped in
+              `.tmp/s2sqsparse.grouped.md` there); its ruling waits for the lead
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
               (questions.html `sq-sort-apart`); the build keeps each cell's column until then
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
@@ -11894,9 +11895,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             passing, clippy, fmt and the text gates clean (`.tmp/lead_detailwindow_verify.log` there). Its look
             beside the draft is owed with `paths`
             - [ ] **S1detailwindow** its SWE-2 round (shipped code)
-          - [ ] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
+          - [~] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
             (with the wearers' sentence), the kits, the portraits, the team files and the left-out count (its
-            list, no double-click), as the draft's `oldExport` and `detailPanel` give them
+            list, no double-click), as the draft's `oldExport` and `detailPanel` give them. A worn cell's To is
+            read from the planned writes: the link in the wearer's folder, else his folder when the folder
+            moved, else none (a folder with no model). The draft gained the sentence for one wearer whose
+            folder stays shared (PES 2015 to 2017, or a clash: `2f2c2c0ce`). SWE-2 Flash, from 2026-12-13
+            09:51 in `4cc-studio-temp/sk_detailpaths` at `2f2c2c0ce` (brief `.tmp/brief_detailpaths.md` there)
           - [ ] **log** the read's findings as log lines (`Severity - /team/ - code at <old path>`), each acting
             for its cell (hover, click), and Copy messages on the label from those lines
         - [ ] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
