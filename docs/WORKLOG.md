@@ -69,7 +69,7 @@ each line saying what it waits on.
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
   (`F697SURV`); the pipeline after them passed its gates and left 4 mutants alive (`CK4CBD`), which are
   answered (`4CBDSURV`); the pipeline over them and the strip (`CK4258`) passed its gates and left 6 mutants
-  alive and a test that failed in its recheck's copy, all answered (`4258SURV`); the next pipeline is owed.
+  alive and a test that failed in its recheck's copy, all answered (`4258SURV`); the pipeline over them is running (`CK4258b`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -11544,7 +11544,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         count's click opening the log on its lines) kill them, each seen red planted
                         (`.tmp/lead/p84perturb/strip_list.py`)
                         - [ ] **S14258surv** its SWE-2 round (four tests; shipped code's tests)
-                    - [ ] **CK4258b** the checkpoint pipeline again over main, once `4258SURV` is in
+                    - [~] **CK4258b** the checkpoint pipeline again over main, from 2026-12-13 23:35 at `bb1f87af2`
+                      (`.tmp/pipeline_bb1f87af.log`, `just pipeline --remote`): `4258SURV`, P84 and `s1detaillogfix`
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
