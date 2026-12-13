@@ -75,7 +75,8 @@ pub struct Tool {
     /// The edit buffers of the tool's section of the settings menu.
     settings_form: SettingsForm,
     /// The compile a `UTW --gui compiler compile` launch asked for, from `gui_run` until
-    /// its run ends.
+    /// its run ends or it is dropped: when the check ends with the Compile button disabled,
+    /// or when another run ends first.
     autorun: Autorun,
     /// The running-PES probe the savefile step asks: the real process list in
     /// production, a stub reporting no game under `cargo test` (`running_probe`),
@@ -316,7 +317,8 @@ fn check_settings(ctx: &ToolContext) -> (CommonSettings, toml::Table) {
 enum Autorun {
     /// No launch asked for one, or its run has ended or was dropped.
     Idle,
-    /// Waiting for the grid's first check to end, then compiling in this mode.
+    /// Waiting for the grid's first check to end, then compiling in this mode. It is dropped
+    /// when the Compile button would be disabled at the check's end or another run ends first.
     Queued(cli::Mode),
     /// Its run is in flight: when the run ends, the window may close.
     Running,
@@ -407,10 +409,11 @@ impl StudioTool for Tool {
     /// change what they describe; its detail window then reads its pictures again, and the
     /// check's findings replace the last check's at the top of the log. A refused check is
     /// the check's one `Error - ` line there. A queued autorun fires when a check ends
-    /// (`fire_autorun`); once its run ends with exit code 0, and with no Cancel clicked, the
-    /// window is asked to close when `quick_compile_close_on_success` is on. While a compile
-    /// runs, a frame is asked for at each whole second of its elapsed time, which the run
-    /// strip, the status bar and the window title show.
+    /// (`fire_autorun`), unless a run ends first: that run was the member's, so the command's
+    /// place is taken. Once the autorun's run ends with exit code 0, and with no Cancel
+    /// clicked, the window is asked to close when `quick_compile_close_on_success` is on.
+    /// While a compile runs, a frame is asked for at each whole second of its elapsed time,
+    /// which the run strip, the status bar and the window title show.
     fn tick(&mut self, ctx: &ToolContext) {
         let now = Instant::now();
         let compiling = self.run_log.is_running();
@@ -423,11 +426,15 @@ impl StudioTool for Tool {
             return;
         }
         if compiling {
-            if self.autorun == Autorun::Running {
-                self.autorun = Autorun::Idle;
-                if exit_code == Some(0) && !self.run_log.cancelled() && close_on_success(ctx) {
-                    ctx.request_close();
+            match self.autorun {
+                Autorun::Running => {
+                    self.autorun = Autorun::Idle;
+                    if exit_code == Some(0) && !self.run_log.cancelled() && close_on_success(ctx) {
+                        ctx.request_close();
+                    }
                 }
+                Autorun::Queued(_) => self.autorun = Autorun::Idle,
+                Autorun::Idle => {}
             }
             self.start_check(ctx);
         }
