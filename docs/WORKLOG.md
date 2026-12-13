@@ -59,8 +59,7 @@ each line saying what it waits on.
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
   missing from its From is fixed and merged (`detailfix`); the third, the read's findings as log lines
   (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is
-  merged, its SWE-2 round owed; its look found one difference, fixed, and the fixed build's capture is
-  next (`outcomelook`). The thirteen mutants the last mutation run missed in
+  merged, its SWE-2 round owed; its look found one difference, fixed and seen fixed (`outcomelook`). The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
@@ -12214,9 +12213,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           gates pass (`.tmp/lead_verify.log` there), and on main after the merge
           (`.tmp/lead/outcome_main_test.log`)
           - [ ] **S1outcome** its SWE-2 round (shipped code): briefed 2026-12-13 in
-            `4cc-studio-temp/review_outcome` at `1288995ac` (`.tmp/s1outcome.md`, one part over `.tmp/outcome.diff`,
-            630 lines); queued behind `S1detaillog` part a, `S1detaillog` part b and `S2detaile`
-          - [~] **outcomelook** the built window after a run beside the draft's `startRun`, on the portable
+            `4cc-studio-temp/review_outcome` at `6407ea531`, the look's fix included (`.tmp/s1outcome.md`, one part
+            over `.tmp/outcome.diff`, 638 lines); queued behind `S1detaillog` part a, `S1detaillog` part b and `S2detaile`
+          - [x] **outcomelook** the built window after a run beside the draft's `startRun`, on the portable
             copy's exports: a release build of `1288995ac` (`look_grid`) on a copy of their three old exports
             (`.tmp/outcome_look/app`, the PES 2021 save), the draft's `few` after its run
             (`.tmp/lead/outcomelook/`, `b_*.png` and `d_*.png`). `/bag/`, an Error on its label, is Not written:
@@ -12226,12 +12225,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             keeps the read's look (the brief's error). Fixed by the lead: the cell keeps the read's state, its
             Warning still making the label Upgraded with warnings, seen red on both wrong versions
             (`.tmp/lead/leftout_red.log`, `_red2.log`); the upgrader's checks pass (`.tmp/lead/leftout_verify.log`).
-            The fixed build's capture next
+            Committed `6407ea531`, and seen fixed on its release build (`b2_after.png`): `/co/`'s left-out cell
+            keeps its Ready fill and Warning ring
         - [ ] **writebar** the light bar along a cell being written (`plans/export_upgrader.md` "Cell states",
           as the Compiler's)
-        - [ ] **secondrun** a second run with no read between: the rows are the first read's, so the exports
-          the first run wrote show Not written; check whether the second run refuses them anyway (then that is
-          true) before any change
+        - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
+          the first run wrote show Not written. Checked 2026-12-13 on `6407ea531`'s release build
+          (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...
+          already exists", so Not written is true. No change
     - [ ] **strip** the run strip and its counts, made one widget with the Compiler's, never a copy;
       Cancel, and the close prompt during a run (EU-GUI-08, 12)
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
