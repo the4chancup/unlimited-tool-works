@@ -8,7 +8,9 @@ use std::io;
 use std::time::Duration;
 
 use export_grid::{ColumnGroup, Columns, LegendEntry, OpenButton, StateWords, Width, WindowLook};
-use studio_core::widgets::{add_enabled, dashed_rect, resting_edge, show_strip, text_box};
+use studio_core::widgets::{
+    CloseChoice, add_enabled, close_prompt, dashed_rect, resting_edge, show_strip, text_box,
+};
 use studio_core::{HelpTarget, Severity, ToolContext};
 
 use crate::Tool;
@@ -22,6 +24,10 @@ pub(crate) enum Intent {
     Upgrade,
     /// Cancel: the run in flight stops at its next check.
     Cancel,
+    /// The close prompt's answer while a run goes: Cancel and close cancels
+    /// the run and closes the window once it has ended, Keep upgrading
+    /// leaves both.
+    ClosePrompt(CloseChoice),
 }
 
 /// The grid's column groups, the Compiler's: a player's 23 positions, the
@@ -144,9 +150,20 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
     {
         tool.detail.go_to(cell);
     }
-    let intent = toolbar(ui, ctx, tool, running);
+    let mut intent = toolbar(ui, ctx, tool, running);
     arguments(ui, ctx, tool, running);
     list(ui, ctx, tool);
+    if tool.close_prompt {
+        if running {
+            if let Some(choice) = close_prompt(ui, "An upgrade is running", "Keep upgrading") {
+                tool.close_prompt = false;
+                intent = Some(Intent::ClosePrompt(choice));
+            }
+        } else {
+            // The run ended unanswered: the prompt closes, nothing is asked of the shell.
+            tool.close_prompt = false;
+        }
+    }
     if running || tool.reads.is_running() {
         // egui repaints only on input, and the run's events and the read's
         // rows arrive on their own: without this the window would advance
