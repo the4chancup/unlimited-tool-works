@@ -280,13 +280,14 @@ members use (`quick_upgrade.bat`) reads the same two.
   carry no tooltip of their own.
   - It shows the old paths a cell is read from and the path it is written to, its state, its
     findings, who wears a boots or gloves folder (and so whether it moves or stays shared),
-    the list of what is left out for the count's cell, and **Open the old folder**.
+    the list of what is left out for the count's cell, and **Open the old folder**, which opens
+    the old export's folder whichever cell the window is on.
   - It has no top box, since the upgrader has no 3D preview to keep the text below.
   - A label's window also offers **Copy messages**, the export's log lines.
   - A double-click opens the old path the cell is read from first: a folder, or a file's
     folder with the file selected. A label opens the old export's folder, and an archive
-    export opens the archive's folder with the archive selected. The IDs and the left-out
-    count's cells stand for no one path, so a double-click on them does nothing.
+    export opens the archive's folder with the archive selected. The left-out count's cell
+    stands for no one path, so a double-click on it does nothing.
   - A box of the Files look stands for its cells as a cell does. Where a left box and a
     right box stand for the same cell, both show its pin.
 - **A log line** is the Compiler's, `Severity - /team/ - code`, then ` at <the old path>`

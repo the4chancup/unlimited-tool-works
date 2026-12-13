@@ -777,6 +777,9 @@ row is edited afterwards.
 | 2026-12-13 | One home for a fact | SWE-2 rounds | A Squad comment said a box press moves the selection, and a test's comment named a column it never pressed (SWE-2, S1sqsparseb-7, S1sqsparseb-8) | 3, planned: the fix's brief lists each comment's cases from the code (`s1sqsparsefix`) | |
 | 2026-12-13 | Search, don't recall | SWE-2 rounds | The cells-apart brief named the draft's writes of the cells apart at a press and on entering the screen, not the sort's, so the build and the draft differ after a sort (SWE-2, S1sqsparseb-11) | 3, planned: a brief changing state the draft models pastes every write of it in the draft from a search (`s1sqsparsefix`) | |
 | 2026-12-13 | Search, don't recall | SWE-2 rounds | The worklog's `sqboxblock` said the build lacked a box flip over a block, which the cells-apart slice had made work, untested (SWE-2, S1sqsparseb-13) | 2, planned: the fix's test, and the item closed with it (`s1sqsparsefix`) | |
+| 2026-12-13 | Walk every path | SWE-2 rounds | A Compile clicked during the `--gui` launch's first check left the autorun queued, so it compiled the same exports again after the click's run (SWE-2, S1autorunb-1) | 2, planned: the fix's test, seen red on today's code (`s1autorunfix`) | |
+| 2026-12-13 | A test must fail for its reason | SWE-2 rounds | Two autorun tests passed on wrong versions: the close setting cached when the run starts, and a drop that compiles anyway once its refused run has ended within three ticks (SWE-2, S1autorunc-1, S1autorunc-12) | 2, planned: the fix's case and assertion, each seen red on its wrong version (`s1autorunfix`) | |
+| 2026-12-13 | One home for a fact | SWE-2 rounds | Two comments on the Compiler's autorun said its run always follows, missing the autorun dropped when the click would be disabled (SWE-2, S1autorunb-2) | 3, planned: the fix's brief lists each comment's cases from the code (`s1autorunfix`) | |
 
 ## The review
 

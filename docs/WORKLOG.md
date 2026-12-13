@@ -43,12 +43,14 @@ each line saying what it waits on.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed; the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
   round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
-  (`a1sqshowfix`), their SWE-2 round owed.
+  (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled, and its fixes are under
+  way (`s1autorunfix`). Astra's round over the settings section runs (`A1gridsettings`).
   The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
   cells come in four slices, the first merged (`rows`) and the second, its Boots and Gloves lines, kits and team
   files, merged too (`lines`), both their SWE-2 rounds owed; their look beside the draft is taken and its
-  four differences fixed (`cellslookfix`) and seen fixed in a built window.
+  four differences fixed (`cellslookfix`) and seen fixed in a built window. The cells' detail window (`detail`) comes
+  in three slices, the first, its frame filled for the label and the face cells, under way (`window`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -119,7 +121,8 @@ each line saying what it waits on.
   real input, so its fixes run (`s1euviewviewfix`) and a second round follows. The Compiler's settings form is
   merged and its look taken, its two differences from the draft fixed (`settingslookfix`), its review
   round next (`GRID/rest/settings`). The `--gui` launch that compiles and may close the window is
-  merged (`autorun`), its first round's part A ruled, part B run and its rulings owed, part C queued (`S1autorun`); Cancel's first
+  merged (`autorun`), its first round's part A ruled, its first round ruled, five accepted, one on a real input, so its fixes are under way
+  (`s1autorunfix`) and a second round follows them (`S1autorun`); Cancel's first
   slice and its run strip are merged, their SWE-2 rounds owed (`cancel`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
@@ -875,9 +878,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          before it ends: the shell's side and the spec texts (`.tmp/s1autorun_a.md`), the Compiler's code
          (`.tmp/s1autorun_b.md`), the tests (`.tmp/s1autorun_c.md`). Part A ran 2026-12-13 05:48 to 06:05,
          ruled 06:30 (rulings "Round S1autorun part A"): one accepted, a spec sentence listing the disabled
-         click's cases without a run already going, and one nit; part B ran 2026-12-13 07:50 to 08:10, its
-         rulings owed
-         - [ ] **s1autorunfix** the round's fixes over its three parts, in one slice once part C is ruled
+         click's cases without a run already going, and one nit; part B ran 2026-12-13 07:50 to 08:10,
+         ruled 08:36: two accepted, a Compile clicked during the first check leaving the autorun to
+         compile again after it, and two comments missing the dropped autorun; part C ran 08:27 to 08:46,
+         ruled 08:49: two accepted, the close setting never changed during a run and a drop's test reading
+         a moment, and a nit. Five accepted over the three parts, the click during the first check a real
+         input, so the loop runs a second round
+         - [~] **s1autorunfix** the round's fixes over its three parts (S1autoruna-1, S1autorunb-1, -2,
+           S1autorunc-1, -12, and the nit S1autorunc-4), with `BC79SURV`'s mutant in the same `tick` (its
+           `request_repaint_after` deleted), for which `ToolContext::set_wake` becomes public so a tool's
+           tests can record the frames it asks for. SWE-2 Flash, in `4cc-studio-temp/sk_autorunfix` (branch
+           `sk/autorunfix`) from `19509d7a4`, since 2026-12-13 08:51 (brief `.tmp/brief_autorunfix.md` there)
+         - [ ] **S2autorun** the loop's second SWE-2 round, over `s1autorunfix`
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
        wrote from the bundled `settings.toml`'s comments. Merged 2026-12-12 (`sk/gridsettings`,
@@ -909,9 +921,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            no test build compiles (equivalent); `text_row` without `end_row()` fails `settingslookfix`'s
            width test (seen red); `has_settings_view` returning false fails `studio`'s registry test, which
            the crate's mutation run does not run
-       - [ ] **A1gridsettings** Astra's round over the section, its width fix and `s1gridsettingsfix`, owed
+       - [~] **A1gridsettings** Astra's round over the section, its width fix and `s1gridsettingsfix`, owed
          now that the SWE-2 loop has ended. Briefed 2026-12-13 in `4cc-studio-temp/review_a1gridsettings` at
-         `bedc9dcfd` (`.tmp/a1gridsettings.md`, three diffs there, 68 KB), queued on Codex after `A1sqshow`
+         `bedc9dcfd` (`.tmp/a1gridsettings.md`, three diffs there, 68 KB); running on Codex since 09:06
        - [x] **settingslook** the built menu's Compiler section beside the draft's, in a build whose version
          carries `vgl27` (every other build keeps the Compiler command-line only and leaves its section out).
          Seen 2026-12-13 on the `look_grid` build at `ccb771b42` (its Compiler taken off `CLI_ONLY`), opened
@@ -2338,7 +2350,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               it added a press-frame assertion beyond the brief (the replaced selection still shown), kept.
               Merged 2026-12-13 (`51f16cb5d`, merge `b7d619a48`): save_editor 1,366 and 68, clippy and fmt clean
               (`.tmp/lead_s1sqsparsefix_verify.log` there)
-            - [ ] **S2sqsparse** the loop's second round, over that slice
+            - [ ] **S2sqsparse** the loop's second round, over that slice. Briefed 2026-12-13 in
+              `4cc-studio-temp/review_s2sqsparse` at `19509d7a4` (`.tmp/s2sqsparse.md`, one part over the fix's
+              580-line diff); it starts once no Devin sidekick runs
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
               (questions.html `sq-sort-apart`); the build keeps each cell's column until then
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
@@ -11245,12 +11259,6 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       Answered 2026-12-13 by the lead (`cbebsurvfix` below, `bc799a428`). The pipeline ran
                       again 06:46 to 08:29 (`.tmp/process/pipeline_20261213b.log`): `bc799a428` passed the
                       checkpoint and the Linux gates; its mutation half missed 18, for `BC79SURV`
-                    - [ ] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
-                      or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
-                      17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
-                      case-blind matches; `read.rs`' kit-copy filters and an `||`; `gui_run.rs`' error lines; `view/mod.rs`'
-                      help link and empty state; two stale exclusions in `upgrade/mod.rs`) and `team_compiler`'s
-                      `request_repaint_after` in `tick`. Some sit in code changed since; each is read at main first
                       - [x] **cbebsurvfix** 2026-12-13 (`bc799a428`), the seven answered: `gui_launch`'s launches waited on at most
                         120 s, through `await_exit` moved from `crash_dump.rs` into the tests' shared
                         `common` module, so a launch that opens the window fails the test inside the runs'
@@ -11269,6 +11277,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           `version_row`), joined to the next round on the shell
                       - [ ] **S1widthfix** its SWE-2 round over the lead's test fix, joined to the next round on
                         the upgrader's window
+                    - [/] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
+                      or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
+                      17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
+                      case-blind matches; `read.rs`' kit-copy filters and an `||`; `gui_run.rs`' error lines; `view/mod.rs`'
+                      help link and empty state; two stale exclusions in `upgrade/mod.rs`) and `team_compiler`'s
+                      `request_repaint_after` in `tick`. Four answered 2026-12-13 by the lead: the two kit-copy
+                      filters are the two stale exclusions' mutants, their code moved unchanged from `upgrade_export`
+                      into `read_export` by the `read` slice, so the entries now name `read.rs` and `read_export`
+                      (`.cargo/extra_mutants.toml`). The rest:
+                      - [ ] **bc79upgrader** the upgrader's other thirteen, each a test or an exclusion with its
+                        reason, once `window` is merged: most of their tests sit in its files (`grid_rows.rs`,
+                        `view/tests.rs`)
+                      - the Compiler's `request_repaint_after` in `tick` goes with `s1autorunfix`, which changes
+                        the same function
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
                       merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
                       MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High
@@ -11839,15 +11861,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             and Common with an empty Collar place, `2 out` and `1 out`. One difference, for `cellslookfix`: the
             IDs and the words drawn at the cells' 11 points, where the draft draws 9 and 10
           - [ ] **S1euviewcellslines** its SWE-2 round (shipped code)
-        - [ ] **detail** the detail window with the upgrader's state names, From and To, the wearers, the
+        - [~] **detail** the detail window with the upgrader's state names, From and To, the wearers, the
           left-out list, Open the old folder, Copy messages on a label; a double-click opens the old path;
           log lines act for cells (EU-GUI-11). Its code map: a SWE-2 Flash search, 2026-12-13 07:42 to 07:46 in
           `4cc-studio-temp/search_euviewcells` (findings `.tmp/detail_search.md.findings.md` there): today no
           cell carries a path, the window's state words and its top box are fixed in `export_grid`, and the
-          read's findings never reach the log. In two slices, after `cellslookfix` (the same files):
-          - [ ] **window** the window's content: the upgrader's state words, no top box, From and To per cell
-            kind (the draft's `detailPanel`), the wearers' sentence, Open the old folder on the export's folder,
-            and a double-click on the cell's first old path (none on the IDs and the count)
+          read's findings never reach the log. In three slices, after `cellslookfix` (the same files):
+          - [~] **window** the window's frame, filled for the label and the face cells: the upgrader's state
+            words (one home with its legend), no top box, From and To, the Error note on every cell of an export
+            with an Error, Open the old folder on the export's folder whichever cell, and a double-click on the
+            cell's first old path, through a file manager both tools share. The plan's "IDs" that opened nothing
+            was the VGL27 mode's cell, gone with it: the plan now names the left-out count alone. SWE-2 Flash,
+            in `4cc-studio-temp/sk_euviewcells` from `b1f061d9b` (main merged in), since 2026-12-13 08:44
+            (brief `.tmp/brief_detailwindow.md` there)
+          - [ ] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
+            (with the wearers' sentence), the kits, the portraits, the team files and the left-out count (its
+            list, no double-click), as the draft's `oldExport` and `detailPanel` give them
           - [ ] **log** the read's findings as log lines (`Severity - /team/ - code at <old path>`), each acting
             for its cell (hover, click), and Copy messages on the label from those lines
         - [ ] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
