@@ -541,6 +541,13 @@ A single primary action:
 - **Compile**: the only button in the default view. During a compile it becomes **Cancel**.
   While the DpFileList upgrade runs it is disabled: the upgrade has no Cancel.
 
+  Closing the window during a compile brings the Compiler's view forward with a prompt, **A
+  compile is running**, `Cancelling writes nothing and replaces no CPK.`, and two buttons:
+  **Cancel and close** cancels the compile and closes the window once the run has ended;
+  **Keep compiling** leaves both as they were (TC-GUI-23; the shell's part is `core/gui.md`'s
+  close). During the DpFileList upgrade, which takes moments and has no Cancel, the close waits
+  for it to end and asks nothing.
+
   It is a **split button**: the main part runs the compile in the *current output mode*, the
   arrow part opens the mode list above it, the list's right edge at the arrow's (see "Output
   modes and targets" in the Writer section):

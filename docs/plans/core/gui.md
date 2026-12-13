@@ -1478,7 +1478,7 @@ A tool with a run in flight (a compile, an upgrade) reports it through the same 
 prompt offers two choices:
 
 - to close once the run has ended, cancelling it first where the tool has a Cancel (the
-  Compiler's, above; an upgrade has none and runs to its end), the close request going back
+  Compiler's compile, above, and the Export upgrader's run), the close request going back
   when the run ends;
 - or to keep the window.
 

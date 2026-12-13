@@ -22337,3 +22337,14 @@ for one frame.
 Why: the maintainer found the exact version overengineered for what it does. The member sees the
 matching line either way, and the estimate needs no workaround of egui's painting.
 Plan: `plans/core/gui.md`, the help's "Search" bullet.
+
+## 2026-12-13 — team_compiler — the close prompt during a compile, and none during the DpFileList upgrade
+Decision: closing the window during a compile shows the Compiler's prompt **A compile is running**
+with **Cancel and close** and **Keep compiling** (drafted in `tools/team_compiler.js`'s
+`closeRequest`). During the DpFileList upgrade, which has no Cancel, the close waits for the
+upgrade to end and asks nothing.
+Why: the plan gave the prompt's two choices but no words. The upgrade takes moments, so a prompt
+for it would ask about a run that has already ended by the time the member reads it, while closing
+during it unasked could leave the renames half done.
+Plan: `plans/team_compiler/gui.md`, the Compile bullet; `plans/core/gui.md`, the close during a run,
+whose "an upgrade has none" now names the Export upgrader's Cancel, which its own plan gives it.

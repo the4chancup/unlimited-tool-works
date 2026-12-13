@@ -19,7 +19,7 @@
 // The wrapper keeps the view's names out of the host's scope; its body is left
 // unindented, as in tools/save_editor.js.
 // Names this script uses without declaring them (render, h, row, weak, strong,
-// button, combo, cb, collapsing, window_, closeWindow, publishNotice,
+// button, combo, cb, collapsing, window_, closeWindow, closeAppWindow, publishNotice,
 // shellPesVersion, switchToTool, toolActivity, mmss, EXE_FOLDER, appendLog,
 // logPanel, openHelp, openOutputStub, named, registerTool, CATALOG,
 // COMPILE_TEAMS, closeMenus, inWin, mdInline) are the host's, index.html.
@@ -1631,8 +1631,21 @@ function linkOpen(scr, keys) {
   pick("sort", "sort", Object.keys(SORTS));
 }
 
+// The view's closeRequest hook (the title bar's Close, the shell's draft
+// control): a compile in flight holds the window's close with a prompt
+// (TC-GUI-23). Cancel and close cancels the run and lets the window go once
+// the run has ended; Keep compiling leaves both as they were.
+function closeRequest() {
+  if (!S.run) return false;
+  switchToTool("compiler");
+  window_("A compile is running", h("p", {}, "Cancelling writes nothing and replaces no CPK."),
+    [button("Cancel and close", () => { closeWindow(); cancelRun(); closeAppWindow(); render(); }),
+     button("Keep compiling", closeWindow)], "close-during-run");
+  return true;
+}
+
 registerTool({ id: "compiler", css: TEAM_COMPILER_CSS, draw: drawView,
-  controls: draftControls, screen, linkKeys, linkOpen, onKey,
+  controls: draftControls, screen, linkKeys, linkOpen, onKey, closeRequest,
   // The screens scripts/drafts/draft_shots.py captures, as the links this view writes.
   shots: ["compiler/main", "compiler/main?detail=a.label", "compiler/main?detail=adv.player.11",
     "compiler/main?run=done", "compiler/main?mode=sideload&column=1",

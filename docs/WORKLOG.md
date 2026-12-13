@@ -41,7 +41,8 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
-  its run strip merged too (`strip`), its SWE-2 round owed; the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
+  its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt with a sidekick
+  (`close`); the seven mutants the last checkpoint missed are with a sidekick too (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
   round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
@@ -822,7 +823,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      the right edges aligned. The draft's menu had stood 3.5 px past the arrow, its width
      measured while the window's edge squeezed it; fixed there and in the Export upgrader's
      More menu.
-   - [ ] **rest** [after 1c] The view's later slices, each on Opus, from the maintainer's go, given
+   - [ ] **rest** [after 1c] The view's later slices, on SWE-2 Flash Medium since 2026-12-13 (Opus before:
+     the maintainer asked whether they needed it, and nothing in their record did), from the maintainer's go, given
      2026-12-12 with Release 0.1.0, which needs the Compiler working in full in its window (`REL010`,
      whose `scope` orders these slices):
      - [~] **cancel** cancellation and the run strip during a run: Compile becomes Cancel and stops the
@@ -838,7 +840,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        `.tmp/cancel.md`, findings `.tmp/cancel.findings.md` there). It found that nothing but the writer's
        own failure cancels a run today, that a budget cancelled mid-run would still promote the partial
        CPK, and that no tool reports a run in flight to the close or the status bar. Sliced in three, in
-       this order, each on Opus:
+       this order, the first two on Opus:
        - [x] **stop** Cancel during a compile: merged 2026-12-13 04:41 (`b28b5a7fd`, merge `1f0ce0849`), Opus,
          landed first time. The button reads Cancel during a compile, the DpFileList upgrade keeping its
          disabled button (DECISIONS 2026-12-13); a handle the window holds cancels the compile's memory
@@ -871,9 +873,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            ticking each second with no input, the status bar and the title while another tool is in view,
            the run's line once it ends
          - [ ] **S1strip** its SWE-2 loop's first round (shipped code), then Astra's
-       - [ ] **close** the close prompt during a run (TC-GUI-23, ST-RUN-06), the Compiler's cancelling
-         first and the Export upgrader's running to its end, through `hold_close`. Its model, Opus or
-         SWE-2, is asked on `questions.html`
+       - [~] **close** the Compiler's prompt when the window is closed during a compile (TC-GUI-23),
+         through `hold_close`: Cancel and close, or Keep compiling; during the DpFileList upgrade the close
+         waits for its end and asks nothing (DECISIONS 2026-12-13). Drafted 2026-12-13 (`tools/team_compiler.js`
+         `closeRequest`, captured by `.tmp/lead/draft_closerun_shot.py`). The Export upgrader's prompt comes
+         with its own Cancel (its `strip` item, EU-GUI-08), not here. SWE-2 Flash Medium in
+         `4cc-studio-temp/sk_close` (brief `.tmp/brief_close.md` there)
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
        code 0 when `quick_compile_close_on_success` is on (TC-GUI-18, ST-RUN-03), the setting's row in the
        Compiler's settings section. Merged 2026-12-13 (`sk/autorun`, `146276c29`): Opus, landed first time;
@@ -11337,12 +11342,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       11:14 to 12:24 at `69415b03d` (`.tmp/process/pipeline_r11.log`): the tests passed here and on
                       the VPS (7722 and 7688), but the mutation run left 7 mutants alive, so the checkpoint refs
                       stay at `bc799a42`
-                      - [ ] **CK69SURV** the 7 mutants the checkpoint at `69415b03d` missed, each answered by a
+                      - [~] **CK69SURV** the 7 mutants the checkpoint at `69415b03d` missed, each answered by a
                         test or a ruling (`mutants.diff/missed_all.txt`, listed at the end of
                         `.tmp/process/pipeline_r11.log`): `export_grid`'s `open_in_file_manager`, `show`'s `+`
                         and `span`'s guard; the upgrader's `portraits_planned`, `kit_positions`' `&&` (an area
                         `detailfix` changed since) and `export_label`'s archive words; `team_compiler`'s
-                        `settings_form` `row` clamp. A sidekick slice from main, then the pipeline again
+                        `settings_form` `row` clamp. A sidekick slice from main, then the pipeline again. Read at
+                        `01ee975e7`: `open_in_file_manager` only calls the OS (an exclusion in `.cargo/mutants.toml`;
+                        the tools' tests pass a recorder); `span`'s `EmptyWide` guard differs only in a group of wide
+                        columns (an `export_grid` test); `show`'s `+` adds each row's gap to the scroll height; the
+                        clamp differs on a negative `cpk_part_max_size`, drawn unchanged. SWE-2 Flash Medium from
+                        2026-12-13 12:53 in `4cc-studio-temp/sk_ck69surv` (brief `.tmp/brief_ck69surv.md` there)
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
