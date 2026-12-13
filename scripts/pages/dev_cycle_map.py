@@ -223,166 +223,6 @@ EDGES = [
     ("release", "ci"), ("ci", "release"),
 ]
 
-# The kinds of control, strongest first.
-KINDS = {1: "Cause removed", 2: "Refusing check", 3: "Written rule", 4: "Review"}
-
-# What guards each step, which the cycle's look-ahead reads:
-# by node id, (the costliest miss that can get through the step, whether that miss lasts, the
-# controls that stop that miss as (kind, what)). A miss lasts when it is hard to undo or
-# reaches members. A check that guards something else at the step is left out: listed,
-# it would make the step look guarded against a miss it never stops.
-GUARDS = {
-    "directives": ("A rule set in chat alone, so later sessions work against it.", False, [
-        (3, "the lead's rules: a ruling about the project goes to AGENTS.md, CONTRIBUTING.md "
-            "or a plan, with a DECISIONS.md entry, never to the lead's memory")]),
-    "look": ("Built UI work on a draft the maintainer never called buildable, done again "
-             "once the draft changes.", False, [
-        (3, "no built-UI work before the draft is called buildable; the worklog lists the "
-            "buildable drafts")]),
-    "answers": ("An answer that never reaches the plan, so the work goes on from the old "
-                "text.", False, [
-        (3, "an answer moves into the plan and DECISIONS.md, or a worklog note when it "
-            "changes no plan, and its card leaves the page")]),
-    "ingame_ok": ("A look confirmed in Edit mode that a match shows differently.", False, [
-        (3, "Edit mode suffices but for an outfielder's second kit onward, which needs a "
-            "match, and seasonal kit logos, which need the pre-match menu or a match")]),
-    "release": ("A release cut from a commit the gates never passed: nothing makes the tag "
-                "wait for them, and the release workflow builds whatever commit the tag "
-                "names.", True, []),
-    "plans": ("A plan section stating the wrong behaviour, built as written.", False, [
-        (3, "work that changes behaviour is briefed from a plan section, and a "
-            "contradiction stops the work"),
-        (4, "review rounds on plan sections")]),
-    "decisions": ("A choice with no entry, argued again in a later session.", False, [
-        (3, "a decision entry follows its plan edit at once")]),
-    "acceptance": ("A scenario no test cites, so its behaviour can break with the suite "
-                   "green.", False, [
-        (2, "the acceptance gate lists every scenario with no citing test or manual check "
-            "line, and refuses them at a phase's close")]),
-    "questions": ("A maintainer-only question decided by the lead, or parked and "
-                  "forgotten.", False, [
-        (3, "a maintainer-only question goes to the questions page the moment it is "
-            "parked")]),
-    "worklog": ("A step kept out of the worklog, so a compaction loses it.", False, [
-        (2, "handover_state_sync.py refuses a bullet of the handover's running and next "
-            "lists naming no worklog item"),
-        (3, "every code named to the maintainer is a worklog item from then on")]),
-    "spec": ("A spec sentence the code no longer bears out, read by the next plan and the "
-             "help.", False, [
-        (3, "a change of behaviour lists the texts that state the old one"),
-        (4, "the converge audit, plan sections against the code, before they move into "
-            "the spec")]),
-    "log": ("A CHANGELOG line that misstates a change, or a change members would notice "
-            "with no line: either reaches members in the release notes.", True, [
-        (3, "the changelog's headings rule and the readings of member-facing text"),
-        (4, "the maintainer approves the release's CHANGELOG section before a cut")]),
-    "plan_write": ("A recommendation applied where only the maintainer could choose: the "
-                   "game's behaviour, cup practice, a preference.", False, [
-        (3, "AGENTS.md \"When the plan has gaps\""),
-        (4, "the turn report names each applied choice, for the maintainer to reverse")]),
-    "draft": ("A built window that departs from its draft unseen.", False, [
-        (3, "the built window is captured beside its draft at each state the look names, "
-            "and at the tool's first open, and compared before any look reaches the "
-            "maintainer"),
-        (4, "the maintainer's run of the tasks page")]),
-    "brief": ("A brief naming a function that does not exist, or leaving out a path the "
-              "change reaches.", False, [
-        (3, "the briefing skill's maxims: search, don't recall; walk every path; run the "
-            "brief's premises"),
-        (4, "the diff review")]),
-    "critical": ("A wrong fixture or golden file, or a test of the lead's own that passes on "
-                 "a wrong version, so a wrong output passes every test after it.", False, [
-        (3, "the lead writes them itself, with real identities and values copied from an "
-            "authoritative source or a real file"),
-        (3, "before the review round of a test the lead wrote, the likeliest wrong "
-            "versions of the code it tests go through perturb_check.py, and each must turn "
-            "the test red"),
-        (4, "review rounds")]),
-    "diff_review": ("A test that cannot fail, or a failure a suppression hides, passes the "
-                    "review.", False, [
-        (3, "the honesty and design sweeps"),
-        (4, "mutants-diff's survivors on the changed lines, each triaged: a line no test "
-            "checks leaves its mutants alive"),
-        (4, "perturb_check.py over the wrong versions each new test's brief names, which "
-            "refuses a perturbation its test stays green under, run before the merge")]),
-    "rulings": ("A real defect rejected as an edge case.", False, [
-        (3, "an accepted concern names its reach, and a possible edge case the code does "
-            "not settle goes to the maintainer")]),
-    "commit": ("A detail of the maintainer's private life in a commit, kept by the history "
-               "once pushed.", True, [
-        (3, "nothing personal in a tracked file or a commit message, and a slip is "
-            "scrubbed from history before a push"),
-        (4, "commit.py prints a warning naming a personal line, and the commit goes on")]),
-    "converge": ("A phase closed with a requirement missing or untested.", False, [
-        (2, "the acceptance gate's strict mode refuses every scenario with no citing test "
-            "or manual check line"),
-        (4, "the converge audit by a reviewer of another family")]),
-    "implement": ("A new test that already passed on the old code, so it proves nothing.",
-                  False, [
-        (3, "each new test fails first on the old code, its red run in the report"),
-        (4, "mutants-diff's survivors on the changed lines, each triaged")]),
-    "report": ("A report claiming a red run or a pass it never saw.", False, [
-        (3, "the report pastes the failing assertion and the output"),
-        (4, "the lead reruns the tests and reads the whole diff, which shows a false pass "
-            "but not a red run that never happened")]),
-    "rework": ("A rework that fixes the site named and not its siblings.", False, [
-        (3, "a fix names every site of the same shape, from a search"),
-        (4, "the next review round")]),
-    "ingame_run": ("The maintainer's own save written over by the game itself, after a "
-                   "change confirmed in Edit mode: the scripts refuse only their own "
-                   "writes.", True, [
-        (3, "a run that changes a save backs it up first, and a look is never confirmed "
-            "in Edit mode")]),
-    "swe": ("A round that read less than its surface, taken for a full review.", False, [
-        (3, "a surface past the reviewer's window is split, and a report's first lines are "
-            "read before ruling")]),
-    "argon": ("A round that read less than its surface, taken for a full review.", False, [
-        (3, "the files no read named are counted from the round's events before ruling"),
-        (3, "a surface is split into module groups a round can read whole")]),
-    "astra": ("A round blocked from reading, taken for a review.", False, [
-        (3, "a report's first lines are read before ruling")]),
-    "unit": ("A test that hangs, or asserts nothing.", False, [
-        (2, "the test runner stops a unit or integration test past the time limit in "
-            ".config/nextest.toml and fails it; a doc test has no limit"),
-        (4, "mutants-diff's survivors on the changed lines, each triaged")]),
-    "accept_tests": ("A test citing a scenario it does not prove.", False, [
-        (4, "the citation audit's flags, each ruled")]),
-    "gates": ("A test or gate that silently stops running, so its failures go unseen.",
-              False, [
-        (3, "the justfile names each script test by hand, and nothing checks that list "
-            "yet")]),
-    "citation": ("A flagged citation never ruled.", False, [
-        (3, "every flag is ruled before a crate's review")]),
-    "parity": ("A new difference from Red's output called intended without a census.",
-               False, [
-        (3, "a difference is intended only once a census of the real exports shows ours "
-            "right for each")]),
-    "census": ("A census over a subset of the files, read as covering them all.", False, [
-        (1, "a query of the census index prints a control or scope count beside every "
-            "count, so none stands alone"),
-        (3, "a census of a format's files gets a control count of its own")]),
-    "ci": ("A red CI run on main that nobody reads.", False, [
-        (3, "the lead reads CI after a push, and the handover stamps the pushed commit's "
-            "result")]),
-    "mdiff": ("A mutant left untested, counted as caught.", False, [
-        (2, "the checkpoint keeps its gated commit when mutants-diff leaves mutants "
-            "untested; mutants-diff leaves out a crate in no driver job, as save_editor is "
-            "until its tests are lightened")]),
-    "extra": ("A kind of extra mutant that stops being made, so its survivors go unseen.",
-              False, [
-        (2, "the tests of the extra mutants' scanner")]),
-    "whole": ("A run that fills a disk and stops every other job.", False, [
-        (2, "the driver's VPS lane claims no shard below its disk floor, and a remote run "
-            "refuses a disk under it"),
-        (3, "on this PC, which has no floor, the lead's watcher warns under 40 GB free")]),
-    "closure": ("A closure run that misses a crate's changed lines.", False, [
-        (2, "the closure run fails for a crate with no record of its last whole-crate "
-            "run, but passes over a crate in no driver job")]),
-    "triage": ("A real survivor ruled equivalent, so its assertion is never written.",
-               False, []),
-}
-
-
 LEFT, TOP, COL_W, BOX_W, BOX_H, ROW_TOP, ROW_STEP = 150, 40, 205, 176, 30, 14, 40
 BOW = 0.18
 WIDTH = LEFT + len(STAGES) * COL_W + 10
@@ -405,9 +245,6 @@ assert len(EDGES) == len(set(EDGES)), "an edge appears twice"
 for n in NODES:
     assert n[2] in BAND_Y and 0 <= n[3] < len(STAGES) and n[4] >= 0, n[0]
     assert len(n[1]) * 6.5 <= BOX_W - 8, f"label too long for its box: {n[1]}"
-assert set(GUARDS) == set(ids), "a step without its guards, or guards for no step"
-for key, (_, _, controls) in GUARDS.items():
-    assert all(kind in KINDS for kind, _ in controls), key
 
 
 def box(node):
@@ -457,13 +294,8 @@ svg.append('<g>')
 for node in NODES:
     key, label, _, _, _, about = node
     x, y = box(node)
-    miss, _, controls = GUARDS[key]
-    guards = "\n".join(f"{KINDS[kind]}: {what}." for kind, what in controls) or (
-        "Nothing stops it.")
-    svg.append(f'<g class="node" data-name="{key}" '
-               f'data-label="{html.escape(label)}" data-about="{html.escape(about)}" '
-               f'data-miss="{html.escape(miss)}" data-guards="{html.escape(guards)}">'
-               f'<title>{html.escape(label)}: '
+    svg.append(f'<g class="node" data-name="{key}" data-label="{html.escape(label)}" '
+               f'data-about="{html.escape(about)}"><title>{html.escape(label)}: '
                f'{html.escape(about)}</title><rect x="{x:.1f}" y="{y}" width="{BOX_W}" '
                f'height="{BOX_H}" rx="2"/><text x="{x + BOX_W / 2:.1f}" y="{y + 20}" '
                f'font-size="12" text-anchor="middle">{html.escape(label)}</text></g>')
@@ -512,7 +344,6 @@ svg.focus .node.on { opacity: 1; }
 #about { min-height: 2.8em; font-size: 15px; color: var(--text); width: WIDTHpx;
   max-width: none; }
 #about b { margin-right: 6px; }
-#guards { white-space: pre-line; min-height: 4.2em; width: WIDTHpx; max-width: none; }
 #about .hint { color: var(--hint); }
 .key span { display: inline-block; width: 22px; height: 3px; vertical-align: middle;
   margin: 0 4px 0 14px; }
@@ -537,9 +368,7 @@ repository's <code>AGENTS.md</code>, <code>docs/CONTRIBUTING.md</code> and
 <p class="key">Click a step to keep it highlighted and add it to the page address
 (<code>#brief</code>); click it again to let go. Arrows:<span class="uses"></span>what it feeds
 <span class="usedby"></span>what feeds it</p>
-<p id="about"><span class="hint">Hover over a step to see what it is, the costliest miss that
-can get through it, and what stops that miss.</span></p>
-<p id="guards"></p>
+<p id="about"><span class="hint">Hover over a step to see what it is.</span></p>
 SVG
 <script>
 const themeButton = document.getElementById("theme");
@@ -560,7 +389,6 @@ const edges = [...svg.querySelectorAll(".edge")];
 const nodes = [...svg.querySelectorAll(".node")];
 const about = document.getElementById("about");
 const hint = about.firstElementChild;
-const guardsLine = document.getElementById("guards");
 let pinned = null;
 // Leaving a box waits before the map falls back to the pinned one (or to none): moving
 // from one box to the next crossed the gap between them, and the whole map flickered.
@@ -572,7 +400,6 @@ function show(name) {
   if (!node) {
     svg.classList.remove("focus");
     about.replaceChildren(hint);
-    guardsLine.textContent = "";
     return;
   }
   svg.classList.add("focus");
@@ -586,8 +413,6 @@ function show(name) {
   const title = document.createElement("b");
   title.textContent = node.dataset.label;
   about.append(title, node.dataset.about);
-  guardsLine.textContent = "Costliest miss: " + node.dataset.miss + "\\n" +
-    node.dataset.guards;
 }
 function pin(name) {
   pinned = nodes.some(n => n.dataset.name === name) ? name : null;

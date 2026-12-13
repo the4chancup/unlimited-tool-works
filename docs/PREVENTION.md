@@ -794,9 +794,8 @@ assumed a run keeps its logs inside its worktree, and these kept theirs elsewher
   rule: the pile-up this page exists to cut. So a look-ahead works from evidence too, of a
   kind that needs no incident:
   - the log's near misses;
-  - a map of the cycle's steps, kept as data in the dev cycle chart's script
-    (`scripts/pages/dev_cycle_map.py`): each step with what guards it, of which kind
-    ("Controls" above), what a miss there costs and whether it can be undone;
+  - a map of the cycle's steps ("The cycle's guards" below): each step with what guards it,
+    of which kind ("Controls" above), what a miss there costs and whether it can be undone;
   - for the second outcome, the program's own last guards: for each kind of file the suite
     writes for the game (a CPK, a save), the check it runs on what it wrote, and what a
     member sees when that check fails. "With no warning" is about this guard, which no step
@@ -826,6 +825,56 @@ assumed a run keeps its logs inside its worktree, and these kept theirs elsewher
   its drills and their results, and its predictions: the weak spots it judged likely to fail. The next look-ahead
   checks them both ways: which predicted weak spots failed, and which incidents since came
   from steps it judged sound. That is how the sessions learn what they are good at finding.
+
+## The cycle's guards
+
+The map a look-ahead works from ("Looking ahead" above). Each step of the dev cycle chart, by its
+name there, is listed with the costliest miss that can get through it, whether that miss lasts (it is hard
+to undo, or reaches members), and the controls that stop that miss, by kind ("Controls" above).
+A check that guards something else at the step is left out: listed, it would make the step look
+guarded against a miss it never stops.
+
+| Step | Costliest miss | Lasts | What stops it |
+|---|---|---|---|
+| Directives | A rule set in chat alone, so later sessions work against it. | no | Written rule: the lead's rules: a ruling about the project goes to AGENTS.md, CONTRIBUTING.md or a plan, with a DECISIONS.md entry, never to the lead's memory. |
+| Draft look | Built UI work on a draft the maintainer never called buildable, done again once the draft changes. | no | Written rule: no built-UI work before the draft is called buildable; the worklog lists the buildable drafts. |
+| Answers and rulings | An answer that never reaches the plan, so the work goes on from the old text. | no | Written rule: an answer moves into the plan and DECISIONS.md, or a worklog note when it changes no plan, and its card leaves the page. |
+| In-game look | A look confirmed in Edit mode that a match shows differently. | no | Written rule: Edit mode suffices but for an outfielder's second kit onward, which needs a match, and seasonal kit logos, which need the pre-match menu or a match. |
+| Release and push | A release cut from a commit the gates never passed: nothing makes the tag wait for them, and the release workflow builds whatever commit the tag names. | yes | Nothing |
+| Plans | A plan section stating the wrong behaviour, built as written. | no | Written rule: work that changes behaviour is briefed from a plan section, and a contradiction stops the work.<br>Review: review rounds on plan sections. |
+| DECISIONS.md | A choice with no entry, argued again in a later session. | no | Written rule: a decision entry follows its plan edit at once. |
+| Acceptance section | A scenario no test cites, so its behaviour can break with the suite green. | no | Refusing check: the acceptance gate lists every scenario with no citing test or manual check line, and refuses them at a phase's close. |
+| Maintainer pages | A maintainer-only question decided by the lead, or parked and forgotten. | no | Written rule: a maintainer-only question goes to the questions page the moment it is parked. |
+| WORKLOG.md | A step kept out of the worklog, so a compaction loses it. | no | Refusing check: handover_state_sync.py refuses a bullet of the handover's running and next lists naming no worklog item.<br>Written rule: every code named to the maintainer is a worklog item from then on. |
+| Spec | A spec sentence the code no longer bears out, read by the next plan and the help. | no | Written rule: a change of behaviour lists the texts that state the old one.<br>Review: the converge audit, plan sections against the code, before they move into the spec. |
+| CHANGELOG, README | A CHANGELOG line that misstates a change, or a change members would notice with no line: either reaches members in the release notes. | yes | Written rule: the changelog's headings rule and the readings of member-facing text.<br>Review: the maintainer approves the release's CHANGELOG section before a cut. |
+| Plan and decide | A recommendation applied where only the maintainer could choose: the game's behaviour, cup practice, a preference. | no | Written rule: AGENTS.md "When the plan has gaps".<br>Review: the turn report names each applied choice, for the maintainer to reverse. |
+| UI draft | A built window that departs from its draft unseen. | no | Written rule: the built window is captured beside its draft at each state the look names, and at the tool's first open, and compared before any look reaches the maintainer.<br>Review: the maintainer's run of the tasks page. |
+| Brief | A brief naming a function that does not exist, or leaving out a path the change reaches. | no | Written rule: the briefing skill's maxims: search, don't recall; walk every path; run the brief's premises.<br>Review: the diff review. |
+| Correctness-critical code | A wrong fixture or golden file, or a test of the lead's own that passes on a wrong version, so a wrong output passes every test after it. | no | Written rule: the lead writes them itself, with real identities and values copied from an authoritative source or a real file.<br>Written rule: before the review round of a test the lead wrote, the likeliest wrong versions of the code it tests go through perturb_check.py, and each must turn the test red.<br>Review: review rounds. |
+| Diff review and sweeps | A test that cannot fail, or a failure a suppression hides, passes the review. | no | Written rule: the honesty and design sweeps.<br>Review: mutants-diff's survivors on the changed lines, each triaged: a line no test checks leaves its mutants alive.<br>Review: perturb_check.py over the wrong versions each new test's brief names, which refuses a perturbation its test stays green under, run before the merge. |
+| Rulings | A real defect rejected as an edge case. | no | Written rule: an accepted concern names its reach, and a possible edge case the code does not settle goes to the maintainer. |
+| Commit | A detail of the maintainer's private life in a commit, kept by the history once pushed. | yes | Written rule: nothing personal in a tracked file or a commit message, and a slip is scrubbed from history before a push.<br>Review: commit.py prints a warning naming a personal line, and the commit goes on. |
+| Converge audit | A phase closed with a requirement missing or untested. | no | Refusing check: the acceptance gate's strict mode refuses every scenario with no citing test or manual check line.<br>Review: the converge audit by a reviewer of another family. |
+| Implement, red first | A new test that already passed on the old code, so it proves nothing. | no | Written rule: each new test fails first on the old code, its red run in the report.<br>Review: mutants-diff's survivors on the changed lines, each triaged. |
+| Report | A report claiming a red run or a pass it never saw. | no | Written rule: the report pastes the failing assertion and the output.<br>Review: the lead reruns the tests and reads the whole diff, which shows a false pass but not a red run that never happened. |
+| Rework | A rework that fixes the site named and not its siblings. | no | Written rule: a fix names every site of the same shape, from a search.<br>Review: the next review round. |
+| In-game run | The maintainer's own save written over by the game itself, after a change confirmed in Edit mode: the scripts refuse only their own writes. | yes | Written rule: a run that changes a save backs it up first, and a look is never confirmed in Edit mode. |
+| SWE-2 rounds | A round that read less than its surface, taken for a full review. | no | Written rule: a surface past the reviewer's window is split, and a report's first lines are read before ruling. |
+| Neon rounds | A round that read less than its surface, taken for a full review. | no | Written rule: the files no read named are counted from the round's events before ruling.<br>Written rule: a surface is split into module groups a round can read whole. |
+| Astra rounds | A round blocked from reading, taken for a review. | no | Written rule: a report's first lines are read before ruling. |
+| Unit & integration tests | A test that hangs, or asserts nothing. | no | Refusing check: the test runner stops a unit or integration test past the time limit in .config/nextest.toml and fails it; a doc test has no limit.<br>Review: mutants-diff's survivors on the changed lines, each triaged. |
+| Acceptance tests | A test citing a scenario it does not prove. | no | Review: the citation audit's flags, each ruled. |
+| Gates | A test or gate that silently stops running, so its failures go unseen. | no | Written rule: the justfile names each script test by hand, and nothing checks that list yet. |
+| Citation audit | A flagged citation never ruled. | no | Written rule: every flag is ruled before a crate's review. |
+| Library parity vs Red | A new difference from Red's output called intended without a census. | no | Written rule: a difference is intended only once a census of the real exports shows ours right for each. |
+| Census | A census over a subset of the files, read as covering them all. | no | Cause removed: a query of the census index prints a control or scope count beside every count, so none stands alone.<br>Written rule: a census of a format's files gets a control count of its own. |
+| CI on the push | A red CI run on main that nobody reads. | no | Written rule: the lead reads CI after a push, and the handover stamps the pushed commit's result. |
+| mutants-diff | A mutant left untested, counted as caught. | no | Refusing check: the checkpoint keeps its gated commit when mutants-diff leaves mutants untested; mutants-diff leaves out a crate in no driver job, as save_editor is until its tests are lightened. |
+| Extra mutant kinds | A kind of extra mutant that stops being made, so its survivors go unseen. | no | Refusing check: the tests of the extra mutants' scanner. |
+| Whole-crate run (VPS, PC) | A run that fills a disk and stops every other job. | no | Refusing check: the driver's VPS lane claims no shard below its disk floor, and a remote run refuses a disk under it.<br>Written rule: on this PC, which has no floor, the lead's watcher warns under 40 GB free. |
+| Closure run | A closure run that misses a crate's changed lines. | no | Refusing check: the closure run fails for a crate with no record of its last whole-crate run, but passes over a crate in no driver job. |
+| Survivor triage | A real survivor ruled equivalent, so its assertion is never written. | no | Nothing |
 
 ## Drills
 

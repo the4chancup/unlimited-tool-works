@@ -3026,8 +3026,9 @@ and no phase closes with one outstanding.
       costliest miss, whether that miss lasts (hard to undo, or reaches members) and only
       the controls that stop that miss, each with its kind. A lasting miss stopped by
       nothing stronger than a written rule or a review makes a weak spot, drawn dashed and
-      listed under the chart (both removed 2026-12-13: the maintainer never asked for them,
-      and they never went through a proposal). The refusing checks come from a SWE-2 lookup of the gates,
+      listed under the chart. On 2026-12-13 the chart lost the weak spots and the map, which
+      the maintainer had never asked to see on it: the map is now a table in
+      `PREVENTION.md`, "The cycle's guards", and weak spots are no longer marked. The refusing checks come from a SWE-2 lookup of the gates,
       `commit.py`, CI, the mutation scripts and the lead's hooks
       (`.tmp/lead/cycle/controls_findings.md`). Written on Opus, so each step's miss and
       whether it lasts are a draft for `review1`. Four weak spots: a release tag that nothing
