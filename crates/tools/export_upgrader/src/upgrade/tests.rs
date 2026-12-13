@@ -1,5 +1,9 @@
+use super::read::first_of_two_colors;
 use super::*;
+use crate::messages::{UnmigratedReason, unmigrated};
+use crate::players::path_scope;
 use crate::test_support::{complete_old, file_count, progress_events, scratch, test_ctx};
+use vtree::ScopePath;
 
 /// The run's `unmigrated_content` findings as (scope path, context) pairs.
 fn unmigrated_findings(
@@ -22,6 +26,59 @@ fn unmigrated_findings(
             _ => None,
         })
         .collect()
+}
+
+/// Every path below `folder`, a folder as `None` and a file as a hash of
+/// its bytes, sorted: what a read must leave untouched.
+fn tree(folder: &Path) -> Vec<(PathBuf, Option<u64>)> {
+    use std::hash::{Hash, Hasher};
+    let mut entries = Vec::new();
+    let mut dirs = vec![folder.to_path_buf()];
+    while let Some(dir) = dirs.pop() {
+        for entry in fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                dirs.push(path.clone());
+                entries.push((path, None));
+            } else {
+                let mut hash = std::collections::hash_map::DefaultHasher::new();
+                fs::read(&path).unwrap().hash(&mut hash);
+                entries.push((path, Some(hash.finish())));
+            }
+        }
+    }
+    entries.sort();
+    entries
+}
+
+/// The export the read tests share: `co Spring` under `root`, its Note
+/// holding a team colour that does not read and an `Other/` file the
+/// steps leave, completed by `complete_old`, the PES 21 fixture save
+/// written as `EDIT` beside it. Returns the root, the `check_export`
+/// invocation and the args a run takes.
+fn read_fixture(name: &str) -> (PathBuf, Invocation, UpgradeArgs) {
+    let root = scratch(name);
+    let export = root.join("co Spring");
+    fs::create_dir_all(export.join("Other")).unwrap();
+    fs::write(
+        export.join("co Note.txt"),
+        "Team: /co/\r\n\r\nTeam Colours:\r\n- 1st: 048 146 082\r\n- 2nd: blue\r\n- 3rd: 000 000 000\r\n",
+    )
+    .unwrap();
+    fs::write(export.join("Other/readme.txt"), b"readme").unwrap();
+    complete_old(&export);
+    let save = root.join("EDIT");
+    fs::write(&save, pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
+    let args = UpgradeArgs {
+        exports: vec![export.clone()],
+        all: None,
+        savefile: Some(save),
+        loose: false,
+        coverage: None,
+        output: None,
+    };
+    let invocation = check_export(&export, &args).unwrap();
+    (root, invocation, args)
 }
 
 #[cfg(windows)]
@@ -671,4 +728,81 @@ fn an_unused_pairs_dds_is_dropped_and_the_other_copies_written() {
     assert!(!player.join("kit1.dds").exists(), "{player:?}");
     assert!(!player.join("kit1.ftex").exists(), "{player:?}");
     assert!(out.join("Kits/p2/kit.dds").is_file(), "{out:?}");
+}
+
+#[test]
+fn reading_an_export_writes_nothing() {
+    let (root, invocation, args) = read_fixture("read_writes_nothing");
+    let save = EditFile::load(args.savefile.as_ref().unwrap()).unwrap();
+    let before = tree(&root);
+
+    let outcome = read_export(&invocation, &args, Some(&save)).unwrap();
+
+    let read = match outcome {
+        ReadOutcome::Read(read) => read,
+        ReadOutcome::Stopped(finding) => panic!("the read stopped: {finding:?}"),
+    };
+    assert!(!read.planned.is_empty());
+    assert_eq!(tree(&root), before);
+}
+
+#[test]
+fn the_read_s_findings_are_the_upgrade_s_input_findings_in_order() {
+    let (_root, invocation, args) = read_fixture("read_findings_order");
+    let save = EditFile::load(args.savefile.as_ref().unwrap()).unwrap();
+
+    let read = match read_export(&invocation, &args, Some(&save)).unwrap() {
+        ReadOutcome::Read(read) => read,
+        ReadOutcome::Stopped(finding) => panic!("the read stopped: {finding:?}"),
+    };
+    // Each group the order assertion leans on holds its finding.
+    assert!(
+        read.heading
+            .iter()
+            .any(|m| m.code.code.as_ref() == "coverage_tag_chosen"),
+        "{:?}",
+        read.heading
+    );
+    assert!(
+        read.root.iter().any(|m| {
+            m.code.code.as_ref() == "unmigrated_content"
+                && matches!(&m.scope, Scope::File { path, .. } if path.as_str() == "co Note.txt")
+                && m.context
+                    .iter()
+                    .any(|(key, value)| key == "reason" && value == "colors_unreadable")
+        }),
+        "{:?}",
+        read.root
+    );
+    assert!(
+        read.fallback.iter().any(|m| {
+            m.code.code.as_ref() == "leftover_dropped"
+                && matches!(&m.scope, Scope::File { path, .. } if path.as_str() == "Other/readme.txt")
+        }),
+        "{:?}",
+        read.fallback
+    );
+
+    let (ctx, events_rx) = test_ctx();
+    run(&args, &ctx).unwrap();
+    drop(ctx);
+    let sent: Vec<Message> = events_rx
+        .iter()
+        .filter_map(|envelope| match envelope.event {
+            PipelineEvent::Message(message) if message.scope.export_id() == Some(INPUT) => {
+                Some(message)
+            }
+            _ => None,
+        })
+        .collect();
+    // The order `write_export` sends the four lists in.
+    let expected: Vec<Message> = read
+        .heading
+        .iter()
+        .chain(&read.root)
+        .chain(&read.steps)
+        .chain(&read.fallback)
+        .cloned()
+        .collect();
+    assert_eq!(sent, expected);
 }
