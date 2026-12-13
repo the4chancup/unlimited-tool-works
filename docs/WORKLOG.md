@@ -42,7 +42,8 @@ each line saying what it waits on.
   job (`driver`, machinery already built: its open steps are paused below).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   the strip next (`cancel`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
-  round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes next.
+  round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes run on
+  Flash (`a1sqshowfix`).
   The Export upgrader window's first round's fixes are merged, its second round owed.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
@@ -2408,8 +2409,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               columns change; the held run is narrower than its heading when no player holds a shown card; the
               help does not say what the toggle does; six test gaps; one doc. Rejected: a settings type error
               (the framework's), a zoom rounding, an unknown word typed by hand, the chips' names built per draw
-              - [ ] **a1sqshowfix** those fixes, one SWE-2 Flash slice, briefed 2026-12-13 in
-                `4cc-studio-temp/sk_a1sqshowfix` (`.tmp/brief_a1sqshowfix.md` there). The draft came first: its
+              - [~] **a1sqshowfix** those fixes, one SWE-2 Flash slice, briefed 2026-12-13 in
+                `4cc-studio-temp/sk_a1sqshowfix` (branch `sk/a1sqshowfix` at `c09f09bf7`, `.tmp/brief_a1sqshowfix.md`
+                there), on SWE-2 Flash Medium from 04:49 (log `.tmp/sk_a1sqshowfix.log`). The draft came first: its
                 Squad table follows the players selected together on each draw while cells are selected apart
                 (`squadTable`, after the `SQ.follow` branch), as the plan's "Cells selected apart" says; that
                 behaviour's capture in the draft is owed with the slice's look, the draft's shot list holding no
