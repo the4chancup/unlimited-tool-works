@@ -40,7 +40,7 @@ each line saying what it waits on.
 
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The Export upgrader's window: the first part of its first SWE-2 round is running (`S1euviewview`).
+- The Export upgrader's window: the third part of its first SWE-2 round is running (`S1euviewview`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -810,13 +810,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        `JoinHandle`, where DECISIONS 2026-10-19 "a run's events wake the GUI on emit" sends the verdict as the
        run channel's last message before a wake (`S1euviewshare-3`). A run that `autorun` started and the
        member cancels never closes the window, whatever its exit code (TC-GUI-18)
-     - [ ] **autorun** `UTW --gui compiler compile` compiles once the first check ends, closing on
-       success when `quick_compile_close_on_success` says so (TC-GUI-18, ST-RUN-03), and the setting's
-       row in the Compiler's settings section, drafted 2026-12-13 in `TOOL_SETTINGS_SPEC`. The window
-       closes on a run that exits 0, the code the command line gives a run with no Error finding, so the
-       slice needs no `Complete` event: `CommandRun`'s end hands the code over. `quick_compile.bat` keeps
-       its console form until `wiring` takes the Compiler out of `CLI_ONLY` (`plans/core/architecture.md`
-       "Launch modes"). On Opus, briefed from the `settings` slice's search and a read of HEAD
+     - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
+       code 0 when `quick_compile_close_on_success` is on (TC-GUI-18, ST-RUN-03), the setting's row in the
+       Compiler's settings section. Merged 2026-12-13 (`sk/autorun`, `146276c29`): Opus, landed first time;
+       the lead's review read the whole diff and reran the four crates' tests, clippy, fmt and the text gates
+       (`just verify-slice`), and `gui_launch` passed on Linux. The branch commit moved the built autorun
+       into the spec ("Launch modes", the trait's `gui_run`, the Compiler's settings and CLI). Its look
+       goes with `wiring`, before which every build but the VGL organizer's refuses the launch
+       - [ ] **S1autorun** its SWE-2 loop's first round (shipped code), then Astra's
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
        wrote from the bundled `settings.toml`'s comments. Merged 2026-12-12 (`sk/gridsettings`,
@@ -11519,9 +11520,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [~] **S1euviewview** its SWE-2 loop's first round (shipped code), then Astra's, with `share`'s.
           Briefed in `4cc-studio-temp/review_s1euviewview` at `ce28a6fe1`, so it reads the window as the
           later commits left it, in three parts, each started when the round before it ends: the slice's
-          code (`.tmp/s1euviewview_a.md`, its trio started 2026-12-13 02:03), its tests
-          (`.tmp/s1euviewview_b.md`), and the fixes `euviewlookfix` and `euviewrelookfix`, code and tests
-          (`.tmp/s1euviewview_c.md`, about 660 lines; `S1euviewlookfix`)
+          code (`.tmp/s1euviewview_a.md`, run 2026-12-13 02:03 to 02:33), its tests
+          (`.tmp/s1euviewview_b.md`, run 02:34 to 03:26), and the fixes `euviewlookfix` and `euviewrelookfix`,
+          code and tests (`.tmp/s1euviewview_c.md`, about 660 lines; `S1euviewlookfix`; started 03:29). Part A
+          ruled 02:37 (the lead's rulings file, under its name): 6 of 12 accepted, one of reach (a), a tip
+          during a run. Part B ruled 03:28: 14 of 34 accepted, none of reach (a), ten tests that pass on a
+          wrong version (the empty `old_exports` the bundle ships, the plural, a second run, a version with no
+          save, Upgrade with no export, the newest save, the help link, Switch while idle, the mtimes, the
+          accent's edge) and four against a rule or the brief. Whether the loop goes on waits for part C's
+          count. The fixes go to one slice after part C, `s1euviewviewfix`: the run moved out of `view/`, the
+          Save field's width, Upgrade's tip, five doc comments, part B's tests
         - [/] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
           each notice, walked in from the sidebar as a tester's build shows it. Seen 2026-12-12 on the
           `look_grid` build at `ccb771b42` (`.tmp/lead/euviewlook/`: `b_empty.png` beside `draft_empty.png`,
@@ -11565,7 +11573,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
-      export with an Error not written (EU-GUI-01's Grid half, 02's count cell, 03, 11)
+      export with an Error not written (EU-GUI-01's Grid half, 02's count cell, 03, 11). Its code map:
+      a SWE-2 Flash search, run 2026-12-13 02:42 to 02:48 in `4cc-studio-temp/search_euviewcells` (brief
+      `.tmp/euviewcells.md`, findings `.tmp/euviewcells.findings.md` there). Briefed once `s1euviewviewfix`
+      has merged, since that fix moves the window's run out of `view/mod.rs`, the file this slice changes
     - [ ] **strip** the run strip and its counts, made one widget with the Compiler's, never a copy;
       Cancel, and the close prompt during a run (EU-GUI-08, 12)
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
@@ -11576,7 +11587,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
-    readme's lines on it, the help topics of both views, and their CHANGELOG lines
+    readme's lines on it, `studio`'s `gui_launch` test's Compiler row (it expects today's CLI-only
+    refusal), the help topics of both views with the `--gui` launch and its setting, and their
+    CHANGELOG lines. With it, `autorun`'s look in the built window: `quick_compile.bat` opening the
+    Compiler, its compile after the first check, the window closing on success with the setting on
+    and staying open on an Error, each beside the draft's `Start as quick_compile.bat`
   - [/] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `acdc68e46`:
