@@ -209,11 +209,15 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
                 catalog: &tool.catalog,
                 pictures: &mut |_| None,
             };
+            let rows = tool
+                .outcome_rows
+                .as_deref()
+                .unwrap_or_else(|| tool.reads.rows());
             let grid = export_grid::show(
                 ui,
                 (TOOL_ID, "grid"),
                 &COLUMNS,
-                tool.reads.rows(),
+                rows,
                 checking,
                 &mut tool.detail,
                 &mut sources,

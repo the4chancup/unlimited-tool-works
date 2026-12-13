@@ -260,23 +260,38 @@ impl Tool {
                 return;
             }
         };
-        self.start_run(ctx, move |ctx| cli::run(&matches, ctx));
+        let keys: Vec<String> = upgrade::exports_in(&old_exports(ctx))
+            .map(|paths| {
+                paths
+                    .iter()
+                    .map(|path| grid_rows::key_of(path, &crate::source::source_name(path)))
+                    .collect()
+            })
+            .unwrap_or_default();
+        self.start_run(ctx, keys, move |ctx| cli::run(&matches, ctx));
     }
 
     /// Starts `command` on a thread of its own as the window's run: an
     /// earlier run's lines go, the read's stay ahead of the run's, a fresh
     /// formatter (export ids restart with each run), the written-export
-    /// count and the accent reset. The click calls it with the upgrade's
-    /// command; a test calls it with a command that waits on it.
+    /// count and the accent reset. `keys` are the rows the run's events
+    /// name, in the run's order; the click passes its listing's, a test
+    /// passes none. The click calls it with the upgrade's command; a test
+    /// calls it with a command that waits on it.
     pub(crate) fn start_run(
         &mut self,
         ctx: &ToolContext,
+        keys: Vec<String>,
         command: impl FnOnce(&ToolContext) -> Result<u8, CliError> + Send + 'static,
     ) {
         self.lines.truncate(self.read_len);
         self.formatter = EventLines::new();
         self.upgraded = 0;
         self.written = false;
+        self.run_keys = keys;
+        self.run_written = vec![false; self.run_keys.len()];
+        self.passed = 0;
+        self.outcome_rows = None;
         self.run = Some(CommandRun::start(ctx, command));
     }
 
@@ -298,12 +313,18 @@ impl Tool {
     }
 
     /// `tick`'s poll of the read, beside `tick_run`'s: an ended read's rows
-    /// reach the grid and its findings the head of the log, a new read's
-    /// lines replacing the old read's ahead of the run's; a read whose
-    /// thread panicked leaves the rows and logs one line after the read's.
+    /// reach the grid and its findings the head of the log, the last run's
+    /// outcomes going with them: the read's states are the truth from then
+    /// on; a new read's lines replacing the
+    /// old read's ahead of the run's; a read whose thread panicked leaves the
+    /// rows and logs one line after the read's.
     pub(crate) fn tick_reads(&mut self) {
         match self.reads.poll() {
             ReadPoll::Rows => {
+                self.run_keys.clear();
+                self.run_written.clear();
+                self.passed = 0;
+                self.outcome_rows = None;
                 let (lines, cells) = self.reads.log();
                 self.lines.splice(..self.read_len, lines.iter().cloned());
                 self.read_len = lines.len();
@@ -329,13 +350,41 @@ impl Tool {
         self.read_cells.get(line)
     }
 
-    /// `envelope`'s line pushed to the log when the log shows the event, a
-    /// `migration_clean` finding also counted: the verdict an export gets only
-    /// when it was written.
+    /// The run past its first `count` exports: their written marks are final,
+    /// so the grid's rows take their outcomes.
+    fn pass_exports(&mut self, count: usize) {
+        if count > self.passed {
+            self.passed = count;
+            self.outcome_rows = Some(grid_rows::with_outcomes(
+                self.reads.rows(),
+                &self.run_keys,
+                &self.run_written[..count],
+            ));
+        }
+    }
+
+    /// `envelope`'s line pushed to the log when the log shows the event. A
+    /// `migration_clean` finding counts one written export and marks its key's
+    /// run written; an event of a later run passes every export before it.
     fn append_event(&mut self, envelope: &PipelineEventEnvelope) {
-        if let PipelineEvent::Message(message) = &envelope.event
-            && message.code.code.as_ref() == Code::MigrationClean.as_str()
+        let clean = matches!(
+            &envelope.event,
+            PipelineEvent::Message(message)
+                if message.code.code.as_ref() == Code::MigrationClean.as_str()
+        );
+        if let Some(index) = envelope
+            .run_id
+            .0
+            .checked_sub(upgrade::FIRST_RUN.0)
+            .map(|index| index as usize)
+            && index < self.run_keys.len()
         {
+            self.pass_exports(index);
+            if clean {
+                self.run_written[index] = true;
+            }
+        }
+        if clean {
             self.upgraded += 1;
         }
         let source = |name: &str| name.to_owned();
@@ -344,12 +393,14 @@ impl Tool {
         }
     }
 
-    /// The run's end, as the notice it publishes: the exports it wrote counted
-    /// from its `migration_clean` findings — `Upgraded N export(s)` with Open
-    /// exports folder when at least one was written (Switch to the Compiler
-    /// takes the accent until the next run starts), `No export upgraded: check
-    /// the log` in the error colour with no action when none was.
+    /// The run's end: every export it has not passed gets its outcome, then
+    /// the notice it publishes — the exports it wrote counted from its
+    /// `migration_clean` findings, `Upgraded N export(s)` with Open exports
+    /// folder when at least one was written (Switch to the Compiler takes the
+    /// accent until the next run starts), `No export upgraded: check the log`
+    /// in the error colour with no action when none was.
     fn finish_run(&mut self, ctx: &ToolContext) {
+        self.pass_exports(self.run_keys.len());
         if self.upgraded == 0 {
             ctx.notify(Notice {
                 text: "No export upgraded: check the log".to_owned(),

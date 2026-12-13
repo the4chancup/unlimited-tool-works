@@ -24,6 +24,7 @@ use crate::test_support::scratch;
 mod detail;
 mod list;
 mod log;
+mod outcome;
 mod rows;
 mod run;
 
@@ -601,20 +602,28 @@ fn read_to_end(w: &mut Window) {
 }
 
 /// `text` replacing the Save field's whole content: the field clicked to
-/// focus it, all selected, then the text event; the frame after's nodes.
+/// focus it, all selected and deleted (an empty text event deletes
+/// nothing), then the text event; the frame after's nodes.
 fn replace_save(w: &mut Window, text: &str) -> Vec<accesskit::Node> {
     let nodes = draw_empty(w);
     let at = centre(save_field(&nodes));
     draw(w, press(at));
     draw(w, release(at));
-    let select_all = egui::Event::Key {
-        key: egui::Key::A,
+    let key = |key, modifiers| egui::Event::Key {
+        key,
         physical_key: None,
         pressed: true,
         repeat: false,
-        modifiers: egui::Modifiers::COMMAND,
+        modifiers,
     };
-    draw(w, vec![select_all, egui::Event::Text(text.to_owned())]);
+    draw(
+        w,
+        vec![
+            key(egui::Key::A, egui::Modifiers::COMMAND),
+            key(egui::Key::Backspace, egui::Modifiers::NONE),
+            egui::Event::Text(text.to_owned()),
+        ],
+    );
     draw_empty(w)
 }
 
@@ -2223,7 +2232,7 @@ fn during_a_run_the_controls_are_disabled_and_the_window_repaints() {
         "premise: an idle frame asks for no repaint"
     );
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-    w.tool.start_run(&w.ctx, move |_ctx| {
+    w.tool.start_run(&w.ctx, Vec::new(), move |_ctx| {
         release_rx.recv().expect("the test releases the run");
         Ok(0)
     });
