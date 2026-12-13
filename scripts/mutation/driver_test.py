@@ -47,6 +47,8 @@ SCRIPTS_TREE = subprocess.run(
     check=True,
 ).stdout.strip()
 LIVE_GIT = mutants.git
+# Every test but its own has it stubbed (`Driver.setUp`).
+STATUS_ROLLING = driver.status_rolling
 
 
 def pinned_git(*args: str, **kwargs) -> subprocess.CompletedProcess:
@@ -167,6 +169,7 @@ class Driver(unittest.TestCase):
         self.held: list = []
         self.takes: list[tuple] = []
         self.vps_down = False
+        self.rolled: list[bool] = []
         self.out = io.StringIO()
         self.enter([
             mock.patch.object(mutants, "git", pinned_git),
@@ -185,6 +188,8 @@ class Driver(unittest.TestCase):
                 driver.extra_mutants, "workspace_crates",
                 lambda root: self.fail("a test reached cargo metadata"),
             ),
+            # `status`'s last part lists the crates: its own test calls it.
+            mock.patch.object(driver, "status_rolling", lambda: self.rolled.append(True)),
             mock.patch.object(mutants, "extract_tree", self.extract_tree),
             mock.patch.object(mutants, "local_mutants", self.local_mutants),
             mock.patch.object(driver, "run_extra_pass", self.run_extra_pass),
@@ -1382,6 +1387,46 @@ class Driver(unittest.TestCase):
             cwd=SCRIPTS, capture_output=True, text=True, check=True,
         ).stdout
         self.assertEqual(driver.commit_date(HEAD_COMMIT), int(shown))
+
+    def test_status_lists_the_rolling_order_with_each_crate_s_last_run_and_the_total(self):
+        """fpk, never checked, comes first and adds nothing; cpk's last check
+        is its kept run's end (1600, past its commit's 700), fmdl's too
+        (3900); fpc is left out, a rolling job of it being queued. Each run
+        lasts from its `queued` to its `launched_from.txt`'s time."""
+        mutants_diff.write_checked("cpk", "c" * 40, mutants_diff.CHECKED)
+        for crate, queued, ended in (("cpk", 100, 1600), ("fmdl", 0, 3900)):
+            kept = mutants_diff.ROLLING / crate
+            kept.mkdir(parents=True)
+            stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(queued))
+            (kept / "job.json").write_text(json.dumps({"crate": crate, "queued": stamp}),
+                                           encoding="utf-8")
+            (kept / "launched_from.txt").write_text("d" * 40 + "\n", encoding="utf-8")
+            os.utime(kept / "launched_from.txt", (ended, ended))
+        running = self.driver / "queue" / "20261213T000000-fpc"
+        running.mkdir(parents=True)
+        (running / "job.json").write_text(json.dumps({"crate": "fpc", "rolling": True}),
+                                          encoding="utf-8")
+        with (
+            mock.patch.object(
+                driver.extra_mutants, "workspace_crates",
+                lambda root: {name: root / name for name in ("cpk", "fmdl", "fpc", "fpk")},
+            ),
+            mock.patch.object(mutants, "LOCAL_ONLY_CRATES", frozenset()),
+            mock.patch.object(mutants, "EXCLUDED_CRATES", frozenset()),
+            mock.patch.object(driver, "commit_date", {"c" * 40: 700}.__getitem__),
+        ):
+            STATUS_ROLLING()
+
+        def checked(moment):
+            return time.strftime("%Y-%m-%d %H:%M", time.localtime(moment))
+
+        self.assertEqual(self.out.getvalue().splitlines(), [
+            "driver: rolling order, after the queued jobs:",
+            "driver:   fpk: never checked, no run yet; done after 0 min",
+            f"driver:   cpk: checked {checked(1600)}, last run 25 min; done after 25 min",
+            f"driver:   fmdl: checked {checked(3900)}, last run 1 h 05 min; "
+            "done after 1 h 30 min",
+        ])
 
     def test_queue_rolling_queues_the_crate_pick_names_with_its_extra_pass(self):
         """Each of the three readings decides: with the checked commits left
@@ -4895,6 +4940,7 @@ class Driver(unittest.TestCase):
         self.assertIn("20260101T000000-fpk diff: 1 waiting, 1 running, 1 done", out)
         self.assertIn("20260102T000000-ftex: 1 waiting, 2 running, 1 done", out)
         self.assertNotIn("20260103T000000-dds_convert", out)
+        self.assertEqual(self.rolled, [True], "the rolling order follows the lanes")
         (self.home / "systemctl.active").touch()
         self.out.seek(0)
         self.out.truncate(0)

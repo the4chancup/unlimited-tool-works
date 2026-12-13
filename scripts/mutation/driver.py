@@ -23,7 +23,8 @@ time and then waits for more; with `--once` it stops when nothing is left.
 Both lanes take the oldest job's shards first, a rolling job's (below) only
 when no other job has one left. So the first queued job waits at most one
 shard, and where several lanes share the queue, the faster one takes more.
-`just driver status` prints each lane's state and its queue, `hold` pauses
+`just driver status` prints each lane's state and its queue, then the
+crates the rolling job would run next with their last runs' lengths, `hold` pauses
 a lane once the shard it runs ends, and `release` lets it take shards again;
 each takes `--lane pc|vps|both`. `just driver stop` ends this PC's lane: the
 process running `driver.py run` itself, not the shells a detached start puts
@@ -148,6 +149,7 @@ An error ends the driver as a stop does, and the next start resumes the same way
 import argparse
 import calendar
 import contextlib
+import functools
 import getpass
 import gzip
 import json
@@ -421,10 +423,7 @@ def queue_rolling() -> Path | None:
         "rev-parse", "HEAD", check=True, capture_output=True, text=True
     ).stdout.strip()
     with mutants.snapshot_source(f"{head}^{{tree}}") as source:
-        crates = (
-            set(extra_mutants.workspace_crates(source))
-            - mutants.LOCAL_ONLY_CRATES - mutants.EXCLUDED_CRATES
-        )
+        crates = rolling_crates(source)
     checked, launched = mutants_diff.read_checked(mutants_diff.CHECKED), launched_times()
     while crates := {crate for crate in crates if NO_MUTANTS.get(crate) != head}:
         crate = pick(crates, checked, launched, commit_date)
@@ -434,16 +433,33 @@ def queue_rolling() -> Path | None:
     return None
 
 
+def rolling_crates(root: Path) -> set[str]:
+    """The crates the rolling job may run, of the workspace at `root`: all but
+    `mutants.LOCAL_ONLY_CRATES` and `mutants.EXCLUDED_CRATES`."""
+    return (
+        set(extra_mutants.workspace_crates(root))
+        - mutants.LOCAL_ONLY_CRATES - mutants.EXCLUDED_CRATES
+    )
+
+
 def pick(
     crates: Iterable[str], checked: dict[str, str],
     launched: dict[str, int], date: Callable[[str], int],
 ) -> str:
-    """The crate to run next: the one whose last check is oldest. A crate's last
+    """The crate to run next: the first of `by_last_check`'s order."""
+    return by_last_check(crates, checked, launched, date)[0][0]
+
+
+def by_last_check(
+    crates: Iterable[str], checked: dict[str, str],
+    launched: dict[str, int], date: Callable[[str], int],
+) -> list[tuple[str, int]]:
+    """`crates`, each with its last check, the oldest first. A crate's last
     check is the later of the commit `checked` records for it, dated by `date`
     (a commit's committer time), and the time its kept whole-crate run ended
     (`launched`): a run's launch commit can be days older than the run, and
     while HEAD stands still every crate's would tie. A crate with neither was
-    never checked and comes first, and a tie breaks on the name."""
+    never checked (-1) and comes first, and a tie breaks on the name."""
 
     def last_check(crate: str) -> int:
         dates = [date(checked[crate])] if crate in checked else []
@@ -451,7 +467,8 @@ def pick(
             dates.append(launched[crate])
         return max(dates) if dates else -1
 
-    return min(crates, key=lambda crate: (last_check(crate), crate))
+    return sorted(((crate, last_check(crate)) for crate in crates),
+                  key=lambda pair: (pair[1], pair[0]))
 
 
 def launched_times() -> dict[str, int]:
@@ -463,6 +480,26 @@ def launched_times() -> dict[str, int]:
         record.parent.name: int(record.stat().st_mtime)
         for record in mutants_diff.ROLLING.glob("*/launched_from.txt")
     }
+
+
+def last_run_seconds(crate: str) -> int | None:
+    """How long `crate`'s kept whole-crate run took, from its queuing (its
+    `job.json`'s `queued`) to its end (`launched_times`); None when it has
+    none."""
+    kept = mutants_diff.ROLLING / crate
+    try:
+        queued = read_job(kept)["queued"]
+        ended = (kept / "launched_from.txt").stat().st_mtime
+    except FileNotFoundError:
+        return None
+    return round(ended) - calendar.timegm(time.strptime(queued, "%Y-%m-%dT%H:%M:%SZ"))
+
+
+def duration(seconds: int) -> str:
+    """`seconds` as `status` words them: `25 min` under an hour, `3 h 05 min`
+    from one."""
+    hours, minutes = divmod(round(seconds / 60), 60)
+    return f"{hours} h {minutes:02} min" if hours else f"{minutes} min"
 
 
 def commit_date(commit: str) -> int:
@@ -1957,6 +1994,41 @@ def status_vps() -> int:
     return 0
 
 
+def status_rolling() -> None:
+    """`status`'s last part: the crates the rolling job would run once the
+    queued jobs end, in the order `pick` would take them, each with its last
+    check, its last run's length (`last_run_seconds`) and the total of those
+    lengths so far. A crate a queued rolling job runs is left out, since that
+    run's end moves it last. A crate with no run yet adds nothing: it may
+    have no mutant to run, and then the driver passes over it. The order is
+    a forecast: a diff's job
+    queued meanwhile runs first, and a crate found with no mutant to run is
+    passed over."""
+    running = set()
+    for job in jobs():
+        try:
+            spec = read_job(job)
+        except FileNotFoundError:
+            continue  # finished, and moved, since it was listed
+        if spec.get("rolling"):
+            running.add(spec["crate"])
+    crates = rolling_crates(mutants_diff.ROOT) - running
+    checked, launched = mutants_diff.read_checked(mutants_diff.CHECKED), launched_times()
+    print("driver: rolling order, after the queued jobs:", flush=True)
+    total = 0
+    for crate, last in by_last_check(crates, checked, launched, functools.cache(commit_date)):
+        when = "never checked"
+        if last >= 0:
+            when = f"checked {time.strftime('%Y-%m-%d %H:%M', time.localtime(last))}"
+        seconds = last_run_seconds(crate)
+        if seconds is None:
+            run = "no run yet"
+        else:
+            run = f"last run {duration(seconds)}"
+            total += seconds
+        print(f"driver:   {crate}: {when}, {run}; done after {duration(total)}", flush=True)
+
+
 # The ssh call `hold` makes to the VPS: `kept` when the lane's hold already
 # exists (its file is left alone), `made` when the call made it. `mkdir -p`
 # covers a host the lane was never deployed to.
@@ -2108,7 +2180,8 @@ def main(argv: list[str]) -> int:
         "deploy", help="install the VPS lane from HEAD and restart it", allow_abbrev=False
     )
     showing = commands.add_parser(
-        "status", help="print each lane's state and its queue", allow_abbrev=False
+        "status", help="print each lane's state and its queue, then the rolling order",
+        allow_abbrev=False
     )
     showing.add_argument("--lane", choices=["pc", "vps", "both"], default="both")
     holding = commands.add_parser(
@@ -2138,7 +2211,9 @@ def main(argv: list[str]) -> int:
         deploy(host)
         return 0
     if options.command == "status":
-        return for_lanes(options.lane, status_pc, status_vps)
+        code = for_lanes(options.lane, status_pc, status_vps)
+        status_rolling()
+        return code
     if options.command == "hold":
         return for_lanes(options.lane, hold_pc, hold_vps)
     if options.command == "release":

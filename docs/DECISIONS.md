@@ -22406,3 +22406,14 @@ Why: Astra's and the Geminis' profile asks every review for it, while the SWE mo
 the worker profile, so the request had to be in each brief, and 41 of 95 recent SWE review
 prompts lacked it. A reviewer asked only for gaps adds a case for each edge it can name.
 Plan: the `duck` skill's `FULL.md`, section 2b, the worker-profile bullet.
+
+## 2026-12-13 — mutation driver — `driver status` lists the rolling order with estimates
+Decision: `just driver status` ends with the crates the rolling job would run once the queued jobs
+end, in the order the driver would pick them, each with its last check, how long its last kept
+run took (from its queuing to its end) and the total of those lengths so far (P84, accepted, its
+estimates asked for with it). A crate a queued rolling job runs is left out, and a crate with no
+run yet adds nothing to the totals.
+Why: the queue mostly holds one job, the rolling one, so its listing never showed what comes
+next. The last run's length is the estimate already on disk: no listing of mutants, which would
+take minutes, and no cost model of its own.
+Plan: `docs/RUNBOOK.md`, the driver's hold and status paragraph.

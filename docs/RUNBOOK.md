@@ -386,7 +386,8 @@ going; one naming a process that no longer runs was left by a run that ended wit
 it (killed, or its deletion failed), so the run takes it over. Otherwise a lane's hold is made with `just driver hold` and deleted
 with `just driver release`, each taking `--lane pc`, `vps` or `both` (the default); `just
 driver status` shows whether each lane runs and is held, and how far each queued job has
-got. A hold a run left behind stops the VPS lane until another run takes it over, which may
+got, then the crates the rolling job would run next, each with how long its last run took and
+the running total. A hold a run left behind stops the VPS lane until another run takes it over, which may
 be hours away, so `just driver status` gives it a line of its own, naming the process and
 the command that deletes it, and the lead's watcher probes for that line.
 

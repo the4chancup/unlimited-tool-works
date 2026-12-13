@@ -63,12 +63,13 @@ each line saying what it waits on.
   window's run strip, Cancel and close prompt, shared with the Compiler, are mapped (the upgrader's `strip`),
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
-  being mapped. The thirteen mutants the last mutation run missed in
+  mapped, its slices being drawn up. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
   (`F697SURV`); the pipeline after them passed its gates and left 4 mutants alive (`CK4CBD`), which are
-  answered (`4CBDSURV`); the pipeline over them and the strip is running (`CK4258`).
+  answered (`4CBDSURV`); the pipeline over them and the strip (`CK4258`) passed its gates and left 6 mutants
+  alive and a test that failed in its recheck's copy, all answered (`4258SURV`); the next pipeline is owed.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -1143,7 +1144,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      - [~] **run** a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
        naming why (TC-GUI-14). Its code map: a SWE-2 Flash search from 2026-12-13 22:54 in
        `4cc-studio-temp/search_tcrun` at `4bb94bbf2` (brief `.tmp/tcrun_search.md` there, findings
-       `.tmp/tcrun_search.md.findings.md`)
+       `.tmp/tcrun_search.md.findings.md`), ended 22:58: no compile event names a task's start or end
+       (`FolderStatus` exists in `studio_core`, never sent), `export_grid` has no processing state and no
+       bar, and the window keeps no cell state during a run; a dropped export's cells are already Blocked
+       from the check. To slice: events per task, the window's cell states, then the bar, each drafted
+       against `team_compiler.js` `startRun` and `sweepEl`
        - [ ] **runlook** [after run] the maintainer's look at a compile run in the window, on exports
          that pass the check (the maintainer, 2026-12-12, answering the grid's first card: it looks
          fine so far, and the verdict waits for such a run). Its card goes on the tasks page once
@@ -3936,6 +3941,10 @@ and no phase closes with one outstanding.
   paragraph, claude-config-share `d940660`; its test seen red on three wrong versions
   (`.tmp/lead/trioperturb/perturb.py`)
   - [ ] **S1p83** its one SWE-2 round (a review tool)
+- [x] **P84** 2026-12-13, `just driver status` ends with the rolling order: the crates the rolling job would
+  run next, each with its last check, its last kept run's length and the running total (accepted with its
+  estimates, DECISIONS 2026-12-13); its test seen red on six wrong versions (`.tmp/lead/p84perturb/list.py`)
+  - [ ] **S1p84** its one SWE-2 round (the mutation machinery)
 - [ ] **PADIDX** 2026-12-01 (a failure, cause not found yet): in words session 2,
   `game.py pad-serve`'s virtual pad landed at XInput index 1 and none of its input reached
   PES 2017; the run stopped the server and started a replacement of its own on the same
@@ -11522,8 +11531,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         deleted is equivalent with `run_keys` cleared beside it (green when planted): an exclusion
                         in `.cargo/extra_mutants.toml`. The unlocked version box is proposal P82
                         - [ ] **S14cbdsurv** its SWE-2 round (two tests and an exclusion; shipped code's tests)
-                    - [~] **CK4258** the checkpoint pipeline again, from 2026-12-13 21:57 at `4258f8211`
-                      (`.tmp/pipeline_4258f821.log`, `just pipeline --remote`): `stripline` and `4CBDSURV`
+                    - [x] **CK4258** the checkpoint pipeline again, from 2026-12-13 21:57 at `4258f8211`
+                      (`.tmp/pipeline_4258f821.log`, `just pipeline --remote`): `stripline` and `4CBDSURV`.
+                      Ended 23:08: the gates passed; 6 mutants missed in `studio_core`'s `widgets/strip.rs`, and 2
+                      of `export_upgrader` untested, its Windows recheck's baseline failing on
+                      `the_save_field_takes_the_row_s_free_width` (the test folder's path, longer in the
+                      recheck's copy, left the field at its floor), so the checkpoint stays at `5c4f02bc`
+                      - [x] **4258SURV** 2026-12-13, those answered. The test's first case takes a short exports
+                        path, seen red on a 120-character one. The strip's six had no test in `studio_core`,
+                        only the Compiler's toolbar tests in another crate: three tests in `widgets/strip.rs`
+                        (the parts drawn left to right on one line, a part cut short the last one drawn, a
+                        count's click opening the log on its lines) kill them, each seen red planted
+                        (`.tmp/lead/p84perturb/strip_list.py`)
+                        - [ ] **S14258surv** its SWE-2 round (four tests; shipped code's tests)
+                    - [ ] **CK4258b** the checkpoint pipeline again over main, once `4258SURV` is in
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -12241,7 +12262,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             `bad_note_export`, shared) and checked the clipboard by one code (now the export's lines exactly,
             seen red on the Infos dropped). Merged 2026-12-13 (`500378933`, merge `c743fc7f9`): the three crates'
             tests, clippy, fmt and the text gates pass (`.tmp/lead_verify.log` there, fmt run again after)
-            - [ ] **S1detaillog** its SWE-2 round (shipped code), after `S1detailwindow`'s parts: two parts over
+            - [/] **S1detaillog** its SWE-2 round (shipped code), after `S1detailwindow`'s parts: two parts over
               `6fcda4b38..500378933`, briefs in `4cc-studio-temp/review_detaillog` at `4373a67c7`
               (`.tmp/s1detaillog_a.md` the code and its edits to older tests, 629 diff lines; `_b` the new
               `view/tests/log.rs`, 459). Part a's SWE-2.1 run (`flourish-foxtail`), stopped by the free-model
