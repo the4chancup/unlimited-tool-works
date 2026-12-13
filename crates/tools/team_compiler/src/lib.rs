@@ -192,8 +192,8 @@ impl Tool {
                     .set(&entered.row, Some(Note::NotAnId), self.live_check.rows());
             }
             Verdict::InUse { id, holder } => {
-                let path = id_cell::teams_list_file(ctx);
-                match id_cell::test_write(path.as_deref()) {
+                let path = self.live_check.teams_list_file();
+                match id_cell::test_write(path) {
                     Ok(()) => {
                         self.id_notes.set(
                             &entered.row,
@@ -246,8 +246,7 @@ impl Tool {
             return;
         };
         export_grid::clear_typed_id(egui_ctx, row);
-        let path = id_cell::teams_list_file(ctx);
-        match id_cell::write(path.as_deref(), id, team) {
+        match id_cell::write(self.live_check.teams_list_file(), id, team) {
             Ok(()) => {
                 self.id_notes.set(row, None, self.live_check.rows());
                 self.start_check(ctx);

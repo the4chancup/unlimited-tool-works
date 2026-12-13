@@ -222,7 +222,7 @@ impl StudioTool for StubTool {
                         "A tool's file",
                         "tool_file",
                         "A tool's file path row.",
-                        PathKind::File,
+                        PathKind::AnyFile,
                         &mut self.file_buffer,
                         current,
                     );

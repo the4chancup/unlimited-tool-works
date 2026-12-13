@@ -4,12 +4,13 @@ use std::path::{Path, PathBuf};
 use egui::accesskit::{self, Role};
 use pes_version::PesVersion;
 
+use crate::help::HelpSection;
 use crate::pes_process::RunningPes;
 use crate::settings::{CommonSettings, Settings, Theme, pes_folder_pattern};
 use crate::shell::sidebar::SETTINGS_LABEL;
 use crate::shell::test_harness::*;
 use crate::status::{ActionEffect, Notice, NoticeAction, NoticeKind};
-use crate::tool::AppPaths;
+use crate::tool::{AppPaths, CliError, StudioTool, ToolContext};
 
 /// The `Role::TextRun` node on `label`'s row whose value is `text`: a text
 /// edit's run is the whole galley line, unclipped; the row's label carries a
@@ -1626,4 +1627,95 @@ fn the_menu_s_dropdowns_are_as_wide_as_their_longest_choice() {
              its longest choice's {widest}"
         );
     }
+}
+
+/// A tool whose settings section is taller than a short screen: enough rows that
+/// the menu must scroll for Close to stay inside it.
+struct TallTool;
+
+impl StudioTool for TallTool {
+    fn id(&self) -> &'static str {
+        "tall"
+    }
+    fn label(&self) -> &'static str {
+        "Tall"
+    }
+    fn icon(&self) -> &'static str {
+        "i"
+    }
+    fn view(&mut self, _ui: &mut egui::Ui, _ctx: &ToolContext) {}
+    fn has_settings_view(&self) -> bool {
+        true
+    }
+    fn settings_view(&mut self, ui: &mut egui::Ui, _ctx: &ToolContext) {
+        for row in 0..30 {
+            ui.label(format!("Tall row {row}"));
+        }
+    }
+    fn default_settings(&self) -> toml::Table {
+        toml::Table::new()
+    }
+    fn help(&self) -> HelpSection {
+        HelpSection {
+            title: "Tall",
+            topics: Vec::new(),
+            messages: Vec::new(),
+        }
+    }
+    fn cli_command(&self) -> clap::Command {
+        clap::Command::new("tall")
+    }
+    fn cli_run(&self, _matches: &clap::ArgMatches, _ctx: &ToolContext) -> Result<u8, CliError> {
+        Ok(0)
+    }
+}
+
+// The menu's body scrolls when the screen is too short for it: the common grid's
+// per-version rows and a tool's tall section would otherwise push Close below
+// the screen.
+#[test]
+fn the_menu_scrolls_its_body_so_close_stays_inside_a_short_screen() {
+    let dir = TestDir::new("settings_menu_scroll");
+    let mut settings = test_settings(dir.path());
+    settings.common.pes_folders.insert(
+        PesVersion::Pes21,
+        dir.path().join("PES2021").display().to_string(),
+    );
+    let Shell { mut app, .. } = shell_with(
+        settings,
+        vec![Box::new(TallTool)],
+        &[],
+        Some(dir.path().to_path_buf()),
+        vec![],
+    );
+    let egui_ctx = test_context();
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 600.0));
+    let draw = |app: &mut crate::shell::StudioApp, events: Vec<egui::Event>| {
+        let mut input = raw_input(events, true, None, None);
+        input.screen_rect = Some(screen);
+        run_frame(&egui_ctx, app, input)
+    };
+    let out = draw(&mut app, Vec::new());
+    let gear = entry(&out.nodes, SETTINGS_LABEL);
+    draw(&mut app, pointer(gear, true));
+    let mut out = draw(&mut app, pointer(gear, false));
+    // The section's collapsing animation settles over clocked frames, as
+    // `clock_settled` does at the harness's own screen size.
+    let mut time = egui_ctx.input(|input| input.time);
+    for _ in 0..12 {
+        time += 0.1;
+        let mut input = raw_input(Vec::new(), true, Some(time), None);
+        input.screen_rect = Some(screen);
+        out = run_frame(&egui_ctx, &mut app, input);
+    }
+    let nodes = out.nodes;
+    assert!(
+        has_text(&nodes, "Tall row 0"),
+        "premise: the tool's section is open"
+    );
+    let close = entry(&nodes, "Close").bounds().expect("Close has bounds");
+    assert!(
+        close.x0 >= 0.0 && close.y0 >= 0.0 && close.x1 <= 1280.0 && close.y1 <= 600.0,
+        "Close's rect {close:?} lies inside the 1280 by 600 screen"
+    );
 }
