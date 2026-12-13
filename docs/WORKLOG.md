@@ -40,8 +40,6 @@ each line saying what it waits on.
 
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The commit tool's refusal of docs commits in an old worktree (`commitheld`): its SWE-2 round is running
-  (`S1commitheld`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -828,9 +826,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        `4cc-studio-temp/search_gridsettings` (findings `.tmp/gridsettings.findings.md` there). `autorun`
        comes after `euview/run/share`: it needs the shell to call `gui_run` (`main` refuses `--gui` today)
        and a run's `Complete` event kept, which `gui_run.rs` drops and `share` moves
-       - [ ] **S1gridsettings** its SWE-2 loop's first round (shipped code), over `6901846e9`, then Astra's;
-         briefed in `4cc-studio-temp/review_s1gridsettings` (`.tmp/s1gridsettings.md` there), its trio for the
-         hour from 01:01
+       - [ ] **S1gridsettings** its SWE-2 loop's first round (shipped code), over `6901846e9` and the fix
+         slice `settingslookfix` below (`S1settingslookfix`), then Astra's; briefed in
+         `4cc-studio-temp/review_s1gridsettings` at `ce28a6fe1` (`.tmp/s1gridsettings.md` there), its trio for
+         the hour from 02:01
        - [x] **settingslook** the built menu's Compiler section beside the draft's, in a build whose version
          carries `vgl27` (every other build keeps the Compiler command-line only and leaves its section out).
          Seen 2026-12-13 on the `look_grid` build at `ccb771b42` (its Compiler taken off `CLI_ONLY`), opened
@@ -851,7 +850,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            a literal colour, which `just colour-literals` refused, and changed it to `PLACEHOLDER` (the
            brief's Verify had left the text gates out). studio_core 671, team_compiler 1,116 and 702, studio
            98, clippy and fmt clean; studio_core 673 on the merged main
-           - [ ] **S1settingslookfix** its SWE-2 round (shipped code)
+           - [ ] **S1settingslookfix** its SWE-2 round (shipped code): runs within `S1gridsettings`, whose brief
+             takes the merge's diff
      - [ ] **rows** the row actions, the untagged export's Full and Midcup buttons among them (TC-GUI-08)
      - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
        them). Merged 2026-12-12 (`sk/gridids`, `6041f10a0`): Opus, landed first time; the lead's review
@@ -2347,7 +2347,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               under its group's title, the Copy/swap menu checked for presence as before); the panic itself seen
               red on the Squad test's old first-`All` lookup. save_editor 1,359 and 68, clippy, fmt (the lead's
               rerun)
-              - [ ] **S1uniquelabel** its SWE-2 round (test code of shipped code)
+              - [ ] **S1uniquelabel** its SWE-2 round (test code of shipped code); briefed in
+                `4cc-studio-temp/review_s1uniquelabel` at `ce28a6fe1` (`.tmp/s1uniquelabel.md` there), its trio for
+                the hour from 11:01
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
@@ -3357,14 +3359,18 @@ and no phase closes with one outstanding.
     - [ ] **A1cmplist** Astra's round over `CMPLIST` and `s1cmplistfix` (shipped code), at a Codex window; brief
       `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1cmplist` (a worktree at `37d3f09fa`, both diffs, both
       briefs and the rulings beside it)
-- [/] **commitheld** `just commit --in` refused every docs commit in a tree that predates
+- [x] **commitheld** `just commit --in` refused every docs commit in a tree that predates
   `scripts/gates/doc_readers.py`: `commit.py` runs each gate from the tree being committed, and
   `sk/findings`, held since before 2026-12-07, has no copy. Met 2026-12-12 committing `a1markerfix`. Fixed
   by the lead the same day: such a tree commits its docs with a line saying no reader ran, and its readers'
-  tests run at the checkpoint after its merge (a merge runs no gate); its test seen red on the old code
-  with the real error, `commit_test.py` 80 tests on Windows and WSL
-  - [~] **S1commitheld** its one SWE-2 round (a commit tool). Briefed in `4cc-studio-temp/review_s1commitheld`
-    (`.tmp/s1commitheld.md` there); its trio started 2026-12-13 00:55, once the three sidekicks had ended
+  tests run in the pipeline's Linux gates after its merge (a merge runs no gate, and the checkpoint's own
+  test run leaves docs-only changes out); its test seen red on the old code with the real error,
+  `commit_test.py` 80 tests on Windows and WSL
+  - [x] **S1commitheld** its one SWE-2 round (a commit tool), ruled 2026-12-13: 3 of 8 accepted, none on a
+    real input (the lead's rulings file, under its name). Its fixes, by the lead: the `--in` form
+    and a subfolder start each tested, the rename test reading the rename commit's own record, the
+    comment naming the pipeline's Linux gates, the skipped line reworded; each new test seen red on its
+    wrong version, `commit_test.py` 82 tests on Windows and WSL
 - [x] **FINDREAD** a review round's findings files read through a filter, twice (overseer firings 205 and
   212): 2026-12-12, claude-config-share `66a1c21`, the Bash guard hook `findings_guard.py` refuses a
   command naming a `*.findings.md` file when a reader takes it as an argument, or when a filter reads
@@ -11482,9 +11488,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         CLI suite 155, the golden 3; clippy and fmt clean. Brief and report in `4cc-studio-temp/sk_euviewview`
         (`.tmp/brief_euviewview.md`, `.tmp/brief_euviewview.notes.md`)
         - [ ] **S1euviewview** its SWE-2 loop's first round (shipped code), then Astra's, with `share`'s.
-          Briefed in `4cc-studio-temp/review_s1euviewview` at `92c8c6597`, in two parts of about 600 lines:
-          the code (`.tmp/s1euviewview_a.md`, its trio for the hour from 02:01) and the tests
-          (`.tmp/s1euviewview_b.md`, from 03:01)
+          Briefed in `4cc-studio-temp/review_s1euviewview` at `ce28a6fe1`, so it reads the window as the
+          later commits left it, in three parts: the slice's code (`.tmp/s1euviewview_a.md`, its trio for
+          the hour from 03:01), its tests (`.tmp/s1euviewview_b.md`, from 04:01), and the fixes
+          `euviewlookfix` and `euviewrelookfix`, code and tests (`.tmp/s1euviewview_c.md`, about 660 lines,
+          from 05:01; `S1euviewlookfix`)
         - [/] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
           each notice, walked in from the sidebar as a tester's build shows it. Seen 2026-12-12 on the
           `look_grid` build at `ccb771b42` (`.tmp/lead/euviewlook/`: `b_empty.png` beside `draft_empty.png`,
@@ -11511,7 +11519,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             of both events, their expected lines unchanged. Each test seen red on its wrong versions (the
             report, `.tmp/euviewlookfix_brief.notes.md`); the lead's rerun of the touched crates' tests,
             clippy and fmt passed (`.tmp/lead/euviewlookfix_verify.log`)
-            - [ ] **S1euviewlookfix** its SWE-2 round (shipped code), `euviewrelookfix`'s commit with it
+            - [ ] **S1euviewlookfix** its SWE-2 round (shipped code), `euviewrelookfix`'s commit with it: runs
+              as `S1euviewview`'s part C
             - [x] **euviewrelook** the three seen fixed in a built window beside the draft: 2026-12-13 on the
               `look_grid` build at `3d5ec708c` (`.tmp/lead/euviewrelook/`: `b_refused.png`, a run refusing `co
               Spring`, its output folder already there: `Error - co Spring - the output folder … already

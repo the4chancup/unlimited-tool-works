@@ -307,9 +307,11 @@ def main(argv: list[str]) -> int:
     docs_paths = [path for path in changed_paths(rest, renames=False)
                   if path.startswith("docs/")]
     # A branch held since before the gate existed has no table to run; a merge runs no gate,
-    # so its readers' tests next run at the checkpoint after its merge, with every crate's.
+    # so its readers' tests next run in the pipeline's Linux gates after its merge, which test
+    # every crate (the checkpoint's own test run leaves docs-only changes out).
     if docs_paths and not (Path(toplevel()) / "scripts/gates/doc_readers.py").is_file():
-        print("commit: this tree predates scripts/gates/doc_readers.py; no docs reader runs")
+        print("commit: the tree being committed has no scripts/gates/doc_readers.py; "
+              "no test reading the changed docs runs")
     elif docs_paths and not passes("scripts/gates/doc_readers.py", *docs_paths):
         print("commit: nothing committed; a test reading the changed docs failed (above)")
         return 1

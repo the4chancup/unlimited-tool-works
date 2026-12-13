@@ -1057,11 +1057,13 @@ class CommitAll(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
     def commit_docs(
-        self, path: str, readers_gate: str | None
+        self, path: str, readers_gate: str | None, cwd: Path | None = None,
+        place: tuple[str, ...] = (),
     ) -> tuple[subprocess.CompletedProcess[str], str]:
         """Commits a new `path` beside passing pointer and drafts-bundler stubs and the
-        doc-readers stub `readers_gate` (none when `None`), after committing those stubs;
-        returns the run and the HEAD before it."""
+        doc-readers stub `readers_gate` (none when `None`), after committing those stubs,
+        started in `cwd` (the fixture's root by default) with `place` (`--in <tree>`) before
+        the message; returns the run and the HEAD before it."""
         gates = self.repo / "scripts" / "gates"
         gates.mkdir(parents=True)
         (gates / "doc_pointers.py").write_text("", encoding="utf-8")
@@ -1076,7 +1078,9 @@ class CommitAll(unittest.TestCase):
         (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
         (self.repo / path).write_text("x\n", encoding="utf-8")
         git(self.repo, "add", "-A")
-        return self.commit_all(), head
+        run = subprocess.run([sys.executable, str(SCRIPT), *place, str(self.message), "-a"],
+                             cwd=cwd or self.repo, capture_output=True, text=True)
+        return run, head
 
     def recording_gate(self, record: Path) -> str:
         """A doc-readers stub that writes the paths it is handed, one per line, to `record`
@@ -1116,7 +1120,33 @@ class CommitAll(unittest.TestCase):
         run, head = self.commit_docs("docs/spec/kit_config_editor.md", None)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertNotEqual(git(self.repo, "rev-parse", "HEAD"), head)
-        self.assertIn("predates scripts/gates/doc_readers.py", run.stdout)
+        self.assertIn("commit: the tree being committed has no scripts/gates/doc_readers.py; "
+                      "no test reading the changed docs runs", run.stdout)
+
+    def test_a_held_tree_committed_from_a_current_one_skips_its_missing_gate(self) -> None:
+        """`--in` the held tree, started in a tree whose own gate fails: the tree being
+        committed decides, so its docs commit goes through."""
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        gates = Path(outside.name) / "scripts" / "gates"
+        gates.mkdir(parents=True)
+        (gates / "doc_readers.py").write_text("raise SystemExit(1)\n", encoding="utf-8")
+        run, head = self.commit_docs("docs/spec/kit_config_editor.md", None,
+                                     cwd=Path(outside.name), place=("--in", str(self.repo)))
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertNotEqual(git(self.repo, "rev-parse", "HEAD"), head)
+
+    def test_a_docs_commit_started_in_a_subfolder_runs_the_gate(self) -> None:
+        """The gate is looked for at the root of the tree, not in the folder run from."""
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        record = Path(outside.name) / "args.txt"
+        run, _ = self.commit_docs("docs/spec/other.md", self.recording_gate(record),
+                                  cwd=self.repo / "docs")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertTrue(record.is_file(), "the gate never ran")
+        self.assertEqual(record.read_text(encoding="utf-8").splitlines(),
+                         ["docs/spec/other.md"])
 
     def test_a_renamed_read_file_reaches_the_gate_under_its_old_path(self) -> None:
         """Rename detection would list only the new path; the gate's list keeps the old
@@ -1127,12 +1157,15 @@ class CommitAll(unittest.TestCase):
         run, _ = self.commit_docs("docs/spec/kit_config_editor.md",
                                   self.recording_gate(record))
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        # The first commit's record goes, so that only the rename's own run can pass.
+        record.unlink()
         git(self.repo, "mv", "docs/spec/kit_config_editor.md",
             "docs/spec/kit_config_editor_renamed.md")
         run = self.commit_all()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertIn("docs/spec/kit_config_editor.md",
-                      record.read_text(encoding="utf-8").splitlines())
+        self.assertEqual(record.read_text(encoding="utf-8").splitlines(),
+                         ["docs/spec/kit_config_editor.md",
+                          "docs/spec/kit_config_editor_renamed.md"])
 
     def test_a_commit_saying_nothing_personal_warns_nothing(self) -> None:
         run = self.commit_all()
