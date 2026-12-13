@@ -12230,9 +12230,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               `6fcda4b38..500378933`, briefs in `4cc-studio-temp/review_detaillog` at `4373a67c7`
               (`.tmp/s1detaillog_a.md` the code and its edits to older tests, 629 diff lines; `_b` the new
               `view/tests/log.rs`, 459). Part a's SWE-2.1 run (`flourish-foxtail`), stopped by the free-model
-              limit at 19:22, resumed 2026-12-13 21:58 (`.tmp/s1detaillog_a_swe21.resume.log` there), ended 22:15:
-              part a's three findings files are in (`.tmp/s1detaillog_a_{swe21,flashmax1,flashmax2}.md.findings.md`
-              there, not grouped), its rulings owed
+              limit at 19:22, resumed 2026-12-13 21:58 (`.tmp/s1detaillog_a_swe21.resume.log` there), ended 22:15.
+              Part a ruled 2026-12-13 (round `S1detaillog part a` in `.tmp/duck_rulings.md`): 2 accepted, none of
+              reach (a), so no second round; its fixes are three docs and a test comment, with three nits. Part b
+              is still owed, once no Devin sidekick runs
         - [x] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
           export's verdict, an Error's outline kept (EU-GUI-03's rest). Its code map: a SWE-2 Flash search
           from 2026-12-13 17:41 in `4cc-studio-temp/search_euoutcome` at `4373a67c7` (brief

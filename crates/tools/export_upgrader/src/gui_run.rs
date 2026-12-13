@@ -93,8 +93,9 @@ pub(crate) struct Reads {
     /// Each row's readiness, in the same order: `rows` and `ready` are
     /// written together and never apart.
     ready: Vec<bool>,
-    /// The last ended read's log lines, one per finding the rows hold, in
-    /// the rows' order — written with `rows` and `ready`, never apart.
+    /// The last ended read's log lines, those `grid_rows::row_lines` gives
+    /// each row, in the rows' order — written with `rows` and `ready`, never
+    /// apart.
     lines: Vec<LogLine>,
     /// The grid cell each of `lines` acts for, in the same order.
     cells: Vec<CellKey>,
@@ -165,7 +166,7 @@ impl Reads {
             Ok(rows) => {
                 let mut lines = Vec::new();
                 let mut cells = Vec::new();
-                let reads: Vec<(Row, bool)> = rows
+                let (rows, ready): (Vec<Row>, Vec<bool>) = rows
                     .into_iter()
                     .map(|mut read| {
                         let (row_lines, row_cells) = grid_rows::row_lines(&mut read.row);
@@ -173,8 +174,7 @@ impl Reads {
                         cells.extend(row_cells);
                         (read.row, read.ready)
                     })
-                    .collect();
-                let (rows, ready): (Vec<Row>, Vec<bool>) = reads.into_iter().unzip();
+                    .unzip();
                 self.rows = rows;
                 self.ready = ready;
                 self.lines = lines;
@@ -339,7 +339,7 @@ impl Tool {
     }
 
     /// `tick`'s poll of the read, beside `tick_run`'s: an ended read's rows
-    /// reach the grid and its findings the head of the log, the last run's
+    /// reach the grid and its lines the head of the log, the last run's
     /// outcomes going with them: the read's states are the truth from then
     /// on; a new read's lines replacing the
     /// old read's ahead of the run's; a read whose thread panicked leaves the

@@ -2131,8 +2131,8 @@ fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
     }
 
     // A second run on the same window: `co Spring`'s output now exists and
-    // `/trg/` is not in the save, so nothing is written; the log holds only
-    // the second run's lines.
+    // `/trg/` is not in the save, so nothing is written; the log holds the
+    // read's lines and only the second run's.
     minimal_old_export(&w, "trg Spring", "/trg/");
     draw_empty(&mut w);
     read_to_end(&mut w);

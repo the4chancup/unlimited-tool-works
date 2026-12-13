@@ -107,11 +107,11 @@ pub struct Tool {
     /// The run's log formatter: export ids restart with each run, so it is
     /// reset at each start.
     formatter: EventLines,
-    /// The log's lines: the read's findings first, then the run's events
+    /// The log's lines: the read's lines first, then the run's events
     /// through the formatter and the closing lines `Ended` brings.
     lines: Vec<LogLine>,
-    /// How many of `lines` are the read's: its cell lines, then a stopped
-    /// read's `Error - ` line when one came. A run start drops what follows.
+    /// How many of `lines` are the read's: its cell lines, then each stopped
+    /// read's `Error - ` line. A run start drops what follows.
     read_len: usize,
     /// The grid cell each of the read's cell lines acts for, one per line
     /// that has one: `lines[..read_cells.len()]` are those lines.
