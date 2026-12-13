@@ -80,6 +80,7 @@ const COLUMNS: Columns = Columns {
     line_names: false,
     groups: &GROUPS,
     last_title: "Actions",
+    row_gap: 0.0,
 };
 
 /// A legend entry for `state` with `outline`, named `name`.

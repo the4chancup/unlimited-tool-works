@@ -387,6 +387,23 @@ fn painted(w: &Window) -> Vec<String> {
         .collect()
 }
 
+/// The font size of the first text run painted as `text`.
+fn painted_size(w: &Window, text: &str) -> f32 {
+    w.window
+        .shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(shape) if shape.galley.text() == text => shape
+                .galley
+                .job
+                .sections
+                .first()
+                .map(|section| section.format.font_id.size),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no text run of {text:?}"))
+}
+
 /// `label`'s widget bounds from a fresh frame of the window.
 fn widget_bounds(w: &mut Window, label: &str) -> accesskit::Rect {
     button(&draw_empty(w), label)
@@ -1228,6 +1245,40 @@ fn the_boots_and_gloves_lines_hold_each_wearer_s_folder_id() {
             matches!(position, Position::Empty)
         };
         assert!(want, "kit position {index} is empty: {position:?}");
+    }
+}
+
+#[test]
+fn the_ids_and_the_team_files_cells_take_the_drafts_text_sizes() {
+    let mut w = open("view_read_text_sizes", PesVersion::Pes21);
+    fixture_export(
+        &w,
+        "co Spring",
+        &[
+            ("Boots/k0430 - Crocs/boots.fmdl", b"boots"),
+            ("Gloves/g0432 - Mitts/glove_l.fmdl", b"glove_l"),
+            ("Gloves/g0432 - Mitts/glove_r.fmdl", b"glove_r"),
+            ("Common/old.bak", b"bak"),
+            ("Collars/old.bak", b"bak"),
+        ],
+    );
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    wear(&save, &[(71405, 430, 432)]);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    draw_empty(&mut w);
+
+    for (text, size) in [
+        ("0430", 9.0),
+        ("0432", 9.0),
+        ("Note", 10.0),
+        ("Logo", 10.0),
+        ("Common", 10.0),
+        ("Collar", 10.0),
+        ("1 out", 10.0),
+        ("05", 11.0),
+    ] {
+        assert_eq!(painted_size(&w, text), size, "{text}'s font size");
     }
 }
 

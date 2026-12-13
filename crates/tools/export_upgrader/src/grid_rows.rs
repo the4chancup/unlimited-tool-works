@@ -8,7 +8,9 @@ use std::path::{Path, PathBuf};
 
 use aesthetics_export::{DEFAULT_KIT_ICON, read_colors_txt, team_name};
 use egui::Color32;
-use export_grid::{Cell, CellState, KitIcon, Line, Outline, Position, Row, RowBody, Tone, Width};
+use export_grid::{
+    Cell, CellState, KitIcon, Line, Outline, Position, Row, RowBody, TextSize, Tone, Width,
+};
 use kit_config::KitSlot;
 use pes_savefile::EditFile;
 use studio_core::{CatalogRow, CliError, Message, Scope, Severity};
@@ -400,6 +402,7 @@ fn boots_line(
     let portraits = if has_note {
         let mut cell = found_cell("Note".to_owned(), note);
         cell.width = Width::Wide;
+        cell.text_size = TextSize::Word;
         Position::Cell(Box::new(cell))
     } else {
         Position::Empty
@@ -426,6 +429,7 @@ fn gloves_line(
     } else {
         let mut cell = found_cell(format!("{} out", left_out.len()), left_out);
         cell.width = Width::Wide;
+        cell.text_size = TextSize::Word;
         Position::Cell(Box::new(cell))
     };
     item_line(
@@ -477,7 +481,9 @@ fn worn_players(
     (1..=23)
         .map(|slot| match cells.get(&slot) {
             Some((id, messages)) => {
-                Position::Cell(Box::new(found_cell(format!("{id:04}"), messages.clone())))
+                let mut cell = found_cell(format!("{id:04}"), messages.clone());
+                cell.text_size = TextSize::Id;
+                Position::Cell(Box::new(cell))
             }
             None => Position::Empty,
         })
@@ -500,6 +506,7 @@ fn team_file_positions(
                     team_files.get(text).cloned().unwrap_or_default(),
                 );
                 cell.width = Width::Wide;
+                cell.text_size = TextSize::Word;
                 Position::Cell(Box::new(cell))
             } else {
                 Position::EmptyWide

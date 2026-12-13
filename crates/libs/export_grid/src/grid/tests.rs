@@ -1,7 +1,7 @@
 use color_tools::icon::pattern_shapes;
 
 use super::*;
-use crate::cells::KitIcon;
+use crate::cells::{KitIcon, TextSize};
 use crate::testing::{COLUMNS, Drawn, GROUPS, Headless, dark, press, release, text_shape, wheel};
 
 /// A checked cell showing `text`.
@@ -407,30 +407,7 @@ fn each_id_cell_shows_its_tooltip_on_hover() {
 // columns each.
 #[test]
 fn a_row_of_three_named_lines_draws_its_names_and_its_wide_word_cells() {
-    let word = |text: &str| {
-        Position::Cell(Box::new(Cell {
-            width: Width::Wide,
-            ..Cell::new(text, CellState::FullOk)
-        }))
-    };
-    let line = |name, kits: Vec<Position>| Line {
-        name: Some(name),
-        groups: vec![empty(23), vec![Position::Empty], kits],
-    };
-    let mut files = vec![word("Logo"), word("Common")];
-    files.extend(empty(6));
-    let row = Row {
-        key: "a Midcup Grid".to_owned(),
-        label: Cell::new("/a/", CellState::FullOk),
-        id: None,
-        body: RowBody::Lines(vec![
-            line("Face", empty(10)),
-            line("Boots", files),
-            line("Gloves", empty(10)),
-        ]),
-        log_lines: Vec::new(),
-    };
-    let drawn = draw(&NAMED_COLUMNS, &[row], false);
+    let drawn = draw(&NAMED_COLUMNS, &[named_word_row("/a/")], false);
     let names = ["Face", "Boots", "Gloves"].map(|name| drawn.one(name).center().y);
     assert_eq!(names[1] - names[0], SQUARE + SPACING);
     assert_eq!(names[2] - names[1], SQUARE + SPACING);
@@ -593,6 +570,7 @@ const NAMED_COLUMNS: Columns = Columns {
     line_names: true,
     groups: &GROUPS,
     last_title: "Export type",
+    row_gap: 0.0,
 };
 
 /// Where the text run of `text` is painted: `pos` is the galley's top-left corner.
@@ -626,6 +604,34 @@ fn named_row(label: &str) -> Row {
         label: Cell::new(label, CellState::FullOk),
         id: None,
         body: RowBody::Lines(vec![line("Face"), line("Boots"), line("Gloves")]),
+        log_lines: Vec::new(),
+    }
+}
+
+/// The upgrader's three named lines under `label`, its Boots line holding the wide Logo
+/// and Common word cells.
+fn named_word_row(label: &str) -> Row {
+    let word = |text: &str| {
+        Position::Cell(Box::new(Cell {
+            width: Width::Wide,
+            ..Cell::new(text, CellState::FullOk)
+        }))
+    };
+    let line = |name, kits: Vec<Position>| Line {
+        name: Some(name),
+        groups: vec![empty(23), vec![Position::Empty], kits],
+    };
+    let mut files = vec![word("Logo"), word("Common")];
+    files.extend(empty(6));
+    Row {
+        key: label.to_owned(),
+        label: Cell::new(label, CellState::FullOk),
+        id: None,
+        body: RowBody::Lines(vec![
+            line("Face", empty(10)),
+            line("Boots", files),
+            line("Gloves", empty(10)),
+        ]),
         log_lines: Vec::new(),
     }
 }
@@ -688,6 +694,116 @@ fn a_row_of_three_lines_is_three_lines_high() {
     // the next row's label top proves it (26.65625 + 84).
     let drawn = draw(&NAMED_COLUMNS, &[named_row("/a/"), named_row("/b/")], false);
     assert_eq!(drawn.one("/b/").top(), 110.65625);
+}
+
+#[test]
+fn a_rows_label_spans_its_lines() {
+    let drawn = draw(&NAMED_COLUMNS, &[named_word_row("/up/"), team_row()], false);
+    let label = drawn.one("/up/");
+    let face_top = drawn.one("Face").center().y - SQUARE / 2.0;
+    let gloves_bottom = drawn.one("Gloves").center().y + SQUARE / 2.0;
+    assert_eq!(label.top(), face_top, "the label starts on the Face line");
+    assert_eq!(
+        label.bottom(),
+        gloves_bottom,
+        "the label ends on the Gloves line"
+    );
+    assert_eq!(drawn.one("/a/").height(), SQUARE, "a one-line row's label");
+
+    // The referees' second line continues the first in a grid without line names: the
+    // label stays one square high.
+    let mut referees = team_row();
+    let RowBody::Lines(lines) = &mut referees.body else {
+        unreachable!("team_row has lines")
+    };
+    lines.push(Line {
+        name: None,
+        groups: vec![empty(23), vec![Position::Empty], empty(10)],
+    });
+    let drawn = draw(&COLUMNS, &[referees], false);
+    assert_eq!(drawn.one("/a/").height(), SQUARE, "a referee row's label");
+}
+
+#[test]
+fn the_grid_leaves_its_row_gap_under_each_row() {
+    let rows = vec![named_word_row("/a/"), named_word_row("/b/")];
+    let gapped = Columns {
+        row_gap: 6.0,
+        ..NAMED_COLUMNS
+    };
+    let gapped_drawn = draw(&gapped, &rows, false);
+    assert_eq!(
+        gapped_drawn.one("/b/").top() - gapped_drawn.one("/a/").top(),
+        3.0 * (SQUARE + SPACING) + 6.0,
+        "the second row starts under the first's gap"
+    );
+    let drawn = draw(&NAMED_COLUMNS, &rows, false);
+    assert_eq!(
+        drawn.one("/b/").top() - drawn.one("/a/").top(),
+        3.0 * (SQUARE + SPACING),
+        "no gap under a row of the Compiler's columns"
+    );
+
+    let mut logos = gapped_drawn.all("Logo");
+    assert_eq!(logos.len(), 2, "one Logo cell a row");
+    logos.sort_by(|a, b| a.top().total_cmp(&b.top()));
+    let layout = Layout::new(&gapped);
+    let origin = pos2(0.0, 26.65625);
+    let key = CellKey {
+        row: "/b/".to_owned(),
+        place: Place::Position {
+            line: 1,
+            group: 2,
+            index: 0,
+        },
+    };
+    assert_eq!(
+        cell_rect(&layout, &rows, &key, origin),
+        Some(logos[1]),
+        "the scroll target is where the gapped row's cell is drawn"
+    );
+}
+
+#[test]
+fn a_cell_draws_its_text_at_its_text_size() {
+    let sized = |text: &str, text_size| {
+        Position::Cell(Box::new(Cell {
+            text_size,
+            ..Cell::new(text, CellState::FullOk)
+        }))
+    };
+    let row = Row {
+        key: "a Midcup Grid".to_owned(),
+        label: Cell::new("/a/", CellState::FullOk),
+        id: None,
+        body: RowBody::Lines(vec![Line {
+            name: None,
+            groups: vec![
+                vec![
+                    sized("Usual", TextSize::Usual),
+                    sized("Word", TextSize::Word),
+                    sized("Id", TextSize::Id),
+                ]
+                .into_iter()
+                .chain(empty(20))
+                .collect(),
+                vec![Position::Empty],
+                empty(10),
+            ],
+        }]),
+        log_lines: Vec::new(),
+    };
+    let drawn = draw(&COLUMNS, &[row], false);
+    for (text, size) in [("Usual", CELL_FONT), ("Word", WORD_FONT), ("Id", ID4_FONT)] {
+        assert_eq!(
+            text_shape(&drawn, text).galley.job.sections[0]
+                .format
+                .font_id
+                .size,
+            size,
+            "{text}'s font size"
+        );
+    }
 }
 
 #[test]
