@@ -79,6 +79,10 @@ pub(crate) struct ExportRead {
     /// config's `config.toml`, a converted `.ftex`'s `.dds` — input path →
     /// output path; a kit cell's From lists them before its copies' inputs.
     pub(crate) kit_converted: Vec<(String, String)>,
+    /// Each input the kit step's hoist moved to `Kits/all/`, paired with
+    /// the output its copy held in its own kit folder first; a kit cell's
+    /// From lists them after its copies' inputs, each kit's own.
+    pub(crate) kit_hoisted: Vec<(String, String)>,
     /// Each slot's kept face folder, its input path — the window's Face
     /// cells land a finding on the slot whose folder holds it.
     pub(crate) faces: BTreeMap<u8, String>,
@@ -651,6 +655,7 @@ pub(crate) fn read_export(
         root_files,
         planned,
         kit_converted: kits.converted,
+        kit_hoisted: kits.hoisted,
         faces,
         worn,
         folders,

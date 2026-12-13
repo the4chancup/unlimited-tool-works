@@ -25,6 +25,21 @@ fn a_texture_every_kit_shares_moves_to_all() {
             "Kits/all/kit_back.dds".to_owned()
         )]
     );
+    // Each kit's input keeps the output its copy held in its own folder
+    // before the hoist, the first kit's included.
+    assert_eq!(
+        plan.hoisted,
+        vec![
+            (
+                "Kit Textures/u0XXXp1_back.dds".to_owned(),
+                "Kits/p1/kit_back.dds".to_owned()
+            ),
+            (
+                "Kit Textures/u0XXXp2_back.dds".to_owned(),
+                "Kits/p2/kit_back.dds".to_owned()
+            ),
+        ]
+    );
     let hoisted: Vec<&Message> = plan
         .findings
         .iter()

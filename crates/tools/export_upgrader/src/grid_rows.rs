@@ -827,8 +827,10 @@ fn kit_positions(
             cell.title = Some(format!("{label} kit {name}"));
             let folder = format!("Kits/{}/", slot.as_str());
             // The inputs the kit's files are generated from — a decoded
-            // config, a converted texture — then the copied inputs, each
-            // once, each list in its own order.
+            // config, a converted texture — then the copied inputs, then
+            // the inputs the hoist moved to `Kits/all/` (`kit_hoisted`
+            // keeps the kit folder each one's copy had), each once, each
+            // list in its own order.
             let generated = read
                 .kit_converted
                 .iter()
@@ -840,6 +842,12 @@ fn kit_positions(
             let mut from = Vec::new();
             let mut first_input = None;
             for (input, output) in generated.chain(copies) {
+                if output.starts_with(&folder) && !from.contains(input) {
+                    first_input = first_input.or(Some(input.as_str()));
+                    from.push(input.clone());
+                }
+            }
+            for (input, output) in &read.kit_hoisted {
                 if output.starts_with(&folder) && !from.contains(input) {
                     first_input = first_input.or(Some(input.as_str()));
                     from.push(input.clone());

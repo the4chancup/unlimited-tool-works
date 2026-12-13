@@ -84,18 +84,17 @@ fn read_folder_export(w: &mut Window, name: &str) -> PathBuf {
 }
 
 /// Each heading over its path, From's over To's, as the window draws them:
-/// read from where each is drawn, since AccessKit's node order is not the
-/// window's.
+/// read from where each is drawn inside the window, since AccessKit's node
+/// order is not the window's and the grid's own cells can read the same
+/// words.
 fn from_over_to(nodes: &[accesskit::Node], from: &str, to: &str) {
-    let tops = ["From", from, "To", to].map(|text| {
-        (
-            text,
-            labeled(nodes, text)
-                .bounds()
-                .expect("a drawn line has bounds")
-                .y0,
-        )
-    });
+    let tops = [
+        ("From", labeled(nodes, "From")),
+        (from, window_line(nodes, "From", from)),
+        ("To", labeled(nodes, "To")),
+        (to, window_line(nodes, "To", to)),
+    ]
+    .map(|(text, node)| (text, node.bounds().expect("a drawn line has bounds").y0));
     for pair in tops.windows(2) {
         assert!(
             pair[0].1 < pair[1].1,
@@ -104,6 +103,94 @@ fn from_over_to(nodes: &[accesskit::Node], from: &str, to: &str) {
             pair[1].0
         );
     }
+}
+
+/// The node reading `text` inside the detail window's `section` — `From`
+/// or `To`: below the section's heading, and for `From` above `To`'s,
+/// in the heading's own column, since the grid's cells can read the same
+/// words and stand between the headings on screen. `To`'s one line is
+/// the first Label under its heading.
+fn window_line<'a>(nodes: &'a [accesskit::Node], section: &str, text: &str) -> &'a accesskit::Node {
+    let heading = labeled(nodes, section);
+    let head = heading.bounds().expect("a drawn heading has bounds");
+    let (top, left) = (head.y0, head.x0);
+    let bottom = (section == "From").then(|| {
+        labeled(nodes, "To")
+            .bounds()
+            .expect("a drawn heading has bounds")
+            .y0
+    });
+    nodes
+        .iter()
+        .filter(|node| node.role() == accesskit::Role::Label && reads(node, text))
+        .filter(|node| {
+            let bounds = node.bounds().expect("a drawn line has bounds");
+            bounds.y0 > top
+                && bottom.is_none_or(|bottom| bounds.y0 < bottom)
+                && (bounds.x0 - left).abs() < 0.5
+        })
+        .min_by(|a, b| {
+            a.bounds()
+                .expect("a drawn line has bounds")
+                .y0
+                .total_cmp(&b.bounds().expect("a drawn line has bounds").y0)
+        })
+        .unwrap_or_else(|| panic!("no {section} line reads {text:?} in the window"))
+}
+
+/// The detail window's `heading` section's lines top to bottom, each one's
+/// text: `From`'s paths between its heading and `next`'s, in the heading's
+/// own column — the grid's cells can read the same words and stand
+/// between the headings on screen.
+fn section_lines(nodes: &[accesskit::Node], heading: &str, next: &str) -> Vec<String> {
+    let head = labeled(nodes, heading)
+        .bounds()
+        .expect("a drawn heading has bounds");
+    let (top, left) = (head.y0, head.x0);
+    let bottom = labeled(nodes, next)
+        .bounds()
+        .expect("a drawn heading has bounds")
+        .y0;
+    let mut lines: Vec<(f64, String)> = nodes
+        .iter()
+        .filter(|node| node.role() == accesskit::Role::Label)
+        .filter_map(|node| {
+            let bounds = node.bounds()?;
+            if bounds.y0 <= top || bounds.y0 >= bottom || (bounds.x0 - left).abs() >= 0.5 {
+                return None;
+            }
+            let text = node.value().or_else(|| node.label())?;
+            Some((bounds.y0, text.to_owned()))
+        })
+        .collect();
+    lines.sort_by(|a, b| a.0.total_cmp(&b.0));
+    lines.into_iter().map(|(_, text)| text).collect()
+}
+
+/// The nodes reading `text`, top to bottom then left to right: a text two
+/// cells share gives two; a TextRun's repeat of a line's text is not a
+/// node of its own here.
+fn readings<'a>(nodes: &'a [accesskit::Node], text: &str) -> Vec<&'a accesskit::Node> {
+    let mut found: Vec<&accesskit::Node> = nodes
+        .iter()
+        .filter(|node| node.role() != accesskit::Role::TextRun && reads(node, text))
+        .collect();
+    found.sort_by(|a, b| {
+        let (a, b) = (
+            a.bounds().expect("a drawn node has bounds"),
+            b.bounds().expect("a drawn node has bounds"),
+        );
+        a.y0.total_cmp(&b.y0).then_with(|| a.x0.total_cmp(&b.x0))
+    });
+    found
+}
+
+/// A click at `at`: the press, the release and the frame after, whose
+/// nodes it returns.
+fn click_at(w: &mut Window, at: egui::Pos2) -> Vec<accesskit::Node> {
+    draw(w, press(at));
+    draw(w, release(at));
+    draw_empty(w)
 }
 
 /// `co Spring` with `files` added and `wears` set on its save, the save
@@ -169,14 +256,21 @@ fn escape(w: &mut Window) {
     );
 }
 
-/// The bytes of `name`'s kit config fixture.
-fn kit_config_named(name: &str) -> Vec<u8> {
+/// The bytes of `name`'s kit config fixture under `folder`
+/// (`tests/fixtures/kit_configs/<folder>`).
+fn kit_config_in(folder: &str, name: &str) -> Vec<u8> {
     fs::read(
         Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures/kit_configs/4CCG VGL26")
+            .join("tests/fixtures/kit_configs")
+            .join(folder)
             .join(name),
     )
     .unwrap()
+}
+
+/// The bytes of `name`'s kit config fixture in `4CCG VGL26`.
+fn kit_config_named(name: &str) -> Vec<u8> {
+    kit_config_in("4CCG VGL26", name)
 }
 
 /// The p1 kit config's bytes, read from the fixture.
@@ -267,6 +361,55 @@ fn a_double_click_opens_the_old_path() {
         *opened.lock().unwrap(),
         vec![Open::Select(archive.clone()), Open::Select(archive),],
         "the archive selected for the face cell and the label"
+    );
+}
+
+// EU-GUI-11
+#[test]
+fn each_kind_of_cell_opens_its_old_path_on_a_double_click() {
+    // A worn cell opens its folder, the Note cell selects the Note, a
+    // carried cell opens its folder.
+    let (mut w, _) = read_window(
+        "detail_double_click_kinds",
+        &[
+            ("Boots/k0430/boots.fmdl", b"boots"),
+            ("Collars/collar.fmdl", b"collar"),
+        ],
+        &[(71405, 430, 0)],
+    );
+    let export = w.root.join("old_exports/co Spring");
+    let opened = record_opens(&mut w);
+
+    double_click_cell(&mut w, "0430");
+    assert_eq!(
+        *opened.lock().unwrap(),
+        vec![Open::Folder(export.join("Boots/k0430"))],
+        "the worn folder"
+    );
+
+    escape(&mut w);
+    rest(&mut w);
+    double_click_cell(&mut w, "Note");
+    assert_eq!(
+        *opened.lock().unwrap(),
+        vec![
+            Open::Folder(export.join("Boots/k0430")),
+            Open::Select(export.join("co Note.txt")),
+        ],
+        "the Note selected in its folder"
+    );
+
+    escape(&mut w);
+    rest(&mut w);
+    double_click_cell(&mut w, "Collar");
+    assert_eq!(
+        *opened.lock().unwrap(),
+        vec![
+            Open::Folder(export.join("Boots/k0430")),
+            Open::Select(export.join("co Note.txt")),
+            Open::Folder(export.join("Collars")),
+        ],
+        "the carried folder"
     );
 }
 
@@ -374,63 +517,108 @@ fn the_error_note_is_on_every_cell_but_the_label() {
     assert!(!paints(&w, UNWRITTEN), "a clean export's face cell");
 }
 
-// EU-GUI-11
-#[test]
-fn a_folder_two_players_wear_shows_its_link_in_each_wearer_s_window() {
-    let (mut w, save) = read_window(
-        "detail_worn_shared",
-        &[("Boots/k0431/boots.fmdl", b"boots")],
-        &[(71403, 431, 0), (71404, 431, 0)],
-    );
-    // The premises: slots 03 and 04 wear 0431, so the folder stays shared
-    // and a `.boots` link is planned in each wearer's player folder.
+/// Two wearers sharing one worn folder: each wearer's cell reads the
+/// folder's ID; opening each shows a window whose title names its wearer
+/// and whose To is the link planned in that wearer's own player folder.
+/// `title` the window title's start (`/co/ boots `, `/co/ gloves `),
+/// `suffix` the link's (`.boots`, `.gloves`), `from` the folder's path.
+fn shared_worn_folder(
+    test: &str,
+    files: &[(&str, &[u8])],
+    wears: &[(u32, u32, u32)],
+    text: &str,
+    title: &str,
+    suffix: &str,
+    from: &str,
+) {
+    let (mut w, save) = read_window(test, files, wears);
+    // The premises: one worn folder, worn by two slots, a link planned in
+    // each wearer's player folder, the two links different paths.
     let read = read_directly(&w, "co Spring", &save);
-    assert_eq!(
-        read.worn
-            .iter()
-            .map(|f| f.wearers.clone())
-            .collect::<Vec<_>>(),
-        [vec![3, 4]],
-        "one worn folder, worn by slots 03 and 04"
-    );
+    assert_eq!(read.worn.len(), 1, "one worn folder: {:?}", read.worn);
+    let wearers = read.worn[0].wearers.clone();
+    assert_eq!(wearers.len(), 2, "two wearers: {:?}", read.worn);
     let link_of = |slot: u8| {
         planned_outputs(&read)
             .iter()
             .find(|output| {
-                output.starts_with(&format!("{}/", read.folders[&slot]))
-                    && output.ends_with(".boots")
+                output.starts_with(&format!("{}/", read.folders[&slot])) && output.ends_with(suffix)
             })
-            .unwrap_or_else(|| panic!("a .boots link planned in slot {slot:02}'s folder"))
+            .unwrap_or_else(|| panic!("a {suffix} link planned in slot {slot:02}'s folder"))
             .to_string()
     };
+    let links: Vec<String> = wearers.iter().map(|&slot| link_of(slot)).collect();
+    assert_ne!(links[0], links[1], "each wearer's own link");
 
-    // Both wearers' cells read `0431`; the click opens whichever the grid
-    // meets first, so the window's wearer is read off its title.
-    let nodes = click_cell(&mut w, "0431");
-    let title = nodes
+    // Both wearers' cells read `text`; the window's wearer is read off its
+    // title, its To asserted against that wearer's link.
+    let nodes = draw_empty(&mut w);
+    let cells = readings(&nodes, text);
+    assert_eq!(cells.len(), 2, "premise: two cells read {text}");
+    let centres: Vec<egui::Pos2> = cells.iter().map(|node| centre(node)).collect();
+    let wearers_text = wearers
         .iter()
-        .filter_map(|node| node.value())
-        .find(|value| value.starts_with("/co/ boots "))
-        .expect("the worn cell's window title");
-    assert!(
-        title == "/co/ boots 03" || title == "/co/ boots 04",
-        "{title}"
-    );
-    let wearer: u8 = title
-        .rsplit(' ')
-        .next()
-        .and_then(|slot| slot.parse().ok())
-        .expect("the title ends in the wearer's slot");
-    let link = link_of(wearer);
-    for text in ["From", "Boots/k0431", "To", link.as_str()] {
-        labeled(&nodes, text);
+        .map(|wearer| format!("{wearer:02}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    for at in centres {
+        escape(&mut w);
+        rest(&mut w);
+        let nodes = click_at(&mut w, at);
+        let title_line = nodes
+            .iter()
+            .filter_map(|node| node.value())
+            .find(|value| value.starts_with(title))
+            .expect("the worn cell's window title");
+        let wearer: u8 = title_line
+            .rsplit(' ')
+            .next()
+            .and_then(|slot| slot.parse().ok())
+            .expect("the title ends in the wearer's slot");
+        let link = link_of(wearer);
+        for text in ["From", from, "To", link.as_str()] {
+            labeled(&nodes, text);
+        }
+        assert!(
+            paints(
+                &w,
+                &format!(
+                    "The save has players {wearers_text} wear them: the folder stays shared, a link in each player's folder."
+                )
+            ),
+            "the shared sentence naming both wearers"
+        );
     }
-    assert!(
-        paints(
-            &w,
-            "The save has players 03, 04 wear them: the folder stays shared, a link in each player's folder."
-        ),
-        "the shared sentence naming both wearers"
+}
+
+// EU-GUI-11
+#[test]
+fn a_folder_two_players_wear_shows_its_link_in_each_wearer_s_window() {
+    shared_worn_folder(
+        "detail_worn_shared",
+        &[("Boots/k0431/boots.fmdl", b"boots")],
+        &[(71403, 431, 0), (71404, 431, 0)],
+        "0431",
+        "/co/ boots ",
+        ".boots",
+        "Boots/k0431",
+    );
+}
+
+// EU-GUI-11
+#[test]
+fn a_gloves_folder_two_players_wear_shows_its_link_in_each_wearer_s_window() {
+    shared_worn_folder(
+        "detail_gloves_shared",
+        &[
+            ("Gloves/g0432 - Mitts/glove_l.fmdl", b"glove_l"),
+            ("Gloves/g0432 - Mitts/glove_r.fmdl", b"glove_r"),
+        ],
+        &[(71403, 0, 432), (71404, 0, 432)],
+        "0432",
+        "/co/ gloves ",
+        ".gloves",
+        "Gloves/g0432 - Mitts",
     );
 }
 
@@ -675,7 +863,13 @@ fn an_archive_exports_label_says_it_was_extracted() {
 #[test]
 fn a_kit_cell_shows_its_inputs_and_opens_the_first() {
     let config = kit_config();
-    let files = kit_files(&config);
+    // A third kit the Note has no entry for: its From shows no colors line.
+    let p3 = kit_config_named("XXX_DEF_3rd_realUni.bin");
+    let mut files = kit_files(&config).to_vec();
+    files.extend([
+        ("Kit Configs/XXX_DEF_3rd_realUni.bin", p3.as_slice()),
+        ("Kit Textures/u0XXXp3.dds", b"p3 texture".as_slice()),
+    ]);
     let (mut w, save) = read_window("detail_kit_paths", &files, &[]);
     // The premises: `Kits/p1/config.toml` is planned — the config decoded
     // and written, no copy of it — and the texture's copy is planned
@@ -712,28 +906,32 @@ fn a_kit_cell_shows_its_inputs_and_opens_the_first() {
 
     let nodes = click_cell(&mut w, "K1");
     labeled(&nodes, "/co/ kit K1");
-    for text in [
-        "From",
-        "Kit Configs/XXX_DEF_1st_realUni.bin",
-        texture.as_str(),
-        "co Note.txt: the kit's colors",
-        "To",
-        "Kits/p1",
-    ] {
+    // The From as one ordered list: the decoded config, the copied
+    // texture, then the Note's colors line.
+    assert_eq!(
+        section_lines(&nodes, "From", "To"),
+        vec![
+            "Kit Configs/XXX_DEF_1st_realUni.bin".to_owned(),
+            texture,
+            "co Note.txt: the kit's colors".to_owned(),
+        ]
+    );
+    for text in ["To", "Kits/p1"] {
         labeled(&nodes, text);
     }
-    // The decoded config's input heads the list, above the copied
-    // texture's: read from where each is drawn, since AccessKit's node
-    // order is not the window's.
-    let top = |text: &str| {
-        labeled(&nodes, text)
-            .bounds()
-            .expect("a drawn From line has bounds")
-            .y0
-    };
-    assert!(
-        top("Kit Configs/XXX_DEF_1st_realUni.bin") < top(texture.as_str()),
-        "the config's From line above the texture's"
+
+    // K3's slot has no Note entry: its From is its own two inputs alone.
+    escape(&mut w);
+    rest(&mut w);
+    let nodes = click_cell(&mut w, "K3");
+    labeled(&nodes, "/co/ kit K3");
+    assert_eq!(
+        section_lines(&nodes, "From", "To"),
+        vec![
+            "Kit Configs/XXX_DEF_3rd_realUni.bin".to_owned(),
+            "Kit Textures/u0XXXp3.dds".to_owned(),
+        ],
+        "no Note line for a slot the Note does not name"
     );
 
     // Past the pin's hold the cell takes the pointer again; the window
@@ -834,28 +1032,136 @@ fn each_kit_cells_from_lists_only_its_own_inputs() {
 
 // EU-GUI-11
 #[test]
-fn the_team_files_and_portraits_cells_show_their_paths() {
-    let mut w = open("detail_files_paths", PesVersion::Pes21);
-    fixture_export(
-        &w,
-        "co Spring",
+fn a_hoisted_kit_texture_stays_in_each_kits_from() {
+    // Three kits whose `kit_back` textures are byte-identical: the hoist
+    // moves them to `Kits/all/`, and each kit's From still names its own
+    // input. The upgrade is a Full one, so the goalkeeper kit counts too.
+    let p1 = kit_config();
+    let p2 = kit_config_named("XXX_DEF_2nd_realUni.bin");
+    let g1 = kit_config_named("XXX_DEF_GK1st_realUni.bin");
+    let (mut w, save) = read_window(
+        "detail_kit_hoisted",
         &[
-            ("Common/kit/sock.dds", b"sock"),
-            ("Collars/collar.fmdl", b"collar"),
-            ("Portraits/player_XXX05.dds", b"portrait"),
+            // A Note with no kit colours: the fixture's own names kits the
+            // configs do not fill, and the hoist asks every kit for the
+            // stem.
+            ("co Note.txt", b"Team: /co/\r\n".as_slice()),
+            ("Kit Configs/XXX_DEF_1st_realUni.bin", p1.as_slice()),
+            ("Kit Configs/XXX_DEF_2nd_realUni.bin", p2.as_slice()),
+            ("Kit Configs/XXX_DEF_GK1st_realUni.bin", g1.as_slice()),
+            ("Kit Textures/u0XXXp1_back.dds", b"back".as_slice()),
+            ("Kit Textures/u0XXXp2_back.dds", b"back".as_slice()),
+            ("Kit Textures/u0XXXg1_back.dds", b"back".as_slice()),
         ],
+        &[],
     );
-    game_save(&w.documents, PesVersion::Pes21, None);
-    draw_empty(&mut w);
-    read_to_end(&mut w);
+    // The premise: the shared back texture is planned under `Kits/all/`.
+    let read = read_directly(&w, "co Spring", &save);
+    assert!(
+        planned_outputs(&read).contains(&"Kits/all/kit_back.dds"),
+        "premise: Kits/all/kit_back.dds is planned: {:?}",
+        planned_outputs(&read)
+    );
+    for (cell, input) in [
+        ("K1", "Kit Textures/u0XXXp1_back.dds"),
+        ("K2", "Kit Textures/u0XXXp2_back.dds"),
+    ] {
+        escape(&mut w);
+        rest(&mut w);
+        let nodes = click_cell(&mut w, cell);
+        labeled(&nodes, &format!("/co/ kit {cell}"));
+        let from = section_lines(&nodes, "From", "To");
+        assert_eq!(
+            from.iter().filter(|line| line.as_str() == input).count(),
+            1,
+            "{cell}'s From lists {input} once: {from:?}"
+        );
+    }
+}
+
+// EU-GUI-11
+#[test]
+fn a_kit_input_two_fields_name_shows_once_in_from() {
+    // MGGG's 1st config: its leg field names its own back's texture, so
+    // `u0XXXp1_back.dds` feeds both `kit_back.dds` and `kit_leg.dds` —
+    // the From lists the input once.
+    let mggg = kit_config_in("MGGG VGL26", "XXX_DEF_1st_realUni.bin");
+    let (mut w, save) = read_window(
+        "detail_kit_input_twice",
+        &[
+            ("Kit Configs/XXX_DEF_1st_realUni.bin", mggg.as_slice()),
+            ("Kit Textures/u0XXXp1.dds", b"main".as_slice()),
+            ("Kit Textures/u0XXXp1_back.dds", b"back".as_slice()),
+        ],
+        &[],
+    );
+    // The premise: the one input's two copies are planned under Kits/p1.
+    let read = read_directly(&w, "co Spring", &save);
+    let back_outputs: Vec<&str> = read
+        .planned
+        .iter()
+        .filter_map(|write| match write {
+            crate::staging::PlannedWrite::Copy { input, output }
+                if input == "Kit Textures/u0XXXp1_back.dds" =>
+            {
+                Some(output.as_str())
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(
+        back_outputs.len() > 1 && back_outputs.contains(&"Kits/p1/kit_leg.dds"),
+        "premise: the input feeds more than one kit file: {back_outputs:?}"
+    );
+    let nodes = click_cell(&mut w, "K1");
+    labeled(&nodes, "/co/ kit K1");
+    let from = section_lines(&nodes, "From", "To");
+    assert_eq!(
+        from.iter()
+            .filter(|line| line.as_str() == "Kit Textures/u0XXXp1_back.dds")
+            .count(),
+        1,
+        "the input once in From: {from:?}"
+    );
+}
+
+// EU-GUI-11
+#[test]
+fn the_team_files_and_portraits_cells_show_their_paths() {
+    // Two `Common/` files: the Common cell's To names the segment once.
+    let (mut w, save) = read_window(
+        "detail_files_paths",
+        &[
+            ("Common/kit/sock.dds", b"sock".as_slice()),
+            ("Common/kit/other.dds", b"other".as_slice()),
+            ("Collars/collar.fmdl", b"collar".as_slice()),
+            ("Portraits/player_XXX05.dds", b"portrait".as_slice()),
+        ],
+        &[],
+    );
+    // The premise: both Common files are carried.
+    let read = read_directly(&w, "co Spring", &save);
+    let common: Vec<&str> = read
+        .planned
+        .iter()
+        .filter_map(|write| match write {
+            crate::staging::PlannedWrite::Copy { input, .. } if input.starts_with("Common/") => {
+                Some(input.as_str())
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        common.len(),
+        2,
+        "premise: both Common files are carried: {common:?}"
+    );
     let export = w.root.join("old_exports/co Spring");
 
     // The Note cell: From the Note, To the root files it writes.
     let nodes = click_cell(&mut w, "Note");
     labeled(&nodes, "/co/ file Note");
-    for text in ["From", "co Note.txt", "To", "colors.txt, notes.txt"] {
-        labeled(&nodes, text);
-    }
+    from_over_to(&nodes, "co Note.txt", "colors.txt, notes.txt");
 
     // The Logo, Common and Collar cells: From the export's folder as it
     // spells it, To the outputs' first segments.
@@ -866,9 +1172,7 @@ fn the_team_files_and_portraits_cells_show_their_paths() {
     ] {
         let nodes = click_cell(&mut w, cell);
         labeled(&nodes, &format!("/co/ file {cell}"));
-        for text in ["From", from, "To", to] {
-            labeled(&nodes, text);
-        }
+        from_over_to(&nodes, from, to);
     }
 
     // The portraits cell: From the export's Portraits folder, To
@@ -883,9 +1187,7 @@ fn the_team_files_and_portraits_cells_show_their_paths() {
     let text = portraits.text.clone();
     let nodes = click_cell(&mut w, &text);
     labeled(&nodes, "/co/ portraits");
-    for text in ["From", "Portraits", "To", "Portraits"] {
-        labeled(&nodes, text);
-    }
+    from_over_to(&nodes, "Portraits", "Portraits");
     escape(&mut w);
     rest(&mut w);
     let opened = record_opens(&mut w);
@@ -900,10 +1202,13 @@ fn the_team_files_and_portraits_cells_show_their_paths() {
 // EU-GUI-11
 #[test]
 fn the_left_out_cell_shows_each_path_and_opens_nothing() {
-    let mut w = open("detail_left_out", PesVersion::Pes21);
-    read_folder_export(&mut w, "co Spring");
+    let (mut w, _) = read_window(
+        "detail_left_out",
+        &[("Other/second.txt", b"second".as_slice())],
+        &[],
+    );
 
-    // The premise: `Other/readme.txt` alone is left out.
+    // The premise: `Other/readme.txt` and `Other/second.txt` are left out.
     let row = grid_row(&w, "co Spring");
     let RowBody::Lines(lines) = &row.body else {
         panic!("a read export is lines: {:?}", row.body)
@@ -911,17 +1216,17 @@ fn the_left_out_cell_shows_each_path_and_opens_nothing() {
     let Position::Cell(left_out) = &lines[2].groups[1][0] else {
         panic!("the Gloves line's portraits position holds the left-out cell")
     };
-    assert_eq!(left_out.text, "1 out");
+    assert_eq!(left_out.text, "2 out");
     let text = left_out.text.clone();
 
     let nodes = click_cell(&mut w, &text);
     labeled(&nodes, "/co/ left");
-    for text in [
-        "From",
-        "Other/readme.txt",
-        "To",
-        "not carried: listed here and in the log",
-    ] {
+    assert_eq!(
+        section_lines(&nodes, "From", "To"),
+        vec!["Other/readme.txt".to_owned(), "Other/second.txt".to_owned()],
+        "both left-out paths in From, in order"
+    );
+    for text in ["To", "not carried: listed here and in the log"] {
         labeled(&nodes, text);
     }
     escape(&mut w);
