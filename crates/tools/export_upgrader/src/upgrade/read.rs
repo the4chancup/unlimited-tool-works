@@ -32,7 +32,7 @@ use crate::messages::{
 use crate::model_names::rename_models;
 use crate::naming::output_name;
 use crate::note;
-use crate::players::{path_scope, player_folders};
+use crate::players::{WornFolder, path_scope, player_folders};
 use crate::referees::{find_refs_txt, players_txt, referee_folders};
 use crate::roster::Roster;
 use crate::settings::{SettingsFiles, loose_settings_files, settings_files};
@@ -78,6 +78,9 @@ pub(crate) struct ExportRead {
     /// Each slot's kept face folder, its input path — the window's Face
     /// cells land a finding on the slot whose folder holds it.
     pub(crate) faces: BTreeMap<u8, String>,
+    /// Each worn boots or gloves folder — the window's Boots and Gloves
+    /// lines draw its ID under each wearer.
+    pub(crate) worn: Vec<WornFolder>,
     /// Each slot's player folder path (`Players/05 - A`), created even when
     /// no file lands in it.
     pub(crate) folders: BTreeMap<u8, String>,
@@ -572,6 +575,7 @@ pub(crate) fn read_export(
         .map(|(slot, folder)| (slot, folder.path))
         .collect();
     let faces = plan.faces;
+    let worn = plan.worn;
 
     // Step 10: every input file no step consumed is unmigrated content — or
     // a leftover, content outside the old format's layout (`is_leftover`)
@@ -643,6 +647,7 @@ pub(crate) fn read_export(
         root_files,
         planned,
         faces,
+        worn,
         folders,
     })))
 }

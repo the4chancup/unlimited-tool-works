@@ -201,6 +201,10 @@ pub struct KitsFolder {
     pub shared: Vec<FileDescriptor>,
 }
 
+/// The menu icon of a kit whose `icon_<N>` marker is absent or refused:
+/// what a consumer's kit menu shows for [`KitFolder::icon`]'s `None`.
+pub const DEFAULT_KIT_ICON: u8 = 3;
+
 /// One kit folder's sanitized contents: the slot's own look plus what it
 /// inherits from `all/`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -215,7 +219,7 @@ pub struct KitFolder {
     /// `colors.txt`, the kit's two menu colors (read by `read_colors_txt`).
     pub colors: Option<FileDescriptor>,
     /// The `icon_<N>` marker's number, 0–23; `None` when absent or
-    /// `kit_icon_invalid` (the default 3 applies).
+    /// `kit_icon_invalid` ([`DEFAULT_KIT_ICON`] applies).
     pub icon: Option<u8>,
     /// `fox` / `pre-fox` marker file; `None` = drawn for the target engine.
     pub layout: Option<KitLayout>,

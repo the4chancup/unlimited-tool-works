@@ -24,8 +24,8 @@ use crate::parse::{ExportKind, FileDescriptor, ParsedAestheticsExport};
 use crate::slots::PlayerSlot;
 
 pub use folders::{
-    FpcDirective, KitFolder, KitLayout, KitTexture, KitTextureSource, KitsFolder, PlayerFolder,
-    SharedLink, SharedModelFolder,
+    DEFAULT_KIT_ICON, FpcDirective, KitFolder, KitLayout, KitTexture, KitTextureSource, KitsFolder,
+    PlayerFolder, SharedLink, SharedModelFolder,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub(crate) use folders::{is_portrait_name, stem};

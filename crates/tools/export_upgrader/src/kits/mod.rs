@@ -69,7 +69,7 @@ fn config_suffix(file_name: &str) -> Option<&str> {
 
 /// The slot a kit config's file name carries: `config_suffix`'s shape, the
 /// suffix a kit-config entry suffix (`1st` … `9th`, `GK1st`).
-fn config_slot(file_name: &str) -> Option<KitSlot> {
+pub(crate) fn config_slot(file_name: &str) -> Option<KitSlot> {
     KitSlot::from_config_suffix(config_suffix(file_name)?)
 }
 
@@ -97,7 +97,7 @@ fn gk_config_beyond_first(file_name: &str) -> bool {
 /// letter case. The rest is returned with the extension as written for a
 /// `.dds`, rewritten `.dds` for an `.ftex` (`_back.dds`, `.dds`), so the
 /// output name is `kit` + it.
-fn texture_slot(file_name: &str) -> Option<(KitSlot, Cow<'_, str>, bool)> {
+pub(crate) fn texture_slot(file_name: &str) -> Option<(KitSlot, Cow<'_, str>, bool)> {
     let (stem, extension) = file_name.rsplit_once('.')?;
     let ftex = if extension.eq_ignore_ascii_case("dds") {
         false

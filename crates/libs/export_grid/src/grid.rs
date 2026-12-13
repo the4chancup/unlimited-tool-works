@@ -256,7 +256,8 @@ fn cell_rect(layout: &Layout, rows: &[Row], key: &CellKey, origin: Pos2) -> Opti
 fn span(position: &Position, column: f32) -> f32 {
     match position {
         Position::Cell(cell) if cell.width == Width::Wide && column == SQUARE => 2.0,
-        Position::Cell(_) | Position::Empty => 1.0,
+        Position::EmptyWide if column == SQUARE => 2.0,
+        Position::Cell(_) | Position::Empty | Position::EmptyWide => 1.0,
     }
 }
 
@@ -469,6 +470,11 @@ impl Grid<'_> {
                     Position::Empty => {
                         let colour = palette(self.ui.visuals()).faint_fill;
                         let rect = self.rect(x, top, *column);
+                        self.ui.painter().rect_filled(rect, RADIUS, colour);
+                    }
+                    Position::EmptyWide => {
+                        let colour = palette(self.ui.visuals()).faint_fill;
+                        let rect = self.rect(x, top, column_width(Width::Wide));
                         self.ui.painter().rect_filled(rect, RADIUS, colour);
                     }
                     Position::Cell(cell) => {

@@ -105,7 +105,7 @@ pub fn cell_places(row: &Row) -> impl Iterator<Item = (Place, &Cell)> {
                         Position::Cell(cell) => {
                             Some((Place::Position { line, group, index }, cell.as_ref()))
                         }
-                        Position::Empty => None,
+                        Position::Empty | Position::EmptyWide => None,
                     })
             })
     });
@@ -618,7 +618,7 @@ fn find<'a>(rows: &'a [Row], key: &CellKey) -> Option<(&'a Row, &'a Cell)> {
             };
             match lines.get(line)?.groups.get(group)?.get(index)? {
                 Position::Cell(cell) => cell,
-                Position::Empty => return None,
+                Position::Empty | Position::EmptyWide => return None,
             }
         }
     };

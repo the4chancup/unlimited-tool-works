@@ -170,6 +170,10 @@ pub(crate) fn state_name(state: CellState, outline: Option<Outline>) -> &'static
 pub enum Position {
     /// Nothing there: a faint square.
     Empty,
+    /// A word cell's place left empty: nothing there, a wide cell's size —
+    /// one column of a group of wide columns, two of a group of square ones,
+    /// drawn as `Empty` is at a wide cell's width.
+    EmptyWide,
     /// A cell, boxed: a cell's pictures make it several times larger than an empty position.
     Cell(Box<Cell>),
 }
