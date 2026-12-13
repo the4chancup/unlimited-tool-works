@@ -42,9 +42,9 @@ each line saying what it waits on.
   job (`driver`, machinery already built: its open steps are paused below).
 - The Export upgrader's window: the third part of its first SWE-2 round has ended, its rulings next
   (`S1euviewview`).
-- The Compiler's window: Cancel during a compile runs on Opus (`cancel`, its first slice `stop`), and
-  the ID cell's second SWE-2 round has ended, its rulings next (`S2gridids`). Astra reviews the Squad
-  screen's Cards toggle (`A1sqshow`).
+- The Compiler's window: Cancel during a compile, its first slice built on Opus, its review next
+  (`cancel`, `stop`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's round
+  owed. Astra reviews the Squad screen's Cards toggle (`A1sqshow`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -932,10 +932,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          sidekick re-exported `typed_id` in `export_grid/src/lib.rs`, outside its files, which a `pub fn` in a
          private module needs. Merged 2026-12-12 21:57 (`7da7b0b2a`, merge `95b3df615`): export_grid 91,
          team_compiler 1,109 and its CLI suite 702, studio 98; clippy and fmt clean
-       - [/] **S2gridids** the loop's second round, over `gridids1fix`, `idfolderfirst` and `mut60278`'s tests
+       - [x] **S2gridids** the loop's second round, over `gridids1fix`, `idfolderfirst` and `mut60278`'s tests
          (`651281cd8`): briefed 2026-12-12 in `4cc-studio-temp/review_s2gridids` at `651281cd8`
          (`.tmp/s2gridids.md`, diffs `.tmp/gridids1fix.diff`, `.tmp/idfolderfirst.diff` and
-         `.tmp/mut60278.diff`), run 2026-12-13 03:52 to 04:18, its rulings next
+         `.tmp/mut60278.diff`), run 2026-12-13 03:52 to 04:18, ruled 04:30 (`.tmp/duck_rulings.md`): 1 of 5
+         accepted, none of reach (a), which ends the SWE-2 loop: `test_write`'s doc said it never leaves a file.
+         Rejected: a compile's first write of the list in the same instant as an Enter; two rows asking about one
+         ID; a read-only list file
+       - [x] **s2grididsfix** `S2gridids`' closing fixes, the lead's: `test_write`'s doc names the removal that
+         fails, `enter_id`'s says "a refusal", and the grid's Esc test reads `typed_id` before and after
+         `clear_typed_id`, seen failing on `typed_id` returning `None` (`mutccb771`'s three survivors there).
+         export_grid 91; clippy and fmt clean. No round of its own
+       - [ ] **A1gridids** Astra's round over the ID cell (`ids`, `gridids1fix`, `idfolderfirst`, `s2grididsfix`),
+         owed now that the SWE-2 loop has ended; its brief settles `S2gridids`' three rejections
        - [x] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
@@ -965,7 +974,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          resize) to `S1euviewview`'s, the `Old export` and empty-list ones already met by `euviewlookfix`'s
          tests; the help hit line's nine (`help_window.rs` `draw_topic`'s guards and clip, `hit_line_rect`,
          the search's trim and lowercase, `table_paragraph`'s width) to `S1hitline`'s; the settings rows'
-         two and `has_settings_view` to `S1gridsettings`'s (ruled there, in `s1gridsettingsfix`); `grid.rs` `typed_id`'s three to `S2gridids`'s
+         two and `has_settings_view` to `S1gridsettings`'s (ruled there, in `s1gridsettingsfix`); `grid.rs` `typed_id`'s three to `S2gridids`'s (tested in `s2grididsfix`)
      - [ ] **watcher** the watcher and cache, with TC-GUI-04's `.7z` order: 1a's check reads
        a `.7z` whole at once, where the scenario wants its entry table first and its deep
        check after the folders and zips, within the memory budget (a `.zip`'s deep check, as
@@ -11476,7 +11485,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         four tests made to fail on their wrong versions (equal-size pictures, an identical path first, the
         whole findings list, TC-TEX-18's second export checked), two orientations made rows of one test, three
         texts (the spec's exception and memory bound, the catalog row with the help's copy and the doc), and
-        the nit's early return
+        the nit's early return. Briefed 2026-12-13 (`sk_squad_s3b/.tmp/brief_a1conflictfix.md`); its launch
+        waits for a cargo slot (three jobs ran at 04:26)
   - [ ] **A1held** the other held branches, one round each: `sk/saveearly`, `sk/shirtnum`, `sk/pitch`, `sk/portraits`,
     `sk/firstrun`, `sk/rulesundo`, `sk/music`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines).
     `sk/pitch` and `sk/portraits` change one file from different bases: the later of their two rounds asks whether both

@@ -130,8 +130,9 @@ pub(crate) fn write(path: Option<&Path>, id: TeamId, team: TeamName) -> anyhow::
 /// Whether the folder holding the teams list at `path` will take a file: everything `write`
 /// checks short of changing the list on disk — `read_list`, then an empty file at
 /// [`crate::paths::temporary_beside`]'s path written and removed. It never creates the list
-/// nor changes its bytes, and leaves no file behind, whether it succeeds or fails (a
-/// removal that fails after a write that succeeded is the error it returns). `enter_id`
+/// nor changes its bytes, and removes its file whether the write succeeds or fails. A
+/// removal that fails leaves the file: its error is the one returned after a write that
+/// succeeded, and is only logged after a write that failed. `enter_id`
 /// runs it before asking anything, so a write the folder will refuse is found before the
 /// member is asked to reassign an ID.
 pub(crate) fn test_write(path: Option<&Path>) -> anyhow::Result<()> {

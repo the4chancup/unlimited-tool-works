@@ -765,6 +765,7 @@ row is edited afterwards.
 | 2026-12-13 | One home for a fact | Astra rounds | Three texts on the texture conflict said less than the code reaches: hands split off the player's own models only, "the same path" where case and extension are ignored, one file per worker where a player's copies are held together (Astra, A1conflict-5, A1conflict-12, A1conflict-13) | 4: the review round that read them | |
 | 2026-12-13 | Tests are code | Astra rounds | Two orientations of one texture-conflict test copied their body, where `CONTRIBUTING.md` makes a new case a row of the test's table (Astra, A1conflict-16) | 4: the review round that read it | |
 | 2026-12-13 | A time typed, a third time | the overseer | The `cancel` search's end written 03:47 in a committed worklog line, read off a log's tail that holds no time; it ended 03:45, behind the clock, so `time_guard.py` let it by (overseer firing 220) | 3: the watcher's ENDED line names the log's last write, the end to copy (claude-config-share `36eb454`) | |
+| 2026-12-13 | One home for a fact | SWE-2 rounds | The ID cell's folder test said it never leaves a file behind, where a removal that fails after a write keeps it (SWE-2, S2gridids-1) | 4: the review round that read it | |
 
 ## The review
 

@@ -347,12 +347,17 @@ fn esc_leaves_the_id_field_with_its_text_until_the_tool_empties_it() {
     assert_eq!(response.entered_id, None);
     assert!(!window.ctx.memory(|memory| memory.focused().is_some()));
     assert_eq!(drawn.all("71").len(), 1, "the field keeps 71");
+    assert_eq!(
+        typed_id(&window.ctx, "a Midcup Grid").as_deref(),
+        Some("71")
+    );
     // Enter in a field that is not focused hands nothing over.
     let (response, _) = window.frame_with(vec![key(Key::Enter)], |ui| {
         plain(ui, &COLUMNS, &rows, false)
     });
     assert_eq!(response.entered_id, None);
     clear_typed_id(&window.ctx, "a Midcup Grid");
+    assert_eq!(typed_id(&window.ctx, "a Midcup Grid"), None);
     let drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
     assert!(drawn.all("71").is_empty(), "the field is empty");
 }

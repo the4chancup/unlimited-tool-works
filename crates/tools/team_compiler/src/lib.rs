@@ -175,9 +175,9 @@ impl Tool {
 
     /// Enter in the ID cell `entered` names, answered against the teams list the last check
     /// read: an entry that is no team ID leaves its note; an ID another team holds is asked
-    /// about in the row's place, but only once the data folder has taken a
-    /// [`id_cell::test_write`] — a folder that refuses leaves the read-only note at once,
-    /// no question asked; and any other ID is written.
+    /// about in the row's place, but only once [`id_cell::test_write`] finds the data folder
+    /// takes a file — a refusal leaves the read-only note at once, no question asked; and
+    /// any other ID is written.
     fn enter_id(&mut self, ctx: &ToolContext, egui_ctx: &egui::Context, entered: EnteredId) {
         let Some(list) = self.live_check.teams_list() else {
             return;
