@@ -55,7 +55,8 @@ each line saying what it waits on.
   in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the second, the other
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
   missing from its From is fixed and merged (`detailfix`). The thirteen mutants the last mutation run missed in
-  the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them runs (`CK2D4B`).
+  the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
+  its tests pass, and seven mutants it missed are still to answer.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -11331,9 +11332,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           `version_row`), joined to the next round on the shell
                       - [ ] **S1widthfix** its SWE-2 round over the lead's test fix, joined to the next round on
                         the upgrader's window
-                    - [~] **CK2D4B** the checkpoint pipeline at `2d4b06474` (`just pipeline --remote` from main,
-                      detached, in the watcher), due once `s2autorunfix` and `bc79upgrader` landed; from
-                      2026-12-13 11:14 at `69415b03d` (`.tmp/process/pipeline_r11.log`)
+                    - [x] **CK2D4B** the checkpoint pipeline at `2d4b06474` (`just pipeline --remote` from main,
+                      detached, in the watcher), due once `s2autorunfix` and `bc79upgrader` landed; run 2026-12-13
+                      11:14 to 12:24 at `69415b03d` (`.tmp/process/pipeline_r11.log`): the tests passed here and on
+                      the VPS (7722 and 7688), but the mutation run left 7 mutants alive, so the checkpoint refs
+                      stay at `bc799a42`
+                      - [ ] **CK69SURV** the 7 mutants the checkpoint at `69415b03d` missed, each answered by a
+                        test or a ruling (`mutants.diff/missed_all.txt`, listed at the end of
+                        `.tmp/process/pipeline_r11.log`): `export_grid`'s `open_in_file_manager`, `show`'s `+`
+                        and `span`'s guard; the upgrader's `portraits_planned`, `kit_positions`' `&&` (an area
+                        `detailfix` changed since) and `export_label`'s archive words; `team_compiler`'s
+                        `settings_form` `row` clamp. A sidekick slice from main, then the pipeline again
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
