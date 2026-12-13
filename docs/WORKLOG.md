@@ -59,11 +59,12 @@ each line saying what it waits on.
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
   missing from its From is fixed and merged (`detailfix`); the third, the read's findings as log lines
   (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is
-  merged, its SWE-2 round and its look owed. The thirteen mutants the last mutation run missed in
+  merged, its SWE-2 round owed; its look found one difference, fixed, and the fixed build's capture is
+  next (`outcomelook`). The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
-  passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are being answered
-  (`F697SURV`).
+  passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
+  (`F697SURV`), and the pipeline runs again (`CK4CBD`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -11459,16 +11460,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       (`.tmp/pipeline_f697c5e7.log`, `just pipeline --remote`), past ten commits touching code: the
                       gates passed here and on Linux (5,636 and 7,724 tests), and the mutation run left 10 mutants
                       alive, so the checkpoint refs stay at `5c4f02bc`
-                      - [~] **F697SURV** those 10 survivors, each answered by a test or a ruling. The lead's,
+                      - [x] **F697SURV** those 10 survivors, each answered by a test or a ruling. The lead's,
                         2026-12-13: `export_grid`'s `row_log_lines` (four mutants) gets a test of its own, a row
                         whose Error two cells hold; `kit_positions`' `&&` on the hoisted inputs fails the hoist
                         test once it also checks that no other kit's input is listed; `studio_core`'s
                         `open_folder` and `show_in_folder` only start the OS file manager (an exclusion, as for
                         `open_in_file_manager`); `tick_reads`' stopped-read line (its `insert`, a stale
                         exclusion still naming the `push` it replaced, and its `+=`) is reached only by a read
-                        whose thread panics. Each test seen failing on its mutants (`.tmp/lead/surv_red_*.log`)
+                        whose thread panics. Each test seen failing on its mutants (`.tmp/lead/surv_red_*.log`),
+                        and the listings show the exclusions drop those mutants alone. Committed `4cbd738ea`: the
+                        two crates' tests, clippy, fmt and the text gates pass (`.tmp/lead/f697surv_verify.log`,
+                        fmt after a rustfmt pass)
                         - [ ] **S1f697surv** its SWE-2 round (a test, a test widened and the exclusions; shipped
                           code's tests), joined to `S1c5c4fsurv`'s
+                    - [~] **CK4CBD** the checkpoint pipeline again, from 2026-12-13 at `4cbd738ea`
+                      (`.tmp/pipeline_4cbd738e.log`, `just pipeline --remote`)
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -12210,8 +12216,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [ ] **S1outcome** its SWE-2 round (shipped code): briefed 2026-12-13 in
             `4cc-studio-temp/review_outcome` at `1288995ac` (`.tmp/s1outcome.md`, one part over `.tmp/outcome.diff`,
             630 lines); queued behind `S1detaillog` part a, `S1detaillog` part b and `S2detaile`
-          - [ ] **outcomelook** the built window after a run beside the draft's `startRun`, on the portable
-            copy's exports
+          - [~] **outcomelook** the built window after a run beside the draft's `startRun`, on the portable
+            copy's exports: a release build of `1288995ac` (`look_grid`) on a copy of their three old exports
+            (`.tmp/outcome_look/app`, the PES 2021 save), the draft's `few` after its run
+            (`.tmp/lead/outcomelook/`, `b_*.png` and `d_*.png`). `/bag/`, an Error on its label, is Not written:
+            its label red, every cell dashed; `/co/` is written with warnings, its warned kits amber, the rest
+            green; `/kfg/` all green, as the draft's rules give them. One difference: the build filled `/co/`'s
+            left-out cell as Upgraded with warnings, while the draft's `everyCell` leaves that cell out, so it
+            keeps the read's look (the brief's error). Fixed by the lead: the cell keeps the read's state, its
+            Warning still making the label Upgraded with warnings, seen red on both wrong versions
+            (`.tmp/lead/leftout_red.log`, `_red2.log`); the upgrader's checks pass (`.tmp/lead/leftout_verify.log`).
+            The fixed build's capture next
         - [ ] **writebar** the light bar along a cell being written (`plans/export_upgrader.md` "Cell states",
           as the Compiler's)
         - [ ] **secondrun** a second run with no read between: the rows are the first read's, so the exports

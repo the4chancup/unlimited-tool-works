@@ -92,8 +92,9 @@ pub(crate) fn listing_rows(paths: &[PathBuf]) -> Vec<ReadRow> {
 
 /// `rows` with each export the run has passed painted by its outcome: a
 /// written export's cells and label turn Done, DoneWithWarnings where a
-/// Warning stood; one not written keeps an Error-outlined cell as read and
-/// blocks the rest, its label DoneWithErrors. Rows the run has not reached,
+/// Warning stood, but for the left-out cell, which keeps the read's state;
+/// one not written keeps an Error-outlined cell as read and blocks the rest,
+/// its label DoneWithErrors. Rows the run has not reached,
 /// message rows and unread rows stay as read.
 pub(crate) fn with_outcomes(rows: &[Row], keys: &[String], outcomes: &[bool]) -> Vec<Row> {
     rows.iter()
@@ -124,6 +125,9 @@ pub(crate) fn with_outcomes(rows: &[Row], keys: &[String], outcomes: &[bool]) ->
                 let warning = cell.outline == Some(Outline::Warning);
                 if written {
                     warned |= warning;
+                    if cell.to.as_deref() == Some(LEFT_OUT_TO) {
+                        continue;
+                    }
                     cell.state = if warning {
                         CellState::DoneWithWarnings
                     } else {
@@ -576,6 +580,11 @@ fn boots_line(
     )
 }
 
+/// The To of the cell counting what the upgrade leaves out, which marks that
+/// cell: a run that writes its export writes none of those files, so the
+/// cell keeps the read's state (`with_outcomes`).
+const LEFT_OUT_TO: &str = "not carried: listed here and in the log";
+
 /// The row's `Gloves` line: each worn gloves folder's ID in four digits
 /// under its wearers, the cell counting what the upgrade leaves out — or
 /// its empty place — in the portraits group, and ten empty kit columns.
@@ -605,7 +614,7 @@ fn gloves_line(
                 _ => None,
             })
             .collect();
-        cell.to = Some("not carried: listed here and in the log".to_owned());
+        cell.to = Some(LEFT_OUT_TO.to_owned());
         Position::Cell(Box::new(cell))
     };
     item_line(

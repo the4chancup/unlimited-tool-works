@@ -149,14 +149,23 @@ fn after_a_run_each_export_s_cells_show_what_the_run_did() {
         fills_over(&w.window.shapes, spring_slot, done),
         "co Spring's slot cell paints Done"
     );
+    // Its one Warning is on the left-out cell: the label turns
+    // DoneWithWarnings, while the cell, whose files nothing writes, keeps the
+    // read's fill and ring.
     assert!(
         fills_over(&w.window.shapes, autumn, warn),
         "co - Autumn's label paints DoneWithWarnings"
     );
     let left_out = cell_rect(&nodes, autumn, "1 out");
     assert!(
-        fills_over(&w.window.shapes, left_out, warn),
-        "co - Autumn's left-out cell paints the warning"
+        fills_over(&w.window.shapes, left_out, full_ok),
+        "co - Autumn's left-out cell keeps its read fill"
+    );
+    assert!(
+        strokes_over(&w.window.shapes, left_out)
+            .iter()
+            .any(|stroke| stroke.color == warn),
+        "co - Autumn's left-out cell keeps its warning ring"
     );
     let autumn_note = cell_rect(&nodes, autumn, "Note");
     assert!(
