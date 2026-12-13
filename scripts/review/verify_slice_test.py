@@ -85,6 +85,22 @@ class VerifySlice(unittest.TestCase):
         self.assertIn("cargo test line 2\n", out)
         self.assertIn(f"cargo test line {verify_slice.TAIL + 1}\n", out)
 
+    def test_every_test_binarys_result_is_printed_above_the_tail(self):
+        class CargoTestRunner(FakeRunner):
+            def __call__(self, command, **kwargs):
+                filler = "".join(f"noise {n}\n" for n in range(verify_slice.TAIL))
+                output = ("running 382 tests\n"
+                          "test result: ok. 382 passed; 0 failed\n" + filler
+                          + "test result: ok. 3 passed; 0 failed\n")
+                return subprocess.CompletedProcess(command, 0, stdout=output)
+
+        _, out = run(CargoTestRunner())
+        # Once per step: the fake answers every step with the same output.
+        steps = len(verify_slice.steps(["team_compiler"]))
+        self.assertEqual(out.count("test result: ok. 382 passed; 0 failed\n"), steps, out)
+        self.assertIn("test result: ok. 3 passed; 0 failed\n", out)
+        self.assertNotIn("running 382 tests", out)
+
     def test_a_failed_step_fails_the_command(self):
         log = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(log):

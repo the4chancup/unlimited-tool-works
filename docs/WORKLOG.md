@@ -57,8 +57,8 @@ each line saying what it waits on.
   in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the second, the other
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
   missing from its From is fixed and merged (`detailfix`); the third, the read's findings as log lines
-  (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is being
-  mapped for its brief. The thirteen mutants the last mutation run missed in
+  (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is mapped,
+  its brief waiting for part e's fixes (`s1detailefix`), which a sidekick is making. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`).
@@ -12078,8 +12078,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 the double-click delay at once (-7), From and To each read below its heading (-9), the read setup
                 shared (-8). The nit -10 is kept with its reason: so soon after a double-click, egui counts the
                 next cell's second click as a triple. Each fix seen red on its wrong version (`.tmp/lead/cfix_red*.log`);
-                export_upgrader's tests, clippy, fmt and the text gates pass (`.tmp/lead/cfix_verify.log`)
-              - [ ] **s1detailefix** part e's fixes, a Flash sidekick slice: each kit's inputs hoisted to `Kits/all/`
+                export_upgrader's tests, clippy, fmt and the text gates pass (`.tmp/lead/cfix_verify.log`; its tail
+                hid the unit tests' count, which a rerun read: 382 unit, 155 CLI and 3 golden tests passing,
+                `.tmp/lead/cfix_fulltest.log`). `verify_slice.py` now prints every `test result:` line
+                - [ ] **S1verifycounts** that change's SWE-2 round (a script: one round)
+              - [~] **s1detailefix** part e's fixes, a Flash sidekick slice from 2026-12-13 17:54 in
+                `4cc-studio-temp/sk_detailefix`, branch `sk/detailefix` at `01dc63dc3` (brief `.tmp/brief_detailefix.md` there): each kit's inputs hoisted to `Kits/all/`
                 kept by the kit step and listed in its cell's From (-12), and the tests: both wearers' windows (-1),
                 one input copied twice in a kit (-2), the files cells' paths read below their headings (-3), a
                 double-click on a worn, the Note and a carried cell (-4), two left-out paths (-5), a kit with no Note
@@ -12138,7 +12142,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               `6fcda4b38..500378933`, briefs in `4cc-studio-temp/review_detaillog` at `4373a67c7`
               (`.tmp/s1detaillog_a.md` the code and its edits to older tests, 629 diff lines; `_b` the new
               `view/tests/log.rs`, 459)
-        - [~] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
+        - [/] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
           export's verdict, an Error's outline kept (EU-GUI-03's rest). Its code map: a SWE-2 Flash search
           from 2026-12-13 17:41 in `4cc-studio-temp/search_euoutcome` at `4373a67c7` (brief
           `.tmp/euoutcome_search.md` there)
