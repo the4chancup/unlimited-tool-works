@@ -23,6 +23,7 @@ use crate::test_support::scratch;
 
 mod detail;
 mod list;
+mod log;
 mod rows;
 mod run;
 
@@ -38,6 +39,9 @@ struct Headless {
     repaint_delay: Duration,
     /// The last frame's painted shapes.
     shapes: Vec<egui::epaint::ClippedShape>,
+    /// The clipboard: the text the latest `CopyText` command put on it, kept until
+    /// another copy replaces it, as a real clipboard's contents are.
+    copied: Option<String>,
 }
 
 impl Headless {
@@ -52,6 +56,7 @@ impl Headless {
             ctx,
             repaint_delay: Duration::MAX,
             shapes: Vec::new(),
+            copied: None,
         }
     }
 
@@ -83,6 +88,11 @@ impl Headless {
             .get(&egui::ViewportId::ROOT)
             .expect("every frame produces the root viewport")
             .repaint_delay;
+        for command in &output.platform_output.commands {
+            if let egui::OutputCommand::CopyText(text) = command {
+                self.copied = Some(text.clone());
+            }
+        }
         self.shapes = std::mem::take(&mut output.shapes);
         // Nothing renders here, so the frame's texture deltas are dropped on purpose.
         output.drop_without_applying_deltas();
@@ -373,6 +383,37 @@ fn click(w: &mut Window, node: &accesskit::Node) -> Vec<accesskit::Node> {
     draw_empty(w)
 }
 
+/// Whether the node reads `text`, as a cell's or a window's does.
+fn reads(node: &accesskit::Node, text: &str) -> bool {
+    node.value() == Some(text) || node.label() == Some(text)
+}
+
+/// The node reading `text`: a grid cell's or a window's.
+fn labeled<'a>(nodes: &'a [accesskit::Node], text: &str) -> &'a accesskit::Node {
+    nodes
+        .iter()
+        .find(|node| reads(node, text))
+        .unwrap_or_else(|| panic!("no node reading {text:?}"))
+}
+
+/// A click on the cell `text` labels — the press, the release and the frame
+/// after, whose nodes it returns.
+fn click_cell(w: &mut Window, text: &str) -> Vec<accesskit::Node> {
+    let at = centre(labeled(&draw_empty(w), text));
+    draw(w, press(at));
+    draw(w, release(at));
+    draw_empty(w)
+}
+
+/// Idle frames past the pointer's double-click delay and the pinned window's
+/// hold on it, so the next click counts as its own first click and the window
+/// takes the pointer again: twenty of a 60th of a second.
+fn rest(w: &mut Window) {
+    for _ in 0..20 {
+        draw_empty(w);
+    }
+}
+
 /// `text` typed into the Save field: the field clicked to focus it, then the
 /// text event; the frame after's nodes.
 fn type_into_save(w: &mut Window, text: &str) -> Vec<accesskit::Node> {
@@ -574,11 +615,9 @@ fn grid_row<'a>(w: &'a Window, key: &str) -> &'a export_grid::Row {
         .unwrap_or_else(|| panic!("no grid row for {key:?}"))
 }
 
-/// A window whose `old_exports/co BadNote` holds `co Spring`'s files but a
-/// Note whose colour entry does not read — an Error on its Note cell — its
-/// save discovered and its read done.
-fn bad_note_window(test: &str) -> Window {
-    let mut w = open(test, PesVersion::Pes21);
+/// `old_exports/co BadNote`: `co Spring`'s files but a Note whose colour
+/// entry does not read, an Error on its Note cell.
+fn bad_note_export(w: &Window) {
     let export = w.root.join("old_exports/co BadNote");
     let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/co Spring");
     copy_dir(&from, &export);
@@ -588,6 +627,13 @@ fn bad_note_window(test: &str) -> Window {
     )
     .unwrap();
     crate::test_support::complete_old(&export);
+}
+
+/// A window whose old exports are `bad_note_export`'s alone, its save
+/// discovered and its read done.
+fn bad_note_window(test: &str) -> Window {
+    let mut w = open(test, PesVersion::Pes21);
+    bad_note_export(&w);
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
@@ -1909,6 +1955,9 @@ fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
     ] {
         assert!(log.contains(expected), "the log lacks {expected:?}:\n{log}");
     }
+    // The log keeps to its end: the first frame asks for the scroll, the
+    // second draws there.
+    draw_empty(&mut w);
     draw_empty(&mut w);
     assert!(
         painted(&w)
@@ -2034,16 +2083,14 @@ fn the_notice_counts_only_the_exports_written() {
         "two written exports, not three processed"
     );
 
-    // The refused export is one Error line naming it and giving the reason;
-    // the run's empty separator lines show nothing, and the naming lines and
-    // tally are Info lines.
+    // In the run's lines, after the read's, the refused export is one Error
+    // line naming it and giving the reason; the run's empty separator lines
+    // show nothing, and the naming lines and tally are Info lines.
     let reason = format!(
         "--savefile {} does not hold the export's team /trg/",
         save.display()
     );
-    let errors: Vec<&studio_core::LogLine> = w
-        .tool
-        .lines
+    let errors: Vec<&studio_core::LogLine> = w.tool.lines[w.tool.read_len..]
         .iter()
         .filter(|line| line.severity == studio_core::Severity::Error)
         .collect();

@@ -12,26 +12,13 @@ use pes_version::PesVersion;
 use studio_core::{HelpTarget, ShellRequest};
 
 use super::{
-    KIT_NOTE, Window, bad_note_window, button, centre, click, collect, copy_dir, draw, draw_empty,
-    fixture_export, game_save, grid_row, old_export, open, painted, planned_outputs, press,
-    read_directly, read_to_end, release, wear,
+    KIT_NOTE, Window, bad_note_window, button, centre, click, click_cell, collect, copy_dir, draw,
+    draw_empty, fixture_export, game_save, grid_row, labeled, old_export, open, painted,
+    planned_outputs, press, read_directly, read_to_end, reads, release, rest, wear,
 };
 
 /// The note every cell but the label carries while the export holds an Error.
 const UNWRITTEN: &str = "An export with an Error is not written: fix the red cell first";
-
-/// Whether the node reads `text`, as a cell's or a window's does.
-fn reads(node: &accesskit::Node, text: &str) -> bool {
-    node.value() == Some(text) || node.label() == Some(text)
-}
-
-/// The node reading `text`: a grid cell's or a window's.
-fn labeled<'a>(nodes: &'a [accesskit::Node], text: &str) -> &'a accesskit::Node {
-    nodes
-        .iter()
-        .find(|node| reads(node, text))
-        .unwrap_or_else(|| panic!("no node reading {text:?}"))
-}
 
 /// How many widgets read `text`: a `ui.label` also leaves a TextRun node, so
 /// only Labels count.
@@ -40,15 +27,6 @@ fn count(nodes: &[accesskit::Node], text: &str) -> usize {
         .iter()
         .filter(|node| node.role() == accesskit::Role::Label && reads(node, text))
         .count()
-}
-
-/// A click on the cell `text` labels — the press, the release and the frame
-/// after, whose nodes it returns.
-fn click_cell(w: &mut Window, text: &str) -> Vec<accesskit::Node> {
-    let at = centre(labeled(&draw_empty(w), text));
-    draw(w, press(at));
-    draw(w, release(at));
-    draw_empty(w)
 }
 
 /// A double-click on the cell `text` labels: two presses and releases.
@@ -150,15 +128,6 @@ fn archive_export_files(w: &Window, name: &str, files: &[(&str, &[u8])]) {
         std::io::Write::write_all(&mut zip, &bytes).unwrap();
     }
     zip.finish().unwrap();
-}
-
-/// Idle frames past the pointer's double-click delay and the pinned window's
-/// hold on it, so the next click counts as its own first click and the window
-/// takes the pointer again: twenty of a 60th of a second.
-fn rest(w: &mut Window) {
-    for _ in 0..20 {
-        draw_empty(w);
-    }
 }
 
 /// The Escape key went down: the pinned detail window closes.
@@ -695,19 +664,18 @@ fn a_kit_cell_shows_its_inputs_and_opens_the_first() {
     ] {
         labeled(&nodes, text);
     }
-    // The decoded config's input heads the list, before the copied
-    // texture's.
-    let config_at = nodes
-        .iter()
-        .position(|node| reads(node, "Kit Configs/XXX_DEF_1st_realUni.bin"))
-        .expect("the config's From line");
-    let texture_at = nodes
-        .iter()
-        .position(|node| reads(node, texture.as_str()))
-        .expect("the texture's From line");
+    // The decoded config's input heads the list, above the copied
+    // texture's: read from where each is drawn, since AccessKit's node
+    // order is not the window's.
+    let top = |text: &str| {
+        labeled(&nodes, text)
+            .bounds()
+            .expect("a drawn From line has bounds")
+            .y0
+    };
     assert!(
-        config_at < texture_at,
-        "the config's From line before the texture's"
+        top("Kit Configs/XXX_DEF_1st_realUni.bin") < top(texture.as_str()),
+        "the config's From line above the texture's"
     );
 
     // Past the pin's hold the cell takes the pointer again; the window

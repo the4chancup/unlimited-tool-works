@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 #[cfg(test)]
 use crossbeam_channel::Receiver;
-use export_grid::{CellKey, Row, cell_places};
+use export_grid::{CellKey, Row};
 use studio_core::{
     CommandRun, EventLines, LogLine, Message, PipelineEvent, PipelineEventEnvelope, Polled,
     RunningPes, Severity, ToolContext, elapsed_text,
@@ -207,36 +207,12 @@ pub(crate) struct RunLog {
     compile: Option<CompileStrip>,
 }
 
-/// `row`'s findings as the log shows them, headed by the row's label, each with the grid
-/// cell its line acts for: the row's cells in `cell_places` order, Infos included. A
-/// finding two cells hold (a referee folder backing two slots) is one line, acting for the
-/// first.
-pub(crate) fn row_log_lines(row: &Row) -> (Vec<LogLine>, Vec<CellKey>) {
-    let mut lines = Vec::new();
-    let mut cells = Vec::new();
-    let mut earlier_findings: Vec<&Message> = Vec::new();
-    for (place, cell) in cell_places(row) {
-        for message in &cell.messages {
-            if earlier_findings.contains(&message) {
-                continue;
-            }
-            lines.push(LogLine::finding(Some(&row.label.text), message));
-            cells.push(CellKey {
-                row: row.key.clone(),
-                place,
-            });
-        }
-        earlier_findings.extend(&cell.messages);
-    }
-    (lines, cells)
-}
-
 /// The findings of a check's `rows` as the log shows them: `row_log_lines` row by row.
 fn check_lines(rows: &[Row]) -> (Vec<LogLine>, Vec<CellKey>) {
     let mut lines = Vec::new();
     let mut cells = Vec::new();
     for row in rows {
-        let (row_lines, row_cells) = row_log_lines(row);
+        let (row_lines, row_cells) = export_grid::row_log_lines(row);
         lines.extend(row_lines);
         cells.extend(row_cells);
     }

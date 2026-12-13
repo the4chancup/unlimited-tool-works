@@ -325,7 +325,7 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> Row {
         log_lines: Vec::new(),
     };
     if to_send {
-        row.log_lines = crate::gui_run::row_log_lines(&row)
+        row.log_lines = export_grid::row_log_lines(&row)
             .0
             .iter()
             .map(LogLine::text)

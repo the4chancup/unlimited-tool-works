@@ -8,7 +8,7 @@ use egui::{Align, Align2, Color32, FontId, Key, Layout, Modifiers, Pos2, Rect, R
 use egui::{Stroke, StrokeKind, TextStyle, TextureHandle, Vec2, pos2, vec2};
 use studio_core::theme::NO_TINT;
 use studio_core::widgets::add_enabled;
-use studio_core::{CatalogRow, Disposition, Message, MessageCode, Scope, Severity};
+use studio_core::{CatalogRow, Disposition, LogLine, Message, MessageCode, Scope, Severity};
 
 use crate::cells::{
     Cell, CellState, Open, Outline, PictureFile, Position, RADIUS, TopBox, state_name,
@@ -110,6 +110,30 @@ pub fn cell_places(row: &Row) -> impl Iterator<Item = (Place, &Cell)> {
             })
     });
     std::iter::once((Place::Label, &row.label)).chain(positions)
+}
+
+/// `row`'s findings as the log shows them, headed by the row's label, each with the grid
+/// cell its line acts for: the row's cells in `cell_places` order, Infos included. A
+/// finding two cells hold (a referee folder backing two slots) is one line, acting for the
+/// first.
+pub fn row_log_lines(row: &Row) -> (Vec<LogLine>, Vec<CellKey>) {
+    let mut lines = Vec::new();
+    let mut cells = Vec::new();
+    let mut earlier_findings: Vec<&Message> = Vec::new();
+    for (place, cell) in cell_places(row) {
+        for message in &cell.messages {
+            if earlier_findings.contains(&message) {
+                continue;
+            }
+            lines.push(LogLine::finding(Some(&row.label.text), message));
+            cells.push(CellKey {
+                row: row.key.clone(),
+                place,
+            });
+        }
+        earlier_findings.extend(&cell.messages);
+    }
+    (lines, cells)
 }
 
 /// What the detail window keeps from one frame to the next: which cell is pinned, which one

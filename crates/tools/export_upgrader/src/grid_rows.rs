@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 use aesthetics_export::{DEFAULT_KIT_ICON, read_colors_txt, team_name};
 use egui::Color32;
 use export_grid::{
-    Cell, CellState, KitIcon, Line, Open, Outline, Position, Row, RowBody, RowMessage, TextSize,
-    Tone, Width,
+    Cell, CellKey, CellState, KitIcon, Line, Open, Outline, Position, Row, RowBody, RowMessage,
+    TextSize, Tone, Width,
 };
 use kit_config::KitSlot;
 use pes_savefile::EditFile;
-use studio_core::{CatalogRow, CliError, Message, Scope, Severity};
+use studio_core::{CatalogRow, CliError, LogLine, Message, Scope, Severity};
 
 use crate::cli::UpgradeArgs;
 use crate::kits;
@@ -32,6 +32,36 @@ pub(crate) struct ReadRow {
     /// Whether the export's read ended `ReadOutcome::Read` with no finding at
     /// Error or Fatal.
     pub(crate) ready: bool,
+}
+
+/// `row`'s findings as the log shows them — [`export_grid::row_log_lines`],
+/// plus the one `Error - ` line a read refused before it named a finding
+/// gets (its message line's text, acting for the label; a stopped read's
+/// finding already sits on the label, so it gets that finding's line alone)
+/// — each line with the cell it acts for, and `row`'s `log_lines` filled
+/// with the lines' texts when any is a Warning or worse, as the Compiler's
+/// check fills them.
+pub(crate) fn row_lines(row: &mut Row) -> (Vec<LogLine>, Vec<CellKey>) {
+    let (mut lines, mut cells) = export_grid::row_log_lines(row);
+    if lines.is_empty()
+        && let RowBody::Messages(messages) = &row.body
+        && let Some(message) = messages.first()
+    {
+        lines.push(LogLine {
+            severity: Severity::Error,
+            code: None,
+            head: format!("Error - {} - ", row.label.text),
+            body: message.text.clone(),
+        });
+        cells.push(CellKey {
+            row: row.key.clone(),
+            place: export_grid::Place::Label,
+        });
+    }
+    if lines.iter().any(|line| line.severity >= Severity::Warning) {
+        row.log_lines = lines.iter().map(LogLine::text).collect();
+    }
+    (lines, cells)
 }
 
 /// Reads every export in `paths` as the upgrade reads it up to the write —

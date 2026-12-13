@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use export_grid::{ColumnGroup, Columns, LegendEntry, OpenButton, StateWords, Width, WindowLook};
 use studio_core::widgets::{add_enabled, dashed_rect, resting_edge, text_box};
-use studio_core::{HelpTarget, ToolContext};
+use studio_core::{HelpTarget, Severity, ToolContext};
 
 use crate::Tool;
 use crate::gui_run::{exports_folder, old_exports};
@@ -130,6 +130,17 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
     let on_log = tool.log_panel.show(ui, &tool.lines);
     if let Some(code) = on_log.help {
         ctx.open_help(HelpTarget::message(&code));
+    }
+    // A read's line acts for its cell, as the Compiler's check lines do:
+    // resting on it opens the cell's window, a click on a Warning or Error
+    // line goes to the cell. An Info takes no click.
+    let pointed = on_log.hovered.and_then(|line| tool.cell_of(line).cloned());
+    tool.detail.point_at(pointed);
+    if let Some(line) = on_log.clicked
+        && tool.lines[line].severity >= Severity::Warning
+        && let Some(cell) = tool.cell_of(line).cloned()
+    {
+        tool.detail.go_to(cell);
     }
     let intent = toolbar(ui, ctx, tool, running);
     arguments(ui, ctx, tool, running);
