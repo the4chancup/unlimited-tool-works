@@ -1,7 +1,7 @@
 //! The Compiler's section of the settings menu, as the draft `docs/prototypes/index.html`'s
 //! `TOOL_SETTINGS_SPEC` draws it: one row per `[compiler]` key, in the draft's order, each
-//! with the draft's label and tip and the widget its setting's type takes. It reads the
-//! table it is given and reports the one key a member changed; the tool writes it.
+//! with the draft's label and tip and the widget its setting's type takes. It writes each
+//! change a member makes into the table it is given; the tool stores that table.
 
 use std::collections::BTreeMap;
 
@@ -143,16 +143,14 @@ pub(crate) struct SettingsForm {
 }
 
 impl SettingsForm {
-    /// Draws the section over `table`, the `[compiler]` table as read this frame. Returns
-    /// the key a member changed and its new value, written as the settings file spells
-    /// it. A value of a type its row cannot show is drawn as an empty edit, off, 0 or
-    /// Auto, and left in the table as it is until the row is changed.
-    pub(crate) fn show(
-        &mut self,
-        ui: &mut egui::Ui,
-        table: &toml::Table,
-    ) -> Option<(&'static str, toml::Value)> {
-        let mut changed = None;
+    /// Draws the section over `table`, the `[compiler]` table as read this frame, and
+    /// writes into it each value a member changed, as the settings file spells it,
+    /// returning whether any changed. One click can change two rows (it ends an edit and
+    /// ticks a checkbox), so each row's change is written. A value of a type its row
+    /// cannot show is drawn as an empty edit, off, 0 or Auto, and left in the table as it
+    /// is until the row is changed.
+    pub(crate) fn show(&mut self, ui: &mut egui::Ui, table: &mut toml::Table) -> bool {
+        let mut changed = false;
         egui::Grid::new("compiler-settings")
             .num_columns(2)
             .spacing(egui::vec2(ui.spacing().item_spacing.x, FIELD_SPACING))
@@ -160,7 +158,8 @@ impl SettingsForm {
             .show(ui, |ui| {
                 for row in &ROWS {
                     if let Some(value) = self.row(ui, row, table.get(row.key)) {
-                        changed = Some((row.key, value));
+                        table.insert(row.key.to_owned(), value);
+                        changed = true;
                     }
                 }
             });

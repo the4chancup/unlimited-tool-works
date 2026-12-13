@@ -40,7 +40,7 @@ each line saying what it waits on.
 
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The Compiler's settings form and its width fix: their first SWE-2 round is running (`S1gridsettings`).
+- The Export upgrader's window: the first part of its first SWE-2 round is running (`S1euviewview`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -827,10 +827,24 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        `4cc-studio-temp/search_gridsettings` (findings `.tmp/gridsettings.findings.md` there). `autorun`
        comes after `euview/run/share`: it needs the shell to call `gui_run` (`main` refuses `--gui` today)
        and a run's `Complete` event kept, which `gui_run.rs` drops and `share` moves
-       - [~] **S1gridsettings** its SWE-2 loop's first round (shipped code), over `6901846e9` and the fix
-         slice `settingslookfix` below (`S1settingslookfix`), then Astra's; briefed in
-         `4cc-studio-temp/review_s1gridsettings` at `ce28a6fe1` (`.tmp/s1gridsettings.md` there), its trio
-         started 2026-12-13 01:39, ahead of its hour, as no sidekick runs or is planned
+       - [x] **S1gridsettings** its SWE-2 loop's first round (shipped code), over `6901846e9` and the fix
+         slice `settingslookfix` below (`S1settingslookfix`); briefed in
+         `4cc-studio-temp/review_s1gridsettings` at `ce28a6fe1` (`.tmp/s1gridsettings.md` there), run 01:39
+         to 02:02, ruled 2026-12-13 02:06 (the lead's rulings file, under its name): 3 of 8 accepted, one of
+         reach (a), so the loop ends. A click on a checkbox that also ended an edit kept only the later row's
+         change, so a member who typed a Teams CPK name and then ticked Cup DLC mode above it lost the tick
+         - [x] **s1gridsettingsfix** the round's fixes, by the lead, owing no round, committed on main
+           2026-12-13: the section writes each row's change into the table it is given; tests of that click
+           in both orders of the two rows and of a Savefile path committed on Enter; the settings rows'
+           module doc; the tooltip test's wait shared with `tooltip_at`. Wrong versions seen red: the old
+           code and one keeping each frame's first change (the click test), a path row committing nothing
+           (the Enter test). team_compiler 1,117, studio_core's settings tests 103, studio's registry test;
+           clippy and fmt clean. `mutccb771`'s three ruled here: `browse`'s mutant is the wasm stub, which
+           no test build compiles (equivalent); `text_row` without `end_row()` fails `settingslookfix`'s
+           width test (seen red); `has_settings_view` returning false fails `studio`'s registry test, which
+           the crate's mutation run does not run
+       - [ ] **A1gridsettings** Astra's round over the section, its width fix and `s1gridsettingsfix`, owed
+         now that the SWE-2 loop has ended
        - [x] **settingslook** the built menu's Compiler section beside the draft's, in a build whose version
          carries `vgl27` (every other build keeps the Compiler command-line only and leaves its section out).
          Seen 2026-12-13 on the `look_grid` build at `ccb771b42` (its Compiler taken off `CLI_ONLY`), opened
@@ -851,8 +865,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            a literal colour, which `just colour-literals` refused, and changed it to `PLACEHOLDER` (the
            brief's Verify had left the text gates out). studio_core 671, team_compiler 1,116 and 702, studio
            98, clippy and fmt clean; studio_core 673 on the merged main
-           - [ ] **S1settingslookfix** its SWE-2 round (shipped code): runs within `S1gridsettings`, whose brief
-             takes the merge's diff
+           - [x] **S1settingslookfix** its SWE-2 round (shipped code): ran within `S1gridsettings`, whose brief
+             took the merge's diff
      - [ ] **rows** the row actions, the untagged export's Full and Midcup buttons among them (TC-GUI-08)
      - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
        them). Merged 2026-12-12 (`sk/gridids`, `6041f10a0`): Opus, landed first time; the lead's review
@@ -916,7 +930,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          resize) to `S1euviewview`'s, the `Old export` and empty-list ones already met by `euviewlookfix`'s
          tests; the help hit line's nine (`help_window.rs` `draw_topic`'s guards and clip, `hit_line_rect`,
          the search's trim and lowercase, `table_paragraph`'s width) to `S1hitline`'s; the settings rows'
-         two and `has_settings_view` to `S1gridsettings`'s; `grid.rs` `typed_id`'s three to `S2gridids`'s
+         two and `has_settings_view` to `S1gridsettings`'s (ruled there, in `s1gridsettingsfix`); `grid.rs` `typed_id`'s three to `S2gridids`'s
      - [ ] **watcher** the watcher and cache, with TC-GUI-04's `.7z` order: 1a's check reads
        a `.7z` whole at once, where the scenario wants its entry table first and its deep
        check after the folders and zips, within the memory budget (a `.zip`'s deep check, as
@@ -11497,12 +11511,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         ("The folder cannot be read") has no test; the brief ordered none. Tests: export_upgrader 332, its
         CLI suite 155, the golden 3; clippy and fmt clean. Brief and report in `4cc-studio-temp/sk_euviewview`
         (`.tmp/brief_euviewview.md`, `.tmp/brief_euviewview.notes.md`)
-        - [ ] **S1euviewview** its SWE-2 loop's first round (shipped code), then Astra's, with `share`'s.
+        - [~] **S1euviewview** its SWE-2 loop's first round (shipped code), then Astra's, with `share`'s.
           Briefed in `4cc-studio-temp/review_s1euviewview` at `ce28a6fe1`, so it reads the window as the
-          later commits left it, in three parts: the slice's code (`.tmp/s1euviewview_a.md`, its trio for
-          the hour from 03:01), its tests (`.tmp/s1euviewview_b.md`, from 04:01), and the fixes
-          `euviewlookfix` and `euviewrelookfix`, code and tests (`.tmp/s1euviewview_c.md`, about 660 lines,
-          from 05:01; `S1euviewlookfix`)
+          later commits left it, in three parts, each started when the round before it ends: the slice's
+          code (`.tmp/s1euviewview_a.md`, its trio started 2026-12-13 02:03), its tests
+          (`.tmp/s1euviewview_b.md`), and the fixes `euviewlookfix` and `euviewrelookfix`, code and tests
+          (`.tmp/s1euviewview_c.md`, about 660 lines; `S1euviewlookfix`)
         - [/] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
           each notice, walked in from the sidebar as a tester's build shows it. Seen 2026-12-12 on the
           `look_grid` build at `ccb771b42` (`.tmp/lead/euviewlook/`: `b_empty.png` beside `draft_empty.png`,

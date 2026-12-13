@@ -160,7 +160,7 @@ fn a_cpk_name_entered_is_written_and_the_next_compile_makes_that_cpk() {
 
 // TC-GUI-19
 #[test]
-fn a_path_typed_with_no_enter_and_no_focus_loss_is_not_written() {
+fn a_path_typed_is_written_on_enter_and_not_before() {
     let ctx = tool_context(Path::new("exe"), "[compiler]\nsavefile_path = 'auto'\n");
     let mut tool = Tool::new();
     let mut window = Headless::new();
@@ -186,7 +186,21 @@ fn a_path_typed_with_no_enter_and_no_focus_loss_is_not_written() {
         Some("save/EDIT00000000"),
         "premise: the box holds the typed path"
     );
-    assert_eq!(ctx.tool_settings(TOOL_ID), before);
+    assert_eq!(
+        ctx.tool_settings(TOOL_ID),
+        before,
+        "with no Enter and no focus loss, nothing is written"
+    );
+    section(&mut window, &mut tool, &ctx, vec![key(egui::Key::Enter)]);
+    assert_eq!(
+        ctx.tool_settings(TOOL_ID),
+        with(
+            &before,
+            "savefile_path",
+            toml::Value::String("save/EDIT00000000".to_owned())
+        ),
+        "Enter writes the path, every other key as it was"
+    );
 }
 
 // TC-GUI-19
@@ -213,6 +227,60 @@ fn each_checkbox_turns_its_own_key_over() {
             ctx.tool_settings(TOOL_ID),
             with(&before, key, toml::Value::Boolean(!on)),
             "{label} turns {key} over, and nothing else"
+        );
+    }
+}
+
+// A click elsewhere ends an edit in the click's own frame, so one click on a checkbox
+// changes two rows at once: both are written, whichever of the two rows comes first.
+// TC-GUI-19
+#[test]
+fn a_click_on_a_checkbox_that_ends_an_edit_writes_both_rows() {
+    let ctx = settings_only_context();
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    // The teams CPKs' name typed, then Cup DLC mode ticked on the row above; a CPK name
+    // typed, then a check ticked on a row below.
+    for (edit, edit_key, typed, checkbox, checkbox_key) in [
+        (
+            "Teams CPK name",
+            "teams_cpk_name",
+            "midcup",
+            "Cup DLC mode",
+            "multicpk_mode",
+        ),
+        (
+            "Output CPK name",
+            "cpk_name",
+            "4cc_75_midcup",
+            "Keep folders with errors",
+            "pass_through",
+        ),
+    ] {
+        let before = ctx.tool_settings(TOOL_ID);
+        let on = before[checkbox_key].as_bool().expect("premise: a bool");
+        type_over(&mut window, &mut tool, &ctx, edit, Role::TextInput, typed);
+        assert_eq!(
+            ctx.tool_settings(TOOL_ID),
+            before,
+            "premise: {edit} is not written before the click"
+        );
+        let nodes = section(&mut window, &mut tool, &ctx, Vec::new());
+        click_in_section(
+            &mut window,
+            &mut tool,
+            &ctx,
+            widget_on_row(&nodes, checkbox, Role::CheckBox),
+        );
+        let typed = toml::Value::String(typed.to_owned());
+        assert_eq!(
+            ctx.tool_settings(TOOL_ID),
+            with(
+                &with(&before, edit_key, typed),
+                checkbox_key,
+                toml::Value::Boolean(!on)
+            ),
+            "the click on {checkbox} writes it and the {edit} it ended"
         );
     }
 }
@@ -303,9 +371,6 @@ fn every_row_s_label_tooltip_leads_with_its_settings_key() {
     let ctx = settings_only_context();
     let mut tool = Tool::new();
     let mut window = Headless::new();
-    window
-        .ctx
-        .all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
     let nodes = section(&mut window, &mut tool, &ctx, Vec::new());
     for (label, key) in [
         ("Output CPK name", "cpk_name"),
@@ -321,20 +386,14 @@ fn every_row_s_label_tooltip_leads_with_its_settings_key() {
         ("Keep folders with errors", "pass_through"),
         ("Teams list file", "teams_list_path"),
     ] {
-        let at = centre(label_node(&nodes, label));
-        section(
-            &mut window,
-            &mut tool,
-            &ctx,
-            vec![egui::Event::PointerMoved(at)],
-        );
         let lead = format!("{key}: ");
-        let shown = (0..30).any(|_| {
-            section(&mut window, &mut tool, &ctx, Vec::new())
-                .iter()
-                .any(|node| node.value().is_some_and(|text| text.starts_with(&lead)))
-        });
-        assert!(shown, "no tooltip led with {lead:?} over {label:?}");
+        tooltip_where(
+            &mut window,
+            centre(label_node(&nodes, label)),
+            |text| text.starts_with(&lead),
+            &format!("{lead}… over {label}"),
+            |window, events| section(window, &mut tool, &ctx, events),
+        );
     }
 }
 

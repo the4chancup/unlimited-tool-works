@@ -1,9 +1,9 @@
 //! A settings row, the draft `docs/prototypes/index.html`'s `sRow`: the label cell, its
 //! tooltip leading with the settings key, and the widget cell. `path_row` is the one row
-//! every section's path setting draws, and `text_row` the one its other text settings
-//! draw, the common grid's and a tool's alike, so no tool's text commits differently
-//! from the common ones. Their edits commit on Enter or focus loss, never per
-//! keystroke, and a path row's Browse button opens `rfd`'s native folder or file
+//! every section's path setting draws, the common grid's and a tool's alike, and
+//! `text_row` the one a tool's other text settings draw. Both commit through one helper,
+//! so no tool's text commits differently from the common paths: on Enter or focus loss,
+//! never per keystroke. A path row's Browse button opens `rfd`'s native folder or file
 //! picker, a pick committing at once.
 
 use std::path::PathBuf;

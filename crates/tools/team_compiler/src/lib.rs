@@ -383,10 +383,9 @@ impl StudioTool for Tool {
 
     fn settings_view(&mut self, ui: &mut egui::Ui, ctx: &ToolContext) {
         let mut table = ctx.tool_settings(TOOL_ID);
-        // The table as read with only the changed key replaced, so a key the
+        // The table as read with only the changed keys replaced, so a key the
         // section does not draw survives.
-        if let Some((key, value)) = self.settings_form.show(ui, &table) {
-            table.insert(key.to_owned(), value);
+        if self.settings_form.show(ui, &mut table) {
             ctx.set_tool_settings(TOOL_ID, table);
         }
     }

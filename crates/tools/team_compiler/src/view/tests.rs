@@ -426,6 +426,18 @@ fn tooltip_at(
     window: &mut Headless,
     at: egui::Pos2,
     expected: &str,
+    frame: impl FnMut(&mut Headless, Vec<egui::Event>) -> Vec<accesskit::Node>,
+) {
+    tooltip_where(window, at, |text| text == expected, expected, frame);
+}
+
+/// The pointer resting at `at` shows a tooltip whose text `fits` within 30 frames, with no
+/// tooltip delay; `what` names the text it waits for in the failure.
+fn tooltip_where(
+    window: &mut Headless,
+    at: egui::Pos2,
+    fits: impl Fn(&str) -> bool,
+    what: &str,
     mut frame: impl FnMut(&mut Headless, Vec<egui::Event>) -> Vec<accesskit::Node>,
 ) {
     window
@@ -433,11 +445,14 @@ fn tooltip_at(
         .all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
     frame(window, vec![egui::Event::PointerMoved(at)]);
     for _ in 0..30 {
-        if shows_text(&frame(window, Vec::new()), expected) {
+        if frame(window, Vec::new())
+            .iter()
+            .any(|node| node.value().is_some_and(&fits))
+        {
             return;
         }
     }
-    panic!("no tooltip {expected:?} showed over the widget");
+    panic!("no tooltip {what:?} showed over the widget");
 }
 
 /// The view's first frames: the check the window opens with ended, and the frame after's
