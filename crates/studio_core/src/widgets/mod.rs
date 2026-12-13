@@ -16,7 +16,8 @@
 //! places text by its ink (`ink`), the dashed edge a frame or a blocked cell
 //! draws (`dashed_rect`), the button frame a clickable picture shows while in
 //! use (`in_use_frame`), the slider with its value box (`slider`), the wheel stepping a combo box or a drag value (`wheel`), the modal window
-//! every dialog draws through (`modal`), the spacing of stacked fields
+//! every dialog draws through (`modal`), the prompt a run in flight raises
+//! when the window is closed (`close_prompt`), the spacing of stacked fields
 //! and checkboxes (`FIELD_SPACING`, `CHECKBOX_SPACING`, `checkbox_row`) and of a
 //! grid of text rows (`TEXT_ROW_SPACING`), and the resting edge a widget
 //! painting its own state draws (`at_rest`, `resting_edge`) or a row
@@ -26,6 +27,7 @@
 //! themselves know no tool.
 
 mod choice;
+mod close_prompt;
 mod collapsing_header;
 mod combo;
 mod dashed;
@@ -49,6 +51,7 @@ mod window;
 pub use choice::{
     RADIO_EDGE, checkbox, checkbox_mixed, checkbox_row, checkbox_without_text, radio, radio_value,
 };
+pub use close_prompt::{CloseChoice, close_prompt};
 pub use collapsing_header::collapsing_header;
 pub use combo::{combo_item, combo_label, combo_separator, combo_width};
 pub use dashed::dashed_rect;
