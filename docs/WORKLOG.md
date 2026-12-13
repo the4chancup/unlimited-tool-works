@@ -48,7 +48,7 @@ each line saying what it waits on.
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
   (`s2autorunfix`), and Astra's round is owed. Astra's round over the Squad screen's cells selected apart is
-  ruled (`A1sqsparse`), its fix slice running (`a1sqsparsefix`). Astra's round over the settings section is
+  ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop owed. Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
@@ -60,12 +60,13 @@ each line saying what it waits on.
   missing from its From is fixed and merged (`detailfix`); the third, the read's findings as log lines
   (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is
   merged, its SWE-2 round owed; its look found one difference, fixed and seen fixed (`outcomelook`). The
-  window's run strip, Cancel and close prompt, shared with the Compiler, have their code map running (the
-  upgrader's `strip`). The thirteen mutants the last mutation run missed in
+  window's run strip, Cancel and close prompt, shared with the Compiler, are mapped (the upgrader's `strip`),
+  and the first of their two slices, the strip, is running (`stripline`). The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
-  (`F697SURV`), and the pipeline runs again (`CK4CBD`).
+  (`F697SURV`); the pipeline after them passed its gates and left 4 mutants alive (`CK4CBD`), whose answers
+  are owed.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -2484,12 +2485,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               (a) (an undo's roster move sending a cell apart's write to another player or column, a box click in its
               sorted column turning into a block, a drag leaving a pick list open and empty); part b 19 of 24, test
               gaps and their cost. Astra's loop goes on
-              - [~] **a1sqsparsefix** its fixes, one slice: the cells apart remapped through an undo's roster trade
+              - [x] **a1sqsparsefix** its fixes, one slice: the cells apart remapped through an undo's roster trade
                 (-1, -2), a held button moving the active cell only once the pointer moves (-4), no drag from a name
                 (-6), `1` and `0` typed over cards (-7), the pick list closed by a table press (-8), the help (-11),
-                four docs (-12, -13, -14), the four nits; and part b's tests. Briefed 2026-12-13 for a SWE-2 Flash
-                sidekick in `4cc-studio-temp/sk_a1sqsparsefix`, branch `sk/a1sqsparsefix` at `124d8a830` (brief
-                `.tmp/brief_a1sqsparsefix.md`, the two reports copied beside it); running since 20:03
+                four docs (-12, -13, -14), the four nits; and part b's tests. SWE-2 Flash, 20:03 to 21:22 in
+                `4cc-studio-temp/sk_a1sqsparsefix` (brief `.tmp/brief_a1sqsparsefix.md` there, report
+                `.tmp/brief_a1sqsparsefix.notes.md`), each test seen red on its wrong version. The lead's review
+                (`.tmp/lead/rulings_a1sqsparsefix.md`): the undo's flag outlived another screen, so entering Squad
+                after an undo on Stats kept the old cells; fixed (the flag set only while Squad shows), its test seen
+                red on the sidekick's code and on the condition inverted. save_editor's 1,378 unit and 68 CLI tests,
+                clippy, the text gates and acceptance pass (`.tmp/lead_verify.log` there), fmt after a message
+                edit. Merged 2026-12-13 (`ca83124f1`, merge `2b446a778`)
               - [ ] **S1a1sqsparsefix** its SWE-2 loop, then Astra's second round (`A2sqsparse`)
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
               (questions.html `sq-sort-apart`); the build keeps each cell's column until then
@@ -3898,8 +3904,17 @@ and no phase closes with one outstanding.
   out as it is, listed by a copy with the filter at 0. A first version that waited past the
   minute found the child running again after 65 seconds, twice: something on this machine
   resumed it (no script of ours runs that resumes; cause not found yet).
+  Probe fired 2026-12-13 ~21:25 on no run of ours: a `claude.exe auth status --json` from the Claude Agent
+  SDK's npx cache (started 21:20:49, its parent gone), one thread and no DLL outside `C:\Windows`
+  (`.tmp/lead/stopped_modules.py`): created suspended and never resumed, as Firefox's `crashhelper.exe` was;
+  no Windhawk module. Left alone (the host's), the watcher's first reading holding it.
   The Windhawk setting waits on the maintainer: `docs/maintainer/questions.html` "Has Windhawk been set to
   leave build processes alone"
+- [x] **OVRULES** the overseer reads the global `CLAUDE.md` and `rules/*.md` ahead of the project's rules
+  (claude-config-share `0615750`, 2026-12-13): given only the SessionStart hook's output, it flagged a
+  docs-only commit made before a compaction, which `rules/scripts-and-git.md` allows. Its test seen failing
+  on the global files dropped and on the project's put first; the loop restarted on the new code at 21:23
+  - [ ] **S1ovrules** its SWE-2 round (a review tool: one round)
 - [ ] **PADIDX** 2026-12-01 (a failure, cause not found yet): in words session 2,
   `game.py pad-serve`'s virtual pad landed at XInput index 1 and none of its input reached
   PES 2017; the run stopped the server and started a replacement of its own on the same
@@ -11474,8 +11489,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         fmt after a rustfmt pass)
                         - [ ] **S1f697surv** its SWE-2 round (a test, a test widened and the exclusions; shipped
                           code's tests), joined to `S1c5c4fsurv`'s
-                    - [~] **CK4CBD** the checkpoint pipeline again, from 2026-12-13 at `4cbd738ea`
-                      (`.tmp/pipeline_4cbd738e.log`, `just pipeline --remote`)
+                    - [x] **CK4CBD** the checkpoint pipeline again, from 2026-12-13 at `4cbd738ea`
+                      (`.tmp/pipeline_4cbd738e.log`, `just pipeline --remote`), ended 21:37: the gates passed on
+                      both machines; 4 mutants missed in `export_upgrader`'s `gui_run.rs`, so the checkpoint
+                      stays at `5c4f02bc`
+                      - [ ] **4CBDSURV** those 4, each answered by a test or a ruling (listed at the pipeline log's end):
+                        `<` to `<=` in `append_event`'s index guard, `pass_exports(index)` deleted there, and
+                        `tick_reads`' `run_keys.clear()` and `run_written.clear()` deleted (a read ending during a
+                        run); then the pipeline again
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -12247,10 +12268,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       2026-12-13 20:55 in `4cc-studio-temp/search_eustrip` at `3eff1fa59` (brief `.tmp/eustrip_search.md`
       there, findings `.tmp/eustrip_search.md.findings.md`), ended 20:59: nothing of the strip, Cancel or the
       close prompt is shared today, all of it `team_compiler`'s own. Two slices, in this order:
-      - [ ] **stripline** the strip's text pieces and their drawing moved to `studio_core` for both tools; the
+      - [~] **stripline** the strip's text pieces and their drawing moved to `studio_core` for both tools; the
         upgrader's counts, its run's line until the next read (DECISIONS 2026-12-13), `Upgrading · mm:ss`
         during a run (its count waits for `upgrade-sweep`, as `writebar` does) and its activity in the status
-        bar and the title
+        bar and the title. SWE-2 Flash from 2026-12-13 21:06 in `4cc-studio-temp/sk_stripline`, branch
+        `sk/stripline` at `ada7f4648` (brief `.tmp/brief_stripline.md` there)
       - [ ] **stripcancel** Cancel during a run, a write cut short leaving nothing in `exports`, and the close
         prompt, shared with the Compiler's
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
@@ -12260,6 +12282,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       Compiler, the close prompt and Browse (EU-GUI-04 to 07, 09, 10). The loose switch makes an
       unread row upgradable: it drops `unread_row`'s exclusion from `.cargo/extra_mutants.toml`
       (`bc79upgrader`) and tests that row's `ready`
+  - [ ] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
+    they turn on low consumption mode (asked 2026-12-13, no rush). First `stripline`, `stripcancel` and the
+    Compiler's `run` land, ahead of the other slices; then a release build with both tools out of `CLI_ONLY`,
+    edited in the build's own worktree only, walked as a member would, and a `tasks.html` card on what to try
+    and what is not built yet
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
