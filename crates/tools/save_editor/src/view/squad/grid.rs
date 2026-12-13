@@ -377,6 +377,9 @@ pub(super) fn show(
     let Some(team) = file.team(team_id) else {
         return Vec::new();
     };
+    // The cells' slots are this team's roster slots, so a roster trade
+    // can remap them (`following_selection`).
+    selection.cell.team = Some(team_id);
     let mut rows = columns::team_rows(file, team);
     let cols = columns::columns(file.version(), shown, &rows);
     if let Some(sort) = selection.sort.as_ref() {
@@ -398,7 +401,15 @@ pub(super) fn show(
         _ => None,
     };
     let on_row = held == Some(selection.cell.slot);
-    let followed = std::mem::take(&mut selection.cell.follow) || !on_row;
+    // An undo's or redo's roster trade already moved the cell's slots
+    // through `following_selection`: the cells stay as the trade left
+    // them, each in its column — `follow`'s rebuild is for a selection
+    // made outside the table.
+    let traded = std::mem::take(&mut selection.cell.traded);
+    // `follow` is taken even when the trade keeps the cells: left set,
+    // the next draw would rebuild the cells apart as a fresh follow.
+    let follow = std::mem::take(&mut selection.cell.follow);
+    let followed = !traded && (follow || !on_row);
     if followed {
         alone = true;
         selection.cell.slot = held.unwrap_or(selection.cell.slot);
@@ -590,7 +601,8 @@ pub(super) fn show(
         reveal = true;
     }
     // The sort a heading's click changes this draw takes effect on the
-    // next: the block ends with the active cell alone selected.
+    // next: the block ends with the active cell alone, the cells apart
+    // kept each in its column.
     let sort_before = selection.sort.clone();
     let mut box_pressed = None;
     let output = {
@@ -619,6 +631,7 @@ pub(super) fn show(
                     &table_model,
                     heading_height,
                     (&selected, active_row, active_column),
+                    list,
                     selection,
                 );
                 if reveal {
@@ -904,8 +917,9 @@ pub(super) fn show(
         }
     }
     // A sort a heading's click changed takes effect on the next draw:
-    // the block ends with the active cell alone selected, and the
-    // players selected together follow the cells that remain.
+    // the block ends with the active cell alone, the cells apart kept
+    // each in its column, and the players selected together follow the
+    // cells that remain.
     if *selection.sort != sort_before {
         selection.cell.anchor.slot = selection.cell.slot;
         selection.cell.anchor.column = selection.cell.column;
@@ -918,6 +932,8 @@ pub(super) fn show(
         table: &table_model,
         offset: shown_offset,
         heading_height,
+        selected: &selected,
+        list,
     };
     let mut frozen_ui = ui.new_child(egui::UiBuilder::new().max_rect(frozen_band));
     frozen_ui.shrink_clip_rect(frozen_band);
@@ -1154,6 +1170,7 @@ fn cells(
     table: &TableModel,
     heading_height: f32,
     (selected, active_row, active_column): (&HashSet<(usize, usize)>, usize, usize),
+    list: egui::Id,
     selection: &mut SelectionState,
 ) -> (std::ops::Range<usize>, Option<(usize, usize)>) {
     let first = first_row(viewport.min.y);
@@ -1167,6 +1184,8 @@ fn cells(
         table,
         offset: viewport.min.to_vec2(),
         heading_height,
+        selected,
+        list,
     };
     let content_w = table
         .placed

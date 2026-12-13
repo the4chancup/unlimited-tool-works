@@ -914,8 +914,8 @@ impl Column {
 
     /// Writes `text`, typed over a row's cell, into the row's roster `place` or its `player`
     /// (`None` where the save lacks the player), when it is a value the column's control on the
-    /// Stats screen can set. The captain and the cards take no typed text. Returns `None` when
-    /// nothing is written.
+    /// Stats screen can set; a card takes `1` or `0` alone, as its box does. The captain takes no
+    /// typed text. Returns `None` when nothing is written.
     pub(super) fn write_typed(
         &self,
         version: PesVersion,
@@ -974,10 +974,17 @@ impl Column {
                 let number = typed_number(text, abilities::ABILITY_STAT_RANGE)?;
                 player.stats.set_ability(index, number);
             }
-            CellRead::Captain
-            | CellRead::Skill(_)
-            | CellRead::ComStyle(_)
-            | CellRead::Held { .. } => return None,
+            CellRead::Skill(_) | CellRead::ComStyle(_) => {
+                // `1` sets the card and `0` clears it, as the cell's box
+                // does; any other text leaves it alone.
+                let on = match text {
+                    "1" => true,
+                    "0" => false,
+                    _ => return None,
+                };
+                return self.write_card(on, Some(player));
+            }
+            CellRead::Captain | CellRead::Held { .. } => return None,
         }
         Some(())
     }

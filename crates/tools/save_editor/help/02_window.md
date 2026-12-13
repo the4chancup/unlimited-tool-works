@@ -51,7 +51,11 @@ The table works like a spreadsheet:
   into each of them that can take it.
 - Space ticks or clears the selected cards while Cards shows All.
 - Enter or a double-click on a registered position or a playing style opens its list.
-- With several players selected, an edit reaches their rows alone.
+- Ctrl+click adds a cell to the selection or takes it out, and Ctrl with a drag adds a
+  block, so cells in different rows and columns can be selected together. A typed value,
+  Space and a pick from a list reach each of them. Enter keeps them selected; a plain
+  click, an arrow or Tab ends them.
+- Players selected together on another screen come here as their cells in one column.
 
 A click on a heading sorts the rows here, not in the save. A third click brings back the
 roster's order.
