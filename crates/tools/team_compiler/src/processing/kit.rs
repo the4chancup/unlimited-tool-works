@@ -21,7 +21,7 @@ use crate::plan::roles::{KIT_TEXTURE_STEMS, texture_format};
 use crate::plan::{EffectiveTeamKitFpc, TeamKitEdits, keeps_installed};
 
 /// The menu icon of a kit without an `icon_<N>` marker.
-pub(crate) const DEFAULT_ICON: u8 = 3;
+pub(crate) use aesthetics_export::DEFAULT_KIT_ICON as DEFAULT_ICON;
 
 /// The menu colors of a kit with none to give: magenta, then black. A pair nobody would pick,
 /// so the gap shows in the game's menus instead of looking chosen; it matches the placeholder

@@ -445,6 +445,47 @@ fn a_row_of_three_named_lines_draws_its_names_and_its_wide_word_cells() {
 }
 
 #[test]
+fn an_empty_wide_position_takes_two_square_columns() {
+    let word = |text: &str| {
+        Position::Cell(Box::new(Cell {
+            width: Width::Wide,
+            ..Cell::new(text, CellState::FullOk)
+        }))
+    };
+    let row = Row {
+        key: "a Midcup Grid".to_owned(),
+        label: Cell::new("/a/", CellState::FullOk),
+        id: None,
+        body: RowBody::Lines(vec![Line {
+            name: Some("Boots"),
+            groups: vec![empty(23), vec![Position::Empty], {
+                let mut kits = vec![Position::EmptyWide, word("Common")];
+                kits.extend(empty(8));
+                kits
+            }],
+        }]),
+        log_lines: Vec::new(),
+    };
+    let drawn = draw(&NAMED_COLUMNS, &[row], false);
+    let common = drawn.one("Common");
+    // The first kit cell: 839, as the named-lines test's Logo.
+    assert_eq!(common.left(), 839.0 + 2.0 * (SQUARE + SPACING));
+    let top = common.top();
+    let height = common.height();
+    let visuals = dark();
+    // The empty wide position's faint fill is a wide cell's width at the
+    // kit group's start, reaching past where one square column would end.
+    let empty_wide = Rect::from_min_size(pos2(839.0, top), vec2(WIDE, height));
+    assert_eq!(
+        drawn.fill_at(empty_wide),
+        Some(palette(&visuals).faint_fill)
+    );
+    // Past its wide width nothing is painted: no second square's fill.
+    let past = Rect::from_min_size(pos2(839.0 + WIDE + 1.0, top), vec2(WIDE, height));
+    assert_eq!(drawn.fill_at(past), None);
+}
+
+#[test]
 fn a_long_name_steps_its_font_down_then_takes_two_lines() {
     // The fonts load with the first frame, so the names are measured in one.
     // The last name's halves are too wide for the label even at the smallest size.

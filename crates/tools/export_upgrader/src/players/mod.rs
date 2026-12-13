@@ -60,10 +60,30 @@ pub(crate) struct PlayerFolders {
     /// Each slot's kept face folder, its input path (`Faces/XXX05 - A`): the
     /// window's Face cells land a finding on the slot whose folder holds it.
     pub(crate) faces: BTreeMap<u8, String>,
+    /// Each worn boots or gloves folder: every folder with a wearer — moved,
+    /// shared, paired or modelless — has one; a refused or unworn folder has
+    /// none. The window's Boots and Gloves lines draw its ID under each
+    /// wearer.
+    pub(crate) worn: Vec<WornFolder>,
     /// The `(kind, worn ID)` pairs the pairing's cross-kind rule claims as
     /// "no custom item of the kind": step 8 writes the hide ID and reports
     /// `custom_model_not_worn` for them (roster mode; empty in loose).
     pub(crate) not_worn: BTreeSet<(ItemKind, u32)>,
+}
+
+/// A boots or gloves folder the save has a player wear: what the window's
+/// Boots and Gloves lines draw under each wearer.
+#[derive(Debug)]
+pub(crate) struct WornFolder {
+    /// Boots or gloves.
+    pub(crate) kind: ItemKind,
+    /// The folder's own ID: the number its name carries (`k0430` → 430). A
+    /// paired folder's text is this, not the save's worn ID.
+    pub(crate) id: u32,
+    /// The folder's input path (`Boots/k0430 - Crocs`).
+    pub(crate) folder: String,
+    /// The slots whose save record wears it, ascending.
+    pub(crate) wearers: Vec<u8>,
 }
 
 /// One slot's output player folder as steps 3-4 leave it.
@@ -1126,6 +1146,12 @@ fn item_folders(
             }
             (Some(_), None) => {}
         }
+        plan.worn.push(WornFolder {
+            kind,
+            id,
+            folder: folder.clone(),
+            wearers: wearers.clone(),
+        });
         // A folder holding no model (nothing, or a `boots.skl` alone) is
         // how a member hid the player's boots or hands: each wearer gets
         // the `fpc_on` marker and his category is accounted for, the

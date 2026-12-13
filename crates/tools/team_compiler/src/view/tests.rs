@@ -270,7 +270,7 @@ fn position(row: &Row, line: usize, group: usize, position: usize) -> Option<&Ce
     };
     match &lines[line].groups[group][position] {
         Position::Cell(cell) => Some(cell),
-        Position::Empty => None,
+        Position::Empty | Position::EmptyWide => None,
     }
 }
 
