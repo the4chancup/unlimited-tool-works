@@ -40,7 +40,10 @@ each line saying what it waits on.
 
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The Export upgrader's window: the third part of its first SWE-2 round is running (`S1euviewview`).
+- The Export upgrader's window: the third part of its first SWE-2 round has ended, its rulings next
+  (`S1euviewview`).
+- The Compiler's window: Cancel during a compile runs on Opus (`cancel`, its first slice `stop`), and
+  the ID cell's second SWE-2 round is running (`S2gridids`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -108,7 +111,8 @@ each line saying what it waits on.
   fixed (`euviewlookfix`) and seen again, the empty state's spacing after that look fixed too
   (`euviewrelookfix`), the window's round next. The Compiler's settings form is
   merged and its look taken, its two differences from the draft fixed (`settingslookfix`), its review
-  round next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
+  round next (`GRID/rest/settings`). The `--gui` launch that compiles and may close the window is
+  merged (`autorun`), its round owed; Cancel's first slice runs (`cancel`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`).
 
@@ -801,7 +805,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
    - [ ] **rest** [after 1c] The view's later slices, each on Opus, from the maintainer's go, given
      2026-12-12 with Release 0.1.0, which needs the Compiler working in full in its window (`REL010`,
      whose `scope` orders these slices):
-     - [ ] **cancel** cancellation and the run strip during a run: Compile becomes Cancel and stops the
+     - [~] **cancel** cancellation and the run strip during a run: Compile becomes Cancel and stops the
        run cleanly (TC-GUI-13), the strip shows the stage, elapsed time, files written and memory
        (TC-GUI-12's strip half), closing the window during a run asks first (TC-GUI-23), and the
        status bar shows a run going on while another tool is open; with them, TC-GUI-22's test (the
@@ -809,7 +813,25 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        the Compiler's and the Export upgrader's windows run on: its end is read from the thread's
        `JoinHandle`, where DECISIONS 2026-10-19 "a run's events wake the GUI on emit" sends the verdict as the
        run channel's last message before a wake (`S1euviewshare-3`). A run that `autorun` started and the
-       member cancels never closes the window, whatever its exit code (TC-GUI-18)
+       member cancels never closes the window, whatever its exit code (TC-GUI-18). Its code map, a SWE-2
+       Flash search, ran 2026-12-13 03:42 to 03:47 in `4cc-studio-temp/search_cancel` at `6f2350910` (brief
+       `.tmp/cancel.md`, findings `.tmp/cancel.findings.md` there). It found that nothing but the writer's
+       own failure cancels a run today, that a budget cancelled mid-run would still promote the partial
+       CPK, and that no tool reports a run in flight to the close or the status bar. Sliced in three, in
+       this order, each on Opus:
+       - [~] **stop** Cancel during a compile, reaching the compile's memory budget through a handle the
+         window holds; a cancel the run honours ends it before the promote, with the window's line
+         `Warning - The run was cancelled` last (the draft's; no finding code, the command line having no
+         cancel); a texture task checks between its textures (DECISIONS 2026-10-03); `CommandRun` reads a
+         run's end from a message on its channel, sent before a wake (DECISIONS 2026-10-19; TC-GUI-22's
+         test sits in `command_run.rs`, where the wake can be installed). On Opus from 2026-12-13 03:51 in
+         `4cc-studio-temp/sk_cancelstop` (`sk/cancelstop` at `6f2350910`; brief `.tmp/brief_cancelstop.md`)
+       - [ ] **strip** the run strip's live line (stage, elapsed time, files written with their size,
+         memory in use) and its `Compile finished in …` line, which need new run events (the plan's
+         "Run strip" bullet), and the tool's activity for the status bar; with it, the views' own 100 ms
+         repaint while a run goes gives way to the strip's clock
+       - [ ] **close** the close prompt during a run (TC-GUI-23, ST-RUN-06), the Compiler's cancelling
+         first and the Export upgrader's running to its end, through `hold_close`
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
        code 0 when `quick_compile_close_on_success` is on (TC-GUI-18, ST-RUN-03), the setting's row in the
        Compiler's settings section. Merged 2026-12-13 (`sk/autorun`, `146276c29`): Opus, landed first time;
@@ -817,7 +839,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        (`just verify-slice`), and `gui_launch` passed on Linux. The branch commit moved the built autorun
        into the spec ("Launch modes", the trait's `gui_run`, the Compiler's settings and CLI). Its look
        goes with `wiring`, before which every build but the VGL organizer's refuses the launch
-       - [ ] **S1autorun** its SWE-2 loop's first round (shipped code), then Astra's
+       - [ ] **S1autorun** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in
+         `4cc-studio-temp/review_s1autorun` at `6f2350910`, in three parts, each started when the round
+         before it ends: the shell's side and the spec texts (`.tmp/s1autorun_a.md`), the Compiler's code
+         (`.tmp/s1autorun_b.md`), the tests (`.tmp/s1autorun_c.md`); queued after `S2gridids`
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
        wrote from the bundled `settings.toml`'s comments. Merged 2026-12-12 (`sk/gridsettings`,
@@ -903,10 +928,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          sidekick re-exported `typed_id` in `export_grid/src/lib.rs`, outside its files, which a `pub fn` in a
          private module needs. Merged 2026-12-12 21:57 (`7da7b0b2a`, merge `95b3df615`): export_grid 91,
          team_compiler 1,109 and its CLI suite 702, studio 98; clippy and fmt clean
-       - [ ] **S2gridids** the loop's second round, over `gridids1fix`, `idfolderfirst` and `mut60278`'s tests
+       - [~] **S2gridids** the loop's second round, over `gridids1fix`, `idfolderfirst` and `mut60278`'s tests
          (`651281cd8`): briefed 2026-12-12 in `4cc-studio-temp/review_s2gridids` at `651281cd8`
          (`.tmp/s2gridids.md`, diffs `.tmp/gridids1fix.diff`, `.tmp/idfolderfirst.diff` and
-         `.tmp/mut60278.diff`), for the SWE-2.1 hour from 2026-12-13 04:01
+         `.tmp/mut60278.diff`), started 2026-12-13 03:52
        - [x] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
@@ -11522,7 +11547,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           later commits left it, in three parts, each started when the round before it ends: the slice's
           code (`.tmp/s1euviewview_a.md`, run 2026-12-13 02:03 to 02:33), its tests
           (`.tmp/s1euviewview_b.md`, run 02:34 to 03:26), and the fixes `euviewlookfix` and `euviewrelookfix`,
-          code and tests (`.tmp/s1euviewview_c.md`, about 660 lines; `S1euviewlookfix`; started 03:29). Part A
+          code and tests (`.tmp/s1euviewview_c.md`, about 660 lines; `S1euviewlookfix`; run 03:29 to 03:52,
+          its rulings next). Part A
           ruled 02:37 (the lead's rulings file, under its name): 6 of 12 accepted, one of reach (a), a tip
           during a run. Part B ruled 03:28: 14 of 34 accepted, none of reach (a), ten tests that pass on a
           wrong version (the empty `old_exports` the bundle ships, the plural, a second run, a version with no
