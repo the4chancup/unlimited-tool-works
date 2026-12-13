@@ -860,7 +860,9 @@ function line(sev, x, at, code, scope, rest = "") {
   const head = `${sev} - ${x.name} - `;
   return { severity: sev, code, scope, head, at, text: head + code + rest };
 }
-// The reading's findings as log lines, once.
+// The reading's findings as log lines, once, in the grid's order: the faces,
+// the portraits, the kits, the team files, then what the upgrade leaves out,
+// which the run's end lists again for each export it writes.
 function seedLog() {
   L.log = [];
   for (const x of rows()) {
@@ -871,9 +873,11 @@ function seedLog() {
     const each = (c, what, slot) => { for (const code of c.codes)
       L.log.push(line(severity(code), x, cellAt(x.key, what, slot), code, scopeOf(x, what, slot), ` at ${c.src[0]}`)); };
     for (const [n, c] of Object.entries(x.faces)) each(c, "face", pad(n));
+    each(x.portraits, "portraits");
     for (const [k, c] of Object.entries(x.kits)) each(c, "kit", k);
     for (const [k, c] of Object.entries(x.files)) each(c, "file", k);
-    each(x.portraits, "portraits");
+    for (const [path, why] of x.left)
+      L.log.push(line("Warning", x, cellAt(x.key, "left"), "leftover_dropped", scopeOf(x, "left"), ` at ${path} (${why})`));
   }
 }
 seedLog();

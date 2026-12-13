@@ -56,7 +56,8 @@ each line saying what it waits on.
   four differences fixed (`cellslookfix`) and seen fixed in a built window. The cells' detail window (`detail`) comes
   in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the second, the other
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
-  missing from its From is fixed and merged (`detailfix`). The thirteen mutants the last mutation run missed in
+  missing from its From is fixed and merged (`detailfix`); the third, the read's findings as log lines
+  (`log`), is mapped and drafted, its brief next. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`).
@@ -944,7 +945,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              (`.tmp/lead/s2autorunfix_red.log`); team_compiler's tests, clippy, fmt and the text gates
              (`.tmp/lead/s2autorunfix_verify.log`)
          - [ ] **A1autorun** Astra's one round over the `--gui` launch (shell side, the Compiler's code, its
-           tests), after `s2autorunfix`: waits for its Codex slot
+           tests), after `s2autorunfix`: waits for its Codex slot. Briefed 2026-12-13 in
+           `4cc-studio-temp/review_a1autorun` at `538d7ae06` (`.tmp/a1autorun.md`, one part: the slice's three diffs,
+           both fix slices and `cbebsurvfix`'s tests of the launch; the SWE-2 rulings copied in as
+           `.tmp/autorun_rulings.md`)
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
        wrote from the bundled `settings.toml`'s comments. Merged 2026-12-12 (`sk/gridsettings`,
@@ -2464,9 +2468,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 that version only the new test failed of the 120 Squad tests; save_editor's tests, clippy and fmt
                 pass (`.tmp/lead/s2sqsparsefix_verify.log`)
             - [ ] **A1sqsparse** Astra's round over `sparse`, `flicker`, `s1sqsparsefix` and `s2sqsparsefix`, owed now
-              the SWE-2 loop has ended; waits for a Codex window after `A1gridids`. Split in two: the code
-              (`6f6f5040e`, `51f16cb5d`, `f0dbcd49c` in `view/squad.rs`, `squad/block.rs`, `squad/grid.rs`, about
-              580 new lines) and its tests (about 520)
+              the SWE-2 loop has ended; waits for a Codex window after `A1gridids`. Briefed 2026-12-13 in
+              `4cc-studio-temp/review_a1sqsparse` at `538d7ae06`, in two parts: A, the code (`.tmp/a1sqsparse_a.md`,
+              the three commits' diffs of `view/squad.rs`, `squad/block.rs`, `squad/grid.rs`, about 360 new lines);
+              B, its tests (`.tmp/a1sqsparse_b.md`, about 530); the SWE-2 rulings copied in as
+              `.tmp/sqsparse_rulings.md`
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
               (questions.html `sq-sort-apart`); the build keeps each cell's column until then
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
@@ -12087,8 +12093,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [ ] **portraits-paths** the portraits cell's From and To, the draft's one file pattern or the
               build's folder (old exports name portraits several ways, `carried.rs` `portrait_name`): waits
               for the maintainer (`questions.html`)
-          - [ ] **log** the read's findings as log lines (`Severity - /team/ - code at <old path>`), each acting
-            for its cell (hover, click), and Copy messages on the label from those lines
+          - [~] **log** the read's findings as log lines (`Severity - /team/ - code at <old path>`), each acting
+            for its cell (hover, click), and Copy messages on the label from those lines. Its code map: a SWE-2
+            Flash search from 2026-12-13 16:25 in `4cc-studio-temp/search_eulog` at `538d7ae06` (brief
+            `.tmp/eulog_search.md`, findings `.tmp/eulog_search.md.findings.md` and its report there), ended
+            16:30. The draft's `seedLog` now lists the read's left-out Warnings too, as the build's read finds
+            them, and in the grid's order (`.tmp/lead/eu_readlog_shot.py`, `.tmp/lead/eu_readlog/few.png`)
         - [ ] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
           export's verdict, an Error's outline kept (EU-GUI-03's rest)
     - [ ] **strip** the run strip and its counts, made one widget with the Compiler's, never a copy;
@@ -12350,6 +12360,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 gates pass (`.tmp/lead/verify_hitsimple.log`), the draft checked by
                 `.tmp/lead/draft_hitline_shot.py`. Its review joins `A3ushell1`, as `PICKGUARD`'s and `FMGUARD`'s do
             - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
+              once `S1a2ushell1fix`'s SWE-2 loop has ended; that round has not run yet, and joins the SWE-2.1
+              queue after `S1detailwindow`'s parts
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
           after `A1ushell1`'s fixes (the five-hour window 0% to 36%, the weekly 10% to 15%). Ruled 12:23
