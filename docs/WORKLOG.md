@@ -57,8 +57,8 @@ each line saying what it waits on.
   in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the second, the other
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
   missing from its From is fixed and merged (`detailfix`); the third, the read's findings as log lines
-  (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is mapped,
-  its brief waiting for part e's fixes (`s1detailefix`), which a sidekick is making. The thirteen mutants the last mutation run missed in
+  (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is mapped
+  and ready to brief. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`).
@@ -12082,8 +12082,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 hid the unit tests' count, which a rerun read: 382 unit, 155 CLI and 3 golden tests passing,
                 `.tmp/lead/cfix_fulltest.log`). `verify_slice.py` now prints every `test result:` line
                 - [ ] **S1verifycounts** that change's SWE-2 round (a script: one round)
-              - [~] **s1detailefix** part e's fixes, a Flash sidekick slice from 2026-12-13 17:54 in
-                `4cc-studio-temp/sk_detailefix`, branch `sk/detailefix` at `01dc63dc3` (brief `.tmp/brief_detailefix.md` there): each kit's inputs hoisted to `Kits/all/`
+              - [x] **s1detailefix** part e's fixes, a Flash sidekick slice from 2026-12-13 17:54 to 18:24 in
+                `4cc-studio-temp/sk_detailefix`, branch `sk/detailefix` at `01dc63dc3` (brief `.tmp/brief_detailefix.md` there,
+                report `.tmp/brief_detailefix.notes.md`), landed first time, each test seen red on its wrong version; its
+                one contradiction held: the view test of the hoist needs three kits, a Full export's empty `g1`
+                counting. The lead reworded a comment, shared the left-out test's setup and moved a line-pinned
+                mutant exclusion the new field shifted. Merged 2026-12-13 (`b4b6a29a9`, merge `e301c86df`):
+                export_upgrader's 386 unit, 155 CLI and 3 golden tests, clippy, fmt and the text gates pass
+                (`.tmp/lead/efix_verify.log`). Its items: each kit's inputs hoisted to `Kits/all/`
                 kept by the kit step and listed in its cell's From (-12), and the tests: both wearers' windows (-1),
                 one input copied twice in a kit (-2), the files cells' paths read below their headings (-3), a
                 double-click on a worn, the Note and a carried cell (-4), two left-out paths (-5), a kit with no Note
