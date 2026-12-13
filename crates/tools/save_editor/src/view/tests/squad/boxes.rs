@@ -142,6 +142,67 @@ fn a_box_clicked_in_a_group_flips_the_card_for_all_of_it() {
     assert!(view.group.is_empty());
 }
 
+// A plain press on the one selected card's box is a plain press: that
+// card flips and a drag from it widens the block.
+#[test]
+fn a_press_on_the_one_selected_cards_box_is_a_plain_press() {
+    let (mut view, mut window) = gd_cards("squad_boxes_one", &[]);
+    click_beside_heading(&mut window, &mut view, "P72203");
+    assert_eq!(
+        view.squad_cell.slot, 2,
+        "premise: 72203's Heading cell is active"
+    );
+    assert!(
+        view.squad_cell.apart.is_empty() && view.group.is_empty(),
+        "premise: it alone is selected"
+    );
+
+    let from = heading_box(&mut window, &mut view, "P72203");
+    let onto = heading_box(&mut window, &mut view, "P72205");
+    drag(&mut window, from, onto, &mut view);
+    assert_eq!(
+        holders(&view),
+        [72203],
+        "72203 holds Heading and no one else"
+    );
+    assert_eq!(
+        view.squad_cell.slot, 4,
+        "the drag's active cell is on 72205's row"
+    );
+    assert_eq!(
+        view.squad_cell.anchor.slot, 2,
+        "the anchor stayed on 72203's"
+    );
+}
+
+// A box clicked in a dragged block flips every card of it, as one undo
+// step. SE-GUI-99
+#[test]
+fn a_box_clicked_in_a_dragged_block_flips_every_card_of_it() {
+    let (mut view, mut window) = gd_cards("squad_boxes_dragged", &[]);
+    // A drag beside the boxes selects the block and flips nothing.
+    let from = heading_box(&mut window, &mut view, "P72203") - egui::vec2(8.0, 0.0);
+    let onto = heading_box(&mut window, &mut view, "P72205") - egui::vec2(8.0, 0.0);
+    drag(&mut window, from, onto, &mut view);
+    assert!(
+        holders(&view).is_empty(),
+        "premise: the drag flipped nothing"
+    );
+    assert_eq!(
+        view.squad_cell.slot, 4,
+        "premise: 72205's Heading cell is active"
+    );
+    assert_eq!(
+        view.squad_cell.anchor.slot, 2,
+        "premise: the anchor is 72203's"
+    );
+
+    click_heading(&mut window, &mut view, "P72204");
+    assert_eq!(holders(&view), [72203, 72204, 72205]);
+    undo(&mut window, &mut view);
+    assert!(holders(&view).is_empty(), "one undo step");
+}
+
 #[test]
 fn space_over_a_card_and_a_stat_changes_the_card_alone() {
     let (mut view, mut window) = gd_cards("squad_boxes_mixed", &[]);
