@@ -502,8 +502,10 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
         .bg_stroke;
     let mut dashes = Vec::new();
     for clipped in &w.window.shapes {
+        // A panel's separator shares the stroke, but is no dash's length.
         if let egui::Shape::LineSegment { points, stroke: s } = &clipped.shape
             && *s == stroke
+            && points[0].distance(points[1]) <= 4.0
         {
             dashes.push(*points);
         }
@@ -537,18 +539,31 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
             frame.center().x
         );
     }
-    let first_top = nodes
-        .iter()
-        .find(|node| node.value() == Some("No old exports found"))
-        .and_then(|node| node.bounds())
-        .expect("the first text's bounds")
-        .y0 as f32;
-    assert!(
-        first_top - frame.top() >= 23.5,
-        "24 points of padding above the first text: {} vs {}",
-        first_top,
-        frame.top()
-    );
+    // The draft's two paragraphs keep a browser's default margin, one em of
+    // the body text, inside the frame's 24 points of padding.
+    let em = egui::TextStyle::Body
+        .resolve(&w.window.ctx.style_of(egui::Theme::Dark))
+        .size;
+    let rows = |text: &str| {
+        let bounds = nodes
+            .iter()
+            .find(|node| node.value() == Some(text))
+            .and_then(|node| node.bounds())
+            .unwrap_or_else(|| panic!("no bounds for {text:?}"));
+        (bounds.y0 as f32, bounds.y1 as f32)
+    };
+    let (first_top, first_bottom) = rows("No old exports found");
+    let (path_top, path_bottom) = rows(path.as_str());
+    for (gap, want, what) in [
+        (first_top - frame.top(), 24.0 + em, "above the first line"),
+        (path_top - first_bottom, em, "between the lines"),
+        (frame.bottom() - path_bottom, 24.0 + em, "below the path"),
+    ] {
+        assert!(
+            (gap - want).abs() <= 1.0,
+            "{what}: {gap} points, the draft's {want}"
+        );
+    }
 }
 
 // EU-GUI-02, but its count cell

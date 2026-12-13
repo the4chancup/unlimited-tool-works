@@ -106,7 +106,8 @@ each line saying what it waits on.
   round next, over them and the data folder tested before the reassign question, now merged (`idfolderfirst`). Both halves of the upgrader's slice are merged, the shared run (`euview/run/share`)
   and the window itself (`euview/run/view`); the first's review round is ruled, ending its loop, and its
   closing fixes made (`s1euviewsharefix`); the window's look is taken, its three differences from the draft
-  fixed (`euviewlookfix`), their look again and the window's round next. The Compiler's settings form is
+  fixed (`euviewlookfix`) and seen again, the empty state's spacing after that look fixed too
+  (`euviewrelookfix`), the window's round next. The Compiler's settings form is
   merged and its look taken, its two differences from the draft fixed (`settingslookfix`), its review
   round next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
@@ -11510,16 +11511,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             of both events, their expected lines unchanged. Each test seen red on its wrong versions (the
             report, `.tmp/euviewlookfix_brief.notes.md`); the lead's rerun of the touched crates' tests,
             clippy and fmt passed (`.tmp/lead/euviewlookfix_verify.log`)
-            - [ ] **S1euviewlookfix** its SWE-2 round (shipped code)
+            - [ ] **S1euviewlookfix** its SWE-2 round (shipped code), `euviewrelookfix`'s commit with it
             - [x] **euviewrelook** the three seen fixed in a built window beside the draft: 2026-12-13 on the
               `look_grid` build at `3d5ec708c` (`.tmp/lead/euviewrelook/`: `b_refused.png`, a run refusing `co
               Spring`, its output folder already there: `Error - co Spring - the output folder … already
               exists`, no blank lines; `b_empty.png` beside `euviewlook/draft_empty.png`, `old_exports` renamed
               aside for it: no heading, the dashed frame the list's width, both lines centred). One difference
               left, for `euviewrelookfix`
-              - [ ] **euviewrelookfix** the empty state's lines spaced as the draft's paragraphs: in the draft
-                the first line's centre stands about 44 points under the frame's top and the lines about 26 apart,
-                the frame about 143 high; the build sets them 31 under and 17 apart, the frame about 80 high
+              - [x] **euviewrelookfix** the empty state's lines spaced as the draft's paragraphs, which keep a
+                browser's default margin of one em (12.5 points): 2026-12-13, by the lead, the frame's vertical
+                margin 37 and the lines 12.5 apart; the empty-state test measures the three gaps, each seen red
+                on its wrong version. Seen in a built window (`.tmp/lead/euviewrelook/b_empty2.png`, the
+                `look_grid` build with the fix applied): the first line's centre 44 under the frame's top and the
+                lines 27 apart, as the draft's 44 and 26 to 28. Its review rides with `S1euviewlookfix`
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an

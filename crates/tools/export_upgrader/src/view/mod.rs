@@ -269,16 +269,19 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &Tool) {
 }
 
 /// The empty state: `No old exports found` and the folder's path, each centred
-/// in a frame as wide as the list and as tall as its content and 24 points of
-/// padding, its edge dashed, 8 points under what is above.
+/// in a frame as wide as the list, its edge dashed, 8 points under what is
+/// above. The lines are spaced as the draft's paragraphs: 24 points of padding
+/// and the body size's 12.5 points above and below them, 12.5 between them.
 fn empty_state(ui: &mut egui::Ui, old_exports: &std::path::Path) {
     ui.add_space(8.0);
     let width = ui.available_width();
     let response = egui::Frame::new()
-        .inner_margin(egui::Margin::same(24))
+        // 24 + 12.5, rounded to the whole points a margin takes.
+        .inner_margin(egui::Margin::symmetric(24, 37))
         .show(ui, |ui| {
             ui.set_min_width(width - 48.0);
             ui.vertical_centered(|ui| {
+                ui.spacing_mut().item_spacing.y = 12.5;
                 ui.strong("No old exports found");
                 path_label(ui, old_exports);
             });
