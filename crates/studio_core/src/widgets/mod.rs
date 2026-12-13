@@ -1,6 +1,7 @@
 //! The widgets several tools' views share: `BottomDock`, the collapsible bottom
 //! panel's frame, `LogPanel`,
 //! the run log drawn in it, `well_frame`, the log's well a dock's rows sit in,
+//! the run strip a tool's toolbar draws (`strip`),
 //! the disabled widget and scope every view draws (`add_enabled`,
 //! `add_enabled_ui`),
 //! the settings rows (`settings_row`) the menu's
@@ -37,6 +38,7 @@ mod menu_button;
 mod modal;
 mod settings_row;
 mod slider;
+mod strip;
 #[cfg(test)]
 mod test_support;
 mod text_box;
@@ -63,6 +65,7 @@ pub use modal::{
 pub(crate) use settings_row::{PathCommit, path_row_commit};
 pub use settings_row::{PathKind, path_row, row_label, text_row};
 pub use slider::slider;
+pub use strip::{StripCount, StripPart, counts, show_strip};
 pub use text_box::{number_box, number_box_look, text_box, text_box_border};
 pub use toolbar::{consume_ctrl, toolbar, toolbar_framed, toolbar_separator};
 pub use wheel::{

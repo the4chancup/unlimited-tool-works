@@ -6,7 +6,10 @@
 use std::time::Instant;
 
 use export_grid::{Cell, CellState, Row, cell_places};
-use studio_core::widgets::{add_enabled, menu_above, menu_separator, resting_edge};
+use studio_core::widgets::{
+    StripCount, StripPart, add_enabled, counts, menu_above, menu_separator, resting_edge,
+    show_strip,
+};
 use studio_core::{LogFilter, LogPanel, Severity, ToolContext};
 
 use crate::cli::{self, Mode};
@@ -77,19 +80,11 @@ fn cells(row: &Row) -> impl Iterator<Item = &Cell> {
     cell_places(row).map(|(_, cell)| cell)
 }
 
-/// A run of the strip's text. A count that is a link carries the log filter a click on it
-/// picks, and its tooltip.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Part {
-    pub(crate) text: String,
-    pub(crate) link: Option<(LogFilter, &'static str)>,
-}
-
-/// The strip's text for `summary` (the draft's `summary`): the export count, then the rows
-/// skipped, with errors and with warnings, joined by ` · `. A count of zero is left out, so a grid
-/// with no rows gives no text.
-pub(crate) fn strip(summary: &Summary) -> Vec<Part> {
-    let counts = [
+/// The strip's counts for `summary` (the draft's `summary`): the export count,
+/// then the rows skipped, with errors and with warnings. A count of zero is
+/// left out by [`counts`], so a grid with no rows gives no text.
+pub(crate) fn strip(summary: &Summary) -> Vec<StripCount> {
+    [
         (summary.exports, "export", "exports", None),
         (summary.skipped, "skipped", "skipped", None),
         (
@@ -107,43 +102,36 @@ pub(crate) fn strip(summary: &Summary) -> Vec<Part> {
                 "Show only the warnings and errors in the log",
             )),
         ),
-    ];
-    let mut parts = Vec::new();
-    for (count, one, many, link) in counts {
-        if count == 0 {
-            continue;
-        }
-        if !parts.is_empty() {
-            parts.push(Part {
-                text: " · ".to_owned(),
-                link: None,
-            });
-        }
-        let noun = if count == 1 { one } else { many };
-        parts.push(Part {
-            text: format!("{count} {noun}"),
-            link,
-        });
-    }
-    parts
+    ]
+    .into_iter()
+    .map(|(count, one, many, link)| StripCount {
+        count,
+        one,
+        many,
+        link,
+    })
+    .collect()
 }
 
 /// What the strip shows at `now` (the draft's `toolbar()`): while a compile runs, its live
 /// line alone ([`RunLog::live_line`]); while the DpFileList upgrade runs, nothing; with no
 /// run in flight, the last compile's line ([`RunLog::run_line`]), ` — `, then `rows` summed
 /// up ([`strip`]), either alone when the other is missing.
-fn strip_parts(log: &RunLog, rows: &[Row], now: Instant) -> Vec<Part> {
-    let plain = |text: String| Part { text, link: None };
+fn strip_parts(log: &RunLog, rows: &[Row], now: Instant) -> Vec<StripPart> {
     if log.is_running() {
-        return log.live_line(now).map(plain).into_iter().collect();
+        return log
+            .live_line(now)
+            .map(StripPart::plain)
+            .into_iter()
+            .collect();
     }
-    let summary = strip(&summary(rows));
+    let summary = counts(&strip(&summary(rows)));
     let Some(line) = log.run_line() else {
         return summary;
     };
-    let mut parts = vec![plain(line)];
+    let mut parts = vec![StripPart::plain(line)];
     if !summary.is_empty() {
-        parts.push(plain(" — ".to_owned()));
+        parts.push(StripPart::plain(" — ".to_owned()));
         parts.extend(summary);
     }
     parts
@@ -339,57 +327,10 @@ pub(crate) fn show(
                         intent = Some(Intent::UpgradeDpfl);
                     }
                 }
-                let parts = strip_parts(log, rows, Instant::now());
-                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                    ui.spacing_mut().item_spacing.x = 0.0;
-                    for part in &parts {
-                        let (response, filter) = show_part(ui, part, panel.is_expanded());
-                        if let Some(filter) = filter {
-                            panel.show_only(filter);
-                        }
-                        // A part the ellipsis cut short has filled the room: the parts
-                        // after it would only add stray scraps past the cut.
-                        if response
-                            .intrinsic_size()
-                            .is_some_and(|size| size.x > response.rect.width())
-                        {
-                            break;
-                        }
-                    }
-                });
+                show_strip(ui, &strip_parts(log, rows, Instant::now()), panel);
                 intent
             })
             .inner
         })
         .inner
-}
-
-/// Draws `part` monospace on one line, cut short with an ellipsis where the room runs out. A
-/// count that is a link is in the link blue while the log is collapsed and in the strip's own
-/// colour while it is open (the log's filter chips then sit right below it), never
-/// underlined. Returns the part's response and, when it was clicked, the filter it picks.
-fn show_part(
-    ui: &mut egui::Ui,
-    part: &Part,
-    log_open: bool,
-) -> (egui::Response, Option<LogFilter>) {
-    let text = egui::RichText::new(&part.text).monospace();
-    let Some((filter, tooltip)) = part.link else {
-        return (ui.add(egui::Label::new(text).truncate()), None);
-    };
-    let colour = if log_open {
-        ui.visuals().text_color()
-    } else {
-        ui.visuals().hyperlink_color
-    };
-    let response = ui
-        .add(
-            egui::Label::new(text.color(colour))
-                .sense(egui::Sense::click())
-                .truncate(),
-        )
-        .on_hover_text(tooltip)
-        .on_hover_cursor(egui::CursorIcon::PointingHand);
-    let clicked = response.clicked().then_some(filter);
-    (response, clicked)
 }

@@ -9,6 +9,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::thread::JoinHandle;
+use std::time::Instant;
 
 use pes_savefile::discovery::SavefileCandidate;
 use pes_version::PesVersion;
@@ -192,6 +193,12 @@ impl Reads {
         &self.rows
     }
 
+    /// Each row's readiness, in `rows`' order: whether the read left the
+    /// export ready to upgrade.
+    pub(crate) fn ready(&self) -> &[bool] {
+        &self.ready
+    }
+
     /// The last ended read's log lines and the cell each acts for, in the
     /// same order: the tool's log holds them ahead of the run's lines.
     pub(crate) fn log(&self) -> (&[LogLine], &[CellKey]) {
@@ -292,6 +299,8 @@ impl Tool {
         self.run_written = vec![false; self.run_keys.len()];
         self.passed = 0;
         self.outcome_rows = None;
+        self.run_line = None;
+        self.run_started = Instant::now();
         self.run = Some(CommandRun::start(ctx, command));
     }
 
@@ -325,6 +334,7 @@ impl Tool {
                 self.run_written.clear();
                 self.passed = 0;
                 self.outcome_rows = None;
+                self.run_line = None;
                 let (lines, cells) = self.reads.log();
                 self.lines.splice(..self.read_len, lines.iter().cloned());
                 self.read_len = lines.len();
@@ -401,6 +411,10 @@ impl Tool {
     /// in the error colour with no action when none was.
     fn finish_run(&mut self, ctx: &ToolContext) {
         self.pass_exports(self.run_keys.len());
+        self.run_line = Some(crate::view::strip::run_line(
+            self.run_started.elapsed(),
+            self.upgraded,
+        ));
         if self.upgraded == 0 {
             ctx.notify(Notice {
                 text: "No export upgraded: check the log".to_owned(),

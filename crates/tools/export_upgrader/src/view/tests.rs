@@ -27,6 +27,7 @@ mod log;
 mod outcome;
 mod rows;
 mod run;
+mod strip;
 
 /// The Note the kit cells' tests write as `co Note.txt`: `/co/` with kit
 /// colour entries for the first and second player kits and the goalkeeper.
@@ -255,6 +256,13 @@ fn minimal_old_export(w: &Window, name: &str, team: &str) {
     fs::write(folder.join("Other/readme.txt"), b"x").unwrap();
     fs::write(folder.join("co Note.txt"), crate::test_exports::note(team)).unwrap();
     crate::test_support::complete_old(&folder);
+}
+
+/// `minimal_old_export` of `/co/` at `old_exports/<name>` with its `Other`
+/// folder removed, so no Warning stands on it: a clean read.
+fn clean_old_export(w: &Window, name: &str) {
+    minimal_old_export(w, name, "/co/");
+    std::fs::remove_dir_all(w.root.join("old_exports").join(name).join("Other")).unwrap();
 }
 
 /// `version`'s fixture save at the game's own layout under `documents`
@@ -589,6 +597,17 @@ fn upgrade_to_end(w: &mut Window, nodes: &[accesskit::Node]) {
     draw(w, release(at));
     assert!(w.tool.run.is_some(), "the click started the run");
     tick_until_done(w);
+}
+
+/// `tool.start_run` with a command the test releases through the sender it
+/// returns.
+fn released_run(w: &mut Window) -> std::sync::mpsc::Sender<()> {
+    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+    w.tool.start_run(&w.ctx, Vec::new(), move |_ctx| {
+        release_rx.recv().expect("the test releases the run");
+        Ok(0)
+    });
+    release_tx
 }
 
 /// `tick` until no read runs, bounded: a test fails, it never hangs.
