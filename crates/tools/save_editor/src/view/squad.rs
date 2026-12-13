@@ -73,8 +73,9 @@ pub(super) struct Cell {
     /// The block's other corner.
     pub(super) anchor: Anchor,
     /// The cells selected apart, as the draft's `SQ.apart`: a Ctrl+press
-    /// on a cell adds it here and makes it the active cell, its own
-    /// block; a plain press or move ends them.
+    /// makes the pressed cell the active one, its own block, and the
+    /// cells selected before it the cells apart; a plain press or move
+    /// ends them.
     pub(super) apart: Vec<Apart>,
     /// Set when Squad is entered or a player is selected outside the
     /// table; the next draw puts `slot` on the selected player's, scrolls
