@@ -4320,9 +4320,8 @@ SE-GUI-108 GIVEN Squad on /gd/, 72203 holding Heading
                 Pos is; GIVEN 72203's, 72206's and 72210's Offensive Awareness selected, 72210's
                 the active cell, WHEN Shift+Right is pressed THEN 72210's cell in the next column
                 is selected too, 72203's and 72206's Offensive Awareness stay selected, and their
-                cells in the next column do not; GIVEN 72203's Age selected and 72206's Age the
-                active cell WHEN the pointer is dragged with Ctrl held from 72206's Age to
-                72208's Nation THEN 72203's Age and the block from 72206's Age to 72208's Nation
+                cells in the next column do not; GIVEN 72203's Age clicked WHEN the pointer is
+                dragged with Ctrl held from 72206's Age to 72208's Nation THEN 72203's Age and the block from 72206's Age to 72208's Nation
                 are selected, and WHEN the pointer is then dragged without Ctrl from 72204's Age
                 to 72205's Age THEN those two alone are selected
 SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked

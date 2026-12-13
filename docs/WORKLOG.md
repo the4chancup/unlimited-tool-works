@@ -103,8 +103,8 @@ each line saying what it waits on.
   ending its loop (`S1sqshow`), its fixes made (`s1sqshowfix`), and the tests' label lookup made to refuse a
   label two widgets share (`uniquelabel`), its round owed; its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
-  are merged (`sparse`, `flicker`), the first part of their review round ruled and the second owed
-  (`S1sqsparse`).
+  are merged (`sparse`, `flicker`), and both parts of their review round are ruled (`S1sqsparse`), their fixes
+  next and a sort with cells apart parked for the maintainer.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -118,7 +118,7 @@ each line saying what it waits on.
   real input, so its fixes run (`s1euviewviewfix`) and a second round follows. The Compiler's settings form is
   merged and its look taken, its two differences from the draft fixed (`settingslookfix`), its review
   round next (`GRID/rest/settings`). The `--gui` launch that compiles and may close the window is
-  merged (`autorun`), its first round's part A ruled and parts B and C queued (`S1autorun`); Cancel's first
+  merged (`autorun`), its first round's part A ruled, part B running and part C queued (`S1autorun`); Cancel's first
   slice and its run strip are merged, their SWE-2 rounds owed (`cancel`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
@@ -869,13 +869,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        (`just verify-slice`), and `gui_launch` passed on Linux. The branch commit moved the built autorun
        into the spec ("Launch modes", the trait's `gui_run`, the Compiler's settings and CLI). Its look
        goes with `wiring`, before which every build but the VGL organizer's refuses the launch
-       - [/] **S1autorun** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in
+       - [~] **S1autorun** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in
          `4cc-studio-temp/review_s1autorun` at `6f2350910`, in three parts, each started when the round
          before it ends: the shell's side and the spec texts (`.tmp/s1autorun_a.md`), the Compiler's code
          (`.tmp/s1autorun_b.md`), the tests (`.tmp/s1autorun_c.md`). Part A ran 2026-12-13 05:48 to 06:05,
          ruled 06:30 (rulings "Round S1autorun part A"): one accepted, a spec sentence listing the disabled
-         click's cases without a run already going, and one nit; part B starts after `S1sqsparse`'s
-         part B, which runs from 07:24
+         click's cases without a run already going, and one nit; part B runs from 2026-12-13 07:50
          - [ ] **s1autorunfix** the round's fixes over its three parts, in one slice once part C is ruled
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
@@ -2320,15 +2319,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           longer tested a marked pick: its clicks swapped back to that case, the hop's return seen failing the
           rewritten test. Merged 2026-12-12 (`sk/sqsparse`, `6f6f5040e`, merge `cfc57d8ec`): Flash Medium, landed with
           those two fixes. Tests: save_editor 1,358; clippy and fmt clean
-          - [~] **S1sqsparse** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in two parts
+          - [/] **S1sqsparse** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in two parts
             in `4cc-studio-temp/review_s1sqsparse` at `a193e1e91`: A, the selection model in `block.rs`
             (`.tmp/s1sqsparse_a.md`); B, its state, write and drawing in `squad.rs` and `grid.rs`
             (`.tmp/s1sqsparse_b.md`). Part A ran 2026-12-13 06:20 to 06:48 and is ruled (rulings
             "Round S1sqsparse part A"): 6 accepted, one of reach (a) (a plain arrow at the table's edge keeps a block
-            selected), so the loop runs a second round over both parts' fixes. Part B runs from 2026-12-13
-            07:24
-            - [ ] **s1sqsparsefix** the accepted concerns of parts A and B, in one slice once part B is ruled
+            selected), so the loop runs a second round over both parts' fixes. Part B ran 07:24 to 07:47 and is
+            ruled (rulings "Round S1sqsparse part B"): 7 accepted, none of reach (a): three tests that pass on
+            wrong versions, two comments, the worklog's `sqboxblock` (the slice made it work, untested), and a sort
+            with cells apart, where the build keeps each cell's column and the draft moves them into the active
+            cell's column, parked for the maintainer (questions.html `sq-sort-apart`)
+            - [ ] **s1sqsparsefix** the accepted concerns of parts A and B, in one slice, with `sqboxblock`'s test
             - [ ] **S2sqsparse** the loop's second round, over that slice
+            - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
+              (questions.html `sq-sort-apart`); the build keeps each cell's column until then
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
           scroll (the maintainer, in Firefox, with four pictures). Earlier probes clicked faster than a frame and
           kept the offset. Cause: a press redraws the table, which put its scroll back only on the next frame; for
@@ -2359,9 +2363,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           was. Not tried: a press on a classic scroll bar keeping the selection (headless browsers draw overlay
           bars, which take no room). With `sqmedal` and `sqboxblock`, after `sqshow`
         - [ ] **sqboxblock** the build: a click on a selected card's box flips every selected card in a block too,
-          not only in cells selected apart (the maintainer, 2026-12-12: it failed after a drag). The build reads as
-          having the same gap, not tried there (`view/squad/block.rs` `gesture` runs `press_row` before it reports
-          the box). Drafted: the same probe drags over three rows of the first card column and clicks the middle box, all three flipping, the old
+          not only in cells selected apart (the maintainer, 2026-12-12: it failed after a drag). Built by `sparse`
+          already, untested: `gesture`'s `selected_box` tests the box against `selected_cells`, a block's cells
+          included (S1sqsparseb-13); its test, the probe's case, goes with `s1sqsparsefix`. Drafted: the same probe
+          drags over three rows of the first card column and clicks the middle box, all three flipping, the old
           condition flipping the middle one alone; SE-GUI-99 extended
         - [/] **cellcopy** Ctrl+C and Ctrl+V on Squad copy a cell's value, not the player's stats (the maintainer,
           2026-12-12): the plan's "Copy and paste" bullet, DECISIONS 2026-12-12; drafted (`squadCopy`,
@@ -11766,8 +11771,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`100ebdee9`, merge `3dcc46a38`): export_upgrader 341, 155 and 3 in the worktree, clippy and fmt
           clean (`.tmp/lead_rows_verify.log` there); export_upgrader's and studio's tests passed on main
           (`.tmp/lead/main_rows_verify.log`)
-          - [ ] **rowslook** the grid in the built window beside the draft's `grid()`: the legend, a read
-            export's Face line, a message row, the Reading paint while a read runs
+          - [/] **rowslook** the grid in the built window beside the draft's `grid()`: the legend, a read
+            export's Face line, a message row, the Reading paint while a read runs. Taken with `lineslook`
+            2026-12-13 on the `look_grid` build at `bbef45232` (`.tmp/lead/lineslook/`: `b_more.png`, the PES 2020
+            save refusing `/bag/` and `/kfg/`; `b_2021.png`, PES 2021's save reading all three; the draft's
+            `draft_grid.png`). The legend and the Face line match. Differences: a label covers only its Face line,
+            where the draft's spans the row's three; no gap between exports, where the draft leaves 6 points;
+            and a refused export's line shows the CLI's text (`--savefile … does not hold the export's team
+            /bag/`), where the draft says `The save holds no team named /bag/` beside Browse…, which is `finish`'s
+            (its actions). Not seen: the Reading paint, every read having ended before the first capture
+            - [ ] **cellslookfix** the label as tall as its row's lines, a 6-point gap between exports, the worn
+              IDs at 9 points and the team files' cells and the count at 10, as the draft's `id4` and `word`
+              (the cells' usual 11 spills a four-digit ID past its square)
           - [ ] **S1euviewcellsrows** its SWE-2 round (shipped code)
         - [x] **lines** the Boots and Gloves lines, the kit cells with their swatches, the team files'
           cells (Note, Logo, Common, Collar) and the left-out count cell, each taking its findings from
@@ -11781,8 +11796,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           corrected one test helper's doc. Merged 2026-12-13 (`65b6401b7`, merge `cfe9e4f5a`): export_upgrader
           345, 155 and 3, export_grid 92, aesthetics_export 262, team_compiler's all passing, clippy and fmt
           clean (`.tmp/lead_lines_verify.log` there; main's code identical to the branch's)
-          - [ ] **lineslook** the three lines in the built window beside the draft's `gridRows`: worn IDs, a
-            kit's swatch, the team files' cells, an empty Collar's place, the left-out count
+          - [x] **lineslook** the three lines in the built window beside the draft's `gridRows`: worn IDs, a
+            kit's swatch, the team files' cells, an empty Collar's place, the left-out count. Taken 2026-12-13 with
+            `rowslook` (`.tmp/lead/lineslook/b_2021.png`, zoomed in `b_bag_zoom.png` beside `draft_a_zoom.png`):
+            `/kfg/`'s gloves folder 2679 under each of its 22 wearers, `/bag/`'s boots IDs, its ten kits with their
+            icons in two colours (the stretched pattern the maintainer accepted, DECISIONS 2026-11-23), Note, Logo
+            and Common with an empty Collar place, `2 out` and `1 out`. One difference, for `cellslookfix`: the
+            IDs and the words drawn at the cells' 11 points, where the draft draws 9 and 10
           - [ ] **S1euviewcellslines** its SWE-2 round (shipped code)
         - [ ] **detail** the detail window with the upgrader's state names, From and To, the wearers, the
           left-out list, Open the old folder, Copy messages on a label; a double-click opens the old path;

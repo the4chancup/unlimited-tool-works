@@ -202,6 +202,27 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="sq-sort-apart">
+  <h3>The Squad table: what a sort does to cells selected apart</h3>
+  <p class="from">From: worklog <code>S1sqsparse</code>, the lead, 2026-12-13</p>
+  <p>Say 72203's Speed and then 72206's Age are Ctrl+clicked, so 72206's Age is the active cell, and
+  a column heading is clicked to sort the rows. The draft and the build then differ:</p>
+  <ul>
+    <li>The draft moves the other cell into the active cell's column: 72203's Age and 72206's Age are
+    selected, and typing writes 72203's Age, which was never picked.</li>
+    <li>The build keeps each cell in its own column: 72203's Speed and 72206's Age stay selected.</li>
+  </ul>
+  <p>The draft's sort reuses the step that, on entering the screen, puts the players selected in the
+  player list into the active cell's column. The build keeps its way until you choose.</p>
+  <p class="ask">What should a sort do to cells selected apart?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="keep their columns"><b>Keep each cell in its own column</b>, as the build does</label>
+    <label class="opt"><input type="radio" value="the active column"><b>Move them into the active cell's column</b>, as the draft does</label>
+    <label class="opt"><input type="radio" value="end them"><b>End the cells apart</b>, keeping the active cell alone</label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>
