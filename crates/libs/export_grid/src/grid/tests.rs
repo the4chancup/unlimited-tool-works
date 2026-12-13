@@ -150,6 +150,57 @@ fn a_missing_id_cell_while_checking_draws_no_field_in_the_checking_colour() {
 }
 
 #[test]
+fn an_editable_id_cell_is_the_error_red_with_the_text_edits_own_background() {
+    let rows = [typing_row("Type its ID")];
+    let drawn = draw(&COLUMNS, &rows, false);
+    let visuals = dark();
+    // The ID cell stands where the Missing one's does: at 62, on the first
+    // row at 26.65625 (the columns test's figures).
+    let cell = Rect::from_min_size(pos2(62.0, 26.65625), vec2(ID_WIDTH, SQUARE));
+    assert_eq!(
+        drawn.fill_at(cell),
+        Some(visuals.error_fg_color),
+        "the cell's edge is the error red"
+    );
+    let fills: Vec<_> = drawn
+        .shapes
+        .iter()
+        .filter_map(|shape| match shape {
+            egui::Shape::Rect(painted)
+                if painted.rect != cell && cell.contains_rect(painted.rect) =>
+            {
+                Some(painted.fill)
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(!fills.is_empty(), "the field paints its background inside");
+    assert!(
+        fills
+            .iter()
+            .all(|fill| *fill == visuals.text_edit_bg_color()),
+        "egui's text-edit background, not the red: {fills:?}"
+    );
+}
+
+#[test]
+fn a_known_id_cell_while_checking_takes_the_checking_colours() {
+    let drawn = draw(&COLUMNS, &[team_row()], true);
+    let visuals = dark();
+    let checking = look(CellState::Checking, None, &visuals);
+    // The ID cell stands where /a/'s 702 does.
+    let cell = Rect::from_min_size(pos2(62.0, 26.65625), vec2(ID_WIDTH, SQUARE));
+    assert_eq!(drawn.fill_at(cell), Some(checking.fill));
+    assert_eq!(
+        text_shape(&drawn, "702").galley.job.sections[0]
+            .format
+            .color,
+        checking.text,
+        "the ID's text in the Checking colour"
+    );
+}
+
+#[test]
 fn a_row_with_no_id_draws_a_blank_id_cell() {
     let row = Row {
         id: Some(IdCell::Blank { tooltip: None }),
@@ -201,11 +252,11 @@ fn a_rows_id_is_painted_inside_its_id_cell() {
 #[test]
 fn a_message_stands_where_the_cells_would_in_its_tone_s_colour() {
     let message = |text: &str, tone| Row {
-        body: RowBody::Message {
+        body: RowBody::Messages(vec![crate::rows::RowMessage {
             text: text.to_owned(),
             tone,
             buttons: Vec::new(),
-        },
+        }]),
         ..team_row()
     };
     let rows = [
@@ -239,11 +290,11 @@ fn a_message_stands_where_the_cells_would_in_its_tone_s_colour() {
 /// answer it.
 fn asking_row() -> Row {
     Row {
-        body: RowBody::Message {
+        body: RowBody::Messages(vec![crate::rows::RowMessage {
             text: "Full or Midcup?".to_owned(),
             tone: Tone::Warning,
             buttons: vec!["Full", "Midcup"],
-        },
+        }]),
         ..team_row()
     }
 }
@@ -257,7 +308,7 @@ fn click(window: &mut Headless, rows: &[Row], pos: Pos2) -> GridResponse {
 }
 
 #[test]
-fn a_messages_buttons_stand_after_its_text_and_report_their_index() {
+fn a_messages_buttons_stand_after_its_text_and_report_their_label() {
     let rows = [asking_row()];
     let mut window = Headless::new();
     let drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
@@ -271,13 +322,13 @@ fn a_messages_buttons_stand_after_its_text_and_report_their_index() {
             "a button on the text's line: {button:?} beside {text:?}"
         );
     }
-    for (at, index) in [(full.center(), Some(0)), (midcup.center(), Some(1))] {
+    for (at, label) in [(full.center(), "Full"), (midcup.center(), "Midcup")] {
         let response = click(&mut window, &rows, at);
         assert_eq!(
             response.row_button,
-            index.map(|index| RowButton {
+            Some(RowButton {
                 row: "a Midcup Grid".to_owned(),
-                index,
+                label,
             })
         );
     }
@@ -286,6 +337,44 @@ fn a_messages_buttons_stand_after_its_text_and_report_their_index() {
         response.row_button, None,
         "a click on the text is no answer"
     );
+}
+
+#[test]
+fn a_rows_second_message_follows_the_first_one_gap_on() {
+    let message = |text: &str, tone, buttons| crate::rows::RowMessage {
+        text: text.to_owned(),
+        tone,
+        buttons,
+    };
+    let rows = [Row {
+        body: RowBody::Messages(vec![
+            message("Old export format", Tone::Error, Vec::new()),
+            message(
+                "702 is in use by /a/; reassign?",
+                Tone::Warning,
+                vec!["Yes", "No"],
+            ),
+            message("Full or Midcup?", Tone::Warning, Vec::new()),
+        ]),
+        ..team_row()
+    }];
+    let mut window = Headless::new();
+    // The grid 40 in from the window's edge, so a position taken from the window is not
+    // one taken from the grid's left.
+    let drawn = window.frame(Vec::new(), |ui| {
+        let room = ui.max_rect().with_min_x(ui.max_rect().left() + 40.0);
+        ui.scope_builder(UiBuilder::new().max_rect(room), |ui| {
+            plain(ui, &COLUMNS, &rows, false)
+        })
+        .inner
+    });
+    let old = drawn.one("Old export format");
+    let question = drawn.one("702 is in use by /a/; reassign?");
+    let (yes, no) = (drawn.one("Yes"), drawn.one("No"));
+    let last = drawn.one("Full or Midcup?");
+    assert_eq!(question.left(), old.right() + MESSAGE_GAP, "after a text");
+    assert_eq!(yes.left(), question.right() + MESSAGE_GAP);
+    assert_eq!(last.left(), no.right() + MESSAGE_GAP, "after a button");
 }
 
 /// `team_row` with its ID missing, a field to type into, with the tooltip `tooltip`.

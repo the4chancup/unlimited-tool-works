@@ -14,7 +14,7 @@ use aesthetics_export::{
 use egui::Color32;
 use export_grid::{
     Cell, CellState, IdCell, KitIcon, Line, Open, Outline, PictureFile, Position, Row, RowBody,
-    Tone, TopBox, Width,
+    RowMessage, Tone, TopBox, Width,
 };
 use kit_config::KitSlot;
 use studio_core::{Disposition, LogLine, Message, Scope, Severity, ToolContext};
@@ -290,11 +290,11 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> Row {
     let body = match (message, layout) {
         (Some((tone, text)), _) => {
             label = checked.messages;
-            RowBody::Message {
+            RowBody::Messages(vec![RowMessage {
                 text: text.to_owned(),
                 tone,
                 buttons: Vec::new(),
-            }
+            }])
         }
         (None, Some(layout)) => {
             let lines = lines(

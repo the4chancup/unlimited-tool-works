@@ -543,10 +543,7 @@ mod tests {
         let temporary = temporary_beside(path);
         assert_eq!(temporary.parent(), path.parent());
         let name = temporary.file_name().unwrap().to_string_lossy();
-        assert!(
-            name.starts_with(".teams_list.txt-") && name.ends_with(".tmp"),
-            "{name}"
-        );
+        assert_eq!(name, format!(".teams_list.txt-{}.tmp", std::process::id()));
         assert_eq!(temporary_beside(path), temporary, "one process, one name");
     }
 

@@ -1255,9 +1255,9 @@ const BUILD_HELP = {
         },
         {
           "code": "teams_list_read_only",
-          "effect": "The teams list is not changed. Make the data folder writable or fix `teams_list.txt`, then type the ID again.",
+          "effect": "The teams list is not changed. Make that folder writable or fix the file, then type the ID again.",
           "severity": "Warning",
-          "when": "An ID typed into an export's ID cell in the grid could not be added to the teams list: the data folder is missing or cannot be written to, or the teams list there cannot be read."
+          "when": "An ID typed into an export's ID cell in the grid could not be added to the teams list: the folder that holds the `teams_list_path` file is missing or cannot be written to, or the file cannot be read as a teams list."
         },
         {
           "code": "export_tag_missing",

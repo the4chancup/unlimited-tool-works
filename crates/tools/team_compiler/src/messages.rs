@@ -608,9 +608,9 @@ pub(crate) enum Code {
     /// export's listing gave (an archive: the archive file's); the run is aborted, its staging
     /// discarded.
     SourceChangedDuringRun,
-    /// An ID typed into the grid's ID cell could not be written to the teams list: there is
-    /// no data folder, it takes no file, or the list there cannot be read as a teams list.
-    /// The list on disk is unchanged.
+    /// An ID typed into the grid's ID cell could not be written to the `teams_list_path`
+    /// file: the setting is relative and there is no data folder, the file's folder takes
+    /// no file, or the file cannot be read as a teams list. The file is unchanged.
     TeamsListReadOnly,
 }
 

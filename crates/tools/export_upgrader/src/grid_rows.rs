@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 use aesthetics_export::{DEFAULT_KIT_ICON, read_colors_txt, team_name};
 use egui::Color32;
 use export_grid::{
-    Cell, CellState, KitIcon, Line, Open, Outline, Position, Row, RowBody, TextSize, Tone, Width,
+    Cell, CellState, KitIcon, Line, Open, Outline, Position, Row, RowBody, RowMessage, TextSize,
+    Tone, Width,
 };
 use kit_config::KitSlot;
 use pes_savefile::EditFile;
@@ -148,11 +149,11 @@ fn refused_row(key: String, label: String, text: String, path: &Path) -> Row {
             None,
         ),
         id: None,
-        body: RowBody::Message {
+        body: RowBody::Messages(vec![RowMessage {
             text,
             tone: Tone::Error,
             buttons: Vec::new(),
-        },
+        }]),
         log_lines: Vec::new(),
     }
 }
@@ -178,11 +179,11 @@ fn stopped_row(
             key,
             label: export_label(found_cell(label, vec![finding]), path, None),
             id: None,
-            body: RowBody::Message {
+            body: RowBody::Messages(vec![RowMessage {
                 text,
                 tone: Tone::Error,
                 buttons: Vec::new(),
-            },
+            }]),
             log_lines: Vec::new(),
         },
         ready: false,

@@ -802,7 +802,7 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
             .reads
             .rows()
             .iter()
-            .all(|row| matches!(row.body, export_grid::RowBody::Message { .. })),
+            .all(|row| matches!(row.body, export_grid::RowBody::Messages(_))),
         "an export holding no old export is one message line"
     );
     for skipped in ["x.upgrading", "notes.txt"] {
@@ -1668,30 +1668,35 @@ fn an_export_that_cannot_be_read_is_one_message_line() {
         .when
         .replace('`', "");
     let no_export = grid_row(&w, "readme only");
-    let RowBody::Message {
-        text,
-        tone,
-        buttons,
-    } = &no_export.body
-    else {
+    let export_grid::RowBody::Messages(messages) = &no_export.body else {
         panic!(
             "an unreadable export is one message line: {:?}",
             no_export.body
         )
     };
-    assert_eq!(text, &expected, "the catalog's `when`, backticks removed");
-    assert_eq!(*tone, Tone::Error);
-    assert!(buttons.is_empty());
+    let [message] = messages.as_slice() else {
+        panic!("one message: {messages:?}")
+    };
+    assert_eq!(
+        &message.text, &expected,
+        "the catalog's `when`, backticks removed"
+    );
+    assert_eq!(message.tone, Tone::Error);
+    assert!(message.buttons.is_empty());
     assert_eq!(no_export.label.outline, Some(Outline::Error));
 
     let refused = grid_row(&w, "trg Spring");
-    let RowBody::Message { text, tone, .. } = &refused.body else {
+    let export_grid::RowBody::Messages(messages) = &refused.body else {
         panic!("a refused export is one message line: {:?}", refused.body)
     };
-    assert_eq!(*tone, Tone::Error);
+    let [message] = messages.as_slice() else {
+        panic!("one message: {messages:?}")
+    };
+    assert_eq!(message.tone, Tone::Error);
     assert!(
-        text.contains("/trg/"),
-        "the refusal names the missing team: {text}"
+        message.text.contains("/trg/"),
+        "the refusal names the missing team: {}",
+        message.text
     );
     assert_eq!(refused.label.outline, Some(Outline::Error));
 
@@ -1711,15 +1716,19 @@ fn an_export_that_cannot_be_read_is_one_message_line() {
     replace_save(&mut w, "C:/saves/NOPE00000000");
     read_to_end(&mut w);
     let clean = grid_row(&w, "co Spring");
-    let RowBody::Message { text, .. } = &clean.body else {
+    let export_grid::RowBody::Messages(messages) = &clean.body else {
         panic!(
             "a save that fails to load leaves a message row: {:?}",
             clean.body
         )
     };
+    let [message] = messages.as_slice() else {
+        panic!("one message: {messages:?}")
+    };
     assert!(
-        text.contains("cannot read the savefile"),
-        "the row holds the save's load error: {text}"
+        message.text.contains("cannot read the savefile"),
+        "the row holds the save's load error: {}",
+        message.text
     );
     let nodes = draw_empty(&mut w);
     assert!(

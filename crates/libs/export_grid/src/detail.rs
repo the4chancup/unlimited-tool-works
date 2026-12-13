@@ -90,7 +90,7 @@ pub enum Place {
 pub fn cell_places(row: &Row) -> impl Iterator<Item = (Place, &Cell)> {
     let lines = match &row.body {
         RowBody::Lines(lines) => lines.as_slice(),
-        RowBody::Message { .. } => &[],
+        RowBody::Messages(_) => &[],
     };
     let positions = lines.iter().enumerate().flat_map(|(line, positions)| {
         positions
@@ -198,8 +198,8 @@ pub struct EnteredId {
 pub struct RowButton {
     /// The row's key.
     pub row: String,
-    /// The button's place among the message's buttons, from 0.
-    pub index: usize,
+    /// The clicked button's label.
+    pub label: &'static str,
 }
 
 /// What the detail window draws from beside the rows: the catalog that explains a finding,

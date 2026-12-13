@@ -27,4 +27,6 @@ pub use detail::{
 };
 pub use grid::{clear_typed_id, show, typed_id};
 pub use legend::{LegendEntry, legend};
-pub use rows::{ColumnGroup, Columns, IdCell, Line, OpenButton, Row, RowBody, Tone, WindowLook};
+pub use rows::{
+    ColumnGroup, Columns, IdCell, Line, OpenButton, Row, RowBody, RowMessage, Tone, WindowLook,
+};

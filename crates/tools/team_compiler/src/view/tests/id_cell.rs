@@ -37,6 +37,14 @@ fn id_cell(nodes: &[accesskit::Node]) -> &accesskit::Node {
         .expect("an ID cell reads ???")
 }
 
+/// Every `???` ID cell's node, the rows' top to bottom order.
+fn id_cells(nodes: &[accesskit::Node]) -> Vec<&accesskit::Node> {
+    nodes
+        .iter()
+        .filter(|node| node.role() == accesskit::Role::Label && node.value() == Some("???"))
+        .collect()
+}
+
 /// One frame of `tool`'s window with `events`; its nodes.
 fn frame(
     window: &mut Headless,
@@ -191,30 +199,103 @@ fn an_id_another_team_holds_asks_first_and_is_written_only_on_yes() {
 
 // TC-GUI-07
 #[test]
-fn yes_on_the_question_writes_the_id_the_field_now_holds() {
-    let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_yes_current");
+fn an_id_another_team_holds_asks_after_the_rows_own_message() {
+    let temp = sandbox("view_id_cell_message_and_question");
     let root = temp.path();
-    let nodes = enter_id(&mut window, &mut tool, &ctx, "702");
+    list_teams_but_egg(root);
+    add_player(root, "v Spring", "05 - B");
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    assert!(
+        shows_text(&nodes, "Full or Midcup?"),
+        "premise: the untagged row's message"
+    );
+    assert!(
+        nodes.iter().any(|node| node.value() == Some("???")),
+        "premise: the row's ID cell reads ???"
+    );
+    // The sandbox's tracer is a `???` cell too, above the untagged row's: the last one is
+    // `v Spring`'s.
+    let at = centre(
+        id_cells(&nodes)
+            .last()
+            .copied()
+            .expect("v Spring's ID cell"),
+    );
+    type_at(&mut window, &mut tool, &ctx, at, "702");
+    frame(&mut window, &mut tool, &ctx, vec![key(egui::Key::Enter)]);
+    let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
     assert!(
         shows_text(&nodes, "702 is in use by /a/; reassign?"),
-        "premise: the question"
+        "the question is drawn"
     );
-    // The field is changed without Enter, then Yes: the draft's `confirmId(r, true)`
-    // judges the field's current text, not the ID the question asked about.
-    let nodes = type_id(&mut window, &mut tool, &ctx, "714");
-    click_labeled(&mut window, &nodes, "Yes", &mut tool, &ctx);
+    // The row's own message stays beside it: the label's finding would show the text
+    // even with the body replaced, so the body itself is what is asserted.
+    let message_texts = |tool: &Tool| {
+        let shown = tool.id_notes.rows(tool.live_check.rows());
+        let asked = shown
+            .iter()
+            .find(|row| {
+                matches!(row.id, Some(IdCell::Missing { .. }))
+                    && matches!(row.body, RowBody::Messages(_))
+            })
+            .expect("the untagged row typed into");
+        let RowBody::Messages(messages) = &asked.body else {
+            panic!("the row's messages: {:?}", asked.body)
+        };
+        messages
+            .iter()
+            .map(|message| message.text.clone())
+            .collect::<Vec<_>>()
+    };
     assert_eq!(
-        id_on_disk(root, "egg"),
-        Some(714),
-        "the field's ID, not 702"
+        message_texts(&tool),
+        ["Full or Midcup?", "702 is in use by /a/; reassign?"]
     );
-    assert_eq!(id_on_disk(root, "a"), Some(702), "/a/ kept its ID");
+    let nodes = click_labeled(&mut window, &nodes, "No", &mut tool, &ctx);
     assert_eq!(
-        id_on_disk(root, "co"),
-        None,
-        "/co/ lost 714 to the reassign"
+        message_texts(&tool),
+        ["Full or Midcup?"],
+        "No leaves it alone"
     );
-    finish_check(&mut tool, &ctx);
+    assert!(
+        !shows_text(&nodes, "702 is in use by /a/; reassign?"),
+        "and takes the question away"
+    );
+}
+
+// TC-GUI-07
+#[test]
+fn yes_on_the_question_writes_the_id_the_field_now_holds() {
+    for (typed, egg, a, co) in [
+        // /co/ holds 714: the reassign takes it from /co/.
+        (714, Some(714), Some(702), None),
+        // No team holds 713: every row keeps its ID.
+        (713, Some(713), Some(702), Some(714)),
+    ] {
+        let (temp, ctx, mut tool, mut window) =
+            unlisted_egg(&format!("view_id_cell_yes_current_{typed}"));
+        let root = temp.path();
+        let nodes = enter_id(&mut window, &mut tool, &ctx, "702");
+        assert!(
+            shows_text(&nodes, "702 is in use by /a/; reassign?"),
+            "premise: the question"
+        );
+        // The field is changed without Enter, then Yes: the draft's `confirmId(r, true)`
+        // judges the field's current text, not the ID the question asked about.
+        let nodes = type_id(&mut window, &mut tool, &ctx, typed.to_string().as_str());
+        click_labeled(&mut window, &nodes, "Yes", &mut tool, &ctx);
+        assert_eq!(
+            id_on_disk(root, "egg"),
+            egg,
+            "{typed}: the field's ID, not 702"
+        );
+        assert_eq!(id_on_disk(root, "a"), a, "{typed}: /a/");
+        assert_eq!(id_on_disk(root, "co"), co, "{typed}: /co/");
+        finish_check(&mut tool, &ctx);
+    }
 }
 
 // TC-GUI-07
@@ -302,6 +383,96 @@ fn an_id_written_beside_another_rows_note_shows_once_its_check_ends() {
     );
 }
 
+// TC-GUI-07
+#[test]
+fn a_settings_change_takes_the_open_question_away_and_keeps_the_typed_text() {
+    let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_settings_change");
+    let root = temp.path();
+    let before = list_text(root);
+    let nodes = enter_id(&mut window, &mut tool, &ctx, "702");
+    assert!(
+        shows_text(&nodes, "702 is in use by /a/; reassign?"),
+        "premise: the question"
+    );
+    fs::write(
+        root.join("data/other_list.txt"),
+        "ID\tName\n702\t/a/\n714\t/co/\n",
+    )
+    .unwrap();
+    let mut table = ctx.tool_settings(TOOL_ID);
+    table.insert(
+        "teams_list_path".to_owned(),
+        toml::Value::String("other_list.txt".to_owned()),
+    );
+    ctx.set_tool_settings(TOOL_ID, table);
+    let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+    assert!(
+        !nodes.iter().any(|node| {
+            node.value()
+                .is_some_and(|text| text.contains("is in use by"))
+        }),
+        "one frame: no question"
+    );
+    assert_eq!(
+        export_grid::typed_id(&window.ctx, "egg Midcup Tracer").as_deref(),
+        Some("702"),
+        "the field still holds 702"
+    );
+    assert_eq!(list_text(root), before, "the list is unchanged");
+    finish_check(&mut tool, &ctx);
+    let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+    assert!(
+        !nodes.iter().any(|node| {
+            node.value()
+                .is_some_and(|text| text.contains("is in use by"))
+        }),
+        "after the re-check: still no question"
+    );
+}
+
+// TC-GUI-07
+#[test]
+fn an_id_entered_writes_the_file_the_setting_names() {
+    let temp = sandbox("view_id_cell_other_list");
+    let root = temp.path();
+    list_teams_but_egg(root);
+    let sentinel = list_text(root);
+    fs::write(
+        root.join("data/other_list.txt"),
+        "ID\tName\n702\t/cm/\n714\t/co/\n",
+    )
+    .unwrap();
+    let ctx = tool_context(root, "");
+    let mut table = ctx.tool_settings(TOOL_ID);
+    table.insert(
+        "teams_list_path".to_owned(),
+        toml::Value::String("other_list.txt".to_owned()),
+    );
+    ctx.set_tool_settings(TOOL_ID, table);
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    first_check(&mut tool, &ctx, &mut window);
+    let nodes = enter_id(&mut window, &mut tool, &ctx, "702");
+    assert!(
+        shows_text(&nodes, "702 is in use by /cm/; reassign?"),
+        "the other list's holder is asked about"
+    );
+    click_labeled(&mut window, &nodes, "No", &mut tool, &ctx);
+    enter_id(&mut window, &mut tool, &ctx, "713");
+    let other =
+        TeamsList::parse(&fs::read_to_string(root.join("data/other_list.txt")).unwrap()).unwrap();
+    assert_eq!(
+        other.id_of(&TeamName::new("egg").unwrap()),
+        TeamId::new(713).ok(),
+        "/egg/ 713 written to other_list.txt"
+    );
+    assert_eq!(
+        list_text(root),
+        sentinel,
+        "teams_list.txt byte for byte as written"
+    );
+}
+
 /// The names of the entries in `root`'s data folder, sorted.
 fn data_entries(root: &Path) -> Vec<String> {
     let mut names: Vec<String> = fs::read_dir(root.join("data"))
@@ -312,70 +483,41 @@ fn data_entries(root: &Path) -> Vec<String> {
     names
 }
 
-/// `unlisted_egg`'s scene with a file where the data folder was — no file can be written
-/// inside it, on any system — and `text` typed into the ID cell and Entered; returns the
-/// scene and the frame's nodes.
-fn enter_with_refused_folder(
-    test: &str,
-    text: &str,
-) -> (
-    ScratchFolder,
-    ToolContext,
-    Tool,
-    Headless,
-    Vec<accesskit::Node>,
-) {
-    let (temp, ctx, mut tool, mut window) = unlisted_egg(test);
-    let data = temp.path().join("data");
-    fs::remove_dir_all(&data).unwrap();
-    fs::write(&data, "a file").unwrap();
-    let nodes = enter_id(&mut window, &mut tool, &ctx, text);
-    (temp, ctx, tool, window, nodes)
-}
-
-/// The refused write's outcome on `nodes`: the cell emptied of `text`, the read-only
-/// tooltip, and the file where the data folder was untouched.
-fn refused_folder_outcome(
-    temp: &ScratchFolder,
-    window: &mut Headless,
-    tool: &mut Tool,
-    ctx: &ToolContext,
-    nodes: &[accesskit::Node],
-    text: &str,
-) {
-    assert!(!shows_text(nodes, text), "the field is emptied");
-    id_tooltip_is(
-        window,
-        tool,
-        ctx,
-        nodes,
-        "teams_list_read_only: the data folder is not writable, so the teams list was not \
-         changed",
-    );
-    assert_eq!(
-        fs::read_to_string(temp.path().join("data")).unwrap(),
-        "a file"
-    );
-}
-
 // TC-GUI-07
 #[test]
 fn a_data_folder_that_takes_no_file_empties_the_cell_and_says_so() {
-    let (temp, ctx, mut tool, mut window, nodes) =
-        enter_with_refused_folder("view_id_cell_read_only", "713");
-    refused_folder_outcome(&temp, &mut window, &mut tool, &ctx, &nodes, "713");
-}
-
-// TC-GUI-07
-#[test]
-fn an_id_another_team_holds_meets_the_refused_folder_before_any_question() {
-    let (temp, ctx, mut tool, mut window, nodes) =
-        enter_with_refused_folder("view_id_cell_in_use_read_only", "702");
-    assert!(
-        !shows_text(&nodes, "702 is in use by /a/; reassign?"),
-        "no question before the folder is tested"
-    );
-    refused_folder_outcome(&temp, &mut window, &mut tool, &ctx, &nodes, "702");
+    for (text, test) in [
+        ("713", "view_id_cell_read_only"),
+        ("702", "view_id_cell_in_use_read_only"),
+    ] {
+        let (temp, ctx, mut tool, mut window) = unlisted_egg(test);
+        // A file where the data folder was — no file can be written inside it, on any
+        // system.
+        let data = temp.path().join("data");
+        fs::remove_dir_all(&data).unwrap();
+        fs::write(&data, "a file").unwrap();
+        let nodes = enter_id(&mut window, &mut tool, &ctx, text);
+        assert!(
+            !nodes.iter().any(|node| {
+                node.value()
+                    .is_some_and(|value| value.contains("is in use by"))
+            }),
+            "{text}: no question before the folder is tested"
+        );
+        assert!(!shows_text(&nodes, text), "{text}: the field is emptied");
+        id_tooltip_is(
+            &mut window,
+            &mut tool,
+            &ctx,
+            &nodes,
+            "teams_list_read_only: the data folder is not writable, so the teams list was not \
+             changed",
+        );
+        assert_eq!(
+            fs::read_to_string(temp.path().join("data")).unwrap(),
+            "a file"
+        );
+    }
 }
 
 // TC-GUI-07

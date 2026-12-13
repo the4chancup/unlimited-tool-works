@@ -46,17 +46,21 @@ pub enum IdCell {
 pub enum RowBody {
     /// One line of cells or more, one under the other; none leaves the row its label alone.
     Lines(Vec<Line>),
-    /// A message in place of the lines, in a colour of its own, the buttons that answer it
-    /// after its text.
-    Message {
-        /// What the row says.
-        text: String,
-        /// The colour it says it in.
-        tone: Tone,
-        /// The buttons' labels, left to right; a click is reported with its label's index
-        /// here ([`crate::GridResponse::row_button`]).
-        buttons: Vec<&'static str>,
-    },
+    /// Messages in place of the lines, left to right on the row's line, each in a colour
+    /// of its own with the buttons that answer it after its text.
+    Messages(Vec<RowMessage>),
+}
+
+/// One of a row's messages: its text in `tone`, then its buttons, left to right.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RowMessage {
+    /// What the row says.
+    pub text: String,
+    /// The colour it says it in.
+    pub tone: Tone,
+    /// The buttons' labels, left to right; a click is reported with the clicked
+    /// button's label ([`crate::GridResponse::row_button`]).
+    pub buttons: Vec<&'static str>,
 }
 
 /// The colour of a row's message.
