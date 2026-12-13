@@ -41,18 +41,43 @@ fn a_click_on_compile_is_reported_on_the_frame_of_the_release() {
 }
 
 // TC-GUI-03
+// TC-GUI-13
 #[test]
-fn compile_is_disabled_while_a_run_is_in_flight() {
-    let ctx = settings_only_context();
+fn the_main_part_cancels_a_compile_and_is_disabled_while_the_upgrade_runs() {
+    // A folder of the test's own: a click that started a compile would run it there.
+    let temp = crate::testing::scratch("view_cancel_click");
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
     let (release_run, until) = unbounded();
-    let mut log = RunLog::in_flight(until);
+    tool.run_log = RunLog::in_flight(until);
+    let mut window = Headless::new();
+    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    assert!(!labeled(&nodes, "Compile"), "the mode's label gives way");
+    let cancel = button(&nodes, "Cancel");
+    assert!(!cancel.is_disabled());
+    let target = centre(cancel);
+    window.frame(press(target), |ui| tool.view(ui, &ctx));
+    window.frame(release(target), |ui| tool.view(ui, &ctx));
+    assert!(
+        tool.run_log.cancelled(),
+        "the click reached the compile's Cancel"
+    );
+    release_run.send(()).unwrap();
+    poll_until_done(|| {
+        tool.run_log.poll();
+        tool.run_log.is_running()
+    });
+
+    let (release_upgrade, until) = unbounded();
+    let mut log = RunLog::in_flight_dpfl(until);
     let mut panel = LogPanel::new(TOOL_ID);
     let mut detail = GridDetail::new();
     let (_, nodes) = Headless::new().frame(Vec::new(), |ui| {
         show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
     });
+    assert!(!labeled(&nodes, "Cancel"), "the upgrade has no Cancel");
     assert!(button(&nodes, "Compile").is_disabled());
-    release_run.send(()).unwrap();
+    release_upgrade.send(()).unwrap();
     poll_until_done(|| {
         log.poll();
         log.is_running()

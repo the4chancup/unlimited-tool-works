@@ -121,6 +121,10 @@ struct LinkCopy {
 /// taking the template environment map (`ModelFolder::takes_template_environment_map`) gets
 /// it as `env.dds`, emitted as it is. The textures kept then have their kit variant sets
 /// completed against `kits` (`complete_kit_variants`).
+///
+/// A cancelled run (the budget's `is_cancelled`) stops the task before its next texture,
+/// with no entry and no finding: the run then puts nothing in place, so what the task
+/// skipped is never missed.
 pub(super) fn folder_textures(
     folder: &ModelFolder,
     kits: &[u8],
@@ -142,6 +146,9 @@ pub(super) fn folder_textures(
         for (file, role) in source_files {
             match role {
                 PlayerFile::Texture { below, format } => {
+                    if ctx.budget.is_cancelled() {
+                        return Ok(Vec::new());
+                    }
                     let bytes = convert(ctx, format, file.path.name(), &take(files, file), true)?;
                     copies
                         .entry(vtree::fold_name(&below))
@@ -428,7 +435,8 @@ fn resolve_path(
 /// and with it every texture of `folder`. The players linking a Common model still commit on
 /// their own. With `environment_map` (`TaskKind::CommonTextures`) the template
 /// environment map is emitted as `env.dds` beside them, as it is. The textures emitted
-/// have their kit variant sets completed against `kits` (`complete_kit_variants`).
+/// have their kit variant sets completed against `kits` (`complete_kit_variants`). A
+/// cancelled run stops the task before its next texture, as in `folder_textures`.
 pub(super) fn common_textures(
     folder: &ScopePath,
     textures: &[FileDescriptor],
@@ -440,6 +448,9 @@ pub(super) fn common_textures(
 ) -> Result<Vec<(String, Vec<u8>)>, TaskFailure> {
     let mut converted = Vec::with_capacity(textures.len());
     for file in textures {
+        if ctx.budget.is_cancelled() {
+            return Ok(Vec::new());
+        }
         let name = relative(&file.path, folder);
         let bytes = common_texture(file, &name, ctx, files)?;
         converted.push((file_stem(&name).to_owned(), bytes));
@@ -1419,5 +1430,69 @@ mod tests {
             ]
         );
         assert!(findings.is_empty(), "{findings:?}");
+    }
+
+    #[test]
+    fn a_cancelled_run_s_texture_tasks_convert_nothing_and_report_nothing() {
+        // Two textures in one folder, each the tracer's kit, which converts cleanly: a player
+        // folder's textures task and a Common textures task over them.
+        let folder = ScopePath::new("Players/05 - A").unwrap();
+        let textures: Vec<FileDescriptor> = ["a.dds", "b.dds"]
+            .iter()
+            .map(|name| {
+                let path = ScopePath::new(&format!("{}/{name}", folder.as_str())).unwrap();
+                FileDescriptor {
+                    size: 0,
+                    kind: aesthetics_export::classify(name),
+                    source: path.clone(),
+                    path,
+                }
+            })
+            .collect();
+        let player = ModelFolder {
+            path: folder.clone(),
+            files: textures.clone(),
+            ingame_face: false,
+            engine: Engine::Fox,
+            combined: Vec::new(),
+            common_models: Vec::new(),
+            common_texture_stems: std::collections::BTreeSet::new(),
+            common_files: Vec::new(),
+            hand_split: std::collections::BTreeSet::new(),
+            environment_map: false,
+            refkit_body: false,
+            textures: crate::paths::TextureHome::PlayerCommon {
+                folder_name: "05 - A".to_owned(),
+            },
+        };
+        let ctx = context(PesVersion::Pes21);
+        // The textures each task converts, with the findings of both.
+        let run_both = || {
+            let files = || -> TaskFiles {
+                textures
+                    .iter()
+                    .map(|file| (file.path.clone(), tracer_kit()))
+                    .collect()
+            };
+            let mut findings = Vec::new();
+            let fail = |failure: TaskFailure| panic!("{:?}", failure.code);
+            let own = folder_textures(&player, &[], 792, &ctx, &mut files(), &mut findings)
+                .unwrap_or_else(fail);
+            let common = common_textures(
+                &folder,
+                &textures,
+                &[],
+                false,
+                &ctx,
+                &mut files(),
+                &mut findings,
+            )
+            .unwrap_or_else(fail);
+            (own.len(), common.len(), findings)
+        };
+        assert_eq!(run_both(), (2, 2, Vec::new()), "premise: both convert both");
+
+        ctx.budget.cancel();
+        assert_eq!(run_both(), (0, 0, Vec::new()));
     }
 }

@@ -1,20 +1,27 @@
 //! A tool's command run from its window: on a thread of its own, its events sent to the
 //! window.
 
-use std::thread::JoinHandle;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::time::Duration;
 
-use crossbeam_channel::{Receiver, unbounded};
+use crossbeam_channel::{Receiver, bounded, unbounded};
+use log::debug;
 
 use crate::events::{PipelineEventEnvelope, Severity};
 use crate::tool::{CliError, ToolContext};
 use crate::widgets::LogLine;
+
+/// What a run's command came to: what it returned, or the payload of its panic.
+type Outcome = std::thread::Result<Result<u8, CliError>>;
 
 /// A tool's command run from its window: on a thread of its own, its events sent to the
 /// window. Dropped while the command runs, it does not stop the command: the thread goes on
 /// to its end, and the events it sends from then on are lost.
 pub struct CommandRun {
     events: Receiver<PipelineEventEnvelope>,
-    thread: JoinHandle<Result<u8, CliError>>,
+    /// The command's outcome, which the thread sends after the command's last event: the
+    /// run has ended once it is there.
+    end: Receiver<Outcome>,
 }
 
 /// What a poll of a [`CommandRun`] found: the run still going, or its closing lines once
@@ -37,39 +44,49 @@ pub enum Polled {
 
 impl CommandRun {
     /// Starts `command` on a thread of its own, with a copy of `ctx` whose events reach this
-    /// run.
+    /// run. Once the command has returned or panicked, the thread sends its outcome, then
+    /// wakes the window as a sent event does, so a run that ends without an event (a
+    /// command refused before its first) still reaches a frame.
     pub fn start(
         ctx: &ToolContext,
         command: impl FnOnce(&ToolContext) -> Result<u8, CliError> + Send + 'static,
     ) -> CommandRun {
         let (sender, events) = unbounded();
+        let (end_sender, end) = bounded(1);
         let ctx = ctx.with_events(sender);
-        let thread = std::thread::spawn(move || command(&ctx));
-        CommandRun { events, thread }
+        std::thread::spawn(move || {
+            // Nothing the command left half-done is read after a panic: the outcome
+            // carries the payload alone, and the wake reads only the context's waker.
+            let outcome = catch_unwind(AssertUnwindSafe(|| command(&ctx)));
+            if end_sender.send(outcome).is_err() {
+                debug!("a run's end dropped: its window no longer holds the run");
+            }
+            ctx.request_repaint_after(Duration::ZERO);
+        });
+        CommandRun { events, end }
     }
 
-    /// Hands each event sent so far to `each`, in order. While the thread runs, returns
-    /// `Running(self)`. Once it has ended: joins it, hands over the events left, and returns
+    /// Hands each event sent so far to `each`, in order. While the command runs, returns
+    /// `Running(self)`. Once its outcome has arrived: hands over the events left, and returns
     /// `Ended` with the closing lines and the exit code.
     pub fn poll(self, mut each: impl FnMut(&PipelineEventEnvelope)) -> Polled {
-        if self.thread.is_finished() {
-            // The end is checked before the last drain: a thread that has ended has sent all
-            // its events, whereas a drain before the check could miss those sent in between,
-            // which this run's end would then drop.
-            let outcome = self.thread.join();
+        // The outcome is read before the last drain: the thread sends it after its last
+        // event, so every event is waiting once it is here, whereas a drain before the read
+        // could miss those sent in between, which this run's end would then drop.
+        let Ok(outcome) = self.end.try_recv() else {
             drain(&self.events, &mut each);
-            let exit_code = match &outcome {
-                Ok(Ok(code)) => Some(*code),
-                Ok(Err(error)) => Some(error.exit_code),
-                Err(_) => None,
-            };
-            return Polled::Ended {
-                lines: ended_lines(outcome),
-                exit_code,
-            };
-        }
+            return Polled::Running(self);
+        };
         drain(&self.events, &mut each);
-        Polled::Running(self)
+        let exit_code = match &outcome {
+            Ok(Ok(code)) => Some(*code),
+            Ok(Err(error)) => Some(error.exit_code),
+            Err(_) => None,
+        };
+        Polled::Ended {
+            lines: ended_lines(outcome),
+            exit_code,
+        }
     }
 }
 
@@ -80,8 +97,8 @@ fn drain(events: &Receiver<PipelineEventEnvelope>, each: &mut impl FnMut(&Pipeli
     }
 }
 
-/// The closing lines of a run whose thread returned `outcome`.
-fn ended_lines(outcome: std::thread::Result<Result<u8, CliError>>) -> Vec<LogLine> {
+/// The closing lines of a run whose command came to `outcome`.
+fn ended_lines(outcome: Outcome) -> Vec<LogLine> {
     match outcome {
         Ok(Ok(code)) => vec![LogLine::plain(
             Severity::Info,
@@ -141,47 +158,111 @@ mod tests {
         }
     }
 
-    /// Spins until `run`'s thread has finished, failing past `WAIT`.
-    fn wait_finished(run: &CommandRun) {
+    /// The events `run` hands over until it ends, its `Ended` lines' texts and its exit
+    /// code, polled until then; fails past `WAIT`.
+    fn poll_to_end(mut run: CommandRun) -> (Vec<PipelineEventEnvelope>, Vec<String>, Option<u8>) {
         let deadline = Instant::now() + WAIT;
-        while !run.thread.is_finished() {
-            assert!(Instant::now() < deadline, "the run's thread did not finish");
+        let mut seen = Vec::new();
+        loop {
+            match run.poll(|envelope| seen.push(envelope.clone())) {
+                Polled::Ended { lines, exit_code } => {
+                    return (seen, lines.iter().map(LogLine::text).collect(), exit_code);
+                }
+                Polled::Running(going) => run = going,
+            }
+            assert!(Instant::now() < deadline, "the run did not end");
             std::thread::yield_now();
         }
     }
 
-    /// The events, the `Ended` lines' texts and the exit code of a run of `command`, polled
-    /// once its thread has ended.
+    /// The events, the `Ended` lines' texts and the exit code of a run of `command`.
     fn ended_texts(
         command: impl FnOnce(&ToolContext) -> Result<u8, CliError> + Send + 'static,
     ) -> (Vec<PipelineEventEnvelope>, Vec<String>, Option<u8>) {
-        let run = CommandRun::start(&context(), command);
-        wait_finished(&run);
-        let mut seen = Vec::new();
-        match run.poll(|envelope| seen.push(envelope.clone())) {
+        poll_to_end(CommandRun::start(&context(), command))
+    }
+
+    /// The `Ended` lines' texts and the exit code of `polled`; `None` for a run still going.
+    fn ended(polled: Polled) -> Option<(Vec<String>, Option<u8>)> {
+        match polled {
             Polled::Ended { lines, exit_code } => {
-                (seen, lines.iter().map(LogLine::text).collect(), exit_code)
+                Some((lines.iter().map(LogLine::text).collect(), exit_code))
             }
-            Polled::Running(_) => panic!("a finished run must poll as ended"),
+            Polled::Running(_) => None,
         }
     }
 
     #[test]
     fn the_last_event_reaches_each_before_the_ended_lines() {
-        let run = CommandRun::start(&context(), |ctx| {
+        let (seen, ended, _) = ended_texts(|ctx| {
             ctx.emit(envelope());
             Ok(0)
         });
-        wait_finished(&run);
-        let mut seen = Vec::new();
-        let ended = match run.poll(|envelope| seen.push(envelope.clone())) {
-            Polled::Ended { lines, .. } => lines,
-            Polled::Running(_) => panic!("a finished run must poll as ended"),
-        };
         assert_eq!(seen, [envelope()], "the event sent as the command returned");
+        assert_eq!(ended, ["Info - Run finished with exit code 0"]);
+    }
+
+    // TC-GUI-22
+    #[test]
+    fn a_run_refused_before_any_event_wakes_the_window_once_its_end_can_be_polled() {
+        let ctx = context();
+        // The wake polls the run itself, on the run's thread, the first time it is called:
+        // the frame it asks for must find the run ended.
+        let held: Arc<Mutex<Option<CommandRun>>> = Arc::default();
+        let (polled_tx, polled_rx) = unbounded();
+        let waking = Arc::clone(&held);
+        ctx.set_wake(move |_| {
+            if let Some(run) = waking.lock().unwrap().take() {
+                polled_tx.send(ended(run.poll(|_| {}))).unwrap();
+            }
+        });
+        // The command waits for the run to be held, so its end cannot wake an empty hand.
+        let (release_tx, release_rx) = unbounded::<()>();
+        let run = CommandRun::start(&ctx, move |_| {
+            release_rx.recv().unwrap();
+            Err(CliError::new(
+                2,
+                anyhow::anyhow!("the exports folder does not exist"),
+            ))
+        });
+        *held.lock().unwrap() = Some(run);
+        release_tx.send(()).unwrap();
+
+        let polled = polled_rx
+            .recv_timeout(WAIT)
+            .expect("the refused run never woke the window");
         assert_eq!(
-            ended.iter().map(LogLine::text).collect::<Vec<_>>(),
-            ["Info - Run finished with exit code 0"],
+            polled,
+            Some((
+                vec![
+                    "Error - the exports folder does not exist".to_owned(),
+                    "Info - Run ended with exit code 2".to_owned(),
+                ],
+                Some(2),
+            )),
+            "the woken frame's poll"
+        );
+    }
+
+    #[test]
+    fn a_panicking_command_still_ends_the_run_and_wakes_the_window() {
+        let ctx = context();
+        let (woken_tx, woken_rx) = unbounded();
+        ctx.set_wake(move |_| woken_tx.send(()).unwrap());
+        let run = CommandRun::start(&ctx, |_| -> Result<u8, CliError> {
+            panic!("the command panicked")
+        });
+
+        woken_rx
+            .recv_timeout(WAIT)
+            .expect("the crashed run never woke the window");
+        assert_eq!(
+            ended(run.poll(|_| {})),
+            Some((
+                vec!["Error - Run stopped because it crashed".to_owned()],
+                None
+            )),
+            "the poll after the wake"
         );
     }
 
@@ -249,15 +330,8 @@ mod tests {
         assert_eq!(seen, [envelope()], "the event sent so far");
 
         release_tx.send(()).unwrap();
-        wait_finished(&run);
-        let mut seen = Vec::new();
-        match run.poll(|envelope| seen.push(envelope.clone())) {
-            Polled::Ended { lines, .. } => assert_eq!(
-                lines.iter().map(LogLine::text).collect::<Vec<_>>(),
-                ["Info - Run finished with exit code 0"],
-            ),
-            Polled::Running(_) => panic!("the released run must poll as ended"),
-        }
+        let (seen, lines, _) = poll_to_end(run);
+        assert_eq!(lines, ["Info - Run finished with exit code 0"]);
         assert!(seen.is_empty(), "the first poll drained every event");
     }
 }

@@ -28,6 +28,7 @@ use studio_core::{Disposition, ExportId, Message, RunningPes, Scope, Severity, T
 
 use crate::bins::WorkingBins;
 use crate::bins::installed::{self, InstalledPaths};
+use crate::cancel::RunCancel;
 use crate::cli::{self, RunInputs};
 use crate::events::RunEvents;
 use crate::messages::{Code, size_text, tool_message};
@@ -99,11 +100,13 @@ pub(crate) struct RunningGame {
 
 /// The two destinations a run's outputs go to, resolved on the command line: the output
 /// folder, and the local save the `aesthetics_patch.toml` is applied to when the game loads the
-/// run's output. Also how the savefile step treats the compile target's game running.
+/// run's output. Also how the savefile step treats the compile target's game running, and the
+/// window's Cancel.
 pub(crate) struct RunPaths {
     pub(crate) output_folder: PathBuf,
     pub(crate) savefile_path: SavefilePath,
     pub(crate) game: RunningGame,
+    pub(crate) cancel: Arc<RunCancel>,
 }
 
 /// The CPKs a normal compile writes, decided on the command line from the settings.
@@ -182,7 +185,8 @@ impl CpkLayout {
 /// or put in place, a team the parts cannot take, or an export file that changes while the run
 /// reads it, is a Fatal finding, after which the previous output is all that is left. An exports
 /// folder or an `overrides/` folder that cannot be read is an error. A run of several CPKs installs
-/// all of them or none. The `aesthetics_patch.toml` written beside the output is applied to the
+/// all of them or none. A run cancelled (`paths`' [`RunCancel`]) before its tasks and its writer
+/// are done puts nothing in place. The `aesthetics_patch.toml` written beside the output is applied to the
 /// save `savefile_path` resolves to when the game loads the run's output
 /// (`spec/team_compiler/pipeline.md` "6. Post-processing").
 pub(crate) fn run(
@@ -245,6 +249,8 @@ pub(crate) fn run(
     ) else {
         return Ok(events.worst());
     };
+    let budget = run_budget(inputs);
+    paths.cancel.register(&budget);
     let planned = plan(
         inputs,
         sources,
@@ -253,7 +259,7 @@ pub(crate) fn run(
             applies_overrides: mode.applies_overrides(),
             download,
         },
-        run_budget(inputs),
+        budget,
         events,
         ctx,
     )?;
@@ -465,7 +471,8 @@ fn plan(
 /// test `mode`), the bins built on `bins`; those written are then promoted, and
 /// `teamnotes.txt` written. A source that changed while its tasks were read aborts the run
 /// with `source_changed_during_run`, and a team the parts cannot take with its finding, the
-/// staging discarded.
+/// staging discarded. So does a cancel clicked before the tasks and the writer are done
+/// (`paths`' [`RunCancel`]), with no finding of its own.
 fn build(
     planned: PlannedRun,
     bins: WorkingBins,
@@ -627,6 +634,14 @@ fn build(
         let written = writer.join().expect("the writer thread does not panic");
         (coordinated, written)
     });
+    // The last point a cancel stops the run: nothing has been put in place yet, and the
+    // staged output, whatever the writer made of it, goes with the staging folder.
+    if paths.cancel.stop_run() {
+        if let Err(error) = written {
+            log::debug!("the cancelled run's staged CPK: {error:#}");
+        }
+        return Ok(end_run(&events, 0));
+    }
     if let Some(change) = coordinated {
         // The staged CPK holds only the batches spawned before the change, and its writer may
         // have failed on the ones that never came: the change is reported alone, never also
@@ -1091,8 +1106,8 @@ struct SourceChange {
 /// each read the files read are checked against the source's revision; on a change no further
 /// task is read or spawned, the spawned ones finish, and the change is returned. A cancelled
 /// budget stops the coordinator before the next task's read and at a waiting acquire, with
-/// no change to report: the cancellation's only trigger is the writer's `cpk_write_failed`,
-/// which the writer reports itself.
+/// no change to report: the window's Cancel cancels it, and so does the writer's
+/// `cpk_write_failed`, which the writer reports itself.
 fn coordinate<'scope>(
     sources: Vec<CompileSource>,
     tasks: Vec<BuildTask>,
@@ -1765,8 +1780,8 @@ mod tests {
     #[test]
     fn a_cancelled_budget_stops_the_coordinator_before_a_7z_source() {
         // A `.7z` source never calls `acquire` itself: its first `read` does, inside
-        // `ContentSource`, which reports a cancelled one as a failed read rather than
-        // stopping the run. The cancelled check must come before the source is opened.
+        // `ContentSource`, which still reads the archive in a cancelled run rather than
+        // stopping it. The cancelled check must come before the source is opened.
         let budget = MemoryBudget::new(1 << 30);
         budget.cancel();
         let context = context_with(&budget);
@@ -2182,6 +2197,154 @@ mod tests {
         );
     }
 
+    /// A never-deploying normal run's destinations in `root/output`, made ready, with
+    /// `cancel` as its Cancel: its CPK is promoted to `output/4cc_99_test.cpk`.
+    fn cancellable_paths(root: &Path, cancel: &Arc<RunCancel>) -> RunPaths {
+        let output = root.join("output");
+        deploy::prepare_output_folder(&output).unwrap();
+        RunPaths {
+            output_folder: output,
+            savefile_path: SavefilePath::Path(root.join("save/EDIT00000000")),
+            game: RunningGame {
+                probe: Vec::new,
+                edit_mode_closed: false,
+            },
+            cancel: Arc::clone(cancel),
+        }
+    }
+
+    /// The names of the files and folders in `folder`, sorted.
+    fn names_in(folder: &Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(folder)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    /// The findings of `messages` at Error or above, as `<code> (<severity>)`: what a
+    /// cancelled run must not report, a failed read or a texture task's failure among them.
+    fn errors(messages: &[Message]) -> Vec<String> {
+        messages
+            .iter()
+            .filter(|message| message.severity >= Severity::Error)
+            .map(|message| format!("{} ({:?})", message.code.code, message.severity))
+            .collect()
+    }
+
+    // TC-GUI-13
+    #[test]
+    fn a_compile_cancelled_mid_run_writes_nothing_and_replaces_nothing() {
+        // Two exports, the tracer and its copy as /co/'s, and a previous output in place.
+        let temp = sandbox("compile_cancelled");
+        let root = temp.path();
+        crate::testing::copy_tree(
+            &root.join("exports/egg Midcup Tracer"),
+            &root.join("exports/co Midcup Tracer"),
+        );
+        let cancel = Arc::new(RunCancel::default());
+        let paths = cancellable_paths(root, &cancel);
+        let cpk = paths.output_folder.join("4cc_99_test.cpk");
+        fs::write(&cpk, b"the previous output").unwrap();
+        // Each event waits for the test to take it, so a cancel made on taking one lands
+        // before the run's next event. A cap of 0 makes every task's permit wait for the
+        // tasks before it to be written, so the second export's first task is still
+        // waiting when the first task's `Progress` comes.
+        let (events_tx, events) = crossbeam_channel::bounded(0);
+        let ctx = tool_context(root, "").with_events(events_tx);
+        let mut inputs = sandbox_inputs(root, &ctx);
+        inputs.common.memory_cap_percent = 0.0;
+        inputs.teams_list = TeamsList::parse("ID\tName\n714\t/co/\n792\t/egg/\n").unwrap();
+        let layout = CpkLayout::Single {
+            name: CpkStem::new("4cc_99_test").unwrap(),
+            cap: 3 << 30,
+        };
+        let compile = thread::spawn(move || {
+            let mode = OutputMode::Normal { no_deploy: true };
+            run(&inputs, &layout, None, &paths, &mode, &ctx)
+        });
+
+        let mut messages = Vec::new();
+        let mut progress = None;
+        loop {
+            let envelope = match events.recv_timeout(Duration::from_secs(120)) {
+                Ok(envelope) => envelope,
+                Err(crossbeam_channel::RecvTimeoutError::Disconnected) => break,
+                Err(crossbeam_channel::RecvTimeoutError::Timeout) => {
+                    panic!("the run sent nothing for 120 s")
+                }
+            };
+            match envelope.event {
+                PipelineEvent::Progress { processed, total } => {
+                    cancel.cancel();
+                    progress = Some((processed, total));
+                }
+                PipelineEvent::Message(message) => messages.push(message),
+                _ => {}
+            }
+        }
+        compile.join().unwrap().unwrap();
+
+        let (processed, total) = progress.expect("premise: a task was committed");
+        assert!(
+            processed < total,
+            "the cancel stopped the tasks: {processed} of {total}"
+        );
+        assert_eq!(fs::read(&cpk).unwrap(), b"the previous output");
+        assert_eq!(
+            names_in(&root.join("output")),
+            ["4cc_99_test.cpk"],
+            "no new CPK, and the staging folder gone"
+        );
+        assert_eq!(errors(&messages), Vec::<String>::new());
+        assert!(cancel.stopped_run(), "the run stopped for the cancel");
+    }
+
+    #[test]
+    fn a_compile_cancelled_while_it_plans_reads_its_7z_and_writes_nothing() {
+        let temp = scratch("compile_cancelled_7z");
+        let root = temp.path();
+        fs::create_dir_all(root.join("exports")).unwrap();
+        fs::copy(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/sources/egg Midcup Tracer.7z"),
+            root.join("exports/egg Midcup Tracer.7z"),
+        )
+        .unwrap();
+        let cancel = Arc::new(RunCancel::default());
+        cancel.cancel();
+        let paths = cancellable_paths(root, &cancel);
+        let (events_tx, events) = unbounded();
+        let ctx = tool_context(root, "").with_events(events_tx);
+        let inputs = sandbox_inputs(root, &ctx);
+        let layout = CpkLayout::Single {
+            name: CpkStem::new("4cc_99_test").unwrap(),
+            cap: 3 << 30,
+        };
+
+        run(
+            &inputs,
+            &layout,
+            None,
+            &paths,
+            &OutputMode::Normal { no_deploy: true },
+            &ctx,
+        )
+        .unwrap();
+
+        let messages: Vec<Message> = events
+            .try_iter()
+            .filter_map(|envelope| match envelope.event {
+                PipelineEvent::Message(message) => Some(message),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(errors(&messages), Vec::<String>::new());
+        assert_eq!(names_in(&root.join("output")), Vec::<String>::new());
+        assert!(cancel.stopped_run(), "the run stopped for the cancel");
+    }
+
     // TC-PLN-06
     #[test]
     fn a_file_replaced_after_planning_aborts_the_run_and_keeps_the_previous_cpk() {
@@ -2211,6 +2374,7 @@ mod tests {
                     probe: Vec::new,
                     edit_mode_closed: false,
                 },
+                cancel: Arc::default(),
             };
             run(&inputs, &layout, None, &paths, &normal, &ctx).unwrap();
             let previous = fs::read(&cpk).unwrap();

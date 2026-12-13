@@ -5,6 +5,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 #[cfg(test)]
 use crossbeam_channel::Receiver;
@@ -14,6 +15,7 @@ use studio_core::{
     RunningPes, Severity, ToolContext,
 };
 
+use crate::cancel::RunCancel;
 use crate::messages::{Code, TOOL_ID};
 use crate::{cli, upgrade};
 
@@ -53,6 +55,10 @@ pub(crate) struct RunLog {
     /// included, so a run's finding is headed by its row's label.
     labels: HashMap<String, String>,
     run: Option<CommandRun>,
+    /// The latest compile's Cancel. It is kept once the run has ended, so the tick that sees
+    /// the end can still ask whether Cancel was clicked. `None` before any compile and after
+    /// an upgrade, which has no Cancel.
+    cancel: Option<Arc<RunCancel>>,
     /// The last check's verdict on the game's `DpFileList.bin`, or a run's latest word on it
     /// since: the toolbar's Upgrade DpFileList button shows unless `Official`, and Compile is
     /// disabled while `Outdated`.
@@ -101,7 +107,8 @@ impl RunLog {
     /// would refuse: a mode the command refuses (sideload where no runtime serves it) is
     /// refused the same way, its `Error - ` line in the log. `running` is the tool's
     /// running-PES probe, handed to `cli::run`. The previous run's lines go; the check's
-    /// stay. Called only while no run is in flight (the button is disabled while one runs).
+    /// stay. Called only while no run is in flight (while one runs, the button cancels it or
+    /// is disabled).
     pub(crate) fn start_compile(
         &mut self,
         ctx: &ToolContext,
@@ -117,8 +124,10 @@ impl RunLog {
         let matches = cli::command()
             .try_get_matches_from([TOOL_ID, "compile", "--mode", mode.as_str()])
             .expect("every `Mode` is a `--mode` value, a valid compiler command line");
+        let cancel = Arc::new(RunCancel::default());
+        self.cancel = Some(Arc::clone(&cancel));
         self.run = Some(CommandRun::start(ctx, move |ctx| {
-            cli::run(&matches, ctx, running)
+            cli::run(&matches, ctx, running, &cancel)
         }));
     }
 
@@ -136,9 +145,32 @@ impl RunLog {
     ) {
         // A fresh formatter: export ids restart with each run.
         self.formatter = EventLines::new();
+        self.cancel = None;
         self.run = Some(CommandRun::start(ctx, move |ctx| {
             cli::verdict(upgrade::run(&download, true, &delete, ctx))
         }));
+    }
+
+    /// Whether the run in flight is a compile, which Cancel can stop: the upgrade cannot be.
+    pub(crate) fn can_cancel(&self) -> bool {
+        self.run.is_some() && self.cancel.is_some()
+    }
+
+    /// Cancels the compile in flight ([`RunCancel::cancel`]); nothing without one.
+    pub(crate) fn cancel(&self) {
+        if let Some(cancel) = &self.cancel
+            && self.run.is_some()
+        {
+            cancel.cancel();
+        }
+    }
+
+    /// Whether Cancel was clicked during the latest compile, whether the run stopped for it
+    /// or not.
+    pub(crate) fn cancelled(&self) -> bool {
+        self.cancel
+            .as_ref()
+            .is_some_and(|cancel| cancel.is_cancelled())
     }
 
     /// Whether the game's `DpFileList.bin` is not the official one as the last check, or a
@@ -157,9 +189,10 @@ impl RunLog {
     }
 
     /// Moves what the run has reported into the lines: every event so far while it runs; once
-    /// its thread has ended, the rest and then the exit-code line. Returns the run's exit
-    /// code when it ended at this poll; `None` while it runs, with no run, and for a run
-    /// that crashed.
+    /// it has ended, the rest and then the exit-code line, followed by `The run was
+    /// cancelled` when the compile stopped for a Cancel ([`RunCancel::stopped_run`]).
+    /// Returns the run's exit code when it ended at this poll; `None` while it runs, with no
+    /// run, and for a run that crashed.
     pub(crate) fn poll(&mut self) -> Option<u8> {
         let run = self.run.take()?;
         match run.poll(|envelope| self.append_event(envelope)) {
@@ -169,6 +202,14 @@ impl RunLog {
             }
             Polled::Ended { lines, exit_code } => {
                 self.lines.extend(lines);
+                if self
+                    .cancel
+                    .as_ref()
+                    .is_some_and(|cancel| cancel.stopped_run())
+                {
+                    self.lines
+                        .push(LogLine::plain(Severity::Warning, "The run was cancelled"));
+                }
                 exit_code
             }
         }
@@ -320,8 +361,9 @@ fn context() -> ToolContext {
 
 #[cfg(test)]
 impl RunLog {
-    /// A log whose run is in flight until `until` delivers (exit code 0) or its sender is gone
-    /// (exit code 1), emitting nothing: a run that stays running for as long as a test needs.
+    /// A log whose compile is in flight until `until` delivers (exit code 0) or its sender is
+    /// gone (exit code 1), emitting nothing: a run that stays running for as long as a test
+    /// needs. It has a Cancel, as a compile does, which the run itself never reads.
     pub(crate) fn in_flight(until: Receiver<()>) -> RunLog {
         let run = CommandRun::start(&context(), move |_| Ok(u8::from(until.recv().is_err())));
         RunLog {
@@ -331,16 +373,19 @@ impl RunLog {
             formatter: EventLines::new(),
             labels: HashMap::new(),
             run: Some(run),
+            cancel: Some(Arc::default()),
             dpfl: Dpfl::Official,
         }
     }
 
-    /// `in_flight` whose last check found the cup's outdated list: the `dpfl` a drained
-    /// `dpfilelist_outdated` message sets, which shows the Upgrade DpFileList button and
-    /// disables Compile once the run ends.
+    /// `in_flight` as the DpFileList upgrade, which has no Cancel, started from a check that
+    /// found the cup's outdated list: the `dpfl` a drained `dpfilelist_outdated` message
+    /// sets, which shows the Upgrade DpFileList button and disables Compile once the run
+    /// ends.
     #[cfg(test)]
     pub(crate) fn in_flight_dpfl(until: Receiver<()>) -> RunLog {
         let mut log = RunLog::in_flight(until);
+        log.cancel = None;
         log.dpfl = Dpfl::Outdated;
         log
     }
@@ -484,6 +529,49 @@ mod tests {
             log.is_running()
         });
         assert_eq!(log.texts(), ["Info - Run finished with exit code 0"]);
+    }
+
+    #[test]
+    fn a_compile_that_stopped_for_its_cancel_ends_with_the_cancel_line() {
+        for (stops, lines) in [
+            (
+                true,
+                &[
+                    "Info - Run finished with exit code 0",
+                    "Warning - The run was cancelled",
+                ][..],
+            ),
+            (false, &["Info - Run finished with exit code 0"]),
+        ] {
+            // The compile takes each step only when the test hands it one: the first
+            // brings it to its last chance to stop, the second ends it.
+            let (step, steps) = crossbeam_channel::bounded(0);
+            let cancel = Arc::new(RunCancel::default());
+            let compile = Arc::clone(&cancel);
+            let run = CommandRun::start(&context(), move |_| {
+                steps.recv().unwrap();
+                compile.stop_run();
+                steps.recv().unwrap();
+                Ok(0)
+            });
+            let mut log = RunLog {
+                run: Some(run),
+                cancel: Some(cancel),
+                ..RunLog::default()
+            };
+            if stops {
+                log.cancel();
+            }
+            step.send(()).unwrap();
+            // Taken only once the compile has passed its last chance.
+            step.send(()).unwrap();
+            if !stops {
+                log.cancel();
+                assert!(log.cancelled(), "premise: the click reached the compile");
+            }
+            finish(&mut log);
+            assert_eq!(log.texts(), lines, "stops: {stops}");
+        }
     }
 
     #[test]

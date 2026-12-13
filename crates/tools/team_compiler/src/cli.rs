@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use anyhow::anyhow;
 use clap::{Args, Command, FromArgMatches, Subcommand, ValueEnum};
@@ -16,6 +17,7 @@ use studio_core::{
 };
 use teams_list::TeamsList;
 
+use crate::cancel::RunCancel;
 use crate::compile::{CpkLayout, OutputMode, RunPaths, RunningGame};
 use crate::messages::TOOL_ID;
 use crate::output::deploy;
@@ -156,10 +158,13 @@ pub(crate) fn gui_compile_mode(matches: &clap::ArgMatches) -> anyhow::Result<Mod
 
 /// Runs a parsed `compiler` command: the preflight, then the command. `running` is the
 /// running-PES probe `compile`'s savefile step asks: the real process list, or a test's.
+/// `cancel` is the window's Cancel, which only `compile` reads; the command line's is never
+/// cancelled.
 pub(crate) fn run(
     matches: &clap::ArgMatches,
     ctx: &ToolContext,
     running: fn() -> Vec<RunningPes>,
+    cancel: &Arc<RunCancel>,
 ) -> Result<u8, CliError> {
     let command = TeamCompilerCommand::from_arg_matches(matches)
         .map_err(|error| CliError::new(INVALID, error))?;
@@ -188,6 +193,7 @@ pub(crate) fn run(
                     probe: running,
                     edit_mode_closed: args.edit_mode_closed,
                 },
+                cancel: Arc::clone(cancel),
             };
             // The output folder is probed before any export is read, so a run never does the
             // work and then fails to write it.
