@@ -157,19 +157,31 @@ fn commit_edit(
     false
 }
 
-/// The Browse button and the native picker it opens, `rfd`'s blocking folder
-/// or file dialog as `kind` asks; `Some` only on a pick.
+/// The Browse button and the native picker it opens; `Some` only on a pick.
 #[cfg(not(target_arch = "wasm32"))]
 fn browse(ui: &mut egui::Ui, kind: PathKind) -> Option<PathBuf> {
     if !ui.button("Browse").clicked() {
         return None;
     }
+    pick(kind)
+}
+
+/// `rfd`'s blocking folder or file dialog, as `kind` asks.
+#[cfg(all(not(target_arch = "wasm32"), not(test)))]
+fn pick(kind: PathKind) -> Option<PathBuf> {
     let dialog = rfd::FileDialog::new();
     match kind {
         PathKind::Folder => dialog.pick_folder(),
         PathKind::AnyFile => dialog.pick_file(),
         PathKind::File { name, extensions } => dialog.add_filter(name, extensions).pick_file(),
     }
+}
+
+/// `pick` under `cargo test`: a real dialog would open on the desktop and
+/// block the test, so the test fails instead.
+#[cfg(all(not(target_arch = "wasm32"), test))]
+fn pick(_kind: PathKind) -> Option<PathBuf> {
+    panic!("a test reached a real file dialog: settings_row's Browse")
 }
 
 /// `rfd`'s pickers are native-only, so the wasm row is the edit alone.

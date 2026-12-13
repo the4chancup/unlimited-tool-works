@@ -85,6 +85,9 @@ exclude_re = [
     # would open a real window; the tests stub the pickers), so no test compiles it, let alone
     # sees the filter or start folder it sets. Matched by name, which does not drift.
     "ruleset_editor/src/view/mod\\.rs:\\d+:\\d+: replace ruleset_dialog -> rfd::FileDialog with",
+    # The settings rows' Browse picker, `pick` (`settings_row.rs`), the same way: its real body
+    # is `#[cfg(not(test))]`, its test twin panics.
+    "studio_core/src/widgets/settings_row\\.rs:\\d+:\\d+: replace pick -> Option<PathBuf> with",
     # `relaunch_elevated`'s Windows arm can only be exercised through the UAC consent prompt,
     # which no test can click: the `-> Ok(())` replacements of the body (`windows.rs`) and of
     # its wrapper (`lib.rs:51`), and the ERROR_CANCELLED arm. The relaunch is checked by hand
@@ -240,7 +243,7 @@ exclude_re = [
     # `!=` -> `==`, is equivalent: the slot set feeds only the `all/` hoist, and an inserted
     # slot has no copies, so wherever the two forms differ ({g1} alone, or no g1) an empty kit
     # already blocks every hoist or there are fewer than two kits.
-    "export_upgrader/src/kits/mod\\.rs:690:42: replace != with ==",
+    "export_upgrader/src/kits/mod\\.rs:698:42: replace != with ==",
     # Every tool's `icon()`: `studio`'s `every_registered_tool_has_a_matching_planned_entry`
     # pins each registered tool's glyph to its `PLANNED` entry, and a run of the tool's own crate
     # does not execute `studio`'s tests (as for `fixtures.rs` above); a mutated glyph fails there.

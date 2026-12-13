@@ -3655,6 +3655,9 @@ and no phase closes with one outstanding.
   Changed 2026-12-13 by the maintainer (`accounts.md`): while no Devin sidekick runs or is planned, a review
   round starts as soon as the one before it ends, its hour or not; a run the limit stops is resumed after
   the reset it names.
+  2026-12-13, 13:01-14:01: 2, about 13:38: `S1detailwindow` part a's SWE-2.1 run (the hour's one, from 13:25)
+  and its second Flash Max review, the first having ended; the `CK69SURV` and `close` Flash Medium sidekicks
+  had run in the same hour until 13:23, with the overseer beside them all. Both runs are resumed after the reset.
   The maintainer also floated dropping SWE-2.1 reviews; over the nine trio rounds ruled since 2026-12-10,
   SWE-2.1 alone found 15 of the 39 accepted concerns (2 of the 4 of reach (a)), Flash Max alone 7, both 17
   (`.tmp/lead/swe21_census.py`), so they stay unless the maintainer says otherwise.
@@ -12268,7 +12271,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 in). One test now: item 70 of a 120-item list stands inside the pane after the jump, seen failing
                 with the old scroll to the paragraph's top; studio_core's 676 tests, clippy, fmt and the text
                 gates pass (`.tmp/lead/verify_hitsimple.log`), the draft checked by
-                `.tmp/lead/draft_hitline_shot.py`. Its review joins `A3ushell1`
+                `.tmp/lead/draft_hitline_shot.py`. Its review joins `A3ushell1`, as `PICKGUARD`'s does
             - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
@@ -12672,6 +12675,20 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- [x] **REPORT1306** a tester's report the maintainer sent on 2026-12-13 (`.tmp/reports/utw-report-2026-12-13-1306.zip`,
+  read unzipped in `4cc-studio-temp/report1306/`): "Stat names don't change when loading a Foxpes EDIT", on v0.0.2
+  with a PES 2021 save. Already fixed on main: v0.0.2's `stat_name` renamed no stat past PES 2017; `7618a558d`
+  names each version's stats as its game does (CHANGELOG `[Unreleased]`). Nothing to change
+- [x] **PICKGUARD** a mutant opened dozens of native "Select Folder" windows on the maintainer's desktop
+  (2026-12-13, `delete ! in browse`, `settings_row.rs`): the settings rows' Browse was the one picker without a
+  test twin. Its dialog moved to `pick`, whose `#[cfg(test)]` twin panics as the other pickers' do; the
+  perturbation fails the tests at once with no window; `studio_core`'s checks pass
+  (`.tmp/lead/verify_pickguard.log`). Its review joins `A3ushell1`
+- [ ] **PINDRIFT** a line-pinned exclusion in `.cargo/mutants.toml` goes stale when a commit moves its line, and
+  only the checkpoint's script tests see it: twice on 2026-12-13 (`20a96506b`; `kits/mod.rs:690` failed the
+  pipeline at `bc488608`, moved to 698). Control owed: run
+  `test_every_line_pinned_exclusion_names_what_stands_at_its_place` in the commit gate when a commit touches a
+  file a pinned exclusion names
 - [x] **HELPORDER** the help's chapter order in a build whose Compiler is command-line only: the build listed the
   Compiler's chapter after the window tools' (it followed the rail, `763a47f22`), the draft right after What's
   new (the overseer's firing 198). The maintainer's answer, 2026-12-12: right after What's new (DECISIONS).
