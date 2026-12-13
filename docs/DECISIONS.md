@@ -22348,3 +22348,12 @@ for it would ask about a run that has already ended by the time the member reads
 during it unasked could leave the renames half done.
 Plan: `plans/team_compiler/gui.md`, the Compile bullet; `plans/core/gui.md`, the close during a run,
 whose "an upgrade has none" now names the Export upgrader's Cancel, which its own plan gives it.
+
+## 2026-12-13 — mutation — this PC's mutation runs get a memory cap or a disk floor only after a failure
+Decision: this PC's lane of the mutation driver stays without a memory cap and without a
+free-space floor on C:, unlike the VPS lane; each is built only once a run on this PC fills its
+memory or C:.
+Why: a runaway mutant here ends at its test's timeout, and what it does meanwhile can be undone:
+the desktop recovers, the temp folder is cleared. So neither guard is worth building ahead of a
+failure. The VPS lane's cap came from a run that filled that host's RAM and swap.
+Plan: `RUNBOOK.md` "Mutation runs and the VPS", the paragraph before the memory cap's.

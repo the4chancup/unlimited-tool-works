@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 pub fn open_folder(folder: &Path) {
     #[cfg(not(target_arch = "wasm32"))]
     {
+        refuse_under_nextest();
         // Not waited on: the file manager runs on its own, and explorer exits with 1 even
         // when it opened the folder.
         if let Err(error) = folder_command(folder).spawn() {
@@ -25,6 +26,18 @@ pub fn open_folder(folder: &Path) {
         "the browser build has no file manager for {}",
         folder.display()
     );
+}
+
+/// A test that reaches the file manager fails instead of opening a window on the desktop.
+/// Not `#[cfg(test)]`: the callers are other crates, whose tests build this one without it.
+/// Keyed on nextest, which runs the mutation runs (`.cargo/mutants.toml`), where a mutant
+/// that turns a click check around would open a window on every frame; `cargo run` and
+/// `cargo test` set no `NEXTEST_RUN_ID`.
+#[cfg(not(target_arch = "wasm32"))]
+fn refuse_under_nextest() {
+    if std::env::var_os("NEXTEST_RUN_ID").is_some() {
+        panic!("a test reached the file manager");
+    }
 }
 
 /// The command that opens `folder` in the system's file manager: `explorer` on Windows,
@@ -48,6 +61,7 @@ fn folder_command(folder: &Path) -> std::process::Command {
 pub fn show_in_folder(file: &Path) {
     #[cfg(not(target_arch = "wasm32"))]
     {
+        refuse_under_nextest();
         // Not waited on, as in `open_folder`.
         if let Err(error) = select_command(file).spawn() {
             log::warn!(
@@ -121,6 +135,17 @@ mod tests {
     /// A fresh scratch folder for `test`, `test_dir("files_<test>")`.
     fn scratch(test: &str) -> PathBuf {
         test_dir(&format!("files_{test}"))
+    }
+
+    /// Under nextest the file manager's guard panics; under `cargo test`, which sets no
+    /// `NEXTEST_RUN_ID`, it has nothing to refuse and the test checks nothing.
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn under_nextest_the_file_managers_guard_panics() {
+        if std::env::var_os("NEXTEST_RUN_ID").is_none() {
+            return;
+        }
+        assert!(std::panic::catch_unwind(refuse_under_nextest).is_err());
     }
 
     /// The write lands under `path`'s name, the temporary sibling renamed

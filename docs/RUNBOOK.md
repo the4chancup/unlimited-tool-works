@@ -444,6 +444,10 @@ disk, so the pass keeps two. Each build gets its
 share of the CPUs (`--build-jobs`, a share of `REMOTE_JOBSERVER_TASKS` when it is set). The
 coverage map builds at `.cargo/config.toml`'s `build.jobs`, two fewer than the CPUs.
 
+This PC's lane has no memory cap, and no free-space floor on C:, where its copies build: a
+runaway mutant there runs until its test times out, and what it does can be undone. Each is built only
+once a run here fills this PC's memory or C: (`MUTLIMITS`).
+
 Under the memory cap, a runaway mutant is OOM-killed inside the unit and counts as caught; `OOMPolicy=continue`, so that kill does not stop
 cargo-mutants; `CPUWeight=idle`, because `nice` cannot keep a `user.slice` process off
 Fluxer's CPU under cgroup v2. An uncapped run once filled the host's RAM and swap

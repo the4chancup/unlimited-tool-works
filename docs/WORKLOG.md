@@ -42,8 +42,8 @@ each line saying what it waits on.
   job (`driver`, machinery already built: its open steps are paused below).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
-  look and SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
-  round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
+  look and SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
+  round runs (`A1gridids`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
   (`s2autorunfix`), and Astra's round is owed. Astra's round over the settings section is
@@ -1039,10 +1039,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          fails, `enter_id`'s says "a refusal", and the grid's Esc test reads `typed_id` before and after
          `clear_typed_id`, seen failing on `typed_id` returning `None` (`mutccb771`'s three survivors there).
          export_grid 91; clippy and fmt clean. No round of its own
-       - [ ] **A1gridids** Astra's round over the ID cell (`ids`, `gridids1fix`, `idfolderfirst`, `s2grididsfix`),
+       - [~] **A1gridids** Astra's round over the ID cell (`ids`, `gridids1fix`, `idfolderfirst`, `s2grididsfix`),
          owed now that the SWE-2 loop has ended. Briefed 2026-12-13 in `4cc-studio-temp/review_a1gridids` at
          `49191c6d7` (`.tmp/a1gridids.md`, five diffs, three briefs and both rounds' rulings there, 220 KB); it
-         settles `S2gridids`' three rejections. Queued on Codex after `A1gridsettings`
+         settles `S2gridids`' three rejections. Running on Codex from 14:07 (`.tmp/a1gridids.run.log`)
        - [x] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
@@ -12271,7 +12271,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 in). One test now: item 70 of a 120-item list stands inside the pane after the jump, seen failing
                 with the old scroll to the paragraph's top; studio_core's 676 tests, clippy, fmt and the text
                 gates pass (`.tmp/lead/verify_hitsimple.log`), the draft checked by
-                `.tmp/lead/draft_hitline_shot.py`. Its review joins `A3ushell1`, as `PICKGUARD`'s does
+                `.tmp/lead/draft_hitline_shot.py`. Its review joins `A3ushell1`, as `PICKGUARD`'s and `FMGUARD`'s do
             - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
@@ -12684,11 +12684,22 @@ points there.
   test twin. Its dialog moved to `pick`, whose `#[cfg(test)]` twin panics as the other pickers' do; the
   perturbation fails the tests at once with no window; `studio_core`'s checks pass
   (`.tmp/lead/verify_pickguard.log`). Its review joins `A3ushell1`
-- [ ] **PINDRIFT** a line-pinned exclusion in `.cargo/mutants.toml` goes stale when a commit moves its line, and
-  only the checkpoint's script tests see it: twice on 2026-12-13 (`20a96506b`; `kits/mod.rs:690` failed the
-  pipeline at `bc488608`, moved to 698). Control owed: run
-  `test_every_line_pinned_exclusion_names_what_stands_at_its_place` in the commit gate when a commit touches a
-  file a pinned exclusion names
+- [ ] **FMGUARD** the same risk in the file manager, found answering the maintainer's question on
+  `PICKGUARD`: `studio_core::files::open_folder` and `show_in_folder` start Explorer without blocking, and
+  four callers in other crates reach them, so a flipped click check would open a window per frame. Both
+  now panic under nextest (`NEXTEST_RUN_ID`, which a probe showed nextest sets and `cargo test` does not),
+  with a test of the guard; the perturbation (Open output folder's check flipped) fails the Compile
+  menu's tests with no window, the emptied guard fails its test. The callers' crates under nextest and
+  `studio_core`'s checks: `.tmp/lead/verify_fmguard.log`. Its review joins `A3ushell1`
+- [ ] **MUTLIMITS** a memory cap and a free-space floor on C: for this PC's mutation runs, as the VPS lane
+  has: parked on the maintainer's ruling (2026-12-13, DECISIONS), each built only once a run on this PC
+  fills its memory or C:
+- [x] **PINDRIFT** a line-pinned exclusion in `.cargo/mutants.toml` goes stale when a commit moves its line, and
+  only the checkpoint's script tests saw it: twice on 2026-12-13 (`20a96506b`; `kits/mod.rs:690` failed the
+  pipeline at `bc488608`, moved to 698). `scripts/commit.py` now runs that check (`PINNED`) on every commit
+  of a crate's `.rs` file or of `.cargo/mutants.toml`, with a test whose wrong version (the config's commit
+  left out) was seen red; `commit_test.py` passes here and under WSL (`.tmp/lead/wsl_pindrift.log`)
+  - [ ] **S1pindrift** its one SWE-2 round, as a gate's
 - [x] **HELPORDER** the help's chapter order in a build whose Compiler is command-line only: the build listed the
   Compiler's chapter after the window tools' (it followed the rail, `763a47f22`), the draft right after What's
   new (the overseer's firing 198). The maintainer's answer, 2026-12-12: right after What's new (DECISIONS).

@@ -55,7 +55,10 @@ literal failed the next checkpoint. And it runs the
 mutation tool's Windows-only scan (`WINDOWS_SCAN`, about two seconds) likewise, as does a commit of
 the scan's tables (`WINDOWS_SCAN_TABLES`): a `#[cfg(windows)]` test merged without its entry in
 those tables failed the next checkpoint. The scan reads the working copy, so the commit is
-refused while it leaves a change to those tables out. A commit that changes a Python script
+refused while it leaves a change to those tables out. A commit that changes a crate's `.rs` file
+or `.cargo/mutants.toml` also runs the check that each line-pinned exclusion there still names what
+stands at its line (`PINNED`, under a second): a commit that moved such a line failed the next
+pipeline, twice in one day. A commit that changes a Python script
 under `scripts/` runs `mutants_test.py`'s isolation check (`ISOLATION`, under a second)
 likewise, since the check reads the mutation tool's fakes and the tests beside them and scans
 every other script's ssh calls: a fake built by hand failed the next checkpoint. A merge runs none of
@@ -152,6 +155,10 @@ WINDOWS_SCAN = ("WindowsOnly",
                 "RecheckWindows.test_windows_only_extra_matches_its_files_untagged_lines_alone")
 WINDOWS_SCAN_TABLES = ("scripts/mutation/mutants_test.py", "scripts/mutation/mutants.py")
 ISOLATION = ("Isolation",)
+# The check that each line-pinned exclusion in the mutation tool's config still names what stands
+# at its line, which a commit moving that line breaks.
+PINNED = ("TestCommand.test_every_line_pinned_exclusion_names_what_stands_at_its_place",)
+MUTANTS_CONFIG = ".cargo/mutants.toml"
 
 # Phrases saying where the maintainer is, when they are free or that they are ill, which no
 # tracked file or message holds (docs/CONTRIBUTING.md "Commits"). Another wording slips past
@@ -281,6 +288,12 @@ def main(argv: list[str]) -> int:
         if not passes("scripts/mutation/mutants_test.py", *WINDOWS_SCAN):
             print("commit: nothing committed; the Windows-only scan failed (above)")
             return 1
+    if (crates or MUTANTS_CONFIG in changed) and not passes(
+        "scripts/mutation/mutants_test.py", *PINNED
+    ):
+        print("commit: nothing committed; a line-pinned exclusion in .cargo/mutants.toml no "
+              "longer names what stands at its line (above): move it to the line's new place")
+        return 1
     # The isolation check reads `fakes.py` and the tests beside it, and scans every other script
     # under `scripts/` for its ssh calls, so any script's commit runs it: left to the checkpoint, a
     # fake built by hand passed its commit and failed there.

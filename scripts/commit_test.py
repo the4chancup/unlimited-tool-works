@@ -18,7 +18,7 @@ ROADMAP = Path(__file__).parent / "pages" / "roadmap.py"
 INBOX = Path(__file__).parent / "pages" / "inbox.py"
 DEV_CYCLE = Path(__file__).parent / "pages" / "dev_cycle_map.py"
 sys.path.insert(0, str(SCRIPT.parent))
-from commit import ISOLATION, PAGES, WINDOWS_SCAN, personal_matches  # noqa: E402
+from commit import ISOLATION, PAGES, PINNED, WINDOWS_SCAN, personal_matches  # noqa: E402
 from wsl_tests import RUNNING_NAME  # noqa: E402 (on the path `commit` set)
 
 GENERATED = {page for page, *_ in PAGES}
@@ -954,6 +954,34 @@ class CommitAll(unittest.TestCase):
         tables.write_text("# an entry\n", encoding="utf-8")
         self.assert_refused(self.commit_all("crates/x/lib.rs"), head,
                             "leaves out: scripts/mutation/mutants_test.py")
+
+    def pinned_gates(self) -> str:
+        """Commits passing gates beside a `mutants_test.py` stub that fails only when given
+        exactly the pinned-exclusion check's selectors; returns HEAD."""
+        gates = self.repo / "scripts" / "gates"
+        gates.mkdir(parents=True)
+        for gate in ("comment_refs.py", "doc_pointers.py", "acceptance.py", "colour_literals.py"):
+            (gates / gate).write_text("", encoding="utf-8")
+        mutation = self.repo / "scripts" / "mutation"
+        (mutation / "mutants_test.py").write_text(
+            f"import sys\nraise SystemExit(sys.argv[1:] == {list(PINNED)!r})\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): the gates")
+        return git(self.repo, "rev-parse", "HEAD")
+
+    def test_a_crate_s_source_or_the_mutants_config_runs_the_pinned_exclusion_check(
+        self,
+    ) -> None:
+        head = self.pinned_gates()
+        for name in ("crates/x/lib.rs", ".cargo/mutants.toml"):
+            with self.subTest(name):
+                path = self.repo / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("", encoding="utf-8")
+                git(self.repo, "add", "-A")
+                self.assert_refused(self.commit_all(), head, "a line-pinned exclusion")
+                git(self.repo, "rm", "-q", "--cached", name)
+                path.unlink()
 
     def test_a_crate_s_source_the_colour_gate_refuses_stops_the_commit(self) -> None:
         self.windows_scan_gates(scan_fails=False)
