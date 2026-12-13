@@ -25,6 +25,15 @@ pub(crate) fn run_line(elapsed: Duration, written: usize) -> String {
     )
 }
 
+/// The run's line once Cancel stopped it: `Cancelled after mm:ss · N written
+/// to exports`, `written` the exports the run wrote, `0` included.
+pub(crate) fn cancelled_line(elapsed: Duration, written: usize) -> String {
+    format!(
+        "Cancelled after {} · {written} written to exports",
+        elapsed_text(elapsed)
+    )
+}
+
 /// `cell`'s worst finding's severity: its most severe message's.
 fn worst(cell: &Cell) -> Option<Severity> {
     cell.messages.iter().map(|message| message.severity).max()
@@ -138,6 +147,15 @@ mod tests {
             run_line(Duration::from_secs(3), 0).ends_with("· 0 written to exports"),
             "{}",
             run_line(Duration::from_secs(3), 0)
+        );
+        assert_eq!(
+            cancelled_line(Duration::from_secs(75), 2),
+            "Cancelled after 01:15 · 2 written to exports"
+        );
+        assert!(
+            cancelled_line(Duration::from_secs(3), 0).ends_with("· 0 written to exports"),
+            "{}",
+            cancelled_line(Duration::from_secs(3), 0)
         );
     }
 }

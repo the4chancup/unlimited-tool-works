@@ -1,5 +1,8 @@
+use std::sync::Arc;
+
 use super::read::first_of_two_colors;
 use super::*;
+use crate::cancel::RunCancel;
 use crate::messages::{UnmigratedReason, unmigrated};
 use crate::players::path_scope;
 use crate::test_support::{complete_old, file_count, progress_events, scratch, test_ctx};
@@ -289,7 +292,7 @@ fn a_model_file_in_any_letter_case_makes_a_loose_run_pre_fox() {
         output: None,
     };
 
-    run(&args, &ctx).unwrap();
+    run(&args, &ctx, &Arc::default()).unwrap();
     // On the pre-Fox engine a worn boots folder stays shared; Fox
     // merges it into its one wearer's folder.
     assert!(
@@ -322,7 +325,7 @@ fn a_refs_txt_that_is_not_utf8_is_unmigrated_and_no_players_txt_is_written() {
         output: None,
     };
 
-    let exit = run(&args, &ctx).unwrap();
+    let exit = run(&args, &ctx, &Arc::default()).unwrap();
     drop(ctx);
     assert_eq!(exit, ERRORS);
     let messages: Vec<Message> = events_rx
@@ -379,7 +382,7 @@ fn a_second_note_and_an_unclaimed_file_get_their_reasons() {
         output: None,
     };
 
-    let exit = run(&args, &ctx).unwrap();
+    let exit = run(&args, &ctx, &Arc::default()).unwrap();
     drop(ctx);
     assert_eq!(exit, ERRORS);
     assert_eq!(
@@ -423,7 +426,7 @@ fn two_carried_files_landing_on_one_output_name_report_the_later() {
         output: None,
     };
 
-    let exit = run(&args, &ctx).unwrap();
+    let exit = run(&args, &ctx, &Arc::default()).unwrap();
     drop(ctx);
     assert_eq!(exit, ERRORS);
     assert_eq!(
@@ -581,7 +584,7 @@ fn the_input_is_processed_once_its_named_output_is_validated() {
         output: None,
     };
 
-    run(&args, &ctx).unwrap();
+    run(&args, &ctx, &Arc::default()).unwrap();
     drop(ctx);
 
     let events: Vec<String> = events_rx
@@ -652,7 +655,7 @@ fn the_progress_starts_past_the_root_files_and_rises_by_one_to_the_output_s_file
             output: Some(root.join(format!("{export} out"))),
         };
 
-        let exit = run(&args, &ctx).unwrap();
+        let exit = run(&args, &ctx, &Arc::default()).unwrap();
         drop(ctx);
         assert_eq!(exit, CLEAN, "{export}");
         // The output's own name carries the coverage tag the run guesses.
@@ -718,7 +721,7 @@ fn an_unused_pairs_dds_is_dropped_and_the_other_copies_written() {
         output: None,
     };
 
-    let exit = run(&args, &ctx).unwrap();
+    let exit = run(&args, &ctx, &Arc::default()).unwrap();
     drop(ctx);
     assert_eq!(exit, CLEAN);
     let out = root.join("co Midcup Spring upgraded");
@@ -784,7 +787,7 @@ fn the_read_s_findings_are_the_upgrade_s_input_findings_in_order() {
     );
 
     let (ctx, events_rx) = test_ctx();
-    run(&args, &ctx).unwrap();
+    run(&args, &ctx, &Arc::default()).unwrap();
     drop(ctx);
     let sent: Vec<Message> = events_rx
         .iter()
@@ -881,4 +884,159 @@ fn a_rewritten_face_xml_replaces_its_copy_in_the_plan() {
         "the plain face.xml is copied as it is: {:?}",
         outputs(&plain)
     );
+}
+
+/// Two clean referee exports in one `old_exports` folder, `refs Autumn` then
+/// `refs Spring` in the run's order.
+fn refs_pair(test: &str) -> (PathBuf, PathBuf) {
+    let root = scratch(test);
+    let folder = root.join("old_exports");
+    for name in ["refs Autumn", "refs Spring"] {
+        let export = folder.join(name);
+        fs::create_dir_all(&export).unwrap();
+        complete_old(&export);
+    }
+    (root, folder)
+}
+
+#[test]
+fn a_run_cancelled_between_exports_keeps_the_written_one_whole_and_starts_no_other() {
+    let (root, folder) = refs_pair("run_cancel_between");
+    let solo_folder = root.join("solo_exports");
+    let solo_autumn = solo_folder.join("refs Autumn");
+    fs::create_dir_all(&solo_autumn).unwrap();
+    complete_old(&solo_autumn);
+    let solo_out = root.join("solo");
+    let solo_args = UpgradeArgs {
+        exports: Vec::new(),
+        all: Some(solo_folder),
+        savefile: None,
+        loose: false,
+        coverage: None,
+        output: Some(solo_out.clone()),
+    };
+    let (ctx, _events_rx) = test_ctx();
+    let solo_cancel = Arc::new(RunCancel::default());
+    run(&solo_args, &ctx, &solo_cancel).unwrap();
+    drop(ctx);
+    let checks = solo_cancel.checks();
+    assert!(
+        checks >= 2,
+        "premise: a pre-check and at least one file: {checks}"
+    );
+
+    let out = root.join("out");
+    let args = UpgradeArgs {
+        exports: Vec::new(),
+        all: Some(folder),
+        savefile: None,
+        loose: false,
+        coverage: None,
+        output: Some(out.clone()),
+    };
+    let (ctx, events_rx) = test_ctx();
+    let cancel = Arc::new(RunCancel::at_check(checks + 1));
+    let exit = run(&args, &ctx, &cancel).unwrap();
+    drop(ctx);
+    assert_eq!(exit, CLEAN);
+    assert!(cancel.stopped_run(), "the run stopped for the cancel");
+
+    let written = out.join("refs Autumn upgraded");
+    let solo_written = solo_out.join("refs Autumn upgraded");
+    let relative = |folder: &Path| {
+        tree(folder)
+            .into_iter()
+            .map(|(path, hash)| (path.strip_prefix(folder).unwrap().to_path_buf(), hash))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        relative(&written),
+        relative(&solo_written),
+        "the written export is whole, as its own upgrade writes it"
+    );
+    let entries: Vec<_> = fs::read_dir(&out)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    assert_eq!(
+        entries,
+        ["refs Autumn upgraded"],
+        "nothing else was written"
+    );
+    assert!(
+        !out.join("refs Autumn upgraded.upgrading").exists(),
+        "no staging folder stays"
+    );
+
+    let events: Vec<_> = events_rx.iter().collect();
+    assert!(
+        !events
+            .iter()
+            .any(|envelope| { matches!(envelope.event, PipelineEvent::ExportRefused { .. }) }),
+        "no export was refused"
+    );
+    assert!(
+        !events.iter().any(|envelope| match &envelope.event {
+            PipelineEvent::Output(text) => {
+                text.starts_with("Upgraded:") || text.contains("refs Spring")
+            }
+            _ => false,
+        }),
+        "the run sent no tally and did not start refs Spring"
+    );
+}
+
+#[test]
+fn a_run_cancelled_while_it_writes_leaves_nothing_of_that_export() {
+    let (root, folder) = refs_pair("run_cancel_write");
+    let out = root.join("out");
+    let args = UpgradeArgs {
+        exports: Vec::new(),
+        all: Some(folder),
+        savefile: None,
+        loose: false,
+        coverage: None,
+        output: Some(out.clone()),
+    };
+    let (ctx, events_rx) = test_ctx();
+    let cancel = Arc::new(RunCancel::at_check(2));
+    run(&args, &ctx, &cancel).unwrap();
+    drop(ctx);
+    assert!(cancel.stopped_run(), "the run stopped for the cancel");
+
+    let empty = !out.exists() || fs::read_dir(&out).unwrap().next().is_none();
+    assert!(empty, "the cut export leaves nothing: {out:?}");
+    assert!(
+        !out.join("refs Autumn upgraded.upgrading").exists(),
+        "the staging folder was removed"
+    );
+
+    let events: Vec<_> = events_rx.iter().collect();
+    assert!(
+        !events
+            .iter()
+            .any(|envelope| { matches!(envelope.event, PipelineEvent::ExportRefused { .. }) }),
+        "the cut export was not refused"
+    );
+}
+
+#[test]
+fn a_cancel_past_the_run_s_last_check_lets_it_end_as_usual() {
+    let (root, folder) = refs_pair("run_cancel_late");
+    let out = root.join("out");
+    let args = UpgradeArgs {
+        exports: Vec::new(),
+        all: Some(folder),
+        savefile: None,
+        loose: false,
+        coverage: None,
+        output: Some(out.clone()),
+    };
+    let (ctx, _events_rx) = test_ctx();
+    let cancel = Arc::new(RunCancel::at_check(10_000));
+    run(&args, &ctx, &cancel).unwrap();
+    drop(ctx);
+    assert!(!cancel.stopped_run(), "the run never checked the cancel");
+    assert!(out.join("refs Autumn upgraded").is_dir());
+    assert!(out.join("refs Spring upgraded").is_dir());
 }

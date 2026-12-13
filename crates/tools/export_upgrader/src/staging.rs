@@ -106,6 +106,9 @@ pub(crate) fn write_planned(
     let total = done + planned.len();
     events.progress(done, total);
     for (index, write) in planned.iter().enumerate() {
+        if events.stop_here() {
+            return Err(aborted(anyhow!("the run was cancelled")));
+        }
         match write {
             PlannedWrite::Copy { input, output } => match read(input) {
                 Ok(bytes) => write_output_file(staging, output, &bytes)?,
@@ -197,6 +200,7 @@ fn retry_while_locked(mut step: impl FnMut() -> io::Result<()>) -> io::Result<()
 #[cfg(test)]
 mod tests {
     use std::io::Write;
+    use std::sync::Arc;
 
     use studio_core::PipelineEvent;
 
@@ -339,7 +343,7 @@ mod tests {
             coverage: None,
             output: None,
         };
-        let exit = run(&args, &ctx).unwrap();
+        let exit = run(&args, &ctx, &Arc::default()).unwrap();
         drop(ctx);
         assert_eq!(exit, 1);
         let codes: Vec<String> = events_rx

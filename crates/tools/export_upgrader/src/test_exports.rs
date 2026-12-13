@@ -123,6 +123,8 @@ fn list_under(folder: &Path, prefix: &str, files: &mut Vec<String>, folders: &mu
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use studio_core::PipelineEvent;
 
     use super::*;
@@ -146,7 +148,7 @@ mod tests {
             coverage: None,
             output: None,
         };
-        let exit = run(&args, &ctx).unwrap();
+        let exit = run(&args, &ctx, &Arc::default()).unwrap();
         drop(ctx);
         let findings = events_rx
             .iter()
