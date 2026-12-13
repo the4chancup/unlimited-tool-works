@@ -473,10 +473,13 @@ fn the_save_field_takes_the_row_s_free_width() {
         "the path label's right edge {} is the row's {right_edge}",
         bounds.x1
     );
+    // The path ending at the row's right edge is what shows the field took the
+    // free width; the bound only keeps this case off the floor below. The free
+    // width depends on the test folder's path, longer on some machines.
     let field = save_field(&nodes).bounds().expect("a widget has bounds");
     assert!(
-        field.x1 - field.x0 > 320.0,
-        "the field takes the row's free width, wider than 320: {field:?}"
+        field.x1 - field.x0 > 140.0,
+        "the field is wider than the 120-point floor: {field:?}"
     );
 
     // An absolute `exports_folder_path` long enough leaves under 120 points:
