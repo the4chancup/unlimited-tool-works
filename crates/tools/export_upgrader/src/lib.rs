@@ -1,11 +1,11 @@
 //! The Export upgrader: exports in the old (AET) layout migrated to the Studio
 //! player-folder format the Compiler reads (`spec/export_upgrader.md`).
 //!
-//! `Tool` registers the tool with the shell: its window (`view` lists
-//! `old_exports`, fills the Save field from save discovery, and runs the
-//! command's own `upgrade --all` on a thread when Upgrade is clicked), its
-//! help chapter and its `export-upgrader` command line. The migration itself
-//! lives in `upgrade`:
+//! `Tool` registers the tool with the shell: its window (`view` draws it
+//! render-only over the state `gui_run` keeps — the `old_exports` listing
+//! read once, the Save field discovery fills until the member edits it, and
+//! the `upgrade --all` run Upgrade starts), its help chapter and its
+//! `export-upgrader` command line. The migration itself lives in `upgrade`:
 //! the old export is read through `source`, its Note through `note`, the
 //! roster through `roster`, the player folders planned by `players` (a
 //! referee export's roster and folders by `referees`), the kit folders by
@@ -21,6 +21,7 @@ mod carried;
 mod cli;
 mod face_xml;
 mod far;
+mod gui_run;
 mod kit_magic;
 mod kits;
 mod materials;
@@ -51,8 +52,8 @@ use studio_core::{
     ToolContext,
 };
 
+use crate::gui_run::Discover;
 use crate::messages::TOOL_ID;
-use crate::view::Discover;
 
 /// The Export upgrader, as registered with the `studio` binary. Its state is
 /// the window's: the `old_exports` listing read once on the first frame, the
@@ -65,8 +66,8 @@ pub struct Tool {
     save_text: String,
     /// Whether the member edited the Save field.
     save_edited: bool,
-    /// The PES version save discovery last ran for; `None` before the
-    /// window's first frame.
+    /// The PES version the Save field was last filled for, or left alone for
+    /// when the member had edited it; `None` before the window's first frame.
     discovered_for: Option<PesVersion>,
     /// Save discovery for the field: the shell's Documents folder in the
     /// window, a folder of the test's own under `cargo test`.
@@ -100,7 +101,7 @@ impl Tool {
             save_text: String::new(),
             save_edited: false,
             discovered_for: None,
-            discover: view::default_discover(),
+            discover: gui_run::default_discover(),
             exports: None,
             run: None,
             formatter: EventLines::new(),
