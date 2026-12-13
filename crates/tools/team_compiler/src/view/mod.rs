@@ -4,7 +4,6 @@
 //! itself. It shows the export grid under its legend, the toolbar under the grid, and the
 //! log panel.
 
-mod close_prompt;
 mod pictures;
 mod settings_form;
 mod toolbar;
@@ -19,7 +18,7 @@ use export_grid::{
     PictureFile, Row, RowButton, Sources, StateWords, Width, WindowLook, open_folder_button,
     open_in_file_manager, open_of,
 };
-use studio_core::widgets::context_menu;
+use studio_core::widgets::{CloseChoice, close_prompt, context_menu};
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
 
 use crate::cli::Mode;
@@ -27,7 +26,6 @@ use crate::gui_run::RunLog;
 use crate::messages::{self, TOOL_ID};
 use crate::view::pictures::Pictures;
 
-pub(crate) use close_prompt::CloseChoice;
 pub(crate) use settings_form::SettingsForm;
 pub(crate) use toolbar::{CompileState, compile_state, mode_label};
 pub(crate) use upgrade_dpfl::DpflDialog;
@@ -286,7 +284,7 @@ pub(crate) fn show(
     }
     if detail.close_prompt {
         if log.is_running() {
-            if let Some(choice) = close_prompt::show(ui) {
+            if let Some(choice) = close_prompt(ui, "A compile is running", "Keep compiling") {
                 detail.close_prompt = false;
                 intent = Some(Intent::ClosePrompt(choice));
             }

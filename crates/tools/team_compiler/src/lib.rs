@@ -45,6 +45,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use export_grid::{EnteredId, RowButton};
+use studio_core::widgets::CloseChoice;
 use studio_core::{
     CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, RunningPes, StudioTool, Theme,
     ToolActivity, ToolContext,
@@ -55,7 +56,7 @@ use crate::check::live::{LiveCheck, Polled};
 use crate::gui_run::RunLog;
 use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::TOOL_ID;
-use crate::view::{CloseChoice, CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
+use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
 
 /// The Compiler, as registered with the `studio` binary. Its window state is
 /// the run log — the `compile` the Compile button started, and its lines — the
@@ -411,7 +412,7 @@ impl StudioTool for Tool {
                     self.run_log.cancel();
                     self.close_when_run_ends = true;
                 }
-                CloseChoice::KeepCompiling => {}
+                CloseChoice::Keep => {}
             },
             None => {}
         }

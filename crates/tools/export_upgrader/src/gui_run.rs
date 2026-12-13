@@ -324,7 +324,9 @@ impl Tool {
     /// `tick`'s poll of the run: each event the log shows becomes a line
     /// (`LogLine::from_event` returns `None` for some), a `migration_clean`
     /// finding counting one written export; once the run has ended its
-    /// closing lines are appended and the notice published.
+    /// closing lines are appended and the notice published. A close the
+    /// member chose while the run was in flight is asked on the run's end,
+    /// its last line already in the log.
     pub(crate) fn tick_run(&mut self, ctx: &ToolContext) {
         let Some(run) = self.run.take() else {
             return;
@@ -334,6 +336,10 @@ impl Tool {
             Polled::Ended { lines, .. } => {
                 self.lines.extend(lines);
                 self.finish_run(ctx);
+                if self.close_when_run_ends {
+                    self.close_when_run_ends = false;
+                    ctx.request_close();
+                }
             }
         }
     }

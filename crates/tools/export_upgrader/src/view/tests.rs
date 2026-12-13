@@ -25,6 +25,7 @@ use crate::messages::{Code, tool_message};
 use crate::test_support::scratch;
 use crate::upgrade::FIRST_RUN;
 
+mod close;
 mod detail;
 mod list;
 mod log;
