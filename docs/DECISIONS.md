@@ -22241,3 +22241,14 @@ over: the log would read meaning out of console text, which breaks as soon as th
 Making the refusal a finding was passed over too, for the reason the plan gives: a finding names its
 export by its own scope, and a refusal often comes before the export has one.
 Plan: `plans/export_upgrader.md`, "What is printed", a paragraph on the window's log added.
+
+## 2026-12-13 — review rounds — the reviewers keep reviewing a slice's tests (maintainer)
+Decision: Astra and the SWE-2 reviewers go on reviewing the tests of the code under review, as
+before: no review brief leaves a slice's tests out or tells its reviewer to skip test concerns.
+Why: the maintainer asked whether the tests could be left to the mutation runs, since most of
+Astra's concerns were a missing test or a test passing on wrong code, the two kinds those runs
+also find. The lead proposed a narrower change; the maintainer answered "Keep as is". A mutation
+run sees only what a mutant of a changed line can express, while a reviewer also finds wiring no
+mutant reaches: a call no test observes, a test that stops short of the window.
+Plan: no plan edit needed: `RUNBOOK.md` "Review rounds" already has one critique cover "both the
+code and the assertions".

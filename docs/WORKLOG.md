@@ -811,7 +811,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        run channel's last message before a wake (`S1euviewshare-3`)
      - [ ] **autorun** `UTW --gui compiler compile` compiles once the first check ends, closing on
        success when `quick_compile_close_on_success` says so, and `quick_compile.bat` takes that form
-       (TC-GUI-18). Its brief's code map is `settings`' search
+       (TC-GUI-18). Its brief's code map is `settings`' search. Next, since `share` has merged: the lead
+       drafts `quick_compile_close_on_success`'s row in the draft's `TOOL_SETTINGS_SPEC` (the draft has it
+       only among its draft controls), then briefs the slice on Opus, beside the review queue (Opus draws on
+       no free model's hour). The code map is at `0d5b725ee`, before `share` moved the run into
+       `studio_core::CommandRun`: read where `Complete` goes now
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
        wrote from the bundled `settings.toml`'s comments. Merged 2026-12-12 (`sk/gridsettings`,
@@ -829,7 +833,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        and a run's `Complete` event kept, which `gui_run.rs` drops and `share` moves
        - [x] **S1gridsettings** its SWE-2 loop's first round (shipped code), over `6901846e9` and the fix
          slice `settingslookfix` below (`S1settingslookfix`); briefed in
-         `4cc-studio-temp/review_s1gridsettings` at `ce28a6fe1` (`.tmp/s1gridsettings.md` there), run 01:39
+         `4cc-studio-temp/review_s1gridsettings` at `ce28a6fe1` (`.tmp/s1gridsettings.md` there), run 01:42
          to 02:02, ruled 2026-12-13 02:06 (the lead's rulings file, under its name): 3 of 8 accepted, one of
          reach (a), so the loop ends. A click on a checkbox that also ended an edit kept only the later row's
          change, so a member who typed a Teams CPK name and then ticked Cup DLC mode above it lost the tick
