@@ -404,3 +404,21 @@ path = "crates/studio/src/main.rs"
 kind = "literal"
 description = "in main: the matches! pattern loses an alternative | removed: | LaunchMode::GuiAutorun { .. }"
 why = "a --gui launch a test makes is refused (gui_launch.rs), and the console logger set first logs nothing on that path; one that goes on opens the window, which no test opens: there install_gui_logger's set_boxed_logger fails and the session keeps no utw.log; ST-RUN-07's tests call install_gui_logger itself"
+
+[[exclude]]
+path = "crates/tools/export_upgrader/src/grid_rows.rs"
+kind = "bool"
+description = "in load_save: loose: false becomes true | removed: false"
+why = "upgrade::load_save reads args.savefile alone; loose is read on the write path, never by the save's load, so both values load the same save"
+
+[[exclude]]
+path = "crates/tools/export_upgrader/src/grid_rows.rs"
+kind = "bool"
+description = "in unread_row: ready: false becomes true | removed: false"
+why = "ready is read only by Reads::any_ready, for Upgrade, which also needs a non-empty Save field; an unread row comes from a read with the field empty, and the field's change starts a read whose rows replace it before Upgrade is enabled. The loose switch (worklog finish) would make an empty field upgradable: drop this entry then"
+
+[[exclude]]
+path = "crates/tools/export_upgrader/src/gui_run.rs"
+kind = "call"
+description = "in tick_reads: the push() statement is deleted | removed: self.lines.push(LogLine::plain( Severity::Error, \"Reading the old exports stopped unexpectedly\".to_owned(), ));"
+why = "a read ends Stopped only when its thread panics (Reads::poll's join), and no export and save a test can build panic it: each expect on the read path stands behind an earlier check (check_paths, the decoded config's names, the loaded save)"

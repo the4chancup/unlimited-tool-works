@@ -22,6 +22,9 @@ use crate::Tool;
 use crate::test_support::scratch;
 
 mod detail;
+mod list;
+mod rows;
+mod run;
 
 /// The Note the kit cells' tests write as `co Note.txt`: `/co/` with kit
 /// colour entries for the first and second player kits and the goalkeeper.
@@ -476,6 +479,43 @@ fn fills_over(
     })
 }
 
+/// The empty state's frame rectangle, read off its painted dashes, never
+/// the code's constants: every dash is a line segment in the resting
+/// stroke's colour, its ends on the frame's edge, and `dashed_rect` draws
+/// the edge 0.5 points inside the frame.
+fn dashed_frame(w: &Window) -> egui::Rect {
+    let stroke = w
+        .window
+        .ctx
+        .style_of(egui::Theme::Dark)
+        .visuals
+        .widgets
+        .noninteractive
+        .bg_stroke;
+    let mut dashes = Vec::new();
+    for clipped in &w.window.shapes {
+        // A panel's separator shares the stroke, but is no dash's length.
+        if let egui::Shape::LineSegment { points, stroke: s } = &clipped.shape
+            && *s == stroke
+            && points[0].distance(points[1]) <= 4.0
+        {
+            dashes.push(*points);
+        }
+    }
+    assert!(
+        dashes.len() > 8,
+        "the frame's edge is dashes, not one solid stroke: {} segments",
+        dashes.len()
+    );
+    let mut edge = egui::Rect::NOTHING;
+    for points in &dashes {
+        for point in points {
+            edge = edge.union(egui::Rect::from_min_max(*point, *point));
+        }
+    }
+    edge.expand(0.5)
+}
+
 /// `path`'s modification time set to `time`, as `discovery`'s tests set theirs.
 fn set_modified(path: &Path, time: std::time::SystemTime) {
     std::fs::OpenOptions::new()
@@ -814,40 +854,7 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
         "the disabled Upgrade's tip shows while no run goes"
     );
 
-    // The frame's rectangle is read off its painted dashes, never the code's
-    // constants: every dash is a line segment in the resting stroke's colour,
-    // its ends on the frame's edge.
-    let stroke = w
-        .window
-        .ctx
-        .style_of(egui::Theme::Dark)
-        .visuals
-        .widgets
-        .noninteractive
-        .bg_stroke;
-    let mut dashes = Vec::new();
-    for clipped in &w.window.shapes {
-        // A panel's separator shares the stroke, but is no dash's length.
-        if let egui::Shape::LineSegment { points, stroke: s } = &clipped.shape
-            && *s == stroke
-            && points[0].distance(points[1]) <= 4.0
-        {
-            dashes.push(*points);
-        }
-    }
-    assert!(
-        dashes.len() > 8,
-        "the frame's edge is dashes, not one solid stroke: {} segments",
-        dashes.len()
-    );
-    let mut edge = egui::Rect::NOTHING;
-    for points in &dashes {
-        for point in points {
-            edge = edge.union(egui::Rect::from_min_max(*point, *point));
-        }
-    }
-    // `dashed_rect` draws the edge 0.5 points inside the frame.
-    let frame = edge.expand(0.5);
+    let frame = dashed_frame(&w);
     let centre_x = |text: &str| {
         let node = nodes
             .iter()
