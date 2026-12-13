@@ -2,13 +2,13 @@
 //! log, and the log starting collapsed when, open, it would hide some of the grid's rows.
 
 use export_grid::Line;
-use studio_core::{LogFilter, Message, PipelineEvent, Severity};
+use studio_core::{Message, PipelineEvent, Severity};
 use teams_list::TeamsList;
 
 use crate::testing::ScratchFolder;
 
 use super::*;
-use crate::view::toolbar::{Part, Summary, strip, summary};
+use crate::view::toolbar::{Summary, summary};
 
 /// The first `count` teams of the bundled teams list, each a clean row holding only the
 /// portraits cell every team export draws.
@@ -126,49 +126,6 @@ fn the_summary_counts_rows_by_the_findings_of_their_labels_and_cells() {
             with_errors: 3,
             with_warnings: 2,
         }
-    );
-}
-
-#[test]
-fn the_strip_leaves_out_a_count_of_zero() {
-    let texts = |exports, skipped, with_errors, with_warnings| -> Vec<String> {
-        strip(&Summary {
-            exports,
-            skipped,
-            with_errors,
-            with_warnings,
-        })
-        .into_iter()
-        .map(|part| part.text)
-        .collect()
-    };
-    assert_eq!(texts(1, 0, 0, 0), ["1 export"]);
-    assert_eq!(texts(14, 0, 0, 1), ["14 exports", " · ", "1 with warnings"]);
-    assert_eq!(
-        texts(14, 6, 3, 1),
-        [
-            "14 exports",
-            " · ",
-            "6 skipped",
-            " · ",
-            "3 with errors",
-            " · ",
-            "1 with warnings"
-        ]
-    );
-    assert_eq!(texts(0, 0, 0, 0), Vec::<String>::new());
-    let parts = strip(&Summary {
-        exports: 2,
-        skipped: 0,
-        with_errors: 1,
-        with_warnings: 0,
-    });
-    assert_eq!(
-        parts.last(),
-        Some(&Part {
-            text: "1 with errors".to_owned(),
-            link: Some((LogFilter::Errors, "Show only the errors in the log")),
-        })
     );
 }
 

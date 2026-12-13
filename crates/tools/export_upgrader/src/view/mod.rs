@@ -8,7 +8,7 @@ use std::io;
 use std::time::Duration;
 
 use export_grid::{ColumnGroup, Columns, LegendEntry, OpenButton, StateWords, Width, WindowLook};
-use studio_core::widgets::{add_enabled, dashed_rect, resting_edge, text_box};
+use studio_core::widgets::{add_enabled, dashed_rect, resting_edge, show_strip, text_box};
 use studio_core::{HelpTarget, Severity, ToolContext};
 
 use crate::Tool;
@@ -274,12 +274,13 @@ fn path_label(ui: &mut egui::Ui, path: &std::path::Path) {
     ));
 }
 
-/// The toolbar, a bottom panel above the log: `Upgrade` at the row's right —
-/// enabled once no run goes, no read runs, the last read left an export
-/// ready and the Save field is not empty — and `Switch to the Compiler` left
-/// of it, enabled whenever no run goes and drawn in the accent once a run
-/// has written an export, until the next run starts.
-fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &Tool, running: bool) -> Option<Intent> {
+/// The toolbar, a bottom panel above the log, right to left:
+/// - `Upgrade`, enabled once no run goes, no read runs, the last read left an
+///   export ready and the Save field is not empty;
+/// - `Switch to the Compiler`, enabled whenever no run goes, and drawn in the
+///   accent once a run has written an export, until the next run starts;
+/// - the strip (`strip::parts`).
+fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: bool) -> Option<Intent> {
     let frame = egui::Frame::side_top_panel(ui.style()).inner_margin(egui::Margin::symmetric(8, 4));
     egui::Panel::bottom((TOOL_ID, "toolbar"))
         .resizable(false)
@@ -323,6 +324,8 @@ fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &Tool, running: bool) -> 
                 if switch.clicked() {
                     ctx.switch_to_tool("compiler");
                 }
+                let parts = strip::parts(tool);
+                show_strip(ui, &parts, &mut tool.log_panel);
                 upgrade.clicked().then_some(Intent::Upgrade)
             })
             .inner
@@ -330,5 +333,6 @@ fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &Tool, running: bool) -> 
         .inner
 }
 
+pub(crate) mod strip;
 #[cfg(test)]
 mod tests;

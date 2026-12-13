@@ -5,8 +5,9 @@ use egui::accesskit;
 use pes_version::PesVersion;
 
 use super::{
-    Window, bad_note_export, draw_empty, fills_over, game_save, minimal_old_export, old_export,
-    open, read_to_end, reads, replace_save, strokes_over, tick_until_done, upgrade_to_end,
+    Window, bad_note_export, clean_old_export, draw_empty, fills_over, game_save,
+    minimal_old_export, old_export, open, read_to_end, reads, released_run, replace_save,
+    strokes_over, tick_until_done, upgrade_to_end,
 };
 
 /// The bounds of every non-TextRun node reading `text`, top to bottom.
@@ -108,8 +109,7 @@ fn after_a_run_each_export_s_cells_show_what_the_run_did() {
     old_export(&w, "co Spring");
     // Without its leftover, no Warning stands on `co Summer`: the export
     // whose label turns plain Done.
-    minimal_old_export(&w, "co Summer", "/co/");
-    std::fs::remove_dir_all(w.root.join("old_exports/co Summer/Other")).unwrap();
+    clean_old_export(&w, "co Summer");
     minimal_old_export(&w, "trg Spring", "/trg/");
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
@@ -225,11 +225,7 @@ fn a_new_run_shows_the_read_s_states_until_it_passes_an_export() {
         "premise: the run left the label DoneWithWarnings"
     );
 
-    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-    w.tool.start_run(&w.ctx, Vec::new(), move |_ctx| {
-        release_rx.recv().expect("the test releases the run");
-        Ok(0)
-    });
+    let release_tx = released_run(&mut w);
     let nodes = draw_empty(&mut w);
     let labels = label_rects(&nodes, "/co/");
     assert_eq!(labels.len(), 1);

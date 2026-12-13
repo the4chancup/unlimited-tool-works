@@ -47,11 +47,12 @@ mod view;
 
 use std::io;
 use std::path::PathBuf;
+use std::time::Instant;
 
 use pes_version::PesVersion;
 use studio_core::{
     CatalogRow, CliError, CommandRun, EventLines, HelpSection, HelpTopic, LogLine, LogPanel,
-    StudioTool, ToolContext,
+    StudioTool, ToolActivity, ToolContext,
 };
 
 use crate::gui_run::{Discover, Reads};
@@ -124,6 +125,12 @@ pub struct Tool {
     /// `reads.rows()` with the passed exports' outcomes applied, while a
     /// run's outcomes show.
     outcome_rows: Option<Vec<export_grid::Row>>,
+    /// The ended run's strip line (`Upgrade finished in … · N written to
+    /// exports`), until the next run or read replaces it.
+    run_line: Option<String>,
+    /// When the run in flight started: the strip's live line and the status
+    /// bar's elapsed read it.
+    run_started: Instant,
     /// The log panel at the window's bottom.
     log_panel: LogPanel,
 }
@@ -152,6 +159,8 @@ impl Tool {
             run_written: Vec::new(),
             passed: 0,
             outcome_rows: None,
+            run_line: None,
+            run_started: Instant::now(),
             log_panel: LogPanel::new(TOOL_ID),
         }
     }
@@ -199,6 +208,16 @@ impl StudioTool for Tool {
     fn tick(&mut self, ctx: &ToolContext) {
         self.tick_run(ctx);
         self.tick_reads();
+    }
+
+    /// While a run goes: its elapsed time; no progress, since what a count
+    /// would count is undecided.
+    fn activity(&self) -> Option<ToolActivity> {
+        self.run.is_some().then(|| ToolActivity {
+            tool_label: self.label(),
+            progress: None,
+            elapsed: self.run_started.elapsed(),
+        })
     }
 
     /// The tool has no settings.

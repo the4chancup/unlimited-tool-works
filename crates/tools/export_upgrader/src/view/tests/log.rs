@@ -12,7 +12,7 @@ use pes_version::PesVersion;
 use super::{
     Window, bad_note_export, bad_note_window, button, centre, click_cell, copy_dir, draw,
     draw_empty, fixture_export, game_save, grid_row, labeled, minimal_old_export, old_export, open,
-    press, read_directly, read_to_end, reads, release, replace_save, rest, wear,
+    press, read_directly, read_to_end, reads, release, released_run, replace_save, rest, wear,
 };
 
 /// A node's bounds as an `egui::Rect`, when it has them.
@@ -286,16 +286,6 @@ fn warned_window(test: &str) -> (Window, Vec<String>) {
     let w = stray_window(test);
     let texts = w.tool.lines.iter().map(|line| line.text()).collect();
     (w, texts)
-}
-
-/// `tool.start_run` with a command the test releases through `release`.
-fn released_run(w: &mut Window) -> std::sync::mpsc::Sender<()> {
-    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-    w.tool.start_run(&w.ctx, Vec::new(), move |_ctx| {
-        release_rx.recv().expect("the test releases the run");
-        Ok(0)
-    });
-    release_tx
 }
 
 // A run keeps the read's lines ahead of its own; a second run drops the
