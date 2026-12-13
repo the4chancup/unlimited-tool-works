@@ -6059,6 +6059,10 @@ function squadTable(team) {
     // cell's column.
     SQ.apart = groupOn() ? S.group.slice(1).map(g => ({ slot: g.slot, key: cols[SQ.active.c].key })) : [];
   }
+  // The players selected together are the rows holding a selected cell: a Show change that
+  // hides a cell selected apart takes its player out of them, and one that shows it again
+  // puts him back.
+  if (SQ.apart.length) squadSyncSel(team, rows, cols);
   const picked = squadGroupRows(rows, cols);
   const selected = new Set(squadCells(rows, cols).map(([r, c]) => r + "," + c));
   const inSel = (r, c) => !SQ.none && selected.has(r + "," + c);

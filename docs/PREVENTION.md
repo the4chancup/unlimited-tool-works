@@ -766,6 +766,9 @@ row is edited afterwards.
 | 2026-12-13 | Tests are code | Astra rounds | Two orientations of one texture-conflict test copied their body, where `CONTRIBUTING.md` makes a new case a row of the test's table (Astra, A1conflict-16) | 4: the review round that read it | |
 | 2026-12-13 | A time typed, a third time | the overseer | The `cancel` search's end written 03:47 in a committed worklog line, read off a log's tail that holds no time; it ended 03:45, behind the clock, so `time_guard.py` let it by (overseer firing 220) | 3: the watcher's ENDED line names the log's last write, the end to copy (claude-config-share `36eb454`) | |
 | 2026-12-13 | One home for a fact | SWE-2 rounds | The ID cell's folder test said it never leaves a file behind, where a removal that fails after a write keeps it (SWE-2, S2gridids-1) | 4: the review round that read it | |
+| 2026-12-13 | Walk every path | Astra rounds | The Squad screen kept cells selected apart by column index, so the Cards toggle moved them to another card, and the players' group did not follow; a held run with no chip was narrower than its heading (Astra, A1sqshow-1, A1sqshow-2, A1sqshow-4) | 2: the fix's tests, each red on today's code (`a1sqshowfix`) | |
+| 2026-12-13 | A test must fail for its reason | Astra rounds | Six Squad tests passed on a wrong version: Owned never driven, groups varied under one word, one player's chips, an extra column, a swapped short name, a mark logic never emits (Astra, A1sqshow-7, A1sqshow-9 to A1sqshow-13) | 2: each new test seen red on its wrong version (`a1sqshowfix`) | |
+| 2026-12-13 | One home for a fact | Astra rounds | The Squad help left the Cards toggle out, a unit test cited a scenario, and two docs promised no column for an empty list (Astra, A1sqshow-6, A1sqshow-12, A1sqshow-14) | 4: the review round that read them | |
 
 ## The review
 

@@ -40,11 +40,10 @@ each line saying what it waits on.
 
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- The Export upgrader's window: the third part of its first SWE-2 round has ended, its rulings next
-  (`S1euviewview`).
-- The Compiler's window: Cancel during a compile, its first slice built on Opus, its review next
-  (`cancel`, `stop`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's round
-  owed. Astra reviews the Squad screen's Cards toggle (`A1sqshow`).
+- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
+  the strip next (`cancel`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
+  round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes next.
+  The Export upgrader window's first round's fixes are merged, its second round owed.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -808,7 +807,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
    - [ ] **rest** [after 1c] The view's later slices, each on Opus, from the maintainer's go, given
      2026-12-12 with Release 0.1.0, which needs the Compiler working in full in its window (`REL010`,
      whose `scope` orders these slices):
-     - [~] **cancel** cancellation and the run strip during a run: Compile becomes Cancel and stops the
+     - [/] **cancel** cancellation and the run strip during a run: Compile becomes Cancel and stops the
        run cleanly (TC-GUI-13), the strip shows the stage, elapsed time, files written and memory
        (TC-GUI-12's strip half), closing the window during a run asks first (TC-GUI-23), and the
        status bar shows a run going on while another tool is open; with them, TC-GUI-22's test (the
@@ -822,13 +821,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        own failure cancels a run today, that a budget cancelled mid-run would still promote the partial
        CPK, and that no tool reports a run in flight to the close or the status bar. Sliced in three, in
        this order, each on Opus:
-       - [~] **stop** Cancel during a compile, reaching the compile's memory budget through a handle the
-         window holds; a cancel the run honours ends it before the promote, with the window's line
-         `Warning - The run was cancelled` last (the draft's; no finding code, the command line having no
-         cancel); a texture task checks between its textures (DECISIONS 2026-10-03); `CommandRun` reads a
-         run's end from a message on its channel, sent before a wake (DECISIONS 2026-10-19; TC-GUI-22's
-         test sits in `command_run.rs`, where the wake can be installed). On Opus from 2026-12-13 03:51 in
-         `4cc-studio-temp/sk_cancelstop` (`sk/cancelstop` at `6f2350910`; brief `.tmp/brief_cancelstop.md`)
+       - [x] **stop** Cancel during a compile: merged 2026-12-13 04:41 (`b28b5a7fd`, merge `1f0ce0849`), Opus,
+         landed first time. The button reads Cancel during a compile, the DpFileList upgrade keeping its
+         disabled button (DECISIONS 2026-12-13); a handle the window holds cancels the compile's memory
+         budget; a cancel the run honours ends it before the promote, with `Warning - The run was cancelled`
+         last; a texture task stops between its textures; `CommandRun` reads a run's end from a second
+         channel the run owns, sent after its last event and before the wake. A cancel during planning lets
+         planning finish (its `.7z` reads charged past the cap, no longer reported unreadable). The lead's
+         review changed no code and added the spec, plan and decision texts. studio_core 676, team_compiler
+         1,130 and its CLI suite 702, export_upgrader 332, studio 98; clippy and fmt clean. Ran on Opus 03:51
+         to 04:30 in `4cc-studio-temp/sk_cancelstop` (brief and report `.tmp/brief_cancelstop*.md` there)
+         - [ ] **S1cancelstop** its SWE-2 loop's first round (shipped code), owed
        - [ ] **strip** the run strip's live line (stage, elapsed time, files written with their size,
          memory in use) and its `Compile finished in …` line, which need new run events (the plan's
          "Run strip" bullet), and the tool's activity for the status bar; with it, the views' own 100 ms
@@ -2396,10 +2399,22 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               heading row's comment loses its wrong reason. Each test seen red on its wrong versions, each
               text read against the code (the lead's rulings file, after "Round S1sqshow"). save_editor's
               1,359 and 68 tests, clippy and fmt clean
-            - [~] **A1sqshow** Astra's round over `sqshow` and `sqtoggleblue` (`ccb771b42`), for a Codex window.
-              Briefed 2026-12-13 in `4cc-studio-temp/review_a1sqshow` at `bedc9dcfd` (`.tmp/a1sqshow.md`, diff
-              `.tmp/a1sqshow.diff`, 68 KB: `98efd4a74`, `ccb771b42` and `s1sqshowfix`'s `ea355f75e`), run on Codex
-              from 04:20 (log `.tmp/a1sqshow.run.log`)
+            - [x] **A1sqshow** Astra's round over `sqshow` and `sqtoggleblue` (`ccb771b42`). Briefed 2026-12-13
+              in `4cc-studio-temp/review_a1sqshow` at `bedc9dcfd` (`.tmp/a1sqshow.md`, diff `.tmp/a1sqshow.diff`,
+              68 KB: `98efd4a74`, `ccb771b42` and `s1sqshowfix`'s `ea355f75e`), ran on Codex 04:20 to 04:32,
+              ruled 04:39 (the lead's rulings file): 11 of 15 accepted, two on a real input, so Astra's loop
+              goes on. Cells selected apart are kept by column index, where the draft keys them by column, so
+              the Cards toggle moves them to another card, and the players' group is not followed when the
+              columns change; the held run is narrower than its heading when no player holds a shown card; the
+              help does not say what the toggle does; six test gaps; one doc. Rejected: a settings type error
+              (the framework's), a zoom rounding, an unknown word typed by hand, the chips' names built per draw
+              - [ ] **a1sqshowfix** those fixes, one SWE-2 Flash slice, briefed 2026-12-13 in
+                `4cc-studio-temp/sk_a1sqshowfix` (`.tmp/brief_a1sqshowfix.md` there). The draft came first: its
+                Squad table follows the players selected together on each draw while cells are selected apart
+                (`squadTable`, after the `SQ.follow` branch), as the plan's "Cells selected apart" says; that
+                behaviour's capture in the draft is owed with the slice's look, the draft's shot list holding no
+                Squad link
+              - [ ] **A2sqshow** Astra's second round, once `a1sqshowfix`'s SWE-2 loop has ended
             - [x] **uniquelabel** merged 2026-12-13 (`3d5ec708c`): the tests' `node_labeled` refuses a label two widgets carry, so a slice that
               adds a second widget of one name fails the tests that look it up (prevention, S1sqshow-2).
               Ran 2026-12-13 00:14 to 00:41 on SWE-2 Flash Medium in `4cc-studio-temp/sk_uniquelabel`
@@ -11481,7 +11496,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `.tmp/a1conflict.diff`, 42 KB, its two commits), the worktree at `cb75fe83d`; run on Codex XHigh
       2026-12-13 04:05 to 04:16. Ruled 04:22 (the lead's rulings file, "Round A1conflict"): 8 of 16 accepted,
       none on a real input, so Astra's loop on `conflict` ends; the closing fixes owe no round
-      - [ ] **a1conflictfix** those fixes, one SWE-2 Flash Medium slice on `sk/findings` in `sk_squad_s3b`:
+      - [x] **a1conflictfix** those fixes, one SWE-2 Flash Medium slice on `sk/findings` in `sk_squad_s3b`, ran
+        2026-12-13 04:28 to 04:39 (log `.tmp/sk_a1conflictfix.log`), landed first time, the lead's review changing
+        nothing; committed on `sk/findings` (`41b2c2cb7`): team_compiler 1,047 and its CLI suite 682, clippy and
+        fmt clean. What it delivered:
         four tests made to fail on their wrong versions (equal-size pictures, an identical path first, the
         whole findings list, TC-TEX-18's second export checked), two orientations made rows of one test, three
         texts (the spec's exception and memory bound, the catalog row with the help's copy and the doc), and
@@ -11583,11 +11601,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           reach (a): the empty state's frame width untested, `dashed_rect` untested in studio_core, the empty
           state's doc giving its gap as 8 points where egui's spacing makes it 11. Over the three parts, 23
           accepted with one (a), so the loop runs a second round over the fixes
-          - [~] **s1euviewviewfix** the round's fixes, in one slice: the run moved out of `view/` into
+          - [x] **s1euviewviewfix** the round's fixes, in one slice: the run moved out of `view/` into
             `gui_run.rs`, Upgrade's tip only with no run, the Save field taking the row's free width, eight doc
             comments, and fifteen tests that each fail on a wrong version the round named. On SWE-2 Flash
-            Medium from 2026-12-13 04:02 in `4cc-studio-temp/sk_euviewviewfix` (branch `sk/euviewviewfix`,
-            brief `.tmp/brief_euviewviewfix.md` there, log `.tmp/sk_euviewviewfix.log`)
+            Medium 2026-12-13 04:02 to 04:32 in `4cc-studio-temp/sk_euviewviewfix` (brief and report
+            `.tmp/brief_euviewviewfix*.md` there), landed first time. The lead's review dropped the empty
+            state's `set_min_width`, which the sidekick showed no test could fail on (the frame fills the row
+            without it). Merged 2026-12-13 04:45 (`3363a34c7`, merge `f577b6c83`): export_upgrader 333, 155 and
+            3, studio_core 675; clippy and fmt clean
           - [ ] **S2euviewview** the loop's second round (shipped code), over `s1euviewviewfix` once merged
         - [/] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
           each notice, walked in from the sidebar as a tester's build shows it. Seen 2026-12-12 on the
