@@ -216,7 +216,9 @@ members use (`quick_upgrade.bat`) reads the same two.
     Compiler's swatch).
   - The **Boots** and **Gloves** lines hold, under each player, the boots or gloves
     folder the save has him wear, by its four-digit ID. A folder one player wears moves into
-    his own; one two or more wear stays shared, with a link in each wearer's folder, and its
+    his own on a Fox export; on a pre-Fox one, or when his folder holds one of its files with
+    other bytes, it stays shared with a link in his folder (the spec's step 3, "Builds player
+    folders"). One two or more wear stays shared, with a link in each wearer's folder, and its
     cell stands under each wearer.
   - Right of the portraits, the team's files: `Note` (its colours and notes), `Logo`,
     `Common` and `Collar` on the Boots line; on the Gloves line one cell counting what the

@@ -142,7 +142,9 @@ const mark = (c, status, code, note) => Object.assign(c, { status, codes: code ?
 // An old export, as the upgrader reads it. `items` are its boots and gloves
 // folders, each with the players the save has wearing it: one wearer and the
 // folder moves into his own, two or more and it stays shared with a link in
-// each. `left` is what the upgrade leaves out, a Warning each.
+// each. A fourth entry, `kept`, keeps one wearer's folder shared too, as a
+// pre-Fox export or a file clash does. `left` is what the upgrade leaves out,
+// a Warning each.
 function oldExport(key, name, o = {}) {
   const count = o.players || SLOTS;
   const player = n => `${pad(n)} - Player ${pad(n)}`;
@@ -153,9 +155,9 @@ function oldExport(key, name, o = {}) {
   for (let n = 1; n <= count; n++)
     x.faces[n] = cell(`Faces\\XXX${pad(n)} - Player ${pad(n)}`, `Players\\${player(n)}`);
   for (const [kind, folder, list] of [["boots", "Boots", o.boots || []], ["gloves", "Gloves", o.gloves || []]])
-    for (const [id, title, wearers] of list) {
+    for (const [id, title, wearers, kept] of list) {
       const src = `${folder}\\${kind[0] === "b" ? "k" : "g"}${id} - ${title}`;
-      const own = wearers.length === 1;
+      const own = wearers.length === 1 && !kept;
       if (!own) x.shared.push({ kind, id, title, wearers,
         cell: cell(src, `${folder}\\${title}`, { id, title, wearers }) });
       for (const n of wearers)
@@ -177,7 +179,7 @@ function oldExport(key, name, o = {}) {
 const everyCell = x => [...Object.values(x.faces), ...Object.values(x.boots), ...Object.values(x.gloves),
   ...x.shared.map(s => s.cell), ...Object.values(x.kits), x.portraits, ...Object.values(x.files)];
 
-const EGG_BOOTS = [["0915", "Crocs", [5]], ["0916", "Sandals", [7, 9]], ["0917", "Clogs", [11]],
+const EGG_BOOTS = [["0915", "Crocs", [5]], ["0916", "Sandals", [7, 9]], ["0917", "Clogs", [11], true],
   ["0918", "Skates", [14]], ["0920", "Wellies", [2, 3, 4]]];
 const EGG_GLOVES = [["2635", "Mitts", [1]], ["2636", "Oven", [12, 23]]];
 function sampleExports() {
@@ -661,8 +663,6 @@ function detailPanel() {
         + (x.archive ? " (an archive: extracted to read it)" : "")),
       weak("To"), h("div", { class: "mono path" }, "exports\\" + outName(x))];
   const extra = [];
-  // One wearer's folder stays shared too where it cannot move: PES 2015 to 2017,
-  // or a file his folder already holds with other bytes.
   if (c && c.wearers) extra.push(h("p", {}, c.wearers.length > 1
     ? `The save has players ${c.wearers.map(pad).join(", ")} wear them: the folder stays shared, a link in each player's folder.`
     : c.link ? `The save has player ${pad(c.wearers[0])} alone wear them: the folder stays shared, a link in his folder.`

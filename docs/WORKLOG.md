@@ -44,14 +44,16 @@ each line saying what it waits on.
   its run strip merged too (`strip`), its SWE-2 round owed; the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
   round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
-  (`s1autorunfix`), the loop's second round owed. Astra's round over the settings section is ruled, ending its
-  loop; its fixes are being made (`a1gridsettingsfix`).  The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
+  (`s1autorunfix`), the loop's second round running (`S2autorun`). Astra's round over the settings section is
+  ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`), the menu's look owed.
+  The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
   cells come in four slices, the first merged (`rows`) and the second, its Boots and Gloves lines, kits and team
   files, merged too (`lines`), both their SWE-2 rounds owed; their look beside the draft is taken and its
   four differences fixed (`cellslookfix`) and seen fixed in a built window. The cells' detail window (`detail`) comes
-  in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the other
-  cells' paths being built (`paths`).
+  in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the second, the other
+  cells' paths, merged too (`paths`), both their SWE-2 rounds and their look owed. The thirteen mutants
+  the last mutation run missed in the upgrader are being answered with tests (`bc79upgrader`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -893,9 +895,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            Flash, 08:51 to 09:11 in `4cc-studio-temp/sk_autorunfix`, landed first time, each new test seen red
            on its wrong version; the lead reworded `set_wake`'s doc. team_compiler and studio_core's tests,
            clippy, fmt and the text gates passed (`.tmp/lead_autorunfix_verify.log` there)
-         - [ ] **S2autorun** the loop's second SWE-2 round, over `s1autorunfix`. Briefed 2026-12-13 in
+         - [~] **S2autorun** the loop's second SWE-2 round, over `s1autorunfix`. Briefed 2026-12-13 in
            `4cc-studio-temp/review_s2autorun` at `afafa7637` (`.tmp/s2autorun.md`, one part over the 242-line
-           diff); it starts once no Devin sidekick runs, after `S2sqsparse`
+           diff); started 10:16 (`G:/scratch/4cc-studio-temp/review_s2autorun/.tmp/s2autorun.md.trio.log`)
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
        wrote from the bundled `settings.toml`'s comments. Merged 2026-12-12 (`sk/gridsettings`,
@@ -935,12 +937,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          written to the file the settings named at the Enter; the settings menu could outgrow the window; three
          of the Compiler's tips said what the code does not. Concern 2 was reversed on reading the draft: Yes
          writes the field's ID whoever holds it, as `confirmId` does
-         - [~] **a1gridsettingsfix** the round's fixes, owing no round: the ID cell writes to the list its
+         - [x] **a1gridsettingsfix** the round's fixes, owing no round: the ID cell writes to the list its
            check read; the menu's body scrolls with Close in view (the draft's `.settings-body` drafted
            first, captured at 1280 × 600 and at the default size, where Browse had dropped under its box
            since the quick-compile row's longer label); the part size box takes the wheel and the arrows;
            the three tips (the draft edited); the teams list's picker filtered to `.txt`; the tests that
-           passed on wrong versions
+           passed on wrong versions. Merged 2026-12-13 (`3e62df6d0`, merge `c3892f8ee`): SWE-2 Flash, landed
+           first time, each test seen red on its wrong version; studio_core 678, team_compiler, clippy, fmt
+           and the text gates pass (`.tmp/lead/a1gridsettingsfix_verify.log`)
+           - [ ] **gridsettingslook** the built menu beside the draft at 1280 × 600 and at the default size:
+             the body scrolls, Close in view, Browse beside its box
        - [x] **settingslook** the built menu's Compiler section beside the draft's, in a build whose version
          carries `vgl27` (every other build keeps the Compiler command-line only and leaves its section out).
          Seen 2026-12-13 on the `look_grid` build at `ccb771b42` (its Compiler taken off `CLI_ONLY`), opened
@@ -11316,9 +11322,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       filters are the two stale exclusions' mutants, their code moved unchanged from `upgrade_export`
                       into `read_export` by the `read` slice, so the entries now name `read.rs` and `read_export`
                       (`.cargo/extra_mutants.toml`). The rest:
-                      - [ ] **bc79upgrader** the upgrader's other thirteen, each a test or an exclusion with its
+                      - [~] **bc79upgrader** the upgrader's other thirteen, each a test or an exclusion with its
                         reason, read at main since `window` changed `grid_rows.rs` and `view/mod.rs` (merged
-                        `59bbf3bd9`); it shares those files with `detail/paths`, so the two run one after the other
+                        `59bbf3bd9`); it shares those files with `detail/paths`, so the two run one after the other.
+                        SWE-2 Flash, from 2026-12-13 10:26 in `4cc-studio-temp/sk_bc79upgrader` at `379835dc1` (brief
+                        `.tmp/brief_bc79upgrader.md` there)
                       - the Compiler's `request_repaint_after` in `tick`: answered by `s1autorunfix`'s test of the
                         repaint (`afafa7637`)
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
@@ -11907,13 +11915,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             passing, clippy, fmt and the text gates clean (`.tmp/lead_detailwindow_verify.log` there). Its look
             beside the draft is owed with `paths`
             - [ ] **S1detailwindow** its SWE-2 round (shipped code)
-          - [~] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
+          - [x] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
             (with the wearers' sentence), the kits, the portraits, the team files and the left-out count (its
             list, no double-click), as the draft's `oldExport` and `detailPanel` give them. A worn cell's To is
             read from the planned writes: the link in the wearer's folder, else his folder when the folder
             moved, else none (a folder with no model). The draft gained the sentence for one wearer whose
-            folder stays shared (PES 2015 to 2017, or a clash: `2f2c2c0ce`). SWE-2 Flash, from 2026-12-13
-            09:51 in `4cc-studio-temp/sk_detailpaths` at `2f2c2c0ce` (brief `.tmp/brief_detailpaths.md` there)
+            folder stays shared (PES 2015 to 2017, or a clash: `2f2c2c0ce`), and /egg/'s Clogs as its case
+            (`kept`). Merged 2026-12-13 (`792d4fc98`, merge `379835dc1`): SWE-2 Flash, 09:51 to 10:13 in
+            `4cc-studio-temp/sk_detailpaths`, landed first time, each test seen red on its wrong version but the
+            Note's To (its wrong version, every root file, cannot differ on a team export). export_upgrader,
+            export_grid, clippy, fmt and the text gates pass (`.tmp/lead/detailpaths_verify.log`)
+            - [ ] **S1detailpaths** its SWE-2 round (shipped code), with `S1detailwindow`'s
+            - [ ] **detaillook** both slices' windows beside the draft's, after `bc79upgrader`. One difference
+              is known: the portraits cell's From and To name the folder (`Portraits`), where the draft gives
+              the file pattern (`Portraits\player_XXXNN.dds` to `Portraits\NN.dds`), as the brief asked
           - [ ] **log** the read's findings as log lines (`Severity - /team/ - code at <old path>`), each acting
             for its cell (hover, click), and Copy messages on the label from those lines
         - [ ] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
