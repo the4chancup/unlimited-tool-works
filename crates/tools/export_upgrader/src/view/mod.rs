@@ -7,7 +7,7 @@
 use std::io;
 use std::time::Duration;
 
-use export_grid::{ColumnGroup, Columns, LegendEntry, Width};
+use export_grid::{ColumnGroup, Columns, LegendEntry, OpenButton, StateWords, Width, WindowLook};
 use studio_core::widgets::{add_enabled, dashed_rect, resting_edge, text_box};
 use studio_core::{HelpTarget, ToolContext};
 
@@ -42,14 +42,36 @@ const GROUPS: [ColumnGroup; 3] = [
     },
 ];
 
+/// The words the detail windows give the cell states and rings, the draft's
+/// `STATE_NAMES`.
+const WORDS: StateWords = StateWords {
+    unchecked: "Not read yet",
+    checking: "Reading",
+    partial_ok: "Ready",
+    full_ok: "Ready",
+    warning: "Warning",
+    error: "Error",
+    done: "Upgraded",
+    done_with_warnings: "Upgraded with warnings",
+    done_with_errors: "Not written",
+    blocked: "Not written",
+};
+
 /// The grid's columns: no ID column, the lines' names, the groups, and the
-/// export type's column, its content a later slice's.
+/// export type's column, its content a later slice's. Its detail windows take
+/// no top box — the upgrader has no preview — name the states in `WORDS`, and
+/// their open button opens the row label's folder.
 const COLUMNS: Columns = Columns {
     id_title: None,
     line_names: true,
     groups: &GROUPS,
     last_title: "Export type",
     row_gap: 6.0,
+    window: WindowLook {
+        words: WORDS,
+        top_box: false,
+        open_button: OpenButton::ExportFolder,
+    },
 };
 
 /// A legend entry for `state` with `outline`, named `name`.
@@ -69,32 +91,32 @@ const fn entry(
 /// Error rings, Ready and Upgraded, the two not-written-and-warned states.
 const LEGEND: [&[LegendEntry]; 4] = [
     &[
-        entry(export_grid::CellState::Unchecked, None, "Not read yet"),
-        entry(export_grid::CellState::Checking, None, "Reading"),
+        entry(export_grid::CellState::Unchecked, None, WORDS.unchecked),
+        entry(export_grid::CellState::Checking, None, WORDS.checking),
     ],
     &[
         entry(
             export_grid::CellState::FullOk,
             Some(export_grid::Outline::Warning),
-            "Warning",
+            WORDS.warning,
         ),
         entry(
             export_grid::CellState::FullOk,
             Some(export_grid::Outline::Error),
-            "Error",
+            WORDS.error,
         ),
     ],
     &[
-        entry(export_grid::CellState::FullOk, None, "Ready"),
-        entry(export_grid::CellState::Done, None, "Upgraded"),
+        entry(export_grid::CellState::FullOk, None, WORDS.full_ok),
+        entry(export_grid::CellState::Done, None, WORDS.done),
     ],
     &[
         entry(
             export_grid::CellState::DoneWithWarnings,
             None,
-            "Upgraded with warnings",
+            WORDS.done_with_warnings,
         ),
-        entry(export_grid::CellState::Blocked, None, "Not written"),
+        entry(export_grid::CellState::Blocked, None, WORDS.blocked),
     ],
 ];
 
@@ -187,6 +209,9 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
             );
             if let Some(code) = grid.help {
                 ctx.open_help(HelpTarget::message(&code));
+            }
+            if let Some(open) = grid.open {
+                (tool.file_manager)(&open);
             }
         }
         Some(Err(error)) if error.kind() != io::ErrorKind::NotFound => {

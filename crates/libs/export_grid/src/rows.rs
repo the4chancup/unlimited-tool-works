@@ -1,6 +1,6 @@
 //! The rows a tool hands the grid, and the columns their lines share.
 
-use crate::cells::{Cell, Position, Width};
+use crate::cells::{Cell, Position, StateWords, Width};
 
 /// One export's row: its label, its ID, and its lines or a message in their place.
 #[derive(Debug, Clone, PartialEq)]
@@ -93,6 +93,30 @@ pub struct Columns {
     pub last_title: &'static str,
     /// The empty space under every row, in points.
     pub row_gap: f32,
+    /// How the grid's detail windows look and speak.
+    pub window: WindowLook,
+}
+
+/// Which open a detail window's button offers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpenButton {
+    /// Open folder on the shown cell's own [`Cell::open`].
+    CellFolder,
+    /// Open the old folder on the row label's [`Cell::open`], whichever cell the window
+    /// is on, greyed out when the label has none.
+    ExportFolder,
+}
+
+/// How a grid's detail windows look and speak, shared by its [`Columns`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WindowLook {
+    /// The words the windows give the cell states and rings.
+    pub words: StateWords,
+    /// Whether a window allocates and paints its top box; `false` starts the body at the
+    /// place line, or at the state line when the cell has no place.
+    pub top_box: bool,
+    /// Which open the window's button offers.
+    pub open_button: OpenButton,
 }
 
 /// A group of columns between the vertical lines (`Players`, `Portraits`, `Kits`).

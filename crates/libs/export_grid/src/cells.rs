@@ -85,6 +85,18 @@ pub struct Cell {
     /// Where the cell's files are, as its detail window prints it under the top box: a
     /// folder inside the export (`Players/05 - Bob`), or the export's own name for its label.
     pub place: String,
+    /// The detail window's title for this cell; `None` takes the grid's own: the team,
+    /// then the cell's text or its column group's title.
+    pub title: Option<String>,
+    /// The old paths the cell is read from, each a line under the window's `From`;
+    /// empty draws no `From`.
+    pub from: Vec<String>,
+    /// The path the cell is written to, a line under the window's `To`; `None`
+    /// draws no `To`.
+    pub to: Option<String>,
+    /// The window's own paragraphs between `To` and the findings, each wrapped on
+    /// its own.
+    pub notes: Vec<String>,
     /// What the file manager opens for this cell; `None` for a cell with no one folder to
     /// open.
     pub open: Option<Open>,
@@ -107,6 +119,10 @@ impl Cell {
             messages: Vec::new(),
             width: Width::Square,
             place: String::new(),
+            title: None,
+            from: Vec::new(),
+            to: None,
+            notes: Vec::new(),
             open: None,
             top: TopBox::Empty,
             kit_icon: None,
@@ -162,20 +178,77 @@ pub enum Open {
     Select(PathBuf),
 }
 
-/// The name the detail window gives a cell drawn in `state` with `outline`: a check's ring
-/// names its severity, else the state is named as the legend names it.
-pub(crate) fn state_name(state: CellState, outline: Option<Outline>) -> &'static str {
+/// Opens `open` in the file manager: the folder, or the file shown in its folder. Each tool
+/// hands it what a double-click on a cell, or a click on a window's open button, asks for.
+pub fn open_in_file_manager(open: &Open) {
+    match open {
+        Open::Folder(folder) => studio_core::files::open_folder(folder),
+        Open::Select(file) => studio_core::files::show_in_folder(file),
+    }
+}
+
+/// The words a detail window gives each cell state and ring, one per name
+/// [`state_name`] can return, so a grid's window speaks its tool's language (the
+/// Compiler's [`StateWords::CHECK`], the Export upgrader's `Not read yet` family).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StateWords {
+    /// The `Unchecked` state's word.
+    pub unchecked: &'static str,
+    /// The `Checking` state's word.
+    pub checking: &'static str,
+    /// The `PartialOk` state's word with no ring.
+    pub partial_ok: &'static str,
+    /// The `FullOk` state's word with no ring.
+    pub full_ok: &'static str,
+    /// The word a Warning ring on `PartialOk` or `FullOk` gives.
+    pub warning: &'static str,
+    /// The word an Error ring on `PartialOk` or `FullOk` gives.
+    pub error: &'static str,
+    /// The `Done` state's word.
+    pub done: &'static str,
+    /// The `DoneWithWarnings` state's word.
+    pub done_with_warnings: &'static str,
+    /// The `DoneWithErrors` state's word.
+    pub done_with_errors: &'static str,
+    /// The `Blocked` state's word.
+    pub blocked: &'static str,
+}
+
+impl StateWords {
+    /// The Compiler's words.
+    pub const CHECK: StateWords = StateWords {
+        unchecked: "Unchecked",
+        checking: "Checking",
+        partial_ok: "Shallow check done (archive)",
+        full_ok: "Checked",
+        warning: "Warning",
+        error: "Error",
+        done: "Done",
+        done_with_warnings: "Done with warnings",
+        done_with_errors: "Done with errors",
+        blocked: "Blocked",
+    };
+}
+
+/// The name the detail window gives a cell drawn in `state` with `outline`, in
+/// `words`' language: a check's ring names its severity, else the state is named
+/// as the legend names it.
+pub(crate) fn state_name(
+    state: CellState,
+    outline: Option<Outline>,
+    words: StateWords,
+) -> &'static str {
     match (state, outline) {
-        (CellState::PartialOk | CellState::FullOk, Some(Outline::Error)) => "Error",
-        (CellState::PartialOk | CellState::FullOk, Some(Outline::Warning)) => "Warning",
-        (CellState::Unchecked, _) => "Unchecked",
-        (CellState::Checking, _) => "Checking",
-        (CellState::PartialOk, None) => "Shallow check done (archive)",
-        (CellState::FullOk, None) => "Checked",
-        (CellState::Done, _) => "Done",
-        (CellState::DoneWithWarnings, _) => "Done with warnings",
-        (CellState::DoneWithErrors, _) => "Done with errors",
-        (CellState::Blocked, _) => "Blocked",
+        (CellState::PartialOk | CellState::FullOk, Some(Outline::Error)) => words.error,
+        (CellState::PartialOk | CellState::FullOk, Some(Outline::Warning)) => words.warning,
+        (CellState::Unchecked, _) => words.unchecked,
+        (CellState::Checking, _) => words.checking,
+        (CellState::PartialOk, None) => words.partial_ok,
+        (CellState::FullOk, None) => words.full_ok,
+        (CellState::Done, _) => words.done,
+        (CellState::DoneWithWarnings, _) => words.done_with_warnings,
+        (CellState::DoneWithErrors, _) => words.done_with_errors,
+        (CellState::Blocked, _) => words.blocked,
     }
 }
 
@@ -418,7 +491,11 @@ mod tests {
             (CellState::Done, Some(Outline::Error), "Done"),
             (CellState::Blocked, Some(Outline::Error), "Blocked"),
         ] {
-            assert_eq!(state_name(state, outline), name, "{state:?} {outline:?}");
+            assert_eq!(
+                state_name(state, outline, StateWords::CHECK),
+                name,
+                "{state:?} {outline:?}"
+            );
         }
     }
 }

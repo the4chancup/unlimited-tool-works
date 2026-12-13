@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use aesthetics_export::{DEFAULT_KIT_ICON, read_colors_txt, team_name};
 use egui::Color32;
 use export_grid::{
-    Cell, CellState, KitIcon, Line, Outline, Position, Row, RowBody, TextSize, Tone, Width,
+    Cell, CellState, KitIcon, Line, Open, Outline, Position, Row, RowBody, TextSize, Tone, Width,
 };
 use kit_config::KitSlot;
 use pes_savefile::EditFile;
@@ -54,7 +54,7 @@ pub(crate) fn listing_rows(paths: &[PathBuf]) -> Vec<ReadRow> {
         .iter()
         .map(|path| {
             let name = source::source_name(path);
-            unread_row(key_of(path, &name), label_text(&name))
+            unread_row(key_of(path, &name), label_text(&name), path)
         })
         .collect()
 }
@@ -88,7 +88,7 @@ fn read_row(
     let key = key_of(path, &name);
     let referee = upgrade::is_referee_export(&name);
     if !referee && save_text.is_empty() {
-        return unread_row(key, label);
+        return unread_row(key, label, path);
     }
     let args = UpgradeArgs {
         exports: Vec::new(),
@@ -111,20 +111,20 @@ fn read_row(
     };
     match result {
         Err(text) => ReadRow {
-            row: refused_row(key, label, text),
+            row: refused_row(key, label, text, path),
             ready: false,
         },
-        Ok(ReadOutcome::Stopped(finding)) => stopped_row(key, label, finding, catalog),
-        Ok(ReadOutcome::Read(read)) => read_outcome_row(key, label, &read, referee),
+        Ok(ReadOutcome::Stopped(finding)) => stopped_row(key, label, finding, catalog, path),
+        Ok(ReadOutcome::Read(read)) => read_outcome_row(key, label, &read, referee, path, output),
     }
 }
 
 /// A team export the Save text leaves unread: its label alone.
-fn unread_row(key: String, label: String) -> ReadRow {
+fn unread_row(key: String, label: String, path: &Path) -> ReadRow {
     ReadRow {
         row: Row {
             key,
-            label: Cell::new(label, CellState::Unchecked),
+            label: export_label(Cell::new(label, CellState::Unchecked), path, None),
             id: None,
             body: RowBody::Lines(Vec::new()),
             log_lines: Vec::new(),
@@ -136,13 +136,17 @@ fn unread_row(key: String, label: String) -> ReadRow {
 /// A read refused before it named a finding — the input missing or not an
 /// export, the flags wrong, the save unloadable, a read error: one message
 /// line, the label outlined Error.
-fn refused_row(key: String, label: String, text: String) -> Row {
+fn refused_row(key: String, label: String, text: String, path: &Path) -> Row {
     Row {
         key,
-        label: Cell {
-            outline: Some(Outline::Error),
-            ..Cell::new(label, CellState::FullOk)
-        },
+        label: export_label(
+            Cell {
+                outline: Some(Outline::Error),
+                ..Cell::new(label, CellState::FullOk)
+            },
+            path,
+            None,
+        ),
         id: None,
         body: RowBody::Message {
             text,
@@ -155,7 +159,13 @@ fn refused_row(key: String, label: String, text: String) -> Row {
 
 /// A read that stopped on a finding: one message line naming what the
 /// catalog says stopped it, the finding on the label.
-fn stopped_row(key: String, label: String, finding: Message, catalog: &[CatalogRow]) -> ReadRow {
+fn stopped_row(
+    key: String,
+    label: String,
+    finding: Message,
+    catalog: &[CatalogRow],
+    path: &Path,
+) -> ReadRow {
     let text = catalog
         .iter()
         .find(|row| row.code == finding.code.code.as_ref())
@@ -166,7 +176,7 @@ fn stopped_row(key: String, label: String, finding: Message, catalog: &[CatalogR
     ReadRow {
         row: Row {
             key,
-            label: found_cell(label, vec![finding]),
+            label: export_label(found_cell(label, vec![finding]), path, None),
             id: None,
             body: RowBody::Message {
                 text,
@@ -181,8 +191,17 @@ fn stopped_row(key: String, label: String, finding: Message, catalog: &[CatalogR
 
 /// A read that ended `ReadOutcome::Read`: a referee export's label alone,
 /// every finding on it; a team export's label and its Face, Boots and
-/// Gloves lines, each finding on the one cell its old path belongs to.
-fn read_outcome_row(key: String, label: String, read: &ExportRead, referee: bool) -> ReadRow {
+/// Gloves lines, each finding on the one cell its old path belongs to. `path`
+/// is the export's own and `output` the folder the run writes into, for the
+/// windows' From and To.
+fn read_outcome_row(
+    key: String,
+    label: String,
+    read: &ExportRead,
+    referee: bool,
+    path: &Path,
+    output: &Path,
+) -> ReadRow {
     let findings: Vec<Message> = read
         .heading
         .iter()
@@ -194,11 +213,14 @@ fn read_outcome_row(key: String, label: String, read: &ExportRead, referee: bool
     let ready = !findings
         .iter()
         .any(|finding| finding.severity >= Severity::Error);
+    let to = output
+        .file_name()
+        .map(|folder| format!("{}/{}", folder.to_string_lossy(), read.output_name));
     if referee {
         return ReadRow {
             row: Row {
                 key,
-                label: found_cell(label, findings),
+                label: export_label(found_cell(label, findings), path, to),
                 id: None,
                 body: RowBody::Lines(Vec::new()),
                 log_lines: Vec::new(),
@@ -233,16 +255,20 @@ fn read_outcome_row(key: String, label: String, read: &ExportRead, referee: bool
             Place::Label => label_messages.push(finding),
         }
     }
+    let mut lines = vec![
+        face_line(read, &face_slots, portraits, &kit_cells, path, &label),
+        boots_line(read, &worn, note_path.is_some(), note_cell, &team_files),
+        gloves_line(read, &worn, left_out),
+    ];
+    if !ready {
+        unwritten(&mut lines);
+    }
     ReadRow {
         row: Row {
             key,
-            label: found_cell(label, label_messages),
+            label: export_label(found_cell(label, label_messages), path, to),
             id: None,
-            body: RowBody::Lines(vec![
-                face_line(read, &face_slots, portraits, &kit_cells),
-                boots_line(read, &worn, note_path.is_some(), note_cell, &team_files),
-                gloves_line(read, &worn, left_out),
-            ]),
+            body: RowBody::Lines(lines),
             log_lines: Vec::new(),
         },
         ready,
@@ -355,23 +381,41 @@ fn within(path: &str, folder: &str) -> bool {
 }
 
 /// The row's `Face` line: a cell per player slot that has a folder, the
-/// portraits count, and a kit cell per kit the read plans or flags.
+/// portraits count, and a kit cell per kit the read plans or flags. `path` is
+/// the export's own and `label` the row label's text, for the cells' windows.
 fn face_line(
     read: &ExportRead,
     slots: &BTreeMap<u8, Vec<Message>>,
     portraits: Vec<Message>,
     kits: &BTreeMap<KitSlot, Vec<Message>>,
+    path: &Path,
+    label: &str,
 ) -> Line {
+    let archive = source::is_archive(path);
     let players: Vec<Position> = (1..=23)
         .map(|slot| {
-            if read.folders.contains_key(&slot) {
-                Position::Cell(Box::new(found_cell(
-                    format!("{slot:02}"),
-                    slots.get(&slot).cloned().unwrap_or_default(),
-                )))
-            } else {
-                Position::Empty
+            if !read.folders.contains_key(&slot) {
+                return Position::Empty;
             }
+            let mut cell = found_cell(
+                format!("{slot:02}"),
+                slots.get(&slot).cloned().unwrap_or_default(),
+            );
+            cell.title = Some(format!("{label} face {slot:02}"));
+            cell.from = read
+                .faces
+                .get(&slot)
+                .map(|face| vec![face.clone()])
+                .unwrap_or_default();
+            cell.to = read.folders.get(&slot).cloned();
+            cell.open = if archive {
+                Some(Open::Select(path.to_path_buf()))
+            } else {
+                read.faces
+                    .get(&slot)
+                    .map(|face| Open::Folder(path.join(face)))
+            };
+            Position::Cell(Box::new(cell))
         })
         .collect();
     let mut portrait = found_cell(
@@ -645,6 +689,57 @@ fn portraits_held(read: &ExportRead) -> usize {
     held.iter()
         .filter(|slot| read.folders.contains_key(*slot))
         .count()
+}
+
+/// The note every cell but the label carries while the export's read left a
+/// finding at Error or Fatal (`ready` false): the export is not written until
+/// the red cell is fixed — the draft's words.
+const UNWRITTEN: &str = "An export with an Error is not written: fix the red cell first";
+
+/// `lines`' cells each carry [`UNWRITTEN`] in their notes.
+fn unwritten(lines: &mut [Line]) {
+    for line in lines {
+        for group in &mut line.groups {
+            for position in group {
+                if let Position::Cell(cell) = position {
+                    cell.notes.push(UNWRITTEN.to_owned());
+                }
+            }
+        }
+    }
+}
+
+/// `cell`, a row's label, given what its detail window reads and opens: the
+/// export's `open` — its folder, or the archive file selected for an archive —
+/// its `from` under the old-exports folder, and `to` the output folder's path
+/// for a read export.
+fn export_label(mut cell: Cell, path: &Path, to: Option<String>) -> Cell {
+    let archive = source::is_archive(path);
+    cell.open = Some(if archive {
+        Open::Select(path.to_path_buf())
+    } else {
+        Open::Folder(path.to_path_buf())
+    });
+    let file = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let folder = path
+        .parent()
+        .and_then(Path::file_name)
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let mut from = if folder.is_empty() {
+        file
+    } else {
+        format!("{folder}/{file}")
+    };
+    if archive {
+        from.push_str(" (an archive: extracted to read it)");
+    }
+    cell.from = vec![from];
+    cell.to = to;
+    cell
 }
 
 /// A cell in the read's `FullOk` state, outlined by its findings' worst and

@@ -14,10 +14,10 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use export_grid::{
-    CellState, ColumnGroup, Columns, Detail, EnteredId, LegendEntry, Open, Outline, PictureFile,
-    Row, RowButton, Sources, Width, open_folder_button, open_of,
+    CellState, ColumnGroup, Columns, Detail, EnteredId, LegendEntry, Open, OpenButton, Outline,
+    PictureFile, Row, RowButton, Sources, StateWords, Width, WindowLook, open_folder_button,
+    open_in_file_manager, open_of,
 };
-use studio_core::files::{open_folder, show_in_folder};
 use studio_core::widgets::context_menu;
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
 
@@ -81,6 +81,11 @@ const COLUMNS: Columns = Columns {
     groups: &GROUPS,
     last_title: "Actions",
     row_gap: 0.0,
+    window: WindowLook {
+        words: StateWords::CHECK,
+        top_box: true,
+        open_button: OpenButton::CellFolder,
+    },
 };
 
 /// A legend entry for `state` with `outline`, named `name`.
@@ -161,14 +166,6 @@ impl GridDetail {
     /// shown, since their files may have changed.
     pub(crate) fn rows_replaced(&mut self) {
         self.pictures.clear();
-    }
-}
-
-/// Opens `open` in the file manager: the folder, or the file shown in its folder.
-fn open_in_file_manager(open: &Open) {
-    match open {
-        Open::Folder(folder) => open_folder(folder),
-        Open::Select(file) => show_in_folder(file),
     }
 }
 

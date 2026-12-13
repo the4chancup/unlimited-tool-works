@@ -9,9 +9,9 @@ use studio_core::{Disposition, ExportId, LogLine};
 use vtree::ScopePath;
 
 use super::*;
-use crate::cells::Width;
+use crate::cells::{StateWords, Width};
 use crate::grid::show;
-use crate::rows::{IdCell, Line};
+use crate::rows::{Columns, IdCell, Line, OpenButton, WindowLook};
 use crate::testing::{COLUMNS, Drawn, Headless, dark, press, release, wheel};
 
 /// More than egui's 0.3 s between the clicks of a double-click: two clicks this far apart
@@ -286,6 +286,9 @@ struct Scene {
     help: Option<Rect>,
     help_clicked: bool,
     help_text: String,
+    /// The columns the grid is drawn with, the Compiler's unless a test swaps
+    /// them for another look.
+    columns: Columns,
 }
 
 impl Scene {
@@ -316,6 +319,7 @@ impl Scene {
             help: None,
             help_clicked: false,
             help_text: String::new(),
+            columns: COLUMNS,
         }
     }
 
@@ -336,6 +340,7 @@ impl Scene {
             help,
             help_clicked,
             help_text,
+            columns,
         } = self;
         detail.point_at(pointing.clone());
         let mut pictures = |file: &PictureFile| {
@@ -353,7 +358,7 @@ impl Scene {
                     ui.label("An entry");
                 });
             }
-            let response = show(ui, "grid", &COLUMNS, rows, *checking, detail, &mut sources);
+            let response = show(ui, "grid", columns, rows, *checking, detail, &mut sources);
             if *modal {
                 *modal_closed |= egui::Modal::new(egui::Id::unique("modal"))
                     .show(ui.ctx(), |ui| {
@@ -2049,4 +2054,214 @@ fn go_to_scrolls_a_cell_out_of_view_into_it_once() {
     scene.wait(1.0);
     scene.idle();
     assert!(scene.idle().all("K6").is_empty(), "not scrolled to again");
+}
+
+/// A row of `cells` in the players group under the label `/t/`, for the
+/// window-look tests.
+fn look_row(cells: Vec<Cell>) -> Row {
+    let mut players = vec![Position::Empty; 23];
+    for (index, cell) in cells.into_iter().enumerate() {
+        players[index] = Position::Cell(Box::new(cell));
+    }
+    Row {
+        key: "look".to_owned(),
+        label: Cell::new("/t/", CellState::FullOk),
+        id: None,
+        body: RowBody::Lines(vec![Line {
+            name: None,
+            groups: vec![players, vec![Position::Empty], vec![Position::Empty; 10]],
+        }]),
+        log_lines: Vec::new(),
+    }
+}
+
+/// The window's look of `words`, `top_box` and `open_button` on the scene's
+/// columns.
+fn with_look(scene: &mut Scene, words: StateWords, top_box: bool, open_button: OpenButton) {
+    scene.columns = Columns {
+        window: WindowLook {
+            words,
+            top_box,
+            open_button,
+        },
+        ..COLUMNS
+    };
+}
+
+#[test]
+fn a_window_without_a_top_box_starts_its_body_at_the_state_line() {
+    let mut scene = Scene::new();
+    with_look(&mut scene, StateWords::CHECK, false, OpenButton::CellFolder);
+    // A cell with no place: the state line is the body's first.
+    scene.rows = vec![look_row(vec![Cell::new("01", CellState::FullOk)])];
+    let drawn = scene.settled();
+    let (_, drawn) = scene.click(drawn.one("01").center());
+    let window = window_rect(&drawn);
+    // The bar's bottom: the window's 1 stroke, then its 22; the body starts
+    // BODY_MARGIN under it.
+    let bar_bottom = window.top() + 1.0 + BAR_HEIGHT + f32::from(BODY_MARGIN);
+    let state = drawn.one("Checked");
+    assert!(
+        state.top() < bar_bottom + BOX_HEIGHT,
+        "the state line is the body's first, less than the box's height under the bar: \
+         {state:?} under {bar_bottom:?}"
+    );
+    let boxed = drawn.shapes.iter().any(|shape| {
+        matches!(
+            shape,
+            Shape::Rect(rect)
+                if rect.fill == dark().extreme_bg_color && rect.rect.height() == BOX_HEIGHT
+        )
+    });
+    assert!(!boxed, "no top box painted");
+}
+
+#[test]
+fn a_looks_words_name_the_states_and_rings() {
+    const WORDS: StateWords = StateWords {
+        unchecked: "Unread",
+        checking: "Reading it",
+        partial_ok: "Half",
+        full_ok: "Fine",
+        warning: "Mind",
+        error: "Broken",
+        done: "Finished",
+        done_with_warnings: "Finished, warnings",
+        done_with_errors: "Failed",
+        blocked: "Skipped",
+    };
+    let mut scene = Scene::new();
+    with_look(&mut scene, WORDS, true, OpenButton::CellFolder);
+    scene.rows = vec![look_row(vec![
+        Cell::new("p1", CellState::FullOk),
+        Cell {
+            outline: Some(Outline::Warning),
+            ..Cell::new("p2", CellState::FullOk)
+        },
+        Cell::new("p3", CellState::Unchecked),
+    ])];
+    for (text, word) in [("p1", "Fine"), ("p2", "Mind"), ("p3", "Unread")] {
+        let drawn = scene.settled();
+        let (_, drawn) = scene.click(drawn.one(text).center());
+        assert!(shows(&drawn, &format!("/t/ {text}")), "{text}'s window");
+        drawn.one(word);
+        assert!(
+            drawn.all("Checked").is_empty(),
+            "{text}: the CHECK words are not shown"
+        );
+    }
+}
+
+#[test]
+fn a_cells_window_shows_from_to_and_notes_in_order() {
+    let mut scene = Scene::new();
+    let paths = |cell: Cell| Cell {
+        from: vec!["Old/A".to_owned(), "Old/B".to_owned()],
+        to: Some("New/C".to_owned()),
+        notes: vec!["A note.".to_owned()],
+        ..cell
+    };
+    let to_only = Cell {
+        from: Vec::new(),
+        notes: Vec::new(),
+        to: Some("New/D".to_owned()),
+        ..cell("p2", "Players/02 - B", Vec::new())
+    };
+    scene.rows = vec![look_row(vec![
+        paths(cell("p1", "Players/01 - A", Vec::new())),
+        to_only,
+        cell("p3", "Players/03 - C", Vec::new()),
+    ])];
+    let drawn = scene.settled();
+    let (_, drawn) = scene.click(drawn.one("p1").center());
+    let tops = [
+        ("the state", drawn.one("Checked").top()),
+        ("From", drawn.one("From").top()),
+        ("Old/A", drawn.one("Old/A").top()),
+        ("Old/B", drawn.one("Old/B").top()),
+        ("To", drawn.one("To").top()),
+        ("New/C", drawn.one("New/C").top()),
+        ("the note", drawn.one("A note.").top()),
+        ("the findings", drawn.one("No findings.").top()),
+    ];
+    for pair in tops.windows(2) {
+        assert!(
+            pair[0].1 < pair[1].1,
+            "{} over {}: {:?}",
+            pair[0].0,
+            pair[1].0,
+            tops
+        );
+    }
+
+    let drawn = scene.settled();
+    let (_, drawn) = scene.click(drawn.one("p2").center());
+    assert!(drawn.all("From").is_empty(), "a To alone draws no From");
+    drawn.one("To");
+    drawn.one("New/D");
+
+    let drawn = scene.settled();
+    let (_, drawn) = scene.click(drawn.one("p3").center());
+    assert!(drawn.all("From").is_empty(), "no paths, no From");
+    assert!(drawn.all("To").is_empty(), "no path, no To");
+}
+
+#[test]
+fn a_cells_own_title_names_its_window() {
+    let mut scene = Scene::new();
+    scene.rows = vec![look_row(vec![Cell {
+        title: Some("/t/ face 05".to_owned()),
+        ..cell("p1", "Faces/XXX05 - A", Vec::new())
+    }])];
+    let drawn = scene.settled();
+    let (_, drawn) = scene.click(drawn.one("p1").center());
+    drawn.one("/t/ face 05");
+    assert!(
+        drawn.all("/t/ p1").is_empty(),
+        "the cell's own rule's title is not shown"
+    );
+}
+
+#[test]
+fn the_export_folder_button_lands_the_labels_open() {
+    let mut scene = Scene::new();
+    with_look(
+        &mut scene,
+        StateWords::CHECK,
+        false,
+        OpenButton::ExportFolder,
+    );
+    let label_open = Open::Folder(PathBuf::from("exports/the old export"));
+    let cell_open = Open::Folder(PathBuf::from("exports/the cell's folder"));
+    let mut row = look_row(vec![Cell {
+        open: Some(cell_open),
+        ..cell("p1", "Players/01 - A", Vec::new())
+    }]);
+    row.label.open = Some(label_open.clone());
+    scene.rows = vec![row];
+    let drawn = scene.settled();
+    let (_, drawn) = scene.click(drawn.one("p1").center());
+    drawn.one("Open the old folder");
+    assert!(
+        drawn.all("Open folder").is_empty(),
+        "the cell's own button is not shown"
+    );
+    let button = scene.settled().one("Open the old folder").center();
+    let (response, _) = scene.click(button);
+    assert_eq!(
+        response.open,
+        Some(label_open),
+        "the label's open, not the cell's"
+    );
+
+    // A label with no open greys the button out; the pin on p1 survives the
+    // rows' label losing its open, the row's key and the cell's place unchanged.
+    scene.rows[0].label.open = None;
+    let drawn = scene.settled();
+    let node = drawn
+        .nodes
+        .iter()
+        .find(|node| node.label() == Some("Open the old folder"))
+        .expect("the button's node");
+    assert!(node.is_disabled(), "greyed out with no label open");
 }

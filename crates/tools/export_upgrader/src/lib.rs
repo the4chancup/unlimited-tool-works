@@ -83,6 +83,11 @@ pub struct Tool {
     reads: Reads,
     /// The grid's detail window state, kept across frames.
     detail: export_grid::Detail,
+    /// Opens a cell's folder in the file manager after a double-click on the
+    /// cell, or a click on the window's Open the old folder. It is
+    /// [`export_grid::open_in_file_manager`]; a test replaces it with a
+    /// recorder, since a test cannot open the file manager.
+    file_manager: Box<dyn FnMut(&export_grid::Open)>,
     /// The message catalog the detail window explains findings from, built
     /// once rather than every frame.
     catalog: Vec<CatalogRow>,
@@ -116,6 +121,7 @@ impl Tool {
             exports: None,
             reads: Reads::default(),
             detail: export_grid::Detail::default(),
+            file_manager: Box::new(export_grid::open_in_file_manager),
             catalog: messages::catalog(),
             run: None,
             formatter: EventLines::new(),
