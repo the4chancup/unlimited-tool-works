@@ -50,7 +50,7 @@ pub(crate) fn row_lines(row: &mut Row) -> (Vec<LogLine>, Vec<CellKey>) {
         lines.push(LogLine {
             severity: Severity::Error,
             code: None,
-            head: format!("Error - {} - ", row.label.text),
+            head: format!("{} - {} - ", Severity::Error.name(), row.label.text),
             body: message.text.clone(),
         });
         cells.push(CellKey {
