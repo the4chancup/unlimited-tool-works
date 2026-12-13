@@ -1319,6 +1319,11 @@ mod tests {
         assert_eq!(plain_text("## Saving"), "Saving");
     }
 
+    #[test]
+    fn match_share_finds_a_lowercased_needle_in_a_paragraph_with_capitals() {
+        assert_eq!(match_share("Save The File", "the"), Some(5.0 / 13.0));
+    }
+
     /// The first stub's chapter: two topics, the first holding an in-doc link to the
     /// second stub's `beta-topic`, and two catalog rows.
     fn alpha_section() -> HelpSection {

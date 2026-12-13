@@ -2456,7 +2456,7 @@ Resolved decisions:
 - **Teams list: embedded upstream, one working copy in the data directory.** The current cup's
   `teams_list.txt` ships *inside* the binary like the templates (upstream), and the only copy on
   disk is `data/teams_list.txt` (working), created from the embedded one on first run by
-  `compile` (`check` never writes it). **Writes are best-effort, never elevated**, detected by
+  `compile` or by the grid's first ID written (`check` never writes it). **Writes are best-effort, never elevated**, detected by
   attempting them: a data directory that cannot take the file leaves the embedded list to be
   read, with a warning naming the path, never a failure. The file keeps Red's name and `.txt`
   extension: it is the file cup organizers already pass around, and `.txt` opens in a text
@@ -2468,7 +2468,7 @@ Resolved decisions:
   the last release embedded.
 
   The [Save editor](../save_editor.md)'s **Export teams list** action (it owns the open
-  savefile; the compiler only consumes the list) runs the *same* reconciliation as the updater
+  savefile; the Compiler writes the list only to create it and through the grid's ID cell) runs the *same* reconciliation as the updater
   with the savefile as the incoming list (added / kept / overridden, reviewed before writing;
   savefile value wins a conflict), never a blind overwrite. It is on-demand, not automatic: the
   list must keep working with no savefile present (`savefile_missing` is a warning, and the

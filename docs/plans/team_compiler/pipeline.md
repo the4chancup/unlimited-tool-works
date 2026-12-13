@@ -274,8 +274,9 @@ Resolved decisions:
   assignments. And a single on-disk file leaves nothing for a user to edit by mistake.
 
   **Writes are best-effort, never elevated**: when the data directory is not writable (the
-  typical case is a portable install unpacked under Program Files), the ID cell stays
-  read-only with the reason in its tooltip and the updater's merge is reported as skipped
+  typical case is a portable install unpacked under Program Files), an ID typed into the ID
+  cell is not written, the field emptied with the reason in its tooltip, and the updater's
+  merge is reported as skipped
   (`teams_list_read_only`). Studio is a portable app, and elevating for a one-line edit is
   handling a corner case nobody should be in. Detection is by attempting the write, not by
   inspecting the path: there is no list of protected directories to keep right.
@@ -299,9 +300,10 @@ phase that owns them):
   player task reads and converts its parts itself today; the ordering of Fox's Common textures is
   settled above).
 - **`teams_list.txt` contract.** Still open: atomic writes and concurrency between the grid's
-  ID-cell write, the updater merge and the savefile import. Callers own I/O. The one writer so
-  far, `compile`, only creates a missing file, so the question opens with the grid's ID-cell
-  write in Phase 8 and the update merge of Release 0.1.0.
+  ID-cell write, the updater merge and the savefile import. Callers own I/O. Two write the file
+  so far: `compile` only creates a missing one, and the grid's ID cell replaces it whole
+  through a temporary file beside it. The question opens with the update merge of Release
+  0.1.0.
 - **Run-result semantics.** Define separate compile and deployment outcome types so scoped errors,
   `pass_through`, failed moves, and failed savefile writes map predictably to GUI state and CLI exit
   codes. The exit codes are fixed (`spec/team_compiler/settings.md` "CLI"): deployment adds

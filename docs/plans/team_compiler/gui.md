@@ -45,8 +45,9 @@ would drift apart.
   `teams_list_read_only` in its tooltip at once, so no one is asked to reassign an ID the folder
   will not take. An ID **already assigned to another team** asks for
   confirmation before overwriting the old entry: the row's cells give way to the question
-  ("{id} is in use by {team}; reassign?") with Yes and No beside it, and No brings the cells back
-  with the typed ID kept.
+  ("{id} is in use by {team}; reassign?") with Yes and No beside it, after any message the row
+  already shows ("Full or Midcup?", "Old export format"), and No brings the cells back with the
+  typed ID kept. A change to the settings takes an open question away, as it closes a dialog.
   This is the same overwrite flow Red's prompt offered, kept because its purpose is correcting
   a stale teams list.
 

@@ -43,7 +43,7 @@ each line saying what it waits on.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look and SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
-  round has run, its ruling owed (`A1gridids`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
+  round is ruled, ending its loop (`A1gridids`), its fixes on a sidekick now (`a1grididsfix`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
   (`s2autorunfix`), and Astra's round is owed. Astra's round over the settings section is
@@ -57,7 +57,8 @@ each line saying what it waits on.
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
   missing from its From is fixed and merged (`detailfix`). The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
-  its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above).
+  its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
+  passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), with three survivors still to answer.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -896,6 +897,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            sentence removed as obvious (DECISIONS 2026-12-13): draft, plan and code changed, the draft
            captured again (`draft_closerun_shot.py`)
          - [ ] **closelook2** the built prompt without its sentence beside the draft's, at the next look
+         - [x] **closecold** the close prompt's cold run (`spolsky` check 6), 2026-12-13: a Sonnet subagent
+           given only the draft's capture and two goals chose right for both; it paused over what "Cancel"
+           acts on, wondered about half-written files, and missed a "close when done" choice (proposal P81).
+           Its answers are on the UI decisions card `compile-close-prompt`; nothing changed unasked
          - [ ] **S1close** its SWE-2 round (shipped code), joined to `S1cancelstop`'s parts if they have
            not started
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
@@ -1050,11 +1055,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          fails, `enter_id`'s says "a refusal", and the grid's Esc test reads `typed_id` before and after
          `clear_typed_id`, seen failing on `typed_id` returning `None` (`mutccb771`'s three survivors there).
          export_grid 91; clippy and fmt clean. No round of its own
-       - [/] **A1gridids** Astra's round over the ID cell (`ids`, `gridids1fix`, `idfolderfirst`, `s2grididsfix`),
-         owed now that the SWE-2 loop has ended. Briefed 2026-12-13 in `4cc-studio-temp/review_a1gridids` at
-         `49191c6d7` (`.tmp/a1gridids.md`, five diffs, three briefs and both rounds' rulings there, 220 KB); it
-         settles `S2gridids`' three rejections. Run on Codex 14:07 to 14:20; its report
-         (`.tmp/a1gridids.report.md` there) waits for its ruling
+       - [x] **A1gridids** Astra's round over the ID cell (`ids`, `gridids1fix`, `idfolderfirst`, `s2grididsfix`):
+         briefed 2026-12-13 in `4cc-studio-temp/review_a1gridids` at `49191c6d7` (`.tmp/a1gridids.md`), run on
+         Codex 14:07 to 14:20, ruled 14:39 (`.tmp/duck_rulings.md`): 14 of 25 accepted, none of reach (a), which
+         ends Astra's loop. Its plan and spec texts (-23, -24) fixed by the lead with the rulings
+       - [~] **a1grididsfix** `A1gridids`' fixes, one slice, no round of its own, SWE-2 Flash Medium from
+         2026-12-13 14:43 in `4cc-studio-temp/sk_a1grididsfix` (branch `sk/a1grididsfix` at `ddd4c005a`, brief
+         `.tmp/brief_a1grididsfix.md` there): a settings change takes the
+         open questions away (-2); a row message holds several parts, so the question stands beside "Full or
+         Midcup?" and "Old export format" as the draft's `rowMessage` has them (-7); the field dark inside the
+         red cell, as the draft's `idCell` (-9, -15); tests (-11, -13, -14, -16, -18, -19, -25); the refusal's
+         catalog row, code doc and spec row name the `teams_list_path` file (-21)
+       - [ ] **idcelllook** the built ID cell beside the draft's `idCell` and `rowMessage`, at each state a member
+         reaches (unlisted, typed, each note, the question, Checking), after `a1grididsfix` merges
        - [x] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
@@ -11380,6 +11393,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         mutant, and the exclusion; the lead merged two of its test helpers into `face_cell`. The
                         three crates' checks passed in the worktree (`.tmp/lead_verify.log` there). The pipeline
                         again next
+                    - [x] **CK5C4F** the checkpoint pipeline again, run 2026-12-13 13:41 to 14:54 at `5c4f02bc`
+                      (`.tmp/process/pipeline_r13.log`): the gates passed here and on Linux, and the checkpoint refs
+                      moved to `5c4f02bc`; the mutation run left 4 mutants alive
+                      (`4cc-studio-temp/gate/mutants.diff/missed_all.txt`)
+                      - [/] **5C4FSURV** those 4 survivors, each answered by a test or a ruling. The close prompt's
+                        sentence is gone since `ddd4c005a`: nothing to answer. The lead's, 2026-12-13: `match_share`'s
+                        `to_lowercase` gets a test, seen failing on the mutant; `draw_topic`'s `>` at 358 a
+                        line-pinned exclusion (it differs only for a paragraph exactly the pane's height). Left:
+                        `grid_rows.rs` 637's `&&` in `worn_destination`, after `a1grididsfix` merges, which owns
+                        `export_upgrader`'s files now
+                        - [ ] **S1c5c4fsurv** its SWE-2 round (a test and an exclusion, shipped code's tests),
+                          joined to the next round on the help window
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -11994,7 +12019,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               the cells' paths tests and the kit pairing, `_d` the mutants' tests and exclusions (519). Under `accounts.md`, while no Devin sidekick runs, each part's
               round starts as soon as the one before ends, its hour or not; a run the free-model limit stops is
               resumed after the reset. Part a ran from 13:25; two of its runs met the limit and were resumed at
-              14:05, the second Flash Max review ending 14:13
+              14:05 and 14:14, the last ending 14:32; ruled 14:44 (`.tmp/duck_rulings.md`, `S1detaila`): 10 of 14
+              accepted, all docs but the Compiler legend's words, none of reach (a), so part a's loop ends.
+              Parts b, c, e, d wait for no Devin sidekick to run (`a1grididsfix` runs now)
+              - [ ] **s1detailafix** part a's fixes, the lead's or a small slice, no round of their own: nine docs
+                in `export_grid`'s `detail.rs`, `cells.rs`, `rows.rs` and the upgrader's `lib.rs`, the Compiler's
+                `LEGEND` read from `StateWords::CHECK`, `WindowLook` deriving `Eq`; after `a1grididsfix` merges,
+                which owns those crates' files now
           - [x] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
             (with the wearers' sentence), the kits, the portraits, the team files and the left-out count (its
             list, no double-click), as the draft's `oldExport` and `detailPanel` give them. A worn cell's To is

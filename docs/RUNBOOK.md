@@ -1050,6 +1050,9 @@ shown), or shown on `maintainer/ui_decisions.html`: a card with a capture or a r
 of the chosen look beside the one passed over, for the maintainer to veto when they like. The
 card goes up when the decision is made; vetting blocks nothing, so the work goes on, and a
 veto lands as any change does (plan, DECISIONS, the work). A report line alone is not shown.
+A piece of UI the lead adds to a draft, or rewords, gets a card too, before its commit: the
+`spolsky` skill's six checks, one line each, saying what the check changed or why it changed
+nothing.
 
 **The lead's review, in this project.** Before a commit, the lead re-runs the changed
 packages' tests, clippy and fmt in the real workspace (the dependents' tests run at the next

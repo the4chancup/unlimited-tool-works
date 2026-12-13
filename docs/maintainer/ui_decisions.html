@@ -15,6 +15,8 @@ A card: <section class="entry" id="a-stable-slug"> with an <h3> naming the choic
 <p class="from"> naming its DECISIONS.md entry and plan section, what was chosen and why, the
 chosen look beside the one passed over in <div class="shots"> (captures or rendered mocks in
 img/, ignored by git), the options Keep it and Change it, and a <textarea class="own">.
+A card for a piece of UI the lead added or reworded also lists the `spolsky` checks, one line
+each: what the check changed, or why it changed nothing.
 `just doc-pointers` checks the page.
 -->
 </head>
@@ -36,6 +38,43 @@ Nothing waits on these: check them when you like. Mark Keep it, or Change it and
 the box; your marks stay in this browser. When you're done, press <b>Copy my answers</b> at the
 bottom and paste the text into the chat.</p>
 <ul id="toc"></ul>
+
+<section class="entry" id="compile-close-prompt">
+  <h3>Closing the Compiler's window during a compile asks first</h3>
+  <p class="from">From: <code>DECISIONS.md</code> "the close prompt during a compile, and none during the
+  DpFileList upgrade" and "the close prompt drops its sentence";
+  <code>plans/team_compiler/gui.md</code>, the Compile bullet</p>
+  <p>Closing the window while a compile runs shows this prompt. <b>Cancel and close</b> stops the
+  compile and closes the window once it has stopped; <b>Keep compiling</b> leaves both, and so do
+  Esc and a click outside the prompt. During the DpFileList upgrade, which takes moments, the
+  window closes when the upgrade ends, without asking. The look passed over is closing at once,
+  which would stop a compile unasked.</p>
+  <div class="shots">
+    <figure><img src="img/close_prompt_draft.png" alt="The prompt: the title A compile is running, then the buttons Cancel and close and Keep compiling"><figcaption>The draft</figcaption></figure>
+  </div>
+  <p><b>The <code>spolsky</code> checks:</b></p>
+  <ol>
+    <li>Works with no help text: the sentence under the title went, on your ruling; the title and
+    the buttons carry the choice.</li>
+    <li>The buttons explain themselves: each names what it does. No change.</li>
+    <li>Someone who reads nothing: Esc and a click outside keep the compile running, the safe
+    answer. No change.</li>
+    <li>A question that says the member erred: it is asked only because closing would lose a
+    compile in progress; the title states what is happening, with no "are you sure". No change.</li>
+    <li>Every word earning its place: "Cancelling writes nothing and replaces no CPK." cut. No
+    other change.</li>
+    <li>A cold run by someone who never saw it: an agent shown only this capture chose the right
+    button for both goals (quit now; finish, then quit) and expected Esc to keep compiling. It
+    paused over whether "Cancel" cancels the compile or the close. It wondered whether a
+    cancelled compile leaves half-written files, which the cut sentence answered. And it missed
+    a way to close once the compile ends: proposal P81. No change made.</li>
+  </ol>
+  <div class="options">
+    <label class="opt"><input type="radio" value="keep"><b>Keep it</b></label>
+    <label class="opt"><input type="radio" value="change"><b>Change it</b></label>
+  </div>
+  <textarea class="own" placeholder="How to change it, or a note (optional)"></textarea>
+</section>
 
 
 <div class="picks">

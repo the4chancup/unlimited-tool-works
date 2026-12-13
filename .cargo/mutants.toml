@@ -574,4 +574,8 @@ exclude_re = [
     # empty `bare` starts with nothing: `bare[hashes..].starts_with(' ')`
     # cannot hold where `hashes == 0`. `plain_text`'s only `>`.
     "studio_core/src/shell/help_window\\.rs:\\d+:\\d+: replace > with >= in plain_text",
+    # studio_core: `draw_topic`'s `rect.height() > ui.clip_rect().height()` -> `>=` differs only
+    # for a paragraph whose height equals the pane's to the last bit of an f32, which no window
+    # size a person drags to gives.
+    "studio_core/src/shell/help_window\\.rs:358:55: replace > with >= in HelpWindow::draw_topic",
 ]

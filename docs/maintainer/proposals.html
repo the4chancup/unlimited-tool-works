@@ -150,6 +150,25 @@ in <code>DECISIONS.md</code>.</p>
   <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="p81">
+  <h3>P81: The Compiler's close prompt offers to close once the compile ends</h3>
+  <p class="from">From: the close prompt's cold run, 2026-12-13 (UI decisions card
+  <code>compile-close-prompt</code>)</p>
+  <p>Closing the window during a compile asks <b>Cancel and close</b> or <b>Keep compiling</b>. A
+  member who wants the CPK and then the window gone presses Keep compiling and must come back to
+  close the window once the compile ends. The agent that tried the prompt cold missed that third
+  choice.</p>
+  <p><b>Adds:</b> a third button, <b>Close when done</b>: the compile runs on and the window closes when
+  it ends, as it already does for a close asked during the DpFileList upgrade.</p>
+  <p><b>Costs:</b> a third button on the prompt, its draft and a test; a member away from the PC may
+  miss a failed compile's log, since the window closes on any ending.</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
+    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
+</section>
+
 
 <h2>Ruled earlier</h2>
 <details>
@@ -178,6 +197,7 @@ in <code>DECISIONS.md</code>.</p>
     <li>P65, a warning when Astra's reviews would run on an older model: vetoed 2026-12-10, "the machinery is contained".</li>
     <li>P66 to P75, the Save editor dialogs pass: accepted 2026-12-07, P66 with a Reload and Save button in place of Save, P68, P70, P71, P74 and P75 with the changes the maintainer asked for, "the dialogs pass's proposals P66 to P75 accepted, and one width per window".</li>
     <li>P76, a help search hit inside a tall paragraph scrolls to the line it matched: accepted 2026-12-12, "a help search hit in a paragraph taller than the window opens at its line".</li>
+    <li>P79, a memory cap for this PC's mutation runs, and P80, a free-space floor on C: for them: noted 2026-12-13, to be built only once a run fills the memory or C:, "this PC's mutation runs get a memory cap or a disk floor only after a failure".</li>
   </ul>
 </details>
 
