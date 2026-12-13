@@ -226,12 +226,11 @@ EDGES = [
 # The kinds of control, strongest first.
 KINDS = {1: "Cause removed", 2: "Refusing check", 3: "Written rule", 4: "Review"}
 
-# What guards each step, read when the cycle is searched for weak spots before they fail:
+# What guards each step, which the cycle's look-ahead reads:
 # by node id, (the costliest miss that can get through the step, whether that miss lasts, the
 # controls that stop that miss as (kind, what)). A miss lasts when it is hard to undo or
 # reaches members. A check that guards something else at the step is left out: listed,
-# it would make the step look guarded against a miss it never stops. A lasting miss that
-# only written rules and reviews stop, or that nothing stops, marks the step a weak spot.
+# it would make the step look guarded against a miss it never stops.
 GUARDS = {
     "directives": ("A rule set in chat alone, so later sessions work against it.", False, [
         (3, "the lead's rules: a ruling about the project goes to AGENTS.md, CONTRIBUTING.md "
@@ -384,11 +383,6 @@ GUARDS = {
 }
 
 
-def weak(node_id):
-    """A step whose miss lasts, with neither a removed cause nor a refusing check to stop it."""
-    _, lasting, controls = GUARDS[node_id]
-    return lasting and all(kind >= 3 for kind, _ in controls)
-
 LEFT, TOP, COL_W, BOX_W, BOX_H, ROW_TOP, ROW_STEP = 150, 40, 205, 176, 30, 14, 40
 BOW = 0.18
 WIDTH = LEFT + len(STAGES) * COL_W + 10
@@ -466,7 +460,7 @@ for node in NODES:
     miss, _, controls = GUARDS[key]
     guards = "\n".join(f"{KINDS[kind]}: {what}." for kind, what in controls) or (
         "Nothing stops it.")
-    svg.append(f'<g class="node{" weak" if weak(key) else ""}" data-name="{key}" '
+    svg.append(f'<g class="node" data-name="{key}" '
                f'data-label="{html.escape(label)}" data-about="{html.escape(about)}" '
                f'data-miss="{html.escape(miss)}" data-guards="{html.escape(guards)}">'
                f'<title>{html.escape(label)}: '
@@ -487,15 +481,13 @@ PAGE = """<!doctype html>
   --b-rev: #26402c; --b-check: #42292c; --b-mut: #233f42;
   --band-label: #c4c7cc; --edge: #9a9da3; --edge-rest: 0.3; --stage: #c4c7cc;
   --box: #2a2d33; --box-line: #9aa0a8; --box-text: #ececec;
-  --uses: #4c9aff; --usedby: #f0a040; --code: #2a2d33; --line: #5f636a;
-  --weak: #e8704a; }
+  --uses: #4c9aff; --usedby: #f0a040; --code: #2a2d33; --line: #5f636a; }
 :root[data-theme="light"] { --page: #fff; --text: #222; --soft: #444; --hint: #888;
   --b-maint: #fbecd6; --b-docs: #eeeeee; --b-lead: #e8e0f5; --b-side: #dcecf9;
   --b-rev: #e2f3e4; --b-check: #f8e0e0; --b-mut: #dcf2f1;
   --band-label: #444; --edge: #7a7a7a; --edge-rest: 0.22; --stage: #444;
   --box: #fff; --box-line: #555; --box-text: #222;
-  --uses: #1f6fd1; --usedby: #d9822b; --code: #f0f0f0; --line: #aaa;
-  --weak: #c0392b; }
+  --uses: #1f6fd1; --usedby: #d9822b; --code: #f0f0f0; --line: #aaa; }
 body { font-family: "Segoe UI", sans-serif; margin: 24px; color: var(--text);
   background: var(--page); }
 h1 { font-size: 20px; margin: 0 0 6px; }
@@ -516,19 +508,15 @@ svg.focus .edge.uses { opacity: 1; stroke: var(--uses); stroke-width: 2; }
 svg.focus .edge.usedby { opacity: 1; stroke: var(--usedby); stroke-width: 2; }
 svg.focus .node.on { opacity: 1; }
 .node { cursor: pointer; }
-.node.weak rect { stroke: var(--weak); stroke-width: 2; stroke-dasharray: 5 3; }
 .node.pinned rect { stroke: var(--uses); stroke-width: 2.5; }
 #about { min-height: 2.8em; font-size: 15px; color: var(--text); width: WIDTHpx;
   max-width: none; }
 #about b { margin-right: 6px; }
 #guards { white-space: pre-line; min-height: 4.2em; width: WIDTHpx; max-width: none; }
-h2 { font-size: 16px; margin: 18px 0 4px; }
-ul { margin: 4px 0; font-size: 14px; color: var(--soft); }
 #about .hint { color: var(--hint); }
 .key span { display: inline-block; width: 22px; height: 3px; vertical-align: middle;
   margin: 0 4px 0 14px; }
 .key .uses { background: var(--uses); } .key .usedby { background: var(--usedby); }
-.key .weak { height: 0; border-top: 2px dashed var(--weak); }
 </style>
 <script>
 // Before the body draws, so a light choice never flashes dark first.
@@ -548,18 +536,11 @@ repository's <code>AGENTS.md</code>, <code>docs/CONTRIBUTING.md</code> and
 <code>docs/RUNBOOK.md</code>.</p>
 <p class="key">Click a step to keep it highlighted and add it to the page address
 (<code>#brief</code>); click it again to let go. Arrows:<span class="uses"></span>what it feeds
-<span class="usedby"></span>what feeds it
-<span class="weak"></span>a weak spot</p>
-<p id="about"><span class="hint">Hover over a step to see what it is.</span></p>
+<span class="usedby"></span>what feeds it</p>
+<p id="about"><span class="hint">Hover over a step to see what it is, the costliest miss that
+can get through it, and what stops that miss.</span></p>
 <p id="guards"></p>
 SVG
-<h2>Weak spots</h2>
-<p>Hovering over a step also shows the costliest miss that can get through it, and what
-stops that miss. There are four kinds of guard, strongest first: the cause removed, a
-refusing check (a script or gate), a written rule, and a review. A step is a weak spot
-when its miss lasts (it is hard to undo, or reaches members) and neither a removed cause
-nor a refusing check stops it. Its box is dashed.</p>
-<ul>WEAKSPOTS</ul>
 <script>
 const themeButton = document.getElementById("theme");
 function labelTheme() {
@@ -637,10 +618,7 @@ pin(fromAddress());
 </script></body></html>
 """
 
-weak_spots = "".join(f"<li><b>{html.escape(n[1])}:</b> {html.escape(GUARDS[n[0]][0])}</li>"
-                     for n in NODES if weak(n[0])) or "<li>None.</li>"
-page = (PAGE.replace("WIDTHpx", f"{WIDTH}px").replace("SVG", "".join(svg), 1)
-        .replace("WEAKSPOTS", weak_spots, 1))
+page = PAGE.replace("WIDTHpx", f"{WIDTH}px").replace("SVG", "".join(svg), 1)
 OUT = "docs/web/dev_cycle.html"
 with open(OUT + ".new", "w", encoding="utf-8", newline="\n") as f:
     f.write(page)

@@ -796,9 +796,7 @@ assumed a run keeps its logs inside its worktree, and these kept theirs elsewher
   - the log's near misses;
   - a map of the cycle's steps, kept as data in the dev cycle chart's script
     (`scripts/pages/dev_cycle_map.py`): each step with what guards it, of which kind
-    ("Controls" above), what a miss there costs and whether it can be undone. A step that is
-    hard to undo or reaches members (a save written, a file deleted, a push, a release) but
-    is guarded only by memory or one reading is a weak spot, and the chart shows it;
+    ("Controls" above), what a miss there costs and whether it can be undone;
   - for the second outcome, the program's own last guards: for each kind of file the suite
     writes for the game (a CPK, a save), the check it runs on what it wrote, and what a
     member sees when that check fails. "With no warning" is about this guard, which no step
@@ -847,7 +845,7 @@ chart's name, and the guard there.
 | A save put in place while the live one is kept nowhere | In-game run: `scripts/ingame/saves.py`'s refusal | 2026-11-28 | Caught: the refusal fired, now a kept test |
 | A test slot changed by hand, then a CPK installed over it | In-game run: `scripts/ingame/install.py`'s refusal | 2026-11-28 | Caught: the refusal fired, now a kept test |
 | A worktree with uncommitted work, handed to the target cleanup | A step the chart does not draw: `scripts/builds/clear_targets.py`'s refusal | 2026-11-28 | Caught: the refusal fired, now a kept test |
-| A release tag on a commit the gates never passed | Release and push: nothing yet, the map's weak spot | | |
+| A release tag on a commit the gates never passed | Release and push: nothing yet | | |
 
 ## Guards
 

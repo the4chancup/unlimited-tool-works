@@ -37,8 +37,8 @@ practice, a preference); such a question is written to `docs/maintainer/question
 with a recommended option: a question the lead can recommend an answer to is one it applies), with
 the worklog issue or step that waits on it pointing there, and the work goes on with whatever
 does not depend on it. The rule covers choices inside the work asked for. **Something nobody
-asked for** (a usability idea: a button, a shortcut, a default, a handoff between tools) is
-not applied, however clear the recommendation: it is written to `docs/maintainer/proposals.html`, with what
+asked for** (a usability idea: a button, a shortcut, a default, a handoff between tools; or
+an addition to a tool, a page or a step of the cycle beyond what was asked) is not applied, however clear the recommendation: it is written to `docs/maintainer/proposals.html`, with what
 it adds and what it costs, and waits for the maintainer's ruling there. An answer is open to discussion, an earlier one included: when the lead sees a
 reason against it (a case it breaks, a cost it carries, a simpler rule), it says so with the
 evidence before landing it, and the maintainer decides; an answer it agrees with needs no

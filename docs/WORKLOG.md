@@ -3026,7 +3026,8 @@ and no phase closes with one outstanding.
       costliest miss, whether that miss lasts (hard to undo, or reaches members) and only
       the controls that stop that miss, each with its kind. A lasting miss stopped by
       nothing stronger than a written rule or a review makes a weak spot, drawn dashed and
-      listed under the chart. The refusing checks come from a SWE-2 lookup of the gates,
+      listed under the chart (both removed 2026-12-13: the maintainer never asked for them,
+      and they never went through a proposal). The refusing checks come from a SWE-2 lookup of the gates,
       `commit.py`, CI, the mutation scripts and the lead's hooks
       (`.tmp/lead/cycle/controls_findings.md`). Written on Opus, so each step's miss and
       whether it lasts are a draft for `review1`. Four weak spots: a release tag that nothing
@@ -3377,7 +3378,8 @@ and no phase closes with one outstanding.
   `df2b570`, `overseer_live.py --at-minute N` waiting for the clock's minute before each firing; its two tests
   seen red on their wrong versions, `overseer_live_test.py` 19 tests. The loop was restarted with it at 01:46,
   and RUNBOOK's "Agents and harness" says so
-  - [ ] **S1overseerat** its one SWE-2 round (a review tool), queued after `S1uniquelabel`
+  - [ ] **S1overseerat** its one SWE-2 round (a review tool), briefed in `4cc-studio-temp/review_s1overseerat`
+    (claude-config-share at `df2b570`), queued after `S1uniquelabel`
 - [x] **FINDREAD** a review round's findings files read through a filter, twice (overseer firings 205 and
   212): 2026-12-12, claude-config-share `66a1c21`, the Bash guard hook `findings_guard.py` refuses a
   command naming a `*.findings.md` file when a reader takes it as an argument, or when a filter reads
