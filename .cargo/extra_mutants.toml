@@ -422,3 +422,9 @@ path = "crates/tools/export_upgrader/src/gui_run.rs"
 kind = "call"
 description = "in tick_reads: the insert() statement is deleted | removed: self.lines.insert( self.read_len, LogLine::plain( Severity::Error, \"Reading the old exports stopped unexpectedly\".to_owned(), ), );"
 why = "a read ends Stopped only when its thread panics (Reads::poll's join), and no export and save a test can build panic it: each expect on the read path stands behind an earlier check (check_paths, the decoded config's names, the loaded save)"
+
+[[exclude]]
+path = "crates/tools/export_upgrader/src/gui_run.rs"
+kind = "call"
+description = "in tick_reads: the clear() statement is deleted | removed: self.run_written.clear();"
+why = "run_keys is cleared on the line before, and run_written is read only below run_keys' length (append_event's index guard, pass_exports' count), so nothing reads it again until start_run sets both; it is cleared so the two keep one length, as Tool's field docs pair them"

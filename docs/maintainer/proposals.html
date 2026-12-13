@@ -169,6 +169,24 @@ in <code>DECISIONS.md</code>.</p>
   <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="p82">
+  <h3>P82: The PES version stays put while an upgrade runs</h3>
+  <p class="from">From: the upgrader's mutation survivors, 2026-12-13 (worklog <code>4CBDSURV</code>)</p>
+  <p>The sidebar's PES version box stays enabled while the Export upgrader runs. Picking another
+  version then can start a new read of the old exports, and once that read ends, the grid shows its
+  results instead of what the run did with each export. The run itself goes on and writes the same
+  exports.</p>
+  <p><b>Adds:</b> the version box disabled while an upgrade runs, its tooltip naming the run. The box
+  can already be locked this way by any tool that asks.</p>
+  <p><b>Costs:</b> a short function in the upgrader and a test. The Compiler could take the same
+  during a compile.</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
+    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
+</section>
+
 
 <h2>Ruled earlier</h2>
 <details>

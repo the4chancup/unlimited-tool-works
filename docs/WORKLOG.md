@@ -61,12 +61,12 @@ each line saying what it waits on.
   (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is
   merged, its SWE-2 round owed; its look found one difference, fixed and seen fixed (`outcomelook`). The
   window's run strip, Cancel and close prompt, shared with the Compiler, are mapped (the upgrader's `strip`),
-  and the first of their two slices, the strip, is running (`stripline`). The thirteen mutants the last mutation run missed in
+  and the first of their two slices, the strip, is merged (`stripline`), its SWE-2 round owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
-  (`F697SURV`); the pipeline after them passed its gates and left 4 mutants alive (`CK4CBD`), whose answers
-  are owed.
+  (`F697SURV`); the pipeline after them passed its gates and left 4 mutants alive (`CK4CBD`), which are
+  answered (`4CBDSURV`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -11493,10 +11493,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       (`.tmp/pipeline_4cbd738e.log`, `just pipeline --remote`), ended 21:37: the gates passed on
                       both machines; 4 mutants missed in `export_upgrader`'s `gui_run.rs`, so the checkpoint
                       stays at `5c4f02bc`
-                      - [ ] **4CBDSURV** those 4, each answered by a test or a ruling (listed at the pipeline log's end):
-                        `<` to `<=` in `append_event`'s index guard, `pass_exports(index)` deleted there, and
-                        `tick_reads`' `run_keys.clear()` and `run_written.clear()` deleted (a read ending during a
-                        run); then the pipeline again
+                      - [x] **4CBDSURV** 2026-12-13, those 4 answered: two new tests in `view/tests/outcome.rs` kill
+                        three. `a_run_shows_an_export_s_outcome_once_it_moves_past_it` kills `pass_exports(index)`
+                        deleted. `a_read_that_ends_during_a_run_keeps_its_rows_from_the_run_s_later_events` (the PES
+                        version switched during a run starts a read) kills `<=` and `run_keys.clear()` deleted, each
+                        red by an index panic, and both clears deleted, red on the row's fill. `run_written.clear()`
+                        deleted is equivalent with `run_keys` cleared beside it (green when planted): an exclusion
+                        in `.cargo/extra_mutants.toml`. The unlocked version box is proposal P82
+                        - [ ] **S14cbdsurv** its SWE-2 round (two tests and an exclusion; shipped code's tests)
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -12268,11 +12272,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       2026-12-13 20:55 in `4cc-studio-temp/search_eustrip` at `3eff1fa59` (brief `.tmp/eustrip_search.md`
       there, findings `.tmp/eustrip_search.md.findings.md`), ended 20:59: nothing of the strip, Cancel or the
       close prompt is shared today, all of it `team_compiler`'s own. Two slices, in this order:
-      - [~] **stripline** the strip's text pieces and their drawing moved to `studio_core` for both tools; the
-        upgrader's counts, its run's line until the next read (DECISIONS 2026-12-13), `Upgrading · mm:ss`
-        during a run (its count waits for `upgrade-sweep`, as `writebar` does) and its activity in the status
-        bar and the title. SWE-2 Flash from 2026-12-13 21:06 in `4cc-studio-temp/sk_stripline`, branch
-        `sk/stripline` at `ada7f4648` (brief `.tmp/brief_stripline.md` there)
+      - [x] **stripline** 2026-12-13 `fbd2c3de7`, merged `4b7d93790`: the strip's text pieces and their
+        drawing moved to `studio_core` for both tools; the upgrader's counts, its run's line until the next
+        read (DECISIONS 2026-12-13), `Upgrading · mm:ss` during a run (its count waits for `upgrade-sweep`, as
+        `writebar` does) and its activity in the status bar and the title. SWE-2 Flash, 21:06 to 21:42. The
+        brief's `trg Spring` premise failed (a refused read's label carries no finding): its own premise check
+        caught it and the sidekick took `co Junk`, a stopped read. Its strip helper reads painted text, since
+        accesskit gives a scrolled log's lines unscrolled bounds
+        - [ ] **S1stripline** its SWE-2 loop's first round (shipped code), then Astra's
       - [ ] **stripcancel** Cancel during a run, a write cut short leaving nothing in `exports`, and the close
         prompt, shared with the Compiler's
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
