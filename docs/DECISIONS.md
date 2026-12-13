@@ -22293,3 +22293,24 @@ every run that reports progress, and the stage and the figures change at differe
 two events of their own carry them and `Progress`'s senders stay as they are.
 Plan: `plans/team_compiler/gui.md` "Toolbar" (the Run strip bullet); `plans/core/architecture.md`
 "Event system".
+
+## 2026-12-13 — export_upgrader, export_grid — the upgrader grid's lines: one finding, one cell
+Decision: each finding of an export's read stands on one cell of its row, by the old path it
+names:
+- a kept face folder's slot;
+- a worn boots or gloves folder's cell, drawn under each wearer;
+- the portraits;
+- a kit, by its config's or texture's file name (`kit_without_config`, scoped on the Note, by
+  the kit it names);
+- the Note, Logo, Common or Collar.
+A `leftover_dropped` no such cell holds goes to the Gloves line's left-out cell, which counts
+only those, and every other finding stays on the label. The default kit icon, 3, moves from the
+Compiler into `aesthetics_export` as `DEFAULT_KIT_ICON`, which both tools read. `export_grid`
+gains an empty wide position, for a team file the export lacks.
+Why: a finding on two cells would give its log line two cells to act for, and counting a face
+folder's backup file in `n out` as well as on its face cell would show it twice. A second copy
+of the default icon in the upgrader would drift from the Compiler's. Two empty squares in
+place of a missing `Collar` draw a gap down the middle that the draft's empty wide slot does
+not have.
+Plan: `plans/export_upgrader.md` "GUI", the "Two looks, one set of cells" bullet's left-out
+clause.

@@ -46,8 +46,8 @@ each line saying what it waits on.
   (`a1sqshowfix`), their SWE-2 round owed.
   The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
-  cells come in four slices, the first merged (`rows`), its look and SWE-2 round owed; the next slice's code
-  map is running.
+  cells come in four slices, the first merged (`rows`), its look and SWE-2 round owed; the next, its Boots and Gloves
+  lines, kits and team files (`lines`), runs on a sidekick.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -11764,9 +11764,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [ ] **rowslook** the grid in the built window beside the draft's `grid()`: the legend, a read
             export's Face line, a message row, the Reading paint while a read runs
           - [ ] **S1euviewcellsrows** its SWE-2 round (shipped code)
-        - [ ] **lines** the Boots and Gloves lines, the kit cells with their swatches, the team files'
+        - [~] **lines** the Boots and Gloves lines, the kit cells with their swatches, the team files'
           cells (Note, Logo, Common, Collar) and the left-out count cell, each taking its findings from
-          the label
+          the label (one finding, one cell: DECISIONS 2026-12-13). Its code map: a SWE-2 Flash search,
+          2026-12-13 06:44 to 06:47 in `4cc-studio-temp/search_euviewcells` (findings
+          `.tmp/lines_search.md.findings.md` there). SWE-2 Flash, in `4cc-studio-temp/sk_euviewcells`
+          (brief `.tmp/brief_euviewcells_lines.md` there)
         - [ ] **detail** the detail window with the upgrader's state names, From and To, the wearers, the
           left-out list, Open the old folder, Copy messages on a label; a double-click opens the old path;
           log lines act for cells (EU-GUI-11)
