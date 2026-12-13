@@ -109,6 +109,36 @@ bottom and paste the text into the chat.</p>
   <textarea class="own" placeholder="How to change it, or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="id-cell-checking">
+  <h3>The Compiler's ID cells turn grey, with no field, while the grid checks</h3>
+  <p class="from">From: <code>DECISIONS.md</code> "the ID cell offers no field while the grid checks"
+  (2026-12-13); <code>plans/team_compiler/gui.md</code>, the "Team ID cell" bullet</p>
+  <p>While a check runs, every ID cell takes the Checking colours, as the other cells do, and an
+  unlisted team's cell offers no field to type in. Each shows what the last check read, so right
+  after a team is given its ID, its cell still reads <code>???</code> until the check ends. The
+  reason: an ID typed during the check after a write would be judged against the teams list from
+  before it, so a second team could take the ID just given without the reassign question. The look passed over is the draft's, which has no Checking case: a listed ID keeps its
+  dark cell, and an unlisted one keeps its red field.</p>
+  <div class="shots">
+    <figure><img src="img/id_checking_draft.png" alt="The draft: /an/ is being checked, its ID 705 in a dark cell; /egg/'s red field reads ???"><figcaption>The draft: no Checking case</figcaption></figure>
+    <figure><img src="img/id_checking_built.png" alt="The build during the check after Yes: every label and ID cell grey, /alg/ and /egg/ reading ??? with no field"><figcaption>The build, a moment after Yes gave /egg/ the ID 797</figcaption></figure>
+  </div>
+  <p><b>The <code>spolsky</code> checks:</b></p>
+  <ol>
+    <li>Works with no help text: nothing to read; the cell is back once the check ends. No change.</li>
+    <li>The controls explain themselves: the grey matches every other cell being checked. No change.</li>
+    <li>Someone who reads nothing: nothing to choose. No change.</li>
+    <li>A question that says the member erred: none is asked. No change.</li>
+    <li>Every word earning its place: no words. No change.</li>
+    <li>A cold run: none, since no screen or wording is new.</li>
+  </ol>
+  <div class="options">
+    <label class="opt"><input type="radio" value="keep"><b>Keep it</b></label>
+    <label class="opt"><input type="radio" value="change"><b>Change it</b></label>
+  </div>
+  <textarea class="own" placeholder="How to change it, or a note (optional)"></textarea>
+</section>
+
 
 <div class="picks">
   <button id="copy">Copy my answers</button>

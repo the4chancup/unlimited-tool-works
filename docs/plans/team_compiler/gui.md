@@ -53,7 +53,13 @@ would drift apart.
 
   The teams-list write is picked up like any file change: every export re-resolves and
   revalidates, so a reassignment's effect on other rows (the team that lost the ID turning red)
-  is immediately visible. If the write fails because the data directory is not writable, the
+  is immediately visible. While any check runs, every ID cell takes the Checking colours as
+  every other cell does, and none offers a field: each shows what the last check read, so a team
+  that was just given its ID still reads `???` until the check ends. We do not keep the field
+  open, because an ID typed during the check after a write would be judged against the list
+  from before it: an ID just given to one team would look free, and a second team would take it
+  without the reassign question.
+  If the write fails because the data directory is not writable, the
   cell reverts and stays red with `teams_list_read_only` in its tooltip. There is no elevation
   path (see `spec/team_compiler/pipeline.md` "Resolved decisions", "Teams list").
 - **Untagged export**: a team export whose name has neither `Full` nor `Midcup`

@@ -22365,3 +22365,14 @@ between them; "Cancelling writes nothing and replaces no CPK." goes.
 Why: the sentence told the member what they already expect of a cancelled compile, and every line
 on a prompt lowers the share of people who read any of it. The buttons say what each choice does.
 Plan: `plans/team_compiler/gui.md`, the Compile bullet's prompt paragraph.
+
+## 2026-12-13 — team_compiler, export_grid — the ID cell offers no field while the grid checks
+Decision: while any check runs, every ID cell takes the Checking colours, as the other cells do, and
+none offers a field. Each shows what the last check read, so a team that was just given its ID
+reads `???` until the check after the write ends. Built in `7da7b0b2a`; recorded here late.
+Why: Enter is answered against the teams list the last check read. During the check after a write,
+that is the list from before the write, so an ID just given to one team would look free, and a
+second team typing it would take it without the reassign question. The draft's `idCell` has no
+Checking case and keeps the field: that look is passed over for this reason, and the
+`ui_decisions.html` card `id-cell-checking` shows both.
+Plan: `plans/team_compiler/gui.md`, the "Team ID cell" bullet, its paragraph on the teams-list write.

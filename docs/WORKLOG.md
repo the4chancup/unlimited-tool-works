@@ -43,8 +43,8 @@ each line saying what it waits on.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
-  round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken but for three states that need the window
-  in front (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
+  round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken but for the tooltips and the focus ring,
+  which need the window in front (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
   (`s2autorunfix`), and Astra's round is owed. Astra's round over the settings section is
@@ -57,7 +57,8 @@ each line saying what it waits on.
   in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the second, the other
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
   missing from its From is fixed and merged (`detailfix`); the third, the read's findings as log lines
-  (`log`), is merged, its SWE-2 round owed. The thirteen mutants the last mutation run missed in
+  (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is being
+  mapped for its brief. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`).
@@ -1087,15 +1088,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          typed, refused and kept, and "789 is in use by /dbg/; reassign?" with Yes and No after "Full or
          Midcup?" match the draft; Yes writes the ID and the cell turns grey. Left, each needing the window in
          front (a full-screen Picture-in-Picture video covered the FHD monitor): the tooltips (the refusal's
-         words), whether a focused field draws the draft's focus ring (the posted-input capture shows none),
-         and the Checking state, which no capture caught (a check after the write ends within a second; an
-         export file rewritten with its own bytes started none). The Checking look departs from the draft,
-         whose `idCell` has no such case: the cell takes the Checking colours and offers no field
-         (`7da7b0b2a`, `S1gridids`), so it gets a `ui_decisions.html` card with both looks once captured.
-         A free monitor alone does not unblock it: the capture needs a check that lasts. Next try: the
-         scratch exports folder filled with a library day's exports (`C:/Data/4cc/Lab/VGL27 Friendlies/Exports/`)
-         so the check after Yes runs for seconds, and `gui.py`'s posted click then its PrintWindow capture at
-         once, neither of which takes the foreground
+         words) and whether a focused field draws the draft's focus ring (the posted-input capture shows
+         none). The Checking state was taken 2026-12-13 17:36 (`look_idcell/run2/`): the copy's exports folder
+         gained Day 1's archives of `C:/Data/4cc/Lab/VGL27 Friendlies/Exports/`, and a posted click on Yes
+         followed at once by PrintWindow captures (`.tmp/lead/idcell_yes_burst.py`) caught the check after
+         the write for over a second: every label and ID cell grey, an unlisted one reading `???` with no
+         field, /egg/'s just-written 797 too until the check ended. The look departs from the draft, whose
+         `idCell` has no Checking case (`7da7b0b2a`, `S1gridids`): plan sentence and DECISIONS entry added,
+         and the `ui_decisions.html` card `id-cell-checking` shows both looks
          The draft's question was taken with 714, since its sample asks only for IDs 701 to 748
          (`COMPILE_TEAMS`)
        - [x] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
@@ -12058,7 +12058,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               Part b ran 15:30 to 16:05, ruled 16:06 (`S1detailb`): 3 of 13 accepted, one of reach (a)
               (PMMM's VGL27 export: 11 gloves folders that merge show no To), so part b's loop ends. Part c ran
               16:06 to 16:44, ruled 16:49 (`S1detailc`): 6 of 11 accepted, all test gaps and none of reach (a),
-              so part c's loop ends. Parts e and d follow, once the `log` sidekick has ended (SWE-2.1 waits for it)
+              so part c's loop ends. Part e ran 17:06 to 17:46, ruled 17:50 (`S1detaile`): 10 of 12 accepted,
+              one of reach (a) (a kit texture hoisted to `Kits/all/`, in about a quarter of real multi-kit
+              exports, is named in no kit's From), so part e's loop goes on. Part d runs from 17:49
               - [x] **s1detailafix** part a's fixes, the lead's, no round of their own: nine docs in
                 `export_grid`'s `detail.rs`, `cells.rs`, `rows.rs` and the upgrader's `lib.rs`, the Compiler's
                 `LEGEND` read from `StateWords::CHECK` but the archive's two-line word, `WindowLook` deriving
@@ -12077,6 +12079,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 shared (-8). The nit -10 is kept with its reason: so soon after a double-click, egui counts the
                 next cell's second click as a triple. Each fix seen red on its wrong version (`.tmp/lead/cfix_red*.log`);
                 export_upgrader's tests, clippy, fmt and the text gates pass (`.tmp/lead/cfix_verify.log`)
+              - [ ] **s1detailefix** part e's fixes, a Flash sidekick slice: each kit's inputs hoisted to `Kits/all/`
+                kept by the kit step and listed in its cell's From (-12), and the tests: both wearers' windows (-1),
+                one input copied twice in a kit (-2), the files cells' paths read below their headings (-3), a
+                double-click on a worn, the Note and a carried cell (-4), two left-out paths (-5), a kit with no Note
+                entry and the kit From read as one ordered list (-6, -11), a gloves case (-7), two Common files
+                (-8), the nit -9. Before `outcome`'s slice, which also touches `grid_rows.rs`
+              - [ ] **S2detaile** part e's second round, over `s1detailefix`
           - [x] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
             (with the wearers' sentence), the kits, the portraits, the team files and the left-out count (its
             list, no double-click), as the draft's `oldExport` and `detailPanel` give them. A worn cell's To is
@@ -12125,9 +12134,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             `bad_note_export`, shared) and checked the clipboard by one code (now the export's lines exactly,
             seen red on the Infos dropped). Merged 2026-12-13 (`500378933`, merge `c743fc7f9`): the three crates'
             tests, clippy, fmt and the text gates pass (`.tmp/lead_verify.log` there, fmt run again after)
-            - [ ] **S1detaillog** its SWE-2 round (shipped code), after `S1detailwindow`'s parts
-        - [ ] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
-          export's verdict, an Error's outline kept (EU-GUI-03's rest)
+            - [ ] **S1detaillog** its SWE-2 round (shipped code), after `S1detailwindow`'s parts: two parts over
+              `6fcda4b38..500378933`, briefs in `4cc-studio-temp/review_detaillog` at `4373a67c7`
+              (`.tmp/s1detaillog_a.md` the code and its edits to older tests, 629 diff lines; `_b` the new
+              `view/tests/log.rs`, 459)
+        - [~] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
+          export's verdict, an Error's outline kept (EU-GUI-03's rest). Its code map: a SWE-2 Flash search
+          from 2026-12-13 17:41 in `4cc-studio-temp/search_euoutcome` at `4373a67c7` (brief
+          `.tmp/euoutcome_search.md` there)
     - [ ] **strip** the run strip and its counts, made one widget with the Compiler's, never a copy;
       Cancel, and the close prompt during a run (EU-GUI-08, 12)
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
