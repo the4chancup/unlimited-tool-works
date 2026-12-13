@@ -11942,10 +11942,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             beside the draft is owed with `paths`
             - [ ] **S1detailwindow** its SWE-2 round (shipped code), with `S1detailpaths`, `detailfix` and
               `S1bc79upgrader`: four parts over `59bbf3bd9^1..9fd208870`, each a round of its own, briefs in
-              `4cc-studio-temp/review_detail` at `9fd208870` (`.tmp/s1detail_a.md` the shared frame, `_b` the
-              cells' content, `_c` the window's tests, `_d` the mutants' tests and exclusions). Parts a, b and c run
-              887, 858 and 729 diff lines, past the ~650 a SWE-2 part takes: re-split before the first launch (the
-              overseer, firing 228). Under `accounts.md`, a round's two Flash Max reviews start once the round
+              `4cc-studio-temp/review_detail` at `9fd208870`, five parts re-split under ~650 diff lines each (the
+              overseer, firing 228, found the first split's three parts over it): `.tmp/s1detail_a.md` the frame's
+              code (610), `_b` `grid_rows.rs` alone (727, one module), `_c` the frame's tests in both crates, `_e`
+              the cells' paths tests and the kit pairing, `_d` the mutants' tests and exclusions (519). Under `accounts.md`, a round's two Flash Max reviews start once the round
               before ends; its SWE-2.1 review waits for the next hour when one already ran in this one
           - [x] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
             (with the wearers' sentence), the kits, the portraits, the team files and the left-out count (its
