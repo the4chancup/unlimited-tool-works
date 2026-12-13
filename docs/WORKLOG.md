@@ -47,7 +47,8 @@ each line saying what it waits on.
   which need the window in front (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
-  (`s2autorunfix`), and Astra's round is owed. Astra's round over the settings section is
+  (`s2autorunfix`), and Astra's round is owed. Astra's round over the Squad screen's sparse grid runs
+  (`A1sqsparse`). Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
@@ -57,8 +58,8 @@ each line saying what it waits on.
   in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the second, the other
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
   missing from its From is fixed and merged (`detailfix`); the third, the read's findings as log lines
-  (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is mapped
-  and ready to brief. The thirteen mutants the last mutation run missed in
+  (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is being
+  built by a sidekick. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`).
@@ -946,7 +947,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              (`.tmp/lead/s2autorunfix_red.log`); team_compiler's tests, clippy, fmt and the text gates
              (`.tmp/lead/s2autorunfix_verify.log`)
          - [ ] **A1autorun** Astra's one round over the `--gui` launch (shell side, the Compiler's code, its
-           tests), after `s2autorunfix`: waits for its Codex slot. Briefed 2026-12-13 in
+           tests), after `s2autorunfix`: waits for the Codex window from 2026-12-14 00:08 (a reminder set), the
+           one before it taken by `A1sqsparse`'s two parts. Briefed 2026-12-13 in
            `4cc-studio-temp/review_a1autorun` at `538d7ae06` (`.tmp/a1autorun.md`, one part: the slice's three diffs,
            both fix slices and `cbebsurvfix`'s tests of the launch; the SWE-2 rulings copied in as
            `.tmp/autorun_rulings.md`)
@@ -2471,8 +2473,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 block, `press_row`'s add arm keeping the earlier cells apart and the active cell alone), and on
                 that version only the new test failed of the 120 Squad tests; save_editor's tests, clippy and fmt
                 pass (`.tmp/lead/s2sqsparsefix_verify.log`)
-            - [ ] **A1sqsparse** Astra's round over `sparse`, `flicker`, `s1sqsparsefix` and `s2sqsparsefix`, owed now
-              the SWE-2 loop has ended; waits for a Codex window after `A1gridids`. Briefed 2026-12-13 in
+            - [~] **A1sqsparse** Astra's round over `sparse`, `flicker`, `s1sqsparsefix` and `s2sqsparsefix`, owed now
+              the SWE-2 loop has ended; both parts run from 2026-12-13 19:07 on the window that reset then. Briefed 2026-12-13 in
               `4cc-studio-temp/review_a1sqsparse` at `538d7ae06`, in two parts: A, the code (`.tmp/a1sqsparse_a.md`,
               the three commits' diffs of `view/squad.rs`, `squad/block.rs`, `squad/grid.rs`, about 360 new lines);
               B, its tests (`.tmp/a1sqsparse_b.md`, about 530); the SWE-2 rulings copied in as
@@ -12060,7 +12062,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               16:06 to 16:44, ruled 16:49 (`S1detailc`): 6 of 11 accepted, all test gaps and none of reach (a),
               so part c's loop ends. Part e ran 17:06 to 17:46, ruled 17:50 (`S1detaile`): 10 of 12 accepted,
               one of reach (a) (a kit texture hoisted to `Kits/all/`, in about a quarter of real multi-kit
-              exports, is named in no kit's From), so part e's loop goes on. Part d runs from 17:49
+              exports, is named in no kit's From), so part e's loop goes on. Part d ran 17:49 to 18:29, ruled 18:59
+              (`S1detaild`): 3 of 8 accepted, test gaps and a test's cost, none of reach (a), so part d's loop ends
               - [x] **s1detailafix** part a's fixes, the lead's, no round of their own: nine docs in
                 `export_grid`'s `detail.rs`, `cells.rs`, `rows.rs` and the upgrader's `lib.rs`, the Compiler's
                 `LEGEND` read from `StateWords::CHECK` but the archive's two-line word, `WindowLook` deriving
@@ -12096,6 +12099,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 entry and the kit From read as one ordered list (-6, -11), a gloves case (-7), two Common files
                 (-8), the nit -9. Before `outcome`'s slice, which also touches `grid_rows.rs`
               - [ ] **S2detaile** part e's second round, over `s1detailefix`
+              - [x] **s1detaildfix** part d's fixes, the lead's, no round of their own: the parse-error test
+                clicks Upgrade on a referee export and reads the painted log line (-1), the referee test checks the
+                label was read (-2), the stopped test reads the `no_old_export` text (the nit -4), the portrait
+                count read once on three slots, `2/3` (-5). Each seen red on its wrong version
+                (`.tmp/lead/dfix_red1.log`, `dfix_red2.log`: the error line dropped, the catalog text replaced by
+                the code, a case-sensitive stem `0/3`, the count capped at one `1/3`, a referee left unread on a
+                bad save `Unchecked`); export_upgrader's 386 unit, 155 CLI and 3 golden tests, clippy and the text
+                gates pass, fmt after a rustfmt pass (`.tmp/lead/dfix_verify.log`)
           - [x] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
             (with the wearers' sentence), the kits, the portraits, the team files and the left-out count (its
             list, no double-click), as the draft's `oldExport` and `detailPanel` give them. A worn cell's To is
@@ -12148,10 +12159,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               `6fcda4b38..500378933`, briefs in `4cc-studio-temp/review_detaillog` at `4373a67c7`
               (`.tmp/s1detaillog_a.md` the code and its edits to older tests, 629 diff lines; `_b` the new
               `view/tests/log.rs`, 459)
-        - [/] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
+        - [~] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
           export's verdict, an Error's outline kept (EU-GUI-03's rest). Its code map: a SWE-2 Flash search
           from 2026-12-13 17:41 in `4cc-studio-temp/search_euoutcome` at `4373a67c7` (brief
-          `.tmp/euoutcome_search.md` there)
+          `.tmp/euoutcome_search.md` there). A SWE-2 Flash slice from 2026-12-13 19:05 in
+          `4cc-studio-temp/sk_euoutcome`, branch `sk/euoutcome` at `b92183f65` (brief `.tmp/brief_euoutcome.md`
+          there): each envelope's `run_id` names the export (the keys listed at the click, in `--all`'s order),
+          a `migration_clean` under it marks it written, and the read's cells take the outcome's states until
+          the next run or read. Left out: the light bar on a cell being written, and a read after a run (the
+          rows stay the pre-run read's, so a second run shows the exports the first wrote as Not written)
     - [ ] **strip** the run strip and its counts, made one widget with the Compiler's, never a copy;
       Cancel, and the close prompt during a run (EU-GUI-08, 12)
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of

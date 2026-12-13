@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use export_grid::{Cell, Position, RowBody};
+use export_grid::{Cell, CellState, Position, RowBody};
 use pes_version::PesVersion;
 
 use super::{
@@ -23,11 +23,20 @@ fn a_row_that_stopped_is_not_ready() {
     draw_empty(&mut w);
     read_to_end(&mut w);
 
+    let expected = crate::messages::catalog()
+        .iter()
+        .find(|row| row.code == "no_old_export")
+        .expect("the catalog holds no_old_export")
+        .when
+        .replace('`', "");
     let row = grid_row(&w, "readme only");
-    assert!(
-        matches!(row.body, RowBody::Messages(_)),
-        "the stopped read is one message line: {:?}",
-        row.body
+    let RowBody::Messages(messages) = &row.body else {
+        panic!("the stopped read is one message line: {:?}", row.body)
+    };
+    assert_eq!(
+        messages.iter().map(|m| m.text.as_str()).collect::<Vec<_>>(),
+        [expected.as_str()],
+        "premise: the read stopped on no_old_export, not a refusal"
     );
     let nodes = draw_empty(&mut w);
     assert!(
@@ -54,6 +63,12 @@ fn a_referee_export_reads_whatever_save_the_field_holds() {
         "the referee export still reads: {:?}",
         row.body
     );
+    // An unread row is lines too, none of them; its label is `Unchecked`.
+    assert_eq!(
+        row.label.state,
+        CellState::FullOk,
+        "the referee export was read"
+    );
 }
 
 /// The Face line's portraits cell of `key`'s row.
@@ -71,38 +86,33 @@ fn portraits_cell<'a>(w: &'a Window, key: &str) -> &'a Cell {
 // EU-GUI-01
 #[test]
 fn the_portraits_cell_counts_the_slots_a_portrait_lands_in() {
-    // No portrait anywhere: none of the one player folder holds one.
-    let mut w = open("rows_portraits_none", PesVersion::Pes21);
+    // Three player folders, two holding a `Portrait.PNG`, which lands in the
+    // player folder as named: its stem counts whatever its case, and the
+    // third folder counts none.
+    let mut w = open("rows_portraits", PesVersion::Pes21);
     let export = w.root.join("old_exports/co Spring");
-    fs::create_dir_all(export.join("Faces/XXX05 - A")).unwrap();
+    fs::create_dir_all(&export).unwrap();
     fs::write(export.join("co Note.txt"), b"Team: /co/\r\n").unwrap();
-    fs::write(export.join("Faces/XXX05 - A/face_diff.bin"), b"diff").unwrap();
+    for (folder, portrait) in [
+        ("XXX05 - A", true),
+        ("XXX06 - B", true),
+        ("XXX07 - C", false),
+    ] {
+        let face = export.join("Faces").join(folder);
+        fs::create_dir_all(&face).unwrap();
+        fs::write(face.join("face_diff.bin"), b"diff").unwrap();
+        if portrait {
+            fs::write(face.join("Portrait.PNG"), b"png").unwrap();
+        }
+    }
     complete_old(&export);
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
     assert_eq!(
         portraits_cell(&w, "co Spring").text,
-        "0/1",
-        "no portrait held of one folder"
-    );
-
-    // A `Portrait.PNG` in the face folder lands in the player folder as
-    // named: its stem counts whatever its case.
-    let mut w = open("rows_portraits_case", PesVersion::Pes21);
-    let export = w.root.join("old_exports/co Spring");
-    fs::create_dir_all(export.join("Faces/XXX05 - A")).unwrap();
-    fs::write(export.join("co Note.txt"), b"Team: /co/\r\n").unwrap();
-    fs::write(export.join("Faces/XXX05 - A/face_diff.bin"), b"diff").unwrap();
-    fs::write(export.join("Faces/XXX05 - A/Portrait.PNG"), b"png").unwrap();
-    complete_old(&export);
-    game_save(&w.documents, PesVersion::Pes21, None);
-    draw_empty(&mut w);
-    read_to_end(&mut w);
-    assert_eq!(
-        portraits_cell(&w, "co Spring").text,
-        "1/1",
-        "the capital-P stem still counts"
+        "2/3",
+        "two of the three slots hold a portrait"
     );
 }
 
