@@ -43,7 +43,7 @@ each line saying what it waits on.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look and SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
-  round runs (`A1gridids`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
+  round has run, its ruling owed (`A1gridids`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
   (`s2autorunfix`), and Astra's round is owed. Astra's round over the settings section is
@@ -57,7 +57,7 @@ each line saying what it waits on.
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
   missing from its From is fixed and merged (`detailfix`). The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
-  its tests pass, and seven mutants it missed are still to answer.
+  its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -869,9 +869,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          fmt and the text gates). Merge `d5cc3ba9a`: the tests of the crates it meets passed on main
          (`.tmp/lead/main_strip_verify.log`). The draft's ` — ` between the line and the counts, against
          CONTRIBUTING's em-dash ban, is asked on `questions.html`
-         - [ ] **striplook** the strip in the built window beside the draft's `toolbar()`: the live line
+         - [x] **striplook** the strip in the built window beside the draft's `toolbar()`: the live line
            ticking each second with no input, the status bar and the title while another tool is in view,
-           the run's line once it ends
+           the run's line once it ends. Taken 2026-12-13 on a release build of `d91add7e9` (Test output,
+           one thread, `.tmp/grid_look/app`; captures in `4cc-studio-temp/look_close/`): the live line ticks
+           00:06 to 00:13 with no input (`23_ticks.png`), title and status bar read `The Compiler · 50/120 ·
+           00:09` with the Save editor in view (`20_title_running.png`), and the end and cancel lines
+           show (`17_close_prompt.png`, the first `23_ticks.png`); each in the draft's form
          - [ ] **S1strip** its SWE-2 loop's first round (shipped code), then Astra's
        - [x] **close** the Compiler's prompt when the window is closed during a compile (TC-GUI-23),
          through `hold_close`: Cancel and close, or Keep compiling; during the DpFileList upgrade the close
@@ -883,8 +887,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          version. Its one call past the brief, taken: after Cancel and close, a second close asks nothing
          again, since Keep compiling could not undo the choice. The lead folded `hold_close`'s two arms
          into one return; team_compiler's checks passed in the worktree (`.tmp/lead_verify.log` there)
-         - [ ] **closelook** the prompt in the built window beside the draft's (`draft_closerun_shot.py`),
-           reached as a member does: a compile running, another tool in view, the window's close
+         - [x] **closelook** the prompt in the built window beside the draft's (`draft_closerun_shot.py`),
+           reached as a member does: a compile running, another tool in view, the window's close. Taken
+           2026-12-13 with `striplook`: the close brings the Compiler into view under the draft's prompt
+           (title, sentence, both buttons, Keep compiling rightmost; `18_close_prompt.png` beside
+           `.tmp/lead/draft_closerun/prompt.png`); unanswered, the prompt goes when the run ends and the
+           window stays open. Not taken: Cancel and close itself. The maintainer then had the prompt's
+           sentence removed as obvious (DECISIONS 2026-12-13): draft, plan and code changed, the draft
+           captured again (`draft_closerun_shot.py`)
+         - [ ] **closelook2** the built prompt without its sentence beside the draft's, at the next look
          - [ ] **S1close** its SWE-2 round (shipped code), joined to `S1cancelstop`'s parts if they have
            not started
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
@@ -1039,10 +1050,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          fails, `enter_id`'s says "a refusal", and the grid's Esc test reads `typed_id` before and after
          `clear_typed_id`, seen failing on `typed_id` returning `None` (`mutccb771`'s three survivors there).
          export_grid 91; clippy and fmt clean. No round of its own
-       - [~] **A1gridids** Astra's round over the ID cell (`ids`, `gridids1fix`, `idfolderfirst`, `s2grididsfix`),
+       - [/] **A1gridids** Astra's round over the ID cell (`ids`, `gridids1fix`, `idfolderfirst`, `s2grididsfix`),
          owed now that the SWE-2 loop has ended. Briefed 2026-12-13 in `4cc-studio-temp/review_a1gridids` at
          `49191c6d7` (`.tmp/a1gridids.md`, five diffs, three briefs and both rounds' rulings there, 220 KB); it
-         settles `S2gridids`' three rejections. Running on Codex from 14:07 (`.tmp/a1gridids.run.log`)
+         settles `S2gridids`' three rejections. Run on Codex 14:07 to 14:20; its report
+         (`.tmp/a1gridids.report.md` there) waits for its ruling
        - [x] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
@@ -11979,8 +11991,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               `4cc-studio-temp/review_detail` at `9fd208870`, five parts re-split under ~650 diff lines each (the
               overseer, firing 228, found the first split's three parts over it): `.tmp/s1detail_a.md` the frame's
               code (610), `_b` `grid_rows.rs` alone (727, one module), `_c` the frame's tests in both crates, `_e`
-              the cells' paths tests and the kit pairing, `_d` the mutants' tests and exclusions (519). Under `accounts.md`, a round's two Flash Max reviews start once the round
-              before ends; its SWE-2.1 review waits for the next hour when one already ran in this one
+              the cells' paths tests and the kit pairing, `_d` the mutants' tests and exclusions (519). Under `accounts.md`, while no Devin sidekick runs, each part's
+              round starts as soon as the one before ends, its hour or not; a run the free-model limit stops is
+              resumed after the reset. Part a ran from 13:25; two of its runs met the limit and were resumed at
+              14:05, the second Flash Max review ending 14:13
           - [x] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
             (with the wearers' sentence), the kits, the portraits, the team files and the left-out count (its
             list, no double-click), as the draft's `oldExport` and `detailPanel` give them. A worn cell's To is
@@ -12684,7 +12698,7 @@ points there.
   test twin. Its dialog moved to `pick`, whose `#[cfg(test)]` twin panics as the other pickers' do; the
   perturbation fails the tests at once with no window; `studio_core`'s checks pass
   (`.tmp/lead/verify_pickguard.log`). Its review joins `A3ushell1`
-- [ ] **FMGUARD** the same risk in the file manager, found answering the maintainer's question on
+- [x] **FMGUARD** (`d91add7e9`) the same risk in the file manager, found answering the maintainer's question on
   `PICKGUARD`: `studio_core::files::open_folder` and `show_in_folder` start Explorer without blocking, and
   four callers in other crates reach them, so a flipped click check would open a window per frame. Both
   now panic under nextest (`NEXTEST_RUN_ID`, which a probe showed nextest sets and `cargo test` does not),

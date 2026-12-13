@@ -24,7 +24,6 @@ pub(crate) fn show(ui: &mut egui::Ui) -> Option<CloseChoice> {
         egui::Id::unique("close_prompt"),
         "A compile is running",
         |ui| {
-            ui.label("Cancelling writes nothing and replaces no CPK.");
             // `modal_buttons` lays its buttons out from the right, so the first is
             // the rightmost: Keep compiling ends the row, as the draft's does.
             let (keep, cancel) = modal_buttons(ui, |ui| {

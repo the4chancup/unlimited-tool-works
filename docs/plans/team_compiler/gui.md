@@ -542,7 +542,7 @@ A single primary action:
   While the DpFileList upgrade runs it is disabled: the upgrade has no Cancel.
 
   Closing the window during a compile brings the Compiler's view forward with a prompt, **A
-  compile is running**, `Cancelling writes nothing and replaces no CPK.`, and two buttons:
+  compile is running**, and two buttons:
   **Cancel and close** cancels the compile and closes the window once the run has ended;
   **Keep compiling** leaves both as they were (TC-GUI-23; the shell's part is `core/gui.md`'s
   close). During the DpFileList upgrade, which takes moments and has no Cancel, the close waits

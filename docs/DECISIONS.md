@@ -22357,3 +22357,11 @@ Why: a runaway mutant here ends at its test's timeout, and what it does meanwhil
 the desktop recovers, the temp folder is cleared. So neither guard is worth building ahead of a
 failure. The VPS lane's cap came from a run that filled that host's RAM and swap.
 Plan: `RUNBOOK.md` "Mutation runs and the VPS", the paragraph before the memory cap's.
+
+## 2026-12-13 — team_compiler — the close prompt drops its sentence
+Decision: the prompt that closing the window during a compile raises is its title, **A compile is
+running**, and its two buttons, **Cancel and close** and **Keep compiling**, with no sentence
+between them; "Cancelling writes nothing and replaces no CPK." goes.
+Why: the sentence told the member what they already expect of a cancelled compile, and every line
+on a prompt lowers the share of people who read any of it. The buttons say what each choice does.
+Plan: `plans/team_compiler/gui.md`, the Compile bullet's prompt paragraph.

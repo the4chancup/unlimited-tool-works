@@ -1638,7 +1638,7 @@ function linkOpen(scr, keys) {
 function closeRequest() {
   if (!S.run) return false;
   switchToTool("compiler");
-  window_("A compile is running", h("p", {}, "Cancelling writes nothing and replaces no CPK."),
+  window_("A compile is running", null,
     [button("Cancel and close", () => { closeWindow(); cancelRun(); closeAppWindow(); render(); }),
      button("Keep compiling", closeWindow)], "close-during-run");
   return true;
