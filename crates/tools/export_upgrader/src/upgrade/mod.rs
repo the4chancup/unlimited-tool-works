@@ -11,6 +11,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use aesthetics_export::{
     CanonicalListing, ListedEntry, ListedKind, SmallMetadata, SourceError, ValidationContext,
@@ -26,6 +27,7 @@ use studio_core::{
 use teams_list::TeamName;
 
 pub(crate) use self::read::{ExportRead, ReadOutcome, read_export};
+use crate::cancel::RunCancel;
 use crate::cli::{ABORTED, CLEAN, ERRORS, INVALID, UpgradeArgs};
 use crate::messages::{Code, INPUT, OUTPUT, extract_failed, issue_message, tool_message};
 use crate::source::{self, SourceFailure};
@@ -106,6 +108,7 @@ pub(crate) struct RunEvents {
     worst: Option<Severity>,
     dropped: bool,
     processed_sent: bool,
+    cancel: Arc<RunCancel>,
 }
 
 impl RunEvents {
@@ -119,13 +122,31 @@ impl RunEvents {
             worst: None,
             dropped: false,
             processed_sent: false,
+            cancel: Arc::default(),
         }
     }
 
     /// The event stream of the run after this one, none of its events sent
     /// yet: the next export of a run of several.
     fn next_run(&self) -> RunEvents {
-        RunEvents::new(&self.ctx, RunId(self.run_id.0 + 1))
+        RunEvents::new(&self.ctx, RunId(self.run_id.0 + 1)).cancelled_by(&self.cancel)
+    }
+
+    /// The event stream reading `cancel`'s checks instead of a never-cancelled
+    /// one.
+    fn cancelled_by(mut self, cancel: &Arc<RunCancel>) -> RunEvents {
+        self.cancel = Arc::clone(cancel);
+        self
+    }
+
+    /// The run's cancel check before an export or a staged file.
+    pub(crate) fn stop_here(&self) -> bool {
+        self.cancel.stop_here()
+    }
+
+    /// Whether the run stopped for the cancel.
+    fn stopped_run(&self) -> bool {
+        self.cancel.stopped_run()
     }
 
     /// How many exports the command runs one after the other, sent before
@@ -406,22 +427,29 @@ fn naming_line_name(path: &Path) -> String {
 /// line naming each export before its findings, a refused or aborted
 /// export's error as the last line of its block, and the tally of exports
 /// upgraded at the end. The exit code is the highest any export gave.
-pub(crate) fn run(args: &UpgradeArgs, ctx: &ToolContext) -> Result<u8, CliError> {
+pub(crate) fn run(
+    args: &UpgradeArgs,
+    ctx: &ToolContext,
+    cancel: &Arc<RunCancel>,
+) -> Result<u8, CliError> {
     let paths = export_paths(args)?;
     if let ([path], None) = (paths.as_slice(), &args.all) {
         // The export's own checks before the save's, as a run of one export
         // has always made them: the same refusal wins.
         let invocation = check_export(path, args)?;
         let save = load_save(args)?;
-        let mut events = RunEvents::new(ctx, FIRST_RUN);
+        let mut events = RunEvents::new(ctx, FIRST_RUN).cancelled_by(cancel);
         return upgrade_export(&invocation, args, save.as_ref(), &mut events);
     }
     let save = load_save(args)?;
-    let mut events = RunEvents::new(ctx, FIRST_RUN);
+    let mut events = RunEvents::new(ctx, FIRST_RUN).cancelled_by(cancel);
     events.exports_expected(paths.len());
     let mut worst = CLEAN;
     let mut upgraded = 0;
     for (index, path) in paths.iter().enumerate() {
+        if events.stop_here() {
+            return Ok(worst);
+        }
         if index > 0 {
             events = events.next_run();
             events.output(String::new());
@@ -433,6 +461,9 @@ pub(crate) fn run(args: &UpgradeArgs, ctx: &ToolContext) -> Result<u8, CliError>
         let exit_code = match outcome {
             Ok(exit_code) => exit_code,
             Err(error) => {
+                if events.stopped_run() {
+                    return Ok(worst);
+                }
                 // The progress line counts every export done once, whatever
                 // its outcome.
                 events.processed(INPUT);
@@ -504,13 +535,18 @@ fn write_export(mut read: ExportRead, events: &mut RunEvents) -> Result<u8, CliE
     for message in read.steps {
         events.message(message);
     }
-    write_planned(
+    if let Err(error) = write_planned(
         &staging,
         &read.planned,
         read.root_files.len(),
         events,
         |path| read.export.read(path),
-    )?;
+    ) {
+        if events.stopped_run() {
+            finish_staging(&staging, &read.output, false)?;
+        }
+        return Err(error);
+    }
     // Every player folder exists even when no file lands in it: an empty
     // face folder's player folder is what makes the compiler write the
     // blank face (step 3).

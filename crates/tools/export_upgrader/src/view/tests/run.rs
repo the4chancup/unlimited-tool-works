@@ -4,8 +4,14 @@
 use std::fs;
 
 use pes_version::PesVersion;
+use studio_core::{PipelineEvent, Severity, ShellRequest};
 
-use super::{button, click, draw_empty, open, painted, read_to_end, replace_save};
+use super::outcome::{colours, label_rects};
+use super::{
+    at_export, button, clean_old_export, click, draw_empty, fills_over, game_save, open, painted,
+    read_to_end, released_run, replace_save, scripted_run, tick_until_done, toggled, written,
+};
+use crate::messages::INPUT;
 use crate::test_support::complete_old;
 
 // EU-GUI-01
@@ -36,5 +42,110 @@ fn an_upgrade_the_parser_refuses_is_an_error_line_in_the_log() {
         texts.iter().any(|text| text == "Error - ")
             && texts.iter().any(|text| text.contains("'--savefile")),
         "the log paints the parse error: {texts:?}"
+    );
+}
+
+// EU-GUI-08
+#[test]
+fn cancel_stops_the_run_and_the_window_shows_what_it_wrote() {
+    let mut w = open("run_cancel", PesVersion::Pes21);
+    clean_old_export(&w, "co Autumn");
+    clean_old_export(&w, "co Summer");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+
+    let (release, cancel) = scripted_run(
+        &mut w,
+        &["co Autumn", "co Summer"],
+        vec![
+            at_export(0, written()),
+            at_export(0, PipelineEvent::ExportProcessed { export_id: INPUT }),
+            at_export(1, PipelineEvent::Output("Upgrading co Summer".to_owned())),
+        ],
+        Vec::new(),
+    );
+    let nodes = draw_empty(&mut w);
+    assert!(
+        !button(&nodes, "Cancel").is_disabled(),
+        "premise: Cancel is enabled while the run goes"
+    );
+    assert!(
+        !nodes.iter().any(|node| node.label() == Some("Upgrade")),
+        "premise: the run's button reads Cancel"
+    );
+    let cancel_button = button(&nodes, "Cancel");
+    click(&mut w, cancel_button);
+    assert!(w.tool.run.is_some(), "premise: the run has not ended");
+    assert!(cancel.is_cancelled(), "the click reached the run's cancel");
+
+    release.send(()).unwrap();
+    tick_until_done(&mut w);
+    let nodes = draw_empty(&mut w);
+    let line = w.tool.run_line.as_deref().expect("the run's line");
+    assert!(
+        line.starts_with("Cancelled after ") && line.ends_with(" · 1 written to exports"),
+        "{line}"
+    );
+    let last = w.tool.lines.last().expect("the log's last line");
+    assert_eq!(last.severity, Severity::Warning);
+    assert_eq!(last.body, "The run was cancelled");
+    assert!(
+        w.requests.try_recv().is_err(),
+        "a cancelled run publishes no notice"
+    );
+
+    let (done, full_ok, ..) = colours(&w);
+    let labels = label_rects(&nodes, "/co/");
+    assert_eq!(labels.len(), 2, "the two co exports' labels");
+    assert!(
+        fills_over(&w.window.shapes, labels[0], done),
+        "co Autumn's label paints Done"
+    );
+    assert!(
+        fills_over(&w.window.shapes, labels[1], full_ok),
+        "co Summer's label keeps the read's FullOk"
+    );
+    assert!(
+        toggled(button(&nodes, "Switch to the Compiler")),
+        "one export written gives Switch to the Compiler the accent"
+    );
+}
+
+// EU-GUI-08
+#[test]
+fn a_cancel_the_run_never_checked_ends_as_a_finished_run() {
+    let mut w = open("run_cancel_unchecked", PesVersion::Pes21);
+    clean_old_export(&w, "co Summer");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let release = released_run(&mut w);
+
+    let nodes = draw_empty(&mut w);
+    click(&mut w, button(&nodes, "Cancel"));
+    release.send(()).unwrap();
+    tick_until_done(&mut w);
+
+    draw_empty(&mut w);
+    let line = w.tool.run_line.as_deref().expect("the run's line");
+    assert!(
+        line.starts_with("Upgrade finished in "),
+        "a cancel past the last check ends as usual: {line}"
+    );
+    assert!(
+        !w.tool
+            .lines
+            .iter()
+            .any(|line| line.body == "The run was cancelled"),
+        "the log has no cancelled line"
+    );
+    let notice = w
+        .requests
+        .try_recv()
+        .expect("a finished run's notice was sent");
+    assert!(
+        matches!(notice, ShellRequest::Notify(_)),
+        "the finished run's notice: {notice:?}"
     );
 }

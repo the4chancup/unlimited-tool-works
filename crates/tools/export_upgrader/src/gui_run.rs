@@ -8,6 +8,7 @@
 
 use std::ffi::OsString;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::Instant;
 
@@ -20,6 +21,7 @@ use studio_core::{
 
 use export_grid::{CellKey, Row};
 
+use crate::cancel::RunCancel;
 use crate::grid_rows::{self, ReadRow};
 use crate::messages::{Code, TOOL_ID};
 use crate::{Tool, cli, upgrade};
@@ -275,7 +277,19 @@ impl Tool {
                     .collect()
             })
             .unwrap_or_default();
-        self.start_run(ctx, keys, move |ctx| cli::run(&matches, ctx));
+        let cancel = Arc::new(RunCancel::default());
+        let command_cancel = Arc::clone(&cancel);
+        self.start_run(ctx, keys, cancel, move |ctx| {
+            cli::run(&matches, ctx, &command_cancel)
+        });
+    }
+
+    /// Cancel's click while a run goes: the command reads it at its next
+    /// check.
+    pub(crate) fn cancel_run(&self) {
+        if self.run.is_some() {
+            self.cancel.cancel();
+        }
     }
 
     /// Starts `command` on a thread of its own as the window's run: an
@@ -289,12 +303,15 @@ impl Tool {
         &mut self,
         ctx: &ToolContext,
         keys: Vec<String>,
+        cancel: Arc<RunCancel>,
         command: impl FnOnce(&ToolContext) -> Result<u8, CliError> + Send + 'static,
     ) {
         self.lines.truncate(self.read_len);
         self.formatter = EventLines::new();
         self.upgraded = 0;
         self.written = false;
+        self.cancel = cancel;
+        self.ended = 0;
         self.run_keys = keys;
         self.run_written = vec![false; self.run_keys.len()];
         self.passed = 0;
@@ -333,6 +350,7 @@ impl Tool {
                 self.run_keys.clear();
                 self.run_written.clear();
                 self.passed = 0;
+                self.ended = 0;
                 self.outcome_rows = None;
                 self.run_line = None;
                 let (lines, cells) = self.reads.log();
@@ -393,6 +411,9 @@ impl Tool {
             if clean {
                 self.run_written[index] = true;
             }
+            if matches!(envelope.event, PipelineEvent::ExportProcessed { .. }) {
+                self.ended = index + 1;
+            }
         }
         if clean {
             self.upgraded += 1;
@@ -410,6 +431,17 @@ impl Tool {
     /// accent until the next run starts), `No export upgraded: check the log`
     /// in the error colour with no action when none was.
     fn finish_run(&mut self, ctx: &ToolContext) {
+        if self.cancel.stopped_run() {
+            self.lines
+                .push(LogLine::plain(Severity::Warning, "The run was cancelled"));
+            self.pass_exports(self.ended);
+            self.run_line = Some(crate::view::strip::cancelled_line(
+                self.run_started.elapsed(),
+                self.upgraded,
+            ));
+            self.written = self.upgraded > 0;
+            return;
+        }
         self.pass_exports(self.run_keys.len());
         self.run_line = Some(crate::view::strip::run_line(
             self.run_started.elapsed(),

@@ -18,6 +18,7 @@
 //! `naming`, the staging folder by `staging`, and every finding goes through
 //! the `messages` catalog.
 
+mod cancel;
 mod carried;
 mod cli;
 mod face_xml;
@@ -47,6 +48,7 @@ mod view;
 
 use std::io;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Instant;
 
 use pes_version::PesVersion;
@@ -55,6 +57,7 @@ use studio_core::{
     StudioTool, ToolActivity, ToolContext,
 };
 
+use crate::cancel::RunCancel;
 use crate::gui_run::{Discover, Reads};
 use crate::messages::TOOL_ID;
 
@@ -97,6 +100,10 @@ pub struct Tool {
     /// The upgrade's run while one goes; a window closed mid-run detaches its
     /// thread, as the Compiler's does.
     run: Option<CommandRun>,
+    /// The run's Cancel, read by the command on its thread.
+    cancel: Arc<RunCancel>,
+    /// The exports whose `ExportProcessed` has arrived this run.
+    ended: usize,
     /// The run's log formatter: export ids restart with each run, so it is
     /// reset at each start.
     formatter: EventLines,
@@ -149,6 +156,8 @@ impl Tool {
             file_manager: Box::new(export_grid::open_in_file_manager),
             catalog: messages::catalog(),
             run: None,
+            cancel: Arc::default(),
+            ended: 0,
             formatter: EventLines::new(),
             lines: Vec::new(),
             read_len: 0,
@@ -198,8 +207,10 @@ impl StudioTool for Tool {
 
     fn view(&mut self, ui: &mut egui::Ui, ctx: &ToolContext) {
         self.refresh(ctx);
-        if let Some(view::Intent::Upgrade) = view::show(ui, ctx, self) {
-            self.upgrade(ctx);
+        match view::show(ui, ctx, self) {
+            Some(view::Intent::Upgrade) => self.upgrade(ctx),
+            Some(view::Intent::Cancel) => self.cancel_run(),
+            None => {}
         }
     }
 
@@ -249,7 +260,8 @@ impl StudioTool for Tool {
     }
 
     fn cli_run(&self, matches: &clap::ArgMatches, ctx: &ToolContext) -> Result<u8, CliError> {
-        cli::run(matches, ctx)
+        let cancel = Arc::default();
+        cli::run(matches, ctx, &cancel)
     }
 
     /// The window's save discovery looks for saves of the version the sidebar's

@@ -19,9 +19,12 @@ use super::{
 /// shapes, since the accesskit tree reports a scrolled log's lines in its
 /// content's space, bounds that can reach the strip's row.
 fn strip_parts(w: &Window, nodes: &[accesskit::Node]) -> Vec<String> {
-    let upgrade = button(nodes, "Upgrade")
-        .bounds()
-        .expect("a widget has bounds");
+    let run_button = if nodes.iter().any(|node| node.label() == Some("Cancel")) {
+        button(nodes, "Cancel")
+    } else {
+        button(nodes, "Upgrade")
+    };
+    let upgrade = run_button.bounds().expect("a widget has bounds");
     let compiler = button(nodes, "Switch to the Compiler")
         .bounds()
         .expect("a widget has bounds");

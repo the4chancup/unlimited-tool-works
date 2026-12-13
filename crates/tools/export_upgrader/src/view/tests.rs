@@ -15,11 +15,15 @@ use egui::accesskit;
 use export_grid::{CellState, Outline, Position, RowBody, Tone, Width};
 use pes_version::PesVersion;
 use studio_core::{
-    ActionEffect, AppPaths, HelpTarget, NoticeKind, Settings, ShellRequest, StudioTool, ToolContext,
+    ActionEffect, AppPaths, Disposition, HelpTarget, NoticeKind, PipelineEvent,
+    PipelineEventEnvelope, RunId, Scope, Settings, ShellRequest, StudioTool, ToolContext,
 };
 
 use crate::Tool;
+use crate::cancel::RunCancel;
+use crate::messages::{Code, tool_message};
 use crate::test_support::scratch;
+use crate::upgrade::FIRST_RUN;
 
 mod detail;
 mod list;
@@ -599,14 +603,74 @@ fn upgrade_to_end(w: &mut Window, nodes: &[accesskit::Node]) {
     tick_until_done(w);
 }
 
+/// `event` addressed to the run's export at `index`, as the upgrade's own
+/// event stream addresses each export's events.
+fn at_export(index: u64, event: PipelineEvent) -> PipelineEventEnvelope {
+    PipelineEventEnvelope {
+        run_id: RunId(FIRST_RUN.0 + index),
+        export_id: None,
+        export_revision: None,
+        made_at: None,
+        event,
+    }
+}
+
+/// The `migration_clean` finding the upgrade sends for an export it wrote.
+fn written() -> PipelineEvent {
+    PipelineEvent::Message(tool_message(
+        Code::MigrationClean,
+        Scope::Run,
+        Disposition::Keep,
+        vec![],
+    ))
+}
+
+/// `tool.start_run` over `keys` with a command that sends `before`, waits for
+/// the test's release, sends `after`, then makes the upgrade's cancel check
+/// before its next export. Returns once `before` has reached the tool, with
+/// the release's sender and the run's cancel.
+fn scripted_run(
+    w: &mut Window,
+    keys: &[&str],
+    before: Vec<PipelineEventEnvelope>,
+    after: Vec<PipelineEventEnvelope>,
+) -> (std::sync::mpsc::Sender<()>, Arc<RunCancel>) {
+    let (sent_tx, sent_rx) = std::sync::mpsc::channel::<()>();
+    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+    let cancel = Arc::new(RunCancel::default());
+    let command_cancel = Arc::clone(&cancel);
+    let keys = keys.iter().map(|key| (*key).to_owned()).collect();
+    w.tool
+        .start_run(&w.ctx, keys, Arc::clone(&cancel), move |ctx| {
+            for envelope in before {
+                ctx.emit(envelope);
+            }
+            sent_tx
+                .send(())
+                .expect("the test waits for the first events");
+            release_rx.recv().expect("the test releases the run");
+            for envelope in after {
+                ctx.emit(envelope);
+            }
+            command_cancel.stop_here();
+            Ok(0)
+        });
+    sent_rx
+        .recv_timeout(Duration::from_secs(120))
+        .expect("the run sent its first events in 120 s");
+    tick(w);
+    (release_tx, cancel)
+}
+
 /// `tool.start_run` with a command the test releases through the sender it
 /// returns.
 fn released_run(w: &mut Window) -> std::sync::mpsc::Sender<()> {
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-    w.tool.start_run(&w.ctx, Vec::new(), move |_ctx| {
-        release_rx.recv().expect("the test releases the run");
-        Ok(0)
-    });
+    w.tool
+        .start_run(&w.ctx, Vec::new(), Arc::default(), move |_ctx| {
+            release_rx.recv().expect("the test releases the run");
+            Ok(0)
+        });
     release_tx
 }
 
@@ -1957,7 +2021,7 @@ fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
     ];
     let matches = crate::cli::command().try_get_matches_from(args).unwrap();
     assert_eq!(
-        crate::cli::run(&matches, &w.ctx).unwrap(),
+        crate::cli::run(&matches, &w.ctx, &Arc::default()).unwrap(),
         0,
         "the reference run"
     );
@@ -2251,29 +2315,45 @@ fn during_a_run_the_controls_are_disabled_and_the_window_repaints() {
         "premise: an idle frame asks for no repaint"
     );
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-    w.tool.start_run(&w.ctx, Vec::new(), move |_ctx| {
-        release_rx.recv().expect("the test releases the run");
-        Ok(0)
-    });
+    w.tool
+        .start_run(&w.ctx, Vec::new(), Arc::default(), move |_ctx| {
+            release_rx.recv().expect("the test releases the run");
+            Ok(0)
+        });
     let nodes = draw_empty(&mut w);
-    for label in ["Upgrade", "Switch to the Compiler"] {
-        assert!(
-            button(&nodes, label).is_disabled(),
-            "{label} is disabled while a run goes"
-        );
-    }
+    assert!(
+        !button(&nodes, "Cancel").is_disabled(),
+        "Cancel is enabled while a run goes"
+    );
+    assert!(
+        !nodes.iter().any(|node| node.label() == Some("Upgrade")),
+        "the run's button reads Cancel, not Upgrade"
+    );
+    assert!(
+        button(&nodes, "Switch to the Compiler").is_disabled(),
+        "Switch to the Compiler is disabled while a run goes"
+    );
     assert!(
         save_field(&nodes).is_disabled(),
         "the Save field is disabled while a run goes"
     );
-    // The disabled Upgrade's tip is the idle one only: the draft's `title` is
-    // `!run && !can`, so during a run a rest on it shows nothing.
-    assert!(
-        !tooltip_shows(&mut w, centre(button(&nodes, "Upgrade")), |text| {
-            text == "No old export is ready to upgrade"
-        }),
-        "no tip on the disabled Upgrade while a run goes"
-    );
+    // The enabled Cancel shows no tip.
+    let at = centre(button(&nodes, "Cancel"));
+    w.window
+        .ctx
+        .all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
+    draw(&mut w, vec![egui::Event::PointerMoved(at)]);
+    let mut tip = false;
+    for _ in 0..30 {
+        if draw_empty(&mut w)
+            .iter()
+            .any(|node| node.role() == accesskit::Role::Tooltip)
+        {
+            tip = true;
+            break;
+        }
+    }
+    assert!(!tip, "no tip on Cancel while a run goes");
     assert!(
         w.window.repaint_delay <= Duration::from_millis(100),
         "the frame asks for a repaint within 100 ms, not {:?}",

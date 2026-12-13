@@ -3,10 +3,12 @@
 //! exit code scripts read.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use clap::{Args, Command, FromArgMatches, Subcommand, ValueEnum};
 use studio_core::{CliError, ToolContext};
 
+use crate::cancel::RunCancel;
 use crate::messages::TOOL_ID;
 use crate::upgrade;
 
@@ -85,11 +87,15 @@ pub(crate) fn command() -> Command {
 }
 
 /// Runs a parsed `export-upgrader` command.
-pub(crate) fn run(matches: &clap::ArgMatches, ctx: &ToolContext) -> Result<u8, CliError> {
+pub(crate) fn run(
+    matches: &clap::ArgMatches,
+    ctx: &ToolContext,
+    cancel: &Arc<RunCancel>,
+) -> Result<u8, CliError> {
     let command = ExportUpgraderCommand::from_arg_matches(matches)
         .map_err(|error| CliError::new(INVALID, error))?;
     match command {
-        ExportUpgraderCommand::Upgrade(args) => upgrade::run(&args, ctx),
+        ExportUpgraderCommand::Upgrade(args) => upgrade::run(&args, ctx, cancel),
     }
 }
 

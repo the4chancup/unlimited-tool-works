@@ -20,6 +20,8 @@ use crate::messages::TOOL_ID;
 pub(crate) enum Intent {
     /// Upgrade: the run of `upgrade --all` over `old_exports` starts.
     Upgrade,
+    /// Cancel: the run in flight stops at its next check.
+    Cancel,
 }
 
 /// The grid's column groups, the Compiler's: a player's 23 positions, the
@@ -275,8 +277,9 @@ fn path_label(ui: &mut egui::Ui, path: &std::path::Path) {
 }
 
 /// The toolbar, a bottom panel above the log, right to left:
-/// - `Upgrade`, enabled once no run goes, no read runs, the last read left an
-///   export ready and the Save field is not empty;
+/// - `Upgrade`, enabled once no read runs, the last read left an export ready
+///   and the Save field is not empty; while a run goes it reads `Cancel`,
+///   enabled, with no tip;
 /// - `Switch to the Compiler`, enabled whenever no run goes, and drawn in the
 ///   accent once a run has written an export, until the next run starts;
 /// - the strip (`strip::parts`).
@@ -290,11 +293,11 @@ fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: bool)
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let upgrade = add_enabled(
                     ui,
-                    !running
-                        && !tool.reads.is_running()
-                        && tool.reads.any_ready()
-                        && !tool.save_text.is_empty(),
-                    egui::Button::new("Upgrade"),
+                    running
+                        || (!tool.reads.is_running()
+                            && tool.reads.any_ready()
+                            && !tool.save_text.is_empty()),
+                    egui::Button::new(if running { "Cancel" } else { "Upgrade" }),
                 );
                 let upgrade = if running {
                     upgrade
@@ -326,7 +329,11 @@ fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: bool)
                 }
                 let parts = strip::parts(tool);
                 show_strip(ui, &parts, &mut tool.log_panel);
-                upgrade.clicked().then_some(Intent::Upgrade)
+                upgrade.clicked().then_some(if running {
+                    Intent::Cancel
+                } else {
+                    Intent::Upgrade
+                })
             })
             .inner
         })
