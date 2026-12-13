@@ -1548,3 +1548,77 @@ fn the_menu_starts_its_grid_12_under_the_title_and_ends_in_close_at_the_right() 
         "Close's right is 13 inside the menu's, not {right}"
     );
 }
+
+// The draft gives every dropdown the width of its longest choice: each of
+// the menu's combos is narrower than egui's default combo width and wide
+// enough for its longest label between the side padding and the arrow.
+#[test]
+fn the_menu_s_dropdowns_are_as_wide_as_their_longest_choice() {
+    let dir = TestDir::new("settings_combo_width");
+    let (a, calls_a) = stub("a", "A", None);
+    let Shell { mut app, .. } = shell_with(
+        test_settings(dir.path()),
+        vec![a],
+        &[],
+        Some(dir.path().to_path_buf()),
+        vec![calls_a],
+    );
+    let egui_ctx = test_context();
+
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
+    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
+    let style = egui_ctx.global_style();
+    let spacing = &style.spacing;
+    let font = egui::TextStyle::Button.resolve(&style);
+    let galley = |text: &str| {
+        f64::from(
+            egui_ctx
+                .fonts_mut(|fonts| {
+                    fonts.layout_no_wrap(text.to_owned(), font.clone(), egui::Color32::WHITE)
+                })
+                .size()
+                .x,
+        )
+    };
+    let dropdowns: [(&str, Vec<String>); 2] = [
+        (
+            "PES version",
+            PesVersion::ALL
+                .into_iter()
+                .map(|version| crate::shell::sidebar::version_label(version, false))
+                .collect(),
+        ),
+        (
+            "Theme",
+            [
+                super::theme_label(Theme::Dark).to_owned(),
+                super::theme_label(Theme::Light).to_owned(),
+            ]
+            .to_vec(),
+        ),
+    ];
+    for (label, choices) in &dropdowns {
+        let bounds = widget_on_row(&nodes, label, Role::ComboBox)
+            .bounds()
+            .expect("the combo has bounds");
+        let width = bounds.x1 - bounds.x0;
+        assert!(
+            width < f64::from(spacing.combo_width),
+            "{label}: {width} is egui's default combo width or wider"
+        );
+        let room = width
+            - 2.0 * f64::from(spacing.button_padding.x)
+            - f64::from(spacing.icon_spacing)
+            - f64::from(spacing.icon_width);
+        let widest = choices
+            .iter()
+            .map(|text| galley(text))
+            .fold(0.0_f64, f64::max);
+        assert!(
+            widest <= room + 0.01,
+            "{label}: its longest choice needs {widest} but only {room} is left \
+             between the side padding and the arrow"
+        );
+    }
+}

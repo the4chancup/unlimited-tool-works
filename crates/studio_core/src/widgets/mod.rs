@@ -46,7 +46,7 @@ pub use choice::{
     RADIO_EDGE, checkbox, checkbox_mixed, checkbox_row, checkbox_without_text, radio, radio_value,
 };
 pub use collapsing_header::collapsing_header;
-pub use combo::{combo_item, combo_label, combo_separator};
+pub use combo::{combo_item, combo_label, combo_separator, combo_width};
 pub use dock::BottomDock;
 pub use enabled::{add_enabled, add_enabled_ui};
 pub use in_use_frame::in_use_frame;

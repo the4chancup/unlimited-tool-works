@@ -1,6 +1,7 @@
 //! The rows a combo's open list shares: `combo_item` (`selectable_value`)
 //! and `combo_label` (`selectable_label`), and `combo_separator` between
-//! groups of them. The rows meet: each is a control's height and the item
+//! groups of them. `combo_width` is the width a combo's labels need. The
+//! rows meet: each is a control's height and the item
 //! spacing's gap together (21 points in the suite's theme), with nothing
 //! between two, so every click in the list lands on a row. egui lays its
 //! rows a gap apart, and the popup's `Area` widget, which senses a click
@@ -65,6 +66,32 @@ where
         response.mark_changed();
     }
     response
+}
+
+/// The width a `ComboBox` needs so its longest of `labels` fits whole
+/// between the button's side padding and its arrow: the widest label's
+/// galley at the button font, both side margins, the icon's gap and its
+/// square. Pass every label the open list can show, not only the selected
+/// one: the popup is as wide as the button.
+pub fn combo_width(ui: &egui::Ui, labels: impl IntoIterator<Item = impl AsRef<str>>) -> f32 {
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let widest = labels
+        .into_iter()
+        .map(|label| {
+            ui.ctx()
+                .fonts_mut(|fonts| {
+                    fonts.layout_no_wrap(
+                        label.as_ref().to_owned(),
+                        font.clone(),
+                        egui::Color32::PLACEHOLDER,
+                    )
+                })
+                .size()
+                .x
+        })
+        .fold(0.0_f32, f32::max);
+    let spacing = ui.spacing();
+    widest + 2.0 * spacing.button_padding.x + spacing.icon_spacing + spacing.icon_width
 }
 
 #[cfg(test)]

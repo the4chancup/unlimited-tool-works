@@ -51,7 +51,8 @@ pub fn path_row(
     path_row_commit(ui, label, key, tip, kind, buffer, current).is_some()
 }
 
-/// A text row: a path row without Browse, its edit egui's default width. The edit
+/// A text row: a path row without Browse, its edit `PATH_EDIT_WIDTH` wide
+/// as a path row's is, so the menu's fields are one width. The edit
 /// binds `buffer` and commits it to `current` when it loses focus or Enter is
 /// pressed, returning whether the commit changed the setting; while the row has no
 /// focus the buffer follows `current`.
@@ -65,7 +66,9 @@ pub fn text_row(
 ) -> bool {
     let label = row_label(ui, label, key, tip);
     let response = ui
-        .add(text_box(egui::TextEdit::singleline(buffer)))
+        .add(text_box(
+            egui::TextEdit::singleline(buffer).desired_width(PATH_EDIT_WIDTH),
+        ))
         .labelled_by(label.id);
     ui.end_row();
     commit_edit(ui, &response, buffer, current)
@@ -81,10 +84,11 @@ pub(crate) enum PathCommit {
     Picked,
 }
 
-/// The path edit's width: the one that shows Steam's PES 2019 install path
-/// whole. Its galley is 434 points wide at the 12.5-point body font, inside
-/// the 456 points the edit's 8-point margin on each side leaves; the menu's
-/// width test measures it.
+/// The width of every settings row's edit, path and text alike: the one
+/// that shows Steam's PES 2019 install path whole. Its galley is 434
+/// points wide at the 12.5-point body font, inside the 456 points the
+/// edit's 8-point margin on each side leaves; the menu's width test
+/// measures it.
 const PATH_EDIT_WIDTH: f32 = 472.0;
 
 /// `path_row`, saying which way the setting changed: the PES folder row stores a
@@ -228,5 +232,57 @@ mod tests {
         assert_eq!(stored, "4cc_75_midcup");
         let (_, (_, committed, _, _)) = frame(&ctx, Vec::new(), &mut draw);
         assert!(!committed, "the next frame commits nothing more");
+    }
+
+    // The menu's text fields and path fields are one width, as the draft's
+    // are: a text row's edit is exactly a path row's.
+    #[test]
+    fn a_text_row_s_edit_is_as_wide_as_a_path_row_s() {
+        let ctx = context(egui::Theme::Dark);
+        ctx.enable_accesskit();
+        let (mut text_buffer, mut text_current) = (String::new(), "name".to_owned());
+        let (mut path_buffer, mut path_current) = (String::new(), "folder".to_owned());
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1200.0, 300.0),
+            )),
+            ..Default::default()
+        };
+        let mut edits = Vec::new();
+        for _ in 0..2 {
+            let mut output = ctx.run_ui(input.clone(), |ui| {
+                egui::Grid::new("rows").num_columns(2).show(ui, |ui| {
+                    text_row(ui, "Name", "name", "", &mut text_buffer, &mut text_current);
+                    path_row(
+                        ui,
+                        "Folder",
+                        "folder",
+                        "",
+                        PathKind::Folder,
+                        &mut path_buffer,
+                        &mut path_current,
+                    );
+                });
+            });
+            edits = output
+                .platform_output
+                .accesskit_update
+                .take()
+                .expect("AccessKit is enabled on the context")
+                .nodes
+                .into_iter()
+                .filter(|(_, node)| node.role() == egui::accesskit::Role::TextInput)
+                .filter_map(|(_, node)| node.bounds().map(|bounds| bounds.x1 - bounds.x0))
+                .collect();
+            // Nothing renders here, so the frame's texture deltas are dropped
+            // on purpose.
+            output.drop_without_applying_deltas();
+        }
+        assert_eq!(edits.len(), 2, "premise: the two edits are drawn");
+        assert!(
+            (edits[0] - edits[1]).abs() < 0.5,
+            "the text row's edit is the path row's width: {edits:?}"
+        );
     }
 }

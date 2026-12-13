@@ -5,6 +5,7 @@ use egui::accesskit::Role;
 
 use super::*;
 use crate::settings::{DdsCompression, from_table};
+use crate::view::settings_form::{DDS_CHOICES, dds_label};
 
 /// One frame of `tool`'s settings section with `events` as its input; its nodes.
 fn section(
@@ -335,4 +336,48 @@ fn every_row_s_label_tooltip_leads_with_its_settings_key() {
         });
         assert!(shown, "no tooltip led with {lead:?} over {label:?}");
     }
+}
+
+// The draft gives the dropdown the width of its longest choice: the DDS
+// compression combo is narrower than egui's default combo width and wide
+// enough for its longest label between the side padding and the arrow.
+#[test]
+fn the_dds_compression_combo_is_as_wide_as_its_longest_choice() {
+    let ctx = settings_only_context();
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = section(&mut window, &mut tool, &ctx, Vec::new());
+    let bounds = node_rect(widget_on_row(&nodes, "DDS compression", Role::ComboBox))
+        .expect("the combo has bounds");
+    let style = window.ctx.global_style();
+    let spacing = &style.spacing;
+    assert!(
+        bounds.width() < spacing.combo_width,
+        "the combo is egui's default width or wider: {}",
+        bounds.width()
+    );
+    let font = egui::TextStyle::Button.resolve(&style);
+    let widest = DDS_CHOICES
+        .iter()
+        .map(|choice| {
+            window
+                .ctx
+                .fonts_mut(|fonts| {
+                    fonts.layout_no_wrap(
+                        dds_label(*choice).to_owned(),
+                        font.clone(),
+                        egui::Color32::WHITE,
+                    )
+                })
+                .size()
+                .x
+        })
+        .fold(0.0_f32, f32::max);
+    let room =
+        bounds.width() - 2.0 * spacing.button_padding.x - spacing.icon_spacing - spacing.icon_width;
+    assert!(
+        widest <= room + 0.01,
+        "the longest choice needs {widest} but only {room} is left \
+         between the side padding and the arrow"
+    );
 }
