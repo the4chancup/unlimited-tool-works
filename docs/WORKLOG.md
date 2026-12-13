@@ -43,7 +43,8 @@ each line saying what it waits on.
 - The Export upgrader's window: the third part of its first SWE-2 round has ended, its rulings next
   (`S1euviewview`).
 - The Compiler's window: Cancel during a compile runs on Opus (`cancel`, its first slice `stop`), and
-  the ID cell's second SWE-2 round is running (`S2gridids`).
+  the ID cell's second SWE-2 round has ended, its rulings next (`S2gridids`). Astra reviews the Squad
+  screen's Cards toggle (`A1sqshow`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -109,12 +110,14 @@ each line saying what it waits on.
   and the window itself (`euview/run/view`); the first's review round is ruled, ending its loop, and its
   closing fixes made (`s1euviewsharefix`); the window's look is taken, its three differences from the draft
   fixed (`euviewlookfix`) and seen again, the empty state's spacing after that look fixed too
-  (`euviewrelookfix`), the window's round next. The Compiler's settings form is
+  (`euviewrelookfix`); the window's first review round is ruled, 23 accepted over its three parts, one on a
+  real input, so its fixes run (`s1euviewviewfix`) and a second round follows. The Compiler's settings form is
   merged and its look taken, its two differences from the draft fixed (`settingslookfix`), its review
   round next (`GRID/rest/settings`). The `--gui` launch that compiles and may close the window is
   merged (`autorun`), its round owed; Cancel's first slice runs (`cancel`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
-  committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`).
+  committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
+  `conflict`'s round is ruled, ending its loop, its closing fixes next.
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -814,7 +817,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        `JoinHandle`, where DECISIONS 2026-10-19 "a run's events wake the GUI on emit" sends the verdict as the
        run channel's last message before a wake (`S1euviewshare-3`). A run that `autorun` started and the
        member cancels never closes the window, whatever its exit code (TC-GUI-18). Its code map, a SWE-2
-       Flash search, ran 2026-12-13 03:42 to 03:47 in `4cc-studio-temp/search_cancel` at `6f2350910` (brief
+       Flash search, ran 2026-12-13 03:42 to 03:45 in `4cc-studio-temp/search_cancel` at `6f2350910` (brief
        `.tmp/cancel.md`, findings `.tmp/cancel.findings.md` there). It found that nothing but the writer's
        own failure cancels a run today, that a budget cancelled mid-run would still promote the partial
        CPK, and that no tool reports a run in flight to the close or the status bar. Sliced in three, in
@@ -875,7 +878,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            width test (seen red); `has_settings_view` returning false fails `studio`'s registry test, which
            the crate's mutation run does not run
        - [ ] **A1gridsettings** Astra's round over the section, its width fix and `s1gridsettingsfix`, owed
-         now that the SWE-2 loop has ended
+         now that the SWE-2 loop has ended. Briefed 2026-12-13 in `4cc-studio-temp/review_a1gridsettings` at
+         `bedc9dcfd` (`.tmp/a1gridsettings.md`, three diffs there, 68 KB), queued on Codex after `A1sqshow`
        - [x] **settingslook** the built menu's Compiler section beside the draft's, in a build whose version
          carries `vgl27` (every other build keeps the Compiler command-line only and leaves its section out).
          Seen 2026-12-13 on the `look_grid` build at `ccb771b42` (its Compiler taken off `CLI_ONLY`), opened
@@ -928,10 +932,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          sidekick re-exported `typed_id` in `export_grid/src/lib.rs`, outside its files, which a `pub fn` in a
          private module needs. Merged 2026-12-12 21:57 (`7da7b0b2a`, merge `95b3df615`): export_grid 91,
          team_compiler 1,109 and its CLI suite 702, studio 98; clippy and fmt clean
-       - [~] **S2gridids** the loop's second round, over `gridids1fix`, `idfolderfirst` and `mut60278`'s tests
+       - [/] **S2gridids** the loop's second round, over `gridids1fix`, `idfolderfirst` and `mut60278`'s tests
          (`651281cd8`): briefed 2026-12-12 in `4cc-studio-temp/review_s2gridids` at `651281cd8`
          (`.tmp/s2gridids.md`, diffs `.tmp/gridids1fix.diff`, `.tmp/idfolderfirst.diff` and
-         `.tmp/mut60278.diff`), started 2026-12-13 03:52
+         `.tmp/mut60278.diff`), run 2026-12-13 03:52 to 04:18, its rulings next
        - [x] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
@@ -2383,7 +2387,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               heading row's comment loses its wrong reason. Each test seen red on its wrong versions, each
               text read against the code (the lead's rulings file, after "Round S1sqshow"). save_editor's
               1,359 and 68 tests, clippy and fmt clean
-            - [ ] **A1sqshow** Astra's round over `sqshow` and `sqtoggleblue` (`ccb771b42`), for a Codex window
+            - [~] **A1sqshow** Astra's round over `sqshow` and `sqtoggleblue` (`ccb771b42`), for a Codex window.
+              Briefed 2026-12-13 in `4cc-studio-temp/review_a1sqshow` at `bedc9dcfd` (`.tmp/a1sqshow.md`, diff
+              `.tmp/a1sqshow.diff`, 68 KB: `98efd4a74`, `ccb771b42` and `s1sqshowfix`'s `ea355f75e`), run on Codex
+              from 04:20 (log `.tmp/a1sqshow.run.log`)
             - [x] **uniquelabel** merged 2026-12-13 (`3d5ec708c`): the tests' `node_labeled` refuses a label two widgets carry, so a slice that
               adds a second widget of one name fails the tests that look it up (prevention, S1sqshow-2).
               Ran 2026-12-13 00:14 to 00:41 on SWE-2 Flash Medium in `4cc-studio-temp/sk_uniquelabel`
@@ -11461,6 +11468,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         a version that drops the player was run instead. The lead reworded the catalog row's `when` for members.
         Committed 2026-12-12 (`cb75fe83d`): team_compiler's 1,047 and its CLI suite's 683 tests, clippy and fmt
         clean
+    - [x] **conflict** its round: briefed in `4cc-studio-temp/sk_squad_s3b` (`.tmp/a1conflict.md`, diff
+      `.tmp/a1conflict.diff`, 42 KB, its two commits), the worktree at `cb75fe83d`; run on Codex XHigh
+      2026-12-13 04:05 to 04:16. Ruled 04:22 (the lead's rulings file, "Round A1conflict"): 8 of 16 accepted,
+      none on a real input, so Astra's loop on `conflict` ends; the closing fixes owe no round
+      - [ ] **a1conflictfix** those fixes, one SWE-2 Flash Medium slice on `sk/findings` in `sk_squad_s3b`:
+        four tests made to fail on their wrong versions (equal-size pictures, an identical path first, the
+        whole findings list, TC-TEX-18's second export checked), two orientations made rows of one test, three
+        texts (the spec's exception and memory bound, the catalog row with the help's copy and the doc), and
+        the nit's early return
   - [ ] **A1held** the other held branches, one round each: `sk/saveearly`, `sk/shirtnum`, `sk/pitch`, `sk/portraits`,
     `sk/firstrun`, `sk/rulesundo`, `sk/music`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines).
     `sk/pitch` and `sk/portraits` change one file from different bases: the later of their two rounds asks whether both
@@ -11547,15 +11563,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           later commits left it, in three parts, each started when the round before it ends: the slice's
           code (`.tmp/s1euviewview_a.md`, run 2026-12-13 02:03 to 02:33), its tests
           (`.tmp/s1euviewview_b.md`, run 02:34 to 03:26), and the fixes `euviewlookfix` and `euviewrelookfix`,
-          code and tests (`.tmp/s1euviewview_c.md`, about 660 lines; `S1euviewlookfix`; run 03:29 to 03:52,
-          its rulings next). Part A
+          code and tests (`.tmp/s1euviewview_c.md`, about 660 lines; `S1euviewlookfix`; run 03:29 to 03:52).
+          Part A
           ruled 02:37 (the lead's rulings file, under its name): 6 of 12 accepted, one of reach (a), a tip
           during a run. Part B ruled 03:28: 14 of 34 accepted, none of reach (a), ten tests that pass on a
           wrong version (the empty `old_exports` the bundle ships, the plural, a second run, a version with no
           save, Upgrade with no export, the newest save, the help link, Switch while idle, the mtimes, the
-          accent's edge) and four against a rule or the brief. Whether the loop goes on waits for part C's
-          count. The fixes go to one slice after part C, `s1euviewviewfix`: the run moved out of `view/`, the
-          Save field's width, Upgrade's tip, five doc comments, part B's tests
+          accent's edge) and four against a rule or the brief. Part C ruled 03:57: 3 of 12 accepted, none of
+          reach (a): the empty state's frame width untested, `dashed_rect` untested in studio_core, the empty
+          state's doc giving its gap as 8 points where egui's spacing makes it 11. Over the three parts, 23
+          accepted with one (a), so the loop runs a second round over the fixes
+          - [~] **s1euviewviewfix** the round's fixes, in one slice: the run moved out of `view/` into
+            `gui_run.rs`, Upgrade's tip only with no run, the Save field taking the row's free width, eight doc
+            comments, and fifteen tests that each fail on a wrong version the round named. On SWE-2 Flash
+            Medium from 2026-12-13 04:02 in `4cc-studio-temp/sk_euviewviewfix` (branch `sk/euviewviewfix`,
+            brief `.tmp/brief_euviewviewfix.md` there, log `.tmp/sk_euviewviewfix.log`)
+          - [ ] **S2euviewview** the loop's second round (shipped code), over `s1euviewviewfix` once merged
         - [/] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
           each notice, walked in from the sidebar as a tester's build shows it. Seen 2026-12-12 on the
           `look_grid` build at `ccb771b42` (`.tmp/lead/euviewlook/`: `b_empty.png` beside `draft_empty.png`,
@@ -11582,8 +11605,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             of both events, their expected lines unchanged. Each test seen red on its wrong versions (the
             report, `.tmp/euviewlookfix_brief.notes.md`); the lead's rerun of the touched crates' tests,
             clippy and fmt passed (`.tmp/lead/euviewlookfix_verify.log`)
-            - [ ] **S1euviewlookfix** its SWE-2 round (shipped code), `euviewrelookfix`'s commit with it: runs
-              as `S1euviewview`'s part C
+            - [x] **S1euviewlookfix** its SWE-2 round (shipped code), `euviewrelookfix`'s commit with it: ran
+              as `S1euviewview`'s part C, ruled 2026-12-13 03:57
             - [x] **euviewrelook** the three seen fixed in a built window beside the draft: 2026-12-13 on the
               `look_grid` build at `3d5ec708c` (`.tmp/lead/euviewrelook/`: `b_refused.png`, a run refusing `co
               Spring`, its output folder already there: `Error - co Spring - the output folder … already
