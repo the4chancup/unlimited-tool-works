@@ -22314,3 +22314,16 @@ place of a missing `Collar` draw a gap down the middle that the draft's empty wi
 not have.
 Plan: `plans/export_upgrader.md` "GUI", the "Two looks, one set of cells" bullet's left-out
 clause.
+
+## 2026-12-13 — export_upgrader — the detail window in the Compiler's form, in the draft too
+Decision: the Export upgrader's draft shows its detail window in the Compiler's form, as
+2026-11-22 chose for the build:
+- the state's name on a grey line, with no square;
+- the notes, then each finding with its code linking to the help, or "No findings.".
+
+Paths inside an export are written with `/`, as the Compiler's window and both tools' log lines
+write them; a full Windows path keeps `\`. A kit cell's From lists its config, which the read
+decodes and writes as `config.toml` rather than copies.
+Why: the upgrader's draft predated the 2026-11-22 decision, so a brief read from it would build a
+second window. The config is the first file a kit is read from.
+Plan: `plans/export_upgrader.md` "GUI", the detail window.

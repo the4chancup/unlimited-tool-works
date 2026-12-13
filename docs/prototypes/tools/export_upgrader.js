@@ -153,25 +153,26 @@ function oldExport(key, name, o = {}) {
     label: { status: "fullOk", codes: [] }, special: o.special || null,
     faces: {}, boots: {}, gloves: {}, kits: {}, files: {}, left: o.left || [], shared: [] };
   for (let n = 1; n <= count; n++)
-    x.faces[n] = cell(`Faces\\XXX${pad(n)} - Player ${pad(n)}`, `Players\\${player(n)}`);
+    x.faces[n] = cell(`Faces/XXX${pad(n)} - Player ${pad(n)}`, `Players/${player(n)}`);
   for (const [kind, folder, list] of [["boots", "Boots", o.boots || []], ["gloves", "Gloves", o.gloves || []]])
     for (const [id, title, wearers, kept] of list) {
-      const src = `${folder}\\${kind[0] === "b" ? "k" : "g"}${id} - ${title}`;
+      const src = `${folder}/${kind[0] === "b" ? "k" : "g"}${id} - ${title}`;
       const own = wearers.length === 1 && !kept;
       if (!own) x.shared.push({ kind, id, title, wearers,
-        cell: cell(src, `${folder}\\${title}`, { id, title, wearers }) });
+        cell: cell(src, `${folder}/${title}`, { id, title, wearers }) });
       for (const n of wearers)
-        x[kind][n] = cell(src, own ? `Players\\${player(n)}` : `Players\\${player(n)}\\${title}.${kind}`,
+        x[kind][n] = cell(src, own ? `Players/${player(n)}` : `Players/${player(n)}/${title}.${kind}`,
           { id, title, wearers, link: !own });
     }
   for (const [slot, a, b] of o.kits || [["GK", "#202020", "#f0f0f0"], ["K1", "#c02020", "#f0f0f0"], ["K2", "#f0f0f0", "#2040a0"]]) {
     const stem = slot === "GK" ? "g1" : "p" + slot[1];
-    x.kits[slot] = cell([`Kit Configs\\XXX\\XXX_DEF_${stem}_realUni.bin`, `Kit Textures\\u0XXX${stem}.dds`,
-      "Team Note.txt: the kit's colors"], `Kits\\${stem}`, { swatch: [a, b] });
+    const n = +slot[1] || 1, nth = n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
+    x.kits[slot] = cell([`Kit Configs/XXX_DEF_${slot === "GK" ? "GK" : ""}${nth}_realUni.bin`,
+      `Kit Textures/u0XXX${stem}.dds`, `${key} Note.txt: the kit's colors`], `Kits/${stem}`, { swatch: [a, b] });
   }
-  x.portraits = cell("Portraits\\player_XXXNN.dds", "Portraits\\NN.dds", { count: o.portraits ?? count });
+  x.portraits = cell("Portraits/player_XXXNN.dds", "Portraits/NN.dds", { count: o.portraits ?? count });
   x.files.Note = cell(`${key} Note.txt`, "colors.txt, notes.txt");
-  x.files.Logo = cell("Logo\\emblem_XXX_r_ll.png", "logo.png");
+  x.files.Logo = cell("Logo/emblem_XXX_r_ll.png", "logo.png");
   x.files.Common = cell("Common", "Common");
   if (o.collars !== false) x.files.Collar = cell("Collars", "Collars");
   return x;
@@ -184,9 +185,9 @@ const EGG_BOOTS = [["0915", "Crocs", [5]], ["0916", "Sandals", [7, 9]], ["0917",
 const EGG_GLOVES = [["2635", "Mitts", [1]], ["2636", "Oven", [12, 23]]];
 function sampleExports() {
   const egg = oldExport("EGG", "/egg/", { boots: EGG_BOOTS, gloves: EGG_GLOVES,
-    left: [["Boots\\k0919 - Spare", "no player of the save wears boots 0919"],
-      ["Faces\\XXX05 - Snuffy old", "a second face folder for player 05"],
-      ["Other\\readme.txt", "a file the old compiler did not use"]] });
+    left: [["Boots/k0919 - Spare", "no player of the save wears boots 0919"],
+      ["Faces/XXX05 - Snuffy old", "a second face folder for player 05"],
+      ["Other/readme.txt", "a file the old compiler did not use"]] });
   mark(egg.faces[9], "warning", "roster_slot_empty", "The save's roster has no player on slot 09: the folder gets no settings.toml");
   const co = oldExport("co", "/co/", { old: "co Spring.zip", archive: true, tag: "Full",
     boots: [["1265", "Studs", [10]]], gloves: [["2985", "Latex", [1]]], collars: false,
@@ -206,7 +207,7 @@ function sampleExports() {
   const more = ["3", "aco", "bant", "d", "diy"].map((key, i) => oldExport(key, `/${key}/`, {
     boots: i % 2 ? [[`${pad(i)}40`, "Boots " + key, [4 + i]]] : [],
     gloves: i === 2 ? [[`${pad(i)}90`, "Gloves " + key, [1]]] : [] }));
-  mark(more[3].portraits, "error", "portrait_conflict", "Portraits\\player_XXX04.dds and the face folder's own portrait differ");
+  mark(more[3].portraits, "error", "portrait_conflict", "Portraits/player_XXX04.dds and the face folder's own portrait differ");
   return { many: [more[0], a, more[1], adv, an, at, b, more[2], biz, co, more[3], more[4], egg], few: [egg, co, at] };
 }
 
@@ -236,7 +237,7 @@ const messageOf = code => (catalog(code) ? catalog(code).when.replaceAll("`", ""
 const BLOCKS = {
   noTeam: x => `The save holds no team named ${x.name}`,
   newFormat: () => "Already in the UTW format",
-  exists: x => `exports\\${outName(x)} already exists` };
+  exists: x => `exports/${outName(x)} already exists` };
 // A team missing from the save needs no save under loose.
 const blocked = x => x.special && !(x.special === "noTeam" && S.loose)
   ? BLOCKS[x.special](x) : null;
@@ -343,7 +344,7 @@ function oldPath(x, at) {
   if (x.archive || at.what === "label") return x.old;
   if (at.what === "portraits") return `${x.old}\\Portraits`;
   const c = cellOfAt(x, at);
-  return c ? `${x.old}\\${c.src[0]}` : null;
+  return c ? `${x.old}\\${c.src[0].replaceAll("/", "\\")}` : null;
 }
 const openOld = path => window_("Open folder",
   h("p", {}, "The file manager opens here, on ", h("span", { class: "mono" }, `${EXE_FOLDER}\\old_exports\\${path}`), "."),
@@ -542,8 +543,8 @@ function flowOf(x) {
   gapAfter(L); gapAfter(R);
   // The kits: configs, textures and the Note's colours, into a folder a kit.
   const kitCells = Object.values(x.kits), anyKit = { what: "kit", slot: Object.keys(x.kits)[0] };
-  const configs = node(L, "kc", "Kit Configs\\", "kits", kitCells, anyKit);
-  const textures = node(L, "kt", "Kit Textures\\", "kits", kitCells, anyKit);
+  const configs = node(L, "kc", "Kit Configs/", "kits", kitCells, anyKit);
+  const textures = node(L, "kt", "Kit Textures/", "kits", kitCells, anyKit);
   const note = node(L, "note", x.files.Note.src[0], "plain", [x.files.Note], { what: "file", slot: "Note" });
   for (const [k, c] of Object.entries(x.kits)) {
     const kitBox = node(R, "k" + k, c.dst, "kits", [c], { what: "kit", slot: k }, { sub: k + ": texture, settings, colors" });
@@ -551,8 +552,8 @@ function flowOf(x) {
   }
   gapAfter(R);
   edge(note, node(R, "colors", x.files.Note.dst, "plain", [x.files.Note], { what: "file", slot: "Note" }), "plain");
-  edge(node(L, "po", "Portraits\\", "plain", [x.portraits], { what: "portraits", slot: "" }),
-    node(R, "po", `Portraits\\01.dds … ${pad(x.portraits.count)}.dds`, "plain", [x.portraits], { what: "portraits", slot: "" }), "plain");
+  edge(node(L, "po", "Portraits/", "plain", [x.portraits], { what: "portraits", slot: "" }),
+    node(R, "po", `Portraits/01.dds … ${pad(x.portraits.count)}.dds`, "plain", [x.portraits], { what: "portraits", slot: "" }), "plain");
   for (const name of ["Logo", "Common", "Collar"]) if (x.files[name])
     edge(node(L, name, x.files[name].src[0], "plain", [x.files[name]], { what: "file", slot: name }),
       node(R, name, x.files[name].dst, "plain", [x.files[name]], { what: "file", slot: name }), "plain");
@@ -587,9 +588,9 @@ function flowBlock(x) {
       h("span", { class: "tc-name mono" + (l.outline ? " ol" : "") + (S.highlight === x.name ? " hl" : ""),
         style: lookStyle(l) + "; display:inline-flex; align-items:center; justify-content:center; position:relative",
         "data-scope": x.name, ...detailEvents(x, labelAt) }, x.name, pinEl(labelAt)),
-      h("span", { class: "mono path" }, "old_exports\\" + x.old)),
+      h("span", { class: "mono path" }, "old_exports/" + x.old)),
     h("div", { class: "side right" },
-      why ? h("span", { style: `color:${ERR}` }, why) : h("span", { class: "mono path" }, "exports\\" + outName(x)),
+      why ? h("span", { style: `color:${ERR}` }, why) : h("span", { class: "mono path" }, "exports/" + outName(x)),
       why ? rowAct(x) : null,
       h("span", { style: "flex:1" }),
       why ? null : combo([["Full", "Full export"], ["Midcup", "Midcup export"]], x.tag, v => { x.tag = v; },
@@ -659,9 +660,9 @@ function detailPanel() {
   const title = d.what === "label" ? x.name : `${x.name} ${d.what}${d.slot ? " " + d.slot : ""}`;
   const paths = c ? [weak("From"), ...c.src.map(p => h("div", { class: "mono path" }, p)),
       weak("To"), h("div", { class: "mono path" }, c.dst)]
-    : [weak("From"), h("div", { class: "mono path" }, "old_exports\\" + x.old
+    : [weak("From"), h("div", { class: "mono path" }, "old_exports/" + x.old
         + (x.archive ? " (an archive: extracted to read it)" : "")),
-      weak("To"), h("div", { class: "mono path" }, "exports\\" + outName(x))];
+      weak("To"), h("div", { class: "mono path" }, "exports/" + outName(x))];
   const extra = [];
   if (c && c.wearers) extra.push(h("p", {}, c.wearers.length > 1
     ? `The save has players ${c.wearers.map(pad).join(", ")} wear them: the folder stays shared, a link in each player's folder.`
@@ -669,11 +670,19 @@ function detailPanel() {
     : `The save has player ${pad(c.wearers[0])} alone wear them: they move into his folder.`));
   if (d.what === "left") extra.push(...x.left.map(([path, why]) => h("div", { class: "find" }, h("div", { class: "mono path" }, path), weak(why))));
   if (c && c.note) extra.push(h("p", {}, c.note));
-  for (const code of c ? c.codes : x.label.codes)
-    extra.push(h("div", { class: "find" }, strong(`${severity(code)} · ${code}`), h("div", {}, messageOf(code))));
   const state = c ? shown(x, c) : look(x, x.label).state;
   if (c && !blocked(x) && (x.failed || hasError(x)))
     extra.push(h("p", {}, "An export with an Error is not written: fix the red cell first"));
+  // The Compiler's window: the notes, then each finding (its code opens the help), or "No findings.".
+  const codes = c ? c.codes : x.label.codes;
+  for (const code of codes) {
+    const sev = severity(code);
+    extra.push(h("div", { class: "find " + (sev === "Warning" ? "warn" : sev === "Info" ? "" : "err") }, sev, " ",
+      h("span", { class: "msg-link", title: "Open the help at this message",
+        onclick: () => openHelp({ tool: "export-upgrader", topic: "messages", anchor: code }) }, code),
+      h("div", { class: "what" }, messageOf(code))));
+  }
+  if (!codes.length) extra.push(h("div", { class: "find weak" }, "No findings."));
   // Where the member last left it; at first at the panel's right.
   const pos = S.detailPos ? `left:${S.detailPos.x}px; top:${S.detailPos.y}px` : "";
   const win = h("div", { class: "tc-detail eu-detail" + (pinned ? "" : " hover"), "data-panel": "detail", style: pos });
@@ -682,8 +691,8 @@ function detailPanel() {
       strong(title), h("span", { style: "flex:1" }),
       pinned ? button(h("span", { class: "pin" }, "📌"), () => { S.pin = null; render(); },
         { frame0: true, title: "Unpin" }) : null),
-    h("div", { class: "body" }, h("p", {}, sq(state, "eu-sq"), " ", STATE_NAMES[state],
-      blocked(x) ? h("div", { style: `color:${ERR}` }, blocked(x)) : null), ...paths, ...extra,
+    h("div", { class: "body" }, h("div", { class: "weak" }, STATE_NAMES[state]),
+      blocked(x) ? h("div", { style: `color:${ERR}` }, blocked(x)) : null, ...paths, ...extra,
       row(button("Open the old folder", () => openOld(x.old)),
         d.what === "label" && L.log.some(l => l.at && l.at.key === x.key)
           ? button(S.copied === x.key ? "Copied" : "Copy messages", () => copyMessages(x),
@@ -832,7 +841,7 @@ function endRun() {
   appendLog(rows().filter(x => labelOut(x) === "done" || labelOut(x) === "doneWarn").flatMap(x => [
     ...x.left.map(([path, why]) => line("Warning", x, cellAt(x.key, "left"), "leftover_dropped", scopeOf(x, "left"),
       ` at ${path} (${why})`)),
-    line("Info", x, cellAt(x.key, "label"), "migration_clean", x.name, ` at exports\\${outName(x)}`)]), L);
+    line("Info", x, cellAt(x.key, "label"), "migration_clean", x.name, ` at exports/${outName(x)}`)]), L);
   publishNotice(`Upgraded ${run.exports} exports`, { label: "Open exports folder", run: () => {} }, "success");
   render();
 }

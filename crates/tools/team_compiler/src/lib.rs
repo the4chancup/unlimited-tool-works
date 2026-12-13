@@ -76,7 +76,7 @@ pub struct Tool {
     settings_form: SettingsForm,
     /// The compile a `UTW --gui compiler compile` launch asked for, from `gui_run` until
     /// its run ends or it is dropped: when the check ends with the Compile button disabled,
-    /// or when another run ends first.
+    /// or when another run ends while it waits.
     autorun: Autorun,
     /// The running-PES probe the savefile step asks: the real process list in
     /// production, a stub reporting no game under `cargo test` (`running_probe`),
@@ -317,7 +317,8 @@ enum Autorun {
     /// No launch asked for one, or its run has ended or was dropped.
     Idle,
     /// Waiting for the grid's first check to end, then compiling in this mode. It is dropped
-    /// when the Compile button would be disabled at the check's end or another run ends first.
+    /// when the Compile button would be disabled at the check's end, or when another run ends
+    /// while it waits.
     Queued(cli::Mode),
     /// Its run is in flight: when the run ends, the window may close.
     Running,
@@ -408,9 +409,10 @@ impl StudioTool for Tool {
     /// change what they describe; its detail window then reads its pictures again, and the
     /// check's findings replace the last check's at the top of the log. A refused check is
     /// the check's one `Error - ` line there. A queued autorun fires when a check ends
-    /// (`fire_autorun`), unless a run ends first: that run was the member's, so the command's
-    /// place is taken. Once the autorun's run ends with exit code 0, and with no Cancel
-    /// clicked, the window is asked to close when `quick_compile_close_on_success` is on.
+    /// (`fire_autorun`); a run that ends while it waits drops it: that run was the member's,
+    /// so the command's place is taken. Once the autorun's run ends with exit code 0, and with
+    /// no Cancel clicked, the window is asked to close when `quick_compile_close_on_success`
+    /// is on.
     /// While a compile runs, a frame is asked for at each whole second of its elapsed time,
     /// which the run strip, the status bar and the window title show.
     fn tick(&mut self, ctx: &ToolContext) {
@@ -510,7 +512,7 @@ impl StudioTool for Tool {
     }
 
     /// `compile` with `--mode` alone ([`cli::gui_compile_mode`]): queued until the grid's
-    /// first check ends.
+    /// first check ends; `Autorun::Queued` says when it is dropped instead.
     fn gui_run(&mut self, matches: &clap::ArgMatches, _ctx: &ToolContext) -> anyhow::Result<()> {
         self.autorun = Autorun::Queued(cli::gui_compile_mode(matches)?);
         Ok(())

@@ -223,6 +223,59 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="leftout-window">
+  <h3>The Export upgrader: what the left-out window lists</h3>
+  <p class="from">From: worklog <code>detaillook</code>, the lead, 2026-12-13</p>
+  <p>A click on an export's <code>2 out</code> cell, right of its portraits, pins a window on what
+  the upgrade leaves out. The draft and the build list it differently:</p>
+  <ul>
+    <li>The draft gives each left-out file its own reason, such as "no player of the save wears
+    boots 0919", then the message once.</li>
+    <li>The build shows each left-out file as a finding of its own, as the Compiler's window does,
+    so two files left out for the same reason repeat the message's whole text.</li>
+  </ul>
+  <div class="shots">
+    <figure><img src="img/leftout_draft.png" alt="The draft: three files, each with its reason, then leftover_dropped once"><figcaption>The draft</figcaption></figure>
+    <figure><img src="img/leftout_build.png" alt="The build: two files, each a leftover_dropped finding with the whole text"><figcaption>The build, on a real export</figcaption></figure>
+  </div>
+  <p>The draft's way needs a reason for each file and a change to the window the two tools share,
+  which would group a message's files under it there too. The build keeps its way until you
+  choose.</p>
+  <p class="ask">What should the left-out window list?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="each file's reason"><b>Each file with its own reason</b>, the message once, as the draft does</label>
+    <label class="opt"><input type="radio" value="a finding per file"><b>Each file as a finding</b>, as the build does</label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
+<section class="entry" id="portraits-paths">
+  <h3>The Export upgrader: the portraits cell's From and To</h3>
+  <p class="from">From: worklog <code>portraits-paths</code>, the lead, 2026-12-13</p>
+  <p>A click on an export's portraits cell (<code>23/23</code>) pins a window saying where the
+  portraits come from and go. The draft and the build differ:</p>
+  <ul>
+    <li>The draft gives a file pattern: <code>Portraits/player_XXXNN.dds</code> to
+    <code>Portraits/NN.dds</code>.</li>
+    <li>The build gives the folder alone: <code>Portraits</code> to <code>Portraits</code>.</li>
+  </ul>
+  <div class="shots">
+    <figure><img src="img/portraits_draft.png" alt="The draft: From Portraits/player_XXXNN.dds, To Portraits/NN.dds"><figcaption>The draft</figcaption></figure>
+    <figure><img src="img/portraits_build.png" alt="The build: From Portraits, To Portraits"><figcaption>The build, on a real export</figcaption></figure>
+  </div>
+  <p>Old exports name their portraits in several ways the old compiler accepted, such as
+  <code>player_XXX05.dds</code>, <code>player_71407.dds</code>, <code>player_05.dds</code> or
+  <code>player_XXX08.jpg</code>, and a <code>.jpg</code> keeps its extension in the new export. So the
+  draft's one pattern is wrong for some exports, while the folder alone shows no renaming. The
+  build keeps its way until you choose.</p>
+  <p class="ask">What should the portraits window give as From and To?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="the folder"><b>The folder</b>, as the build does</label>
+    <label class="opt"><input type="radio" value="the export's own pattern"><b>A pattern read from the export's own files</b>, such as <code>Portraits/player_714NN.dds</code> to <code>Portraits/NN.dds</code></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>

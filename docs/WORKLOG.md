@@ -44,16 +44,18 @@ each line saying what it waits on.
   its run strip merged too (`strip`), its SWE-2 round owed; the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
   round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
-  (`s1autorunfix`), the loop's second round running (`S2autorun`). Astra's round over the settings section is
-  ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`), the menu's look owed.
+  (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
+  (`s2autorunfix`), and Astra's round is owed. Astra's round over the settings section is
+  ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
   cells come in four slices, the first merged (`rows`) and the second, its Boots and Gloves lines, kits and team
   files, merged too (`lines`), both their SWE-2 rounds owed; their look beside the draft is taken and its
   four differences fixed (`cellslookfix`) and seen fixed in a built window. The cells' detail window (`detail`) comes
   in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the second, the other
-  cells' paths, merged too (`paths`), both their SWE-2 rounds and their look owed. The thirteen mutants
-  the last mutation run missed in the upgrader are being answered with tests (`bc79upgrader`).
+  cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, a kit's config
+  missing from its From to be fixed next. The thirteen mutants the last mutation run missed in the
+  upgrader are answered with tests, under review (`bc79upgrader`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -78,7 +80,7 @@ each line saying what it waits on.
   with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) merged; Astra's second round
   on the surface (`A2ushell1`) is ruled, 22 of 29 accepted, four on a real input; its fixes are merged
   (`a2ushell1fix`), their SWE-2 loop next, then Astra's third round. A search hit in a tall paragraph
-  opening at its matching line (proposal P76) is merged (`hitline`), its SWE-2 round briefed.
+  opening at its matching line (proposal P76) is merged (`hitline`), its SWE-2 round running (`S1hitline`).
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
@@ -895,9 +897,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            Flash, 08:51 to 09:11 in `4cc-studio-temp/sk_autorunfix`, landed first time, each new test seen red
            on its wrong version; the lead reworded `set_wake`'s doc. team_compiler and studio_core's tests,
            clippy, fmt and the text gates passed (`.tmp/lead_autorunfix_verify.log` there)
-         - [~] **S2autorun** the loop's second SWE-2 round, over `s1autorunfix`. Briefed 2026-12-13 in
+         - [x] **S2autorun** the loop's second SWE-2 round, over `s1autorunfix`. Briefed 2026-12-13 in
            `4cc-studio-temp/review_s2autorun` at `afafa7637` (`.tmp/s2autorun.md`, one part over the 242-line
-           diff); started 10:16 (`G:/scratch/4cc-studio-temp/review_s2autorun/.tmp/s2autorun.md.trio.log`)
+           diff); ran 10:16 to 10:47, ruled 10:51 (rulings "Round S2autorun"): five accepted, none a real
+           input whose outcome changes (two tests passing on wrong versions, a scenario tag, four comments on
+           the dropped autorun), so the SWE-2 loop ends
+           - [x] **s2autorunfix** the round's closing fixes, the lead's, on main 2026-12-13; they owe no round.
+             The repaint test's `> 0` and the click test's exit-1 row each seen red on its wrong version
+             (`.tmp/lead/s2autorunfix_red.log`); team_compiler's tests, clippy, fmt and the text gates
+             (`.tmp/lead/s2autorunfix_verify.log`)
+         - [ ] **A1autorun** Astra's one round over the `--gui` launch (shell side, the Compiler's code, its
+           tests), after `s2autorunfix`: waits for its Codex slot
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
        wrote from the bundled `settings.toml`'s comments. Merged 2026-12-12 (`sk/gridsettings`,
@@ -945,8 +955,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            passed on wrong versions. Merged 2026-12-13 (`3e62df6d0`, merge `c3892f8ee`): SWE-2 Flash, landed
            first time, each test seen red on its wrong version; studio_core 678, team_compiler, clippy, fmt
            and the text gates pass (`.tmp/lead/a1gridsettingsfix_verify.log`)
-           - [ ] **gridsettingslook** the built menu beside the draft at 1280 × 600 and at the default size:
-             the body scrolls, Close in view, Browse beside its box
+           - [x] **gridsettingslook** the built menu beside the draft at 1280 × 600 and at the default size:
+             the body scrolls, Close in view, Browse beside its box. Seen 2026-12-13 on the `look_grid` build
+             at `379835dc1` (`.tmp/lead/gridsettingslook/`: `b_default.png`, the whole menu with Close in
+             view and each Browse beside its box; `b_600.png` and `b_600_end.png`, the body cut after DDS
+             compression and scrolled to Save editor's header, Close in place), beside the draft's
+             `.tmp/lead/settingslook/draft_scroll_end.png`: the same rows to the same last one. No difference
        - [x] **settingslook** the built menu's Compiler section beside the draft's, in a build whose version
          carries `vgl27` (every other build keeps the Compiler command-line only and leaves its section out).
          Seen 2026-12-13 on the `look_grid` build at `ccb771b42` (its Compiler taken off `CLI_ONLY`), opened
@@ -11926,9 +11940,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             Note's To (its wrong version, every root file, cannot differ on a team export). export_upgrader,
             export_grid, clippy, fmt and the text gates pass (`.tmp/lead/detailpaths_verify.log`)
             - [ ] **S1detailpaths** its SWE-2 round (shipped code), with `S1detailwindow`'s
-            - [ ] **detaillook** both slices' windows beside the draft's, after `bc79upgrader`. One difference
-              is known: the portraits cell's From and To name the folder (`Portraits`), where the draft gives
-              the file pattern (`Portraits\player_XXXNN.dds` to `Portraits\NN.dds`), as the brief asked
+            - [x] **detaillook** both slices' windows beside the draft's: each kind of cell pinned in the built
+              window on the portable copy's three exports (`look_grid` at `379835dc1`), the draft's /egg/ beside
+              it (`.tmp/lead/detaillook/`, `b_*.png` and `d_*.png`). The build draws the Compiler's window, as
+              DECISIONS 2026-11-22 chose; the draft predated that and now takes the same form, with `/` in paths
+              and Red's kit config names (DECISIONS 2026-12-13). One difference goes to `detailfix`, two to the
+              maintainer (`leftout-window`, `portraits-paths`); Copy messages waits for `log`
+            - [ ] **detailfix** a kit cell's From lacks its config: the read decodes it and writes `config.toml`
+              rather than copying it, so the brief's "each planned Copy" rule misses it (the brief's own
+              error; an FTEX texture converted to DDS is missed the same way). After `bc79upgrader` merges (it
+              owns the tests), before `S1detailpaths`, which then covers it
+            - [ ] **leftout-window** the left-out window's list, per file with its own reason (the draft) or a
+              finding per file (the build): waits for the maintainer (`questions.html`)
+            - [ ] **portraits-paths** the portraits cell's From and To, the draft's one file pattern or the
+              build's folder (old exports name portraits several ways, `carried.rs` `portrait_name`): waits
+              for the maintainer (`questions.html`)
           - [ ] **log** the read's findings as log lines (`Severity - /team/ - code at <old path>`), each acting
             for its cell (hover, click), and Copy messages on the label from those lines
         - [ ] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
@@ -11939,7 +11965,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
     - [ ] **finish** the referee export's row, drafted first (8.17b), the loose switch's dialog, the
       Full and Midcup combo, an unreadable export's actions, a drop onto the view, Switch to the
-      Compiler, the close prompt and Browse (EU-GUI-04 to 07, 09, 10)
+      Compiler, the close prompt and Browse (EU-GUI-04 to 07, 09, 10). The loose switch makes an
+      unread row upgradable: it drops `unread_row`'s exclusion from `.cargo/extra_mutants.toml`
+      (`bc79upgrader`) and tests that row's `ready`
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
@@ -12166,10 +12194,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               not 80. The lead added a test that no line paints outside the pane on any frame of the jump, seen
               failing with the narrowing deleted. Merged 2026-12-12 (`fa8859dea`, merge `4fe4a9a0a`):
               studio_core's 669 tests, clippy and fmt clean
-              - [ ] **S1hitline** the SWE-2 loop's first round over `hitline` (shipped code), then Astra's round,
+              - [~] **S1hitline** the SWE-2 loop's first round over `hitline` (shipped code), then Astra's round,
                 which may join `A3ushell1`: briefed 2026-12-12 in `4cc-studio-temp/review_s1hitline` at
-                `4fe4a9a0a` (`.tmp/s1hitline.md`, diff `.tmp/hitline.diff`), for the SWE-2.1 hour from
-                2026-12-13 08:01
+                `4fe4a9a0a` (`.tmp/s1hitline.md`, diff `.tmp/hitline.diff`); started 2026-12-13 10:55
+                (`.tmp/s1hitline.md.trio.log` there)
             - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code

@@ -79,34 +79,52 @@ fn an_autorun_compiles_once_the_first_check_ends_as_a_click_does() {
 // TC-GUI-18
 #[test]
 fn a_compile_clicked_during_the_first_check_takes_the_autorun_s_place() {
-    let temp = sandbox("view_autorun_click_during_check");
-    let root = temp.path();
-    install_pes(root);
-    let (ctx, requests) = tool_context_with_requests(root, CLOSE_ON_SUCCESS);
-    let mut tool = Tool::new();
-    tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
-    let mut window = Headless::new();
-    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
-    assert!(
-        tool.live_check.is_running(),
-        "the first frame started the check"
-    );
-    click_labeled(&mut window, &nodes, "Compile", &mut tool, &ctx);
-    assert!(tool.run_log.is_running(), "the click started a run");
-    poll_until_done(|| {
-        tool.tick(&ctx);
-        tool.run_log.is_running()
-    });
-    finish_check(&mut tool, &ctx);
-    assert!(
-        !tool.run_log.is_running(),
-        "the dropped autorun did not compile again"
-    );
-    assert_eq!(tool.autorun, Autorun::Idle);
-    assert!(
-        !asked_to_close(&requests),
-        "a clicked compile keeps the window open, the setting on"
-    );
+    // The clicked run drops the autorun whatever its exit code: one ending 1 as well.
+    for (name, disallowed, exit_code) in [
+        ("view_autorun_click_during_check", false, 0),
+        ("view_autorun_click_during_check_errors", true, 1),
+    ] {
+        let temp = sandbox(name);
+        let root = temp.path();
+        install_pes(root);
+        if disallowed {
+            add_file(
+                root,
+                "egg Midcup Tracer/Players/05 - The Chad Stormworks Player/readme.doc",
+                b"notes",
+            );
+        }
+        let (ctx, requests) = tool_context_with_requests(root, CLOSE_ON_SUCCESS);
+        let mut tool = Tool::new();
+        tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
+        let mut window = Headless::new();
+        let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+        assert!(
+            tool.live_check.is_running(),
+            "{name}: the first frame started the check"
+        );
+        click_labeled(&mut window, &nodes, "Compile", &mut tool, &ctx);
+        assert!(tool.run_log.is_running(), "{name}: the click started a run");
+        poll_until_done(|| {
+            tool.tick(&ctx);
+            tool.run_log.is_running()
+        });
+        assert_eq!(
+            tool.run_log.texts().last().cloned(),
+            Some(format!("Info - Run finished with exit code {exit_code}")),
+            "{name}: premise, the clicked run's exit code"
+        );
+        finish_check(&mut tool, &ctx);
+        assert!(
+            !tool.run_log.is_running(),
+            "{name}: the dropped autorun did not compile again"
+        );
+        assert_eq!(tool.autorun, Autorun::Idle, "{name}");
+        assert!(
+            !asked_to_close(&requests),
+            "{name}: a clicked compile keeps the window open, the setting on"
+        );
+    }
 }
 
 // TC-GUI-18
@@ -362,7 +380,7 @@ fn an_outdated_list_drops_a_normal_autorun_and_test_mode_still_runs() {
     }
 }
 
-// TC-GUI-18
+// TC-GUI-12
 #[test]
 fn a_running_compile_asks_for_a_frame_by_its_next_whole_second() {
     let temp = crate::testing::scratch("view_autorun_repaint");
@@ -380,8 +398,8 @@ fn a_running_compile_asks_for_a_frame_by_its_next_whole_second() {
         let delays = delays.lock().unwrap();
         assert_eq!(delays.len(), 1, "one tick asks for one frame");
         assert!(
-            delays[0] <= std::time::Duration::from_secs(1),
-            "the delay is at most one second: {:?}",
+            delays[0] > std::time::Duration::ZERO && delays[0] <= std::time::Duration::from_secs(1),
+            "the delay is over zero and at most one second: {:?}",
             delays[0]
         );
     }
