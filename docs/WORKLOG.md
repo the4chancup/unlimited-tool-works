@@ -40,6 +40,7 @@ each line saying what it waits on.
 
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
+- The Compiler's settings form and its width fix: their first SWE-2 round is running (`S1gridsettings`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -826,10 +827,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        `4cc-studio-temp/search_gridsettings` (findings `.tmp/gridsettings.findings.md` there). `autorun`
        comes after `euview/run/share`: it needs the shell to call `gui_run` (`main` refuses `--gui` today)
        and a run's `Complete` event kept, which `gui_run.rs` drops and `share` moves
-       - [ ] **S1gridsettings** its SWE-2 loop's first round (shipped code), over `6901846e9` and the fix
+       - [~] **S1gridsettings** its SWE-2 loop's first round (shipped code), over `6901846e9` and the fix
          slice `settingslookfix` below (`S1settingslookfix`), then Astra's; briefed in
-         `4cc-studio-temp/review_s1gridsettings` at `ce28a6fe1` (`.tmp/s1gridsettings.md` there), its trio for
-         the hour from 02:01
+         `4cc-studio-temp/review_s1gridsettings` at `ce28a6fe1` (`.tmp/s1gridsettings.md` there), its trio
+         started 2026-12-13 01:39, ahead of its hour, as no sidekick runs or is planned
        - [x] **settingslook** the built menu's Compiler section beside the draft's, in a build whose version
          carries `vgl27` (every other build keeps the Compiler command-line only and leaves its section out).
          Seen 2026-12-13 on the `look_grid` build at `ccb771b42` (its Compiler taken off `CLI_ONLY`), opened
@@ -3371,6 +3372,12 @@ and no phase closes with one outstanding.
     and a subfolder start each tested, the rename test reading the rename commit's own record, the
     comment naming the pipeline's Linux gates, the skipped line reworded; each new test seen red on its
     wrong version, `commit_test.py` 82 tests on Windows and WSL
+- [x] **overseerat** the overseer fires once an hour at :02 (the maintainer, 2026-12-13), so its SWE-2.1
+  run takes its share of the free models' hourly budget before a review round spends it: claude-config-share
+  `df2b570`, `overseer_live.py --at-minute N` waiting for the clock's minute before each firing; its two tests
+  seen red on their wrong versions, `overseer_live_test.py` 19 tests. The loop was restarted with it at 01:46,
+  and RUNBOOK's "Agents and harness" says so
+  - [ ] **S1overseerat** its one SWE-2 round (a review tool), queued after `S1uniquelabel`
 - [x] **FINDREAD** a review round's findings files read through a filter, twice (overseer firings 205 and
   212): 2026-12-12, claude-config-share `66a1c21`, the Bash guard hook `findings_guard.py` refuses a
   command naming a `*.findings.md` file when a reader takes it as an argument, or when a filter reads
