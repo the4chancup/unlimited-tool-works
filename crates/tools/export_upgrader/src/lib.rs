@@ -99,9 +99,15 @@ pub struct Tool {
     /// The run's log formatter: export ids restart with each run, so it is
     /// reset at each start.
     formatter: EventLines,
-    /// The log's lines: the run's events through the formatter, then the
-    /// closing lines `Ended` brings.
+    /// The log's lines: the read's findings first, then the run's events
+    /// through the formatter and the closing lines `Ended` brings.
     lines: Vec<LogLine>,
+    /// How many of `lines` are the read's: its cell lines, then a stopped
+    /// read's `Error - ` line when one came. A run start drops what follows.
+    read_len: usize,
+    /// The grid cell each of the read's cell lines acts for, one per line
+    /// that has one: `lines[..read_cells.len()]` are those lines.
+    read_cells: Vec<export_grid::CellKey>,
     /// The exports the run wrote, counted from its `migration_clean`
     /// findings — the verdict an export gets only when it was written.
     upgraded: usize,
@@ -128,6 +134,8 @@ impl Tool {
             run: None,
             formatter: EventLines::new(),
             lines: Vec::new(),
+            read_len: 0,
+            read_cells: Vec::new(),
             upgraded: 0,
             written: false,
             log_panel: LogPanel::new(TOOL_ID),

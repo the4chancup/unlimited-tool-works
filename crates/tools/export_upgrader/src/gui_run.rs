@@ -17,7 +17,7 @@ use studio_core::{
     PipelineEvent, PipelineEventEnvelope, Polled, Severity, ToolContext,
 };
 
-use export_grid::Row;
+use export_grid::{CellKey, Row};
 
 use crate::grid_rows::{self, ReadRow};
 use crate::messages::{Code, TOOL_ID};
@@ -90,6 +90,11 @@ pub(crate) struct Reads {
     /// Each row's readiness, in the same order: `rows` and `ready` are
     /// written together and never apart.
     ready: Vec<bool>,
+    /// The last ended read's log lines, one per finding the rows hold, in
+    /// the rows' order — written with `rows` and `ready`, never apart.
+    lines: Vec<LogLine>,
+    /// The grid cell each of `lines` acts for, in the same order.
+    cells: Vec<CellKey>,
     /// The read in flight.
     running: Option<JoinHandle<Vec<ReadRow>>>,
     /// A read was asked for while one ran.
@@ -109,6 +114,8 @@ impl Reads {
             let listing = grid_rows::listing_rows(&paths);
             self.ready = vec![false; listing.len()];
             self.rows = listing.into_iter().map(|read| read.row).collect();
+            self.lines = Vec::new();
+            self.cells = Vec::new();
         }
         self.started_with = Some(save_text.clone());
         self.request = Some(ReadRequest {
@@ -153,10 +160,22 @@ impl Reads {
         }
         match outcome {
             Ok(rows) => {
-                let (rows, ready): (Vec<Row>, Vec<bool>) =
-                    rows.into_iter().map(|read| (read.row, read.ready)).unzip();
+                let mut lines = Vec::new();
+                let mut cells = Vec::new();
+                let reads: Vec<(Row, bool)> = rows
+                    .into_iter()
+                    .map(|mut read| {
+                        let (row_lines, row_cells) = grid_rows::row_lines(&mut read.row);
+                        lines.extend(row_lines);
+                        cells.extend(row_cells);
+                        (read.row, read.ready)
+                    })
+                    .collect();
+                let (rows, ready): (Vec<Row>, Vec<bool>) = reads.into_iter().unzip();
                 self.rows = rows;
                 self.ready = ready;
+                self.lines = lines;
+                self.cells = cells;
                 ReadPoll::Rows
             }
             Err(_) => ReadPoll::Stopped,
@@ -171,6 +190,12 @@ impl Reads {
     /// The rows the grid shows.
     pub(crate) fn rows(&self) -> &[Row] {
         &self.rows
+    }
+
+    /// The last ended read's log lines and the cell each acts for, in the
+    /// same order: the tool's log holds them ahead of the run's lines.
+    pub(crate) fn log(&self) -> (&[LogLine], &[CellKey]) {
+        (&self.lines, &self.cells)
     }
 
     /// Whether the last ended read left an export ready to upgrade.
@@ -214,8 +239,8 @@ impl Tool {
     /// save and `-o` the exports folder, parsed through the command line's own
     /// parser and run through its own `cli::run`, so the button cannot upgrade
     /// anything the command line would refuse. A field the parser refuses
-    /// appends its `Error` line to the log as it stands; the log is cleared
-    /// only when a run starts (`start_run`).
+    /// appends its `Error` line to the log as it stands; an earlier run's
+    /// lines go only when a run starts (`start_run`).
     pub(crate) fn upgrade(&mut self, ctx: &ToolContext) {
         let args = [
             OsString::from(TOOL_ID),
@@ -238,16 +263,17 @@ impl Tool {
         self.start_run(ctx, move |ctx| cli::run(&matches, ctx));
     }
 
-    /// Starts `command` on a thread of its own as the window's run: the log
-    /// cleared, a fresh formatter (export ids restart with each run), the
-    /// written-export count and the accent reset. The click calls it with the
-    /// upgrade's command; a test calls it with a command that waits on it.
+    /// Starts `command` on a thread of its own as the window's run: an
+    /// earlier run's lines go, the read's stay ahead of the run's, a fresh
+    /// formatter (export ids restart with each run), the written-export
+    /// count and the accent reset. The click calls it with the upgrade's
+    /// command; a test calls it with a command that waits on it.
     pub(crate) fn start_run(
         &mut self,
         ctx: &ToolContext,
         command: impl FnOnce(&ToolContext) -> Result<u8, CliError> + Send + 'static,
     ) {
-        self.lines.clear();
+        self.lines.truncate(self.read_len);
         self.formatter = EventLines::new();
         self.upgraded = 0;
         self.written = false;
@@ -272,15 +298,35 @@ impl Tool {
     }
 
     /// `tick`'s poll of the read, beside `tick_run`'s: an ended read's rows
-    /// reach the grid; a read whose thread panicked leaves the rows and logs
-    /// one line.
+    /// reach the grid and its findings the head of the log, a new read's
+    /// lines replacing the old read's ahead of the run's; a read whose
+    /// thread panicked leaves the rows and logs one line after the read's.
     pub(crate) fn tick_reads(&mut self) {
-        if let ReadPoll::Stopped = self.reads.poll() {
-            self.lines.push(LogLine::plain(
-                Severity::Error,
-                "Reading the old exports stopped unexpectedly".to_owned(),
-            ));
+        match self.reads.poll() {
+            ReadPoll::Rows => {
+                let (lines, cells) = self.reads.log();
+                self.lines.splice(..self.read_len, lines.iter().cloned());
+                self.read_len = lines.len();
+                self.read_cells = cells.to_vec();
+            }
+            ReadPoll::Stopped => {
+                self.lines.insert(
+                    self.read_len,
+                    LogLine::plain(
+                        Severity::Error,
+                        "Reading the old exports stopped unexpectedly".to_owned(),
+                    ),
+                );
+                self.read_len += 1;
+            }
+            ReadPoll::Nothing => {}
         }
+    }
+
+    /// The grid cell the line at `line` in `lines` acts for: a read's line
+    /// has one, a run's line and a stopped read's line none.
+    pub(crate) fn cell_of(&self, line: usize) -> Option<&CellKey> {
+        self.read_cells.get(line)
     }
 
     /// `envelope`'s line pushed to the log when the log shows the event, a
