@@ -48,7 +48,7 @@ each line saying what it waits on.
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
   (`s2autorunfix`), and Astra's round is owed. Astra's round over the Squad screen's cells selected apart is
-  ruled (`A1sqsparse`), its fix slice briefed for the hour after the free-model limit's reset. Astra's round over the settings section is
+  ruled (`A1sqsparse`), its fix slice running (`a1sqsparsefix`). Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
@@ -58,11 +58,11 @@ each line saying what it waits on.
   in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the second, the other
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
   missing from its From is fixed and merged (`detailfix`); the third, the read's findings as log lines
-  (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is half
-  built by a sidekick the hourly limit stopped, to resume after its reset. The thirteen mutants the last mutation run missed in
+  (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is
+  merged, its SWE-2 round and its look owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
-  passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`).
+  passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next checkpoint runs (`CKF697`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -2481,13 +2481,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               (a) (an undo's roster move sending a cell apart's write to another player or column, a box click in its
               sorted column turning into a block, a drag leaving a pick list open and empty); part b 19 of 24, test
               gaps and their cost. Astra's loop goes on
-              - [ ] **a1sqsparsefix** its fixes, one slice: the cells apart remapped through an undo's roster trade
+              - [~] **a1sqsparsefix** its fixes, one slice: the cells apart remapped through an undo's roster trade
                 (-1, -2), a held button moving the active cell only once the pointer moves (-4), no drag from a name
                 (-6), `1` and `0` typed over cards (-7), the pick list closed by a table press (-8), the help (-11),
                 four docs (-12, -13, -14), the four nits; and part b's tests. Briefed 2026-12-13 for a SWE-2 Flash
                 sidekick in `4cc-studio-temp/sk_a1sqsparsefix`, branch `sk/a1sqsparsefix` at `124d8a830` (brief
-                `.tmp/brief_a1sqsparsefix.md`, the two reports copied beside it); it starts after the free-model
-                limit's reset at 20:01 (a reminder set)
+                `.tmp/brief_a1sqsparsefix.md`, the two reports copied beside it); running since 20:03
               - [ ] **S1a1sqsparsefix** its SWE-2 loop, then Astra's second round (`A2sqsparse`)
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
               (questions.html `sq-sort-apart`); the build keeps each cell's column until then
@@ -3738,9 +3737,10 @@ and no phase closes with one outstanding.
   2026-12-13, 11:01-12:01: 1, at 11:30: `S1hitline`'s SWE-2.1 run (from 10:55, still going at 11:01, so the
   hour's one) and its resume for the report, with its two Flash Max reviews, the `detailfix` Flash sidekick
   (10:58 to 11:10) and the overseer beside it; resumed after the reset.
-  2026-12-13, 19:01-20:01: 1, at 19:22: `S1detaillog` part a's SWE-2.1 run (from 18:31, still going at 19:01,
-  so the hour's one), with the `outcome` Flash sidekick started at 19:05 beside it (a sidekick never waits)
-  and the overseer; resumed after the reset (a reminder at 20:03).
+  2026-12-13, 19:01-20:01: 2, both at 19:22: `S1detaillog` part a's SWE-2.1 run (from 18:31, still going at
+  19:01, so the hour's one) and the `outcome` Flash sidekick started at 19:05 beside it (a sidekick never
+  waits), whose own automatic resume failed on the limit too; the overseer beside them. The sidekick resumed
+  at 20:03 and ended at 20:10; the review resumes once no Devin sidekick runs.
   Each new hour with a hit is added here. If the hits keep coming, a review round steps down from the trio to one or
   two SWE runs per round (the maintainer, 2026-12-11: "Depending on how quickly the hourly limit is hit, we
   might even need to step down from the trio review to a single or dual SWE review per run"), which is the
@@ -11454,6 +11454,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         with no model, its wearer's face copied into his folder, shows no To (seen failing on `||`)
                         - [ ] **S1c5c4fsurv** its SWE-2 round (two tests and an exclusion, shipped code's tests),
                           joined to the next round on the help window
+                    - [~] **CKF697** the checkpoint pipeline again, from 2026-12-13 19:31 at `f697c5e76`
+                      (`.tmp/pipeline_f697c5e7.log`, `just pipeline --remote`), past ten commits touching code
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -12175,18 +12177,33 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               `6fcda4b38..500378933`, briefs in `4cc-studio-temp/review_detaillog` at `4373a67c7`
               (`.tmp/s1detaillog_a.md` the code and its edits to older tests, 629 diff lines; `_b` the new
               `view/tests/log.rs`, 459)
-        - [/] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
+        - [x] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
           export's verdict, an Error's outline kept (EU-GUI-03's rest). Its code map: a SWE-2 Flash search
           from 2026-12-13 17:41 in `4cc-studio-temp/search_euoutcome` at `4373a67c7` (brief
-          `.tmp/euoutcome_search.md` there). A SWE-2 Flash slice from 2026-12-13 19:05 in
+          `.tmp/euoutcome_search.md` there). A SWE-2 Flash slice from 2026-12-13 19:05 to 20:10 in
           `4cc-studio-temp/sk_euoutcome`, branch `sk/euoutcome` at `b92183f65` (brief `.tmp/brief_euoutcome.md`
-          there): each envelope's `run_id` names the export (the keys listed at the click, in `--all`'s order),
-          a `migration_clean` under it marks it written, and the read's cells take the outcome's states until
-          the next run or read. Left out: the light bar on a cell being written, and a read after a run (the
-          rows stay the pre-run read's, so a second run shows the exports the first wrote as Not written).
-          The free-model limit stopped it at 19:22 with its edits in the tree and no report; it resumes after the
-          reset at 20:01 (`.tmp/brief_euoutcome_cont.md`), on Flash rather than Sonnet, the week's Claude usage
-          being ahead of its pace
+          there, report `.tmp/brief_euoutcome_cont.notes.md`), stopped by the free-model limit at 19:22 and
+          resumed at 20:03: each envelope's `run_id` names the export (the keys listed at the click, in
+          `--all`'s order), a `migration_clean` under it marks it written, and the read's cells take the
+          outcome's states until the next run or read. Each test seen red on its wrong version. Its two
+          contradictions held: the brief's `co Spring` warns on its kits (no config), and `replace_save` with
+          an empty text deleted nothing. The lead kept the passed exports as a count over the written marks,
+          walked each row's cells once, added a clean export (`co Summer`) for the plain Upgraded label, and
+          made `replace_save` delete the selection before typing, in place of the test's copy of it; each
+          seen red (`.tmp/lead_red1.log` to `_red3.log` there). Merged 2026-12-13 (`b7fe7e608`, merge
+          `1288995ac`): export_upgrader's 389 unit, 155 CLI and 3 golden tests, clippy, fmt and the text
+          gates pass (`.tmp/lead_verify.log` there), and on main after the merge
+          (`.tmp/lead/outcome_main_test.log`)
+          - [ ] **S1outcome** its SWE-2 round (shipped code): briefed 2026-12-13 in
+            `4cc-studio-temp/review_outcome` at `1288995ac` (`.tmp/s1outcome.md`, one part over `.tmp/outcome.diff`,
+            630 lines); queued behind `S1detaillog` part a, `S1detaillog` part b and `S2detaile`
+          - [ ] **outcomelook** the built window after a run beside the draft's `startRun`, on the portable
+            copy's exports
+        - [ ] **writebar** the light bar along a cell being written (`plans/export_upgrader.md` "Cell states",
+          as the Compiler's)
+        - [ ] **secondrun** a second run with no read between: the rows are the first read's, so the exports
+          the first run wrote show Not written; check whether the second run refuses them anyway (then that is
+          true) before any change
     - [ ] **strip** the run strip and its counts, made one widget with the Compiler's, never a copy;
       Cancel, and the close prompt during a run (EU-GUI-08, 12)
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
