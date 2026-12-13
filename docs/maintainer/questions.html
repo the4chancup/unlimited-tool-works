@@ -276,6 +276,27 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="hitline-cross-item">
+  <h3>Help search: two rare hits in a long list open differently from the draft</h3>
+  <p class="from">From: worklog <code>S1hitline</code>, the lead, 2026-12-13</p>
+  <p>A search result in a list taller than the Help window's pane now opens the pane at the
+  line that matches, in the draft and the build alike, when the searched text lies inside one
+  item. Two rarer searches open differently:</p>
+  <ul>
+    <li>Text running from the end of one item into the start of the next: the draft opens the pane
+    at the list's top, the build at the line where the match starts.</li>
+    <li>Text starting with a numbered item's number, such as <code>1. first</code>: the draft opens
+    at that item, the build at the list's top.</li>
+  </ul>
+  <p>The build keeps its way until you choose.</p>
+  <p class="ask">Should these two searches open as the draft does?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="keep the build"><b>Keep the build's way</b> for both</label>
+    <label class="opt"><input type="radio" value="as the draft"><b>As the draft</b> for both</label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>

@@ -53,9 +53,9 @@ each line saying what it waits on.
   files, merged too (`lines`), both their SWE-2 rounds owed; their look beside the draft is taken and its
   four differences fixed (`cellslookfix`) and seen fixed in a built window. The cells' detail window (`detail`) comes
   in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the second, the other
-  cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, a kit's config
-  missing from its From being fixed (`detailfix`). The thirteen mutants the last mutation run missed in
-  the upgrader are answered and merged (`bc79upgrader`).
+  cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
+  missing from its From is fixed and merged (`detailfix`). The thirteen mutants the last mutation run missed in
+  the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them runs (`CK2D4B`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -80,7 +80,8 @@ each line saying what it waits on.
   with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) merged; Astra's second round
   on the surface (`A2ushell1`) is ruled, 22 of 29 accepted, four on a real input; its fixes are merged
   (`a2ushell1fix`), their SWE-2 loop next, then Astra's third round. A search hit in a tall paragraph
-  opening at its matching line (proposal P76) is merged (`hitline`), its SWE-2 round running (`S1hitline`).
+  opening at its matching line (proposal P76) is merged (`hitline`), its SWE-2 round ruled, ending
+  its loop (`S1hitline`), its fixes made (`s1hitlinefix`); Astra's round owed.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
@@ -3646,6 +3647,9 @@ and no phase closes with one outstanding.
   2026-12-12, 21:01-22:01: 1, at 21:37: `S1euviewshare`'s SWE-2.1 run (the hour's one, from 21:02), with
   the three Flash sidekicks resumed at 21:02 beside it, its two Flash Max reviews and the overseer: the
   last hour before the new rule, and the case it removes.
+  2026-12-13, 11:01-12:01: 1, at 11:30: `S1hitline`'s SWE-2.1 run (from 10:55, still going at 11:01, so the
+  hour's one) and its resume for the report, with its two Flash Max reviews, the `detailfix` Flash sidekick
+  (10:58 to 11:10) and the overseer beside it; resumed after the reset.
   Each new hour with a hit is added here. If the hits keep coming, a review round steps down from the trio to one or
   two SWE runs per round (the maintainer, 2026-12-11: "Depending on how quickly the hourly limit is hit, we
   might even need to step down from the trio review to a single or dual SWE review per run"), which is the
@@ -11327,8 +11331,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           `version_row`), joined to the next round on the shell
                       - [ ] **S1widthfix** its SWE-2 round over the lead's test fix, joined to the next round on
                         the upgrader's window
-                    - [ ] **CK2D4B** the checkpoint pipeline at `2d4b06474` (`just pipeline --remote` from main,
-                      detached, in the watcher), due once `s2autorunfix` and `bc79upgrader` landed
+                    - [~] **CK2D4B** the checkpoint pipeline at `2d4b06474` (`just pipeline --remote` from main,
+                      detached, in the watcher), due once `s2autorunfix` and `bc79upgrader` landed; from
+                      2026-12-13 11:14 at `69415b03d` (`.tmp/process/pipeline_r11.log`)
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -11935,7 +11940,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             wrong version; the lead reworded two docs. export_grid 100, export_upgrader and team_compiler
             passing, clippy, fmt and the text gates clean (`.tmp/lead_detailwindow_verify.log` there). Its look
             beside the draft is owed with `paths`
-            - [ ] **S1detailwindow** its SWE-2 round (shipped code)
+            - [ ] **S1detailwindow** its SWE-2 round (shipped code), with `S1detailpaths`, `detailfix` and
+              `S1bc79upgrader`: four parts over `59bbf3bd9^1..9fd208870`, each a round of its own, briefs in
+              `4cc-studio-temp/review_detail` at `9fd208870` (`.tmp/s1detail_a.md` the shared frame, `_b` the
+              cells' content, `_c` the window's tests, `_d` the mutants' tests and exclusions). Parts a, b and c run
+              887, 858 and 729 diff lines, past the ~650 a SWE-2 part takes: re-split before the first launch (the
+              overseer, firing 228). Under `accounts.md`, a round's two Flash Max reviews start once the round
+              before ends; its SWE-2.1 review waits for the next hour when one already ran in this one
           - [x] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
             (with the wearers' sentence), the kits, the portraits, the team files and the left-out count (its
             list, no double-click), as the draft's `oldExport` and `detailPanel` give them. A worn cell's To is
@@ -11953,11 +11964,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               DECISIONS 2026-11-22 chose; the draft predated that and now takes the same form, with `/` in paths
               and Red's kit config names (DECISIONS 2026-12-13). One difference goes to `detailfix`, two to the
               maintainer (`leftout-window`, `portraits-paths`); Copy messages waits for `log`
-            - [~] **detailfix** a kit cell's From lacks its config: the read decodes it and writes `config.toml`
+            - [x] **detailfix** a kit cell's From lacks its config: the read decodes it and writes `config.toml`
               rather than copying it, so the brief's "each planned Copy" rule misses it (the brief's own
               error; an FTEX texture converted to DDS is missed the same way). After `bc79upgrader` merges (it
               owns the tests), before `S1detailpaths`, which then covers it. SWE-2 Flash, from 2026-12-13
-              10:58 in `4cc-studio-temp/sk_detailfix` at `2d4b06474` (brief `.tmp/brief_detailfix.md` there)
+              10:58 in `4cc-studio-temp/sk_detailfix` at `2d4b06474` (brief `.tmp/brief_detailfix.md` there),
+              ended 11:10; reviewed: every kit write made from one input is paired, the config-first order
+              seen red; verify-slice passed; merged 2026-12-13 as `9fd208870`
             - [ ] **leftout-window** the left-out window's list, per file with its own reason (the draft) or a
               finding per file (the build): waits for the maintainer (`questions.html`)
             - [ ] **portraits-paths** the portraits cell's From and To, the draft's one file pattern or the
@@ -12202,10 +12215,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               not 80. The lead added a test that no line paints outside the pane on any frame of the jump, seen
               failing with the narrowing deleted. Merged 2026-12-12 (`fa8859dea`, merge `4fe4a9a0a`):
               studio_core's 669 tests, clippy and fmt clean
-              - [~] **S1hitline** the SWE-2 loop's first round over `hitline` (shipped code), then Astra's round,
-                which may join `A3ushell1`: briefed 2026-12-12 in `4cc-studio-temp/review_s1hitline` at
-                `4fe4a9a0a` (`.tmp/s1hitline.md`, diff `.tmp/hitline.diff`); started 2026-12-13 10:55
-                (`.tmp/s1hitline.md.trio.log` there)
+              - [x] **S1hitline** the SWE-2 loop's first round over `hitline` (shipped code): run 2026-12-13 10:55
+                to 12:07 in `4cc-studio-temp/review_s1hitline` at `4fe4a9a0a`, its SWE-2.1 review stopped at 11:30
+                by the free-model limit (`FREELIMIT`) and resumed at 12:02, grouped by hand. Ruled
+                (`.tmp/duck_rulings.md`): 4 of 9 groups accepted, none of reach (a), so the loop ends: the clip test
+                read only text shapes and had no paragraph after the list, two docs left out the fall-back to the
+                paragraph's top, and four tests copied one setup. Rejected: four edge cases; two of them, hits
+                crossing two list items or a numbered item's number, open differently from the draft
+                (`hitline-cross-item`)
+                - [x] **s1hitlinefix** the round's fixes, the lead's, owing no round, done 2026-12-13: the clip
+                  test reads every kind of shape, the list fixture gains a paragraph after it (each seen red on its
+                  wrong version), `list_shell` for the four tests, the two docs; studio_core's tests, clippy, fmt
+                  and the text gates pass (`.tmp/lead/verify_hitfix.log`)
+                - [ ] **A1hitline** Astra's round over `hitline` and `s1hitlinefix`, which may join `A3ushell1`
+                - [ ] **hitline-cross-item** the maintainer's choice on the two hits that open differently from
+                  the draft (`questions.html`): the build keeps its way until then
             - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
@@ -12745,12 +12769,14 @@ points there.
     - [x] **s1pipefailfix** the round's fixes, the lead's, owing no round, done 2026-12-12 (the share's
       `23fdea0`): a test of a heredoc in a chain into `tail`, seen failing on a pipefail line built from the
       original command, and the three docstrings
-- [ ] **TIMEGATE2** `time_guard.py` reads only times written with their date (`YYYY-MM-DD HH:MM`), so at 05:25 on
+- [x] **TIMEGATE2** `time_guard.py` read only times written with their date (`YYYY-MM-DD HH:MM`), so at 05:25 on
   2026-12-12 the lead wrote an Astra run's start three minutes ahead, as a bare "from HH:MM", in the worklog, and
-  the guard let it through; the lead saw it against the log's creation time and fixed it before any commit. The
-  worklog's usual form for a run's start is that bare "from HH:MM". The fix to weigh: the guard also reads a bare
-  time after "from", "since" or "started" (a start, never in the future), leaving bare times of other kinds (a
-  reset, a cron) alone
+  the guard let it through; it came back twice on 2026-12-13, once as a dated time wrapped onto the next line.
+  Done 2026-12-13 in the share: `ec5750f` (any whitespace between the date and the hour, a line break included)
+  and `ab02a5d` (an undated time after "from", "started", "since" or "ended", or ending a span, read as today's
+  in what is left once the dated times are taken out; a Write refused only for the times it adds)
+  - [ ] **S1timegate2** its one SWE-2 round (a hook), over the share's `ec5750f` and `ab02a5d`, brief
+    `.tmp/s1timegate2.md` in `4cc-studio-temp/review_timegate2` (a worktree of the share at `ab02a5d`)
 - [x] **TIMEGATE** a guard for times written ahead of the clock: on 2026-12-12 the lead wrote a sidekick's start as
   03:24 in the worklog at 03:22, after `LEAD.md`'s rule to look every time up (written that night for the same
   slip, overseer firing 190) had already failed once. Caught before any commit. Done the same night (the share's
