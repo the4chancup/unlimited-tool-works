@@ -47,7 +47,7 @@ pub(super) enum Group {
     Com,
     /// The cards-held columns the Cards toggle's Owned and Short put in
     /// the card groups' place: one per place in the team's longest list
-    /// of held cards.
+    /// of held cards, at least one.
     Held,
 }
 
@@ -98,8 +98,40 @@ pub(super) struct Column {
     /// that does not store it gets no column (`None` for values every
     /// save holds — the roster's shirt number, the team's captain).
     field: Option<PlayerField>,
+    /// The column's selection key (the draft's `col.key`): one string
+    /// per column, the same under every Show choice, so a cell selected
+    /// apart keeps its column when the groups or the Cards word change
+    /// which columns are drawn.
+    key: String,
     /// The cell's read (the draft's `kind` and `get`).
     pub(super) cell: CellRead,
+}
+
+/// The frozen Pos column's selection key (the draft's `registered`).
+const POS_KEY: &str = "registered";
+
+/// The key `at` names in the selection's column space — Pos is column
+/// 0, the scrollable `columns` after it — or `None` past them (the
+/// draft's `cols[c].key`).
+pub(super) fn key_at(columns: &[Column], at: usize) -> Option<&str> {
+    if at == 0 {
+        return Some(POS_KEY);
+    }
+    columns.get(at - 1).map(|column| column.key.as_str())
+}
+
+/// The selection column `key` names among the scrollable `columns`
+/// drawn, Pos's `registered` being column 0 — the draft's
+/// `cols.findIndex(col => col.key === a.key)`, `None` where no drawn
+/// column carries it.
+pub(super) fn key_index(columns: &[Column], key: &str) -> Option<usize> {
+    if key == POS_KEY {
+        return Some(0);
+    }
+    columns
+        .iter()
+        .position(|column| column.key == key)
+        .map(|at| at + 1)
 }
 
 /// How a row's cell reads its player (the draft's `squadCellContent`).
@@ -375,7 +407,8 @@ pub(crate) enum CardsShown {
     /// A column per card, as the card groups' own columns.
     All,
     /// Each player's own cards side by side, the card groups' columns
-    /// giving way to one per place in the team's longest held list.
+    /// giving way to one per place in the team's longest held list, at
+    /// least one.
     Owned,
     /// `Owned` with each card under a short name (`SKILL_SHORT`,
     /// `COM_STYLE_SHORT`), its full name on hover.
@@ -442,29 +475,39 @@ pub(super) struct Shown<'a> {
 /// gating reads it.
 pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> Vec<Column> {
     let stored = schema_for(version).player_field_set();
-    let text = |group, heading: &'static str, field, cell: fn(&RowRead) -> String| Column {
-        group,
-        heading: heading.to_owned(),
-        name: heading.to_owned(),
-        field,
-        cell: CellRead::Text(cell),
-    };
+    let text =
+        |group, key: &str, heading: &'static str, field, cell: fn(&RowRead) -> String| Column {
+            group,
+            heading: heading.to_owned(),
+            name: heading.to_owned(),
+            field,
+            key: key.to_owned(),
+            cell: CellRead::Text(cell),
+        };
     let mut columns = vec![
-        text(Group::General, info_strip::NUMBER_LABEL, None, |row| {
-            row.team
-                .roster
-                .get(usize::from(row.slot))
-                .map_or(0, |slot| slot.number)
-                .to_string()
-        }),
         text(
             Group::General,
+            "number",
+            info_strip::NUMBER_LABEL,
+            None,
+            |row| {
+                row.team
+                    .roster
+                    .get(usize::from(row.slot))
+                    .map_or(0, |slot| slot.number)
+                    .to_string()
+            },
+        ),
+        text(
+            Group::General,
+            "age",
             info_strip::AGE_LABEL,
             Some(PlayerField::Age),
             |row| read(row, |p| p.basic.age.to_string()),
         ),
         text(
             Group::General,
+            "nation",
             info_strip::NATION_LABEL,
             Some(PlayerField::Nationality),
             |row| read(row, |p| p.basic.nationality.to_string()),
@@ -474,16 +517,19 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
             heading: info_strip::CAPTAIN_LABEL.to_owned(),
             name: info_strip::CAPTAIN_LABEL.to_owned(),
             field: None,
+            key: "captain".to_owned(),
             cell: CellRead::Captain,
         },
         text(
             Group::Main,
+            "height",
             info_strip::HEIGHT_LABEL,
             Some(PlayerField::Height),
             |row| read(row, |p| p.basic.height.to_string()),
         ),
         text(
             Group::Main,
+            "weight",
             info_strip::WEIGHT_LABEL,
             Some(PlayerField::Weight),
             |row| read(row, |p| p.basic.weight.to_string()),
@@ -493,28 +539,39 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
     // Foot Usage | Accuracy: `SMALL_STATS` lists Form first.
     for index in [1, 0, 2, 3] {
         let small = &abilities::SMALL_STATS[index];
+        let key = match small.field {
+            PlayerField::Form => "form",
+            PlayerField::InjuryResistance => "injury_resistance",
+            PlayerField::WeakFootUsage => "weak_foot_usage",
+            PlayerField::WeakFootAccuracy => "weak_foot_accuracy",
+            _ => unreachable!("SMALL_STATS holds only the four main stats"),
+        };
         columns.push(Column {
             group: Group::Main,
             heading: small.label_on(version),
             name: small.label_on(version),
             field: Some(small.field),
+            key: key.to_owned(),
             cell: CellRead::Small(index),
         });
     }
     columns.push(text(
         Group::Main,
+        "foot",
         abilities::STRONGER_FOOT_LABEL,
         Some(PlayerField::StrongerFoot),
         |row| read(row, |p| side(p.positions.stronger_foot)),
     ));
     columns.push(text(
         Group::Main,
+        "hand",
         abilities::STRONGER_HAND_LABEL,
         Some(PlayerField::StrongerHand),
         |row| read(row, |p| side(p.positions.stronger_hand.unwrap_or(0))),
     ));
     columns.push(text(
         Group::Main,
+        "style",
         abilities::PLAYING_STYLE_LABEL,
         Some(PlayerField::PlayingStyle),
         |row| {
@@ -532,6 +589,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
             heading: code.to_owned(),
             name: abilities::POSITIONS_FULL[position].to_owned(),
             field: Some(PlayerField::PlayablePosition(at as u8)),
+            key: format!("pos:{code}"),
             cell: CellRead::Rating(at),
         });
     }
@@ -541,6 +599,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
             heading: stat_name(version, stat),
             name: stat_name(version, stat),
             field: Some(ABILITY_FIELDS[index]),
+            key: format!("stat:{stat}"),
             cell: CellRead::Ability(index),
         });
     }
@@ -559,6 +618,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
             heading: card_name(skill),
             name: card_name(skill),
             field: Some(PlayerField::Skill(index as u8)),
+            key: format!("{}:{skill}", Group::Skills.key()),
             cell: CellRead::Skill(index),
         });
     }
@@ -569,6 +629,11 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
                 heading: card_name(SKILLS[usize::from(index)]),
                 name: card_name(SKILLS[usize::from(index)]),
                 field: Some(PlayerField::Skill(index)),
+                key: format!(
+                    "{}:{}",
+                    Group::Aside(title).key(),
+                    SKILLS[usize::from(index)]
+                ),
                 cell: CellRead::Skill(usize::from(index)),
             });
         }
@@ -579,6 +644,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
             heading: card_name(style),
             name: card_name(style),
             field: Some(PlayerField::ComStyle(index as u8)),
+            key: format!("{}:{style}", Group::Com.key()),
             cell: CellRead::ComStyle(index),
         });
     }
@@ -591,8 +657,8 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
         return columns;
     }
     // Owned and Short: the shown card groups' columns give way to one
-    // column per place in the team's longest list of held cards; with
-    // none of the three groups shown there is none.
+    // column per place in the team's longest list of held cards, at
+    // least one; with none of the three groups shown there is none.
     let is_cards = |group: Group| matches!(group, Group::Skills | Group::Aside(_) | Group::Com);
     if !columns.iter().any(|column| is_cards(column.group)) {
         return columns;
@@ -617,6 +683,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
             heading: "Cards held".to_owned(),
             name: "Cards held".to_owned(),
             field: None,
+            key: format!("{}:{place}", Group::Held.key()),
             cell: CellRead::Held {
                 cards: cards.clone(),
                 place,
@@ -636,6 +703,7 @@ pub(super) fn at(columns: &[Column], at: usize) -> Option<Column> {
             heading: "Pos".to_owned(),
             name: "Registered position".to_owned(),
             field: Some(PlayerField::RegisteredPosition),
+            key: POS_KEY.to_owned(),
             cell: CellRead::Text(|row| position(row).to_owned()),
         });
     };

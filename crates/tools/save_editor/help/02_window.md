@@ -41,11 +41,15 @@ every selected player:
 
 **The Squad screen**
 
+Cards, in the Show row, picks how the cards show: All gives each card a column with a box to
+tick, Owned lists each player's own cards by name, and Short does the same with short names,
+the full name showing when the pointer rests on one.
+
 The table works like a spreadsheet:
 
 - Shift with an arrow key, Shift+click or a drag selects a block of cells. A typed value goes
   into each of them that can take it.
-- Space ticks or clears the selected cards.
+- Space ticks or clears the selected cards while Cards shows All.
 - Enter or a double-click on a registered position or a playing style opens its list.
 - With several players selected, an edit reaches their rows alone.
 

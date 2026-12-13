@@ -168,7 +168,7 @@ fn widths(
         .filter(|column| column.reads_up())
         .map(|column| galley(&column.heading).mesh_bounds.width())
         .fold(0.0_f32, f32::max);
-    let widths: Vec<f32> = cols
+    let mut widths: Vec<f32> = cols
         .iter()
         .map(|column| {
             let heading = galley(&column.heading);
@@ -209,6 +209,21 @@ fn widths(
             }
         })
         .collect();
+    // The cards-held run's one heading spans its columns: the run is at
+    // least as wide as `Cards held` with the cells' padding, any room
+    // it needs beyond its chips going to its last column.
+    let held_at: Vec<usize> = cols
+        .iter()
+        .enumerate()
+        .filter_map(|(at, column)| matches!(column.cell, CellRead::Held { .. }).then_some(at))
+        .collect();
+    if let Some(&last) = held_at.last() {
+        let need = galley("Cards held").size().x + 2.0 * CELL_PAD;
+        let have: f32 = held_at.iter().map(|&at| widths[at]).sum();
+        if have < need {
+            widths[last] += need - have;
+        }
+    }
     let measured = (widths, (head_height + HEADING_UP_PAD).max(across));
     let kept: KeptWidths = (
         team_id,
@@ -274,6 +289,9 @@ pub(super) struct TableModel<'a> {
     pub(super) team: &'a TeamEntry,
     /// The scrollable columns laid out for this draw.
     pub(super) placed: &'a [Placed<'a>],
+    /// The scrollable columns drawn, Pos's `registered` being column 0 —
+    /// a cell apart keeps its column by its key (`columns::key_index`).
+    pub(super) columns: &'a [columns::Column],
     /// The rostered players in the table's row order.
     pub(super) rows: &'a [RowRead<'a>],
     /// Live AATF's held check for this team, when it is the table's.
@@ -393,7 +411,9 @@ pub(super) fn show(
                 .skip(1)
                 .map(|&(_, slot)| super::Apart {
                     slot,
-                    column: selection.cell.column,
+                    key: columns::key_at(&cols, selection.cell.column)
+                        .unwrap_or_default()
+                        .to_owned(),
                 })
                 .collect()
         } else {
@@ -477,14 +497,17 @@ pub(super) fn show(
     let table_model = TableModel {
         team,
         placed: &placed,
+        columns: &cols,
         rows: &rows,
         marks,
     };
-    // An outside selection became the cells apart above: the players
-    // selected together and the selected player follow them. A team's
-    // own row, which the Team selector selects, gives way to the active
-    // cell's player the same way.
-    if followed {
+    // An outside selection became the cells apart above, or cells are
+    // selected apart already: the players selected together and the
+    // selected player follow the cells each draw, so a Show change that
+    // hides a cell selected apart takes its player out of the group.
+    // A team's own row, which the Team selector selects, gives way to
+    // the active cell's player the same way.
+    if followed || !selection.cell.apart.is_empty() {
         sync_selection(&table_model, selection);
     }
     let table_id = take_keyboard(ui, table, keys_free && !rows.is_empty());
@@ -543,7 +566,7 @@ pub(super) fn show(
     };
     // The frame's selection, taken once before the cells and the frozen
     // band draw: a press during the draw shows from the next frame.
-    let picked_cells = selected_cells(&rows, selection.cell, active_row, cols.len());
+    let picked_cells = selected_cells(&rows, selection.cell, active_row, &cols);
     let selected: std::collections::HashSet<(usize, usize)> =
         picked_cells.iter().copied().collect();
     let picked_rows = group_rows(&picked_cells, active_row, !selection.cell.apart.is_empty());
@@ -630,7 +653,7 @@ pub(super) fn show(
             .iter()
             .position(|row| row.slot == selection.cell.slot)
             .unwrap_or(row);
-        let cells = selected_cells(&rows, selection.cell, active_row, cols.len());
+        let cells = selected_cells(&rows, selection.cell, active_row, &cols);
         let cells = cells_for(team_id, &rows, &cols, &cells);
         edits.extend(flip(&cols[column - 1], &rows[row], cells));
     }
@@ -1032,7 +1055,7 @@ pub(super) fn show(
             .collect();
         let marked = texts.iter().position(|text| *text == own);
         if let Some(text) = lists::show(ui, list, rect, &texts, marked) {
-            let cells = selected_cells(&rows, selection.cell, active, cols.len());
+            let cells = selected_cells(&rows, selection.cell, active, &cols);
             let cells = cells_for(team_id, &rows, &cols, &cells);
             edits.push(Edit::Typed(Typing { text, cells }));
         }
