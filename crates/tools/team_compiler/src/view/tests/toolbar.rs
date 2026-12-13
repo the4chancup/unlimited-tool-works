@@ -2,7 +2,7 @@
 //! log, and the log starting collapsed when, open, it would hide some of the grid's rows.
 
 use export_grid::Line;
-use studio_core::{LogFilter, Message, Severity};
+use studio_core::{LogFilter, Message, PipelineEvent, Severity};
 use teams_list::TeamsList;
 
 use crate::testing::ScratchFolder;
@@ -176,9 +176,12 @@ fn the_strip_leaves_out_a_count_of_zero() {
 /// row, left to right. A label's text run is a node of its own, with the same text: it is
 /// skipped.
 fn strip_parts(nodes: &[accesskit::Node]) -> Vec<&str> {
-    let compile = button(nodes, "Compile")
-        .bounds()
-        .expect("a widget has bounds");
+    strip_parts_beside(nodes, "Compile")
+}
+
+/// `strip_parts`, the button's main part reading `label` (`Cancel` during a compile).
+fn strip_parts_beside<'a>(nodes: &'a [accesskit::Node], label: &str) -> Vec<&'a str> {
+    let compile = button(nodes, label).bounds().expect("a widget has bounds");
     let mut parts: Vec<(f64, &str)> = nodes
         .iter()
         .filter(|node| node.role() == accesskit::Role::Label)
@@ -228,6 +231,66 @@ fn a_strip_too_long_for_its_room_is_cut_short_with_an_ellipsis() {
             _ => None,
         });
     assert_eq!(cut, Some(true), "the errors count ends in an ellipsis");
+}
+
+// TC-GUI-12
+#[test]
+fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
+    let mut rows = listed_rows(2);
+    rows[0].label.messages = vec![finding("player_folder_number_invalid", Severity::Error)];
+    let ctx = settings_only_context();
+    let mut panel = LogPanel::new(TOOL_ID);
+    let mut detail = GridDetail::new();
+    let mut window = Headless::new();
+
+    // During a compile: its live line alone, none of the grid's counts.
+    let (release, until) = unbounded();
+    let mut log = RunLog::in_flight(until);
+    log.append_test_events([
+        PipelineEvent::StageChanged {
+            stage: "Processing".to_owned(),
+        },
+        PipelineEvent::MetricsUpdated {
+            files_written: 3,
+            bytes_written: 1_048_576,
+            memory_in_use: 2 * 1_048_576,
+        },
+    ]);
+    let (_, nodes) = window.frame(Vec::new(), |ui| {
+        show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+    });
+    let parts = strip_parts_beside(&nodes, "Cancel");
+    let [live] = parts.as_slice() else {
+        panic!("one part: {parts:?}");
+    };
+    assert!(
+        live.starts_with("Processing · ")
+            && live.ends_with(" · 3 files written (1 MB) · 2 MB of system memory in use"),
+        "{live}"
+    );
+    drop(release);
+    poll_until_done(|| {
+        log.poll(Instant::now());
+        log.is_running()
+    });
+
+    // Once it has ended: its line, then the counts.
+    let log = RunLog::compiled(Mode::Normal, Duration::from_secs(42), 1184, 641_728_512);
+    let line = "Compile finished in 00:42 · 1184 files written (612 MB)";
+    let (_, nodes) = window.frame(Vec::new(), |ui| {
+        show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+    });
+    assert_eq!(
+        strip_parts(&nodes),
+        [line, " — ", "2 exports", " · ", "1 with errors"]
+    );
+
+    // The line names the mode the compile ran in, whatever is picked since.
+    detail.mode = Mode::Test;
+    let (_, nodes) = window.frame(Vec::new(), |ui| {
+        show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+    });
+    assert_eq!(strip_parts_beside(&nodes, "Test output")[0], line);
 }
 
 /// The colour the last frame painted the text run `text` in.

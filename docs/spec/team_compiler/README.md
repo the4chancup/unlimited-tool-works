@@ -353,10 +353,11 @@ Findings are observed in `check`'s and `compile`'s console output, one line per 
 its code and scope. The compiled CPK's content is the parity test's (`testing.md`), not a
 scenario's.
 
-Of the events, Phase 3 emits `ExportStarted`, `Message` and `ExportProcessed` only.
-`FolderStatus`, `Progress` and `Complete` wait for their consumers, the progress grid and the
-run strip (Phase 8), which is also when `Complete`'s placeholder fields are restructured
-("Event system" in `core/architecture.md`). So a cell's outcome (`DoneWithErrors`,
+Of the events, a compile emits `ExportStarted`, `Message`, `ExportProcessed`, `Progress`,
+`StageChanged`, `MetricsUpdated` and `Complete`, the last four read by the window's run strip and the status bar.
+`FolderStatus` waits for its consumer, the progress grid (Phase 8), and `Complete`'s
+placeholder fields wait for the run's structured outcomes ("Event system" in
+`core/architecture.md`). So a cell's outcome (`DoneWithErrors`,
 "Cell states" in `gui.md`) is not one of these scenarios.
 
 **Sources**

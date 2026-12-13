@@ -528,7 +528,7 @@ fn the_button_is_hidden_while_a_run_is_in_flight() {
 
     release_run.send(()).unwrap();
     poll_until_done(|| {
-        log.poll();
+        log.poll(Instant::now());
         log.is_running()
     });
     let (_, nodes) = window.frame(Vec::new(), |ui| {
@@ -583,7 +583,7 @@ fn ended_dpfl_log() -> RunLog {
     let mut log = RunLog::in_flight_dpfl(until);
     release_run.send(()).unwrap();
     poll_until_done(|| {
-        log.poll();
+        log.poll(Instant::now());
         log.is_running()
     });
     log

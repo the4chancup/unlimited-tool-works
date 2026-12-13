@@ -184,6 +184,8 @@ fn print_events(
             | PipelineEvent::Message(_)
             | PipelineEvent::Output(_)
             | PipelineEvent::ExportRefused { .. }
+            | PipelineEvent::StageChanged { .. }
+            | PipelineEvent::MetricsUpdated { .. }
             | PipelineEvent::Progress { .. }
             | PipelineEvent::UnmigratedContentFound => None,
         };
@@ -279,6 +281,8 @@ impl RunCounts {
             | PipelineEvent::Message(_)
             | PipelineEvent::Output(_)
             | PipelineEvent::ExportRefused { .. }
+            | PipelineEvent::StageChanged { .. }
+            | PipelineEvent::MetricsUpdated { .. }
             | PipelineEvent::Complete { .. }
             | PipelineEvent::UnmigratedContentFound => {}
         }
@@ -484,6 +488,7 @@ mod tests {
             PipelineEvent::Complete {
                 success: false,
                 files_written: 12,
+                bytes_written: 4096,
                 skipped_exports: 1,
                 skipped_folders: 2,
                 duplicates: 0,
@@ -1220,6 +1225,7 @@ mod tests {
         tx.send(envelope(PipelineEvent::Complete {
             success: true,
             files_written: 1,
+            bytes_written: 512,
             skipped_exports: 0,
             skipped_folders: 0,
             duplicates: 0,

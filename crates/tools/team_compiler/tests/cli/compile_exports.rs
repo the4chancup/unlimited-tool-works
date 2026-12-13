@@ -2472,16 +2472,22 @@ fn an_export_is_processed_after_its_last_task_or_after_planning_when_it_has_none
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
+    // How many `MetricsUpdated` come depends on how the batches arrive at the writer: left out.
     let events: Vec<String> = run
         .events
         .iter()
-        .map(|envelope| match &envelope.event {
+        .filter_map(|envelope| match &envelope.event {
+            PipelineEvent::MetricsUpdated { .. } => None,
+            other => Some(other),
+        })
+        .map(|event| match event {
             PipelineEvent::ExportStarted { export_id, .. } => format!("started {}", export_id.0),
             PipelineEvent::Message(message) => format!("message {}", message.code.code),
             PipelineEvent::ExportProcessed { export_id } => format!("processed {}", export_id.0),
             PipelineEvent::Progress { processed, total } => {
                 format!("progress {processed}/{total}")
             }
+            PipelineEvent::StageChanged { stage } => format!("stage {stage}"),
             PipelineEvent::Complete { .. } => "complete".to_owned(),
             other => format!("{other:?}"),
         })
@@ -2489,6 +2495,7 @@ fn an_export_is_processed_after_its_last_task_or_after_planning_when_it_has_none
     assert_eq!(
         events,
         [
+            "stage Processing",
             "message bin_source",
             "message bin_source",
             "message bin_source",
@@ -2502,6 +2509,7 @@ fn an_export_is_processed_after_its_last_task_or_after_planning_when_it_has_none
             "message folder_pack_failed",
             "processed 0",
             "progress 2/2",
+            "stage Packing the CPKs",
             "message deploy_skipped_by_flag",
             "complete",
         ]

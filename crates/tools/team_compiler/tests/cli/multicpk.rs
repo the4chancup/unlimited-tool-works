@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use kit_config::{KitConfig, KitSlot, TexturePresence, texture_names};
 use pes_version::PesVersion;
@@ -21,7 +21,8 @@ use crate::clean_model;
 use crate::collars::P1_SHIRT_144_CONFIG_TOML;
 use crate::common::{Run, Sandbox};
 use crate::compile::{
-    cpk_entries, kit_texture, pes_settings, pes21_settings, tracer_kit, tracer_player_file,
+    cpk_counts, cpk_entries, kit_texture, pes_settings, pes21_settings, tracer_kit,
+    tracer_player_file,
 };
 use crate::compile_exports::{
     TEAM_COLOR, UNI_COLOR, UNIFORM_PARAMETER, bundled_team_color, bundled_uni_color, config_path,
@@ -170,17 +171,17 @@ fn teams_fill_the_slots_first_fit_and_the_bins_go_into_the_bins_cpk() {
     expected_end.extend(TEAMS_SLOTS.map(|slot| skipped(&sandbox, slot)));
     expected_end.push(patch_written(&sandbox, "702, 707, 714"));
     assert_eq!(lines[lines.len() - 7..], expected_end);
-    // `Complete`'s files_written is every entry of every CPK the run wrote: the bins CPK,
-    // the two parts it filled and the placeholders of the slots it left.
-    let written: usize = ["4cc_08_bins.cpk", "4cc_41_teams.cpk", "4cc_42_teams.cpk"]
-        .iter()
-        .map(|name| cpk_entries(&output.join(name)).len())
-        .sum::<usize>()
-        + TEAMS_SLOTS[2..]
-            .iter()
-            .map(|slot| cpk_entries(&output.join(slot)).len())
-            .sum::<usize>();
-    assert_eq!(run.complete().files_written, written);
+    // `Complete` counts every entry of every CPK the run wrote, and their bytes: the bins
+    // CPK, the two parts it filled and the placeholders of the slots it left.
+    let cpks: Vec<PathBuf> = std::iter::once("4cc_08_bins.cpk")
+        .chain(TEAMS_SLOTS)
+        .map(|name| output.join(name))
+        .collect();
+    let complete = run.complete();
+    assert_eq!(
+        (complete.files_written, complete.bytes_written),
+        cpk_counts(&cpks)
+    );
     assert!(!output.join(".staging").exists());
 }
 

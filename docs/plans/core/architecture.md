@@ -333,14 +333,9 @@ whole lines change with it.
 - A finding that stops an export's upgrade carries `DropExport` in the Export upgrader's lines, so that each one
   ends with `export skipped`: the upgrade then writes nothing, and `file left out` would promise the rest.
 
-These notes extend the spec's `PipelineEvent` enum, the first at `Progress`, the second at `Complete`:
+This note extends the spec's `PipelineEvent` enum at `Complete`:
 
 ```rust
-    // The run strip needs the stage, the files and bytes written so far and the
-    // memory in use, more than `Progress` carries: it adds `StageChanged` and
-    // `MetricsUpdated`, and the bytes written to `Complete` (see "Toolbar" in the
-    // Compiler's plan).
-
     // The Compiler needs separate compile and deployment outcomes (rollback,
     // "artifacts built but installation failed"). Replace the boolean `success`
     // with structured CompileOutcome/DeploymentOutcome/CancellationOutcome before

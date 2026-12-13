@@ -42,11 +42,12 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use export_grid::{EnteredId, RowButton};
 use studio_core::{
     CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, RunningPes, StudioTool, Theme,
-    ToolContext,
+    ToolActivity, ToolContext,
 };
 use teams_list::TeamId;
 
@@ -335,6 +336,12 @@ impl Default for Tool {
     }
 }
 
+/// How long after `elapsed` its next whole second comes: a whole second, never zero, when
+/// `elapsed` is one.
+fn until_next_second(elapsed: Duration) -> Duration {
+    Duration::from_secs(1) - Duration::from_nanos(u64::from(elapsed.subsec_nanos()))
+}
+
 /// The running-PES probe: the real process list (`studio_core::running_pes`).
 #[cfg(not(test))]
 fn running_probe() -> fn() -> Vec<RunningPes> {
@@ -401,11 +408,18 @@ impl StudioTool for Tool {
     /// check's findings replace the last check's at the top of the log. A refused check is
     /// the check's one `Error - ` line there. A queued autorun fires when a check ends
     /// (`fire_autorun`); once its run ends with exit code 0, and with no Cancel clicked, the
-    /// window is asked to close when `quick_compile_close_on_success` is on.
+    /// window is asked to close when `quick_compile_close_on_success` is on. While a compile
+    /// runs, a frame is asked for at each whole second of its elapsed time, which the run
+    /// strip, the status bar and the window title show.
     fn tick(&mut self, ctx: &ToolContext) {
+        let now = Instant::now();
         let compiling = self.run_log.is_running();
-        let exit_code = self.run_log.poll();
+        let exit_code = self.run_log.poll(now);
         if self.run_log.is_running() {
+            // The elapsed time ticks between the run's events, which may be seconds apart.
+            if let Some((_, elapsed)) = self.run_log.compile_activity(now) {
+                ctx.request_repaint_after(until_next_second(elapsed));
+            }
             return;
         }
         if compiling {
@@ -470,6 +484,17 @@ impl StudioTool for Tool {
         }
     }
 
+    /// While a compile runs: its latest `Progress` and the time since it started. The
+    /// DpFileList upgrade shows none.
+    fn activity(&self) -> Option<ToolActivity> {
+        let (progress, elapsed) = self.run_log.compile_activity(Instant::now())?;
+        Some(ToolActivity {
+            tool_label: self.label(),
+            progress,
+            elapsed,
+        })
+    }
+
     fn cli_command(&self) -> clap::Command {
         cli::command()
     }
@@ -506,6 +531,57 @@ mod tests {
             Some("4cc_99_test")
         );
         assert!(tool.targets_pes_version());
+    }
+
+    #[test]
+    fn a_compile_in_flight_is_the_compiler_s_activity_and_the_upgrade_is_none() {
+        let mut tool = Tool::new();
+        assert_eq!(tool.activity(), None, "idle");
+
+        let (release, until) = crossbeam_channel::unbounded();
+        tool.run_log = RunLog::in_flight(until);
+        let started = Instant::now();
+        let activity = tool.activity().expect("a compile in flight");
+        assert_eq!(
+            (activity.tool_label, activity.progress),
+            ("The Compiler", None)
+        );
+        tool.run_log
+            .append_test_events([studio_core::PipelineEvent::Progress {
+                processed: 3,
+                total: 10,
+            }]);
+        let since = started.elapsed();
+        let activity = tool.activity().unwrap();
+        assert_eq!(activity.progress, Some((3, 10)));
+        assert!(activity.elapsed >= since, "{activity:?}, {since:?}");
+        drop(release);
+        testing::poll_until_done(|| {
+            tool.run_log.poll(Instant::now());
+            tool.run_log.is_running()
+        });
+        assert_eq!(tool.activity(), None, "the compile has ended");
+
+        let (release, until) = crossbeam_channel::unbounded();
+        tool.run_log = RunLog::in_flight_dpfl(until);
+        assert!(tool.run_log.is_running(), "premise: the upgrade runs");
+        assert_eq!(tool.activity(), None, "the DpFileList upgrade");
+        drop(release);
+        testing::poll_until_done(|| {
+            tool.run_log.poll(Instant::now());
+            tool.run_log.is_running()
+        });
+    }
+
+    #[test]
+    fn the_clock_asks_for_a_frame_at_the_next_whole_second_never_at_once() {
+        for (elapsed, delay) in [(72_300, 700), (72_000, 1000)] {
+            assert_eq!(
+                until_next_second(Duration::from_millis(elapsed)),
+                Duration::from_millis(delay),
+                "{elapsed} ms"
+            );
+        }
     }
 
     #[test]

@@ -41,6 +41,8 @@ fn check_brackets_each_export_with_its_start_and_end() {
                 | PipelineEvent::FolderStatus { .. }
                 | PipelineEvent::Output(_)
                 | PipelineEvent::ExportRefused { .. }
+                | PipelineEvent::StageChanged { .. }
+                | PipelineEvent::MetricsUpdated { .. }
                 | PipelineEvent::Progress { .. }
                 | PipelineEvent::Complete { .. }
                 | PipelineEvent::UnmigratedContentFound => "other",

@@ -16,7 +16,8 @@ use uniparam::UniformParameter;
 use crate::common::{Run, Sandbox};
 use crate::common_links::texture_directories;
 use crate::compile::{
-    cpk_entries, kit_texture, pes_settings, pes21_settings, tracer_kit, tracer_player_file,
+    cpk_counts, cpk_entries, kit_texture, pes_settings, pes21_settings, tracer_kit,
+    tracer_player_file,
 };
 use crate::compile_exports::{TEAM_COLOR, UNI_COLOR, UNIFORM_PARAMETER, bundled_uniform_parameter};
 use crate::deploy::{install_pes, templates_folder};
@@ -1935,6 +1936,29 @@ fn a_refs_export_beside_a_team_goes_into_its_own_cpk_promoted_after_the_team_s()
         run.complete().files_written,
         written,
         "both CPKs' tables of contents, the referee template tree's entries among the refs CPK's"
+    );
+}
+
+// TC-REF-02, TC-PLN-04, ST-CLI-03
+#[test]
+fn complete_counts_every_entry_and_its_bytes_the_overrides_and_the_refs_cpk_s_included() {
+    let sandbox = Sandbox::new("ref_beside_team_bytes");
+    refs_beside_co(&sandbox);
+    let path = "common/etc/4cc_override.bin";
+    sandbox.write(&format!("data/overrides/{path}"), b"the operator's file");
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+
+    assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
+    let output = sandbox.root.join("output");
+    assert!(
+        cpk_entries(&output.join(TEAM_CPK)).contains_key(path),
+        "premise: the override is in the team CPK"
+    );
+    let complete = run.complete();
+    assert_eq!(
+        (complete.files_written, complete.bytes_written),
+        cpk_counts(&[output.join(TEAM_CPK), output.join(REFS_CPK)])
     );
 }
 

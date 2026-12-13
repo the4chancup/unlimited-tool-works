@@ -1,6 +1,9 @@
-//! The toolbar under the grid, the draft's `.tc-bar`: the strip, which sums up the grid while
-//! no run is in flight, and the Compile button at its right, the Upgrade DpFileList button
-//! beside it when the check found the game's list not the official one.
+//! The toolbar under the grid, the draft's `.tc-bar`: the strip, which follows a compile
+//! while it runs and then sums up the grid after the compile's line, and the Compile button
+//! at its right, the Upgrade DpFileList button beside it when the check found the game's
+//! list not the official one.
+
+use std::time::Instant;
 
 use export_grid::{Cell, CellState, Row, cell_places};
 use studio_core::widgets::{add_enabled, menu_above, menu_separator, resting_edge};
@@ -125,6 +128,27 @@ pub(crate) fn strip(summary: &Summary) -> Vec<Part> {
     parts
 }
 
+/// What the strip shows at `now` (the draft's `toolbar()`): while a compile runs, its live
+/// line alone ([`RunLog::live_line`]); while the DpFileList upgrade runs, nothing; with no
+/// run in flight, the last compile's line ([`RunLog::run_line`]), ` — `, then `rows` summed
+/// up ([`strip`]), either alone when the other is missing.
+fn strip_parts(log: &RunLog, rows: &[Row], now: Instant) -> Vec<Part> {
+    let plain = |text: String| Part { text, link: None };
+    if log.is_running() {
+        return log.live_line(now).map(plain).into_iter().collect();
+    }
+    let summary = strip(&summary(rows));
+    let Some(line) = log.run_line() else {
+        return summary;
+    };
+    let mut parts = vec![plain(line)];
+    if !summary.is_empty() {
+        parts.push(plain(" — ".to_owned()));
+        parts.extend(summary);
+    }
+    parts
+}
+
 /// Whether the Compile button's main part takes a click.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CompileState {
@@ -163,8 +187,9 @@ pub(crate) fn compile_state(log: &RunLog, mode: Mode, served: bool) -> CompileSt
     }
 }
 
-/// The main part's and the menu's label for `mode` (the draft's `MODES`).
-fn mode_label(mode: Mode) -> &'static str {
+/// The main part's and the menu's label for `mode` (the draft's `MODES`), which also names
+/// the mode in the run strip's line once a compile has ended.
+pub(crate) fn mode_label(mode: Mode) -> &'static str {
     match mode {
         Mode::Normal => "Compile",
         Mode::Sideload => "Compile for sideloading",
@@ -214,8 +239,8 @@ fn mode_menu(ui: &mut egui::Ui, log: &RunLog, mode: &mut Mode, served: bool) -> 
     intent
 }
 
-/// Draws the toolbar as a bottom panel of `ui`: the strip summing up `rows` while `log` has
-/// no run in flight, the Compile split button, and the Upgrade DpFileList button beside it
+/// Draws the toolbar as a bottom panel of `ui`: the strip ([`strip_parts`]), the Compile
+/// split button, and the Upgrade DpFileList button beside it
 /// while the findings say the list is not the official one. The split button's main part
 /// runs a `mode` compile ([`compile_state`]): it reads Cancel while a compile runs, and is
 /// disabled while the DpFileList upgrade runs, in the installing mode alone while `log`'s
@@ -314,11 +339,7 @@ pub(crate) fn show(
                         intent = Some(Intent::UpgradeDpfl);
                     }
                 }
-                let parts = if running {
-                    Vec::new()
-                } else {
-                    strip(&summary(rows))
-                };
+                let parts = strip_parts(log, rows, Instant::now());
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
                     for part in &parts {

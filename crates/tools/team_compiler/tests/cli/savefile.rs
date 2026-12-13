@@ -16,7 +16,7 @@ use pes_version::PesVersion;
 use studio_core::RunningPes;
 
 use crate::common::Sandbox;
-use crate::compile::{cpk_entries, pes_settings, pes21_settings, tracer_player_file};
+use crate::compile::{cpk_entries, pes_settings, pes21_settings, strip_events, tracer_player_file};
 use crate::deploy::install_pes;
 use crate::patch::{pes17_crocs_export, read_patch, write_names_export};
 use crate::{clean_model, patch_written};
@@ -313,7 +313,7 @@ fn a_write_names_export_s_names_reach_the_savefile() {
 
 // The savefile half (the patch half is `patch.rs`'s): the step ran (`savefile_written`),
 // but the name the field refused was never applied.
-// TC-SAV-03
+// TC-SAV-03, ST-CLI-03
 #[test]
 fn a_name_the_field_refuses_keeps_the_save_s_name() {
     let sandbox = Sandbox::new("savefile_name_invalid");
@@ -339,6 +339,25 @@ fn a_name_the_field_refuses_keeps_the_save_s_name() {
         save.display()
     );
     assert!(lines.contains(&written), "{lines:#?}");
+    // The run strip names the step while it runs.
+    let events = strip_events(&run);
+    let stages: Vec<&String> = events
+        .iter()
+        .filter(|event| event.starts_with("stage "))
+        .collect();
+    assert_eq!(
+        stages,
+        [
+            "stage Processing",
+            "stage Packing the CPKs",
+            "stage Updating the save"
+        ]
+    );
+    let at = |wanted: &str| events.iter().position(|event| event == wanted).unwrap();
+    assert!(
+        at("stage Updating the save") < at("message savefile_written"),
+        "{events:#?}"
+    );
     let after = EditFile::load(&save).unwrap();
     assert_eq!(
         after.player(71405).unwrap().name,
