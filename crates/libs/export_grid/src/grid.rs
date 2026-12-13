@@ -10,8 +10,8 @@ use egui::{
 use studio_core::theme::palette;
 
 use crate::cells::{
-    Cell, CellState, KIT_LABEL_TOP, Outline, Position, RADIUS, Width, look, paint, paint_fill,
-    paint_ring, paint_swatch, shows_icon,
+    Cell, CellState, KIT_LABEL_TOP, Outline, Position, RADIUS, TextSize, Width, look, paint,
+    paint_fill, paint_ring, paint_swatch, shows_icon,
 };
 use crate::detail::{
     CellKey, Contents, Detail, EnteredId, Found, GridResponse, OUTLINE_WIDTH, Place, RowButton,
@@ -50,6 +50,8 @@ const MARGIN: f32 = 6.0;
 /// The room right of the last column's title.
 const RIGHT_MARGIN: f32 = 8.0;
 const CELL_FONT: f32 = 11.0;
+const WORD_FONT: f32 = 10.0;
+const ID4_FONT: f32 = 9.0;
 const ID_FONT: f32 = 12.0;
 /// The room above and below the titles' text.
 const TITLE_ABOVE: f32 = 6.0;
@@ -85,7 +87,11 @@ pub fn show(
         ui.painter()
             .layout_no_wrap(columns.last_title.to_owned(), body_font.clone(), weak);
     let width = layout.last + last_title.size().x + RIGHT_MARGIN;
-    let height = rows_top + rows.iter().map(row_height).sum::<f32>();
+    let height = rows_top
+        + rows
+            .iter()
+            .map(|row| row_height(row) + columns.row_gap)
+            .sum::<f32>();
     let mut entered_id = None;
     let mut row_button = None;
     let scroll = egui::ScrollArea::both()
@@ -132,7 +138,7 @@ pub fn show(
                         None => {}
                     }
                 }
-                top += height;
+                top += height + columns.row_gap;
             }
             let double_clicked = detail.update(ui, &found, empty.clicked());
             if let Some(key) = detail.take_scroll_target()
@@ -222,13 +228,31 @@ fn row_height(row: &Row) -> f32 {
     (SQUARE + SPACING) * lines as f32
 }
 
+/// A label's height: in a grid whose lines are named, its row's lines, without the spacing
+/// after the last one; one line's square for a message row, a row of no lines, and every
+/// row of a grid without line names, whose second line (the referees' positions past 23)
+/// continues the first.
+fn label_height(layout: &Layout, row: &Row) -> f32 {
+    match &row.body {
+        RowBody::Lines(lines) if layout.line_name.is_some() && !lines.is_empty() => {
+            let lines = lines.len() as f32;
+            lines * SQUARE + (lines - 1.0) * SPACING
+        }
+        _ => SQUARE,
+    }
+}
+
 /// Where the cell `key` stands on screen, whether its row is drawn or not, in a grid whose
 /// left edge and first row's top are `origin`; `None` when no row has the cell.
 fn cell_rect(layout: &Layout, rows: &[Row], key: &CellKey, origin: Pos2) -> Option<Rect> {
     let at = rows.iter().position(|row| row.key == key.row)?;
-    let top = origin.y + rows[..at].iter().map(row_height).sum::<f32>();
-    let (x, width, line) = match key.place {
-        Place::Label => (layout.label, LABEL_WIDTH, 0),
+    let top = origin.y
+        + rows[..at]
+            .iter()
+            .map(|row| row_height(row) + layout.row_gap)
+            .sum::<f32>();
+    let (x, width, line, label) = match key.place {
+        Place::Label => (layout.label, LABEL_WIDTH, 0, true),
         Place::Position { line, group, index } => {
             let RowBody::Lines(lines) = &rows[at].body else {
                 return None;
@@ -241,13 +265,23 @@ fn cell_rect(layout: &Layout, rows: &[Row], key: &CellKey, origin: Pos2) -> Opti
             let x = positions[..index].iter().fold(start, |x, position| {
                 x + span(position, column) * (column + SPACING)
             });
-            (x, column_width(cell.width), line)
+            (x, column_width(cell.width), line, false)
         }
     };
-    let line_top = top + (SQUARE + SPACING) * line as f32;
+    let line_top = top
+        + if label {
+            0.0
+        } else {
+            (SQUARE + SPACING) * line as f32
+        };
+    let height = if label {
+        label_height(layout, &rows[at])
+    } else {
+        SQUARE
+    };
     Some(Rect::from_min_size(
         pos2(origin.x + x, line_top),
-        vec2(width, SQUARE),
+        vec2(width, height),
     ))
 }
 
@@ -272,6 +306,8 @@ struct Layout {
     groups: Vec<(f32, f32)>,
     /// The last column, right of the second vertical line.
     last: f32,
+    /// The empty space under every row.
+    row_gap: f32,
 }
 
 impl Layout {
@@ -300,6 +336,7 @@ impl Layout {
             rules: [first, second],
             groups,
             last: x,
+            row_gap: columns.row_gap,
         }
     }
 }
@@ -370,7 +407,11 @@ impl Grid<'_> {
         on_cell: &mut impl FnMut(Place, &egui::Response),
     ) -> Option<Answer> {
         let layout = self.layout;
-        let label = self.label(&row.label, self.rect(layout.label, top, LABEL_WIDTH));
+        let label_rect = Rect::from_min_size(
+            pos2(self.left + layout.label, top),
+            vec2(LABEL_WIDTH, label_height(layout, row)),
+        );
+        let label = self.label(&row.label, label_rect);
         on_cell(Place::Label, &label);
         let entered = match (&row.id, layout.id) {
             (Some(id), Some(x)) => self.id_cell(id, &row.key, self.rect(x, top, ID_WIDTH)),
@@ -532,13 +573,12 @@ impl Grid<'_> {
         } else {
             (rect.center(), Align2::CENTER_CENTER)
         };
-        painter.text(
-            at,
-            align,
-            &cell.text,
-            FontId::monospace(CELL_FONT),
-            look.text,
-        );
+        let size = match cell.text_size {
+            TextSize::Usual => CELL_FONT,
+            TextSize::Word => WORD_FONT,
+            TextSize::Id => ID4_FONT,
+        };
+        painter.text(at, align, &cell.text, FontId::monospace(size), look.text);
         self.node(rect, id, &cell.text, Sense::click())
     }
 

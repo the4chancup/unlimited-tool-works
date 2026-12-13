@@ -47,6 +47,17 @@ pub enum Width {
     Wide,
 }
 
+/// The size a cell's text is drawn at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextSize {
+    /// The cells' usual size.
+    Usual,
+    /// A word cell's smaller size (the draft's `word`).
+    Word,
+    /// A worn boots or gloves ID's smallest size (the draft's `id4`).
+    Id,
+}
+
 /// A kit's menu icon as its cell shows it: the icon's pattern drawn in the kit's two menu
 /// colours.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,6 +92,8 @@ pub struct Cell {
     pub top: TopBox,
     /// A kit cell's menu icon once its colours are known; `None` on every other cell.
     pub kit_icon: Option<KitIcon>,
+    /// The size its text is drawn at.
+    pub text_size: TextSize,
 }
 
 impl Cell {
@@ -97,6 +110,7 @@ impl Cell {
             open: None,
             top: TopBox::Empty,
             kit_icon: None,
+            text_size: TextSize::Usual,
         }
     }
 }

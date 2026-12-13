@@ -80,7 +80,7 @@ pub struct Line {
 }
 
 /// The columns every line of a grid shares, and their titles.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Columns {
     /// The ID column's title; `None` for a grid with no ID column.
     pub id_title: Option<&'static str>,
@@ -91,6 +91,8 @@ pub struct Columns {
     pub groups: &'static [ColumnGroup],
     /// The title of the column right of the second vertical line.
     pub last_title: &'static str,
+    /// The empty space under every row, in points.
+    pub row_gap: f32,
 }
 
 /// A group of columns between the vertical lines (`Players`, `Portraits`, `Kits`).

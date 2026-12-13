@@ -32,6 +32,7 @@ pub(crate) const COLUMNS: Columns = Columns {
     line_names: false,
     groups: &GROUPS,
     last_title: "Actions",
+    row_gap: 0.0,
 };
 
 /// A frame's length at 60 frames a second.

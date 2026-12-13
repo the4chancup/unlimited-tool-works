@@ -49,6 +49,7 @@ const COLUMNS: Columns = Columns {
     line_names: true,
     groups: &GROUPS,
     last_title: "Export type",
+    row_gap: 6.0,
 };
 
 /// A legend entry for `state` with `outline`, named `name`.
