@@ -806,3 +806,79 @@ fn the_read_s_findings_are_the_upgrade_s_input_findings_in_order() {
         .collect();
     assert_eq!(sent, expected);
 }
+
+#[test]
+fn a_rewritten_face_xml_replaces_its_copy_in_the_plan() {
+    // A WESYS-wrapped member `face.xml` is written unwrapped: the rewrite
+    // replaces its input's copy among the planned writes, never beside it.
+    // A plain one is copied as it is.
+    let root = scratch("read_face_xml_rewrite");
+    let export = root.join("co Spring");
+    fs::create_dir_all(export.join("Faces/XXX05 - A")).unwrap();
+    fs::create_dir_all(export.join("Faces/XXX06 - B")).unwrap();
+    fs::write(export.join("co Note.txt"), b"Team: /co/\r\n").unwrap();
+    fs::write(
+        export.join("Faces/XXX05 - A/face.xml"),
+        wezlib::compress(b"<face/>"),
+    )
+    .unwrap();
+    fs::write(export.join("Faces/XXX06 - B/face.xml"), b"<face/>").unwrap();
+    complete_old(&export);
+    let save = root.join("EDIT");
+    fs::write(&save, pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
+    let args = UpgradeArgs {
+        exports: vec![export.clone()],
+        all: None,
+        savefile: Some(save),
+        loose: false,
+        coverage: None,
+        output: None,
+    };
+    let invocation = check_export(&export, &args).unwrap();
+    let loaded = load_save(&args).unwrap();
+
+    let outcome = read_export(&invocation, &args, loaded.as_ref()).unwrap();
+    let ReadOutcome::Read(read) = outcome else {
+        panic!("the export reads through")
+    };
+    let planned_for = |output: &str| {
+        read.planned
+            .iter()
+            .filter(|write| {
+                let path = match write {
+                    crate::staging::PlannedWrite::Copy { output, .. }
+                    | crate::staging::PlannedWrite::Bytes { output, .. } => output,
+                };
+                path.as_str() == output
+            })
+            .collect::<Vec<_>>()
+    };
+    let outputs = |writes: &[&crate::staging::PlannedWrite]| {
+        writes
+            .iter()
+            .map(|write| match write {
+                crate::staging::PlannedWrite::Copy { output, .. }
+                | crate::staging::PlannedWrite::Bytes { output, .. } => output.clone(),
+            })
+            .collect::<Vec<_>>()
+    };
+    let wrapped = planned_for("Players/05 - A/face.xml");
+    assert_eq!(
+        wrapped.len(),
+        1,
+        "the rewrite replaces the copy, never beside it: {:?}",
+        outputs(&wrapped)
+    );
+    assert!(
+        matches!(wrapped[0], crate::staging::PlannedWrite::Bytes { .. }),
+        "the wrapped face.xml is written unwrapped: {:?}",
+        outputs(&wrapped)
+    );
+    let plain = planned_for("Players/06 - B/face.xml");
+    assert_eq!(plain.len(), 1, "the plain face.xml is one write");
+    assert!(
+        matches!(plain[0], crate::staging::PlannedWrite::Copy { .. }),
+        "the plain face.xml is copied as it is: {:?}",
+        outputs(&plain)
+    );
+}

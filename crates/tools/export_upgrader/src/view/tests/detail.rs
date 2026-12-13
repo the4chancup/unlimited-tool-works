@@ -9,9 +9,10 @@ use std::sync::{Arc, Mutex};
 use egui::accesskit;
 use export_grid::{Open, Position, RowBody};
 use pes_version::PesVersion;
+use studio_core::{HelpTarget, ShellRequest};
 
 use super::{
-    KIT_NOTE, Window, bad_note_window, button, centre, collect, copy_dir, draw, draw_empty,
+    KIT_NOTE, Window, bad_note_window, button, centre, click, collect, copy_dir, draw, draw_empty,
     fixture_export, game_save, grid_row, old_export, open, painted, planned_outputs, press,
     read_directly, read_to_end, release, wear,
 };
@@ -650,5 +651,45 @@ fn an_archive_export_s_kit_cell_selects_the_archive() {
         *opened.lock().unwrap(),
         vec![Open::Select(archive)],
         "the archive selected, not a folder inside it"
+    );
+}
+
+// EU-GUI-11
+#[test]
+fn a_finding_s_code_link_asks_the_help_at_its_message() {
+    let mut w = bad_note_window("detail_help_link");
+    // The Note cell's window lists its finding; the code is a link to the
+    // help at that message. Past the pin's hold the window takes the
+    // pointer again.
+    click_cell(&mut w, "Note");
+    rest(&mut w);
+    let nodes = draw_empty(&mut w);
+    let link = nodes
+        .iter()
+        .find(|node| {
+            node.role() == accesskit::Role::Link && node.label() == Some("unmigrated_content")
+        })
+        .expect("the finding's code link");
+    click(&mut w, link);
+    let row = grid_row(&w, "co BadNote");
+    let RowBody::Lines(lines) = &row.body else {
+        panic!("a read export is lines: {:?}", row.body)
+    };
+    let code = lines
+        .iter()
+        .flat_map(|line| line.groups.iter().flatten())
+        .find_map(|position| match position {
+            Position::Cell(cell) => cell
+                .messages
+                .iter()
+                .find(|message| message.code.code.as_ref() == "unmigrated_content")
+                .map(|message| message.code.clone()),
+            _ => None,
+        })
+        .expect("the Note cell's unmigrated_content");
+    assert_eq!(
+        w.requests.try_recv(),
+        Ok(ShellRequest::OpenHelp(HelpTarget::message(&code))),
+        "the code link asks the shell for the help at its message"
     );
 }
