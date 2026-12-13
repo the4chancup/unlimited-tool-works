@@ -42,7 +42,14 @@ struct Headless {
     /// The clipboard: the text the latest `CopyText` command put on it, kept until
     /// another copy replaces it, as a real clipboard's contents are.
     copied: Option<String>,
+    /// The time the next frame runs at, in seconds. Each frame moves it on by a
+    /// 60th of a second, as a running window would; `rest` moves it past a delay
+    /// in one step.
+    time: f64,
 }
+
+/// A frame's length at 60 frames a second.
+const FRAME: f64 = 1.0 / 60.0;
 
 impl Headless {
     fn new() -> Headless {
@@ -57,12 +64,13 @@ impl Headless {
             repaint_delay: Duration::MAX,
             shapes: Vec::new(),
             copied: None,
+            time: 0.0,
         }
     }
 
-    /// Runs one frame of `contents` on a 1280 by 780 screen with `events` as
-    /// its input; returns what `contents` returned and the frame's AccessKit
-    /// nodes, and keeps its shapes and repaint ask.
+    /// Runs one frame of `contents` on a 1280 by 780 screen at the window's
+    /// `time` with `events` as its input; returns what `contents` returned and
+    /// the frame's AccessKit nodes, and keeps its shapes and repaint ask.
     fn frame<R>(
         &mut self,
         events: Vec<egui::Event>,
@@ -73,11 +81,13 @@ impl Headless {
                 egui::Pos2::ZERO,
                 egui::vec2(1280.0, 780.0),
             )),
+            time: Some(self.time),
             events,
             ..Default::default()
         };
         let mut result = None;
         let mut output = self.ctx.run_ui(input, |ui| result = Some(contents(ui)));
+        self.time += FRAME;
         let update = output
             .platform_output
             .accesskit_update
@@ -405,13 +415,16 @@ fn click_cell(w: &mut Window, text: &str) -> Vec<accesskit::Node> {
     draw_empty(w)
 }
 
-/// Idle frames past the pointer's double-click delay and the pinned window's
-/// hold on it, so the next click counts as its own first click and the window
-/// takes the pointer again: twenty of a 60th of a second.
+/// The clock moved past the pointer's double-click delay, which is also the
+/// pinned window's hold on it, then an idle frame: the next click counts as its
+/// own first click and the window takes the pointer again.
 fn rest(w: &mut Window) {
-    for _ in 0..20 {
-        draw_empty(w);
-    }
+    let delay = w
+        .window
+        .ctx
+        .options(|options| options.input_options.max_double_click_delay);
+    w.window.time += delay + 0.1;
+    draw_empty(w);
 }
 
 /// `text` typed into the Save field: the field clicked to focus it, then the

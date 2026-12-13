@@ -73,12 +73,37 @@ fn archive_export(w: &Window, name: &str) {
     archive_export_files(w, name, &[]);
 }
 
-/// A read folder export with its save discovered and its read done.
-fn read_folder_export(w: &mut Window, name: &str) {
+/// A read folder export with its save discovered and its read done; the
+/// save's path, for the tests' read-directly premises.
+fn read_folder_export(w: &mut Window, name: &str) -> PathBuf {
     old_export(w, name);
-    game_save(&w.documents, PesVersion::Pes21, None);
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(w);
     read_to_end(w);
+    save
+}
+
+/// Each heading over its path, From's over To's, as the window draws them:
+/// read from where each is drawn, since AccessKit's node order is not the
+/// window's.
+fn from_over_to(nodes: &[accesskit::Node], from: &str, to: &str) {
+    let tops = ["From", from, "To", to].map(|text| {
+        (
+            text,
+            labeled(nodes, text)
+                .bounds()
+                .expect("a drawn line has bounds")
+                .y0,
+        )
+    });
+    for pair in tops.windows(2) {
+        assert!(
+            pair[0].1 < pair[1].1,
+            "{} over {}: {tops:?}",
+            pair[0].0,
+            pair[1].0
+        );
+    }
 }
 
 /// `co Spring` with `files` added and `wears` set on its save, the save
@@ -173,10 +198,7 @@ fn kit_files(config: &[u8]) -> [(&'static str, &[u8]); 3] {
 #[test]
 fn a_face_cells_window_shows_its_paths_and_the_label_s_the_output() {
     let mut w = open("detail_face_paths", PesVersion::Pes21);
-    old_export(&w, "co Spring");
-    let save = game_save(&w.documents, PesVersion::Pes21, None);
-    draw_empty(&mut w);
-    read_to_end(&mut w);
+    let save = read_folder_export(&mut w, "co Spring");
     let ready_before = count(&draw_empty(&mut w), "Ready");
 
     // The face cell's window: its title, Ready, From its face folder, To its
@@ -188,18 +210,17 @@ fn a_face_cells_window_shows_its_paths_and_the_label_s_the_output() {
         ready_before + 1,
         "the legend's and the window's Ready"
     );
-    for text in ["From", "Faces/XXX05 - A", "To", "Players/05 - A"] {
-        labeled(&nodes, text);
-    }
+    from_over_to(&nodes, "Faces/XXX05 - A", "Players/05 - A");
     assert_eq!(top_boxes(&w), 0, "no top box painted");
 
     // The label's window: From the old export, To the output folder's name.
-    let output = read_directly(&w, "co Spring", &save).output_name;
+    assert_eq!(
+        read_directly(&w, "co Spring", &save).output_name,
+        "co Full Spring",
+        "premise: the read names the output"
+    );
     let nodes = click_cell(&mut w, "/co/");
-    labeled(&nodes, "From");
-    labeled(&nodes, "old_exports/co Spring");
-    labeled(&nodes, "To");
-    labeled(&nodes, &format!("exports/{output}"));
+    from_over_to(&nodes, "old_exports/co Spring", "exports/co Full Spring");
 }
 
 // EU-GUI-11
@@ -217,7 +238,9 @@ fn a_double_click_opens_the_old_path() {
         vec![Open::Folder(export.join("Faces/XXX05 - A"))],
         "the face cell's folder"
     );
-    // The label opens the export's own folder.
+    // The label opens the export's own folder. The rest first: so soon after
+    // the face cell's double-click, egui counts the label's second click as a
+    // triple click, not a double.
     rest(&mut w);
     double_click_cell(&mut w, "/co/");
     assert_eq!(
@@ -245,6 +268,38 @@ fn a_double_click_opens_the_old_path() {
         vec![Open::Select(archive.clone()), Open::Select(archive),],
         "the archive selected for the face cell and the label"
     );
+}
+
+// EU-GUI-11
+#[test]
+fn a_player_cell_with_no_face_folder_opens_nothing() {
+    // Slot 06 alone wears `Boots/k0430 - Crocs`, which moves into his folder:
+    // he has a player folder and a cell, but no face folder to open, in a
+    // folder export and in an archive alike.
+    let boots: &[(&str, &[u8])] = &[("Boots/k0430 - Crocs/boots.fmdl", b"boots")];
+    let wears = [(71406, 430, 0)];
+    let (mut w, save) = read_window("detail_no_face_folder", boots, &wears);
+    let read = read_directly(&w, "co Spring", &save);
+    assert!(
+        read.folders.contains_key(&6) && !read.faces.contains_key(&6),
+        "premise: slot 06 has a player folder and no face folder: {:?}, {:?}",
+        read.folders,
+        read.faces
+    );
+    drop(read);
+    let opened = record_opens(&mut w);
+    double_click_cell(&mut w, "06");
+    assert_eq!(*opened.lock().unwrap(), vec![], "the folder export's cell");
+
+    let mut w = open("detail_no_face_folder_archive", PesVersion::Pes21);
+    archive_export_files(&w, "co Spring", boots);
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    wear(&save, &wears);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let opened = record_opens(&mut w);
+    double_click_cell(&mut w, "06");
+    assert_eq!(*opened.lock().unwrap(), vec![], "the archive's cell");
 }
 
 // EU-GUI-11
@@ -303,13 +358,19 @@ fn the_error_note_is_on_every_cell_but_the_label() {
     let nodes = click_cell(&mut w, "05");
     labeled(&nodes, "/co/ face 05");
     assert!(paints(&w, UNWRITTEN), "the face cell's window shows it");
-    click_cell(&mut w, "/co/");
+    // The Note cell, on the Boots line, as well as the Face line's.
+    let nodes = click_cell(&mut w, "Note");
+    labeled(&nodes, "/co/ file Note");
+    assert!(paints(&w, UNWRITTEN), "the Note cell's window shows it");
+    let nodes = click_cell(&mut w, "/co/");
+    labeled(&nodes, "old_exports/co BadNote");
     assert!(!paints(&w, UNWRITTEN), "the label's window does not");
 
     // A clean export's face cell does not either.
     let mut w = open("detail_error_note_clean", PesVersion::Pes21);
     read_folder_export(&mut w, "co Spring");
-    click_cell(&mut w, "05");
+    let nodes = click_cell(&mut w, "05");
+    labeled(&nodes, "/co/ face 05");
     assert!(!paints(&w, UNWRITTEN), "a clean export's face cell");
 }
 
@@ -563,10 +624,7 @@ fn a_kit_the_note_alone_gives_selects_the_note() {
     // `co Spring` has no kit config or texture: its K1 is the Note's line
     // alone, and a double-click selects the Note in its folder.
     let mut w = open("detail_kit_note_only", PesVersion::Pes21);
-    old_export(&w, "co Spring");
-    game_save(&w.documents, PesVersion::Pes21, None);
-    draw_empty(&mut w);
-    read_to_end(&mut w);
+    read_folder_export(&mut w, "co Spring");
     let nodes = click_cell(&mut w, "K1");
     labeled(&nodes, "co Note.txt: the kit's colors");
     escape(&mut w);
@@ -843,10 +901,7 @@ fn the_team_files_and_portraits_cells_show_their_paths() {
 #[test]
 fn the_left_out_cell_shows_each_path_and_opens_nothing() {
     let mut w = open("detail_left_out", PesVersion::Pes21);
-    fixture_export(&w, "co Spring", &[]);
-    game_save(&w.documents, PesVersion::Pes21, None);
-    draw_empty(&mut w);
-    read_to_end(&mut w);
+    read_folder_export(&mut w, "co Spring");
 
     // The premise: `Other/readme.txt` alone is left out.
     let row = grid_row(&w, "co Spring");

@@ -12069,12 +12069,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 `gloves_line`'s doc (-10). Two tests, each seen red on its wrong version (`no node reading "To"`;
                 `left: []` against the Note selected); export_upgrader's tests, clippy, fmt and the text gates
                 pass (`.tmp/lead_verify.log`)
-              - [ ] **s1detailcfix** part c's fixes, no round of their own: the label's To checked against the
-                fixture's literal name (-1), the Error note on a Boots-line cell too (-2), the "does not" checks
-                after their window is shown opened (-3), a player cell with no face folder opening nothing in a
-                folder and an archive export (-5), the test window keeping a clock that `rest` moves at once (-7),
-                From and To each read below its heading (-9), and the nits -8 and -10. Ready: `log`, which also
-                touched `view/tests.rs`, is merged
+              - [x] **s1detailcfix** part c's fixes, the lead's, no round of their own: the label's To checked
+                against the fixture's literal name (-1), the Error note on the Note cell too (-2), the "does not"
+                checks after their window is shown opened (-3), a player cell with no face folder opening nothing
+                in a folder and an archive export (-5), the test window keeping a clock that `rest` moves past
+                the double-click delay at once (-7), From and To each read below its heading (-9), the read setup
+                shared (-8). The nit -10 is kept with its reason: so soon after a double-click, egui counts the
+                next cell's second click as a triple. Each fix seen red on its wrong version (`.tmp/lead/cfix_red*.log`);
+                export_upgrader's tests, clippy, fmt and the text gates pass (`.tmp/lead/cfix_verify.log`)
           - [x] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
             (with the wearers' sentence), the kits, the portraits, the team files and the left-out count (its
             list, no double-click), as the draft's `oldExport` and `detailPanel` give them. A worn cell's To is
