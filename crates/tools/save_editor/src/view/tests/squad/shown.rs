@@ -169,6 +169,30 @@ fn the_show_row_by_clicks() {
     );
     assert!(chosen(&nodes, "Owned"), "the Owned segment is held");
 
+    // The run's right edge is the last chip's right edge plus the held
+    // cell's padding: no column stands empty past the chips.
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let run_right = heading_bounds(&nodes, "Cards held").x1;
+    let row_bottom = heading_bounds(&nodes, "#").y1 as f32;
+    let visuals = window.ctx.global_style().visuals.clone();
+    let chip_right = shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(rect)
+                if rect.fill == palette(&visuals).faint_fill
+                    && (rect.rect.height() - 16.0).abs() < 0.5
+                    && rect.rect.min.y > row_bottom =>
+            {
+                Some(f64::from(rect.rect.max.x))
+            }
+            _ => None,
+        })
+        .fold(f64::NEG_INFINITY, f64::max);
+    assert!(
+        (run_right - chip_right - 2.0).abs() < 0.5,
+        "the run's right edge {run_right} is the last chip's right edge {chip_right} plus the cell padding"
+    );
+
     // 72203's row reads Heading then Scissors Feint; 72207's Heading
     // alone in the first column; every other row's places empty.
     let cells = row_texts(&nodes, "P72203");
@@ -370,6 +394,55 @@ fn the_squad_show_settings_survive_a_restart() {
         CardsShown::from_setting("bogus"),
         CardsShown::All,
         "an unknown spelling reads as All"
+    );
+
+    // Owned clicked through the Tool's draw the same way: the setting
+    // reads `owned` and the reopened screen holds Owned's segment.
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let owned = node_labeled(&nodes, Role::Button, "Owned");
+    press_release(&mut window, centre(owned), |ui| tool.view(ui, &ctx));
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let settings = ctx.tool_settings(crate::messages::TOOL_ID);
+    assert_eq!(
+        settings.get("squad_cards").and_then(toml::Value::as_str),
+        Some("owned"),
+        "Owned written"
+    );
+    let mut owned_again = crate::Tool::new();
+    owned_again.view.open(&path);
+    press_squad(&mut window, &mut owned_again.view);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| owned_again.view(ui, &ctx));
+    assert_eq!(
+        owned_again.view.squad_cards,
+        CardsShown::Owned,
+        "the reopen holds Owned"
+    );
+    assert!(chosen(&nodes, "Owned"), "Owned's segment held");
+
+    // And the toggle's own All.
+    let all = cards_all(&nodes);
+    press_release(&mut window, centre(all), |ui| owned_again.view(ui, &ctx));
+    window.frame(Vec::new(), |ui| owned_again.view(ui, &ctx));
+    let settings = ctx.tool_settings(crate::messages::TOOL_ID);
+    assert_eq!(
+        settings.get("squad_cards").and_then(toml::Value::as_str),
+        Some("all"),
+        "All written"
+    );
+    let mut all_again = crate::Tool::new();
+    all_again.view.open(&path);
+    press_squad(&mut window, &mut all_again.view);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| all_again.view(ui, &ctx));
+    assert_eq!(
+        all_again.view.squad_cards,
+        CardsShown::All,
+        "the reopen holds All"
+    );
+    let all = cards_all(&nodes);
+    assert_eq!(
+        all.toggled(),
+        Some(accesskit::Toggled::True),
+        "All's segment held"
     );
 }
 
@@ -665,10 +738,61 @@ fn the_cards_short_names_hover_the_full() {
 
 // The short names are the editor's own, one word each: every entry
 // non-empty and holding no space, all 48 distinct across the two
-// tables, and the draft's pairs holding.
-// SE-GUI-96
+// tables, and the draft's `CARD_SHORT` pairs holding.
 #[test]
 fn the_cards_short_names_table() {
+    // The draft's CARD_SHORT (docs/prototypes/tools/save_editor.js),
+    // each card's id and short name as it has them.
+    const CARD_SHORT: [(&str, &str); 48] = [
+        ("scissors_feint", "Scissors"),
+        ("flip_flap", "FlipFlap"),
+        ("marseille_turn", "Marseille"),
+        ("sombrero", "Sombrero"),
+        ("cut_behind_and_turn", "CutBehind"),
+        ("scotch_move", "Scotch"),
+        ("heading", "Heading"),
+        ("long_range_drive", "LongDrive"),
+        ("knuckle_shot", "Knuckle"),
+        ("acrobatic_finishing", "AcroFinish"),
+        ("heel_trick", "HeelTrick"),
+        ("first_time_shot", "FirstTime"),
+        ("one_touch_pass", "OneTouch"),
+        ("weighted_pass", "Weighted"),
+        ("pinpoint_crossing", "Pinpoint"),
+        ("outside_curler", "OutCurler"),
+        ("rabona", "Rabona"),
+        ("low_lofted_pass", "LowLofted"),
+        ("low_punt_trajectory", "LowPunt"),
+        ("long_throw", "LongThrow"),
+        ("gk_long_throw", "GKThrow"),
+        ("malicia", "Malicia"),
+        ("man_marking", "ManMark"),
+        ("track_back", "TrackBack"),
+        ("acrobatic_clear", "AcroClear"),
+        ("captaincy", "Captaincy"),
+        ("super_sub", "SuperSub"),
+        ("fighting_spirit", "Fighting"),
+        ("double_touch", "DblTouch"),
+        ("crossover_turn", "Crossover"),
+        ("step_on_skill", "StepOn"),
+        ("chip_shot", "ChipShot"),
+        ("dipping_shots", "Dipping"),
+        ("rising_shots", "Rising"),
+        ("no_look_pass", "NoLook"),
+        ("gk_high_punt", "GKPunt"),
+        ("penalty_specialist", "PenSpec"),
+        ("gk_penalty_specialist", "GKPenSpec"),
+        ("interception", "Intercept"),
+        ("long_range_shooting", "LongShoot"),
+        ("through_passing", "ThruPass"),
+        ("trickster", "Trickster"),
+        ("mazing_run", "MazingRun"),
+        ("speeding_bullet", "Speeding"),
+        ("incisive_run", "Incisive"),
+        ("long_ball_expert", "LongBall"),
+        ("early_cross", "EarlyCross"),
+        ("long_ranger", "LongRanger"),
+    ];
     let all: Vec<&str> = SKILL_SHORT
         .iter()
         .chain(COM_STYLE_SHORT.iter())
@@ -684,28 +808,19 @@ fn the_cards_short_names_table() {
     sorted.dedup();
     assert_eq!(sorted.len(), 48, "the short names are distinct");
 
-    let skill = |id: &str| {
-        SKILLS
+    for (id, want) in CARD_SHORT {
+        let got = SKILLS
             .iter()
-            .position(|skill| *skill == id)
-            .map(|index| SKILL_SHORT[index])
-    };
-    let com = |id: &str| {
-        COM_STYLES
-            .iter()
-            .position(|style| *style == id)
-            .map(|index| COM_STYLE_SHORT[index])
-    };
-    for (got, want) in [
-        (skill("scissors_feint"), Some("Scissors")),
-        (skill("outside_curler"), Some("OutCurler")),
-        (skill("man_marking"), Some("ManMark")),
-        (skill("acrobatic_clear"), Some("AcroClear")),
-        (skill("through_passing"), Some("ThruPass")),
-        (com("trickster"), Some("Trickster")),
-        (com("long_ranger"), Some("LongRanger")),
-    ] {
-        assert_eq!(got, want, "the short name of {want:?}");
+            .chain(COM_STYLES.iter())
+            .position(|card| *card == id)
+            .map(|index| {
+                if index < SKILLS.len() {
+                    SKILL_SHORT[index]
+                } else {
+                    COM_STYLE_SHORT[index - SKILLS.len()]
+                }
+            });
+        assert_eq!(got, Some(want), "the short name of {id}");
     }
 }
 
@@ -723,6 +838,18 @@ fn the_cards_short_columns_are_narrower() {
         .iter()
         .position(|style| *style == "long_ranger")
         .expect("long_ranger is a COM style");
+    let heading = SKILLS
+        .iter()
+        .position(|skill| *skill == "heading")
+        .expect("heading is a skill");
+    let track = SKILLS
+        .iter()
+        .position(|skill| *skill == "track_back")
+        .expect("track_back is a skill");
+    let last_name = {
+        let file = EditFile::load(&path).unwrap();
+        format!("P{}", *gd_ids(&file).last().unwrap())
+    };
     {
         let mut file = EditFile::load(&path).unwrap();
         for id in gd_ids(&file) {
@@ -733,6 +860,10 @@ fn the_cards_short_columns_are_narrower() {
                 player.skills.com_styles[ranger] = true;
             }
         }
+        let last = gd_ids(&file).last().copied().unwrap();
+        let player = file.player_mut(last).unwrap();
+        player.skills.skills[heading] = true;
+        player.skills.skills[track] = true;
         file.save(&path).unwrap();
     }
     let mut view = SaveView::new();
@@ -757,9 +888,44 @@ fn the_cards_short_columns_are_narrower() {
         left(second) - left(first)
     };
 
+    // A held column is as wide as the widest first chip in it, not one
+    // row's: both players' second chips start at one x, past the wider
+    // first chip (72203's Scissors Feint over the other's Heading).
     view.squad_cards = CardsShown::Owned;
     let nodes = draw(&mut window, &mut view);
     let owned = column_width(&nodes, "Scissors Feint", "Long Ranger");
+    let (first, second, _, other_second) = {
+        let cells = row_cells(&nodes, "P72203");
+        let bounds = |text: &str| {
+            cells
+                .iter()
+                .find(|node| node.value() == Some(text))
+                .and_then(|node| node.bounds())
+                .unwrap_or_else(|| panic!("P72203 holds {text}"))
+        };
+        let other = row_cells(&nodes, &last_name);
+        let other_bounds = |text: &str| {
+            other
+                .iter()
+                .find(|node| node.value() == Some(text))
+                .and_then(|node| node.bounds())
+                .unwrap_or_else(|| panic!("{last_name} holds {text}"))
+        };
+        (
+            bounds("Scissors Feint"),
+            bounds("Long Ranger"),
+            other_bounds("Heading"),
+            other_bounds("Track Back"),
+        )
+    };
+    assert_eq!(
+        second.x0, other_second.x0,
+        "both players' second chips start at one x"
+    );
+    assert!(
+        second.x0 > first.x1,
+        "the second column starts past the wider first chip"
+    );
     view.squad_cards = CardsShown::Short;
     let nodes = draw(&mut window, &mut view);
     let short = column_width(&nodes, "Scissors", "LongRanger");
@@ -812,5 +978,255 @@ fn the_heading_row_keeps_its_height_under_every_show_choice() {
     assert!(
         (top(&nodes) - all).abs() < 0.5,
         "All again moved the first row's top"
+    );
+
+    // The same under All by the Show row's own clicks: None, All and
+    // one box leave the first row's top where it was.
+    let nodes = draw(&mut window, &mut view);
+    let all_top = top(&nodes);
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "None"),
+        &mut view,
+    );
+    let nodes = draw(&mut window, &mut view);
+    assert!(
+        (top(&nodes) - all_top).abs() < 0.5,
+        "None's click moved the first row's top"
+    );
+    click(&mut window, groups_all(&nodes), &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert!(
+        (top(&nodes) - all_top).abs() < 0.5,
+        "All's click moved the first row's top"
+    );
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::CheckBox, "Skills"),
+        &mut view,
+    );
+    let nodes = draw(&mut window, &mut view);
+    assert!(
+        (top(&nodes) - all_top).abs() < 0.5,
+        "one box's click moved the first row's top"
+    );
+}
+
+/// The Cards toggle's `All`: the first `All` button right of the Show
+/// row's `None`, whose own `All` stands left of it.
+fn cards_all(nodes: &[accesskit::Node]) -> &accesskit::Node {
+    let none_x = node_labeled(nodes, Role::Button, "None")
+        .bounds()
+        .expect("None's bounds")
+        .x0;
+    nodes
+        .iter()
+        .filter(|node| node.role() == Role::Button && node.label() == Some("All"))
+        .filter(|node| node.bounds().expect("All's bounds").x0 > none_x)
+        .min_by(|a, b| {
+            a.bounds()
+                .expect("All's bounds")
+                .x0
+                .total_cmp(&b.bounds().expect("All's bounds").x0)
+        })
+        .expect("the Cards toggle's All")
+}
+
+/// `player_id`'s roster slot on `team` (marks.rs' `slot_of`, the same
+/// read kept local to this module).
+fn squad_slot(view: &SaveView, team: u32, player_id: u32) -> u8 {
+    view.session
+        .as_ref()
+        .unwrap()
+        .file()
+        .team(team)
+        .unwrap()
+        .roster
+        .iter()
+        .position(|slot| slot.player_id == player_id)
+        .expect("rostered") as u8
+}
+
+/// A press — a Ctrl+click with `ctrl` — on `name`'s row's cell under
+/// `heading`, at the cell's left edge so a card cell's box is not hit
+/// (a press on the box flips the card instead of selecting the cell).
+fn click_squad_cell(
+    window: &mut Headless,
+    view: &mut SaveView,
+    nodes: &[accesskit::Node],
+    name: &str,
+    heading: &str,
+    ctrl: bool,
+) {
+    let bounds = table_cell_bounds(nodes, name, heading);
+    let at = egui::pos2(
+        (bounds.x0 + 2.0) as f32,
+        ((bounds.y0 + bounds.y1) / 2.0) as f32,
+    );
+    if ctrl {
+        window.frame(
+            [egui::Event::ModifiersChanged(egui::Modifiers::COMMAND)]
+                .into_iter()
+                .chain(pointer_at_with(at, true, egui::Modifiers::COMMAND))
+                .collect(),
+            |ui| show(ui, view, &|| Vec::new()),
+        );
+        window.frame(pointer_at_with(at, false, egui::Modifiers::COMMAND), |ui| {
+            show(ui, view, &|| Vec::new())
+        });
+        window.frame(
+            vec![egui::Event::ModifiersChanged(egui::Modifiers::default())],
+            |ui| show(ui, view, &|| Vec::new()),
+        );
+    } else {
+        press_release(window, at, |ui| show(ui, view, &|| Vec::new()));
+    }
+}
+
+/// /gd/ open on Squad with 72203's Pinpoint Crossing pressed, then
+/// 72207's Man Marking and 72203's Acrobatic Clear Ctrl+clicked: the
+/// first two cells selected apart, the last the active cell.
+fn apart_cells(test: &str) -> (SaveView, Headless, Vec<accesskit::Node>) {
+    let path = gd_named(test);
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    let mut nodes = draw(&mut window, &mut view);
+    click_squad_cell(
+        &mut window,
+        &mut view,
+        &nodes,
+        "P72203",
+        "Pinpoint Crossing",
+        false,
+    );
+    nodes = draw(&mut window, &mut view);
+    click_squad_cell(
+        &mut window,
+        &mut view,
+        &nodes,
+        "P72207",
+        "Man Marking",
+        true,
+    );
+    nodes = draw(&mut window, &mut view);
+    click_squad_cell(
+        &mut window,
+        &mut view,
+        &nodes,
+        "P72203",
+        "Acrobatic Clear",
+        true,
+    );
+    let nodes = draw(&mut window, &mut view);
+    (view, window, nodes)
+}
+
+/// Untick Ability stats on the drawn `nodes`: every column right of it
+/// moves left.
+fn untick_abilities(window: &mut Headless, view: &mut SaveView, nodes: &[accesskit::Node]) {
+    click(
+        window,
+        node_labeled(nodes, Role::CheckBox, "Ability stats"),
+        view,
+    );
+}
+
+// A cell selected apart is kept by its column's key: unticking Ability
+// stats moves every Skills, Tricks and COM column's index, and the two
+// cells selected apart stay on their cards.
+#[test]
+fn a_cell_selected_apart_stays_on_its_card() {
+    let (mut view, mut window, nodes) = apart_cells("squad_apart_card");
+    untick_abilities(&mut window, &mut view, &nodes);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (washed, _) = selection_paint(&shapes, &visuals);
+    for (name, heading) in [("P72203", "Pinpoint Crossing"), ("P72207", "Man Marking")] {
+        let cell = table_cell_bounds(&nodes, name, heading);
+        assert!(
+            washed.iter().any(|&rect| painted_cell(rect, cell)),
+            "{name}'s {heading} cell is still washed after the columns moved"
+        );
+    }
+}
+
+// While cells are selected apart the players selected together follow
+// the cells on each draw: Cards Owned hides the card columns the cells
+// name, taking their players out of the group, and All puts them back.
+#[test]
+fn a_hidden_apart_cell_leaves_the_group_and_a_shown_one_returns() {
+    let (mut view, mut window, nodes) = apart_cells("squad_apart_group");
+    untick_abilities(&mut window, &mut view, &nodes);
+    let nodes = draw(&mut window, &mut view);
+    let slot_72207 = squad_slot(&view, 722, 72207);
+    let slot_72203 = squad_slot(&view, 722, 72203);
+    assert!(
+        view.group.contains(&(722, slot_72207)) && view.group.contains(&(722, slot_72203)),
+        "premise: both players are selected together: {:?}",
+        view.group
+    );
+
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "Owned"),
+        &mut view,
+    );
+    let _ = draw(&mut window, &mut view);
+    assert!(
+        !view.group.contains(&(722, slot_72207)),
+        "the player whose cell is hidden left the group: {:?}",
+        view.group
+    );
+
+    let nodes = draw(&mut window, &mut view);
+    let all = cards_all(&nodes);
+    click(&mut window, all, &mut view);
+    let _ = draw(&mut window, &mut view);
+    assert!(
+        view.group.contains(&(722, slot_72207)),
+        "the player is back once his cell shows: {:?}",
+        view.group
+    );
+    assert!(
+        view.group.contains(&(722, slot_72203)),
+        "and the other stays: {:?}",
+        view.group
+    );
+}
+
+// An empty run of held columns is as wide as its `Cards held` heading:
+// with only the COM playing styles group shown and no player holding a
+// COM style, the one held column still holds the heading's text.
+#[test]
+fn the_empty_held_run_holds_its_heading() {
+    let path = gd_named("squad_held_heading_width");
+    {
+        let mut file = EditFile::load(&path).unwrap();
+        for id in gd_ids(&file) {
+            file.player_mut(id).unwrap().skills = pes_savefile::model::PlayerSkills::default();
+        }
+        file.save(&path).unwrap();
+    }
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    view.squad_groups = vec!["com".to_owned()];
+    view.squad_cards = CardsShown::Owned;
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let bounds = heading_bounds(&nodes, "Cards held");
+    let shape = painted_heading(&shapes, heading_bounds(&nodes, "#"), "Cards held");
+    let visual = shape.visual_bounding_rect();
+    assert!(
+        f64::from(visual.min.x) >= bounds.x0 - 1.0 && f64::from(visual.max.x) <= bounds.x1 + 1.0,
+        "the Cards held text ({:?}..{:?}) lies inside its run's columns ({:?}..{:?})",
+        visual.min.x,
+        visual.max.x,
+        bounds.x0,
+        bounds.x1
     );
 }

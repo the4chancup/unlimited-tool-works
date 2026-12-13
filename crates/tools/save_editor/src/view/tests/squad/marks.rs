@@ -545,8 +545,9 @@ fn the_tooltip_lists_the_cells_rules_alone() {
     assert_eq!(tooltips, 0, "a cell with no rule opens no empty tooltip");
 }
 
-// In the cards-held columns a required card marks its own chip, not every
-// chip of the run.
+// In the cards-held columns the card budget and the skill-card cap both
+// mark the held skill's chip, and under Short its hover names the full
+// card then both rules' lines.
 #[test]
 fn cards_held_marks_the_held_cards_chip() {
     let path = gd_named("squad_marks_held");
@@ -589,13 +590,21 @@ fn cards_held_marks_the_held_cards_chip() {
     let result = held_result(
         &view,
         722,
-        vec![violation(
-            Some(slot),
-            aatf::Severity::Error,
-            aatf::ViolationKind::RequiredCard {
-                card: aatf::Card::Skill(skill as u8),
-            },
-        )],
+        vec![
+            violation(
+                Some(slot),
+                aatf::Severity::Error,
+                aatf::ViolationKind::Cards {
+                    non_free: 3,
+                    limit: 2,
+                },
+            ),
+            violation(
+                Some(slot),
+                aatf::Severity::Error,
+                aatf::ViolationKind::SkillCardCap { count: 2, max: 1 },
+            ),
+        ],
     );
     let (nodes, shapes) = live_result_held(&mut window, &mut view, result);
     assert!(
@@ -615,8 +624,19 @@ fn cards_held_marks_the_held_cards_chip() {
     let trick_chip = chip(&card_name(SKILLS[scissors]));
     let com_chip = chip(&card_name(COM_STYLES[com]));
     let marks = row_marks(&shapes, &nodes, "P72203");
-    assert_eq!(marks.len(), 1, "the run holds one mark: {marks:?}");
-    let centre = marks[0].1;
+    assert_eq!(
+        marks.len(),
+        3,
+        "the budget marks every held chip, the cap the skill's: {marks:?}"
+    );
+    let (glyph_text, centre) = *marks
+        .iter()
+        .min_by(|(_, a), (_, b)| {
+            (a.x - skill_chip.0 as f32)
+                .abs()
+                .total_cmp(&(b.x - skill_chip.0 as f32).abs())
+        })
+        .expect("a mark on the row");
     let painted = |found: &dyn Fn(&egui::Shape) -> bool| {
         shapes
             .iter()
@@ -629,7 +649,7 @@ fn cards_held_marks_the_held_cards_chip() {
                 && rect.fill != egui::Color32::TRANSPARENT)
     });
     let glyph = painted(&|shape| {
-        matches!(shape, egui::Shape::Text(text) if text.galley.job.text == marks[0].0
+        matches!(shape, egui::Shape::Text(text) if text.galley.job.text == glyph_text
             && text.pos + text.galley.size() / 2.0 == centre)
     });
     assert!(
@@ -655,11 +675,15 @@ fn cards_held_marks_the_held_cards_chip() {
     let tip = tooltip_containing(&mut window, &mut view, super::centre(short), &full)
         .expect("the short chip's tooltip");
     let lines: Vec<&str> = tip.lines().collect();
-    assert_eq!(lines.len(), 2, "the full name and the rule: {tip:?}");
+    assert_eq!(lines.len(), 3, "the full name and both rules: {tip:?}");
     assert_eq!(lines[0], full, "the full name first: {tip:?}");
     assert!(
-        lines[1].starts_with("Required card:"),
-        "the mark's rule second: {tip:?}"
+        lines[1].starts_with("Cards:"),
+        "the budget's line second: {tip:?}"
+    );
+    assert!(
+        lines[2].starts_with("Skill cards:"),
+        "the cap's line third: {tip:?}"
     );
 }
 

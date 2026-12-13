@@ -44,15 +44,17 @@ pub(super) struct Anchor {
 }
 
 /// A cell selected apart (the draft's `SQ.apart` entry): its player's
-/// roster slot and its column, counted as the active cell's, so a sort
-/// moves the cell with its row.
-#[derive(Clone, Copy)]
+/// roster slot and its column's key, so a sort moves the cell with its
+/// row and a Show change that redraws the columns keeps it on its
+/// column.
+#[derive(Clone)]
 pub(super) struct Apart {
     /// The player's roster slot; a slot the shown team does not hold
     /// selects nothing.
     pub(super) slot: u8,
-    /// The column index, counted as `Cell::column` counts it.
-    pub(super) column: usize,
+    /// The column's key (`columns::key_at`), resolved among the columns
+    /// each draw; a key no drawn column carries selects nothing.
+    pub(super) key: String,
 }
 
 /// The Squad table's active cell (the draft's `SQ.active` and

@@ -13,14 +13,14 @@ use super::{Apart, Cell as ActiveCell, Cells};
 /// active cell in the table's row order — the anchor's slot found the
 /// active cell's way so a sort moves the rows under both — then the
 /// cells apart. A cell apart whose player the table does not show, or
-/// whose column it does not have, is left out. `active_row` is the
-/// active cell's row in the table's order and `columns` the scrollable
-/// columns' count, Pos being column 0.
+/// whose column's key no drawn column carries, is left out.
+/// `active_row` is the active cell's row in the table's order and
+/// `columns` the scrollable columns drawn, Pos being column 0.
 pub(super) fn selected_cells(
     rows: &[RowRead],
     cell: &ActiveCell,
     active_row: usize,
-    columns: usize,
+    columns: &[Column],
 ) -> Vec<(usize, usize)> {
     let anchor_row = rows
         .iter()
@@ -33,11 +33,11 @@ pub(super) fn selected_cells(
         }
     }
     for apart in &cell.apart {
-        if apart.column > columns {
+        let Some(column) = super::columns::key_index(columns, &apart.key) else {
             continue;
-        }
+        };
         if let Some(row) = rows.iter().position(|row| row.slot == apart.slot) {
-            let cell = (row, apart.column);
+            let cell = (row, column);
             if !cells.contains(&cell) {
                 cells.push(cell);
             }
@@ -98,7 +98,7 @@ pub(super) fn sync_selection(table: &TableModel, selection: &mut SelectionState)
     let Some(active_row) = rows.iter().position(|row| row.slot == selection.cell.slot) else {
         return;
     };
-    let cells = selected_cells(rows, selection.cell, active_row, table.placed.len());
+    let cells = selected_cells(rows, selection.cell, active_row, table.columns);
     match group_rows(&cells, active_row, !selection.cell.apart.is_empty()) {
         Some(group) => {
             *selection.selected = Some(Selection::Player(team_id, rows[group[0]].slot));
@@ -112,6 +112,17 @@ pub(super) fn sync_selection(table: &TableModel, selection: &mut SelectionState)
             *selection.selected = Some(Selection::Player(team_id, rows[active_row].slot));
             selection.group.clear();
         }
+    }
+}
+
+/// The apart entry for the cell at (`slot`, `column`): its column's
+/// key, Pos's `registered` for column 0.
+fn apart(table: &TableModel, slot: u8, column: usize) -> Apart {
+    Apart {
+        slot,
+        key: super::columns::key_at(table.columns, column)
+            .unwrap_or_default()
+            .to_owned(),
     }
 }
 
@@ -142,7 +153,7 @@ fn press_row(
     if ctrl {
         let active_row = rows.iter().position(|row| row.slot == selection.cell.slot);
         let held: Vec<(u8, usize)> = active_row
-            .map(|active_row| selected_cells(rows, selection.cell, active_row, table.placed.len()))
+            .map(|active_row| selected_cells(rows, selection.cell, active_row, table.columns))
             .unwrap_or_default()
             .into_iter()
             .map(|(row, column)| (rows[row].slot, column))
@@ -161,12 +172,12 @@ fn press_row(
             selection.cell.column = last.1;
             selection.cell.apart = rest
                 .into_iter()
-                .map(|(slot, column)| Apart { slot, column })
+                .map(|(slot, column)| apart(table, slot, column))
                 .collect();
         } else {
             selection.cell.apart = held
                 .into_iter()
-                .map(|(slot, column)| Apart { slot, column })
+                .map(|(slot, column)| apart(table, slot, column))
                 .collect();
             selection.cell.slot = pressed.slot;
             selection.cell.column = column;
@@ -299,7 +310,7 @@ pub(super) fn gesture(
                                 ctx.table.rows,
                                 selection.cell,
                                 active_row,
-                                ctx.table.placed.len(),
+                                ctx.table.columns,
                             )
                             .contains(&(box_row, box_column))
                         })
