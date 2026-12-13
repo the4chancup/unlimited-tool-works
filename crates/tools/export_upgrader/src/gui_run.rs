@@ -1,11 +1,14 @@
 //! The window's reads and its run: `old_exports` listed once on the first
 //! frame and the Save field filled from save discovery until the member
-//! edits it, and the `upgrade --all` the Upgrade button starts on a thread
-//! of its own through the command line's own parser and `cli::run`, its
-//! events drained into the log each frame.
+//! edits it, each listed export read on a thread of its own as the upgrade
+//! reads it up to the write and shown as a grid row, and the
+//! `upgrade --all` the Upgrade button starts on a thread of its own through
+//! the command line's own parser and `cli::run`, its events drained into the
+//! log each frame.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
+use std::thread::JoinHandle;
 
 use pes_savefile::discovery::SavefileCandidate;
 use pes_version::PesVersion;
@@ -14,6 +17,9 @@ use studio_core::{
     PipelineEvent, PipelineEventEnvelope, Polled, Severity, ToolContext,
 };
 
+use export_grid::Row;
+
+use crate::grid_rows::{self, ReadRow};
 use crate::messages::{Code, TOOL_ID};
 use crate::{Tool, cli, upgrade};
 
@@ -50,28 +56,158 @@ pub(crate) fn exports_folder(ctx: &ToolContext) -> PathBuf {
     ctx.paths().exe_dir.join(ctx.common().exports_folder_path)
 }
 
+/// What a read of the listed exports runs with: their paths, the Save text
+/// and the exports folder `-o` writes.
+struct ReadRequest {
+    /// The listed exports' paths, in listing order.
+    paths: Vec<PathBuf>,
+    /// The Save field's text: the save a team export is read with.
+    save_text: String,
+    /// The exports folder, `-o`.
+    output: PathBuf,
+}
+
+/// What `Reads::poll` found this frame.
+pub(crate) enum ReadPoll {
+    /// No read ended.
+    Nothing,
+    /// A read ended: its rows are the grid's.
+    Rows,
+    /// A read's thread panicked: the rows stay, the log gets one Error line.
+    Stopped,
+}
+
+/// The window's read of the listed exports: one thread reads every export in
+/// turn as the upgrade reads it up to the write, its ended rows the grid's.
+/// A read starts when the Save text differs from the text the last start was
+/// made with; a start while one runs marks it to run again once it ends, the
+/// ended read's rows dropped then.
+#[derive(Default)]
+pub(crate) struct Reads {
+    /// The rows the grid shows: the listing's until a read ends, then the
+    /// last ended read's.
+    rows: Vec<Row>,
+    /// Each row's readiness, in the same order: `rows` and `ready` are
+    /// written together and never apart.
+    ready: Vec<bool>,
+    /// The read in flight.
+    running: Option<JoinHandle<Vec<ReadRow>>>,
+    /// A read was asked for while one ran.
+    again: bool,
+    /// The Save text the last start was made with; `None` before the first.
+    started_with: Option<String>,
+    /// What the read in flight — or the one `again` starts — runs with.
+    request: Option<ReadRequest>,
+}
+
+impl Reads {
+    /// Starts a read of `paths` with `save_text` and `output`, unless one is
+    /// in flight — then it is marked to run again once that one ends, with
+    /// these inputs. Before the first read ends the rows are the listing's.
+    pub(crate) fn start(&mut self, paths: Vec<PathBuf>, save_text: String, output: PathBuf) {
+        if self.rows.is_empty() {
+            let listing = grid_rows::listing_rows(&paths);
+            self.ready = vec![false; listing.len()];
+            self.rows = listing.into_iter().map(|read| read.row).collect();
+        }
+        self.started_with = Some(save_text.clone());
+        self.request = Some(ReadRequest {
+            paths,
+            save_text,
+            output,
+        });
+        if self.running.is_some() {
+            self.again = true;
+            return;
+        }
+        self.launch();
+    }
+
+    /// The Save text the last start was made with; `None` before the first.
+    pub(crate) fn started_with(&self) -> Option<&str> {
+        self.started_with.as_deref()
+    }
+
+    /// Spawns the read `request` asks for.
+    fn launch(&mut self) {
+        let Some(request) = self.request.take() else {
+            return;
+        };
+        self.running = Some(std::thread::spawn(move || {
+            grid_rows::read_rows(request.paths, request.save_text, request.output)
+        }));
+    }
+
+    /// The read in flight's end, polled once a frame: an ended read's rows
+    /// become the grid's; one asked for again starts at once and the ended
+    /// one's rows are dropped; a panicked thread reports `Stopped`, the rows
+    /// kept.
+    pub(crate) fn poll(&mut self) -> ReadPoll {
+        let Some(running) = self.running.take_if(|running| running.is_finished()) else {
+            return ReadPoll::Nothing;
+        };
+        let outcome = running.join();
+        if std::mem::take(&mut self.again) {
+            self.launch();
+            return ReadPoll::Nothing;
+        }
+        match outcome {
+            Ok(rows) => {
+                let (rows, ready): (Vec<Row>, Vec<bool>) =
+                    rows.into_iter().map(|read| (read.row, read.ready)).unzip();
+                self.rows = rows;
+                self.ready = ready;
+                ReadPoll::Rows
+            }
+            Err(_) => ReadPoll::Stopped,
+        }
+    }
+
+    /// Whether a read is in flight, or ended and not yet polled.
+    pub(crate) fn is_running(&self) -> bool {
+        self.running.is_some()
+    }
+
+    /// The rows the grid shows.
+    pub(crate) fn rows(&self) -> &[Row] {
+        &self.rows
+    }
+
+    /// Whether the last ended read left an export ready to upgrade.
+    pub(crate) fn any_ready(&self) -> bool {
+        self.ready.iter().any(|ready| *ready)
+    }
+}
+
 impl Tool {
     /// The window's reads, each once: `old_exports` listed on the first frame
     /// (the folder watcher is a later slice), save discovery once per selected
     /// version. While the member has not edited the Save field it takes the
-    /// newest save found; once edited, discovery never changes it.
+    /// newest save found; once edited, discovery never changes it. A read of
+    /// the listed exports starts once the listing holds one and the Save text
+    /// differs from the text the last start was made with.
     pub(crate) fn refresh(&mut self, ctx: &ToolContext) {
         if self.exports.is_none() {
             self.exports = Some(upgrade::exports_in(&old_exports(ctx)));
         }
         let version = ctx.common().pes_version;
-        if self.discovered_for == Some(version) {
-            return;
+        if self.discovered_for != Some(version) {
+            self.discovered_for = Some(version);
+            if !self.save_edited {
+                self.save_text = (self.discover)(version)
+                    .into_iter()
+                    .next()
+                    .map(|candidate| candidate.path.display().to_string())
+                    .unwrap_or_default();
+            }
         }
-        self.discovered_for = Some(version);
-        if self.save_edited {
-            return;
+        if let Some(Ok(paths)) = &self.exports
+            && !paths.is_empty()
+            && self.reads.started_with() != Some(self.save_text.as_str())
+        {
+            self.reads
+                .start(paths.clone(), self.save_text.clone(), exports_folder(ctx));
         }
-        self.save_text = (self.discover)(version)
-            .into_iter()
-            .next()
-            .map(|candidate| candidate.path.display().to_string())
-            .unwrap_or_default();
     }
 
     /// Upgrade's click: `upgrade --all` over `old_exports` with the field's
@@ -132,6 +268,18 @@ impl Tool {
                 self.lines.extend(lines);
                 self.finish_run(ctx);
             }
+        }
+    }
+
+    /// `tick`'s poll of the read, beside `tick_run`'s: an ended read's rows
+    /// reach the grid; a read whose thread panicked leaves the rows and logs
+    /// one line.
+    pub(crate) fn tick_reads(&mut self) {
+        if let ReadPoll::Stopped = self.reads.poll() {
+            self.lines.push(LogLine::plain(
+                Severity::Error,
+                "Reading the old exports stopped unexpectedly".to_owned(),
+            ));
         }
     }
 

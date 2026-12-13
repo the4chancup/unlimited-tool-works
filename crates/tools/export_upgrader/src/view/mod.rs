@@ -1,11 +1,13 @@
 //! The Export upgrader's window, render-only: it reads the tool's state — the
-//! `old_exports` listing, the Save field, the run's log — and reports the
-//! clicks that ask for work (Upgrade). `gui_run` holds the listing and save
-//! discovery the window reads and the `upgrade --all` run a click starts.
+//! `old_exports` listing, the Save field, the read's rows, the run's log —
+//! and reports the clicks that ask for work (Upgrade). `gui_run` holds the
+//! listing and save discovery the window reads, the read of each listed
+//! export, and the `upgrade --all` run a click starts.
 
 use std::io;
 use std::time::Duration;
 
+use export_grid::{ColumnGroup, Columns, LegendEntry, Width};
 use studio_core::widgets::{add_enabled, dashed_rect, resting_edge, text_box};
 use studio_core::{HelpTarget, ToolContext};
 
@@ -20,10 +22,86 @@ pub(crate) enum Intent {
     Upgrade,
 }
 
-/// The window over `tool`'s state: the arguments row, the `old_exports` list,
-/// the toolbar and the log, laid out as the Compiler's view lays out its
-/// toolbar and log (the dock claims the bottom first, the toolbar the row
-/// above it). The `Intent` a click asked for this frame, when one was.
+/// The grid's column groups, the Compiler's: a player's 23 positions, the
+/// portraits, the 10 kits.
+const GROUPS: [ColumnGroup; 3] = [
+    ColumnGroup {
+        title: "Players",
+        columns: 23,
+        width: Width::Square,
+    },
+    ColumnGroup {
+        title: "Portraits",
+        columns: 1,
+        width: Width::Wide,
+    },
+    ColumnGroup {
+        title: "Kits",
+        columns: 10,
+        width: Width::Square,
+    },
+];
+
+/// The grid's columns: no ID column, the lines' names, the groups, and the
+/// export type's column, its content a later slice's.
+const COLUMNS: Columns = Columns {
+    id_title: None,
+    line_names: true,
+    groups: &GROUPS,
+    last_title: "Export type",
+};
+
+/// A legend entry for `state` with `outline`, named `name`.
+const fn entry(
+    state: export_grid::CellState,
+    outline: Option<export_grid::Outline>,
+    name: &'static str,
+) -> LegendEntry {
+    LegendEntry {
+        state,
+        outline,
+        name,
+    }
+}
+
+/// The legend's columns: the unread and reading states, the Warning and
+/// Error rings, Ready and Upgraded, the two not-written-and-warned states.
+const LEGEND: [&[LegendEntry]; 4] = [
+    &[
+        entry(export_grid::CellState::Unchecked, None, "Not read yet"),
+        entry(export_grid::CellState::Checking, None, "Reading"),
+    ],
+    &[
+        entry(
+            export_grid::CellState::FullOk,
+            Some(export_grid::Outline::Warning),
+            "Warning",
+        ),
+        entry(
+            export_grid::CellState::FullOk,
+            Some(export_grid::Outline::Error),
+            "Error",
+        ),
+    ],
+    &[
+        entry(export_grid::CellState::FullOk, None, "Ready"),
+        entry(export_grid::CellState::Done, None, "Upgraded"),
+    ],
+    &[
+        entry(
+            export_grid::CellState::DoneWithWarnings,
+            None,
+            "Upgraded with warnings",
+        ),
+        entry(export_grid::CellState::Blocked, None, "Not written"),
+    ],
+];
+
+/// The window over `tool`'s state: the arguments row, the export grid or the
+/// `old_exports` states, the toolbar and the log, laid out as the Compiler's
+/// view lays out its toolbar and log (the dock claims the bottom first, the
+/// toolbar the row above it). The `Intent` a click asked for this frame,
+/// when one was.
 pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent> {
     let running = tool.run.is_some();
     let on_log = tool.log_panel.show(ui, &tool.lines);
@@ -33,9 +111,10 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
     let intent = toolbar(ui, ctx, tool, running);
     arguments(ui, ctx, tool, running);
     list(ui, ctx, tool);
-    if running {
-        // egui repaints only on input, and the run's events arrive on their
-        // own: without this the window would advance only when the mouse moves.
+    if running || tool.reads.is_running() {
+        // egui repaints only on input, and the run's events and the read's
+        // rows arrive on their own: without this the window would advance
+        // only when the mouse moves.
         ui.ctx().request_repaint_after(Duration::from_millis(100));
     }
     intent
@@ -80,26 +159,34 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
     });
 }
 
-/// The list: the weak column title `Old export` over one row per export of
-/// `exports_in`'s order, each its `old_exports\<name>` path, in a scroll
-/// area. A missing or empty folder instead centres `No old exports found` and
-/// the folder's path in a frame with a dashed edge; any other listing error
-/// keeps the title, then its message and the path.
-fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &Tool) {
+/// The list: once `exports_in`'s listing holds an export, the legend and the
+/// grid — a row per export as the read left it, painted as being read while
+/// a read runs — in place of the paths. A missing or empty folder instead
+/// centres `No old exports found` and the folder's path in a frame with a
+/// dashed edge; any other listing error keeps the title, then its message
+/// and the path.
+fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
     let old_exports = old_exports(ctx);
     match &tool.exports {
         Some(Ok(paths)) if !paths.is_empty() => {
-            ui.weak("Old export");
-            egui::ScrollArea::vertical()
-                .id_salt((TOOL_ID, "exports"))
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    for path in paths {
-                        // `old_exports\<name>`: the path under the executable's
-                        // folder, `/`-separated on Linux.
-                        path_label(ui, path.strip_prefix(&ctx.paths().exe_dir).unwrap_or(path));
-                    }
-                });
+            export_grid::legend(ui, (TOOL_ID, "legend"), &LEGEND);
+            let checking = tool.reads.is_running();
+            let mut sources = export_grid::Sources {
+                catalog: &tool.catalog,
+                pictures: &mut |_| None,
+            };
+            let grid = export_grid::show(
+                ui,
+                (TOOL_ID, "grid"),
+                &COLUMNS,
+                tool.reads.rows(),
+                checking,
+                &mut tool.detail,
+                &mut sources,
+            );
+            if let Some(code) = grid.help {
+                ctx.open_help(HelpTarget::message(&code));
+            }
         }
         Some(Err(error)) if error.kind() != io::ErrorKind::NotFound => {
             ui.weak("Old export");
@@ -147,10 +234,10 @@ fn path_label(ui: &mut egui::Ui, path: &std::path::Path) {
 }
 
 /// The toolbar, a bottom panel above the log: `Upgrade` at the row's right —
-/// enabled once the list holds an export, the Save field is not empty and no
-/// run goes — and `Switch to the Compiler` left of it, enabled whenever no
-/// run goes and drawn in the accent once a run has written an export, until
-/// the next run starts.
+/// enabled once no run goes, no read runs, the last read left an export
+/// ready and the Save field is not empty — and `Switch to the Compiler` left
+/// of it, enabled whenever no run goes and drawn in the accent once a run
+/// has written an export, until the next run starts.
 fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &Tool, running: bool) -> Option<Intent> {
     let frame = egui::Frame::side_top_panel(ui.style()).inner_margin(egui::Margin::symmetric(8, 4));
     egui::Panel::bottom((TOOL_ID, "toolbar"))
@@ -159,14 +246,12 @@ fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &Tool, running: bool) -> 
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let holds_export = tool
-                    .exports
-                    .as_ref()
-                    .and_then(|exports| exports.as_ref().ok())
-                    .is_some_and(|paths| !paths.is_empty());
                 let upgrade = add_enabled(
                     ui,
-                    !running && holds_export && !tool.save_text.is_empty(),
+                    !running
+                        && !tool.reads.is_running()
+                        && tool.reads.any_ready()
+                        && !tool.save_text.is_empty(),
                     egui::Button::new("Upgrade"),
                 );
                 let upgrade = if running {

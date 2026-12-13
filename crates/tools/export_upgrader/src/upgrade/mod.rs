@@ -25,7 +25,7 @@ use studio_core::{
 };
 use teams_list::TeamName;
 
-use self::read::{ExportRead, ReadOutcome, read_export};
+pub(crate) use self::read::{ExportRead, ReadOutcome, read_export};
 use crate::cli::{ABORTED, CLEAN, ERRORS, INVALID, UpgradeArgs};
 use crate::messages::{Code, INPUT, OUTPUT, extract_failed, issue_message, tool_message};
 use crate::source::{self, SourceFailure};
@@ -257,7 +257,7 @@ pub(crate) fn aborted(error: anyhow::Error) -> CliError {
 /// What `check_export` approved (the "CLI" paragraph's checks of one
 /// export): the input resolved and named, the flags checked against its
 /// kind.
-struct Invocation {
+pub(crate) struct Invocation {
     /// The input path, made absolute.
     path: PathBuf,
     /// The export's name: the folder's name, or the archive file's stem.
@@ -266,9 +266,15 @@ struct Invocation {
     referees: bool,
 }
 
+/// Whether `name`'s first word folds to `refs`: a referee export, which the
+/// "CLI" checks and the window's read both tell by it.
+pub(crate) fn is_referee_export(name: &str) -> bool {
+    aesthetics_export::team_name(name).is_some_and(|name| name.is_referees())
+}
+
 /// The "CLI" paragraph's invocation checks of the export at `path`, before
 /// anything is written (`spec/export_upgrader.md` "CLI").
-fn check_export(path: &Path, args: &UpgradeArgs) -> Result<Invocation, CliError> {
+pub(crate) fn check_export(path: &Path, args: &UpgradeArgs) -> Result<Invocation, CliError> {
     // "CLI": the export must exist and be a folder or a `.zip`/`.7z`.
     if !path.exists() {
         return Err(invalid(anyhow!("{} does not exist", path.display())));
@@ -285,7 +291,7 @@ fn check_export(path: &Path, args: &UpgradeArgs) -> Result<Invocation, CliError>
     // "CLI": a referee export (the name's first word is `refs`) takes none
     // of the flags; a team export takes exactly one of --savefile and
     // --loose.
-    let referees = aesthetics_export::team_name(&name).is_some_and(|name| name.is_referees());
+    let referees = is_referee_export(&name);
     if referees {
         let flag = if args.savefile.is_some() {
             Some("--savefile")
@@ -315,7 +321,7 @@ fn check_export(path: &Path, args: &UpgradeArgs) -> Result<Invocation, CliError>
 
 /// The save `--savefile` names, loaded once for the whole run; `None`
 /// without the flag. "CLI": it must read as a save.
-fn load_save(args: &UpgradeArgs) -> Result<Option<EditFile>, CliError> {
+pub(crate) fn load_save(args: &UpgradeArgs) -> Result<Option<EditFile>, CliError> {
     let Some(savefile) = &args.savefile else {
         return Ok(None);
     };
@@ -508,7 +514,7 @@ fn write_export(mut read: ExportRead, events: &mut RunEvents) -> Result<u8, CliE
     // Every player folder exists even when no file lands in it: an empty
     // face folder's player folder is what makes the compiler write the
     // blank face (step 3).
-    for folder in &read.folders {
+    for folder in read.folders.values() {
         fs::create_dir_all(staging.join(folder)).map_err(|error| {
             aborted(anyhow!(
                 "cannot create the folder {}: {error}. The output {} is incomplete",

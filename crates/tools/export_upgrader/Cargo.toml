@@ -14,6 +14,7 @@ archives.workspace = true
 clap.workspace = true
 dds_convert.workspace = true
 egui.workspace = true
+export_grid.workspace = true
 kit_config.workspace = true
 pes_model.workspace = true
 pes_savefile.workspace = true
