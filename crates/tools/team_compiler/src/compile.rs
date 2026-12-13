@@ -30,7 +30,7 @@ use crate::bins::WorkingBins;
 use crate::bins::installed::{self, InstalledPaths};
 use crate::cancel::RunCancel;
 use crate::cli::{self, RunInputs};
-use crate::events::RunEvents;
+use crate::events::{RunEvents, Stage};
 use crate::messages::{Code, size_text, tool_message};
 use crate::output::deploy::{self, DeployFailure, Download, Installed, Staging};
 use crate::output::parts::{self, TeamsParts, Unplaced};
@@ -38,7 +38,7 @@ use crate::output::patch;
 use crate::output::savefile;
 use crate::output::sink::OutputSink;
 use crate::output::teamnotes;
-use crate::output::writer::{BinsEdits, CpkOutput, Referees};
+use crate::output::writer::{BinsEdits, CpkOutput, OutputCounts, Referees};
 use crate::paths::REFEREE_TEAM_ID;
 use crate::plan::{
     BuildManifest, BuildTask, ExportToPlan, overrides, patch as plan_patch, plan_run,
@@ -198,6 +198,7 @@ pub(crate) fn run(
     ctx: &ToolContext,
 ) -> anyhow::Result<Option<Severity>> {
     let mut events = RunEvents::new(ctx, inputs.timestamps);
+    events.stage(Stage::Processing);
     let Some(templates) = templates::read_reported(ctx, &mut events) else {
         return Ok(events.worst());
     };
@@ -613,6 +614,11 @@ fn build(
                 budget,
             )
             .and_then(|()| {
+                // Only a normal compile writes CPKs: the loose-file modes have none to pack.
+                match mode {
+                    OutputMode::Normal { .. } => events.stage(Stage::Packing),
+                    OutputMode::Test | OutputMode::Sideload { .. } => {}
+                }
                 output.finish(
                     version,
                     bins,
@@ -640,7 +646,7 @@ fn build(
         if let Err(error) = written {
             log::debug!("the cancelled run's staged CPK: {error:#}");
         }
-        return Ok(end_run(&events, 0));
+        return Ok(end_run(&events, OutputCounts::default()));
     }
     if let Some(change) = coordinated {
         // The staged CPK holds only the batches spawned before the change, and its writer may
@@ -657,17 +663,17 @@ fn build(
             Disposition::AbortRun,
             vec![("path", change.path)],
         ));
-        return Ok(end_run(&events, 0));
+        return Ok(end_run(&events, OutputCounts::default()));
     }
 
     // A bins failure is a CPK write failure too, with no finding of its own.
     // A working bin that does not parse never gets here, stopped where it was read.
-    let (written, files_written, committed) = match written {
-        Ok((written, entries, messages, committed)) => {
+    let (written, counts, committed) = match written {
+        Ok((written, counts, messages, committed)) => {
             for message in messages {
                 events.message(message);
             }
-            (written, entries, committed)
+            (written, counts, committed)
         }
         Err(error) => {
             // A team the parts cannot take is its own finding, not a write failure; no part
@@ -676,11 +682,11 @@ fn build(
                 Ok(Unplaced(message)) => events.message(message),
                 Err(error) => abort_output(&mut events, &target, Code::CpkWriteFailed, error),
             }
-            return Ok(end_run(&events, 0));
+            return Ok(end_run(&events, OutputCounts::default()));
         }
     };
     if !written.team && !written.refs {
-        return Ok(end_run(&events, files_written));
+        return Ok(end_run(&events, counts));
     }
     if written.team
         && let (OutputMode::Normal { .. }, CpkLayout::Single { name, cap }) = (mode, layout)
@@ -690,7 +696,7 @@ fn build(
             Ok(None) => {}
             Err(error) => {
                 abort_output(&mut events, &target, Code::CpkWriteFailed, error);
-                return Ok(end_run(&events, 0));
+                return Ok(end_run(&events, OutputCounts::default()));
             }
         }
     }
@@ -727,17 +733,20 @@ fn build(
                         (
                             Published::Deployed { loaded: true, .. } | Published::Sideloaded,
                             Some(patch),
-                        ) => savefile::update(
-                            &mut events,
-                            savefile::locate(savefile_path, || {
-                                pes_savefile::discovery::discover_savefiles(version)
-                            }),
-                            &(paths.game.probe)(),
-                            paths.game.edit_mode_closed,
-                            &output_folder.join(patch::FILE_NAME),
-                            patch,
-                        )
-                        .err(),
+                        ) => {
+                            events.stage(Stage::UpdatingSave);
+                            savefile::update(
+                                &mut events,
+                                savefile::locate(savefile_path, || {
+                                    pes_savefile::discovery::discover_savefiles(version)
+                                }),
+                                &(paths.game.probe)(),
+                                paths.game.edit_mode_closed,
+                                &output_folder.join(patch::FILE_NAME),
+                                patch,
+                            )
+                            .err()
+                        }
                         (Published::Output | Published::Deployed { loaded: false, .. }, _)
                         | (_, None) => None,
                     };
@@ -764,7 +773,7 @@ fn build(
                                 deploy::promote_all(&staging, output_folder, &staged)
                             {
                                 abort_output(&mut events, &target, Code::OutputCommitFailed, error);
-                                return Ok(end_run(&events, 0));
+                                return Ok(end_run(&events, OutputCounts::default()));
                             }
                             // An AbortRun publishes nothing more: no teamnotes.
                         }
@@ -801,24 +810,25 @@ fn build(
                     if rolled_back {
                         // Nothing was promoted to the output folder either: the run put
                         // nothing in place.
-                        return Ok(end_run(&events, 0));
+                        return Ok(end_run(&events, OutputCounts::default()));
                     }
                 }
             }
         }
         Err(error) => {
             abort_output(&mut events, &target, Code::OutputCommitFailed, error);
-            return Ok(end_run(&events, 0));
+            return Ok(end_run(&events, OutputCounts::default()));
         }
     }
-    Ok(end_run(&events, files_written))
+    Ok(end_run(&events, counts))
 }
 
 /// The run's `Complete` (sent once, here at each way out of `build`, where the compile ran),
-/// then the worst severity `build` returns. `files_written` counts the entries of the CPKs
-/// the run put in place: the output folder, or the game's `download/` when it deploys.
-fn end_run(events: &RunEvents, files_written: usize) -> Option<Severity> {
-    events.complete(files_written);
+/// then the worst severity `build` returns. `written` counts the entries of the CPKs the run
+/// put in place and their bytes: the output folder, or the game's `download/` when it
+/// deploys; none when it put nothing in place.
+fn end_run(events: &RunEvents, written: OutputCounts) -> Option<Severity> {
+    events.complete(written);
     events.worst()
 }
 
@@ -1248,7 +1258,9 @@ fn source_change<'a>(
 /// The writer thread's work: each batch received is committed in manifest order, then every
 /// committed batch's messages reported, its `Progress` (`done` of `tasks_total`, the
 /// manifest's task count), and its export's `ExportProcessed` after the export's last task
-/// (`last_tasks`, by manifest position). Returns the first error writing the CPK,
+/// (`last_tasks`, by manifest position). Each arrival that commits batches then reports one
+/// `MetricsUpdated`: the entries written so far, and the bytes `budget` holds once the
+/// committed batches have dropped their permits. Returns the first error writing the CPK,
 /// once every batch has been received. A failed `submit` cancels the budget, so the
 /// coordinator stops reading and the pool stops processing the rest of the run: the failure
 /// this function returns is the finding the run reports.
@@ -1275,6 +1287,7 @@ fn write_batches(
                 return Err(error);
             }
         };
+        let any_committed = !committed.is_empty();
         for (index, finished, messages) in committed {
             for message in messages {
                 events.message_made(message, finished);
@@ -1284,6 +1297,10 @@ fn write_batches(
             }
             done += 1;
             events.progress(done, tasks_total);
+        }
+        // `submit` has dropped the committed batches, and their permits with them.
+        if any_committed {
+            events.metrics(output.written(), budget.in_flight());
         }
     }
     Ok(())

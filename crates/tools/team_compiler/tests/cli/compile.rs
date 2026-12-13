@@ -309,6 +309,23 @@ pub(crate) fn cpk_entries(path: &Path) -> BTreeMap<String, Vec<u8>> {
         .collect()
 }
 
+/// The entries of the CPKs at `paths`, counted, and the bytes they occupy in them, as the
+/// `cpk` crate reads their tables of contents.
+pub(crate) fn cpk_counts(paths: &[PathBuf]) -> (usize, u64) {
+    let mut files = 0;
+    let mut bytes = 0;
+    for path in paths {
+        let cpk = cpk::CpkArchive::open(fs::File::open(path).unwrap()).unwrap();
+        files += cpk.entries().len();
+        bytes += cpk
+            .entries()
+            .iter()
+            .map(|entry| u64::from(entry.packed_size))
+            .sum::<u64>();
+    }
+    (files, bytes)
+}
+
 /// The CPK path of the kit texture `name` (`u0792g1`).
 pub(crate) fn kit_texture(name: &str) -> String {
     format!("Asset/model/character/uniform/texture/#windx11/{name}.ftex")
@@ -962,6 +979,118 @@ fn a_compile_reports_progress_per_task_and_ends_with_one_complete_holding_the_co
     assert_eq!(
         complete.folders_with_errors, 0,
         "its findings are Info at worst"
+    );
+}
+
+/// What the run strip reads of `run`'s events, in order, one line each: `stage <stage>`,
+/// `progress <processed>`, `metrics <files> <bytes> <memory>` and `complete`; a finding is
+/// `message <code>`, any other event `other`.
+pub(crate) fn strip_events(run: &Run) -> Vec<String> {
+    use studio_core::PipelineEvent;
+
+    run.events
+        .iter()
+        .map(|envelope| match &envelope.event {
+            PipelineEvent::StageChanged { stage } => format!("stage {stage}"),
+            PipelineEvent::Progress { processed, .. } => format!("progress {processed}"),
+            PipelineEvent::MetricsUpdated {
+                files_written,
+                bytes_written,
+                memory_in_use,
+            } => format!("metrics {files_written} {bytes_written} {memory_in_use}"),
+            PipelineEvent::Complete { .. } => "complete".to_owned(),
+            PipelineEvent::Message(message) => format!("message {}", message.code.code),
+            _ => "other".to_owned(),
+        })
+        .collect()
+}
+
+/// A normal compile, `--no-deploy`, of the tracer beside the staging folder an interrupted
+/// upgrade left, which the run reports as it lists the exports, before any preflight. Its
+/// memory cap is a few hundred bytes, so each task waits for the one before it to be
+/// written, and the writer commits them one arrival at a time.
+fn tracer_beside_a_leftover(name: &str) -> Run {
+    let sandbox = Sandbox::new(name);
+    sandbox.copy_tracer("egg Midcup Tracer");
+    sandbox.complete("exports/egg Midcup Tracer");
+    sandbox.write("exports/co Full Spring.upgrading/players.txt", b"");
+    let settings = format!(
+        "{}memory_cap_percent = 0.000001\n",
+        pes21_settings(&sandbox)
+    );
+    sandbox.run(&settings, &["compile", "--no-deploy"])
+}
+
+// ST-CLI-03
+#[test]
+fn a_normal_compile_starts_processing_and_packs_its_cpk_after_its_last_task() {
+    let run = tracer_beside_a_leftover("stages_normal");
+
+    assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
+    let events = strip_events(&run);
+    assert!(
+        events.contains(&"message export_upgrade_unfinished".to_owned()),
+        "premise: the listing's finding, which comes before any preflight"
+    );
+    assert_eq!(events[0], "stage Processing", "the run's first event");
+    let stages: Vec<&String> = events
+        .iter()
+        .filter(|event| event.starts_with("stage "))
+        .collect();
+    // No savefile step: `--no-deploy` publishes to the output folder.
+    assert_eq!(stages, ["stage Processing", "stage Packing the CPKs"]);
+    let packing = events
+        .iter()
+        .position(|event| event == "stage Packing the CPKs")
+        .unwrap();
+    let last_progress = events
+        .iter()
+        .rposition(|event| event.starts_with("progress "))
+        .expect("premise: the tasks report progress");
+    let complete = events.iter().position(|event| event == "complete").unwrap();
+    assert!(
+        last_progress < packing && packing < complete,
+        "packing after the last task, before the end: {events:#?}"
+    );
+}
+
+// ST-CLI-03
+#[test]
+fn a_compile_reports_its_figures_after_each_commit_and_holds_no_memory_at_the_end() {
+    let run = tracer_beside_a_leftover("metrics_normal");
+
+    assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
+    let events = strip_events(&run);
+    let mut metrics = Vec::new();
+    for (index, event) in events.iter().enumerate() {
+        let Some(figures) = event.strip_prefix("metrics ") else {
+            continue;
+        };
+        assert!(
+            events[index - 1].starts_with("progress "),
+            "a commit's figures follow its progress: {events:#?}"
+        );
+        let figures: Vec<u64> = figures
+            .split(' ')
+            .map(|figure| figure.parse().unwrap())
+            .collect();
+        metrics.push(figures);
+    }
+    assert!(
+        metrics.len() >= 2,
+        "premise: the tasks commit one after the other: {metrics:?}"
+    );
+    assert!(
+        metrics
+            .windows(2)
+            .all(|pair| pair[0][0] <= pair[1][0] && pair[0][1] <= pair[1][1]),
+        "the files and bytes written never decrease: {metrics:?}"
+    );
+    assert!(metrics[0][0] >= 1, "the first commit wrote a file");
+    assert_eq!(
+        metrics.last().unwrap()[2],
+        0,
+        "every permit released after the last commit: {metrics:?}"
     );
 }
 

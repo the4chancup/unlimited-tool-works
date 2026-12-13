@@ -11,6 +11,7 @@ use studio_core::{
 use vtree::ScopePath;
 
 use crate::messages::Code;
+use crate::output::writer::OutputCounts;
 use crate::reader::ExportSource;
 
 /// A command is one run per process, so every event carries the same run id.
@@ -118,15 +119,39 @@ impl RunEvents {
         self.emit(None, PipelineEvent::Progress { processed, total });
     }
 
-    /// The run ended after compiling (`Complete`): `files_written` entries put in place (the
-    /// output folder, or the game's `download/` when the run deploys), the counts the findings
-    /// kept, and `success` when nothing error-level was reported.
-    pub(crate) fn complete(&self, files_written: usize) {
+    /// The run entered `stage` (`StageChanged`).
+    pub(crate) fn stage(&self, stage: Stage) {
+        self.emit(
+            None,
+            PipelineEvent::StageChanged {
+                stage: stage.text().to_owned(),
+            },
+        );
+    }
+
+    /// The run's totals so far (`MetricsUpdated`): `written`, the entries the output has
+    /// taken, and `memory_in_use`, the bytes the run's memory budget holds.
+    pub(crate) fn metrics(&self, written: OutputCounts, memory_in_use: usize) {
+        self.emit(
+            None,
+            PipelineEvent::MetricsUpdated {
+                files_written: written.files,
+                bytes_written: written.bytes,
+                memory_in_use,
+            },
+        );
+    }
+
+    /// The run ended after compiling (`Complete`): `written`, the entries put in place (the
+    /// output folder, or the game's `download/` when the run deploys) and their bytes, the
+    /// counts the findings kept, and `success` when nothing error-level was reported.
+    pub(crate) fn complete(&self, written: OutputCounts) {
         self.emit(
             None,
             PipelineEvent::Complete {
                 success: self.worst.is_none_or(|worst| worst < Severity::Error),
-                files_written,
+                files_written: written.files,
+                bytes_written: written.bytes,
                 skipped_exports: self.skipped_exports.len(),
                 skipped_folders: self.skipped_folders.len(),
                 duplicates: self.duplicates,
@@ -157,6 +182,28 @@ impl RunEvents {
             made_at,
             event,
         });
+    }
+}
+
+/// A stage of a compile, as the run strip names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Stage {
+    /// The run's work before its CPKs are packed, from its start.
+    Processing,
+    /// A normal compile's CPKs being finished, once the last task is written.
+    Packing,
+    /// The savefile step.
+    UpdatingSave,
+}
+
+impl Stage {
+    /// The stage's text in the run strip.
+    fn text(self) -> &'static str {
+        match self {
+            Stage::Processing => "Processing",
+            Stage::Packing => "Packing the CPKs",
+            Stage::UpdatingSave => "Updating the save",
+        }
     }
 }
 

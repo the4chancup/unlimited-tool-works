@@ -5,9 +5,12 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 
 use studio_core::EXE_NAME;
+
+mod common;
+use common::await_exit;
 
 /// A fresh folder holding a hard link to the binary and an empty `data/settings.toml`,
 /// so the portable data location is found beside the executable and no settings file
@@ -37,13 +40,18 @@ impl Sandbox {
         Sandbox { root, exe }
     }
 
-    /// Runs the binary with `args`, in the sandbox.
+    /// Runs the binary with `args`, in the sandbox. A launch that is not refused opens the
+    /// window and never exits by itself, so the wait is bounded.
     fn run(&self, args: &[&str]) -> Output {
-        Command::new(&self.exe)
+        let mut child = Command::new(&self.exe)
             .args(args)
             .current_dir(&self.root)
-            .output()
-            .unwrap()
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        await_exit(&mut child, "the launch was still running, its window open");
+        child.wait_with_output().unwrap()
     }
 
     /// The names of the files and folders in the data folder.

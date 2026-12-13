@@ -1550,8 +1550,8 @@ fn the_menu_starts_its_grid_12_under_the_title_and_ends_in_close_at_the_right() 
 }
 
 // The draft gives every dropdown the width of its longest choice: each of
-// the menu's combos is narrower than egui's default combo width and wide
-// enough for its longest label between the side padding and the arrow.
+// the menu's combos is narrower than egui's default combo width and leaves
+// its longest label exactly the room between the side padding and the arrow.
 #[test]
 fn the_menu_s_dropdowns_are_as_wide_as_their_longest_choice() {
     let dir = TestDir::new("settings_combo_width");
@@ -1619,6 +1619,11 @@ fn the_menu_s_dropdowns_are_as_wide_as_their_longest_choice() {
             widest <= room + 0.01,
             "{label}: its longest choice needs {widest} but only {room} is left \
              between the side padding and the arrow"
+        );
+        assert!(
+            room - widest < 0.5,
+            "{label}: {room} is left between the side padding and the arrow, more than \
+             its longest choice's {widest}"
         );
     }
 }

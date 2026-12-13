@@ -101,17 +101,22 @@ pub struct ToolActivity {
 }
 
 impl ToolActivity {
-    /// `The Compiler · 12/48 · 01:12`, or `The Compiler · 01:12` with no progress; the
-    /// elapsed minutes are not capped at 59 (the draft's `activityText`). The status bar's
-    /// right slot and the window title share this line.
+    /// `The Compiler · 12/48 · 01:12`, or `The Compiler · 01:12` with no progress, the time
+    /// as [`elapsed_text`] spells it (the draft's `activityText`). The status bar's right slot
+    /// and the window title share this line.
     pub(crate) fn text(&self) -> String {
-        let elapsed = self.elapsed.as_secs();
-        let clock = format!("{:02}:{:02}", elapsed / 60, elapsed % 60);
+        let clock = elapsed_text(self.elapsed);
         match self.progress {
             Some((done, total)) => format!("{} · {done}/{total} · {clock}", self.tool_label),
             None => format!("{} · {clock}", self.tool_label),
         }
     }
+}
+
+/// `elapsed` as `mm:ss` in whole seconds, the minutes not capped at 59 (`62:05`).
+pub fn elapsed_text(elapsed: Duration) -> String {
+    let seconds = elapsed.as_secs();
+    format!("{:02}:{:02}", seconds / 60, seconds % 60)
 }
 
 /// A one-off event (middle slot): text plus at most one action. Only the most recent is shown;

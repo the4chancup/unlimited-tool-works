@@ -6,18 +6,158 @@
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 #[cfg(test)]
 use crossbeam_channel::Receiver;
 use export_grid::{CellKey, Row, cell_places};
 use studio_core::{
     CommandRun, EventLines, LogLine, Message, PipelineEvent, PipelineEventEnvelope, Polled,
-    RunningPes, Severity, ToolContext,
+    RunningPes, Severity, ToolContext, elapsed_text,
 };
 
 use crate::cancel::RunCancel;
 use crate::messages::{Code, TOOL_ID};
+use crate::view::mode_label;
 use crate::{cli, upgrade};
+
+/// The bytes of the run strip's `MB`, as the app's other `MB` texts count them.
+const MEGABYTE: u64 = 1_048_576;
+
+/// `bytes` in whole MB, rounded to the nearest.
+fn megabytes(bytes: u64) -> u64 {
+    (bytes + MEGABYTE / 2) / MEGABYTE
+}
+
+/// `N files written (S MB)`, `files` and their `bytes`; `1 file written` for one.
+fn files_written(files: usize, bytes: u64) -> String {
+    let noun = if files == 1 { "file" } else { "files" };
+    format!("{files} {noun} written ({} MB)", megabytes(bytes))
+}
+
+/// A compile's latest `MetricsUpdated`.
+#[derive(Debug, Clone, Copy)]
+struct Metrics {
+    files_written: usize,
+    bytes_written: u64,
+    memory_in_use: usize,
+}
+
+/// How a compile ended, as the run strip's line tells it.
+#[derive(Debug, Clone, Copy)]
+enum CompileEnd {
+    /// It ended this long after its start, as the poll that saw the end measured it.
+    Finished(Duration),
+    /// It stopped for its Cancel ([`RunCancel::stopped_run`]).
+    Cancelled,
+}
+
+/// What a compile has reported for the run strip, the toolbar's line beside the Compile
+/// button: kept until the next compile starts, whatever runs in between.
+struct CompileStrip {
+    /// When the compile started: the elapsed time counts from it.
+    started: Instant,
+    /// The mode the compile runs in.
+    mode: cli::Mode,
+    /// The latest `StageChanged`'s stage.
+    stage: Option<String>,
+    metrics: Option<Metrics>,
+    /// The latest `Progress`, as `(processed, total)`.
+    progress: Option<(usize, usize)>,
+    /// `Complete`'s files written and their bytes.
+    written: Option<(usize, u64)>,
+    /// `None` while the compile runs.
+    end: Option<CompileEnd>,
+}
+
+impl CompileStrip {
+    /// A compile in `mode`, started at `started`, that has reported nothing yet.
+    fn new(mode: cli::Mode, started: Instant) -> CompileStrip {
+        CompileStrip {
+            started,
+            mode,
+            stage: None,
+            metrics: None,
+            progress: None,
+            written: None,
+            end: None,
+        }
+    }
+
+    /// Keeps what `event` reports for the strip, while the compile runs: once it has ended,
+    /// the events of the DpFileList upgrade that may follow are not its.
+    fn take(&mut self, event: &PipelineEvent) {
+        if self.end.is_some() {
+            return;
+        }
+        match event {
+            PipelineEvent::StageChanged { stage } => self.stage = Some(stage.clone()),
+            PipelineEvent::MetricsUpdated {
+                files_written,
+                bytes_written,
+                memory_in_use,
+            } => {
+                self.metrics = Some(Metrics {
+                    files_written: *files_written,
+                    bytes_written: *bytes_written,
+                    memory_in_use: *memory_in_use,
+                });
+            }
+            PipelineEvent::Progress { processed, total } => {
+                self.progress = Some((*processed, *total));
+            }
+            PipelineEvent::Complete {
+                files_written,
+                bytes_written,
+                ..
+            } => self.written = Some((*files_written, *bytes_written)),
+            PipelineEvent::ExportStarted { .. }
+            | PipelineEvent::ExportNamed { .. }
+            | PipelineEvent::ExportsExpected { .. }
+            | PipelineEvent::ExportProcessed { .. }
+            | PipelineEvent::FolderStatus { .. }
+            | PipelineEvent::Message(_)
+            | PipelineEvent::Output(_)
+            | PipelineEvent::ExportRefused { .. }
+            | PipelineEvent::UnmigratedContentFound => {}
+        }
+    }
+
+    /// The line while the compile runs, at `now`: the stage once one came, the elapsed time,
+    /// then the files written with their size and the memory in use once the first
+    /// `MetricsUpdated` came, joined by ` · `.
+    fn live_line(&self, now: Instant) -> String {
+        let mut parts = Vec::new();
+        parts.extend(self.stage.clone());
+        parts.push(elapsed_text(now.saturating_duration_since(self.started)));
+        if let Some(metrics) = self.metrics {
+            parts.push(files_written(metrics.files_written, metrics.bytes_written));
+            parts.push(format!(
+                "{} MB of system memory in use",
+                megabytes(metrics.memory_in_use as u64)
+            ));
+        }
+        parts.join(" · ")
+    }
+
+    /// The line once the compile has ended: `<mode> finished in mm:ss · N files written (S
+    /// MB)` from its `Complete`, or `Cancelled: nothing was written`. `None` while it runs,
+    /// and for a compile that sent no `Complete` (refused before it compiled).
+    fn run_line(&self) -> Option<String> {
+        match self.end? {
+            CompileEnd::Cancelled => Some("Cancelled: nothing was written".to_owned()),
+            CompileEnd::Finished(elapsed) => {
+                let (files, bytes) = self.written?;
+                Some(format!(
+                    "{} finished in {} · {}",
+                    mode_label(self.mode),
+                    elapsed_text(elapsed),
+                    files_written(files, bytes)
+                ))
+            }
+        }
+    }
+}
 
 /// What the last check, or a run's messages since, found of the game's `DpFileList.bin`.
 #[derive(Default, PartialEq)]
@@ -63,6 +203,8 @@ pub(crate) struct RunLog {
     /// since: the toolbar's Upgrade DpFileList button shows unless `Official`, and Compile is
     /// disabled while `Outdated`.
     dpfl: Dpfl,
+    /// The latest compile's figures for the run strip; `None` before any compile.
+    compile: Option<CompileStrip>,
 }
 
 /// `row`'s findings as the log shows them, headed by the row's label, each with the grid
@@ -106,8 +248,9 @@ impl RunLog {
     /// parser, preflight and verdict, so the button cannot compile anything the command line
     /// would refuse: a mode the command refuses (sideload where no runtime serves it) is
     /// refused the same way, its `Error - ` line in the log. `running` is the tool's
-    /// running-PES probe, handed to `cli::run`. The previous run's lines go; the check's
-    /// stay. Called only while no run is in flight (while one runs, the button cancels it or
+    /// running-PES probe, handed to `cli::run`. The previous run's lines go, and so does
+    /// what the previous compile reported for the run strip; the check's lines stay. Called
+    /// only while no run is in flight (while one runs, the button cancels it or
     /// is disabled).
     pub(crate) fn start_compile(
         &mut self,
@@ -120,6 +263,7 @@ impl RunLog {
         // when the list still is not the official one, and the check after the run sets it.
         // A fresh formatter: export ids restart with each run.
         self.formatter = EventLines::new();
+        self.compile = Some(CompileStrip::new(mode, Instant::now()));
         let mode = cli::mode_name(mode);
         let matches = cli::command()
             .try_get_matches_from([TOOL_ID, "compile", "--mode", mode.as_str()])
@@ -190,10 +334,11 @@ impl RunLog {
 
     /// Moves what the run has reported into the lines: every event so far while it runs; once
     /// it has ended, the rest and then the exit-code line, followed by `The run was
-    /// cancelled` when the compile stopped for a Cancel ([`RunCancel::stopped_run`]).
-    /// Returns the run's exit code when it ended at this poll; `None` while it runs, with no
-    /// run, and for a run that crashed.
-    pub(crate) fn poll(&mut self) -> Option<u8> {
+    /// cancelled` when the compile stopped for a Cancel ([`RunCancel::stopped_run`]). A
+    /// compile's end is kept for the run strip as seen at `now`. Returns the run's exit code
+    /// when it ended at this poll; `None` while it runs, with no run, and for a run that
+    /// crashed.
+    pub(crate) fn poll(&mut self, now: Instant) -> Option<u8> {
         let run = self.run.take()?;
         match run.poll(|envelope| self.append_event(envelope)) {
             Polled::Running(run) => {
@@ -202,17 +347,59 @@ impl RunLog {
             }
             Polled::Ended { lines, exit_code } => {
                 self.lines.extend(lines);
-                if self
+                let stopped = self
                     .cancel
                     .as_ref()
-                    .is_some_and(|cancel| cancel.stopped_run())
-                {
+                    .is_some_and(|cancel| cancel.stopped_run());
+                if stopped {
                     self.lines
                         .push(LogLine::plain(Severity::Warning, "The run was cancelled"));
+                }
+                // An upgrade ends after the compile it follows, whose end is already kept.
+                if let Some(compile) = &mut self.compile
+                    && compile.end.is_none()
+                {
+                    compile.end = Some(if stopped {
+                        CompileEnd::Cancelled
+                    } else {
+                        CompileEnd::Finished(now.saturating_duration_since(compile.started))
+                    });
                 }
                 exit_code
             }
         }
+    }
+
+    /// The compile in flight, if any: not the DpFileList upgrade.
+    fn running_compile(&self) -> Option<&CompileStrip> {
+        self.compile
+            .as_ref()
+            .filter(|compile| compile.end.is_none())
+    }
+
+    /// The run strip's line while a compile runs, at `now`; `None` with no compile in flight.
+    pub(crate) fn live_line(&self, now: Instant) -> Option<String> {
+        self.running_compile().map(|compile| compile.live_line(now))
+    }
+
+    /// The run strip's line for the last compile once it has ended; `None` before any
+    /// compile, while one runs, and after one that sent no `Complete`.
+    pub(crate) fn run_line(&self) -> Option<String> {
+        self.compile.as_ref().and_then(CompileStrip::run_line)
+    }
+
+    /// While a compile runs: its latest `Progress` as `(processed, total)`, `None` before
+    /// one came, and the time since its start at `now`. `None` with no compile in flight.
+    pub(crate) fn compile_activity(
+        &self,
+        now: Instant,
+    ) -> Option<(Option<(usize, usize)>, Duration)> {
+        self.running_compile().map(|compile| {
+            (
+                compile.progress,
+                now.saturating_duration_since(compile.started),
+            )
+        })
     }
 
     /// Adds a refusal's line, `Error - ` followed by `error`'s text, at the log's end: a
@@ -282,16 +469,9 @@ impl RunLog {
         self.cells.get(line)
     }
 
-    /// A test's way to feed the log events as a run's: `drain` sends them on a channel.
-    #[cfg(test)]
-    fn append(&mut self, events: &Receiver<PipelineEventEnvelope>) {
-        for envelope in events.try_iter() {
-            self.append_event(&envelope);
-        }
-    }
-
-    /// `envelope`'s line, pushed when the log shows the event: a run's events reach the log
-    /// through `poll`'s `CommandRun::poll`, a test's through `append`.
+    /// `envelope`'s line, pushed when the log shows the event, and what it reports for the
+    /// run strip kept: a run's events reach the log through `poll`'s `CommandRun::poll`, a
+    /// test's through `append_test_events`.
     fn append_event(&mut self, envelope: &PipelineEventEnvelope) {
         // An export no row names (one the check has not listed yet) keeps its file name.
         let label = |name: &str| {
@@ -304,6 +484,9 @@ impl RunLog {
             && let Some(dpfl) = dpfl_flag(message.code.code.as_ref())
         {
             self.dpfl = dpfl;
+        }
+        if let Some(compile) = &mut self.compile {
+            compile.take(&envelope.event);
         }
         if let Some(line) = LogLine::from_event(&mut self.formatter, &envelope.event, &label) {
             self.lines.push(line);
@@ -361,9 +544,10 @@ fn context() -> ToolContext {
 
 #[cfg(test)]
 impl RunLog {
-    /// A log whose compile is in flight until `until` delivers (exit code 0) or its sender is
-    /// gone (exit code 1), emitting nothing: a run that stays running for as long as a test
-    /// needs. It has a Cancel, as a compile does, which the run itself never reads.
+    /// A log whose compile, in the normal mode, is in flight until `until` delivers (exit
+    /// code 0) or its sender is gone (exit code 1), emitting nothing: a run that stays
+    /// running for as long as a test needs. It has a Cancel, as a compile does, which the run
+    /// itself never reads.
     pub(crate) fn in_flight(until: Receiver<()>) -> RunLog {
         let run = CommandRun::start(&context(), move |_| Ok(u8::from(until.recv().is_err())));
         RunLog {
@@ -375,19 +559,49 @@ impl RunLog {
             run: Some(run),
             cancel: Some(Arc::default()),
             dpfl: Dpfl::Official,
+            compile: Some(CompileStrip::new(cli::Mode::Normal, Instant::now())),
         }
     }
 
     /// `in_flight` as the DpFileList upgrade, which has no Cancel, started from a check that
     /// found the cup's outdated list: the `dpfl` a drained `dpfilelist_outdated` message
     /// sets, which shows the Upgrade DpFileList button and disables Compile once the run
-    /// ends.
+    /// ends. No compile ran before it.
     #[cfg(test)]
     pub(crate) fn in_flight_dpfl(until: Receiver<()>) -> RunLog {
         let mut log = RunLog::in_flight(until);
         log.cancel = None;
+        log.compile = None;
         log.dpfl = Dpfl::Outdated;
         log
+    }
+
+    /// A log whose last compile ran in `mode` and ended `elapsed` after its start, its
+    /// `Complete` reporting `files` written holding `bytes`: what the run strip shows once a
+    /// compile has ended, with no run in flight.
+    #[cfg(test)]
+    pub(crate) fn compiled(mode: cli::Mode, elapsed: Duration, files: usize, bytes: u64) -> RunLog {
+        let mut compile = CompileStrip::new(mode, Instant::now());
+        compile.written = Some((files, bytes));
+        compile.end = Some(CompileEnd::Finished(elapsed));
+        RunLog {
+            compile: Some(compile),
+            ..RunLog::default()
+        }
+    }
+
+    /// Feeds the log `events` as a run's, the way `poll` drains them.
+    #[cfg(test)]
+    pub(crate) fn append_test_events(&mut self, events: impl IntoIterator<Item = PipelineEvent>) {
+        for event in events {
+            self.append_event(&PipelineEventEnvelope {
+                run_id: studio_core::RunId(0),
+                export_id: None,
+                export_revision: None,
+                made_at: None,
+                event,
+            });
+        }
     }
 
     /// A log whose `dpfl` is `Other`, as a drained `dpfilelist_not_official` or
@@ -479,7 +693,7 @@ mod tests {
     /// Polls the log until its run has ended.
     fn finish(log: &mut RunLog) {
         poll_until_done(|| {
-            log.poll();
+            log.poll(Instant::now());
             log.is_running()
         });
     }
@@ -515,7 +729,7 @@ mod tests {
         let (answered_tx, answered_rx) = unbounded();
         let poller = std::thread::spawn(move || {
             let mut log = log;
-            log.poll();
+            log.poll(Instant::now());
             answered_tx.send(log).unwrap();
         });
         let mut log = answered_rx
@@ -525,7 +739,7 @@ mod tests {
         assert!(log.is_running());
         release.send(()).unwrap();
         poll_until_done(|| {
-            log.poll();
+            log.poll(Instant::now());
             log.is_running()
         });
         assert_eq!(log.texts(), ["Info - Run finished with exit code 0"]);
@@ -598,6 +812,216 @@ mod tests {
         assert_eq!(texts[texts.len() - run_lines.len()..], run_lines[..]);
     }
 
+    /// A log whose compile, in the normal mode, started at `start`, with no run behind it:
+    /// what the strip reads is fed by hand.
+    fn compiling_since(start: Instant) -> RunLog {
+        RunLog {
+            compile: Some(CompileStrip::new(cli::Mode::Normal, start)),
+            ..RunLog::default()
+        }
+    }
+
+    #[test]
+    fn a_compile_s_live_line_reads_its_stage_its_time_and_its_figures() {
+        let start = Instant::now();
+        let at = |seconds| start + Duration::from_secs(seconds);
+        let mut log = compiling_since(start);
+        drain(
+            &mut log,
+            [PipelineEvent::StageChanged {
+                stage: "Processing".to_owned(),
+            }],
+        );
+        assert_eq!(log.live_line(at(3)).unwrap(), "Processing · 00:03");
+
+        drain(
+            &mut log,
+            [PipelineEvent::MetricsUpdated {
+                files_written: 592,
+                bytes_written: 321_500_000,
+                memory_in_use: 325_058_560,
+            }],
+        );
+        assert_eq!(
+            log.live_line(at(72)).unwrap(),
+            "Processing · 01:12 · 592 files written (307 MB) · 310 MB of system memory in use"
+        );
+        assert_eq!(
+            log.live_line(at(3725)).unwrap(),
+            "Processing · 62:05 · 592 files written (307 MB) · 310 MB of system memory in use"
+        );
+
+        // One file, and half a MB rounded up.
+        drain(
+            &mut log,
+            [PipelineEvent::MetricsUpdated {
+                files_written: 1,
+                bytes_written: 524_288,
+                memory_in_use: 0,
+            }],
+        );
+        assert_eq!(
+            log.live_line(at(3)).unwrap(),
+            "Processing · 00:03 · 1 file written (1 MB) · 0 MB of system memory in use"
+        );
+    }
+
+    /// The `Complete` of a compile that wrote 1184 files holding 641,728,512 bytes (612 MB).
+    fn complete_1184() -> PipelineEventEnvelope {
+        PipelineEventEnvelope {
+            run_id: studio_core::RunId(0),
+            export_id: None,
+            export_revision: None,
+            made_at: None,
+            event: PipelineEvent::Complete {
+                success: true,
+                files_written: 1184,
+                bytes_written: 641_728_512,
+                skipped_exports: 0,
+                skipped_folders: 0,
+                duplicates: 0,
+                folders_with_errors: 0,
+            },
+        }
+    }
+
+    /// When a compile's Cancel is clicked, if ever: before the run's last chance to stop,
+    /// which the run then stops for, or after it.
+    #[derive(Clone, Copy)]
+    enum Click {
+        Never,
+        Before,
+        Late,
+    }
+
+    /// The run strip's line once a compile in `mode` has ended, its end polled 42 s after
+    /// its start: a compile that sends `complete_1184`, its Cancel clicked as `click` says.
+    fn ended_line(mode: cli::Mode, click: Click) -> Option<String> {
+        let start = Instant::now();
+        let cancel = Arc::new(RunCancel::default());
+        let compile = Arc::clone(&cancel);
+        let run = CommandRun::start(&context(), move |ctx| {
+            if let Click::Before = click {
+                compile.cancel();
+            }
+            compile.stop_run();
+            if let Click::Late = click {
+                compile.cancel();
+            }
+            ctx.emit(complete_1184());
+            Ok(0)
+        });
+        let mut log = RunLog {
+            run: Some(run),
+            cancel: Some(cancel),
+            compile: Some(CompileStrip::new(mode, start)),
+            ..RunLog::default()
+        };
+        poll_until_done(|| {
+            log.poll(start + Duration::from_secs(42));
+            log.is_running()
+        });
+        log.run_line()
+    }
+
+    #[test]
+    fn a_compile_s_line_once_it_ends_names_its_mode_its_time_and_what_it_wrote() {
+        let finished = "Compile finished in 00:42 · 1184 files written (612 MB)";
+        for (mode, click, line) in [
+            (cli::Mode::Normal, Click::Never, finished),
+            (
+                cli::Mode::Test,
+                Click::Never,
+                "Test output finished in 00:42 · 1184 files written (612 MB)",
+            ),
+            (
+                cli::Mode::Normal,
+                Click::Before,
+                "Cancelled: nothing was written",
+            ),
+            (cli::Mode::Normal, Click::Late, finished),
+        ] {
+            assert_eq!(ended_line(mode, click).as_deref(), Some(line));
+        }
+    }
+
+    #[test]
+    fn a_second_compile_shows_none_of_the_first_s_figures_and_no_line_without_complete() {
+        let start = Instant::now();
+        let mut log = compiling_since(start);
+        drain(
+            &mut log,
+            [
+                PipelineEvent::StageChanged {
+                    stage: "Processing".to_owned(),
+                },
+                PipelineEvent::MetricsUpdated {
+                    files_written: 592,
+                    bytes_written: 321_500_000,
+                    memory_in_use: 325_058_560,
+                },
+                complete_1184().event,
+            ],
+        );
+        log.compile.as_mut().unwrap().end = Some(CompileEnd::Finished(Duration::from_secs(42)));
+        assert!(
+            log.run_line().is_some(),
+            "premise: the first compile's line"
+        );
+
+        // A compile the command line refuses before it compiles: it sends nothing.
+        let temp = sandbox("gui_run_strip_second");
+        let ctx = tool_context(temp.path(), "[compiler]\ncpk_name = 'a/b'\n");
+        log.start_compile(&ctx, cli::Mode::Normal, Vec::new);
+        let now = Instant::now();
+        assert_eq!(log.run_line(), None, "no line while it runs");
+        let live = log.live_line(now).unwrap();
+        assert_eq!(live.split(" · ").count(), 1, "the time alone: {live}");
+        finish(&mut log);
+        assert_eq!(
+            log.run_line(),
+            None,
+            "a run with no Complete leaves no line"
+        );
+    }
+
+    #[test]
+    fn a_dpfilelist_upgrade_after_a_compile_leaves_the_compile_s_line() {
+        let (release, until) = unbounded();
+        let mut log = RunLog::in_flight_dpfl(until);
+        log.compile = RunLog::compiled(
+            cli::Mode::Normal,
+            Duration::from_secs(42),
+            1184,
+            641_728_512,
+        )
+        .compile;
+        let line = "Compile finished in 00:42 · 1184 files written (612 MB)";
+        assert_eq!(log.run_line().as_deref(), Some(line), "premise");
+
+        // The upgrade's own events, then its end: neither is the compile's.
+        drain(
+            &mut log,
+            [
+                PipelineEvent::StageChanged {
+                    stage: "Processing".to_owned(),
+                },
+                PipelineEvent::Complete {
+                    success: true,
+                    files_written: 1,
+                    bytes_written: 2,
+                    skipped_exports: 0,
+                    skipped_folders: 0,
+                    duplicates: 0,
+                    folders_with_errors: 0,
+                },
+            ],
+        );
+        release.send(()).unwrap();
+        finish(&mut log);
+        assert_eq!(log.run_line().as_deref(), Some(line));
+    }
+
     /// A finding of the Compiler's `code` at `severity` about `scope`, with `context`.
     fn finding(
         code: &'static str,
@@ -622,19 +1046,7 @@ mod tests {
 
     /// Feeds `log` `events` as a run's events, the way `poll` drains them.
     fn drain(log: &mut RunLog, events: impl IntoIterator<Item = PipelineEvent>) {
-        let (sender, receiver) = unbounded();
-        for event in events {
-            sender
-                .send(PipelineEventEnvelope {
-                    run_id: studio_core::RunId(0),
-                    export_id: None,
-                    export_revision: None,
-                    made_at: None,
-                    event,
-                })
-                .unwrap();
-        }
-        log.append(&receiver);
+        log.append_test_events(events);
     }
 
     /// The folder `path` of export 1.

@@ -431,16 +431,14 @@ fn version_row(
     );
     let blocker = version_blocker(tools);
     let mut picked = common.pes_version;
+    let labels = PesVersion::ALL.map(|version| version_label(version, false));
     let combo = add_enabled_ui(ui, blocker.is_none(), |ui| {
         egui::ComboBox::from_id_salt("settings-pes-version")
             .selected_text(version_label(picked, false))
-            .width(combo_width(
-                ui,
-                PesVersion::ALL.map(|version| version_label(version, false)),
-            ))
+            .width(combo_width(ui, &labels))
             .show_ui(ui, |ui| {
-                for version in PesVersion::ALL {
-                    combo_item(ui, &mut picked, version, version_label(version, false));
+                for (version, label) in PesVersion::ALL.into_iter().zip(&labels) {
+                    combo_item(ui, &mut picked, version, label.as_str());
                 }
             })
             .response

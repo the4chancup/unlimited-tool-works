@@ -62,6 +62,22 @@ impl BinsEdits<'static> {
     }
 }
 
+/// The entries a run's outputs have taken, and their bytes: what each occupies in its CPK, or
+/// as its loose file.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct OutputCounts {
+    pub(crate) files: usize,
+    pub(crate) bytes: u64,
+}
+
+impl OutputCounts {
+    /// Counts one more entry, holding `bytes`.
+    pub(crate) fn count(&mut self, bytes: &[u8]) {
+        self.files += 1;
+        self.bytes += bytes.len() as u64;
+    }
+}
+
 /// One CPK's entries being written into `sink`, a CPK file or a folder of loose files. The
 /// overrides go in with the first committed entry, or at the end when only they go in, so a
 /// run that commits nothing and has no override adds nothing to the sink, which then creates
@@ -103,9 +119,9 @@ pub(crate) struct CpkOutput {
     /// followed by the referee template tree; `None` when the run writes no tree (test mode,
     /// or a run without a refs export).
     referees: Option<Referees>,
-    /// The entries written across the run's outputs: the sink's, the parts' and the refs
-    /// CPK's, for `Complete`'s files-written count.
-    entries: usize,
+    /// The entries written across the run's outputs, and their bytes: the sink's, the parts'
+    /// and the refs CPK's, for the run's files-written counts.
+    written: OutputCounts,
 }
 
 /// Which of a run's outputs `CpkOutput::finish` wrote: each is written only when something
@@ -230,8 +246,13 @@ impl CpkOutput {
             bins_prefix: bins_prefix.to_owned(),
             parts,
             referees: None,
-            entries: 0,
+            written: OutputCounts::default(),
         }
+    }
+
+    /// The entries written so far across the run's outputs, and their bytes.
+    pub(crate) fn written(&self) -> OutputCounts {
+        self.written
     }
 
     /// The same output, with the entries of `referees`' tasks going where it says, and the
@@ -329,16 +350,16 @@ impl CpkOutput {
 
     /// Adds the referee template tree of `templates` and closes the refs CPK
     /// (`finish_referees`), then finishes the team side (`finish_team`). Returns which were
-    /// written, the entries written across them, the findings: the tree's, then the team
-    /// side's, and the manifest positions of the batches committed, which the patch's
-    /// provisional IDs are settled against.
+    /// written, the entries written across them and their bytes, the findings: the tree's,
+    /// then the team side's, and the manifest positions of the batches committed, which the
+    /// patch's provisional IDs are settled against.
     pub(crate) fn finish(
         mut self,
         version: PesVersion,
         bins: WorkingBins,
         edits: BinsEdits<'_>,
         templates: &Templates,
-    ) -> anyhow::Result<(Written, usize, Vec<Message>, BTreeSet<usize>)> {
+    ) -> anyhow::Result<(Written, OutputCounts, Vec<Message>, BTreeSet<usize>)> {
         ensure!(
             self.pending.is_empty(),
             "the writer never received task {} of the manifest",
@@ -349,9 +370,9 @@ impl CpkOutput {
             Some(referees) => self.finish_referees(referees, version, templates, &mut messages)?,
             None => false,
         };
-        let (team, entries, team_messages, committed) = self.finish_team(version, bins, &edits)?;
+        let (team, counts, team_messages, committed) = self.finish_team(version, bins, &edits)?;
         messages.extend(team_messages);
-        Ok((Written { team, refs }, entries, messages, committed))
+        Ok((Written { team, refs }, counts, messages, committed))
     }
 
     /// When an entry of the refs export went in, adds `version`'s engine's referee template
@@ -413,7 +434,7 @@ impl CpkOutput {
                         self.sink.add(path, &bytes)?;
                     }
                 }
-                self.entries += 1;
+                self.written.count(&bytes);
                 let Some(name) = config_name else {
                     continue;
                 };
@@ -459,8 +480,8 @@ impl CpkOutput {
     /// planned (`WorkingBins::shared_ids`); with parts, the teams parts are finished after
     /// the sink, the slots left over written as the placeholder (no part and no placeholder
     /// when no file is written). Returns whether a CPK was written, the entries written
-    /// across the run's outputs so far (`self.entries`: the sink's, the parts' and the refs
-    /// CPK's), the findings to report: `kit_configs`'
+    /// across the run's outputs so far and their bytes (`self.written`: the sink's, the
+    /// parts' and the refs CPK's), the findings to report: `kit_configs`'
     /// (or `loose_kit_configs`') FPC findings, one `bin_header_repaired` per working bin that
     /// had a header wrong, naming the teams, and a `duplicate_path` for each bin an override
     /// replaced; and the manifest positions of the batches committed.
@@ -469,7 +490,7 @@ impl CpkOutput {
         version: PesVersion,
         bins: WorkingBins,
         edits: &BinsEdits<'_>,
-    ) -> anyhow::Result<(bool, usize, Vec<Message>, BTreeSet<usize>)> {
+    ) -> anyhow::Result<(bool, OutputCounts, Vec<Message>, BTreeSet<usize>)> {
         let BinsEdits {
             team_colors,
             team_kits,
@@ -494,7 +515,7 @@ impl CpkOutput {
         {
             return Ok((
                 false,
-                self.entries,
+                self.written,
                 Vec::new(),
                 std::mem::take(&mut self.committed),
             ));
@@ -608,11 +629,13 @@ impl CpkOutput {
         }
         self.sink.finish()?;
         if let Some(parts) = self.parts {
-            self.entries += parts.finish()?;
+            let placeholders = parts.finish()?;
+            self.written.files += placeholders.files;
+            self.written.bytes += placeholders.bytes;
         }
         Ok((
             true,
-            self.entries,
+            self.written,
             messages,
             std::mem::take(&mut self.committed),
         ))
@@ -641,18 +664,18 @@ impl CpkOutput {
                 None => false,
             };
             if in_refs_cpk {
-                self.entries += 1;
+                self.written.count(&bytes);
                 continue;
             }
             self.start()?;
             if path.starts_with(paths::TEAM_KIT_CONFIGS) {
                 self.kit_config_paths.insert(path.clone());
             }
+            self.written.count(&bytes);
             match &mut self.parts {
                 Some(parts) => parts.hold(path, bytes),
                 None => self.sink.add(&path, &bytes)?,
             }
-            self.entries += 1;
         }
         self.uniform_parameters.extend(batch.uniparam.take());
         self.kit_colors.extend(batch.uni_color.take());
@@ -676,7 +699,7 @@ impl CpkOutput {
         }
         self.start()?;
         self.sink.add(path, bytes)?;
-        self.entries += 1;
+        self.written.count(bytes);
         Ok(())
     }
 
@@ -720,7 +743,7 @@ impl CpkOutput {
             let bytes = fs::read(file)
                 .with_context(|| format!("cannot read the override {}", file.display()))?;
             self.sink.add(path, &bytes)?;
-            self.entries += 1;
+            self.written.count(&bytes);
         }
         self.started = true;
         Ok(())
@@ -2264,7 +2287,15 @@ mod tests {
             team: false,
             refs: false,
         };
-        assert_eq!(finished, (nothing, 0, Vec::new(), BTreeSet::new()));
+        assert_eq!(
+            finished,
+            (
+                nothing,
+                OutputCounts::default(),
+                Vec::new(),
+                BTreeSet::new()
+            )
+        );
         assert!(!folder.exists(), "no file and no folder");
     }
 
@@ -2301,7 +2332,7 @@ mod tests {
             },
             rows: Vec::new(),
         }];
-        let finished = output
+        let (written, counts, messages, committed) = output
             .finish(
                 PesVersion::Pes17,
                 WorkingBins::bundled(PesVersion::Pes17, &Templates::embedded()),
@@ -2313,7 +2344,7 @@ mod tests {
             )
             .unwrap();
         assert_eq!(
-            finished,
+            (written, counts.files, messages, committed),
             (
                 Written {
                     team: true,

@@ -203,6 +203,8 @@ impl Run {
                 | PipelineEvent::ExportsExpected { .. }
                 | PipelineEvent::ExportProcessed { .. }
                 | PipelineEvent::FolderStatus { .. }
+                | PipelineEvent::StageChanged { .. }
+                | PipelineEvent::MetricsUpdated { .. }
                 | PipelineEvent::Progress { .. }
                 | PipelineEvent::Complete { .. }
                 | PipelineEvent::UnmigratedContentFound => None,

@@ -220,7 +220,9 @@ members use (`quick_upgrade.bat`) reads the same two.
     cell stands under each wearer.
   - Right of the portraits, the team's files: `Note` (its colours and notes), `Logo`,
     `Common` and `Collar` on the Boots line; on the Gloves line one cell counting what the
-    upgrade leaves out (`3 out`), in place of a list.
+    upgrade leaves out (`3 out`), in place of a list. A file left out of a folder that has a
+    cell of its own (a backup file in a face folder) is reported on that cell, not in the
+    count: each finding stands on one cell, the one its log line acts for.
   - The team's label cell, at the row's left, carries the export's own state; its detail
     window gives the old name and the upgraded one (`exports\<name>`, EU-ROOT's naming).
   - **Files**, the default under five: the explanatory page's map (`docs/web/

@@ -41,12 +41,13 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
-  its run strip running on Opus (`strip`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
+  its run strip merged too (`strip`), its SWE-2 round owed; the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
   round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed.
   The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
-  slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed;
-  the window's cells come next.
+  slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
+  cells come in four slices, the first merged (`rows`), its look and SWE-2 round owed; the next, its Boots and Gloves
+  lines, kits and team files (`lines`), runs on a sidekick.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -102,7 +103,7 @@ each line saying what it waits on.
   ending its loop (`S1sqshow`), its fixes made (`s1sqshowfix`), and the tests' label lookup made to refuse a
   label two widgets share (`uniquelabel`), its round owed; its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
-  are merged (`sparse`, `flicker`), their review round next.
+  are merged (`sparse`, `flicker`), the first part of their review round running (`S1sqsparse`).
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -116,7 +117,8 @@ each line saying what it waits on.
   real input, so its fixes run (`s1euviewviewfix`) and a second round follows. The Compiler's settings form is
   merged and its look taken, its two differences from the draft fixed (`settingslookfix`), its review
   round next (`GRID/rest/settings`). The `--gui` launch that compiles and may close the window is
-  merged (`autorun`), its round owed; Cancel's first slice is merged and its run strip runs (`cancel`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
+  merged (`autorun`), its first round's part A ruled and parts B and C queued (`S1autorun`); Cancel's first
+  slice and its run strip are merged, their SWE-2 rounds owed (`cancel`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
   `conflict`'s round is ruled, ending its loop, and its closing fixes committed (`a1conflictfix`).
@@ -839,12 +841,23 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            before it ends: the run's end and the cancel handle (`.tmp/s1cancelstop_a.md`), the compile's side
            (`.tmp/s1cancelstop_b.md`), the window and the docs (`.tmp/s1cancelstop_c.md`); queued behind the
            SWE-2 rounds before it
-       - [~] **strip** the run strip's live line (stage, elapsed time, files written with their size,
+       - [x] **strip** the run strip's live line (stage, elapsed time, files written with their size,
          memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
          bytes (the plan's "Run strip" bullet, DECISIONS 2026-12-13), and the tool's activity for the
-         status bar; with it, the view's own 100 ms repaint while a run goes gives way to the strip's
-         clock. On Opus from 2026-12-13 05:03 in `4cc-studio-temp/sk_strip` (branch `sk/strip` at
-         `49191c6d7`, brief `.tmp/brief_strip.md` there, log `.tmp/sk_strip.log`)
+         status bar; the view's own 100 ms repaint during a run goes, a run's events waking the window.
+         Merged 2026-12-13 (`sk/strip`, `609f25048`): Opus, 05:03 to 05:53, landed first time (brief and
+         report `.tmp/brief_strip*.md` there). The lead's review (`.tmp/lead/rulings_strip.md`): `1 file
+         written` for one file taken; ST-CLI-03 widened to the stages, the figures and the bytes, which the
+         new CLI tests cite; a test of the two guards that keep the compile's line through a later
+         DpFileList upgrade, each guard deleted seen red; the spec's event enum gains the two events. Checks
+         rerun in the worktree, all passing (`.tmp/lead/strip_verify.log`: the seven crates' tests, clippy,
+         fmt and the text gates). Merge `d5cc3ba9a`: the tests of the crates it meets passed on main
+         (`.tmp/lead/main_strip_verify.log`). The draft's ` — ` between the line and the counts, against
+         CONTRIBUTING's em-dash ban, is asked on `questions.html`
+         - [ ] **striplook** the strip in the built window beside the draft's `toolbar()`: the live line
+           ticking each second with no input, the status bar and the title while another tool is in view,
+           the run's line once it ends
+         - [ ] **S1strip** its SWE-2 loop's first round (shipped code), then Astra's
        - [ ] **close** the close prompt during a run (TC-GUI-23, ST-RUN-06), the Compiler's cancelling
          first and the Export upgrader's running to its end, through `hold_close`. Its model, Opus or
          SWE-2, is asked on `questions.html`
@@ -855,10 +868,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        (`just verify-slice`), and `gui_launch` passed on Linux. The branch commit moved the built autorun
        into the spec ("Launch modes", the trait's `gui_run`, the Compiler's settings and CLI). Its look
        goes with `wiring`, before which every build but the VGL organizer's refuses the launch
-       - [ ] **S1autorun** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in
+       - [/] **S1autorun** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in
          `4cc-studio-temp/review_s1autorun` at `6f2350910`, in three parts, each started when the round
          before it ends: the shell's side and the spec texts (`.tmp/s1autorun_a.md`), the Compiler's code
-         (`.tmp/s1autorun_b.md`), the tests (`.tmp/s1autorun_c.md`); queued after `S2gridids`
+         (`.tmp/s1autorun_b.md`), the tests (`.tmp/s1autorun_c.md`). Part A ran 2026-12-13 05:48 to 06:05,
+         ruled 06:30 (rulings "Round S1autorun part A"): one accepted, a spec sentence listing the disabled
+         click's cases without a run already going, and one nit; part B starts once `S1sqsparse`'s part A
+         has ended
+         - [ ] **s1autorunfix** the round's fixes over its three parts, in one slice once part C is ruled
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
        wrote from the bundled `settings.toml`'s comments. Merged 2026-12-12 (`sk/gridsettings`,
@@ -2302,10 +2319,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           longer tested a marked pick: its clicks swapped back to that case, the hop's return seen failing the
           rewritten test. Merged 2026-12-12 (`sk/sqsparse`, `6f6f5040e`, merge `cfc57d8ec`): Flash Medium, landed with
           those two fixes. Tests: save_editor 1,358; clippy and fmt clean
-          - [ ] **S1sqsparse** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in two parts
+          - [~] **S1sqsparse** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in two parts
             in `4cc-studio-temp/review_s1sqsparse` at `a193e1e91`: A, the selection model in `block.rs`
             (`.tmp/s1sqsparse_a.md`); B, its state, write and drawing in `squad.rs` and `grid.rs`
-            (`.tmp/s1sqsparse_b.md`); each a SWE-2.1 hour's start, after the queue's
+            (`.tmp/s1sqsparse_b.md`). Part A runs from 2026-12-13 06:20; `S1autorun`'s part B follows it,
+            then this part B
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
           scroll (the maintainer, in Firefox, with four pictures). Earlier probes clicked faster than a frame and
           kept the offset. Cause: a press redraws the table, which put its scroll back only on the next frame; for
@@ -11191,6 +11209,37 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       - [ ] **A1leadtests** Astra's round over `4FASURV` (`b237bccaf`) and `pairingroom`'s test
                         (`764f39d01`), owed now that their SWE-2 loop has ended; it waits for the reviewer to be free,
                         after `unread`'s rounds, `A1condname` and `A1cmplist`
+                    - [ ] **CBEBSURV** the checkpoint pipeline at `cbebe7f5` (2026-12-13,
+                      `.tmp/process/pipeline_20261213.log`): the gates passed, the mutation half did not.
+                      `export_upgrader`'s 34 mutants went untested because its baseline failed on the VPS:
+                      `the_save_field_takes_the_row_s_free_width` asked for a field wider than 320 points, and the
+                      VPS's longer test folder leaves it 261. Fixed by the lead: the bound now only keeps that case
+                      off the 120-point floor, and the path label ending at the row's right edge shows the free
+                      width taken (a field 40 points short seen red). Seven mutants missed, each to be answered:
+                      in `studio`, `start_autorun` made `Ok(())` (a timeout) and the `matches!` at `main.rs:806`
+                      losing `LaunchMode::Gui` or `GuiAutorun`; in `studio_core`, `combo_width`'s `+` made `*`,
+                      `version_row`'s `version_label` argument made `true`, and `help_window`'s stale exclusion
+                      of `set_max_width`; in `team_compiler`, `fire_autorun` deleted from `tick` (`lib.rs:432`).
+                      Answered 2026-12-13 by the lead (`cbebsurvfix` below, `bc799a428`). The pipeline runs
+                      again from 06:46 (`.tmp/process/pipeline_20261213b.log`)
+                      - [ ] **cbebsurvfix** the seven answered: `gui_launch`'s launches waited on at most
+                        120 s, through `await_exit` moved from `crash_dump.rs` into the tests' shared
+                        `common` module, so a launch that opens the window fails the test inside the runs'
+                        150 s floor rather than timing out; the two `matches!` alternatives excluded, since only
+                        a launch that opens the window installs its logger after them and no test opens one;
+                        the settings menu's dropdown test bounding the room left beside the longest label
+                        (`combo_width`'s `+` made `*` seen red, 20 points too wide); `version_row`'s labels
+                        built once for the width and the list, so the rail's short labels break the list's
+                        click (seen red; the width alone could not show them, every version's label being
+                        as wide as the others and egui growing the button to its selected text); the help
+                        window's entry respelled to today's `ui.set_max_width(width)`; a test of an autorun
+                        whose first check is refused, which still runs and keeps the window on the run's
+                        refusal (seen red on the `Refused` arm's call deleted, line 432 there). `--list`
+                        shows the three entries matching, none stale
+                        - [ ] **S1cbebsurvfix** its SWE-2 round (tests and the mutation table; shipped code for
+                          `version_row`), joined to the next round on the shell
+                      - [ ] **S1widthfix** its SWE-2 round over the lead's test fix, joined to the next round on
+                        the upgrader's window
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
                       merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
                       MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High
@@ -11692,9 +11741,40 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         the root findings before the heading. Merged 2026-12-13 (`8bda009bf`, merge `7382932c4`):
         export_upgrader 335, 155 and 3; clippy and fmt clean
         - [ ] **S1euviewcellsread** its SWE-2 round (shipped code)
-      - [ ] **view** the window reading each export on a thread through that read, and its Grid look's
+      - [/] **view** the window reading each export on a thread through that read, and its Grid look's
         cells, legend and detail window, an export with an Error not written (EU-GUI-01's Grid half, 02's
-        count cell, 03, 11); briefed once `read` has merged
+        count cell, 03, 11). In four slices, one after the other on the same branch:
+        - [x] **rows** each listed export read on a thread through `read_export` (a re-read when the Save
+          text changes) and drawn as a grid row: its label, the Face line's player cells and portraits
+          cell, the findings placed by the old folder holding them, the states Not read yet, Reading,
+          Ready, Warning and Error, the legend; Upgrade enabled once an export is ready. SWE-2 Flash, in
+          `4cc-studio-temp/sk_euviewcells` from `36cd740a7` (brief `.tmp/brief_euviewcells_rows.md` there).
+          Its first run, 05:58 to 06:06, stopped on the brief's error: the crate did not depend on
+          `export_grid` and the brief left `Cargo.toml` out of its files (M6, a capability the brief granted
+          that the code lacked; no control beyond the stop the brief asks for, which cost a free run eight
+          minutes). The lead added the dependency, which the plan's "GUI" already names; resumed on
+          `.tmp/brief_euviewcells_rows_r1.md`, ended 06:19. The lead's review (`.tmp/lead/rulings_rows.md`):
+          the brief's `Thumbs.db` premise wrong (the listing skips it), so the test asserts the fixture's
+          real leftover; a run test given a ready export, since Upgrade now needs one; the referee half of
+          the no-save test made to fail on a refused read, seen red on the save passed to referee exports;
+          a panicked read's log line has no test (no seam, as the Compiler's). Merged 2026-12-13
+          (`100ebdee9`, merge `3dcc46a38`): export_upgrader 341, 155 and 3 in the worktree, clippy and fmt
+          clean (`.tmp/lead_rows_verify.log` there); export_upgrader's and studio's tests passed on main
+          (`.tmp/lead/main_rows_verify.log`)
+          - [ ] **rowslook** the grid in the built window beside the draft's `grid()`: the legend, a read
+            export's Face line, a message row, the Reading paint while a read runs
+          - [ ] **S1euviewcellsrows** its SWE-2 round (shipped code)
+        - [~] **lines** the Boots and Gloves lines, the kit cells with their swatches, the team files'
+          cells (Note, Logo, Common, Collar) and the left-out count cell, each taking its findings from
+          the label (one finding, one cell: DECISIONS 2026-12-13). Its code map: a SWE-2 Flash search,
+          2026-12-13 06:44 to 06:47 in `4cc-studio-temp/search_euviewcells` (findings
+          `.tmp/lines_search.md.findings.md` there). SWE-2 Flash, in `4cc-studio-temp/sk_euviewcells`
+          (brief `.tmp/brief_euviewcells_lines.md` there)
+        - [ ] **detail** the detail window with the upgrader's state names, From and To, the wearers, the
+          left-out list, Open the old folder, Copy messages on a label; a double-click opens the old path;
+          log lines act for cells (EU-GUI-11)
+        - [ ] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
+          export's verdict, an Error's outline kept (EU-GUI-03's rest)
     - [ ] **strip** the run strip and its counts, made one widget with the Compiler's, never a copy;
       Cancel, and the close prompt during a run (EU-GUI-08, 12)
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of

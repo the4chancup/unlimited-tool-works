@@ -202,6 +202,43 @@ fn a_compile_clicked_after_the_autorun_never_closes_the_window() {
     finish_check(&mut tool, &ctx);
 }
 
+// A refused check ends the check too, and the Compile button still takes a click, so the
+// autorun runs; the compile's own preflight then refuses the missing folder.
+// TC-GUI-18
+#[test]
+fn a_refused_first_check_still_runs_the_autorun_and_its_refusal_keeps_the_window() {
+    let temp = sandbox("view_autorun_refused_check");
+    // An absolute exports folder that does not exist: the check refuses it.
+    let missing = temp.path().join("missing");
+    let settings = format!(
+        "exports_folder_path = '{}'\n{CLOSE_ON_SUCCESS}",
+        missing.display()
+    );
+    let (ctx, requests) = tool_context_with_requests(temp.path(), &settings);
+    let mut tool = Tool::new();
+    tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
+    let mut window = Headless::new();
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    finish_check(&mut tool, &ctx);
+    assert!(
+        tool.run_log.is_running(),
+        "the tick that saw the check refused started the run"
+    );
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    assert_eq!(
+        tool.run_log.texts().last().map(String::as_str),
+        Some("Info - Run ended with exit code 2")
+    );
+    assert!(
+        !asked_to_close(&requests),
+        "a refused run keeps the window open, the setting on"
+    );
+    finish_check(&mut tool, &ctx);
+}
+
 // TC-GUI-18
 #[test]
 fn an_outdated_list_drops_a_normal_autorun_and_test_mode_still_runs() {

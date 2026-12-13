@@ -13,6 +13,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+mod common;
+use common::{WAIT, await_exit};
+
 /// The monitor's last log line after writing the dump (`crash_dump::DUMP_WRITTEN_LINE`,
 /// which a test cannot import from the binary).
 const DUMP_WRITTEN_LINE: &str = "the crash dump was written to utw.dmp beside this log";
@@ -20,26 +23,6 @@ const DUMP_WRITTEN_LINE: &str = "the crash dump was written to utw.dmp beside th
 /// The releases list's address the run reads: no connection can be made to port 0, so an
 /// update check the window starts fails at once and never reaches GitHub.
 const NO_RELEASES_URL: &str = "http://127.0.0.1:0/";
-
-/// The longest a wait on the window or the monitor may take: a bound that
-/// stops a hang, never a measure of speed.
-const WAIT: Duration = Duration::from_secs(120);
-
-/// `child`'s exit status, waited on up to `WAIT` and killed past it —
-/// `what` names what never happened in the panic.
-fn await_exit(child: &mut std::process::Child, what: &str) -> std::process::ExitStatus {
-    let deadline = Instant::now() + WAIT;
-    loop {
-        if let Some(status) = child.try_wait().unwrap() {
-            return status;
-        }
-        if Instant::now() > deadline {
-            child.kill().unwrap();
-            panic!("{what} after {WAIT:?}");
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-}
 
 /// The session journal under `sessions` holding `[end]`, waited on up to
 /// `WAIT`: the monitor writes it once the window's pipe ends, which can

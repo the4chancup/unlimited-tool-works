@@ -39,6 +39,6 @@ pub use shell::run_gui;
 pub use shell::{
     EXE_NAME, Launch, LaunchMode, StudioApp, TOOL_VERSION, parse_launch, run_cli, version_label,
 };
-pub use status::{ActionEffect, Notice, NoticeAction, NoticeKind, ToolActivity};
+pub use status::{ActionEffect, Notice, NoticeAction, NoticeKind, ToolActivity, elapsed_text};
 pub use tool::{AppPaths, CliError, ExeCheck, PlannedTool, ShellRequest, StudioTool, ToolContext};
 pub use widgets::{BottomDock, LogFilter, LogLine, LogPanel, LogResponse};
