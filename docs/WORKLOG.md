@@ -11220,8 +11220,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       losing `LaunchMode::Gui` or `GuiAutorun`; in `studio_core`, `combo_width`'s `+` made `*`,
                       `version_row`'s `version_label` argument made `true`, and `help_window`'s stale exclusion
                       of `set_max_width`; in `team_compiler`, `fire_autorun` deleted from `tick` (`lib.rs:432`).
-                      Answered 2026-12-13 by the lead (`cbebsurvfix` below). The pipeline runs again once
-                      it is committed
+                      Answered 2026-12-13 by the lead (`cbebsurvfix` below, `bc799a428`). The pipeline runs
+                      again from 06:46 (`.tmp/process/pipeline_20261213b.log`)
                       - [ ] **cbebsurvfix** the seven answered: `gui_launch`'s launches waited on at most
                         120 s, through `await_exit` moved from `crash_dump.rs` into the tests' shared
                         `common` module, so a launch that opens the window fails the test inside the runs'
