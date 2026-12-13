@@ -26,6 +26,7 @@ mod paths;
 mod plan;
 mod processing;
 mod reader;
+mod run_cells;
 mod settings;
 mod templates;
 #[cfg(any(test, feature = "test-support"))]
@@ -44,7 +45,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use export_grid::{EnteredId, RowButton};
+use export_grid::{EnteredId, Row, RowButton};
 use studio_core::widgets::CloseChoice;
 use studio_core::{
     CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, RunningPes, StudioTool, Theme,
@@ -58,6 +59,17 @@ use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::TOOL_ID;
 use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
 
+/// The rows the grid draws, kept across frames and rebuilt only when the check's
+/// rows, the ID notes or the run's cells changed since the last build.
+#[derive(Default)]
+struct ShownRows {
+    /// The last build's rows.
+    rows: Vec<Row>,
+    /// The counters `rows` was built from: the check's, the notes' and the run
+    /// cells' versions.
+    built_from: (u64, u64, u64),
+}
+
 /// The Compiler, as registered with the `studio` binary. Its window state is
 /// the run log — the `compile` the Compile button started, and its lines — the
 /// grid's check and its rows, the grid's detail window, and the log panel's own
@@ -68,6 +80,8 @@ pub struct Tool {
     detail: GridDetail,
     /// What the last Enter in each ID cell left there, and the rows the grid draws with it.
     id_notes: IdNotes,
+    /// The rows `view` draws, rebuilt by `refresh_rows` when a source changed.
+    shown_rows: ShownRows,
     log_panel: LogPanel,
     /// The settings the grid's check last started with, the common ones and the tool's
     /// table: the rows, the toolbar's buttons and an open dialog all describe what a
@@ -104,6 +118,7 @@ impl Tool {
             live_check: LiveCheck::default(),
             detail: GridDetail::new(),
             id_notes: IdNotes::default(),
+            shown_rows: ShownRows::default(),
             log_panel: LogPanel::new(TOOL_ID),
             checked_settings: None,
             settings_form: SettingsForm::default(),
@@ -279,6 +294,30 @@ impl Tool {
             Err(error) => self.run_log.append_refusal(&error),
         }
     }
+
+    /// Rebuilds `shown_rows` when the check's rows, the ID notes or the run's cells
+    /// changed since it was built: the check's rows with the notes, then the run's
+    /// outcomes over them. A frame with nothing new copies no row.
+    fn refresh_rows(&mut self) {
+        let built_from = (
+            self.live_check.rows_version(),
+            self.id_notes.version(),
+            self.run_log.run_cells().version(),
+        );
+        if self.shown_rows.built_from == built_from {
+            return;
+        }
+        let noted = self.id_notes.rows(self.live_check.rows());
+        self.shown_rows.rows = run_cells::with_outcomes(noted, self.run_log.run_cells());
+        self.shown_rows.built_from = built_from;
+    }
+
+    /// The rows the grid draws, rebuilt as `view` does: for a test to read.
+    #[cfg(test)]
+    fn rows(&mut self) -> &[Row] {
+        self.refresh_rows();
+        &self.shown_rows.rows
+    }
 }
 
 /// `ctx`'s output folder, `cli::output_folder`'s, created with `fs::create_dir_all` when
@@ -386,7 +425,8 @@ impl StudioTool for Tool {
         if !self.live_check.has_started() && !self.run_log.is_running() {
             self.start_check(ctx);
         }
-        let rows = self.id_notes.rows(self.live_check.rows());
+        self.refresh_rows();
+        let rows = &self.shown_rows.rows;
         let checking = self.live_check.is_running();
         let panel = &mut self.log_panel;
         match view::show(
@@ -452,6 +492,7 @@ impl StudioTool for Tool {
         let now = Instant::now();
         let compiling = self.run_log.is_running();
         let exit_code = self.run_log.poll(now);
+        self.run_log.place_cells(&self.live_check);
         if self.run_log.is_running() {
             // The elapsed time ticks between the run's events, which may be seconds apart.
             if let Some((_, elapsed)) = self.run_log.compile_activity(now) {
@@ -473,6 +514,11 @@ impl StudioTool for Tool {
             if self.close_when_run_ends {
                 self.close_when_run_ends = false;
                 ctx.request_close();
+            }
+            // A run that wrote nothing leaves no outcome: a done cell would say
+            // its files were written.
+            if !self.run_log.cells_kept() {
+                self.run_log.clear_cells();
             }
             self.start_check(ctx);
         }

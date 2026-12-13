@@ -32,7 +32,16 @@ use crate::validation::{CheckedSource, KitMenu};
 /// What a check's thread hands back: the rows, the run-scoped findings, the teams list
 /// the check read and the file it read it from, or the text of the refusal's `Error - `
 /// line.
-type Outcome = Result<(Vec<Row>, Vec<Message>, TeamsList, Option<PathBuf>), String>;
+type Outcome = Result<
+    (
+        Vec<Row>,
+        BTreeMap<String, Layout>,
+        Vec<Message>,
+        TeamsList,
+        Option<PathBuf>,
+    ),
+    String,
+>;
 
 /// What `LiveCheck::poll` found.
 #[derive(Debug, PartialEq)]
@@ -51,6 +60,11 @@ pub(crate) enum Polled {
 #[derive(Default)]
 pub(crate) struct LiveCheck {
     rows: Vec<Row>,
+    /// Each row's `Layout` by row key, from the same check as `rows`: where a run's
+    /// tasks and findings land in the row's cells.
+    layouts: BTreeMap<String, Layout>,
+    /// How many times `rows` has been replaced: the count the outcome rows rebuild on.
+    rows_version: u64,
     /// The findings `rows`' check made about the run rather than one export: a skipped
     /// `.upgrading` staging folder's, `no_exports_found`, and the game's `DpFileList.bin`'s.
     list: Vec<Message>,
@@ -94,14 +108,16 @@ impl LiveCheck {
             return Polled::Nothing;
         }
         match outcome {
-            Ok(Ok((rows, list, teams_list, teams_list_file))) => {
+            Ok(Ok((rows, layouts, list, teams_list, teams_list_file))) => {
                 // Replaced together: a list older than the rows would gate Compile on a
                 // `DpFileList.bin` that may have changed since, and a file older than
                 // the list would take an ID write to a list the check never read.
                 self.rows = rows;
+                self.layouts = layouts;
                 self.list = list;
                 self.teams_list = Some(teams_list);
                 self.teams_list_file = teams_list_file;
+                self.rows_version += 1;
                 Polled::Rows
             }
             Ok(Err(error)) => Polled::Refused(error),
@@ -122,6 +138,16 @@ impl LiveCheck {
     /// The rows of the last check that ended, in discovery order.
     pub(crate) fn rows(&self) -> &[Row] {
         &self.rows
+    }
+
+    /// Each row's layout by row key, from the same check as `rows`.
+    pub(crate) fn layouts(&self) -> &BTreeMap<String, Layout> {
+        &self.layouts
+    }
+
+    /// How many times `rows` has been replaced.
+    pub(crate) fn rows_version(&self) -> u64 {
+        self.rows_version
     }
 
     /// The last check's findings about the run rather than one export: a skipped
@@ -168,11 +194,15 @@ fn check_rows(ctx: &ToolContext) -> Outcome {
         .collect();
     let pass = validate(&inputs, discovery.sources).map_err(|error| format!("{error:#}"))?;
     list.extend(pass.run_messages);
-    let rows = pass
-        .sources
-        .into_iter()
-        .map(|checked| export_row(checked, &inputs.teams_list))
-        .collect();
+    let mut rows = Vec::new();
+    let mut layouts = BTreeMap::new();
+    for checked in pass.sources {
+        let (row, layout) = export_row(checked, &inputs.teams_list);
+        if let Some(layout) = layout {
+            layouts.insert(row.key.clone(), layout);
+        }
+        rows.push(row);
+    }
     list.extend(compile::list_findings(
         &inputs,
         referees,
@@ -184,7 +214,7 @@ fn check_rows(ctx: &ToolContext) -> Outcome {
         &inputs.settings.teams_list_path,
         ctx.paths().data_dir.as_deref(),
     );
-    Ok((rows, list, inputs.teams_list, teams_list_file))
+    Ok((rows, layouts, list, inputs.teams_list, teams_list_file))
 }
 
 /// The message a row shows in place of its cells when `message` is one of the two that leave
@@ -199,10 +229,10 @@ fn row_message(message: &Message) -> Option<(Tone, &'static str)> {
 }
 
 /// The player columns of a line: a referee row's slots past them take a second line.
-const PLAYER_COLUMNS: u8 = 23;
+pub(crate) const PLAYER_COLUMNS: u8 = 23;
 
 /// The kit columns, left to right, and the text of each one's cell.
-const KIT_COLUMNS: [(KitSlot, &str); 10] = [
+pub(crate) const KIT_COLUMNS: [(KitSlot, &str); 10] = [
     (KitSlot::G1, "GK"),
     (KitSlot::P1, "K1"),
     (KitSlot::P2, "K2"),
@@ -223,8 +253,10 @@ const KIT_COLUMNS: [(KitSlot, &str); 10] = [
 /// its label alone. The row is keyed by the export's folder or archive name. Its log lines,
 /// which the label's Copy messages copies, are its findings as the log shows them, headed by
 /// the label, when one is a Warning or worse, and none otherwise: every export the check
-/// identifies carries an Info, and a clean export has nothing to send its member.
-fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> Row {
+/// identifies carries an Info, and a clean export has nothing to send its member. Also
+/// gives the row's `Layout`, `None` for a row showing a message in place of its cells:
+/// where a run's tasks and findings land.
+fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<Layout>) {
     let source = &checked.source;
     let referee = source.is_referees();
     let disk = Disk {
@@ -287,7 +319,7 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> Row {
     };
     let blocked = checked.resolved.is_none();
     let mut label = Vec::new();
-    let body = match (message, layout) {
+    let body = match (message, layout.as_ref()) {
         (Some((tone, text)), _) => {
             label = checked.messages;
             RowBody::Messages(vec![RowMessage {
@@ -298,7 +330,7 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> Row {
         }
         (None, Some(layout)) => {
             let lines = lines(
-                &layout,
+                layout,
                 checked.messages,
                 &disk,
                 boxes.as_ref(),
@@ -331,7 +363,7 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> Row {
             .map(LogLine::text)
             .collect();
     }
-    row
+    (row, layout)
 }
 
 /// Where an export is on disk, which its cells' folders open from.
@@ -433,7 +465,7 @@ fn outline(worst: Option<Severity>) -> Option<Outline> {
 }
 
 /// Where an export's findings land: the folders behind its cells.
-struct Layout {
+pub(crate) struct Layout {
     /// Each player folder and the slots it backs (two referee slots may share one).
     players: Vec<(ScopePath, Vec<u8>)>,
     /// Each kit's folder.
@@ -798,8 +830,8 @@ fn stem(name: &str) -> &str {
     name.rsplit_once('.').map_or(name, |(stem, _)| stem)
 }
 
-/// Where one finding lands.
-enum Target {
+/// Where one finding or task lands.
+pub(crate) enum Target {
     /// The cells of these player slots.
     Players(Vec<u8>),
     /// The portraits' cell.
@@ -810,15 +842,12 @@ enum Target {
     Label,
 }
 
-/// The cell a finding about `scope` lands in: a player folder or a file in one (a portrait
-/// included) is every slot that folder backs; a `Portraits/` file the portraits' cell; a kit
-/// folder or a file in one that kit's cell; anything else (the export, a shared folder,
-/// `Common/`, `Collars/`, a root file, a player folder at no slot) the label.
-fn target(scope: &Scope, layout: &Layout) -> Target {
-    let path = match scope {
-        Scope::Folder { path, .. } | Scope::File { path, .. } => path,
-        Scope::Run | Scope::Export { .. } | Scope::RosterEntry { .. } => return Target::Label,
-    };
+/// The cell a task or finding about `path`, a folder's or file's canonical path inside
+/// the export, lands in: a player folder or a file in one (a portrait included) is every
+/// slot that folder backs; a `Portraits/` file the portraits' cell; a kit folder or a
+/// file in one that kit's cell; anything else (a shared folder, `Common/`, `Collars/`,
+/// a root file, a player folder at no slot) the label.
+pub(crate) fn target(path: &ScopePath, layout: &Layout) -> Target {
     if let Some((_, slots)) = layout
         .players
         .iter()
@@ -836,6 +865,15 @@ fn target(scope: &Scope, layout: &Layout) -> Target {
     match layout.kits.iter().find(|(_, folder)| within(path, folder)) {
         Some((slot, _)) => Target::Kit(*slot),
         None => Target::Label,
+    }
+}
+
+/// The cell a finding about `scope` lands in: a folder's or file's as `target` places
+/// its path, the label for the run, the export or a roster line.
+pub(crate) fn scope_target(scope: &Scope, layout: &Layout) -> Target {
+    match scope {
+        Scope::Folder { path, .. } | Scope::File { path, .. } => target(path, layout),
+        Scope::Run | Scope::Export { .. } | Scope::RosterEntry { .. } => Target::Label,
     }
 }
 
@@ -878,7 +916,7 @@ fn lines(
         .collect();
     let mut portraits = Vec::new();
     for message in messages {
-        match target(&message.scope, layout) {
+        match scope_target(&message.scope, layout) {
             Target::Players(slots) => {
                 for slot in slots {
                     players.entry(slot).or_default().push(message.clone());
@@ -983,10 +1021,12 @@ impl LiveCheck {
                 .map_err(|_| "the test dropped its check".to_owned())?;
             let teams_list =
                 TeamsList::parse("ID\tName\n").expect("a header alone is a teams list");
-            Ok((rows, Vec::new(), teams_list, None))
+            Ok((rows, BTreeMap::new(), Vec::new(), teams_list, None))
         });
         LiveCheck {
             rows: Vec::new(),
+            layouts: BTreeMap::new(),
+            rows_version: 0,
             list: Vec::new(),
             teams_list: None,
             teams_list_file: None,
