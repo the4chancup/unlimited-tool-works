@@ -420,6 +420,14 @@ fn labeled<'a>(nodes: &'a [accesskit::Node], text: &str) -> &'a accesskit::Node 
         .unwrap_or_else(|| panic!("no node reading {text:?}"))
 }
 
+/// The open detail window titled `title`: its pin button is asserted too,
+/// since a label's window is titled with the label cell's own text, which
+/// reads the same with no window open.
+fn window_on<'a>(nodes: &'a [accesskit::Node], title: &str) -> &'a accesskit::Node {
+    button(nodes, "📌");
+    labeled(nodes, title)
+}
+
 /// A click on the cell `text` labels — the press, the release and the frame
 /// after, whose nodes it returns.
 fn click_cell(w: &mut Window, text: &str) -> Vec<accesskit::Node> {

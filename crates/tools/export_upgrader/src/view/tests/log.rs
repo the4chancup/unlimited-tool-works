@@ -12,8 +12,10 @@ use pes_version::PesVersion;
 use super::{
     Window, bad_note_export, bad_note_window, button, centre, click_cell, copy_dir, draw,
     draw_empty, fixture_export, game_save, grid_row, labeled, minimal_old_export, old_export, open,
-    press, read_directly, read_to_end, reads, release, released_run, replace_save, rest, wear,
+    press, read_directly, read_to_end, reads, release, released_run, replace_save, rest,
+    tick_until_done, wear, window_on,
 };
+use crate::test_support::complete_old;
 
 /// A node's bounds as an `egui::Rect`, when it has them.
 fn node_rect(node: &accesskit::Node) -> Option<egui::Rect> {
@@ -166,13 +168,20 @@ fn a_line_s_hover_opens_its_cell_s_window_and_a_click_outlines_and_pins_it() {
 }
 
 // An Error line's click outlines its cell and pins its window; an Info line
-// takes no click.
+// opens its cell's window on a hover and takes no click.
+// EU-GUI-11
 #[test]
 fn an_error_line_s_click_outlines_the_note_cell_and_an_info_line_takes_no_click() {
     let mut w = bad_note_window("log_error_line");
     let nodes = draw_empty(&mut w);
     let error = line_pos(&nodes, "unmigrated_content", " at co Note.txt");
     let info = line_pos(&nodes, "coverage_tag_chosen", " (");
+
+    // Resting on the Info line opens its cell's window, the label's.
+    draw(&mut w, vec![egui::Event::PointerMoved(info)]);
+    rest(&mut w);
+    let nodes = draw_empty(&mut w);
+    labeled(&nodes, "old_exports/co BadNote");
 
     let nodes = click_at(&mut w, error);
     labeled(&nodes, "/co/ file Note");
@@ -216,7 +225,6 @@ fn a_folder_two_players_wear_is_one_log_line_for_the_first_wearer() {
         [vec![3, 4]],
         "one worn folder, worn by slots 03 and 04"
     );
-    drop(read);
 
     let texts: Vec<String> = w.tool.lines.iter().map(|line| line.text()).collect();
     let shared = texts
@@ -261,11 +269,27 @@ fn an_export_that_cannot_be_read_is_an_error_line_for_its_label() {
     replace_save(&mut w, &not_a_save.display().to_string());
     read_to_end(&mut w);
 
-    for head in ["Error - /co/ - ", "Error - /trg/ - "] {
-        assert!(
-            w.tool.lines.iter().any(|line| line.head == head),
-            "no line headed {head:?}: {:?}",
+    let heads = [
+        ("Error - /co/ - ", "old_exports/co Spring"),
+        ("Error - /trg/ - ", "old_exports/trg Spring"),
+    ];
+    for (head, _) in heads {
+        let refused: Vec<_> = w
+            .tool
+            .lines
+            .iter()
+            .filter(|line| line.head == head)
+            .collect();
+        assert_eq!(
+            refused.len(),
+            1,
+            "one line headed {head:?}: {:?}",
             w.tool.lines
+        );
+        assert!(
+            refused[0].body.contains("not-a-save.txt"),
+            "it names the save it could not read: {:?}",
+            refused[0].body
         );
     }
     let nodes = draw_empty(&mut w);
@@ -273,11 +297,13 @@ fn an_export_that_cannot_be_read_is_an_error_line_for_its_label() {
         !shows(&nodes, "Open the old folder"),
         "premise: no window open"
     );
-    let at = head_pos(&nodes, "Error - /co/ - ");
-    draw(&mut w, vec![egui::Event::PointerMoved(at)]);
-    rest(&mut w);
-    let nodes = draw_empty(&mut w);
-    labeled(&nodes, "old_exports/co Spring");
+    // Resting on each line opens its own export's label window.
+    for (head, from) in heads {
+        let at = head_pos(&draw_empty(&mut w), head);
+        draw(&mut w, vec![egui::Event::PointerMoved(at)]);
+        rest(&mut w);
+        labeled(&draw_empty(&mut w), from);
+    }
 }
 
 /// A window whose read left `co Spring` with a Warning, its save discovered
@@ -306,7 +332,7 @@ fn a_run_keeps_the_read_s_lines_ahead_of_its_own() {
         "during the run the read's lines still stand first"
     );
     release.send(()).unwrap();
-    crate::view::tests::tick_until_done(&mut w);
+    tick_until_done(&mut w);
     let after: Vec<String> = w.tool.lines.iter().map(|line| line.text()).collect();
     assert_eq!(
         after[..read_texts.len()],
@@ -318,7 +344,7 @@ fn a_run_keeps_the_read_s_lines_ahead_of_its_own() {
 
     let release = released_run(&mut w);
     release.send(()).unwrap();
-    crate::view::tests::tick_until_done(&mut w);
+    tick_until_done(&mut w);
     let again: Vec<String> = w.tool.lines.iter().map(|line| line.text()).collect();
     assert_eq!(
         again[..read_texts.len()],
@@ -332,14 +358,15 @@ fn a_run_keeps_the_read_s_lines_ahead_of_its_own() {
     );
 }
 
-// A new read after a run replaces the read's lines at the head and keeps
-// the run's lines after them.
+// A new read after a run replaces the read's lines at the head, its lines
+// acting for its own cells, and keeps the run's lines after them; the next
+// run drops the first run's.
 #[test]
 fn a_new_read_replaces_the_read_s_lines_and_keeps_the_run_s() {
     let (mut w, read_texts) = warned_window("log_reread_keeps_run");
     let release = released_run(&mut w);
     release.send(()).unwrap();
-    crate::view::tests::tick_until_done(&mut w);
+    tick_until_done(&mut w);
     let run_texts: Vec<String> = w
         .tool
         .lines
@@ -354,25 +381,45 @@ fn a_new_read_replaces_the_read_s_lines_and_keeps_the_run_s() {
     replace_save(&mut w, &not_a_save.display().to_string());
     read_to_end(&mut w);
 
+    // The new read is one refused line, in the old read's place.
     let texts: Vec<String> = w.tool.lines.iter().map(|line| line.text()).collect();
-    let refused = texts
-        .iter()
-        .position(|text| text.starts_with("Error - /co/ - "))
-        .expect("the new read's refused line at the head");
-    assert_eq!(refused, 0, "the new read's lines replace the old read's");
     assert!(
-        texts[..texts.len() - run_texts.len()] != read_texts,
-        "the old read's lines are gone"
+        texts[0].starts_with("Error - /co/ - ") && texts.len() == run_texts.len() + 1,
+        "the new read's one line replaces the old read's {} lines:\n{}",
+        read_texts.len(),
+        texts.join("\n")
     );
     assert_eq!(
-        texts[texts.len() - run_texts.len()..],
+        texts[1..],
         run_texts[..],
         "the run's lines still stand after the new read's"
     );
+
+    // The new line acts for its own cell, the label's.
+    let at = head_pos(&draw_empty(&mut w), "Error - /co/ - ");
+    draw(&mut w, vec![egui::Event::PointerMoved(at)]);
+    rest(&mut w);
+    labeled(&draw_empty(&mut w), "old_exports/co Spring");
+
+    // The next run keeps the new read's line alone ahead of its own.
+    let release = released_run(&mut w);
+    draw_empty(&mut w);
+    assert_eq!(
+        w.tool
+            .lines
+            .iter()
+            .map(|line| line.text())
+            .collect::<Vec<_>>(),
+        texts[..1],
+        "the next run drops the first run's lines"
+    );
+    release.send(()).unwrap();
+    tick_until_done(&mut w);
 }
 
 // The label's Copy messages puts the export's lines on the clipboard; a
 // clean export's label window has none to offer.
+// EU-GUI-11
 #[test]
 fn copy_messages_puts_the_export_s_lines_on_the_clipboard() {
     let mut w = open("log_copy", PesVersion::Pes21);
@@ -390,7 +437,7 @@ fn copy_messages_puts_the_export_s_lines_on_the_clipboard() {
         "premise: the Error export's log_lines are filled"
     );
     let nodes = click_cell(&mut w, "/co/");
-    labeled(&nodes, "/co/");
+    window_on(&nodes, "/co/");
     let copy = button(&nodes, "Copy messages");
     // The pointer moved onto the button first, off the pinning click's spot:
     // while it rests there the window lets the pointer through, and a press
@@ -405,7 +452,7 @@ fn copy_messages_puts_the_export_s_lines_on_the_clipboard() {
         .lines
         .iter()
         .filter(|line| line.head.ends_with(" - /co/ - "))
-        .map(studio_core::LogLine::text)
+        .map(|line| line.text())
         .collect();
     assert!(
         own.iter().any(|text| text.contains("unmigrated_content")),
@@ -424,7 +471,7 @@ fn copy_messages_puts_the_export_s_lines_on_the_clipboard() {
     );
     fs::remove_dir_all(clean.join("Other")).unwrap();
     fs::write(clean.join("co Note.txt"), "Team: /co/\r\n").unwrap();
-    crate::test_support::complete_old(&clean);
+    complete_old(&clean);
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);
@@ -435,7 +482,7 @@ fn copy_messages_puts_the_export_s_lines_on_the_clipboard() {
         row.log_lines
     );
     let nodes = click_cell(&mut w, "/co/");
-    labeled(&nodes, "/co/");
+    window_on(&nodes, "/co/");
     assert!(
         !shows(&nodes, "Copy messages"),
         "a clean export's label window has none"

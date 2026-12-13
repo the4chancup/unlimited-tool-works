@@ -58,7 +58,7 @@ each line saying what it waits on.
   in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the second, the other
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
   missing from its From is fixed and merged (`detailfix`); the third, the read's findings as log lines
-  (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is
+  (`log`), is merged, its SWE-2 round ruled and its fixes made (`s1detaillogfix`). The cells' outcome after a run (`outcome`) is
   merged, its SWE-2 round owed; its look found one difference, fixed and seen fixed (`outcomelook`). The
   window's run strip, Cancel and close prompt, shared with the Compiler, are mapped (the upgrader's `strip`),
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
@@ -12262,14 +12262,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             `bad_note_export`, shared) and checked the clipboard by one code (now the export's lines exactly,
             seen red on the Infos dropped). Merged 2026-12-13 (`500378933`, merge `c743fc7f9`): the three crates'
             tests, clippy, fmt and the text gates pass (`.tmp/lead_verify.log` there, fmt run again after)
-            - [/] **S1detaillog** its SWE-2 round (shipped code), after `S1detailwindow`'s parts: two parts over
+            - [x] **S1detaillog** its SWE-2 round (shipped code), after `S1detailwindow`'s parts: two parts over
               `6fcda4b38..500378933`, briefs in `4cc-studio-temp/review_detaillog` at `4373a67c7`
               (`.tmp/s1detaillog_a.md` the code and its edits to older tests, 629 diff lines; `_b` the new
               `view/tests/log.rs`, 459). Part a's SWE-2.1 run (`flourish-foxtail`), stopped by the free-model
               limit at 19:22, resumed 2026-12-13 21:58 (`.tmp/s1detaillog_a_swe21.resume.log` there), ended 22:15.
               Part a ruled 2026-12-13 (round `S1detaillog part a` in `.tmp/duck_rulings.md`): 2 accepted, none of
               reach (a), so no second round; its fixes are three docs and a test comment, with three nits. Part b
-              is still owed, once no Devin sidekick runs
+              ran 2026-12-13 22:50 to 23:23 and was ruled the same night (round `S1detaillog part b`): 7 accepted,
+              all reach (c), so the loop ends; 5 rejected (one first accepted, its wrong version found harmless when
+              planted), 2 nits
+              - [x] **s1detaillogfix** 2026-12-13, part b's fixes in `view/tests/log.rs`: an Info line's hover, one refused line per export with its body and each one's
+                hover, a run after the re-read and the re-read's line acting for its own cell, the head pinned to
+                the new read's line; a shared `window_on` in `view/tests.rs` for a label's window, whose title the
+                label cell also reads. Each seen red on its wrong version (`.tmp/lead/p84perturb/detaillog_list.py`)
         - [x] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
           export's verdict, an Error's outline kept (EU-GUI-03's rest). Its code map: a SWE-2 Flash search
           from 2026-12-13 17:41 in `4cc-studio-temp/search_euoutcome` at `4373a67c7` (brief
