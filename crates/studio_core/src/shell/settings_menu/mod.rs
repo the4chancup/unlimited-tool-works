@@ -36,6 +36,10 @@ use super::sidebar::{SETTINGS_LABEL, Sidebar, exe_tooltip, version_blocker, vers
 /// draft's `.settings-body` was 660).
 const WIDTH: f32 = 676.0;
 
+/// What the menu's title, button row and frame margins take of a screen too short for
+/// the body, so the scroll area leaves them inside it.
+const BODY_MARGIN: f32 = 110.0;
+
 /// The menu's state across frames: whether it is open, the tool the next drawn frame
 /// expands, the "A folder per version" toggle's member-set half, and the path rows'
 /// edit buffers.
@@ -108,22 +112,31 @@ impl SettingsMenu {
         let id = egui::Id::unique("settings-menu");
         let modal = crate::widgets::modal(egui_ctx, id, SETTINGS_LABEL, |ui| {
             ui.set_min_width(WIDTH);
-            self.common_grid(ui, tools, ctx, sidebar);
-            let pending = self.pending.take();
-            for (index, tool) in tools.iter_mut().enumerate() {
-                if !tool.has_settings_view() || cli_only.contains(&tool.id()) {
-                    continue;
-                }
-                let mut header = crate::widgets::collapsing_header(tool.label())
-                    .id_salt(("settings", tool.id()));
-                // Each opening expands the active tool's section and collapses the rest;
-                // without a pending one the stored state stands, so the member's toggles
-                // hold while the menu stays open.
-                if let Some(active) = pending {
-                    header = header.open(Some(index == active));
-                }
-                header.show(ui, |ui| tool.settings_view(ui, ctx));
-            }
+            // The body scrolls when the screen is too short for it: capped so the
+            // title, the button row and the modal's margins stay inside the screen,
+            // Close always in view. With room to spare it is as tall as its content.
+            let body_height = (egui_ctx.content_rect().height() - BODY_MARGIN).max(0.0);
+            egui::ScrollArea::vertical()
+                .id_salt("settings-menu-body")
+                .max_height(body_height)
+                .show(ui, |ui| {
+                    self.common_grid(ui, tools, ctx, sidebar);
+                    let pending = self.pending.take();
+                    for (index, tool) in tools.iter_mut().enumerate() {
+                        if !tool.has_settings_view() || cli_only.contains(&tool.id()) {
+                            continue;
+                        }
+                        let mut header = crate::widgets::collapsing_header(tool.label())
+                            .id_salt(("settings", tool.id()));
+                        // Each opening expands the active tool's section and collapses the
+                        // rest; without a pending one the stored state stands, so the
+                        // member's toggles hold while the menu stays open.
+                        if let Some(active) = pending {
+                            header = header.open(Some(index == active));
+                        }
+                        header.show(ui, |ui| tool.settings_view(ui, ctx));
+                    }
+                });
             crate::widgets::modal_buttons(ui, |ui| ui.button("Close").clicked())
         });
         if modal.inner || modal.should_close() {

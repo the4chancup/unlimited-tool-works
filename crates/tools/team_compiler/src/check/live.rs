@@ -29,9 +29,10 @@ use crate::messages::{Code, tool_message};
 use crate::reader::{self, SourceKind};
 use crate::validation::{CheckedSource, KitMenu};
 
-/// What a check's thread hands back: the rows, the run-scoped findings and the teams list
-/// the check read, or the text of the refusal's `Error - ` line.
-type Outcome = Result<(Vec<Row>, Vec<Message>, TeamsList), String>;
+/// What a check's thread hands back: the rows, the run-scoped findings, the teams list
+/// the check read and the file it read it from, or the text of the refusal's `Error - `
+/// line.
+type Outcome = Result<(Vec<Row>, Vec<Message>, TeamsList, Option<PathBuf>), String>;
 
 /// What `LiveCheck::poll` found.
 #[derive(Debug, PartialEq)]
@@ -55,6 +56,9 @@ pub(crate) struct LiveCheck {
     list: Vec<Message>,
     /// The teams list `rows`' check read; `None` before a check has ended.
     teams_list: Option<TeamsList>,
+    /// The file `rows`' check read `teams_list` from; `None` before a check has ended,
+    /// or for a relative `teams_list_path` with no data folder to resolve it in.
+    teams_list_file: Option<PathBuf>,
     running: Option<JoinHandle<Outcome>>,
     /// A check was asked for while one ran: it starts once that one ends, and the ended
     /// one's outcome is dropped, since it may predate what made the caller ask.
@@ -90,12 +94,14 @@ impl LiveCheck {
             return Polled::Nothing;
         }
         match outcome {
-            Ok(Ok((rows, list, teams_list))) => {
+            Ok(Ok((rows, list, teams_list, teams_list_file))) => {
                 // Replaced together: a list older than the rows would gate Compile on a
-                // `DpFileList.bin` that may have changed since.
+                // `DpFileList.bin` that may have changed since, and a file older than
+                // the list would take an ID write to a list the check never read.
                 self.rows = rows;
                 self.list = list;
                 self.teams_list = Some(teams_list);
+                self.teams_list_file = teams_list_file;
                 Polled::Rows
             }
             Ok(Err(error)) => Polled::Refused(error),
@@ -130,6 +136,12 @@ impl LiveCheck {
     /// The teams list the last check that ended read; `None` before one has.
     pub(crate) fn teams_list(&self) -> Option<&TeamsList> {
         self.teams_list.as_ref()
+    }
+
+    /// The file the last check that ended read its teams list from; `None` before one
+    /// has, or for a relative `teams_list_path` with no data folder to resolve it in.
+    pub(crate) fn teams_list_file(&self) -> Option<&Path> {
+        self.teams_list_file.as_deref()
     }
 }
 
@@ -166,7 +178,13 @@ fn check_rows(ctx: &ToolContext) -> Outcome {
         referees,
         ctx.paths().data_dir.as_deref(),
     ));
-    Ok((rows, list, inputs.teams_list))
+    // The file the list was read from, as `load_teams_list` resolves it: an ID the
+    // grid writes goes back to this file, whatever the setting says by then.
+    let teams_list_file = cli::teams_list_path(
+        &inputs.settings.teams_list_path,
+        ctx.paths().data_dir.as_deref(),
+    );
+    Ok((rows, list, inputs.teams_list, teams_list_file))
 }
 
 /// The message a row shows in place of its cells when `message` is one of the two that leave
@@ -965,12 +983,13 @@ impl LiveCheck {
                 .map_err(|_| "the test dropped its check".to_owned())?;
             let teams_list =
                 TeamsList::parse("ID\tName\n").expect("a header alone is a teams list");
-            Ok((rows, Vec::new(), teams_list))
+            Ok((rows, Vec::new(), teams_list, None))
         });
         LiveCheck {
             rows: Vec::new(),
             list: Vec::new(),
             teams_list: None,
+            teams_list_file: None,
             running: Some(running),
             again: false,
             started: true,

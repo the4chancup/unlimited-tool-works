@@ -71,8 +71,8 @@ where
 /// The width a `ComboBox` needs so its longest of `labels` fits whole
 /// between the button's side padding and its arrow: the widest label's
 /// galley at the button font, both side margins, the icon's gap and its
-/// square. Pass every label the open list can show, not only the selected
-/// one: the popup is as wide as the button.
+/// square. Pass every label the list can show, not only the selected
+/// one: the closed button is then wide enough for whichever is selected.
 pub fn combo_width(ui: &egui::Ui, labels: impl IntoIterator<Item = impl AsRef<str>>) -> f32 {
     let font = egui::TextStyle::Button.resolve(ui.style());
     let widest = labels

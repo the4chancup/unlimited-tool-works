@@ -7,7 +7,8 @@ use std::collections::BTreeMap;
 
 use studio_core::widgets::{
     CHECKBOX_ROW_HEIGHT, FIELD_SPACING, PathKind, checkbox_row, checkbox_without_text, combo_item,
-    combo_width, number_box, path_row, row_label, step_choice, text_row, wheel_steps,
+    combo_width, number_arrows, number_box, number_wheel_steps, path_row, row_label, step_choice,
+    step_number, text_row, wheel_steps,
 };
 
 use crate::settings::DdsCompression;
@@ -56,7 +57,7 @@ const ROWS: [Row; 13] = [
     Row {
         key: "savefile_path",
         label: "Savefile",
-        kind: Kind::Path(PathKind::File),
+        kind: Kind::Path(PathKind::AnyFile),
         tip: "The save the compile's aesthetics patch is applied to. auto is the game's \
               own save in Documents\\KONAMI, for the PES version above.",
     },
@@ -66,22 +67,24 @@ const ROWS: [Row; 13] = [
         kind: Kind::Bool,
         tip: "For making a cup's DLC: the teams are split over numbered teams CPKs, each \
               filled up to the part size cap, and the files every team shares go into \
-              the bins CPK. Off, everything goes into the one CPK named above.",
+              the bins CPK. Off, the teams and the files they share go into the one \
+              CPK named above.",
     },
     Row {
         key: "teams_cpk_name",
         label: "Teams CPK name",
         kind: Kind::Text,
-        tip: "Cup DLC mode only. The name the teams CPKs share: each CPK DpFileList.bin \
-              lists as 4cc_<number>_<this name> is one, and they are filled in order of \
-              their number.",
+        tip: "Cup DLC mode only. The name the teams CPKs share: each CPK the cup's \
+              official DpFileList.bin lists as <prefix>_<number>_<this name>, such as \
+              4cc_41_teams, is one, and they are filled in order of their number.",
     },
     Row {
         key: "cpk_part_max_size",
         label: "Teams part size cap",
         kind: Kind::Bytes,
-        tip: "Cup DLC mode only. The most bytes one teams CPK holds before the next is \
-              started; 3221225472 bytes are 3 GiB.",
+        tip: "In Cup DLC mode, the most bytes one teams CPK holds before the next is \
+              started. With the mode off, a CPK bigger than this gets a warning. \
+              3221225472 bytes are 3 GiB.",
     },
     Row {
         key: "bins_cpk_name",
@@ -122,7 +125,10 @@ const ROWS: [Row; 13] = [
     Row {
         key: "teams_list_path",
         label: "Teams list file",
-        kind: Kind::Path(PathKind::File),
+        kind: Kind::Path(PathKind::File {
+            name: "Teams list",
+            extensions: &["txt"],
+        }),
         tip: "The teams list each team's ID is taken from. A relative path starts from \
               the data folder.",
     },
@@ -197,16 +203,23 @@ impl SettingsForm {
             Kind::Bytes => {
                 let label = row_label(ui, row.label, row.key, row.tip);
                 let mut bytes = value.and_then(toml::Value::as_integer).unwrap_or_default();
-                // Typed digits commit on Enter or focus loss, as a text row's do, so a
-                // half-typed size never reaches the file.
-                let changed = ui
-                    .add(number_box(
-                        egui::DragValue::new(&mut bytes).update_while_editing(false),
+                // Typed digits commit on Enter or focus loss, so a half-typed size never
+                // reaches the file; Escape drops them, as in every egui number box.
+                let range = 0..=i64::MAX;
+                let mut response = number_arrows(ui, &mut bytes, range.clone(), |ui, value| {
+                    ui.add(number_box(
+                        egui::DragValue::new(value)
+                            .range(range.clone())
+                            .update_while_editing(false)
+                            .clamp_existing_to_range(false),
                     ))
-                    .labelled_by(label.id)
-                    .changed();
+                })
+                .labelled_by(label.id);
+                if step_number(&mut bytes, number_wheel_steps(ui, &response), range) {
+                    response.mark_changed();
+                }
                 ui.end_row();
-                changed.then_some(toml::Value::Integer(bytes))
+                response.changed().then_some(toml::Value::Integer(bytes))
             }
             Kind::DdsCompression => {
                 let label = row_label(ui, row.label, row.key, row.tip);

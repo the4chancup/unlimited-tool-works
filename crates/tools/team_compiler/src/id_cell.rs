@@ -6,14 +6,13 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use anyhow::Context as _;
 use export_grid::{IdCell, Row, RowBody, Tone};
-use studio_core::ToolContext;
 use teams_list::{TeamId, TeamName, TeamsList};
 
-use crate::messages::{Code, TOOL_ID};
+use crate::messages::Code;
 
 /// The question's buttons, left to right.
 const QUESTION_BUTTONS: [&str; 2] = ["Yes", "No"];
@@ -89,13 +88,6 @@ pub(crate) fn verdict(text: &str, list: &TeamsList) -> Verdict {
         },
         None => Verdict::Free(id),
     }
-}
-
-/// The teams list's file, the one the check reads ([`crate::cli::teams_list_path`]); `None`
-/// for a relative setting with no data folder, or a settings table that does not parse.
-pub(crate) fn teams_list_file(ctx: &ToolContext) -> Option<PathBuf> {
-    let settings = crate::settings::from_table(&ctx.tool_settings(TOOL_ID)).ok()?;
-    crate::cli::teams_list_path(&settings.teams_list_path, ctx.paths().data_dir.as_deref())
 }
 
 /// The teams list `write` and `test_write` work on, read from `path`: `path` itself and

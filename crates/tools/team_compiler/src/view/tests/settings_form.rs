@@ -5,6 +5,7 @@ use egui::accesskit::Role;
 
 use super::*;
 use crate::settings::{DdsCompression, from_table};
+use crate::testing::tool_context_with_requests;
 use crate::view::settings_form::{DDS_CHOICES, dds_label};
 
 /// One frame of `tool`'s settings section with `events` as its input; its nodes.
@@ -30,19 +31,9 @@ fn click_in_section(
     })
 }
 
-/// The label reading `text`, the one label that does.
-fn label_node<'a>(nodes: &'a [accesskit::Node], text: &str) -> &'a accesskit::Node {
-    let found: Vec<&accesskit::Node> = nodes
-        .iter()
-        .filter(|node| node.role() == Role::Label && node.value() == Some(text))
-        .collect();
-    assert_eq!(found.len(), 1, "one label reads {text:?}");
-    found[0]
-}
-
 /// The `role` widget on the row labelled `label`: right of the label, within its height.
 fn widget_on_row<'a>(nodes: &'a [accesskit::Node], label: &str, role: Role) -> &'a accesskit::Node {
-    let row = node_rect(label_node(nodes, label)).expect("a label has bounds");
+    let row = cell_rect(nodes, label);
     nodes
         .iter()
         .find(|node| {
@@ -99,7 +90,7 @@ fn a_cpk_name_entered_is_written_and_the_next_compile_makes_that_cpk() {
     let name = "4cc_75_midcup";
     let download = root.join("PES/download");
     fs::remove_file(download.join(format!("{name}.cpk"))).unwrap();
-    let ctx = tool_context(root, "");
+    let (ctx, requests) = tool_context_with_requests(root, "");
     let mut tool = Tool::new();
     // The window opens first and checks under the old name, so a run reading what the
     // tool held then would miss the edit.
@@ -122,11 +113,23 @@ fn a_cpk_name_entered_is_written_and_the_next_compile_makes_that_cpk() {
         before,
         "a half-typed name does not reach the table"
     );
+    section(&mut menu, &mut tool, &ctx, Vec::new());
+    assert!(
+        requests
+            .try_iter()
+            .all(|request| !matches!(request, ShellRequest::SettingsChanged)),
+        "typing and an idle frame ask for no save"
+    );
     section(&mut menu, &mut tool, &ctx, vec![key(egui::Key::Enter)]);
     assert_eq!(
         ctx.tool_settings(TOOL_ID),
         with(&before, "cpk_name", toml::Value::String(name.to_owned())),
         "Enter writes the new name, every other key as it was"
+    );
+    assert_eq!(
+        requests.try_iter().collect::<Vec<_>>(),
+        vec![ShellRequest::SettingsChanged],
+        "the commit asks for one save"
     );
 
     let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
@@ -263,6 +266,11 @@ fn a_click_on_a_checkbox_that_ends_an_edit_writes_both_rows() {
     ] {
         let before = ctx.tool_settings(TOOL_ID);
         let on = before[checkbox_key].as_bool().expect("premise: a bool");
+        assert_ne!(
+            before[edit_key],
+            toml::Value::String(typed.to_owned()),
+            "premise: {edit_key} does not already hold {typed}"
+        );
         type_over(&mut window, &mut tool, &ctx, edit, Role::TextInput, typed);
         assert_eq!(
             ctx.tool_settings(TOOL_ID),
@@ -289,6 +297,25 @@ fn a_click_on_a_checkbox_that_ends_an_edit_writes_both_rows() {
     }
 }
 
+/// Picks `choice` in the DDS compression combo: opens it, clicks the item.
+fn pick_dds(window: &mut Headless, tool: &mut Tool, ctx: &ToolContext, choice: &str) {
+    let nodes = section(window, tool, ctx, Vec::new());
+    let nodes = click_in_section(
+        window,
+        tool,
+        ctx,
+        widget_on_row(&nodes, "DDS compression", Role::ComboBox),
+    );
+    let items: Vec<&accesskit::Node> = nodes
+        .iter()
+        .filter(|node| node.role() != Role::ComboBox && node.label() == Some(choice))
+        .collect();
+    let [item] = items[..] else {
+        panic!("one item {choice:?} in the open list: {items:?}");
+    };
+    click_in_section(window, tool, ctx, item);
+}
+
 // TC-GUI-19
 #[test]
 fn dds_compression_is_written_as_the_settings_file_spells_it() {
@@ -308,21 +335,7 @@ fn dds_compression_is_written_as_the_settings_file_spells_it() {
             DdsCompression::Auto,
         ),
     ] {
-        let nodes = section(&mut window, &mut tool, &ctx, Vec::new());
-        let nodes = click_in_section(
-            &mut window,
-            &mut tool,
-            &ctx,
-            widget_on_row(&nodes, "DDS compression", Role::ComboBox),
-        );
-        let items: Vec<&accesskit::Node> = nodes
-            .iter()
-            .filter(|node| node.role() != Role::ComboBox && node.label() == Some(choice))
-            .collect();
-        let [item] = items[..] else {
-            panic!("one item {choice:?} in the open list: {items:?}");
-        };
-        click_in_section(&mut window, &mut tool, &ctx, item);
+        pick_dds(&mut window, &mut tool, &ctx, choice);
         let table = ctx.tool_settings(TOOL_ID);
         assert_eq!(table["dds_compression"], written, "{choice}");
         assert_eq!(
@@ -336,7 +349,7 @@ fn dds_compression_is_written_as_the_settings_file_spells_it() {
 // TC-GUI-19
 #[test]
 fn the_part_size_cap_entered_is_written_as_a_whole_number_of_bytes() {
-    let ctx = settings_only_context();
+    let (ctx, requests) = tool_context_with_requests(Path::new("exe"), "");
     let mut tool = Tool::new();
     let mut window = Headless::new();
     let before = ctx.tool_settings(TOOL_ID);
@@ -358,6 +371,13 @@ fn the_part_size_cap_entered_is_written_as_a_whole_number_of_bytes() {
         before,
         "a half-typed size does not reach the table"
     );
+    section(&mut window, &mut tool, &ctx, Vec::new());
+    assert!(
+        requests
+            .try_iter()
+            .all(|request| !matches!(request, ShellRequest::SettingsChanged)),
+        "typing and an idle frame ask for no save"
+    );
     section(&mut window, &mut tool, &ctx, vec![key(egui::Key::Enter)]);
     assert_eq!(
         ctx.tool_settings(TOOL_ID),
@@ -366,6 +386,126 @@ fn the_part_size_cap_entered_is_written_as_a_whole_number_of_bytes() {
             "cpk_part_max_size",
             toml::Value::Integer(2_147_483_648)
         )
+    );
+    assert_eq!(
+        requests.try_iter().collect::<Vec<_>>(),
+        vec![ShellRequest::SettingsChanged],
+        "the Enter commit asks for one save"
+    );
+    // A second size committed by focus loss: typed, then a click on another
+    // row's label.
+    type_over(
+        &mut window,
+        &mut tool,
+        &ctx,
+        "Teams part size cap",
+        Role::SpinButton,
+        "4294967297",
+    );
+    let nodes = section(&mut window, &mut tool, &ctx, Vec::new());
+    let at = cell_rect(&nodes, "Bins CPK name").center();
+    section(&mut window, &mut tool, &ctx, press(at));
+    section(&mut window, &mut tool, &ctx, release(at));
+    section(&mut window, &mut tool, &ctx, Vec::new());
+    assert_eq!(
+        ctx.tool_settings(TOOL_ID)["cpk_part_max_size"].as_integer(),
+        Some(4_294_967_297),
+        "the focus loss writes the typed size"
+    );
+}
+
+// TC-GUI-19
+#[test]
+fn the_part_size_cap_takes_the_wheel_and_the_arrow_keys() {
+    let ctx = settings_only_context();
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = section(&mut window, &mut tool, &ctx, Vec::new());
+    let at = centre(widget_on_row(
+        &nodes,
+        "Teams part size cap",
+        Role::SpinButton,
+    ));
+    section(
+        &mut window,
+        &mut tool,
+        &ctx,
+        vec![
+            egui::Event::PointerMoved(at),
+            egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Line,
+                delta: egui::vec2(0.0, 1.0),
+                phase: egui::TouchPhase::Move,
+                source: egui::MouseWheelSource::Wheel,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ],
+    );
+    assert_eq!(
+        ctx.tool_settings(TOOL_ID)["cpk_part_max_size"].as_integer(),
+        Some(3_221_225_473),
+        "a notch up over the box adds one"
+    );
+    let nodes = section(&mut window, &mut tool, &ctx, Vec::new());
+    click_in_section(
+        &mut window,
+        &mut tool,
+        &ctx,
+        widget_on_row(&nodes, "Teams part size cap", Role::SpinButton),
+    );
+    section(&mut window, &mut tool, &ctx, Vec::new());
+    assert!(
+        window.ctx.egui_wants_keyboard_input(),
+        "premise: the box has the keyboard"
+    );
+    section(&mut window, &mut tool, &ctx, vec![key(egui::Key::ArrowUp)]);
+    assert_eq!(
+        ctx.tool_settings(TOOL_ID)["cpk_part_max_size"].as_integer(),
+        Some(3_221_225_474),
+        "ArrowUp over the focused box adds one"
+    );
+}
+
+// TC-GUI-19
+#[test]
+fn a_teams_list_file_entered_checks_the_grid_again_against_it() {
+    let temp = sandbox("settings_form_teams_list");
+    list_teams_but_egg(temp.path());
+    fs::write(
+        temp.path().join("data/other_list.txt"),
+        "ID\tName\n702\t/a/\n714\t/co/\n792\t/egg/\n",
+    )
+    .unwrap();
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    first_check(&mut tool, &ctx, &mut window);
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    assert!(
+        shows_text(&nodes, "???"),
+        "premise: the egg's ID cell is the unlisted one"
+    );
+    let mut menu = Headless::new();
+    type_over(
+        &mut menu,
+        &mut tool,
+        &ctx,
+        "Teams list file",
+        Role::TextInput,
+        "other_list.txt",
+    );
+    section(&mut menu, &mut tool, &ctx, vec![key(egui::Key::Enter)]);
+    assert_eq!(
+        ctx.tool_settings(TOOL_ID)["teams_list_path"].as_str(),
+        Some("other_list.txt")
+    );
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    finish_check(&mut tool, &ctx);
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    cell_rect(&nodes, "792");
+    assert!(
+        !shows_text(&nodes, "???"),
+        "no unlisted team is left against the new list"
     );
 }
 
@@ -397,7 +537,7 @@ fn every_row_s_label_tooltip_leads_with_its_settings_key() {
         let lead = format!("{key}: ");
         tooltip_where(
             &mut window,
-            centre(label_node(&nodes, label)),
+            cell_rect(&nodes, label).center(),
             |text| text.starts_with(&lead),
             &format!("{lead}… over {label}"),
             |window, events| section(window, &mut tool, &ctx, events),
@@ -413,6 +553,9 @@ fn the_dds_compression_combo_is_as_wide_as_its_longest_choice() {
     let ctx = settings_only_context();
     let mut tool = Tool::new();
     let mut window = Headless::new();
+    // On picked first: measured with Auto selected, a width fitted to the
+    // selected label alone would pass, Auto being the longest.
+    pick_dds(&mut window, &mut tool, &ctx, "On");
     let nodes = section(&mut window, &mut tool, &ctx, Vec::new());
     let bounds = node_rect(widget_on_row(&nodes, "DDS compression", Role::ComboBox))
         .expect("the combo has bounds");
@@ -446,5 +589,10 @@ fn the_dds_compression_combo_is_as_wide_as_its_longest_choice() {
         widest <= room + 0.01,
         "the longest choice needs {widest} but only {room} is left \
          between the side padding and the arrow"
+    );
+    assert!(
+        room - widest < 0.5,
+        "the button is {room} wide for a longest choice of {widest}: it grew \
+         past what the labels need"
     );
 }

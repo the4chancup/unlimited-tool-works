@@ -410,3 +410,44 @@ fn each_id_cell_has_its_tooltip() {
         tooltip_at(&mut window, at, tooltip, &mut draw);
     }
 }
+
+// TC-GUI-07
+#[test]
+fn an_id_entered_while_a_run_holds_the_grid_goes_to_the_list_it_was_checked_against() {
+    let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_run_holds_grid");
+    let root = temp.path();
+    fs::write(
+        root.join("data/other_list.txt"),
+        "ID\tName\n702\t/a/\n713\t/cm/\n714\t/co/\n",
+    )
+    .unwrap();
+    let other = fs::read(root.join("data/other_list.txt")).unwrap();
+    // The setting now names the other list, but a run holds the grid: no check
+    // rereads it, so the cell's verdict still comes from teams_list.txt, where
+    // /cm/ does not hold 713.
+    let mut table = ctx.tool_settings(TOOL_ID);
+    table.insert(
+        "teams_list_path".to_owned(),
+        toml::Value::String("other_list.txt".to_owned()),
+    );
+    ctx.set_tool_settings(TOOL_ID, table);
+    let (release_run, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until);
+    enter_id(&mut window, &mut tool, &ctx, "713");
+    assert_eq!(
+        id_on_disk(root, "egg"),
+        Some(713),
+        "the list the check read took the ID"
+    );
+    assert_eq!(
+        fs::read(root.join("data/other_list.txt")).unwrap(),
+        other,
+        "the other list is byte for byte as written: /cm/ keeps 713"
+    );
+    release_run.send(()).unwrap();
+    poll_until_done(|| {
+        tool.run_log.poll(Instant::now());
+        tool.run_log.is_running()
+    });
+    finish_check(&mut tool, &ctx);
+}

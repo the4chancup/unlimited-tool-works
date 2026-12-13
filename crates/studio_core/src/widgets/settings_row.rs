@@ -29,8 +29,16 @@ pub fn row_label(ui: &mut egui::Ui, label: &str, key: &str, tip: &str) -> egui::
 pub enum PathKind {
     /// A folder, through the native folder picker.
     Folder,
-    /// A file, through the native file picker.
-    File,
+    /// Any file, through the native file picker: a save has no extension to filter on.
+    AnyFile,
+    /// A file of one kind, through the native file picker filtered to `extensions`,
+    /// the filter named `name`.
+    File {
+        /// The filter's name in the picker (`Teams list`).
+        name: &'static str,
+        /// The extensions it lists, without the dot (`txt`).
+        extensions: &'static [&'static str],
+    },
 }
 
 /// A path row: the edit binds `buffer` and commits it to `current` when it loses focus
@@ -159,7 +167,8 @@ fn browse(ui: &mut egui::Ui, kind: PathKind) -> Option<PathBuf> {
     let dialog = rfd::FileDialog::new();
     match kind {
         PathKind::Folder => dialog.pick_folder(),
-        PathKind::File => dialog.pick_file(),
+        PathKind::AnyFile => dialog.pick_file(),
+        PathKind::File { name, extensions } => dialog.add_filter(name, extensions).pick_file(),
     }
 }
 

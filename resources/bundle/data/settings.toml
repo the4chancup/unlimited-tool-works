@@ -202,13 +202,14 @@ output_folder_path = "output"
 savefile_path = "auto"
 
 # (Only used when multicpk_mode is true.)
-# The name the teams CPKs share: every CPK listed in DpFileList.bin as
-# 4cc_<number>_<this name> is one of them, and they are filled in order of their number.
+# The name the teams CPKs share: every CPK the cup's official DpFileList.bin lists as
+# <prefix>_<number>_<this name> (4cc_41_teams, for instance) is one of them, and they are
+# filled in order of their number.
 # Default: "teams"
 teams_cpk_name = "teams"
 
-# (Only used when multicpk_mode is true.)
-# The most bytes one teams CPK holds before the next one is started.
+# If multicpk_mode is true, the most bytes one teams CPK holds before the next one is
+# started. If it is false, the single CPK gets a warning when it is bigger than this.
 # 3221225472 bytes are 3 GiB.
 # Default: 3221225472
 cpk_part_max_size = 3221225472
