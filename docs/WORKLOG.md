@@ -42,9 +42,11 @@ each line saying what it waits on.
   job (`driver`, machinery already built: its open steps are paused below).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip running on Opus (`strip`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
-  round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes run on
-  Flash (`a1sqshowfix`).
-  The Export upgrader window's first round's fixes are merged, its second round owed.
+  round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
+  (`a1sqshowfix`), their SWE-2 round owed.
+  The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
+  slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed;
+  the window's cells come next.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -117,7 +119,7 @@ each line saying what it waits on.
   merged (`autorun`), its round owed; Cancel's first slice is merged and its run strip runs (`cancel`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
-  `conflict`'s round is ruled, ending its loop, its closing fixes next.
+  `conflict`'s round is ruled, ending its loop, and its closing fixes committed (`a1conflictfix`).
 
 **Started, paused** (the machinery's open items went first; what waits on the maintainer is named in its item)
 
@@ -844,7 +846,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          clock. On Opus from 2026-12-13 05:03 in `4cc-studio-temp/sk_strip` (branch `sk/strip` at
          `49191c6d7`, brief `.tmp/brief_strip.md` there, log `.tmp/sk_strip.log`)
        - [ ] **close** the close prompt during a run (TC-GUI-23, ST-RUN-06), the Compiler's cancelling
-         first and the Export upgrader's running to its end, through `hold_close`
+         first and the Export upgrader's running to its end, through `hold_close`. Its model, Opus or
+         SWE-2, is asked on `questions.html`
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
        code 0 when `quick_compile_close_on_success` is on (TC-GUI-18, ST-RUN-03), the setting's row in the
        Compiler's settings section. Merged 2026-12-13 (`sk/autorun`, `146276c29`): Opus, landed first time;
@@ -2417,13 +2420,23 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               columns change; the held run is narrower than its heading when no player holds a shown card; the
               help does not say what the toggle does; six test gaps; one doc. Rejected: a settings type error
               (the framework's), a zoom rounding, an unknown word typed by hand, the chips' names built per draw
-              - [~] **a1sqshowfix** those fixes, one SWE-2 Flash slice, briefed 2026-12-13 in
+              - [x] **a1sqshowfix** those fixes, one SWE-2 Flash slice, briefed 2026-12-13 in
                 `4cc-studio-temp/sk_a1sqshowfix` (branch `sk/a1sqshowfix` at `c09f09bf7`, `.tmp/brief_a1sqshowfix.md`
                 there), on SWE-2 Flash Medium from 04:49 (log `.tmp/sk_a1sqshowfix.log`). The draft came first: its
                 Squad table follows the players selected together on each draw while cells are selected apart
                 (`squadTable`, after the `SQ.follow` branch), as the plan's "Cells selected apart" says; that
                 behaviour's capture in the draft is owed with the slice's look, the draft's shot list holding no
-                Squad link
+                Squad link. Ended 05:26, its report `.tmp/brief_a1sqshowfix.notes.md` there; the lead's review
+                moved the test lookup of the Cards toggle's `All`, written three times, into one helper, seen red
+                on its wrong version (the groups' `All`). Merged 2026-12-13 (`92722863d`, merge `4129c4539`):
+                save_editor 1,362 and 68, clippy and fmt clean
+                - [ ] **S1a1sqshowfix** its SWE-2 round (shipped code). Briefed 2026-12-13 in
+                  `4cc-studio-temp/review_s1a1sqshowfix` at `4129c4539`, in two parts, each started when the
+                  round before it ends: the code and the help (`.tmp/s1a1sqshowfix_a.md`), the tests
+                  (`.tmp/s1a1sqshowfix_b.md`), Astra's rulings copied beside them; queued behind `S2euviewview`
+                - [ ] **a1sqshowlook** the built window beside the draft: a cell selected apart kept on its card
+                  across a Show change, the players' group following it, and the empty held run as wide as its
+                  heading; the draft's capture of the following first
               - [ ] **A2sqshow** Astra's second round, once `a1sqshowfix`'s SWE-2 loop has ended
             - [x] **uniquelabel** merged 2026-12-13 (`3d5ec708c`): the tests' `node_labeled` refuses a label two widgets carry, so a slice that
               adds a second widget of one name fails the tests that look it up (prevention, S1sqshow-2).
@@ -11513,8 +11526,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         four tests made to fail on their wrong versions (equal-size pictures, an identical path first, the
         whole findings list, TC-TEX-18's second export checked), two orientations made rows of one test, three
         texts (the spec's exception and memory bound, the catalog row with the help's copy and the doc), and
-        the nit's early return. Briefed 2026-12-13 (`sk_squad_s3b/.tmp/brief_a1conflictfix.md`); its launch
-        waits for a cargo slot (three jobs ran at 04:26)
+        the nit's early return. Brief `sk_squad_s3b/.tmp/brief_a1conflictfix.md`
   - [ ] **A1held** the other held branches, one round each: `sk/saveearly`, `sk/shirtnum`, `sk/pitch`, `sk/portraits`,
     `sk/firstrun`, `sk/rulesundo`, `sk/music`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines).
     `sk/pitch` and `sk/portraits` change one file from different bases: the later of their two rounds asks whether both
@@ -11668,8 +11680,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
       export with an Error not written (EU-GUI-01's Grid half, 02's count cell, 03, 11). Its code map:
       a SWE-2 Flash search, run 2026-12-13 02:42 to 02:48 in `4cc-studio-temp/search_euviewcells` (brief
-      `.tmp/euviewcells.md`, findings `.tmp/euviewcells.findings.md` there). Briefed once `s1euviewviewfix`
-      has merged, since that fix moves the window's run out of `view/mod.rs`, the file this slice changes
+      `.tmp/euviewcells.md`, findings `.tmp/euviewcells.findings.md` there). In two slices, both on SWE-2
+      Flash Medium, on branch `sk/euviewcells` in `4cc-studio-temp/sk_euviewcells`:
+      - [x] **read** the upgrade cut into a read that writes nothing and returns its findings in the order
+        the write sends them, and the write the command runs after it; the command's events and files
+        unchanged, no test in `tests/` touched. Ran 2026-12-13 05:19 to 05:38 (brief
+        `.tmp/brief_euviewcells_read.md` there, report `.tmp/brief_euviewcells_read.notes.md`), landed first
+        time. The lead's review dropped `ExportRead::findings`, which only the tests called, with its
+        `expect(dead_code)` (the `view` slice adds it with its first caller), and corrected a moved comment
+        that had the read refusing an existing output folder; the order test seen red on the write sending
+        the root findings before the heading. Merged 2026-12-13 (`8bda009bf`, merge `7382932c4`):
+        export_upgrader 335, 155 and 3; clippy and fmt clean
+        - [ ] **S1euviewcellsread** its SWE-2 round (shipped code)
+      - [ ] **view** the window reading each export on a thread through that read, and its Grid look's
+        cells, legend and detail window, an export with an Error not written (EU-GUI-01's Grid half, 02's
+        count cell, 03, 11); briefed once `read` has merged
     - [ ] **strip** the run strip and its counts, made one widget with the Compiler's, never a copy;
       Cancel, and the close prompt during a run (EU-GUI-08, 12)
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
