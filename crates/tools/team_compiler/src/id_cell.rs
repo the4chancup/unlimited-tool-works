@@ -147,12 +147,19 @@ pub(crate) struct IdNotes {
     notes: BTreeMap<String, Note>,
     /// `None` while no note stands: the grid draws the check's rows as they are.
     shown: Option<Vec<Row>>,
+    /// Bumped on each remake of `shown`, for the outcome rows' rebuild.
+    version: u64,
 }
 
 impl IdNotes {
     /// The rows the grid draws: `checked`, the last check's, with the notes shown.
     pub(crate) fn rows<'a>(&'a self, checked: &'a [Row]) -> &'a [Row] {
         self.shown.as_deref().unwrap_or(checked)
+    }
+
+    /// How many times `shown` has been remade.
+    pub(crate) fn version(&self) -> u64 {
+        self.version
     }
 
     /// The note of the row keyed `row`, if one stands.
@@ -180,6 +187,7 @@ impl IdNotes {
     /// Remakes `shown` from `checked`: a copy only while a note stands, made when the notes
     /// or the rows change, never on a frame.
     fn show(&mut self, checked: &[Row]) {
+        self.version += 1;
         self.shown = (!self.notes.is_empty()).then(|| {
             checked
                 .iter()

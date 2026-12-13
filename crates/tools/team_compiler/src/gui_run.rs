@@ -17,7 +17,9 @@ use studio_core::{
 };
 
 use crate::cancel::RunCancel;
+use crate::check::live::LiveCheck;
 use crate::messages::{Code, TOOL_ID};
+use crate::run_cells::RunCells;
 use crate::view::mode_label;
 use crate::{cli, upgrade};
 
@@ -205,6 +207,9 @@ pub(crate) struct RunLog {
     dpfl: Dpfl,
     /// The latest compile's figures for the run strip; `None` before any compile.
     compile: Option<CompileStrip>,
+    /// The compile's outcomes over the grid's cells ([`crate::run_cells`]): cleared
+    /// when a compile starts, kept once it ends having written files.
+    run_cells: RunCells,
 }
 
 /// The findings of a check's `rows` as the log shows them: `row_log_lines` row by row.
@@ -240,6 +245,7 @@ impl RunLog {
         // A fresh formatter: export ids restart with each run.
         self.formatter = EventLines::new();
         self.compile = Some(CompileStrip::new(mode, Instant::now()));
+        self.run_cells.reset();
         let mode = cli::mode_name(mode);
         let matches = cli::command()
             .try_get_matches_from([TOOL_ID, "compile", "--mode", mode.as_str()])
@@ -464,9 +470,52 @@ impl RunLog {
         if let Some(compile) = &mut self.compile {
             compile.take(&envelope.event);
         }
+        // The cells are the compile's: an upgrade's or a refused run's events are not.
+        if self.running_compile().is_some() {
+            match &envelope.event {
+                PipelineEvent::ExportStarted {
+                    export_id,
+                    display_name,
+                } => {
+                    if self.labels.contains_key(display_name) {
+                        self.run_cells.export_started(*export_id, display_name);
+                    }
+                }
+                PipelineEvent::FolderStatus { .. }
+                | PipelineEvent::Message(_)
+                | PipelineEvent::ExportProcessed { .. } => {
+                    self.run_cells.queue(envelope.event.clone());
+                }
+                PipelineEvent::Complete { files_written, .. } => {
+                    self.run_cells.complete(*files_written);
+                }
+                _ => {}
+            }
+        }
         if let Some(line) = LogLine::from_event(&mut self.formatter, &envelope.event, &label) {
             self.lines.push(line);
         }
+    }
+
+    /// The compile's outcomes over the grid's cells, for the rows the grid draws.
+    pub(crate) fn run_cells(&self) -> &RunCells {
+        &self.run_cells
+    }
+
+    /// Places the compile's queued cell events through `check`'s row layouts.
+    pub(crate) fn place_cells(&mut self, check: &LiveCheck) {
+        self.run_cells.place(check.layouts());
+    }
+
+    /// Whether the run that ended keeps its cells' outcomes: it wrote files.
+    pub(crate) fn cells_kept(&self) -> bool {
+        self.run_cells.keeps_outcomes()
+    }
+
+    /// Drops the run's cells' state: the next compile's start, and a run that wrote
+    /// nothing.
+    pub(crate) fn clear_cells(&mut self) {
+        self.run_cells.reset();
     }
 }
 
@@ -536,6 +585,7 @@ impl RunLog {
             cancel: Some(Arc::default()),
             dpfl: Dpfl::Official,
             compile: Some(CompileStrip::new(cli::Mode::Normal, Instant::now())),
+            run_cells: RunCells::default(),
         }
     }
 
