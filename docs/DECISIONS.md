@@ -22417,3 +22417,19 @@ Why: the queue mostly holds one job, the rolling one, so its listing never showe
 next. The last run's length is the estimate already on disk: no listing of mutants, which would
 take minutes, and no cost model of its own.
 Plan: `docs/RUNBOOK.md`, the driver's hold and status paragraph.
+
+## 2026-12-13 — team_compiler — a run's cell outcomes: cells of several tasks, the label, a run that writes nothing
+Decision: a cell keeps its check state while any of its tasks is in flight, and shows the worst
+outcome of its ended tasks once none is. The check's ring raises that outcome (Warning to done
+with warning, Error to done with errors), and a task that drops its folder leaves the cell as a
+skipped scope: its check colour with an Error ring. The label takes the worst outcome of its row
+once its export has left the run. Outcomes stay until the next compile. A run that puts nothing
+in place, a cancelled one included, leaves no outcome: every cell returns to its check state.
+TC-GUI-13 said only the cells not yet processed return.
+Why: a player's cell stands for several tasks (his packages, textures and portrait), and the
+portraits' cell for one per player, where the plan spoke of one task per cell. Keeping the
+outcomes of a cancelled run would show green cells for files never written, which the draft's
+cancel already avoids by clearing every cell. The compile checks the exports again as soon as
+it ends, so clearing the outcomes at the next check would wipe them at once.
+Plan: `plans/team_compiler/gui.md` "Cell states" (three paragraphs after the no-op compile),
+`plans/team_compiler/README.md` TC-GUI-13.

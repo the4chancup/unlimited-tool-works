@@ -444,6 +444,23 @@ derived blocked rows, valid tasks proceed, and a run-fatal planning failure turn
 otherwise-pending cells into a run-aborted outcome. A plan with no eligible tasks is a no-op
 compile: it writes no artifacts and never replaces installed CPKs.
 
+A run's task lands in a cell as a finding about its folder or file does: a player folder's
+models, textures and portrait in that player's cell, a `Portraits/` file in the portraits'
+cell, a kit's task in that kit's cell, every other task (the logo, the collar, `Common/`, a
+shared folder) in the label. A cell keeps its check state while any of its tasks is in
+flight. Once none is, it shows the worst outcome of its tasks so far, and a task of it that
+starts later makes it processing again. The check's Warning ring on the cell raises that
+outcome to at least done with warning, its Error ring to done with errors. A task that fails and drops its folder
+leaves the cell in its check colour with an Error ring, as a scope the run skipped.
+
+The label turns done, done with warning or done with errors once its export has left the run.
+Its outcome is the worst of its cells' outcomes and its own tasks', a cell the run skipped
+for its error counting as an error. A row the run reached no cell of keeps its label.
+
+The outcomes stay until the next compile starts. A run that puts nothing in place (cancelled,
+or stopped by a failure) leaves none: every cell returns to its check state, since a done
+cell would say its files were written.
+
 The debugging invariant **a red final compile outcome means nothing from that scope was written**
 applies to final outcomes, not check-phase colors. During checking, a deep Error with `DropFile`
 disposition is red because the offending file will be dropped; after compilation, the folder is

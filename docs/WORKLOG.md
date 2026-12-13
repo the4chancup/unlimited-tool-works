@@ -1149,6 +1149,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        bar, and the window keeps no cell state during a run; a dropped export's cells are already Blocked
        from the check. To slice: events per task, the window's cell states, then the bar, each drafted
        against `team_compiler.js` `startRun` and `sweepEl`
+       - [ ] **runevents** the compile sends a `FolderStatus` per task: `Processing` from its worker as it
+         starts, its outcome from the writer as its batch commits
+       - [ ] **runcells** the window's cells take the run's outcomes (`plans/team_compiler/gui.md` "Cell
+         states", the paragraphs after the no-op compile; DECISIONS 2026-12-13), fed by events in its
+         tests, so it runs beside `runevents`
+       - [ ] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
+         repaint while one is
+       - [ ] **rundrop** [after runcells] TC-GUI-14: a dropped export's cells each name the export-level
+         cause in their detail window
        - [ ] **runlook** [after run] the maintainer's look at a compile run in the window, on exports
          that pass the check (the maintainer, 2026-12-12, answering the grid's first card: it looks
          fine so far, and the verdict waits for such a run). Its card goes on the tasks page once

@@ -370,8 +370,8 @@ TC-GUI-33  GIVEN a PES 2017 install whose DpFileList.bin is the old faces/unifor
 TC-GUI-13  GIVEN a run in flight over two exports
            WHEN Cancel is clicked
            THEN the run ends after the task or texture in progress, no CPK is written or
-                replaced and the previous outputs are as they were, the cells not yet processed
-                return to their check colors, and the log's last line says the run was cancelled
+                replaced and the previous outputs are as they were, every cell returns to its
+                check colors, and the log's last line says the run was cancelled
 TC-GUI-14  GIVEN an export holding a finding whose effective disposition is DropExport
            WHEN Compile is pressed
            THEN every player and kit cell of its row shows the blocked state, each one's
