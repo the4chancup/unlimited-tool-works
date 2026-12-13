@@ -102,7 +102,7 @@ each line saying what it waits on.
   ending its loop (`S1sqshow`), its fixes made (`s1sqshowfix`), and the tests' label lookup made to refuse a
   label two widgets share (`uniquelabel`), its round owed; its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
-  are merged (`sparse`, `flicker`), their review round next.
+  are merged (`sparse`, `flicker`), the first part of their review round running (`S1sqsparse`).
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -870,7 +870,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          `4cc-studio-temp/review_s1autorun` at `6f2350910`, in three parts, each started when the round
          before it ends: the shell's side and the spec texts (`.tmp/s1autorun_a.md`), the Compiler's code
          (`.tmp/s1autorun_b.md`), the tests (`.tmp/s1autorun_c.md`). Part A ran 2026-12-13 05:48 to 06:05,
-         its rulings owed; part B starts after `S1sqsparse`'s part A
+         its rulings owed; part B starts once `S1sqsparse`'s part A has ended
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
        wrote from the bundled `settings.toml`'s comments. Merged 2026-12-12 (`sk/gridsettings`,
@@ -2314,11 +2314,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           longer tested a marked pick: its clicks swapped back to that case, the hop's return seen failing the
           rewritten test. Merged 2026-12-12 (`sk/sqsparse`, `6f6f5040e`, merge `cfc57d8ec`): Flash Medium, landed with
           those two fixes. Tests: save_editor 1,358; clippy and fmt clean
-          - [ ] **S1sqsparse** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in two parts
+          - [~] **S1sqsparse** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in two parts
             in `4cc-studio-temp/review_s1sqsparse` at `a193e1e91`: A, the selection model in `block.rs`
             (`.tmp/s1sqsparse_a.md`); B, its state, write and drawing in `squad.rs` and `grid.rs`
-            (`.tmp/s1sqsparse_b.md`). Part A is the next SWE-2.1 start, once no Devin sidekick runs
-            (the `rows` sidekick runs now); `S1autorun`'s part B follows it, then this part B
+            (`.tmp/s1sqsparse_b.md`). Part A runs from 2026-12-13 06:20; `S1autorun`'s part B follows it,
+            then this part B
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
           scroll (the maintainer, in Firefox, with four pictures). Earlier probes clicked faster than a frame and
           kept the offset. Cause: a press redraws the table, which put its scroll back only on the next frame; for
