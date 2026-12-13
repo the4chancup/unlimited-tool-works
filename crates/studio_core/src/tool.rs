@@ -379,10 +379,10 @@ impl ToolContext {
     }
 
     /// Installs the repaint waker; `run_gui` calls it inside the window's creator closure, on
-    /// the context it already holds. A second call is a no-op. Crate-private: tools never
-    /// install it.
+    /// the context it already holds. A second call is a no-op. Public so a tool's tests can
+    /// install one that records the delays the tool asks for.
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) fn set_wake(&self, wake: impl Fn(Duration) + Send + Sync + 'static) {
+    pub fn set_wake(&self, wake: impl Fn(Duration) + Send + Sync + 'static) {
         if self.wake.set(Wake(Box::new(wake))).is_err() {
             debug!("a repaint wake is already installed");
         }

@@ -78,6 +78,39 @@ fn an_autorun_compiles_once_the_first_check_ends_as_a_click_does() {
 
 // TC-GUI-18
 #[test]
+fn a_compile_clicked_during_the_first_check_takes_the_autorun_s_place() {
+    let temp = sandbox("view_autorun_click_during_check");
+    let root = temp.path();
+    install_pes(root);
+    let (ctx, requests) = tool_context_with_requests(root, CLOSE_ON_SUCCESS);
+    let mut tool = Tool::new();
+    tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
+    let mut window = Headless::new();
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    assert!(
+        tool.live_check.is_running(),
+        "the first frame started the check"
+    );
+    click_labeled(&mut window, &nodes, "Compile", &mut tool, &ctx);
+    assert!(tool.run_log.is_running(), "the click started a run");
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(&mut tool, &ctx);
+    assert!(
+        !tool.run_log.is_running(),
+        "the dropped autorun did not compile again"
+    );
+    assert_eq!(tool.autorun, Autorun::Idle);
+    assert!(
+        !asked_to_close(&requests),
+        "a clicked compile keeps the window open, the setting on"
+    );
+}
+
+// TC-GUI-18
+#[test]
 fn an_autorun_runs_the_launch_s_mode_and_the_button_reads_it() {
     let temp = sandbox("view_autorun_test_mode");
     let root = temp.path();
@@ -131,6 +164,47 @@ fn with_the_setting_on_only_an_autorun_ending_with_code_0_closes_the_window() {
             "{name}"
         );
         assert_eq!(asked_to_close(&requests), closes, "{name}");
+    }
+}
+
+// TC-GUI-18
+#[test]
+fn the_close_setting_is_read_when_the_autorun_s_run_ends() {
+    for (name, at_launch, at_end, closes) in [
+        ("view_autorun_close_flipped_on", false, true, true),
+        ("view_autorun_close_flipped_off", true, false, false),
+    ] {
+        let temp = sandbox(name);
+        let root = temp.path();
+        install_pes(root);
+        let extra = if at_launch { CLOSE_ON_SUCCESS } else { "" };
+        let (ctx, requests) = tool_context_with_requests(root, extra);
+        let mut tool = Tool::new();
+        tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
+        let mut window = Headless::new();
+        window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+        finish_check(&mut tool, &ctx);
+        assert!(
+            tool.run_log.is_running(),
+            "{name}: premise, the check's end started the run"
+        );
+        let mut table = ctx.tool_settings(TOOL_ID);
+        table.insert(
+            "quick_compile_close_on_success".to_owned(),
+            toml::Value::Boolean(at_end),
+        );
+        ctx.set_tool_settings(TOOL_ID, table);
+        poll_until_done(|| {
+            tool.tick(&ctx);
+            tool.run_log.is_running()
+        });
+        assert_eq!(
+            tool.run_log.texts().last().map(String::as_str),
+            Some("Info - Run finished with exit code 0"),
+            "{name}"
+        );
+        assert_eq!(asked_to_close(&requests), closes, "{name}");
+        finish_check(&mut tool, &ctx);
     }
 }
 
@@ -266,13 +340,57 @@ fn an_outdated_list_drops_a_normal_autorun_and_test_mode_still_runs() {
         for _ in 0..3 {
             tool.tick(&ctx);
         }
+        if !runs {
+            assert!(
+                !tool
+                    .run_log
+                    .texts()
+                    .iter()
+                    .any(|line| { line.contains("Run finished") || line.contains("Run ended") }),
+                "{name}: a dropped autorun leaves no run's closing line"
+            );
+        }
         assert_eq!(tool.run_log.is_running(), runs, "{name}");
         poll_until_done(|| {
             tool.tick(&ctx);
             tool.run_log.is_running()
         });
         assert_eq!(tool.autorun, Autorun::Idle, "{name}");
+        if runs {
+            finish_check(&mut tool, &ctx);
+        }
     }
+}
+
+// TC-GUI-18
+#[test]
+fn a_running_compile_asks_for_a_frame_by_its_next_whole_second() {
+    let temp = crate::testing::scratch("view_autorun_repaint");
+    let ctx = tool_context(temp.path(), "");
+    let delays = Arc::new(Mutex::new(Vec::new()));
+    ctx.set_wake({
+        let delays = Arc::clone(&delays);
+        move |delay| delays.lock().unwrap().push(delay)
+    });
+    let mut tool = Tool::new();
+    let (release_run, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until);
+    tool.tick(&ctx);
+    {
+        let delays = delays.lock().unwrap();
+        assert_eq!(delays.len(), 1, "one tick asks for one frame");
+        assert!(
+            delays[0] <= std::time::Duration::from_secs(1),
+            "the delay is at most one second: {:?}",
+            delays[0]
+        );
+    }
+    release_run.send(()).unwrap();
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(&mut tool, &ctx);
 }
 
 // ST-RUN-03
