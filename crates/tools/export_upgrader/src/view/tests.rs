@@ -821,6 +821,10 @@ fn with_no_save_the_field_is_empty_until_text_is_typed() {
 #[test]
 fn the_save_field_takes_the_row_s_free_width() {
     let mut w = open("view_field_width", PesVersion::Pes21);
+    // A short absolute path: the test folder's own path, under a mutation run's
+    // copy of the tree, is long enough to leave the field at its floor.
+    let short = w.root.ancestors().last().unwrap().join("exports");
+    w.settings.lock().unwrap().common.exports_folder_path = short.clone();
     let mut right_edge = 0.0f32;
     let nodes = w
         .window
@@ -829,7 +833,7 @@ fn the_save_field_takes_the_row_s_free_width() {
             w.tool.view(ui, &w.ctx)
         })
         .1;
-    let path_text = w.root.join("exports").display().to_string();
+    let path_text = short.display().to_string();
     let path = nodes
         .iter()
         .find(|node| node.value() == Some(path_text.as_str()))
@@ -841,8 +845,7 @@ fn the_save_field_takes_the_row_s_free_width() {
         bounds.x1
     );
     // The path ending at the row's right edge is what shows the field took the
-    // free width; the bound only keeps this case off the floor below. The free
-    // width depends on the test folder's path, longer on some machines.
+    // free width; the bound only keeps this case off the floor below.
     let field = save_field(&nodes).bounds().expect("a widget has bounds");
     assert!(
         field.x1 - field.x0 > 140.0,

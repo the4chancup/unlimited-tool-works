@@ -124,7 +124,68 @@ fn show_part(
 
 #[cfg(test)]
 mod tests {
+    use egui::accesskit;
+
+    use super::super::log_panel::LogLine;
     use super::*;
+    use crate::events::Severity;
+
+    /// A headless window's context: AccessKit on, the app's fonts and style.
+    fn window() -> egui::Context {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        crate::theme::install(&ctx);
+        ctx
+    }
+
+    /// One frame over a `width` by 600 screen with `events` as its input: the
+    /// frame's AccessKit nodes.
+    fn frame(
+        ctx: &egui::Context,
+        width: f32,
+        events: Vec<egui::Event>,
+        contents: impl FnMut(&mut egui::Ui),
+    ) -> Vec<accesskit::Node> {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(width, 600.0),
+            )),
+            events,
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, contents);
+        let update = output
+            .platform_output
+            .accesskit_update
+            .take()
+            .expect("AccessKit is enabled on the context");
+        // Nothing renders here, so the frame's texture deltas are dropped on purpose.
+        output.drop_without_applying_deltas();
+        update.nodes.into_iter().map(|(_, node)| node).collect()
+    }
+
+    /// The bounds of the node carrying exactly `text`, if one is drawn.
+    fn bounds(nodes: &[accesskit::Node], text: &str) -> Option<accesskit::Rect> {
+        nodes
+            .iter()
+            .find(|node| node.value() == Some(text))
+            .and_then(accesskit::Node::bounds)
+    }
+
+    /// The primary button pressed (or released) at `pos`, the pointer moved
+    /// there first.
+    fn pointer_at(pos: egui::Pos2, pressed: bool) -> Vec<egui::Event> {
+        vec![
+            egui::Event::PointerMoved(pos),
+            egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::default(),
+            },
+        ]
+    }
 
     /// The four counts a grid summary gives, as `counts` takes them.
     fn summary_counts(
@@ -200,5 +261,84 @@ mod tests {
                 link: Some((LogFilter::Errors, "Show only the errors in the log")),
             })
         );
+    }
+
+    #[test]
+    fn the_strip_draws_its_parts_left_to_right_on_one_line() {
+        let ctx = window();
+        let parts = counts(&summary_counts(14, 6, 3, 1));
+        let mut panel = LogPanel::new("strip-test-log");
+        let nodes = frame(&ctx, 800.0, Vec::new(), |ui| {
+            show_strip(ui, &parts, &mut panel);
+        });
+        let drawn: Vec<_> = [
+            "14 exports",
+            "6 skipped",
+            "3 with errors",
+            "1 with warnings",
+        ]
+        .into_iter()
+        .map(|text| bounds(&nodes, text).unwrap_or_else(|| panic!("{text:?} is drawn")))
+        .collect();
+        for pair in drawn.windows(2) {
+            assert!(pair[0].x1 <= pair[1].x0, "left to right: {pair:?}");
+            assert_eq!(pair[0].y0, pair[1].y0, "on one line: {pair:?}");
+        }
+    }
+
+    #[test]
+    fn a_part_cut_short_is_the_last_one_drawn() {
+        let ctx = window();
+        let parts = counts(&summary_counts(14, 6, 3, 1));
+        let mut panel = LogPanel::new("strip-test-log");
+        let wide = frame(&ctx, 800.0, Vec::new(), |ui| {
+            show_strip(ui, &parts, &mut panel);
+        });
+        let skipped = bounds(&wide, "6 skipped").expect("drawn at full width");
+        // The screen ends halfway through `6 skipped`.
+        let width = f64::midpoint(skipped.x0, skipped.x1) as f32;
+        let nodes = frame(&ctx, width, Vec::new(), |ui| {
+            show_strip(ui, &parts, &mut panel);
+        });
+        assert!(
+            bounds(&nodes, "6 skipped").is_some(),
+            "the part cut short is drawn"
+        );
+        assert!(
+            bounds(&nodes, "3 with errors").is_none(),
+            "no part after it is"
+        );
+    }
+
+    #[test]
+    fn a_click_on_a_count_opens_the_log_on_its_lines() {
+        let ctx = window();
+        let parts = counts(&summary_counts(14, 0, 3, 0));
+        let mut panel = LogPanel::new("strip-test-log");
+        panel.collapse();
+        let nodes = frame(&ctx, 800.0, Vec::new(), |ui| {
+            show_strip(ui, &parts, &mut panel);
+        });
+        let link = bounds(&nodes, "3 with errors").expect("the count is drawn");
+        let pos = egui::pos2(
+            f64::midpoint(link.x0, link.x1) as f32,
+            f64::midpoint(link.y0, link.y1) as f32,
+        );
+        for pressed in [true, false] {
+            frame(&ctx, 800.0, pointer_at(pos, pressed), |ui| {
+                show_strip(ui, &parts, &mut panel);
+            });
+        }
+        assert!(panel.is_expanded(), "the click opens the log");
+        let lines = [
+            LogLine::plain(Severity::Info, "an info line"),
+            LogLine::plain(Severity::Error, "an error line"),
+        ];
+        let nodes = frame(&ctx, 800.0, Vec::new(), |ui| {
+            panel.show(ui, &lines);
+        });
+        let shows = |text| nodes.iter().any(|node| node.value() == Some(text));
+        assert!(shows("an error line"), "the log shows the errors");
+        assert!(!shows("an info line"), "and no other line");
     }
 }
