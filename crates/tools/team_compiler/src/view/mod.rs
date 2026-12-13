@@ -27,7 +27,7 @@ use crate::messages::{self, TOOL_ID};
 use crate::view::pictures::Pictures;
 
 pub(crate) use settings_form::SettingsForm;
-pub(crate) use toolbar::{CompileState, compile_state};
+pub(crate) use toolbar::{CompileState, compile_state, mode_label};
 pub(crate) use upgrade_dpfl::DpflDialog;
 use upgrade_dpfl::Outcome;
 
@@ -274,9 +274,10 @@ pub(crate) fn show(
             }
         }
     }
-    if log.is_running() || checking {
-        // egui repaints only on input, and the run's events and the check's rows arrive on
-        // their own: without this the window would advance only when the mouse moves.
+    if checking {
+        // egui repaints only on input, and the check's rows arrive on their own: without
+        // this the window would advance only when the mouse moves. A run's events and its
+        // end wake the window themselves.
         ui.ctx().request_repaint_after(Duration::from_millis(100));
     }
     intent

@@ -17,6 +17,7 @@ use studio_core::{Disposition, Message, Scope};
 use crate::messages::{Code, size_text, tool_message};
 use crate::output::deploy::cpk_file_name;
 use crate::output::sink::create_cpk;
+use crate::output::writer::OutputCounts;
 use crate::upgrade::number_and_stem;
 
 /// The teams slots the `official` list's file names reserve for the stem `stem`: each entry
@@ -236,9 +237,9 @@ impl TeamsParts {
 
     /// Finishes the open part and writes the placeholder as every slot not opened: every slot
     /// of the list gets its file ("Every slot is always written"). Every team held must have
-    /// been placed. Returns the entries the placeholders written carried, for the run's
-    /// files-written count.
-    pub(crate) fn finish(self) -> anyhow::Result<usize> {
+    /// been placed. Returns the entries the placeholders written carried and their bytes, for
+    /// the run's files-written counts.
+    pub(crate) fn finish(self) -> anyhow::Result<OutputCounts> {
         ensure!(
             self.held.is_empty(),
             "a team's files were never placed in a teams CPK"
@@ -253,12 +254,19 @@ impl TeamsParts {
                 .with_context(|| format!("cannot write the placeholder CPK {}", path.display()))?;
         }
         if slots.is_empty() {
-            return Ok(0);
+            return Ok(OutputCounts::default());
         }
-        let entries = cpk::CpkArchive::open(std::io::Cursor::new(&self.placeholder))
-            .map(|archive| archive.entries().len())
+        let archive = cpk::CpkArchive::open(std::io::Cursor::new(&self.placeholder))
             .context("cannot read the placeholder CPK")?;
-        Ok(entries * slots.len())
+        let entries = archive.entries();
+        let bytes: u64 = entries
+            .iter()
+            .map(|entry| u64::from(entry.packed_size))
+            .sum();
+        Ok(OutputCounts {
+            files: entries.len() * slots.len(),
+            bytes: bytes * slots.len() as u64,
+        })
     }
 }
 

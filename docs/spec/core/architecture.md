@@ -565,8 +565,13 @@ pub enum PipelineEvent {
     // A command's result text (a JSON report, a document), printed as it is: see
     // "A command's result text" below.
     Output(String),
+    // A run's stage, as a view's run strip names it (the Compiler's `Packing the CPKs`).
+    StageChanged { stage: String },
+    // The run's totals so far: the files and their bytes written to the output, and the
+    // bytes its memory budget holds, the amount the memory cap limits.
+    MetricsUpdated { files_written: usize, bytes_written: u64, memory_in_use: usize },
     Progress { processed: usize, total: usize },
-    Complete { success: bool, files_written: usize, skipped_exports: usize, skipped_folders: usize, duplicates: usize, folders_with_errors: usize },
+    Complete { success: bool, files_written: usize, bytes_written: u64, skipped_exports: usize, skipped_folders: usize, duplicates: usize, folders_with_errors: usize },
     UnmigratedContentFound,   // e.g. files the upgrader could not place
 }
 // ExportStarted stays tool-neutral. Team names, resolved team IDs, ball identities,

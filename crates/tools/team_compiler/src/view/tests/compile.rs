@@ -64,7 +64,7 @@ fn the_main_part_cancels_a_compile_and_is_disabled_while_the_upgrade_runs() {
     );
     release_run.send(()).unwrap();
     poll_until_done(|| {
-        tool.run_log.poll();
+        tool.run_log.poll(Instant::now());
         tool.run_log.is_running()
     });
 
@@ -79,7 +79,7 @@ fn the_main_part_cancels_a_compile_and_is_disabled_while_the_upgrade_runs() {
     assert!(button(&nodes, "Compile").is_disabled());
     release_upgrade.send(()).unwrap();
     poll_until_done(|| {
-        log.poll();
+        log.poll(Instant::now());
         log.is_running()
     });
     assert_eq!(log.texts(), ["Info - Run finished with exit code 0"]);

@@ -148,8 +148,8 @@ impl MemoryBudget {
             .expect("nothing panics while holding the budget lock")
     }
 
-    #[cfg(test)]
-    fn in_flight(&self) -> usize {
+    /// The bytes the budget holds now, through `acquire` and `charge` alike.
+    pub fn in_flight(&self) -> usize {
         self.lock().in_flight
     }
 

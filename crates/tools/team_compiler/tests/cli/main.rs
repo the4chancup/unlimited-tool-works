@@ -91,6 +91,7 @@ impl Sandbox {
 struct CompleteCounts {
     success: bool,
     files_written: usize,
+    bytes_written: u64,
     skipped_exports: usize,
     skipped_folders: usize,
     duplicates: usize,
@@ -113,6 +114,7 @@ impl Run {
             PipelineEvent::Complete {
                 success,
                 files_written,
+                bytes_written,
                 skipped_exports,
                 skipped_folders,
                 duplicates,
@@ -125,6 +127,7 @@ impl Run {
         CompleteCounts {
             success: *success,
             files_written: *files_written,
+            bytes_written: *bytes_written,
             skipped_exports: *skipped_exports,
             skipped_folders: *skipped_folders,
             duplicates: *duplicates,
@@ -196,6 +199,8 @@ impl Run {
                 | PipelineEvent::FolderStatus { .. }
                 | PipelineEvent::Output(_)
                 | PipelineEvent::ExportRefused { .. }
+                | PipelineEvent::StageChanged { .. }
+                | PipelineEvent::MetricsUpdated { .. }
                 | PipelineEvent::Progress { .. }
                 | PipelineEvent::Complete { .. }
                 | PipelineEvent::UnmigratedContentFound => {}

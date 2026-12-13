@@ -54,8 +54,8 @@ pub struct PipelineEventEnvelope {
 /// What a pipeline reports while it runs. Tool-neutral: team names, team ids and other
 /// tool-specific identity belong in tool state or in a `Message`'s context, not here.
 ///
-/// `Progress` and `Complete` are placeholder shapes, to be extended (run strip
-/// metrics, structured compile/deployment outcomes) before the views that need them are built.
+/// `Complete` is a placeholder shape, to be extended (structured compile/deployment
+/// outcomes) before the views that need it are built.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PipelineEvent {
     /// An export entered the pipeline.
@@ -118,10 +118,20 @@ pub enum PipelineEvent {
         /// The refusal's text.
         reason: String,
     },
-    // The run strip needs stage, elapsed time, files written, and memory in
-    // use — more than `Progress` carries. Extend `Progress` with these fields
-    // or add separate `StageChanged`/`MetricsUpdated` events before implementing
-    // the run strip view.
+    /// The run entered a stage of its work (the Compiler's `Packing the CPKs`).
+    StageChanged {
+        /// The stage, as a tool's view shows it.
+        stage: String,
+    },
+    /// The run's totals so far: what it has written to its output, and the memory it holds.
+    MetricsUpdated {
+        /// Files written to the output.
+        files_written: usize,
+        /// The bytes of those files.
+        bytes_written: u64,
+        /// The bytes the run's memory budget holds now, the amount the memory cap limits.
+        memory_in_use: usize,
+    },
     /// Coarse run progress: `processed` of `total` units done.
     Progress {
         /// Units finished so far.
@@ -141,6 +151,8 @@ pub enum PipelineEvent {
         success: bool,
         /// Files written to the output.
         files_written: usize,
+        /// The bytes of those files.
+        bytes_written: u64,
         /// The distinct exports a finding refused whole.
         skipped_exports: usize,
         /// Folders skipped because of their findings.
@@ -350,6 +362,8 @@ impl EventLines {
             PipelineEvent::ExportsExpected { .. }
             | PipelineEvent::ExportProcessed { .. }
             | PipelineEvent::FolderStatus { .. }
+            | PipelineEvent::StageChanged { .. }
+            | PipelineEvent::MetricsUpdated { .. }
             | PipelineEvent::Progress { .. }
             | PipelineEvent::Complete { .. }
             | PipelineEvent::UnmigratedContentFound => None,
@@ -703,6 +717,14 @@ mod tests {
                 path: path("Players/15 - B"),
                 status: FolderStatus::Done,
             },
+            PipelineEvent::StageChanged {
+                stage: "Processing".to_owned(),
+            },
+            PipelineEvent::MetricsUpdated {
+                files_written: 1,
+                bytes_written: 2,
+                memory_in_use: 3,
+            },
             PipelineEvent::Progress {
                 processed: 1,
                 total: 2,
@@ -710,6 +732,7 @@ mod tests {
             PipelineEvent::Complete {
                 success: true,
                 files_written: 0,
+                bytes_written: 0,
                 skipped_exports: 0,
                 skipped_folders: 0,
                 duplicates: 0,

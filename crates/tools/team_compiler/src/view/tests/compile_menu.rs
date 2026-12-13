@@ -360,7 +360,7 @@ fn the_arrow_is_disabled_while_a_run_is_in_flight() {
     assert!(button(&nodes, ARROW).is_disabled());
     release_run.send(()).unwrap();
     poll_until_done(|| {
-        log.poll();
+        log.poll(Instant::now());
         log.is_running()
     });
     assert_eq!(log.texts(), ["Info - Run finished with exit code 0"]);

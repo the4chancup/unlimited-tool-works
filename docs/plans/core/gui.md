@@ -2190,13 +2190,20 @@ ST-CLI-03   GIVEN the tracer export; then a Midcup export whose player folders A
                   hold a boots.fmdl that is not a model, A a face_high.fmdl too, and whose
                   folder C, a clean face, players.txt does not list
             WHEN each is compiled for PES 21
-            THEN the first reports progress once per part, the count rising by one to the
-                 parts' total, and its summary, the run's last event, counts the CPK's entries
-                 as files written and 0 exports skipped, folders skipped and folders with
-                 errors; the second reports model_broken three times and player_unlisted for
-                 C, and its summary counts 3 folders skipped and 2 folders with errors: a
+            THEN the first reports the stage Processing as its first event, progress once per
+                 part, the count rising by one to the parts' total, the progress of each commit
+                 of parts followed by the files and bytes written so far, which never
+                 decrease, and the memory the run's budget holds, 0 after the last commit, then
+                 the stage Packing the
+                 CPKs, and its summary, the run's last event, counts the entries of every CPK
+                 the run put in place, the overrides' and the refs CPK's included, as files
+                 written with their bytes, and 0 exports skipped, folders skipped and folders
+                 with errors; the second reports model_broken three times and player_unlisted
+                 for C, and its summary counts 3 folders skipped and 2 folders with errors: a
                  folder counts once whatever its findings, and C's Warning skips it with no
-                 error; without C, 2 and 2
+                 error; without C, 2 and 2; GIVEN the test mode THEN no Packing the CPKs;
+                 GIVEN a deploying compile with a save THEN Updating the save before the
+                 savefile step's finding
 ```
 
 **The wheel over a value** ("The wheel over a value")
