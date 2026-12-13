@@ -114,6 +114,16 @@ pub struct Tool {
     /// Whether the last run wrote an export: Switch to the Compiler takes the
     /// accent until the next run starts.
     written: bool,
+    /// The row keys the run's events name, in `exports_in` order.
+    run_keys: Vec<String>,
+    /// Whether each `run_keys` export's run sent `migration_clean`.
+    run_written: Vec<bool>,
+    /// How many of `run_keys`' exports the run has passed: their written
+    /// marks are final.
+    passed: usize,
+    /// `reads.rows()` with the passed exports' outcomes applied, while a
+    /// run's outcomes show.
+    outcome_rows: Option<Vec<export_grid::Row>>,
     /// The log panel at the window's bottom.
     log_panel: LogPanel,
 }
@@ -138,6 +148,10 @@ impl Tool {
             read_cells: Vec::new(),
             upgraded: 0,
             written: false,
+            run_keys: Vec::new(),
+            run_written: Vec::new(),
+            passed: 0,
+            outcome_rows: None,
             log_panel: LogPanel::new(TOOL_ID),
         }
     }

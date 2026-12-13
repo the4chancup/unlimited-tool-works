@@ -90,6 +90,61 @@ pub(crate) fn listing_rows(paths: &[PathBuf]) -> Vec<ReadRow> {
         .collect()
 }
 
+/// `rows` with each export the run has passed painted by its outcome: a
+/// written export's cells and label turn Done, DoneWithWarnings where a
+/// Warning stood; one not written keeps an Error-outlined cell as read and
+/// blocks the rest, its label DoneWithErrors. Rows the run has not reached,
+/// message rows and unread rows stay as read.
+pub(crate) fn with_outcomes(rows: &[Row], keys: &[String], outcomes: &[bool]) -> Vec<Row> {
+    rows.iter()
+        .map(|row| {
+            let Some(index) = keys.iter().position(|key| key == &row.key) else {
+                return row.clone();
+            };
+            let Some(&written) = outcomes.get(index) else {
+                return row.clone();
+            };
+            let mut row = row.clone();
+            if row.label.state == CellState::Unchecked {
+                return row;
+            }
+            let RowBody::Lines(lines) = &mut row.body else {
+                return row;
+            };
+            let cells = lines
+                .iter_mut()
+                .flat_map(|line| line.groups.iter_mut())
+                .flat_map(|group| group.iter_mut())
+                .filter_map(|position| match position {
+                    Position::Cell(cell) => Some(cell),
+                    Position::Empty | Position::EmptyWide => None,
+                });
+            let mut warned = row.label.outline == Some(Outline::Warning);
+            for cell in cells {
+                let warning = cell.outline == Some(Outline::Warning);
+                if written {
+                    warned |= warning;
+                    cell.state = if warning {
+                        CellState::DoneWithWarnings
+                    } else {
+                        CellState::Done
+                    };
+                    cell.outline = None;
+                } else if cell.outline != Some(Outline::Error) {
+                    cell.state = CellState::Blocked;
+                }
+            }
+            row.label.state = match (written, warned) {
+                (false, _) => CellState::DoneWithErrors,
+                (true, true) => CellState::DoneWithWarnings,
+                (true, false) => CellState::Done,
+            };
+            row.label.outline = None;
+            row
+        })
+        .collect()
+}
+
 /// The save `save_text` names, loaded once for the whole read; `None` on an
 /// empty text, which reads no team export.
 fn load_save(save_text: &str) -> Result<Option<EditFile>, CliError> {
@@ -1044,7 +1099,7 @@ fn outline_of(messages: &[Message]) -> Option<Outline> {
 }
 
 /// The row's key: the folder's or archive file's name.
-fn key_of(path: &Path, name: &str) -> String {
+pub(crate) fn key_of(path: &Path, name: &str) -> String {
     path.file_name().map_or_else(
         || name.to_owned(),
         |file| file.to_string_lossy().into_owned(),

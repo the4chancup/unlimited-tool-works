@@ -291,7 +291,7 @@ fn warned_window(test: &str) -> (Window, Vec<String>) {
 /// `tool.start_run` with a command the test releases through `release`.
 fn released_run(w: &mut Window) -> std::sync::mpsc::Sender<()> {
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-    w.tool.start_run(&w.ctx, move |_ctx| {
+    w.tool.start_run(&w.ctx, Vec::new(), move |_ctx| {
         release_rx.recv().expect("the test releases the run");
         Ok(0)
     });
