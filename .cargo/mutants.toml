@@ -529,6 +529,12 @@ exclude_re = [
     # exactly 125.0, and a cell's fill is one of the theme's fixed colours (`look`), none of
     # which does. Re-check if a fill colour changes.
     "export_grid/src/cells\\.rs:\\d+:\\d+: replace > with >= in text_colour",
+    # export_grid: `open_in_file_manager` only hands the path to
+    # `studio_core::files::open_folder` or `show_in_folder`, which start the OS file
+    # manager; no test drives the OS. Both tools that use it pass a recorder instead
+    # (`export_upgrader`'s and `team_compiler`'s `file_manager`), and `files.rs`'s own
+    # tests check the command each variant builds.
+    "export_grid/src/cells\\.rs:\\d+:\\d+: replace open_in_file_manager with \\(\\)",
     # team_compiler: `export_row`'s guard `_ if message.is_some() => None` only skips building
     # a layout that the body's `(Some(message), _)` arm then drops, so `false` shows the same
     # row: the message in place of the cells.
