@@ -608,14 +608,30 @@ A single primary action:
   run's, whatever the log's filter is set to: a member asking for help in the cup's thread needs the
   findings too, and before any run they are all the log holds. The Export upgrader's Upgrade
   menu offers the same.
-- **Run strip**: a one-line bar next to the button: current stage, elapsed time, files written
-  with their total size so far (`592 files written (306 MB)`, summed as each file is written),
-  memory in use. Once a run ends it gives the run's line, `Compile finished in 00:42 · 1184
-  files written (612 MB)`, so a member sees what the run put on disk. (The one name for it across the plans: "strip" alone means a kit here, and
-  "status strip" would be confused with the shell's status bar.) The core plan's current
-  `Progress { processed, total }` payload is insufficient; extend it with these metrics or add
-  separate `StageChanged`/`MetricsUpdated` events before implementing this view
-  (`core/architecture.md` "Event system").
+- **Run strip**: a one-line bar next to the button. During a compile it reads the stage, the
+  elapsed time, the files written with their total size so far, and the memory in use:
+  `Processing · 01:12 · 592 files written (306 MB) · 310 MB of system memory in use`. The
+  stages are:
+  - Processing, from the start;
+  - Packing the CPKs, for Compile (the one mode that writes CPKs), once the last task is
+    written, until the CPKs are in place;
+  - Updating the save, while the savefile step runs.
+
+  The memory in use is what the run's memory budget holds, which is what the memory cap
+  limits: the process's or the machine's total would be a figure the member cannot act on.
+  The files and the memory show once the first task is written. The run sends the stage and
+  the figures as events: `StageChanged` at each stage, and `MetricsUpdated` after each task
+  written, with the files and bytes written so far and the memory held. The elapsed time is
+  the window's own clock, which ticks each second even while another tool is in view, since
+  the status bar then shows the run (`The Compiler · 12/48 · 01:12`).
+
+  Once a run ends the strip gives the run's line, `Compile finished in 00:42 · 1184 files
+  written (612 MB)`, so a member sees what the run put on disk: the label of the mode the run
+  ran in, and the files and bytes of the output it put in place, which `Complete` carries.
+  After a cancel the run stopped for, the line reads `Cancelled: nothing was written`; a run
+  refused before it compiled leaves none. The DpFileList upgrade shows nothing in the strip.
+  (The one name for it across the plans: "strip" alone means a kit here, and "status strip"
+  would be confused with the shell's status bar.)
 
   While nothing runs, the strip also sums up the grid after the last run's line: `14 exports ·
   6 skipped · 3 with errors · 1 with warnings`. Each count is of exports, not of messages, and

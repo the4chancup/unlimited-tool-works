@@ -336,10 +336,10 @@ whole lines change with it.
 These notes extend the spec's `PipelineEvent` enum, the first at `Progress`, the second at `Complete`:
 
 ```rust
-    // The run strip needs stage, elapsed time, files written, and memory in
-    // use — more than `Progress` carries. Extend `Progress` with these fields
-    // or add separate `StageChanged`/`MetricsUpdated` events before implementing
-    // the run strip view (see "Toolbar" in the Compiler's plan).
+    // The run strip needs the stage, the files and bytes written so far and the
+    // memory in use, more than `Progress` carries: it adds `StageChanged` and
+    // `MetricsUpdated`, and the bytes written to `Complete` (see "Toolbar" in the
+    // Compiler's plan).
 
     // The Compiler needs separate compile and deployment outcomes (rollback,
     // "artifacts built but installation failed"). Replace the boolean `success`

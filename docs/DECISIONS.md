@@ -22279,3 +22279,17 @@ lists, where finishing leaves it whole. Planning reads every export once; failin
 cancel would report each export as unreadable, which is false, while letting them finish costs the
 time planning takes.
 Plan: `plans/team_compiler/gui.md` "Toolbar"; `spec/team_compiler/README.md` TC-GUI-03.
+
+## 2026-12-13 — team_compiler, studio_core — the run strip's memory is the run's budget; its figures come as events
+Decision: the run strip's "memory in use" is what the compile's memory budget holds, the
+amount the memory cap limits. The compile sends the strip's stage as `StageChanged`, and its
+figures as `MetricsUpdated` after each task written: the files and bytes written so far, and
+the memory held. `Complete` gains the bytes written, for the line the strip shows once the run ends. The elapsed
+time is the window's own clock.
+Why: the cap is the one memory figure a member can change, so the strip shows the amount that
+setting limits; the process's or the machine's total would take a system call each second and
+say nothing the member can act on. The plan left the event shape open. `Progress` is shared by
+every run that reports progress, and the stage and the figures change at different moments, so
+two events of their own carry them and `Progress`'s senders stay as they are.
+Plan: `plans/team_compiler/gui.md` "Toolbar" (the Run strip bullet); `plans/core/architecture.md`
+"Event system".
