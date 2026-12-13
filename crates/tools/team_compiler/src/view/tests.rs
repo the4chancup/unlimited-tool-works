@@ -297,6 +297,14 @@ fn finish_check(tool: &mut Tool, ctx: &ToolContext) {
     });
 }
 
+/// Whether the tool asked the shell to close the window, among the requests `requests`
+/// received so far.
+pub(super) fn asked_to_close(requests: &Receiver<ShellRequest>) -> bool {
+    requests
+        .try_iter()
+        .any(|request| request == ShellRequest::Close)
+}
+
 /// The node of the button (or collapsing header) labeled `label`.
 fn button<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
     nodes
@@ -529,6 +537,7 @@ fn label_only_row() -> Row {
 }
 
 mod autorun;
+mod close;
 mod compile;
 mod compile_menu;
 mod detail;

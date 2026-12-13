@@ -4,6 +4,7 @@
 //! itself. It shows the export grid under its legend, the toolbar under the grid, and the
 //! log panel.
 
+mod close_prompt;
 mod pictures;
 mod settings_form;
 mod toolbar;
@@ -26,6 +27,7 @@ use crate::gui_run::RunLog;
 use crate::messages::{self, TOOL_ID};
 use crate::view::pictures::Pictures;
 
+pub(crate) use close_prompt::CloseChoice;
 pub(crate) use settings_form::SettingsForm;
 pub(crate) use toolbar::{CompileState, compile_state, mode_label};
 pub(crate) use upgrade_dpfl::DpflDialog;
@@ -52,6 +54,8 @@ pub(crate) enum Intent {
     EnterId(EnteredId),
     /// A click on a button of a row's message.
     AnswerRow(RowButton),
+    /// The close prompt's answer while a compile runs.
+    ClosePrompt(CloseChoice),
 }
 
 /// The grid's column groups: a player's 23 positions, the portraits, the 10 kits.
@@ -141,6 +145,9 @@ pub(crate) struct GridDetail {
     /// The Upgrade DpFileList dialog's state while it is open: the preview it was
     /// opened on and the member's delete ticks.
     pub(crate) dpfl_dialog: Option<DpflDialog>,
+    /// Whether the close prompt is open: the window's close was asked while a
+    /// compile ran. The run's end closes it unanswered, the window staying.
+    pub(crate) close_prompt: bool,
     /// Opens a cell's folder in the file manager after a double-click on the cell, or a
     /// click on Open folder in its window or in a log line's menu. It is
     /// [`open_in_file_manager`]; a test replaces it with a recorder, since a test cannot
@@ -158,6 +165,7 @@ impl GridDetail {
             log_start_decided: false,
             mode: Mode::Normal,
             dpfl_dialog: None,
+            close_prompt: false,
             file_manager: Box::new(open_in_file_manager),
         }
     }
@@ -270,6 +278,17 @@ pub(crate) fn show(
                 detail.dpfl_dialog = None;
                 intent = Some(Intent::Upgrade(download, delete));
             }
+        }
+    }
+    if detail.close_prompt {
+        if log.is_running() {
+            if let Some(choice) = close_prompt::show(ui) {
+                detail.close_prompt = false;
+                intent = Some(Intent::ClosePrompt(choice));
+            }
+        } else {
+            // The run ended unanswered: the prompt closes, nothing is asked of the shell.
+            detail.close_prompt = false;
         }
     }
     if checking {

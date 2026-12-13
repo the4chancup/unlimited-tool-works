@@ -55,7 +55,7 @@ use crate::check::live::{LiveCheck, Polled};
 use crate::gui_run::RunLog;
 use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::TOOL_ID;
-use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
+use crate::view::{CloseChoice, CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
 
 /// The Compiler, as registered with the `studio` binary. Its window state is
 /// the run log — the `compile` the Compile button started, and its lines — the
@@ -78,6 +78,10 @@ pub struct Tool {
     /// its run ends or it is dropped: when the check ends with the Compile button disabled,
     /// or when another run ends while it waits.
     autorun: Autorun,
+    /// The member chose to close once the run in flight ends: the close prompt's
+    /// "Cancel and close", or a close asked during the DpFileList upgrade, which has
+    /// no prompt. `tick` asks the shell to close on the run's end, once.
+    close_when_run_ends: bool,
     /// The running-PES probe the savefile step asks: the real process list in
     /// production, a stub reporting no game under `cargo test` (`running_probe`),
     /// the in-process command-line tests' probe through `with_running_probe`.
@@ -103,6 +107,7 @@ impl Tool {
             checked_settings: None,
             settings_form: SettingsForm::default(),
             autorun: Autorun::Idle,
+            close_when_run_ends: false,
             running,
         }
     }
@@ -400,8 +405,32 @@ impl StudioTool for Tool {
             }
             Some(Intent::EnterId(entered)) => self.enter_id(ctx, ui.ctx(), entered),
             Some(Intent::AnswerRow(button)) => self.answer_question(ctx, ui.ctx(), button),
+            Some(Intent::ClosePrompt(choice)) => match choice {
+                CloseChoice::CancelAndClose => {
+                    self.run_log.cancel();
+                    self.close_when_run_ends = true;
+                }
+                CloseChoice::KeepCompiling => {}
+            },
             None => {}
         }
+    }
+
+    /// A run in flight holds the window's close. A compile's asks first with the
+    /// prompt the view draws: Cancel and close cancels the compile and closes the
+    /// window once the run has ended, Keep compiling leaves both. The DpFileList
+    /// upgrade takes moments and has no Cancel, so its close waits for the run's
+    /// end and asks nothing. A close already chosen is not asked again.
+    fn hold_close(&mut self) -> bool {
+        if !self.run_log.is_running() {
+            return false;
+        }
+        if !self.run_log.can_cancel() {
+            self.close_when_run_ends = true;
+        } else if !self.close_when_run_ends {
+            self.detail.close_prompt = true;
+        }
+        true
     }
 
     /// The run's events into the log; the grid checked again once a run ends. A
@@ -412,7 +441,9 @@ impl StudioTool for Tool {
     /// (`fire_autorun`); a run that ends while it waits drops it: that run was the member's,
     /// so the command's place is taken. Once the autorun's run ends with exit code 0, and with
     /// no Cancel clicked, the window is asked to close when `quick_compile_close_on_success`
-    /// is on.
+    /// is on. A close the member chose while the run was in flight
+    /// (`close_when_run_ends`) is asked on the run's end as well, its last line already
+    /// in the log.
     /// While a compile runs, a frame is asked for at each whole second of its elapsed time,
     /// which the run strip, the status bar and the window title show.
     fn tick(&mut self, ctx: &ToolContext) {
@@ -436,6 +467,10 @@ impl StudioTool for Tool {
                 }
                 Autorun::Queued(_) => self.autorun = Autorun::Idle,
                 Autorun::Idle => {}
+            }
+            if self.close_when_run_ends {
+                self.close_when_run_ends = false;
+                ctx.request_close();
             }
             self.start_check(ctx);
         }
