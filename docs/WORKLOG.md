@@ -61,7 +61,8 @@ each line saying what it waits on.
   (`log`), is merged, its SWE-2 round owed. The cells' outcome after a run (`outcome`) is
   merged, its SWE-2 round owed; its look found one difference, fixed and seen fixed (`outcomelook`). The
   window's run strip, Cancel and close prompt, shared with the Compiler, are mapped (the upgrader's `strip`),
-  and the first of their two slices, the strip, is merged (`stripline`), its SWE-2 round owed. The thirteen mutants the last mutation run missed in
+  and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
+  running (`stripcancel`), the close prompt next. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
@@ -12224,7 +12225,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               `6fcda4b38..500378933`, briefs in `4cc-studio-temp/review_detaillog` at `4373a67c7`
               (`.tmp/s1detaillog_a.md` the code and its edits to older tests, 629 diff lines; `_b` the new
               `view/tests/log.rs`, 459). Part a's SWE-2.1 run (`flourish-foxtail`), stopped by the free-model
-              limit at 19:22, resumed 2026-12-13 21:58 (`.tmp/s1detaillog_a_swe21.resume.log` there)
+              limit at 19:22, resumed 2026-12-13 21:58 (`.tmp/s1detaillog_a_swe21.resume.log` there), ended 22:15:
+              part a's three findings files are in (`.tmp/s1detaillog_a_{swe21,flashmax1,flashmax2}.md.findings.md`
+              there, not grouped), its rulings owed
         - [x] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
           export's verdict, an Error's outline kept (EU-GUI-03's rest). Its code map: a SWE-2 Flash search
           from 2026-12-13 17:41 in `4cc-studio-temp/search_euoutcome` at `4373a67c7` (brief
@@ -12283,11 +12286,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         caught it and the sidekick took `co Junk`, a stopped read. Its strip helper reads painted text, since
         accesskit gives a scrolled log's lines unscrolled bounds
         - [ ] **S1stripline** its SWE-2 loop's first round (shipped code), then Astra's
-      - [ ] **stripcancel** Cancel during a run: the run checked before each export and between the files it
+      - [~] **stripcancel** Cancel during a run: the run checked before each export and between the files it
         writes, a write cut short removing its staging folder, and the window's line, outcomes and accent after
         it (DECISIONS 2026-12-13, what a cancelled run leaves; the draft's `cancelRun` fixed to match,
-        captures `.tmp/lead/canceldraft/`)
-      - [ ] **stripclose** the close prompt during a run, the Compiler's moved to `studio_core` and shared
+        captures `.tmp/lead/canceldraft/`). SWE-2 Flash from 2026-12-13 22:09 in
+        `4cc-studio-temp/sk_stripcancel`, branch `sk/stripcancel` at `8aef45125` (brief
+        `.tmp/brief_stripcancel.md` there)
+      - [ ] **stripclose** the close prompt during a run, the Compiler's moved to `studio_core` and shared. The
+        draft's `closeRequest` is in (`An upgrade is running`, Cancel and close, Keep upgrading; capture
+        `.tmp/lead/canceldraft/d_close.png`); briefed once `stripcancel` merges, as both edit the upgrader's
+        `lib.rs` and `view/mod.rs`
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
     - [ ] **finish** the referee export's row, drafted first (8.17b), the loose switch's dialog, the

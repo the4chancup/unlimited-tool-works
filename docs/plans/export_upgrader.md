@@ -329,7 +329,8 @@ members use (`quick_upgrade.bat`) reads the same two.
     Compiler takes the accent once one was. The export being written and those the run had not
     reached show as read again, since nothing of them reached `exports`. The log ends with
     `The run was cancelled`, and no notice is published: the member chose the stop.
-  - The window's close during a run asks, as the Compiler's does.
+  - The window's close during a run asks, with the Compiler's prompt: `An upgrade is running`,
+    with Cancel and close and Keep upgrading.
 - **Upgrading without the save asks first.** With the loose switch ticked, Upgrade opens a
   dialog before the run. The save is where the players' looks live (skin colour, build,
   strip style, the in-game faces) and the old exports hold none of it, so an upgrade

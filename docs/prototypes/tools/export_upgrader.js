@@ -28,7 +28,7 @@
 // The wrapper keeps the view's names out of the host's scope; its body is left
 // unindented, as in tools/save_editor.js.
 // Names this script uses without declaring them (render, h, row, weak, strong,
-// button, combo, cb, collapsing, window_, closeWindow, publishNotice,
+// button, combo, cb, collapsing, window_, closeWindow, closeAppWindow, publishNotice,
 // selectable, shellPesVersion, switchToTool, toolActivity, mmss, EXE_FOLDER, appendLog,
 // logPanel, named, registerTool, CATALOG, closeMenus, inWin) are the host's,
 // index.html.
@@ -1012,8 +1012,21 @@ function linkOpen(scr, keys) {
   } else if (keys.run !== undefined) linkWarn("run=" + keys.run);
 }
 
+// The view's closeRequest hook (the title bar's Close, the shell's draft
+// control): a run in flight holds the window's close with the Compiler's
+// prompt (EU-GUI-08). Cancel and close cancels the run and lets the window go
+// once it has ended; Keep upgrading leaves both as they were.
+function closeRequest() {
+  if (!S.run) return false;
+  switchToTool("export-upgrader");
+  window_("An upgrade is running", null,
+    [button("Cancel and close", () => { closeWindow(); cancelRun(); closeAppWindow(); render(); }),
+     button("Keep upgrading", closeWindow)], "close-during-run");
+  return true;
+}
+
 registerTool({ id: "export-upgrader", css: EXPORT_UPGRADER_CSS, draw: drawView,
-  controls: draftControls, screen, linkKeys, linkOpen, onKey,
+  controls: draftControls, screen, linkKeys, linkOpen, onKey, closeRequest,
   // The screens scripts/drafts/draft_shots.py captures, as the links this view writes.
   shots: ["export_upgrader/main", "export_upgrader/main?run=done", "export_upgrader/main?detail=EGG.boots.07",
     "export_upgrader/main?exports=few", "export_upgrader/main?exports=few&run=done",
