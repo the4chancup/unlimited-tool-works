@@ -41,7 +41,7 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
-  the strip next (`cancel`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
+  its run strip running on Opus (`strip`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
   round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes run on
   Flash (`a1sqshowfix`).
   The Export upgrader window's first round's fixes are merged, its second round owed.
@@ -114,7 +114,7 @@ each line saying what it waits on.
   real input, so its fixes run (`s1euviewviewfix`) and a second round follows. The Compiler's settings form is
   merged and its look taken, its two differences from the draft fixed (`settingslookfix`), its review
   round next (`GRID/rest/settings`). The `--gui` launch that compiles and may close the window is
-  merged (`autorun`), its round owed; Cancel's first slice runs (`cancel`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
+  merged (`autorun`), its round owed; Cancel's first slice is merged and its run strip runs (`cancel`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
   `conflict`'s round is ruled, ending its loop, its closing fixes next.
@@ -808,7 +808,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
    - [ ] **rest** [after 1c] The view's later slices, each on Opus, from the maintainer's go, given
      2026-12-12 with Release 0.1.0, which needs the Compiler working in full in its window (`REL010`,
      whose `scope` orders these slices):
-     - [/] **cancel** cancellation and the run strip during a run: Compile becomes Cancel and stops the
+     - [~] **cancel** cancellation and the run strip during a run: Compile becomes Cancel and stops the
        run cleanly (TC-GUI-13), the strip shows the stage, elapsed time, files written and memory
        (TC-GUI-12's strip half), closing the window during a run asks first (TC-GUI-23), and the
        status bar shows a run going on while another tool is open; with them, TC-GUI-22's test (the
@@ -832,11 +832,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          review changed no code and added the spec, plan and decision texts. studio_core 676, team_compiler
          1,130 and its CLI suite 702, export_upgrader 332, studio 98; clippy and fmt clean. Ran on Opus 03:51
          to 04:30 in `4cc-studio-temp/sk_cancelstop` (brief and report `.tmp/brief_cancelstop*.md` there)
-         - [ ] **S1cancelstop** its SWE-2 loop's first round (shipped code), owed
-       - [ ] **strip** the run strip's live line (stage, elapsed time, files written with their size,
-         memory in use) and its `Compile finished in …` line, which need new run events (the plan's
-         "Run strip" bullet), and the tool's activity for the status bar; with it, the views' own 100 ms
-         repaint while a run goes gives way to the strip's clock
+         - [ ] **S1cancelstop** its SWE-2 loop's first round (shipped code). Briefed 2026-12-13 in
+           `4cc-studio-temp/review_s1cancelstop` at `49191c6d7`, in three parts, each started when the round
+           before it ends: the run's end and the cancel handle (`.tmp/s1cancelstop_a.md`), the compile's side
+           (`.tmp/s1cancelstop_b.md`), the window and the docs (`.tmp/s1cancelstop_c.md`); queued behind the
+           SWE-2 rounds before it
+       - [~] **strip** the run strip's live line (stage, elapsed time, files written with their size,
+         memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
+         bytes (the plan's "Run strip" bullet, DECISIONS 2026-12-13), and the tool's activity for the
+         status bar; with it, the view's own 100 ms repaint while a run goes gives way to the strip's
+         clock. On Opus from 2026-12-13 05:03 in `4cc-studio-temp/sk_strip` (branch `sk/strip` at
+         `49191c6d7`, brief `.tmp/brief_strip.md` there, log `.tmp/sk_strip.log`)
        - [ ] **close** the close prompt during a run (TC-GUI-23, ST-RUN-06), the Compiler's cancelling
          first and the Export upgrader's running to its end, through `hold_close`
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
@@ -948,7 +954,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          `clear_typed_id`, seen failing on `typed_id` returning `None` (`mutccb771`'s three survivors there).
          export_grid 91; clippy and fmt clean. No round of its own
        - [ ] **A1gridids** Astra's round over the ID cell (`ids`, `gridids1fix`, `idfolderfirst`, `s2grididsfix`),
-         owed now that the SWE-2 loop has ended; its brief settles `S2gridids`' three rejections
+         owed now that the SWE-2 loop has ended. Briefed 2026-12-13 in `4cc-studio-temp/review_a1gridids` at
+         `49191c6d7` (`.tmp/a1gridids.md`, five diffs, three briefs and both rounds' rulings there, 220 KB); it
+         settles `S2gridids`' three rejections. Queued on Codex after `A1gridsettings`
        - [x] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
@@ -11611,7 +11619,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             state's `set_min_width`, which the sidekick showed no test could fail on (the frame fills the row
             without it). Merged 2026-12-13 04:45 (`3363a34c7`, merge `f577b6c83`): export_upgrader 333, 155 and
             3, studio_core 675; clippy and fmt clean
-          - [ ] **S2euviewview** the loop's second round (shipped code), over `s1euviewviewfix` once merged
+          - [ ] **S2euviewview** the loop's second round (shipped code), over `s1euviewviewfix`. Briefed
+            2026-12-13 in `4cc-studio-temp/review_s2euviewview` at `49191c6d7`, in two parts, each started when
+            the round before it ends: the code (`.tmp/s2euviewview_a.md`), the tests (`.tmp/s2euviewview_b.md`),
+            the first round's rulings copied beside them; queued behind `S1cancelstop`
         - [/] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
           each notice, walked in from the sidebar as a tester's build shows it. Seen 2026-12-12 on the
           `look_grid` build at `ccb771b42` (`.tmp/lead/euviewlook/`: `b_empty.png` beside `draft_empty.png`,
