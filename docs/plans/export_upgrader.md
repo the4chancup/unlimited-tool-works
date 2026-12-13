@@ -324,6 +324,11 @@ members use (`quick_upgrade.bat`) reads the same two.
   error colour and with no action, as no folder holds anything new to open.
   - **Cancel** stops the run. Exports already written stay in `exports`, and one being
     written leaves nothing, by the upgrade's own staging (never a half-migrated output).
+    The strip then reads `Cancelled after 00:12 · 2 written to exports`, followed by the
+    counts it gives after a run. The exports written keep their outcome, and Switch to the
+    Compiler takes the accent once one was. The export being written and those the run had not
+    reached show as read again, since nothing of them reached `exports`. The log ends with
+    `The run was cancelled`, and no notice is published: the member chose the stop.
   - The window's close during a run asks, as the Compiler's does.
 - **Upgrading without the save asks first.** With the loose switch ticked, Upgrade opens a
   dialog before the run. The save is where the players' looks live (skin colour, build,

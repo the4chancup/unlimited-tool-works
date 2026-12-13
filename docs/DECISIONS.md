@@ -22385,3 +22385,14 @@ Why: the line and its shortened counts describe the run whose outcomes the cells
 it (the Save field edited) can change which exports are ready, and the shortened counts would then
 leave out that change. The plan said "after a run" with no end.
 Plan: `plans/export_upgrader.md`, "The strip" bullet.
+
+## 2026-12-13 — export_upgrader — what a cancelled run leaves on the window
+Decision: after Cancel, the strip reads `Cancelled after mm:ss · N written to exports` with the
+counts it gives after a run. The exports written keep their outcome, and Switch to the Compiler takes
+the accent once one was. The export being written and those not reached show as read again. The
+log ends with `The run was cancelled`, and no notice is published. The draft's `cancelRun` follows.
+Why: the plan keeps the exports a cancelled run wrote, while the draft cleared every cell and read
+"Cancelled: the exports begun were removed", which would hide exports that are in `exports` and
+ready for the Compiler. No notice, as in the draft: the member chose the stop, and the strip says
+what it wrote.
+Plan: `plans/export_upgrader.md`, "The run", its Cancel bullet.

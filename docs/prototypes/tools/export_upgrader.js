@@ -764,7 +764,7 @@ function toolbar() {
     // colour), the view's one blue button, until the next run starts.
     named(Object.assign(button("Switch to the Compiler", () => switchToTool("compiler"),
       { disabled: !!run, title: "The upgraded exports are in its exports folder: it checks them like any other" }),
-      { className: S.finished && !run ? "eu-next" : "" }), "next"),
+      { className: (S.finished || S.wrote) && !run ? "eu-next" : "" }), "next"),
     h("div", { class: "tc-split" }, main, arrow));
 }
 function moreMenu(btn) {
@@ -809,7 +809,7 @@ function startRun() {
   const tasks = ready.flatMap(x => everyCell(x).map(c => ({ x, c })))
     .map((t, i) => ({ ...t, ticks: 3 + (i * 7919) % 7 }));
   const start = Date.now();
-  S.finished = false; S.last = null;
+  S.finished = false; S.wrote = false; S.last = null;
   S.run = { tasks, at: 0, done: 0, tick: 0, inFlight: [], elapsed: 0, exports: ready.length };
   appendLog([{ severity: "Info", code: null, scope: null, text: `Info - Upgrade: ${ready.length} exports` }, ...lines], L);
   S.run.timer = setInterval(() => {
@@ -845,10 +845,25 @@ function endRun() {
   publishNotice(`Upgraded ${run.exports} exports`, { label: "Open exports folder", run: () => {} }, "success");
   render();
 }
+// Cancel: an export whose every folder was written stays in exports with its
+// outcome; one begun leaves nothing, by the staging, so it shows as read again,
+// as do the exports the run had not reached. An Error export above the last one
+// reached keeps its Not written.
 function cancelRun() {
-  for (const x of rows()) { delete x.failed; for (const c of everyCell(x)) { delete c.busy; delete c.out; } }
-  stopRun(); S.run = null;
-  S.last = "Cancelled: the exports begun were removed";
+  const run = S.run;
+  const reached = new Set(run.tasks.slice(0, run.at).map(task => task.x));
+  const order = rows();
+  const last = order.reduce((at, x, i) => reached.has(x) ? i : at, -1);
+  let written = 0;
+  order.forEach((x, i) => {
+    const cells = everyCell(x);
+    if (reached.has(x) && cells.every(c => c.out)) { written++; return; }
+    if (x.failed && i < last) return;
+    delete x.failed;
+    for (const c of cells) { delete c.busy; delete c.out; }
+  });
+  stopRun(); S.run = null; S.wrote = written > 0;
+  S.last = `Cancelled after ${mmss(run.elapsed)} · ${written} written to exports`;
   appendLog([{ severity: "Warning", code: null, scope: null, text: "Warning - The run was cancelled" }], L);
   render();
 }
@@ -943,7 +958,7 @@ function drawView(center) {
 // ---- Draft controls ----
 function reset() {
   Object.assign(SETS, sampleExports());
-  S.pin = S.hover = null; S.highlight = null; S.last = null; S.finished = false; S.run = null;
+  S.pin = S.hover = null; S.highlight = null; S.last = null; S.finished = false; S.wrote = false; S.run = null;
   seedLog();
 }
 function draftControls() {

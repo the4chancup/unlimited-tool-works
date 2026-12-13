@@ -66,7 +66,7 @@ each line saying what it waits on.
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
   (`F697SURV`); the pipeline after them passed its gates and left 4 mutants alive (`CK4CBD`), which are
-  answered (`4CBDSURV`).
+  answered (`4CBDSURV`); the pipeline over them and the strip is running (`CK4258`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -11501,6 +11501,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         deleted is equivalent with `run_keys` cleared beside it (green when planted): an exclusion
                         in `.cargo/extra_mutants.toml`. The unlocked version box is proposal P82
                         - [ ] **S14cbdsurv** its SWE-2 round (two tests and an exclusion; shipped code's tests)
+                    - [~] **CK4258** the checkpoint pipeline again, from 2026-12-13 21:57 at `4258f8211`
+                      (`.tmp/pipeline_4258f821.log`, `just pipeline --remote`): `stripline` and `4CBDSURV`
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -12221,7 +12223,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [ ] **S1detaillog** its SWE-2 round (shipped code), after `S1detailwindow`'s parts: two parts over
               `6fcda4b38..500378933`, briefs in `4cc-studio-temp/review_detaillog` at `4373a67c7`
               (`.tmp/s1detaillog_a.md` the code and its edits to older tests, 629 diff lines; `_b` the new
-              `view/tests/log.rs`, 459)
+              `view/tests/log.rs`, 459). Part a's SWE-2.1 run (`flourish-foxtail`), stopped by the free-model
+              limit at 19:22, resumed 2026-12-13 21:58 (`.tmp/s1detaillog_a_swe21.resume.log` there)
         - [x] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
           export's verdict, an Error's outline kept (EU-GUI-03's rest). Its code map: a SWE-2 Flash search
           from 2026-12-13 17:41 in `4cc-studio-temp/search_euoutcome` at `4373a67c7` (brief
@@ -12280,8 +12283,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         caught it and the sidekick took `co Junk`, a stopped read. Its strip helper reads painted text, since
         accesskit gives a scrolled log's lines unscrolled bounds
         - [ ] **S1stripline** its SWE-2 loop's first round (shipped code), then Astra's
-      - [ ] **stripcancel** Cancel during a run, a write cut short leaving nothing in `exports`, and the close
-        prompt, shared with the Compiler's
+      - [ ] **stripcancel** Cancel during a run: the run checked before each export and between the files it
+        writes, a write cut short removing its staging folder, and the window's line, outcomes and accent after
+        it (DECISIONS 2026-12-13, what a cancelled run leaves; the draft's `cancelRun` fixed to match,
+        captures `.tmp/lead/canceldraft/`)
+      - [ ] **stripclose** the close prompt during a run, the Compiler's moved to `studio_core` and shared
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
     - [ ] **finish** the referee export's row, drafted first (8.17b), the loose switch's dialog, the
@@ -12290,8 +12296,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       unread row upgradable: it drops `unread_row`'s exclusion from `.cargo/extra_mutants.toml`
       (`bc79upgrader`) and tests that row's `ready`
   - [ ] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
-    they turn on low consumption mode (asked 2026-12-13, no rush). First `stripline`, `stripcancel` and the
-    Compiler's `run` land, ahead of the other slices; then a release build with both tools out of `CLI_ONLY`,
+    they turn on low consumption mode (asked 2026-12-13, no rush). First `stripline`, `stripcancel`, `stripclose` and
+    the Compiler's `run` land, ahead of the other slices; then a release build with both tools out of `CLI_ONLY`,
     edited in the build's own worktree only, walked as a member would, and a `tasks.html` card on what to try
     and what is not built yet
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
