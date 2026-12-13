@@ -73,7 +73,7 @@ pub(super) struct Cell {
     /// The block's other corner.
     pub(super) anchor: Anchor,
     /// The cells selected apart, as the draft's `SQ.apart`: a Ctrl+press
-    /// makes the pressed cell the active one, its own block, and the
+    /// that adds a cell makes it the active one, its own block, and the
     /// cells selected before it the cells apart; a plain press or move
     /// ends them.
     pub(super) apart: Vec<Apart>,

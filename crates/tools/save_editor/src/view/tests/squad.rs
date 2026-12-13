@@ -2891,7 +2891,7 @@ fn enter_writes_each_cell_apart_in_its_own_column() {
 
 // A press during the draw shows from the next frame: with the active
 // cell on the table's fifth row, a press on the first scrollable
-// column other than Speed of the first row leaves the pressed cell
+// column other than Speed of the third row leaves the pressed cell
 // unedged and unwashed on the press frame, and selects it on the next.
 #[test]
 fn a_press_shows_its_selection_from_the_next_frame() {
@@ -2904,7 +2904,7 @@ fn a_press_shows_its_selection_from_the_next_frame() {
         "premise: the fifth row's cell is active"
     );
 
-    // The first scrollable column other than Speed, of the first row.
+    // The first scrollable column other than Speed, of the third row.
     let speed = stat_name(PesVersion::Pes21, "speed");
     let headings = column_headings(&nodes);
     let pressed_heading = headings

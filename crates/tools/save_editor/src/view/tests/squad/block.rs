@@ -899,3 +899,46 @@ fn a_ctrl_drag_adds_a_block_beside_the_cells_selected() {
         );
     }
 }
+
+// A Ctrl+click after a drag keeps the dragged block selected apart: 72206's
+// Age dragged to 72208's Nation, then 72210's Age Ctrl+clicked, leaves
+// 72210's Age active and the block's six cells apart. SE-GUI-108
+#[test]
+fn a_ctrl_click_after_a_drag_keeps_the_block_apart() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_ctrl_after_drag", 1600.0, DEFAULT_PANE.y);
+    let nodes = draw(&mut window, &mut view);
+    let at = |name: &str, heading: &str| centre(cell_in_row(&nodes, name, heading, Role::Label));
+    drag(
+        &mut window,
+        at("P72206", "Age"),
+        at("P72208", "Nation"),
+        &mut view,
+    );
+    let column = view.squad_cell.anchor.column;
+    assert_eq!(
+        (view.squad_cell.slot, view.squad_cell.anchor.slot),
+        (7, 5),
+        "premise: the block runs from 72206's row to 72208's"
+    );
+    assert_eq!(
+        view.squad_cell.column,
+        column + 1,
+        "premise: the block is two columns wide"
+    );
+
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72210", "Age", true);
+    assert_eq!(view.squad_cell.slot, 9, "72210's cell is active");
+    assert_eq!(view.squad_cell.column, column, "its column is Age");
+    assert_eq!(
+        view.squad_cell.apart.len(),
+        6,
+        "the block's six cells are apart"
+    );
+    assert_eq!(
+        view.group,
+        vec![(722, 9), (722, 5), (722, 6), (722, 7)],
+        "72210's row and the block's rows"
+    );
+}

@@ -199,6 +199,12 @@ fn a_box_clicked_in_a_dragged_block_flips_every_card_of_it() {
 
     click_heading(&mut window, &mut view, "P72204");
     assert_eq!(holders(&view), [72203, 72204, 72205]);
+    assert_eq!(
+        (view.squad_cell.slot, view.squad_cell.anchor.slot),
+        (4, 2),
+        "the block stayed selected"
+    );
+    assert!(view.squad_cell.apart.is_empty(), "no cells apart");
     undo(&mut window, &mut view);
     assert!(holders(&view).is_empty(), "one undo step");
 }

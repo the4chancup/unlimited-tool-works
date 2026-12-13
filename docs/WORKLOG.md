@@ -45,8 +45,7 @@ each line saying what it waits on.
   round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), the loop's second round owed. Astra's round over the settings section is ruled, ending its
-  loop; its fixes are being briefed (`a1gridsettingsfix`).
-  The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
+  loop; its fixes are being made (`a1gridsettingsfix`).  The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
   cells come in four slices, the first merged (`rows`) and the second, its Boots and Gloves lines, kits and team
   files, merged too (`lines`), both their SWE-2 rounds owed; their look beside the draft is taken and its
@@ -108,8 +107,9 @@ each line saying what it waits on.
   ending its loop (`S1sqshow`), its fixes made (`s1sqshowfix`), and the tests' label lookup made to refuse a
   label two widgets share (`uniquelabel`), its round owed; its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
-  are merged (`sparse`, `flicker`), both parts of their review round ruled (`S1sqsparse`) and their fixes
-  merged (`s1sqsparsefix`), the loop's second round owed; a sort with cells apart is parked for the maintainer.
+  are merged (`sparse`, `flicker`), and their SWE-2 loop ended with its second round (`S2sqsparse`), its
+  closing fixes made (`s2sqsparsefix`); Astra's round is owed next; a sort with cells apart is
+  parked for the maintainer.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -2367,10 +2367,22 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               it added a press-frame assertion beyond the brief (the replaced selection still shown), kept.
               Merged 2026-12-13 (`51f16cb5d`, merge `b7d619a48`): save_editor 1,366 and 68, clippy and fmt clean
               (`.tmp/lead_s1sqsparsefix_verify.log` there)
-            - [/] **S2sqsparse** the loop's second round, over that slice. Briefed 2026-12-13 in
+            - [x] **S2sqsparse** the loop's second round, over that slice. Briefed 2026-12-13 in
               `4cc-studio-temp/review_s2sqsparse` at `19509d7a4` (`.tmp/s2sqsparse.md`, one part over the fix's
               580-line diff); ran 09:22 to 09:48 (`G:/scratch/4cc-studio-temp/review_s2sqsparse`, grouped in
-              `.tmp/s2sqsparse.grouped.md` there); its ruling waits for the lead
+              `.tmp/s2sqsparse.grouped.md` there). Ruled 09:57 (rulings "Round S2sqsparse"): 3 accepted, none of
+              reach (a): two test gaps (the box-click test never read the selection after the click; the rewritten
+              Ctrl+drag test dropped its one Ctrl+click after a drag) and `Cell::apart`'s doc stating the
+              Ctrl+press that adds a cell as every Ctrl+press; a test comment's row fixed as a nit. The SWE-2
+              loop ends
+              - [x] **s2sqsparsefix** its closing fixes, made by the lead 2026-12-13 (no round owed): the
+                box-click test asserts the block kept, a new test `a_ctrl_click_after_a_drag_keeps_the_block_apart`,
+                the doc and the comment; each test seen red on its wrong version (the box click collapsing the
+                block, `press_row`'s add arm keeping the earlier cells apart and the active cell alone), and on
+                that version only the new test failed of the 120 Squad tests; save_editor's tests, clippy and fmt
+                pass (`.tmp/lead/s2sqsparsefix_verify.log`)
+            - [ ] **A1sqsparse** Astra's round over `sparse`, `flicker`, `s1sqsparsefix` and `s2sqsparsefix`, owed now
+              the SWE-2 loop has ended; waits for a Codex window after `A1gridids`
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
               (questions.html `sq-sort-apart`); the build keeps each cell's column until then
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
