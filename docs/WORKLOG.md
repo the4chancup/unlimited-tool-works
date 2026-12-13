@@ -42,8 +42,9 @@ each line saying what it waits on.
   job (`driver`, machinery already built: its open steps are paused below).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
-  look and SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
-  round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
+  look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
+  round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken but for three states that need the window
+  in front (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
   (`s2autorunfix`), and Astra's round is owed. Astra's round over the settings section is
@@ -896,7 +897,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            window stays open. Not taken: Cancel and close itself. The maintainer then had the prompt's
            sentence removed as obvious (DECISIONS 2026-12-13): draft, plan and code changed, the draft
            captured again (`draft_closerun_shot.py`)
-         - [ ] **closelook2** the built prompt without its sentence beside the draft's, at the next look
+         - [x] **closelook2** the built prompt without its sentence beside the draft's, taken 2026-12-13 on a
+           release build of `5499f6bf0` (`look_grid`, one thread, `.tmp/idcell_look/app`; captures in
+           `4cc-studio-temp/look_idcell/`): a compile running, the window's close shows the title and Cancel
+           and close beside Keep compiling, as the draft's (`08_close_prompt.png` beside
+           `.tmp/lead/draft_closerun/prompt.png`); Keep compiling lets the run end with the window open
+           (`09_kept.png`). The build's crop is on the `compile-close-prompt` card beside the draft's
          - [x] **closecold** the close prompt's cold run (`spolsky` check 6), 2026-12-13: a Sonnet subagent
            given only the draft's capture and two goals chose right for both; it paused over what "Cancel"
            acts on, wondered about half-written files, and missed a "close when done" choice (proposal P81).
@@ -1070,9 +1076,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          grid's, its gap counted twice; a test draws three messages with the grid set in from the window's
          edge, seen failing on both. Four crates' tests, clippy, fmt and the text gates pass in the worktree
          (`.tmp/lead_verify.log`, `.tmp/text_gates.log` there)
-       - [ ] **idcelllook** the built ID cell beside the draft's `idCell` and `rowMessage`, at each state a member
-         reaches (unlisted, typed, each note, the question beside a row's message, Checking), with `closelook2`
-         in the same build
+       - [/] **idcelllook** the built ID cell beside the draft's `idCell` and `rowMessage`, at each state a member
+         reaches (unlisted, typed, each note, the question beside a row's message, Checking). Taken in part
+         2026-12-13 with `closelook2` (same build, an untagged `/egg/` export; captures and `zoom.png` in
+         `4cc-studio-temp/look_idcell/`, the draft's by `.tmp/lead/idcell_draft_shot.py`): unlisted `???`,
+         typed, refused and kept, and "789 is in use by /dbg/; reassign?" with Yes and No after "Full or
+         Midcup?" match the draft; Yes writes the ID and the cell turns grey. Left, each needing the window in
+         front (a full-screen Picture-in-Picture video covered the FHD monitor): the tooltips (the refusal's
+         words), whether a focused field draws the draft's focus ring (the posted-input capture shows none),
+         and the Checking state, which no capture caught (a check after the write ends within a second; an
+         export file rewritten with its own bytes started none). The Checking look departs from the draft,
+         whose `idCell` has no such case: the cell takes the Checking colours and offers no field
+         (`7da7b0b2a`, `S1gridids`), so it gets a `ui_decisions.html` card with both looks once captured.
+         The draft's question was taken with 714, since its sample asks only for IDs 701 to 748
+         (`COMPILE_TEAMS`)
        - [x] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
@@ -2447,7 +2464,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 that version only the new test failed of the 120 Squad tests; save_editor's tests, clippy and fmt
                 pass (`.tmp/lead/s2sqsparsefix_verify.log`)
             - [ ] **A1sqsparse** Astra's round over `sparse`, `flicker`, `s1sqsparsefix` and `s2sqsparsefix`, owed now
-              the SWE-2 loop has ended; waits for a Codex window after `A1gridids`
+              the SWE-2 loop has ended; waits for a Codex window after `A1gridids`. Split in two: the code
+              (`6f6f5040e`, `51f16cb5d`, `f0dbcd49c` in `view/squad.rs`, `squad/block.rs`, `squad/grid.rs`, about
+              580 new lines) and its tests (about 520)
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
               (questions.html `sq-sort-apart`); the build keeps each cell's column until then
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
@@ -12026,12 +12045,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               resumed after the reset. Part a ran from 13:25; two of its runs met the limit and were resumed at
               14:05 and 14:14, the last ending 14:32; ruled 14:44 (`.tmp/duck_rulings.md`, `S1detaila`): 10 of 14
               accepted, all docs but the Compiler legend's words, none of reach (a), so part a's loop ends.
-              Part b's trio started 15:30, no Devin sidekick running since `a1grididsfix` merged; parts c, e,
-              d follow it
+              Part b ran 15:30 to 16:05, ruled 16:06 (`S1detailb`): 3 of 13 accepted, one of reach (a)
+              (PMMM's VGL27 export: 11 gloves folders that merge show no To), so part b's loop ends. Part c's
+              trio started 16:06; parts e and d follow it
               - [x] **s1detailafix** part a's fixes, the lead's, no round of their own: nine docs in
                 `export_grid`'s `detail.rs`, `cells.rs`, `rows.rs` and the upgrader's `lib.rs`, the Compiler's
                 `LEGEND` read from `StateWords::CHECK` but the archive's two-line word, `WindowLook` deriving
                 `Eq`. The three crates' tests, clippy, fmt and the text gates pass (`.tmp/lead_verify.log`)
+              - [x] **s1detailbfix** part b's fixes, the lead's, no round of their own: a worn cell reads the
+                planner's merge decision (`WornFolder::merged`) instead of looking for a copy (S1detailb-3), the
+                label's open goes through `cell_open` (-7), a kit the Note alone gives selects the Note (-8), and
+                `gloves_line`'s doc (-10). Two tests, each seen red on its wrong version (`no node reading "To"`;
+                `left: []` against the Note selected); export_upgrader's tests, clippy, fmt and the text gates
+                pass (`.tmp/lead_verify.log`)
           - [x] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
             (with the wearers' sentence), the kits, the portraits, the team files and the left-out count (its
             list, no double-click), as the draft's `oldExport` and `detailPanel` give them. A worn cell's To is

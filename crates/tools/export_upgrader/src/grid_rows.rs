@@ -494,6 +494,8 @@ fn boots_line(
 /// The row's `Gloves` line: each worn gloves folder's ID in four digits
 /// under its wearers, the cell counting what the upgrade leaves out — or
 /// its empty place — in the portraits group, and ten empty kit columns.
+/// `path` is the export's own and `label` the row label's text, for the
+/// cells' windows.
 fn gloves_line(
     read: &ExportRead,
     worn: &BTreeMap<(ItemKind, u8), Vec<Message>>,
@@ -608,10 +610,11 @@ fn kind_word(kind: ItemKind) -> &'static str {
     }
 }
 
-/// A worn cell's `to` and note: the link file the read plans in the
-/// wearer's player folder for a folder that stays shared, the wearer's
-/// folder itself for one that moves into it, `(None, None)` for a folder
-/// nothing of which is written.
+/// A worn cell's `to` and note: the wearer's folder itself for a folder that
+/// merges into it ([`WornFolder::merged`], whether its files are copied,
+/// rewritten or already there), the link file the read plans in the wearer's player folder for
+/// a folder that stays shared, `(None, None)` for a folder nothing of which is
+/// written.
 fn worn_destination(
     read: &ExportRead,
     folder: &WornFolder,
@@ -621,6 +624,9 @@ fn worn_destination(
     let Some(player) = read.folders.get(&wearer) else {
         return (None, None);
     };
+    if folder.merged {
+        return (Some(player.clone()), Some(worn_note(folder, false)));
+    }
     let prefix = format!("{player}/");
     let suffix = format!(".{}", kind_word(kind));
     let link = read.planned.iter().find_map(|write| match write {
@@ -630,19 +636,10 @@ fn worn_destination(
         }
         _ => None,
     });
-    if let Some(link) = link {
-        return (Some(link), Some(worn_note(folder, true)));
+    match link {
+        Some(link) => (Some(link), Some(worn_note(folder, true))),
+        None => (None, None),
     }
-    let moved = read.planned.iter().any(|write| match write {
-        PlannedWrite::Copy { input, output } => {
-            within(input, &folder.folder) && output.starts_with(&prefix)
-        }
-        _ => false,
-    });
-    if moved {
-        return (Some(player.clone()), Some(worn_note(folder, false)));
-    }
-    (None, None)
 }
 
 /// The note a worn cell carries (`detailPanel`): who wears the folder and
@@ -814,7 +811,7 @@ fn kit_positions(
             let mut first_input = None;
             for (input, output) in generated.chain(copies) {
                 if output.starts_with(&folder) && !from.contains(input) {
-                    first_input = first_input.or(Some(input));
+                    first_input = first_input.or(Some(input.as_str()));
                     from.push(input.clone());
                 }
             }
@@ -825,6 +822,7 @@ fn kit_positions(
                 })
             {
                 from.push(format!("{note}: the kit's colors"));
+                first_input = first_input.or(Some(note));
             }
             cell.from = from;
             cell.to = Some(format!("Kits/{}", slot.as_str()));
@@ -964,11 +962,7 @@ fn unwritten(lines: &mut [Line]) {
 /// for a read export.
 fn export_label(mut cell: Cell, path: &Path, to: Option<String>) -> Cell {
     let archive = source::is_archive(path);
-    cell.open = Some(if archive {
-        Open::Select(path.to_path_buf())
-    } else {
-        Open::Folder(path.to_path_buf())
-    });
+    cell.open = cell_open(path, archive, Some(Open::Folder(path.to_path_buf())));
     let file = path
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())

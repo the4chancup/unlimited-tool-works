@@ -544,6 +544,77 @@ fn a_folder_with_no_model_has_no_to_though_its_wearer_s_files_are_copied() {
 
 // EU-GUI-11
 #[test]
+fn a_folder_that_merges_with_no_file_copied_still_names_his_folder() {
+    // A one-wearer folder whose one file his face folder already holds, byte
+    // for byte, merges into his folder with nothing of it copied; its window
+    // still names his folder and says the folder moves.
+    let (mut w, save) = read_window(
+        "detail_worn_merged_skipped",
+        &[
+            ("Boots/k0430 - Crocs/boots.fmdl", b"boots"),
+            ("Faces/XXX05 - A/boots.fmdl", b"boots"),
+        ],
+        &[(71405, 430, 0)],
+    );
+    let read = read_directly(&w, "co Spring", &save);
+    let player = read.folders[&5].clone();
+    assert!(
+        !read.planned.iter().any(|write| matches!(
+            write,
+            crate::staging::PlannedWrite::Copy { input, .. } if input.starts_with("Boots/k0430 - Crocs/")
+        )),
+        "premise: nothing of the worn folder is copied: {:?}",
+        planned_outputs(&read)
+    );
+    assert!(
+        !planned_outputs(&read)
+            .iter()
+            .any(|output| output.ends_with(".boots")),
+        "premise: no link planned: {:?}",
+        planned_outputs(&read)
+    );
+    drop(read);
+    let nodes = click_cell(&mut w, "0430");
+    labeled(&nodes, "/co/ boots 05");
+    for text in ["From", "Boots/k0430 - Crocs", "To", player.as_str()] {
+        labeled(&nodes, text);
+    }
+    assert!(
+        paints(
+            &w,
+            "The save has player 05 alone wear them: they move into his folder."
+        ),
+        "the move sentence"
+    );
+}
+
+// EU-GUI-11
+#[test]
+fn a_kit_the_note_alone_gives_selects_the_note() {
+    // `co Spring` has no kit config or texture: its K1 is the Note's line
+    // alone, and a double-click selects the Note in its folder.
+    let mut w = open("detail_kit_note_only", PesVersion::Pes21);
+    old_export(&w, "co Spring");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let nodes = click_cell(&mut w, "K1");
+    labeled(&nodes, "co Note.txt: the kit's colors");
+    escape(&mut w);
+    rest(&mut w);
+    let opened = record_opens(&mut w);
+    double_click_cell(&mut w, "K1");
+    assert_eq!(
+        *opened.lock().unwrap(),
+        vec![Open::Select(
+            w.root.join("old_exports/co Spring").join("co Note.txt")
+        )],
+        "the Note selected in its folder"
+    );
+}
+
+// EU-GUI-11
+#[test]
 fn an_archive_exports_label_says_it_was_extracted() {
     // An archive's label window names the zip and says it was extracted to
     // read it; a folder export's label names the folder alone.

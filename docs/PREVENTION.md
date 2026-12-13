@@ -798,6 +798,9 @@ row is edited afterwards.
 | 2026-12-13 | One home for a fact | Astra rounds | The read-only refusal's help row named the data folder and `teams_list.txt` alone, and two pipeline texts still called `compile` the teams list's only writer and the refused cell read-only (Astra, A1gridids-21, -23, -24) | 3: the fix brief lists each text beside the code cases it was read against | |
 | 2026-12-13 | One home for a fact | SWE-2 rounds | Nine docs of the shared detail window kept the Compiler's words ("Open folder", a top box, a cell's folder) once the Export upgrader drew it with its own (SWE-2, S1detaila-1 to -5, -7 to -9, -12) | 3: a brief that makes a crate shared lists each public item's doc beside the callers it was read against | |
 | 2026-12-13 | Take the sibling's whole contract | SWE-2 rounds | The upgrader's legend was built from its state words while the Compiler's kept literals the window no longer reads (SWE-2, S1detaila-6) | 2: the Compiler's legend reads `StateWords::CHECK`, in `s1detailafix` | |
+| 2026-12-13 | Walk every path | SWE-2 rounds | A worn boots or gloves folder that merges into its wearer's folder showed no To and no sentence when none of its files was a plain copy: PMMM's VGL27 export has 11 such gloves folders, their models all rewritten (SWE-2, S1detailb-3) | 1: the cell reads the planner's own merge decision (`WornFolder::merged`), so nothing is guessed from the writes; a test of a merge with nothing copied, in `s1detailbfix` | |
+| 2026-12-13 | Walk every path | SWE-2 rounds | A kit cell given by the Note alone opened nothing, though its From's one entry is the Note (SWE-2, S1detailb-8) | 2: a test of the double-click, in `s1detailbfix` | |
+| 2026-12-13 | Take the sibling's whole contract | SWE-2 rounds | The label's window built the archive's open itself beside `cell_open`, which holds the rule for every other cell (SWE-2, S1detailb-7) | 2: the label goes through `cell_open`, in `s1detailbfix` | |
 
 ## The review
 

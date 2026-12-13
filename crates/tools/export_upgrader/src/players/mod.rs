@@ -84,6 +84,10 @@ pub(crate) struct WornFolder {
     pub(crate) folder: String,
     /// The slots whose save record wears it, ascending.
     pub(crate) wearers: Vec<u8>,
+    /// Whether it merges into its one wearer's player folder (a Fox export, no
+    /// clash); a shared folder is linked from each wearer's folder instead, and
+    /// a folder holding no model is written nowhere.
+    pub(crate) merged: bool,
 }
 
 /// One slot's output player folder as steps 3-4 leave it.
@@ -1146,11 +1150,13 @@ fn item_folders(
             }
             (Some(_), None) => {}
         }
+        let worn = plan.worn.len();
         plan.worn.push(WornFolder {
             kind,
             id,
             folder: folder.clone(),
             wearers: wearers.clone(),
+            merged: false,
         });
         // A folder holding no model (nothing, or a `boots.skl` alone) is
         // how a member hid the player's boots or hands: each wearer gets
@@ -1242,6 +1248,7 @@ fn item_folders(
                 wearers,
             });
         } else {
+            plan.worn[worn].merged = true;
             let player = players
                 .get_mut(&wearers[0])
                 .expect("the wearer's folder was ensured");
