@@ -72,21 +72,21 @@ pub(crate) fn claim_staging(output: &Path) -> Result<(PathBuf, bool), CliError> 
 }
 
 /// One file the run plans to write into the staging folder.
-pub(crate) enum PlannedWrite<'a> {
+pub(crate) enum PlannedWrite {
     /// `input` read from the old export, its bytes written at `output`; a
     /// failed read is `source_read_failed` on the input, not an abort.
     Copy {
         /// The input-relative path read.
-        input: &'a str,
+        input: String,
         /// The staging-relative path written.
-        output: &'a str,
+        output: String,
     },
     /// `bytes` written at `output`.
     Bytes {
         /// The staging-relative path written.
-        output: &'a str,
+        output: String,
         /// The file's contents.
-        bytes: &'a [u8],
+        bytes: Vec<u8>,
     },
 }
 
@@ -98,7 +98,7 @@ pub(crate) enum PlannedWrite<'a> {
 /// stops short reads as hung.
 pub(crate) fn write_planned(
     staging: &Path,
-    planned: &[PlannedWrite<'_>],
+    planned: &[PlannedWrite],
     done: usize,
     events: &mut RunEvents,
     mut read: impl FnMut(&str) -> Result<Vec<u8>, SourceFailure>,
