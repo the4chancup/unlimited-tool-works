@@ -613,7 +613,10 @@ Like the settings menu it is **assembled from the tools**, not written centrally
   jump with the hit highlighted: its paragraph or catalog row filled in the drafts' highlight
   green, `#2a3a1e` on the dark panel and `#a7db80` on the light one (the same contrast with
   each panel, 1.41), not the selection blue, which marks a choice. A paragraph taller than the window (a long list
-  is one paragraph) opens scrolled to the matching line rather than to its top, and is still marked whole. The line is shown as plain text without its Markdown marks
+  is one paragraph) opens with the matching line near the pane's middle rather than at the paragraph's top, and is
+  still marked whole. Where the line sits is estimated from where the match falls in the paragraph's text, not looked up among
+  the drawn lines: being a line or two off does not matter, and finding the exact line meant reading back what egui
+  had painted. The line is shown as plain text without its Markdown marks
   (`**`, backticks, a heading's `#`s, a list item's leading dash and indent), since a label draws none: a
   subheading's hit reads "Saving", not "\*\*Saving\*\*", and a table row reads as its cells, "placeholder_kit.dds:
   The texture of a kit that has none". The search, too, matches a paragraph or a catalog cell as it reads: without

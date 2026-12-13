@@ -1779,27 +1779,14 @@ function drawHelpTopic(right) {
   if (!hl) right.scrollTop = 0;
   else if (hl.offsetHeight <= right.clientHeight || !S.help.needle) hl.scrollIntoView();
   else {
-    // A paragraph taller than the pane (a long list): its matching line at the top.
-    const at = hitLine(hl, S.help.needle).getBoundingClientRect().top;
-    right.scrollTop += (at - right.getBoundingClientRect().top) / winScale();
+    // A paragraph taller than the pane (a long list): the match's share of its
+    // text, taken as its share of the height, centred in the pane.
+    const text = hl.textContent.toLowerCase().replace(/\s+/g, " ");
+    const share = Math.max(0, text.indexOf(S.help.needle)) / text.length;
+    const top = (hl.getBoundingClientRect().top - right.getBoundingClientRect().top) / winScale();
+    right.scrollTop += top + share * hl.offsetHeight - right.clientHeight / 2;
   }
   return true;
-}
-// Where `needle` (lower case) sits in `hl`: a range over it inside one text node,
-// or the innermost element holding it where it crosses a bold or code span.
-function hitLine(hl, needle) {
-  const walk = document.createTreeWalker(hl, NodeFilter.SHOW_TEXT);
-  for (let n; (n = walk.nextNode());) {
-    const i = n.data.toLowerCase().indexOf(needle);
-    if (i < 0) continue;
-    const r = document.createRange();
-    r.setStart(n, i); r.setEnd(n, i + needle.length);
-    return r;
-  }
-  const reads = el => el.textContent.toLowerCase().replace(/\s+/g, " ").includes(needle);
-  let el = hl;
-  for (let inner; (inner = [...el.children].find(reads));) el = inner;
-  return el;
 }
 // The generated Messages topic: one row per catalog entry, the code's cell
 // carrying a msg-<code> id for anchors, the severity coloured (a cell holding

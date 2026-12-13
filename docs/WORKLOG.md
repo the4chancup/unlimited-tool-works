@@ -81,8 +81,8 @@ each line saying what it waits on.
   with its first round (`S1a1ushell1fix`), its closing fixes (`s1a1ushell1fixfix`) merged; Astra's second round
   on the surface (`A2ushell1`) is ruled, 22 of 29 accepted, four on a real input; its fixes are merged
   (`a2ushell1fix`), their SWE-2 loop next, then Astra's third round. A search hit in a tall paragraph
-  opening at its matching line (proposal P76) is merged (`hitline`), its SWE-2 round ruled, ending
-  its loop (`S1hitline`), its fixes made (`s1hitlinefix`); Astra's round owed.
+  opens near its matching line (proposal P76), now by a simple estimate (`hitsimple`), whose review
+  joins Astra's third round.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
@@ -12236,9 +12236,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   test reads every kind of shape, the list fixture gains a paragraph after it (each seen red on its
                   wrong version), `list_shell` for the four tests, the two docs; studio_core's tests, clippy, fmt
                   and the text gates pass (`.tmp/lead/verify_hitfix.log`)
-                - [ ] **A1hitline** Astra's round over `hitline` and `s1hitlinefix`, which may join `A3ushell1`
-                - [ ] **hitline-cross-item** the maintainer's choice on the two hits that open differently from
-                  the draft (`questions.html`): the build keeps its way until then
+                - [x] **A1hitline** dropped 2026-12-13: the code it would have reviewed is gone (`hitsimple`)
+                - [x] **hitline-cross-item** withdrawn 2026-12-13 with the card: the estimate opens every hit
+                  the same way (`hitsimple`)
+              - [x] **hitsimple** the maintainer, 2026-12-13: the hit line was overengineered for what it does.
+                Done the same day by the lead: the build and the draft centre the pane as far down the paragraph
+                as the match lies into its text, in place of reading back egui's painted text under an unbounded
+                clip (`hit_line_rect` and the clip narrowing removed, 232 lines out, 70
+                in). One test now: item 70 of a 120-item list stands inside the pane after the jump, seen failing
+                with the old scroll to the paragraph's top; studio_core's 676 tests, clippy, fmt and the text
+                gates pass (`.tmp/lead/verify_hitsimple.log`), the draft checked by
+                `.tmp/lead/draft_hitline_shot.py`. Its review joins `A3ushell1`
             - [ ] **A3ushell1** Astra's third round on the surface, over `a2ushell1fix`, for a Codex window
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code

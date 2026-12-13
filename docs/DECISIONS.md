@@ -22327,3 +22327,13 @@ decodes and writes as `config.toml` rather than copies.
 Why: the upgrader's draft predated the 2026-11-22 decision, so a brief read from it would build a
 second window. The config is the first file a kit is read from.
 Plan: `plans/export_upgrader.md` "GUI", the detail window.
+
+## 2026-12-13 — studio_core — a tall paragraph's search hit opens near its line, by an estimate
+Decision: a search hit in a paragraph taller than the window opens with the pane centred as far
+down the paragraph as the match lies into its text: a match halfway through the text, halfway down
+the paragraph. The draft does the same. It can be a line or two off. This replaces finding the
+exact line by reading back the text egui painted, which needed the paragraph drawn without its clip
+for one frame.
+Why: the maintainer found the exact version overengineered for what it does. The member sees the
+matching line either way, and the estimate needs no workaround of egui's painting.
+Plan: `plans/core/gui.md`, the help's "Search" bullet.

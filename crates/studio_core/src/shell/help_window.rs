@@ -46,8 +46,7 @@ pub(super) struct HelpWindow {
     highlight_code: Option<String>,
     /// The query a result's click kept for `draw_topic`, trimmed and lowercased
     /// as the search reads it: a hit paragraph taller than the pane opens
-    /// scrolled to the painted line holding it, or at its top when no painted
-    /// line does. `open` and `jump` clear it with the highlight.
+    /// scrolled near the match. `open` and `jump` clear it with the highlight.
     highlight_needle: Option<String>,
     search: String,
     /// The chapter whose tree header the next drawn frame opens (the settings menu's
@@ -288,9 +287,8 @@ impl HelpWindow {
     /// paragraph but a table is at most `READING_WIDTH` wide; a table can be wider, up
     /// to the pane. The highlighted one is inside a filled frame and scrolled to the top
     /// of the pane once, on the first drawn frame after the jump — or, when it is taller
-    /// than the pane and a search result's click kept `highlight_needle`, to the painted
-    /// line the needle matches (to the paragraph's top when none does), the whole
-    /// paragraph still marked. A Messages topic is the catalog table instead. After the
+    /// than the pane and a search result's click kept `highlight_needle`, its part near
+    /// the match is centred in the pane, the whole paragraph still marked. A Messages topic is the catalog table instead. After the
     /// draw, an in-doc link whose hook reported a click jumps to its target.
     fn draw_topic(&mut self, ui: &mut egui::Ui) {
         let mut clicked_link = None;
@@ -321,22 +319,6 @@ impl HelpWindow {
                     // A paragraph's `show` resets every link hook at its start, so the
                     // click's flag is read after each call, not once at the end.
                     let cache = &mut self.cache;
-                    // A hit paragraph taller than the pane opens at the
-                    // painted line the kept needle matches, not at its top.
-                    // A label paints only inside the clip, so the hit
-                    // paragraph draws against `EVERYTHING` and every shape's
-                    // clip is narrowed back to the pane's below: the whole
-                    // paragraph's text is found, and nothing paints outside.
-                    let watched = scroll
-                        && self.highlight_needle.is_some()
-                        && self.highlight_para == Some(index);
-                    let layer = ui.layer_id();
-                    let viewport = ui.clip_rect();
-                    let from =
-                        watched.then(|| ui.ctx().graphics_mut(|g| g.entry(layer).next_idx()));
-                    if watched {
-                        ui.set_clip_rect(egui::Rect::EVERYTHING);
-                    }
                     let (response, link) = ui
                         .push_id(("help-para", index), |ui| {
                             if self.highlight_para == Some(index) {
@@ -364,35 +346,25 @@ impl HelpWindow {
                             }
                         })
                         .inner;
-                    let to = watched.then(|| ui.ctx().graphics_mut(|g| g.entry(layer).next_idx()));
-                    if watched {
-                        ui.set_clip_rect(viewport);
-                    }
-                    let mut line = None;
-                    if let (Some(from), Some(to)) = (from, to) {
-                        let texts = ui.ctx().graphics_mut(|g| {
-                            let list = g.entry(layer);
-                            let mut texts = Vec::new();
-                            for idx in from.0..to.0 {
-                                list.mutate_shape(egui::layers::ShapeIdx(idx), |clipped| {
-                                    clipped.clip_rect = clipped.clip_rect.intersect(viewport);
-                                    if let egui::Shape::Text(text) = &clipped.shape {
-                                        texts.push(text.clone());
-                                    }
-                                });
-                            }
-                            texts
-                        });
-                        if response.rect.height() > viewport.height() {
-                            line = self
-                                .highlight_needle
-                                .as_deref()
-                                .and_then(|needle| hit_line_rect(&texts, needle));
-                        }
-                    }
                     if scroll && self.highlight_para == Some(index) {
-                        match line {
-                            Some(rect) => ui.scroll_to_rect(rect, Some(egui::Align::TOP)),
+                        // A paragraph taller than the pane: the match's share
+                        // of the paragraph's text, taken as its share of the
+                        // height, is centred, which absorbs the line or two
+                        // the estimate can be off by.
+                        let rect = response.rect;
+                        let share = self
+                            .highlight_needle
+                            .as_deref()
+                            .filter(|_| rect.height() > ui.clip_rect().height())
+                            .and_then(|needle| match_share(para, needle));
+                        match share {
+                            Some(share) => {
+                                let y = rect.top() + share * rect.height();
+                                ui.scroll_to_rect(
+                                    egui::Rect::from_x_y_ranges(rect.x_range(), y..=y),
+                                    Some(egui::Align::Center),
+                                );
+                            }
                             None => response.scroll_to_me(Some(egui::Align::TOP)),
                         }
                     }
@@ -543,14 +515,7 @@ fn search(chapters: &[(&'static str, HelpSection)], query: &str) -> Vec<SearchRe
     for (chapter, (_, section)) in chapters.iter().enumerate() {
         for (topic, entry) in section.topics.iter().enumerate() {
             for (index, para) in paragraphs(entry.body).iter().enumerate() {
-                // The paragraph as shown: its lines less a fence's own, each
-                // through `plain_text`, the empty ones dropped, joined by a space.
-                let shown: Vec<String> = para
-                    .lines()
-                    .filter(|line| !line.trim().starts_with("```"))
-                    .map(plain_text)
-                    .filter(|line| !line.is_empty())
-                    .collect();
+                let shown = shown_lines(para);
                 let lowered: Vec<String> = shown.iter().map(|line| line.to_lowercase()).collect();
                 let haystack = lowered.join(" ");
                 let Some(at) = haystack.find(&needle) else {
@@ -856,47 +821,22 @@ fn show_paragraph(
     (shown.response, dest)
 }
 
-/// The rect of the painted line holding `needle` among `texts` — the hit
-/// paragraph's `Shape::Text`s in paint order — `None` when none holds it.
-/// The painted text is read because the Markdown viewer draws a paragraph as
-/// many labels and returns none of them: their galleys' texts join in paint
-/// order, each run of whitespace read as one space (none before the first
-/// word) and lowercased, and the
-/// galley row holding the match's first character gives the line, its rect
-/// offset by the shape's `pos`.
-fn hit_line_rect(texts: &[egui::epaint::TextShape], needle: &str) -> Option<egui::Rect> {
-    let needle = needle
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .to_lowercase();
-    if needle.is_empty() {
-        return None;
-    }
-    // `origins` keeps, per `haystack` character, the galley character it came
-    // from: which text shape and which character of its galley's text.
-    let mut haystack = String::new();
-    let mut origins = Vec::new();
-    for (shape, text) in texts.iter().enumerate() {
-        for (index, c) in text.galley.text().chars().enumerate() {
-            if c.is_whitespace() {
-                if !haystack.is_empty() && !haystack.ends_with(' ') {
-                    haystack.push(' ');
-                    origins.push((shape, index));
-                }
-                continue;
-            }
-            for lower in c.to_lowercase() {
-                haystack.push(lower);
-                origins.push((shape, index));
-            }
-        }
-    }
-    let at = haystack.find(&needle)?;
-    let (shape, index) = origins[haystack[..at].chars().count()];
-    let text = &texts[shape];
-    let line = text.galley.pos_from_cursor(egui::text::CCursor::new(index));
-    Some(line.translate(text.pos.to_vec2()))
+/// The paragraph's lines as shown, the way the search reads them: a fence's
+/// own lines left out, each line through `plain_text`, the empty ones dropped.
+fn shown_lines(para: &str) -> Vec<String> {
+    para.lines()
+        .filter(|line| !line.trim().starts_with("```"))
+        .map(plain_text)
+        .filter(|line| !line.is_empty())
+        .collect()
+}
+
+/// How far into `para`'s shown text `needle` (already lowercased) first
+/// matches, from 0 at its start to 1 at its end; `None` when it does not.
+fn match_share(para: &str, needle: &str) -> Option<f32> {
+    let haystack = shown_lines(para).join(" ").to_lowercase();
+    let at = haystack.find(needle)?;
+    Some(at as f32 / haystack.len() as f32)
 }
 
 /// A `|` table paragraph: the first line the header row, the `|---|` rule
@@ -2659,24 +2599,13 @@ mod tests {
     }
 
     /// A stub whose one topic is a single list paragraph of 120 items,
-    /// `- item NN of the list`, item 70's text `item70` instead (`item 70`,
-    /// or `item **70**` to split the painted line into runs): taller than the
-    /// topic pane at the default window with room to scroll below item 70, so
-    /// a search jump into it must find the matching line rather than the
-    /// paragraph's top. A paragraph `tail of the list` follows it, drawn after
-    /// the hit paragraph has given the pane its clip back.
-    fn list_section(item70: &str) -> HelpSection {
-        let items = (1..=120)
-            .map(|index| {
-                if index == 70 {
-                    format!("- {item70} of the list")
-                } else {
-                    format!("- item {index:02} of the list")
-                }
-            })
+    /// `- item NN of the list`: taller than the topic pane at the default
+    /// window, with room to scroll below item 70.
+    fn list_section() -> HelpSection {
+        let body = (1..=120)
+            .map(|index| format!("- item {index:02} of the list"))
             .collect::<Vec<_>>()
             .join("\n");
-        let body = format!("{items}\n\ntail of the list");
         HelpSection {
             title: "Long",
             topics: vec![HelpTopic {
@@ -2688,9 +2617,9 @@ mod tests {
         }
     }
 
-    /// A shell whose one help chapter is [`list_section`]`(item70)`.
-    fn list_shell(dir: &TestDir, item70: &str) -> Shell {
-        let (a, calls_a) = stub_help("a", "Long", None, list_section(item70));
+    /// A shell whose one help chapter is [`list_section`].
+    fn list_shell(dir: &TestDir) -> Shell {
+        let (a, calls_a) = stub_help("a", "Long", None, list_section());
         shell_with(
             test_settings(dir.path()),
             vec![a],
@@ -2984,15 +2913,15 @@ mod tests {
     }
 
     // A search hit in a paragraph taller than the pane (a long list is one
-    // paragraph) opens at the matching line, the draft's `hitLine`, the whole
-    // paragraph still marked green.
+    // paragraph) opens with the matching line in view, the whole paragraph
+    // still marked green.
     #[test]
     fn a_tall_paragraphs_hit_scrolls_to_the_matching_line() {
         let dir = TestDir::new("help_hitline");
         for (theme, green) in HIT_GREENS {
             let Shell {
                 mut app, settings, ..
-            } = list_shell(&dir, "item 70");
+            } = list_shell(&dir);
             settings.lock().unwrap().common.theme = theme;
             let egui_ctx = test_context();
 
@@ -3008,19 +2937,27 @@ mod tests {
                 "premise: the jump marked the list paragraph ({theme:?})"
             );
 
-            // The matching line's top stands at the pane's top: a
-            // `scroll_to_rect` lands the rect's top `item_spacing` under the
-            // clip, as `a_paragraph_jump_scrolls_the_paragraph_to_the_topic_panes_top`
-            // measures a paragraph's.
-            let clip_top = pane_clip_top(&out.shapes, "item 70 of the list");
-            let target =
-                label_bounds(&out.nodes, "item 70 of the list").expect("the matching line's node");
-            let gap = target.bounds().unwrap().y0 - clip_top;
-            let expected = f64::from(egui_ctx.global_style().spacing.item_spacing.y);
+            // The matching line stands whole inside the pane.
+            let pane = out
+                .shapes
+                .iter()
+                .find_map(|clipped| match &clipped.shape {
+                    egui::Shape::Text(shape) if shape.galley.text() == "item 70 of the list" => {
+                        Some(clipped.clip_rect)
+                    }
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("item 70 is painted in the pane ({theme:?})"));
+            let clip_top = f64::from(pane.top());
+            let line = label_bounds(&out.nodes, "item 70 of the list")
+                .expect("the matching line's node")
+                .bounds()
+                .unwrap();
             assert!(
-                (gap - expected).abs() <= 0.5,
-                "the matching line's top stands at the pane's top: {gap} \
-                 ({expected} expected) ({theme:?})"
+                line.y0 >= clip_top && line.y1 <= f64::from(pane.bottom()),
+                "item 70 ({}-{}) stands inside the pane {pane:?} ({theme:?})",
+                line.y0,
+                line.y1
             );
 
             // The mark still fills the whole paragraph: its top stands above
@@ -3040,57 +2977,12 @@ mod tests {
         }
     }
 
-    // The same landing when the match crosses a bold run: `70 of the` starts
-    // inside the strong galley and ends in the plain one after it, so a
-    // search confined to one galley's text finds nothing and the paragraph
-    // would open at its top instead.
-    #[test]
-    fn a_tall_paragraphs_hit_across_a_bold_run_scrolls_to_the_line() {
-        let dir = TestDir::new("help_hitlinebold");
-        let Shell { mut app, .. } = list_shell(&dir, "item **70**");
-        let egui_ctx = test_context();
-
-        let out = jump_through_search(
-            &egui_ctx,
-            &mut app,
-            "70 of the",
-            "Long › Long topic › item 70 of the list",
-        );
-        assert_eq!(
-            app.help_window.highlight(),
-            (Some(0), None),
-            "premise: the jump marked the list paragraph"
-        );
-
-        // The bold run splits the line's text into `item `, `70` and
-        // ` of the list` galleys, so no one label holds the whole line: the
-        // `70` shape's row is measured where the scroll put it — the rect's
-        // top `item_spacing` under the clip, as `scroll_to_rect` lands it.
-        let shape = out
-            .shapes
-            .iter()
-            .find_map(|clipped| match &clipped.shape {
-                egui::Shape::Text(shape) if shape.galley.text() == "70" => Some(shape),
-                _ => None,
-            })
-            .expect("the bold run's text is painted");
-        let clip_top = pane_clip_top(&out.shapes, "70");
-        let line = shape.galley.pos_from_cursor(egui::text::CCursor::new(0));
-        let gap = f64::from(line.top() + shape.pos.y) - clip_top;
-        let expected = f64::from(egui_ctx.global_style().spacing.item_spacing.y);
-        assert!(
-            (gap - expected).abs() <= 0.5,
-            "the matching line's top stands at the pane's top: {gap} \
-             ({expected} expected)"
-        );
-    }
-
     // A tree click after a search jump clears the kept needle and opens the
     // pane at the topic's top again.
     #[test]
     fn a_tree_click_after_a_search_jump_clears_the_needle() {
         let dir = TestDir::new("help_hitneedle");
-        let Shell { mut app, .. } = list_shell(&dir, "item 70");
+        let Shell { mut app, .. } = list_shell(&dir);
         let egui_ctx = test_context();
 
         let nodes = jump_through_search(
@@ -3131,60 +3023,6 @@ mod tests {
             seventieth_gap > 500.0,
             "item 70 stands below the pane's top again: {seventieth_gap} under the clip"
         );
-    }
-
-    // The frame the scroll is asked on draws the hit paragraph against an
-    // unbounded clip so every line paints; each of its shapes' clip (its
-    // text, its bullets, its green fill) is narrowed back to the pane, and
-    // the paragraph after it is drawn in the pane's clip, so on no frame does
-    // anything below the fold paint over the window.
-    #[test]
-    fn a_tall_paragraphs_hit_paints_nothing_outside_the_pane() {
-        let dir = TestDir::new("help_hitclip");
-        let Shell { mut app, .. } = list_shell(&dir, "item 70");
-        let egui_ctx = test_context();
-
-        let nodes = search_for(&egui_ctx, &mut app, "item 70 of").nodes;
-        let mut frames = vec![click(
-            &egui_ctx,
-            &mut app,
-            entry(&nodes, "Long › Long topic › item 70 of the list"),
-        )];
-        for _ in 0..10 {
-            frames.push(frame_after(&egui_ctx, &mut app, 0.1));
-        }
-        let pane = frames
-            .last()
-            .unwrap()
-            .shapes
-            .iter()
-            .find_map(|clipped| match &clipped.shape {
-                egui::Shape::Text(shape) if shape.galley.text() == "item 70 of the list" => {
-                    Some(clipped.clip_rect)
-                }
-                _ => None,
-            })
-            .expect("premise: the jump brought item 70 into the pane");
-        let greens = HIT_GREENS.map(|(_, green)| green);
-        for (index, out) in frames.iter().enumerate() {
-            for clipped in &out.shapes {
-                let what = match &clipped.shape {
-                    egui::Shape::Text(shape) if shape.galley.text().ends_with("of the list") => {
-                        shape.galley.text().to_owned()
-                    }
-                    egui::Shape::Circle(_) => "a bullet".to_owned(),
-                    egui::Shape::Rect(shape) if greens.contains(&shape.fill) => {
-                        "the hit's fill".to_owned()
-                    }
-                    _ => continue,
-                };
-                assert!(
-                    pane.contains_rect(clipped.clip_rect),
-                    "frame {index}: {what} clipped to {:?}, outside the pane {pane:?}",
-                    clipped.clip_rect
-                );
-            }
-        }
     }
 
     #[test]
