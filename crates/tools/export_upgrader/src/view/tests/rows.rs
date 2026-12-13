@@ -25,7 +25,7 @@ fn a_row_that_stopped_is_not_ready() {
 
     let row = grid_row(&w, "readme only");
     assert!(
-        matches!(row.body, RowBody::Message { .. }),
+        matches!(row.body, RowBody::Messages(_)),
         "the stopped read is one message line: {:?}",
         row.body
     );

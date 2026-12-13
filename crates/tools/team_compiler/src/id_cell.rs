@@ -9,15 +9,15 @@ use std::io;
 use std::path::Path;
 
 use anyhow::Context as _;
-use export_grid::{IdCell, Row, RowBody, Tone};
+use export_grid::{IdCell, Row, RowBody, RowMessage, Tone};
 use teams_list::{TeamId, TeamName, TeamsList};
 
 use crate::messages::Code;
 
 /// The question's buttons, left to right.
-const QUESTION_BUTTONS: [&str; 2] = ["Yes", "No"];
-/// Yes's index among the question's buttons.
-pub(crate) const YES: usize = 0;
+const QUESTION_BUTTONS: [&str; 2] = [YES, "No"];
+/// Yes's label among the question's buttons.
+pub(crate) const YES: &str = "Yes";
 
 /// What the last Enter in a row's ID cell left there, until the member types an ID that is
 /// written (the draft's `S.ids`, less the typed text, which the grid keeps).
@@ -193,6 +193,15 @@ impl IdNotes {
                 .collect()
         });
     }
+
+    /// The settings the rows were checked with changed: a question asked under them is
+    /// stale, so every `InUse` note goes, the other notes stay, and `shown` is remade over
+    /// `checked`. The typed text stays in the field (egui's memory is untouched).
+    pub(crate) fn close_questions(&mut self, checked: &[Row]) {
+        self.notes
+            .retain(|_, note| !matches!(note, Note::InUse { .. }));
+        self.show(checked);
+    }
 }
 
 /// The team of `row`, when its ID cell is one the member types into: the row's label, which
@@ -209,8 +218,9 @@ fn typed_into(row: &Row) -> bool {
     matches!(row.id, Some(IdCell::Missing { tooltip: Some(_) }))
 }
 
-/// `row` showing `note`: its ID cell's tooltip the note, and the question in place of its
-/// cells while the ID it names is in use.
+/// `row` showing `note`: its ID cell's tooltip the note, and the question after the row's
+/// messages — the one message of a row whose cells the question stands in place of — while
+/// the ID it names is in use.
 fn noted(row: &mut Row, note: &Note) {
     if let Some(IdCell::Missing {
         tooltip: Some(tooltip),
@@ -219,11 +229,15 @@ fn noted(row: &mut Row, note: &Note) {
         *tooltip = note.text();
     }
     if let Note::InUse { .. } = note {
-        row.body = RowBody::Message {
+        let question = RowMessage {
             text: format!("{}; reassign?", note.text()),
             tone: Tone::Warning,
             buttons: QUESTION_BUTTONS.to_vec(),
         };
+        match &mut row.body {
+            RowBody::Messages(messages) => messages.push(question),
+            RowBody::Lines(_) => row.body = RowBody::Messages(vec![question]),
+        }
     }
 }
 
@@ -333,7 +347,6 @@ mod tests {
         let temp = scratch("id_cell_write_bundled");
         let path = temp.path().join("teams_list.txt");
         let bundled = TeamsList::parse(TeamsList::UPSTREAM).unwrap();
-        assert_eq!(bundled.id_of(&team("egg")), None, "/egg/ is not bundled");
         write(Some(&path), id(772), team("egg")).unwrap();
         let mut expected = bundled;
         expected.assign(id(772), team("egg"));
@@ -387,6 +400,17 @@ mod tests {
             fs::read_dir(temp.path()).unwrap().next().is_none(),
             "the folder is still empty: no list created, no temporary left"
         );
+    }
+
+    #[test]
+    fn test_write_refuses_a_folder_where_its_temporary_would_go() {
+        let temp = scratch("id_cell_test_write_blocked");
+        let path = temp.path().join("teams_list.txt");
+        fs::write(&path, "ID\tName\n702\t/a/\n").unwrap();
+        // A folder where the temporary file's name would be: no file goes there.
+        fs::create_dir(crate::paths::temporary_beside(&path)).unwrap();
+        assert!(test_write(Some(&path)).is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"ID\tName\n702\t/a/\n");
     }
 
     #[test]

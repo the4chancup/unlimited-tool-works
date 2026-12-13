@@ -178,6 +178,7 @@ impl Tool {
             && *checked != settings
         {
             self.detail.dpfl_dialog = None;
+            self.id_notes.close_questions(self.live_check.rows());
             self.start_check(ctx);
         }
     }
@@ -224,7 +225,7 @@ impl Tool {
         if !matches!(self.id_notes.get(&button.row), Some(Note::InUse { .. })) {
             return;
         }
-        if button.index != id_cell::YES {
+        if button.label != id_cell::YES {
             self.id_notes.set(&button.row, None, self.live_check.rows());
             return;
         }

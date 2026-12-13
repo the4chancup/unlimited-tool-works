@@ -679,11 +679,11 @@ fn an_export_without_its_coverage_tag_shows_its_message() {
     list_teams(root);
     add_player(root, "co Spring 2026", "03 - B");
     let rows = checked_rows(root);
-    let message = RowBody::Message {
+    let message = RowBody::Messages(vec![export_grid::RowMessage {
         text: "Full or Midcup?".to_owned(),
         tone: Tone::Warning,
         buttons: Vec::new(),
-    };
+    }]);
     assert_eq!(row(&rows, "/co/").body, message);
 }
 
@@ -700,11 +700,11 @@ fn an_old_layout_export_shows_its_message() {
         add_file(root, &format!("co Midcup Spring/{path}"), b"old");
     }
     let rows = checked_rows(root);
-    let message = RowBody::Message {
+    let message = RowBody::Messages(vec![export_grid::RowMessage {
         text: "Old export format".to_owned(),
         tone: Tone::Error,
         buttons: Vec::new(),
-    };
+    }]);
     assert_eq!(row(&rows, "/co/").body, message);
 }
 

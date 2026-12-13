@@ -93,11 +93,11 @@ fn the_summary_counts_rows_by_the_findings_of_their_labels_and_cells() {
         vec![finding("player_unlisted", Severity::Warning)],
     );
     rows[2].label.messages = vec![finding("player_folder_number_invalid", Severity::Error)];
-    rows[3].body = RowBody::Message {
+    rows[3].body = RowBody::Messages(vec![export_grid::RowMessage {
         text: "Old export format".to_owned(),
         tone: Tone::Error,
         buttons: Vec::new(),
-    };
+    }]);
     rows[3].label.messages = vec![finding("export_layout_old", Severity::Error)];
     rows[4].label.messages = vec![finding("export_identified", Severity::Info)];
     rows[5] = with_player_findings(

@@ -4,8 +4,8 @@
 //! tests, which senses the pointer for the detail window.
 
 use egui::{
-    Align, Align2, Color32, FontId, Key, Pos2, Rect, RichText, Sense, TextEdit, TextStyle,
-    UiBuilder, pos2, vec2,
+    Align, Align2, Color32, FontId, Key, Pos2, Rect, Sense, TextEdit, TextStyle, UiBuilder, pos2,
+    vec2,
 };
 use studio_core::theme::palette;
 
@@ -17,7 +17,7 @@ use crate::detail::{
     CellKey, Contents, Detail, EnteredId, Found, GridResponse, OUTLINE_WIDTH, Place, RowButton,
     Sources, open_of,
 };
-use crate::rows::{Columns, IdCell, Line, Row, RowBody, Tone};
+use crate::rows::{Columns, IdCell, Line, Row, RowBody, RowMessage, Tone};
 
 /// A square position's side, and a line's height.
 const SQUARE: f32 = 26.0;
@@ -35,8 +35,8 @@ const ID_WIDTH: f32 = 36.0;
 /// The room between an ID cell's edge and the field typed into it (the draft's 30-wide
 /// input in the 36-wide cell).
 const ID_FIELD_INSET: f32 = 3.0;
-/// The room between a row's message and its first button, and between two buttons (the
-/// draft's `.row` gap).
+/// The room between a row's message texts, their buttons and the next text
+/// (the draft's `.row` gap).
 const MESSAGE_GAP: f32 = 8.0;
 /// The line-name column's width (the draft's `.eu-line`: 44 and 4 at each side).
 const LINE_NAME_WIDTH: f32 = 52.0;
@@ -129,10 +129,10 @@ pub fn show(
                                 text,
                             })
                         }
-                        Some(Answer::Button(index)) => {
+                        Some(Answer::Button(label)) => {
                             row_button = Some(RowButton {
                                 row: row.key.clone(),
-                                index,
+                                label,
                             })
                         }
                         None => {}
@@ -197,8 +197,8 @@ pub fn show(
 enum Answer {
     /// Enter confirmed the text typed into its ID cell.
     Id(String),
-    /// Its message's button at this index was clicked.
-    Button(usize),
+    /// Its message's button was clicked: the button's label.
+    Button(&'static str),
 }
 
 /// Where egui's memory keeps the text typed into the ID cell of the row `row`: keyed by the
@@ -223,7 +223,7 @@ pub fn typed_id(ctx: &egui::Context, row: &str) -> Option<String> {
 fn row_height(row: &Row) -> f32 {
     let lines = match &row.body {
         RowBody::Lines(lines) => lines.len().max(1),
-        RowBody::Message { .. } => 1,
+        RowBody::Messages(_) => 1,
     };
     (SQUARE + SPACING) * lines as f32
 }
@@ -433,54 +433,89 @@ impl Grid<'_> {
                 }
                 None
             }
-            RowBody::Message {
-                text,
-                tone,
-                buttons,
-            } => {
-                let visuals = self.ui.visuals();
-                let colour = match tone {
-                    Tone::Warning => visuals.warn_fg_color,
-                    Tone::Error => visuals.error_fg_color,
-                };
-                let x = layout.groups.first().map_or(layout.last, |(x, _)| *x);
-                let at = pos2(self.left + x, top + SQUARE / 2.0);
-                let font = TextStyle::Body.resolve(self.ui.style());
-                let rect = self
-                    .ui
-                    .painter()
-                    .text(at, Align2::LEFT_CENTER, text, font, colour);
-                self.node(rect, self.id.with("message"), text, Sense::hover());
-                self.buttons(buttons, rect.right() + MESSAGE_GAP, top)
-                    .map(Answer::Button)
+            RowBody::Messages(messages) => {
+                let mut x = self.left + layout.groups.first().map_or(layout.last, |(x, _)| *x);
+                let mut clicked = None;
+                for (index, message) in messages.iter().enumerate() {
+                    let (right, answer) = self.message(message, x, top, index);
+                    x = right + MESSAGE_GAP;
+                    clicked = clicked.or(answer);
+                }
+                clicked.map(Answer::Button)
             }
         };
         // The row is drawn whole on Enter's frame too, so its cells never blink out.
         entered.map(Answer::Id).or(body)
     }
 
-    /// A message's buttons, left to right from `x` on the line whose top is `top`; returns
-    /// the index of the one clicked. They are drawn in a child of the grid's `Ui`, which
-    /// allocates nothing in it: the rows' area keeps the size the rows give it.
-    fn buttons(&mut self, labels: &[&'static str], x: f32, top: f32) -> Option<usize> {
-        if labels.is_empty() {
-            return None;
+    /// One message of a `Messages` row, its text from `x` (in the window, as the painter's
+    /// are) then its buttons, on the line whose top is `top`; returns its right edge, its
+    /// last button's or its text's, and the label of a button clicked this frame.
+    fn message(
+        &mut self,
+        message: &RowMessage,
+        x: f32,
+        top: f32,
+        index: usize,
+    ) -> (f32, Option<&'static str>) {
+        let visuals = self.ui.visuals();
+        let colour = match message.tone {
+            Tone::Warning => visuals.warn_fg_color,
+            Tone::Error => visuals.error_fg_color,
+        };
+        let at = pos2(x, top + SQUARE / 2.0);
+        let font = TextStyle::Body.resolve(self.ui.style());
+        let rect = self
+            .ui
+            .painter()
+            .text(at, Align2::LEFT_CENTER, &message.text, font, colour);
+        self.node(
+            rect,
+            self.id.with(("message", index)),
+            &message.text,
+            Sense::hover(),
+        );
+        if message.buttons.is_empty() {
+            return (rect.right(), None);
         }
+        let (clicked, right) = self.buttons(
+            self.id.with(("buttons", index)),
+            &message.buttons,
+            rect.right() + MESSAGE_GAP,
+            top,
+        );
+        (right, clicked)
+    }
+
+    /// A message's buttons, left to right from `x` on the line whose top is `top`; returns
+    /// the label of the one clicked and the last one's right edge. They are drawn in a
+    /// child of the grid's `Ui`, which allocates nothing in it: the rows' area keeps the
+    /// size the rows give it. `salt` keeps each message's buttons' ids apart.
+    fn buttons(
+        &mut self,
+        salt: egui::Id,
+        labels: &[&'static str],
+        x: f32,
+        top: f32,
+    ) -> (Option<&'static str>, f32) {
         let room = Rect::from_min_max(pos2(x, top), pos2(f32::INFINITY, top + SQUARE));
         let mut buttons = self.ui.new_child(
             UiBuilder::new()
-                .id_salt(self.id.with("buttons"))
+                .id_salt(salt)
                 .max_rect(room)
                 .layout(egui::Layout::left_to_right(Align::Center)),
         );
         buttons.spacing_mut().item_spacing.x = MESSAGE_GAP;
         let mut clicked = None;
-        for (index, label) in labels.iter().enumerate() {
-            if buttons.button(*label).clicked() {
-                clicked = Some(index);
+        let mut right = x;
+        for label in labels {
+            let response = buttons.button(*label);
+            right = right.max(response.rect.right());
+            if response.clicked() {
+                clicked = Some(*label);
             }
         }
-        clicked
+        (clicked, right)
     }
 
     /// One line of cells, its top at `top`; `on_cell` takes each cell's column group, its
@@ -677,14 +712,10 @@ impl Grid<'_> {
         // two frames after the field lost its focus (to Esc, to a click elsewhere), and an
         // Enter pressed then is not the field's.
         let focused = self.ui.memory(|memory| memory.has_focus(field_id));
-        let visuals = self.ui.visuals();
-        let dark = palette(visuals).grid_text_dark;
         let field = TextEdit::singleline(&mut text)
             .id(field_id)
-            .hint_text(RichText::new("???").color(dark))
+            .hint_text("???")
             .font(FontId::monospace(ID_FONT))
-            .text_color(dark)
-            .background_color(visuals.error_fg_color)
             .align(Align2::CENTER_CENTER)
             .margin(egui::Margin::symmetric(2, 2));
         // A child `Ui` allocates nothing in the grid's: the rows' area keeps the size the

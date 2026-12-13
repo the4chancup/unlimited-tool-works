@@ -125,6 +125,28 @@ mod tests {
         }
     }
 
+    /// The same assign under a header whose `ID` and `Name` columns are not first: each
+    /// assigned row carries its input's cells, the `ID` and `Name` cells set and the rest
+    /// emptied.
+    #[test]
+    fn an_assigned_id_finds_its_columns_under_any_header() {
+        let input = "Name\tMin\tID\n/a/\t1\t702\n/co/\t4\t714\n";
+        let egg = TeamName::new("egg").unwrap();
+        for (id, written) in [
+            (
+                713,
+                "Name\tMin\tID\r\n/a/\t1\t702\r\n/co/\t4\t714\r\n/egg/\t\t713\r\n",
+            ),
+            (702, "Name\tMin\tID\r\n/egg/\t\t702\r\n/co/\t4\t714\r\n"),
+        ] {
+            let mut assigned = list(input);
+            assigned.assign(TeamId::new(id).unwrap(), egg.clone());
+            assert_eq!(assigned.write(), written, "{id}");
+            let read_back = list(&assigned.write());
+            assert_eq!(read_back.id_of(&egg), TeamId::new(id).ok(), "{id}");
+        }
+    }
+
     #[test]
     fn a_teams_id_assigned_to_another_team_leaves_the_first_off_the_list() {
         let mut assigned = list(TO_ASSIGN);
