@@ -68,9 +68,11 @@ pub trait StudioTool {
     fn cli_run(&self, matches: &clap::ArgMatches, ctx: &ToolContext) -> Result<u8, CliError>;
 
     /// GUI autorun for `UTW --gui <tool-id> <command>`: performs the parsed command inside the
-    /// GUI as if the user had pressed the corresponding button. Called once after the tool's view
-    /// exists; the tool may queue the action until its own readiness condition holds. Default: no
-    /// command is GUI-runnable, so the launch fails with a message instead of silently opening.
+    /// GUI as if the user had pressed the corresponding button. Called once, before the window
+    /// opens and so before the tool's first `view`: the tool keeps the command and runs it once
+    /// its own readiness condition holds. An `Err` refuses the launch: its text is printed as
+    /// `error: <text>`, and the process exits with code 2, no window opened. Default: no
+    /// command is GUI-runnable, so every launch is refused.
     fn gui_run(&mut self, _matches: &clap::ArgMatches, _ctx: &ToolContext) -> anyhow::Result<()> {
         anyhow::bail!("{} has no GUI-runnable commands", self.id())
     }

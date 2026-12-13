@@ -2053,8 +2053,7 @@ function settingChanged() { saveSettings(); render(); }
 // Browse button of that kind, a number a number input, an enum a combo of its
 // variants) and the row's tip, a sentence for the member (the label's tooltip).
 // The Export upgrader has no settings, so the menu draws no section for it.
-// The Compiler's labels and tips are the build's, but for quick_compile_close_on_success,
-// whose wording its slice builds; the other tools' are sample wording.
+// The Compiler's labels and tips are the build's; the other tools' are sample wording.
 const TOOL_SETTINGS_SPEC = {
   "compiler": [
     ["cpk_name", "Output CPK name", "text", "The name of the CPK the compile makes, without .cpk, when Cup DLC mode is off. The game loads only a CPK its DpFileList.bin lists."],

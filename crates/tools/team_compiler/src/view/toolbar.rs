@@ -125,6 +125,39 @@ pub(crate) fn strip(summary: &Summary) -> Vec<Part> {
     parts
 }
 
+/// Whether the Compile button's main part takes a click.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CompileState {
+    /// It does.
+    Enabled,
+    /// A run is in flight: disabled, with no tooltip.
+    Running,
+    /// Disabled, the tooltip saying why.
+    Off(&'static str),
+}
+
+/// The Compile button's main part in `mode`, from `log` and `served` (whether a
+/// sideloading runtime exists for the selected PES version): what the toolbar draws, and
+/// what a `--gui` launch's compile checks before it starts as a click would.
+pub(crate) fn compile_state(log: &RunLog, mode: Mode, served: bool) -> CompileState {
+    if log.is_running() {
+        return CompileState::Running;
+    }
+    // A Normal-mode run's preflight would stop it before anything is
+    // compiled, so the outdated list is why the installing mode is off; the
+    // loose-file modes install no CPK, and the two Warnings leave it enabled.
+    // A sideload pick the version can no longer serve is off too, since its
+    // click would only reach the preflight's refusal.
+    match mode {
+        Mode::Normal if log.dpfl_outdated() => CompileState::Off(
+            "The game's DpFileList.bin does not list this compile's CPK, so the game would \
+             not load it. Upgrade DpFileList first",
+        ),
+        Mode::Sideload if !served => CompileState::Off(SIDELOAD_UNSERVED_TIP),
+        Mode::Normal | Mode::Sideload | Mode::Test => CompileState::Enabled,
+    }
+}
+
 /// The main part's and the menu's label for `mode` (the draft's `MODES`).
 fn mode_label(mode: Mode) -> &'static str {
     match mode {
@@ -218,16 +251,10 @@ pub(crate) fn show(
                 )
                 .on_hover_text("The output modes");
                 ui.spacing_mut().item_spacing.x = GAP;
-                // A Normal-mode run's preflight would stop it before anything is
-                // compiled, so the outdated list is why the installing mode is off; the
-                // loose-file modes install no CPK, and the two Warnings leave it enabled.
-                // A sideload pick the version can no longer serve is off too, since its
-                // click would only reach the preflight's refusal.
-                let normal_off = *mode == Mode::Normal && log.dpfl_outdated();
-                let sideload_off = *mode == Mode::Sideload && !served;
+                let state = compile_state(log, *mode, served);
                 let compile = add_enabled(
                     ui,
-                    !running && !normal_off && !sideload_off,
+                    state == CompileState::Enabled,
                     egui::Button::new(mode_label(*mode))
                         .min_size(egui::vec2(MAIN_MIN_WIDTH, 0.0))
                         .corner_radius(egui::CornerRadius {
@@ -236,15 +263,9 @@ pub(crate) fn show(
                             ..radius
                         }),
                 );
-                let compile = if !running && normal_off {
-                    compile.on_disabled_hover_text(
-                        "The game's DpFileList.bin does not list this compile's CPK, so the \
-                         game would not load it. Upgrade DpFileList first",
-                    )
-                } else if !running && sideload_off {
-                    compile.on_disabled_hover_text(SIDELOAD_UNSERVED_TIP)
-                } else {
-                    compile
+                let compile = match state {
+                    CompileState::Off(tip) => compile.on_disabled_hover_text(tip),
+                    CompileState::Enabled | CompileState::Running => compile,
                 };
                 if compile.clicked() {
                     intent = Some(Intent::Compile(*mode));

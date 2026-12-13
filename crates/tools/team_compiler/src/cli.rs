@@ -119,6 +119,41 @@ pub(crate) fn command() -> Command {
     TeamCompilerCommand::augment_subcommands(Command::new(TOOL_ID).subcommand_required(true))
 }
 
+/// The output mode of a `UTW --gui compiler compile` launch, whose window compiles the
+/// exports its grid shows as a click on Compile does. So it takes `compile` with `--mode`
+/// alone: `check`, `upgrade-dpfl`, and `compile` given an exports folder or any other
+/// option are refused.
+pub(crate) fn gui_compile_mode(matches: &clap::ArgMatches) -> anyhow::Result<Mode> {
+    let refused = || {
+        anyhow!(
+            "With --gui, the Compiler runs compile alone, with --mode as its only option. \
+             Run anything else without --gui."
+        )
+    };
+    let TeamCompilerCommand::Compile(args) = TeamCompilerCommand::from_arg_matches(matches)? else {
+        return Err(refused());
+    };
+    // Destructured whole, so an option added later is a compile error here until it is
+    // refused too. A flag given reads true and a path given is there, so each test below
+    // holds exactly when its option was given.
+    let CompileArgs {
+        source:
+            SourceArgs {
+                exports_root,
+                exports,
+                timestamps,
+            },
+        mode,
+        no_deploy,
+        edit_mode_closed,
+    } = args;
+    if exports_root.is_some() || !exports.is_empty() || timestamps || no_deploy || edit_mode_closed
+    {
+        return Err(refused());
+    }
+    Ok(mode)
+}
+
 /// Runs a parsed `compiler` command: the preflight, then the command. `running` is the
 /// running-PES probe `compile`'s savefile step asks: the real process list, or a test's.
 pub(crate) fn run(

@@ -83,40 +83,8 @@ fn a_compile_click_through_the_tool_starts_a_run() {
     // reach the log only at a tick with no run in flight, so no row named the export while
     // the run logged: its lines are headed by the export's file name.
     finish_check(&mut tool, &ctx);
-    let weights = |file: &str, count: u16| {
-        format!(
-            "fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player \
-             (file={file}, count={count})"
-        )
-    };
     assert_eq!(
         tool.run_log.texts(),
-        [
-            "Info - /egg/ - export_identified (team=/egg/, id=792)".to_owned(),
-            format!("Info - /egg/ - {}", weights("boots.fmdl", 1662)),
-            format!("Info - /egg/ - {}", weights("fcl_hair.fmdl", 1662)),
-            format!("Info - /egg/ - {}", weights("glove_l.fmdl", 2)),
-            "Info - bin_source (bin=TeamColor.bin, cpk=bundled)".to_owned(),
-            "Info - bin_source (bin=UniColor.bin, cpk=bundled)".to_owned(),
-            "Info - bin_source (bin=UniformParameter.bin, cpk=bundled)".to_owned(),
-            format!("Info - egg Midcup Tracer - {}", weights("boots.fmdl", 1662)),
-            format!(
-                "Info - egg Midcup Tracer - {}",
-                weights("fcl_hair.fmdl", 1662)
-            ),
-            format!("Info - egg Midcup Tracer - {}", weights("glove_l.fmdl", 2)),
-            "Info - egg Midcup Tracer - export_identified (team=/egg/, id=792)".to_owned(),
-            format!(
-                "Info - patch_written (path={}, teams=792)",
-                root.join("output").join("aesthetics_patch.toml").display()
-            ),
-            format!(
-                "Warning - savefile_missing (patch={}, path={}, command={})",
-                root.join("output").join("aesthetics_patch.toml").display(),
-                root.join("save").join("EDIT00000000").display(),
-                crate::output::savefile::APPLY_COMMAND
-            ),
-            "Info - Run finished with exit code 0".to_owned(),
-        ]
+        tracer_compile_log(root, "egg Midcup Tracer")
     );
 }

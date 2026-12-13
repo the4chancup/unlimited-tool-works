@@ -375,6 +375,17 @@ impl StudioApp {
         self
     }
 
+    /// Opens the window on the tool with `id` in place of the one `last_tool` names, and
+    /// records it in `last_tool` as a switch to it does. An id no tool has, or a
+    /// command-line-only tool's, is ignored. `run_gui_mode` calls this once with the tool
+    /// of a `--gui <tool-id> <command>` launch, `None` on every other launch.
+    pub fn with_active_tool(mut self, id: Option<&str>) -> StudioApp {
+        if let Some(id) = id {
+            self.switch_to(id);
+        }
+        self
+    }
+
     /// The window's own session folder's name, which Report a problem's
     /// earlier-sessions list leaves out: `run_gui_mode` calls this once
     /// with `session_folder_name` of the header it made. `None` when the
@@ -1229,6 +1240,31 @@ mod tests {
         frame(&egui_ctx, &mut app, Vec::new(), true);
         assert_eq!(app.active, 1, "the GUI reopens on the second tool");
         assert_eq!(calls[1].views(), 1);
+    }
+
+    // ST-RUN-03
+    #[test]
+    fn a_gui_launch_opens_on_its_tool_whatever_last_tool_names() {
+        let dir = TestDir::new("shell_opened_on_tool");
+        let mut settings = test_settings(dir.path());
+        settings.common.last_tool = Some("a".to_owned());
+        let (a, calls_a) = stub("a", "A", None);
+        let (b, calls_b) = stub("b", "B", None);
+        let Shell { app, calls, .. } = shell_with(
+            settings,
+            vec![a, b],
+            &[],
+            Some(dir.path().to_path_buf()),
+            vec![calls_a, calls_b],
+        );
+        let mut app = app.with_active_tool(Some("b"));
+        frame(&test_context(), &mut app, Vec::new(), true);
+        assert_eq!(app.active, 1);
+        assert_eq!(
+            (calls[0].views(), calls[1].views()),
+            (0, 1),
+            "the first frame draws the named tool's view alone"
+        );
     }
 
     // The context's per-version exe checks re-list on the window's regained

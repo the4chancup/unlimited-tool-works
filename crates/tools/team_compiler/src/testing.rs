@@ -10,7 +10,7 @@ use aesthetics_export::test_exports::TestExport;
 use aesthetics_export::{ResolvedAestheticsExport, ValidationContext, parse_listing};
 use crossbeam_channel::{Receiver, unbounded};
 use pes_version::PesVersion;
-use studio_core::{AppPaths, ExportId, PipelineEventEnvelope, Settings, ToolContext};
+use studio_core::{AppPaths, ExportId, PipelineEventEnvelope, Settings, ShellRequest, ToolContext};
 use teams_list::TeamsList;
 
 use crate::bins::Rgb;
@@ -117,6 +117,15 @@ pub(crate) fn install_pes(root: &Path) {
 /// merged in. Its shell channels have no consumer. `savefile_path` names a file under `root`
 /// rather than the `auto` default, whose discovery would find the developer's own save.
 pub(crate) fn tool_context(root: &Path, extra: &str) -> ToolContext {
+    tool_context_with_requests(root, extra).0
+}
+
+/// `tool_context`'s context, and the receiving end of its shell requests, so a test reads
+/// what the tool asked of the shell (a close).
+pub(crate) fn tool_context_with_requests(
+    root: &Path,
+    extra: &str,
+) -> (ToolContext, Receiver<ShellRequest>) {
     let text = format!(
         "[common]\npes_version = 21\npes_folder_path = '{}'\n{extra}",
         root.join("PES").display()
@@ -130,8 +139,8 @@ pub(crate) fn tool_context(root: &Path, extra: &str) -> ToolContext {
     settings.set_tool(TOOL_ID, tool);
     settings.merge_defaults(TOOL_ID, &default_table());
     let (events_tx, _events_rx) = unbounded();
-    let (requests_tx, _requests_rx) = unbounded();
-    ToolContext::new(
+    let (requests_tx, requests_rx) = unbounded();
+    let ctx = ToolContext::new(
         Arc::new(Mutex::new(settings)),
         AppPaths {
             exe_dir: root.to_path_buf(),
@@ -139,7 +148,8 @@ pub(crate) fn tool_context(root: &Path, extra: &str) -> ToolContext {
         },
         events_tx,
         requests_tx,
-    )
+    );
+    (ctx, requests_rx)
 }
 
 /// Run events over a context of their own, timed as a `--timestamps` run's when `timestamps`,

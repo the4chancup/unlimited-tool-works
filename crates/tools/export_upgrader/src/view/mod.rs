@@ -136,7 +136,7 @@ impl Tool {
         };
         match run.poll(|envelope| self.append_event(envelope)) {
             Polled::Running(run) => self.run = Some(run),
-            Polled::Ended(lines) => {
+            Polled::Ended { lines, .. } => {
                 self.lines.extend(lines);
                 self.finish_run(ctx);
             }

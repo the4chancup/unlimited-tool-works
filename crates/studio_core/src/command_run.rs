@@ -22,11 +22,17 @@ pub struct CommandRun {
 pub enum Polled {
     /// The run is still going; the `CommandRun` comes back for the next poll.
     Running(CommandRun),
-    /// The run has ended; the lines are its closing ones. A command that returned `Ok`
-    /// gives one `Info` line with its exit code; one that returned a `CliError` gives the
-    /// error's text as an `Error` line, then an `Info` line with its exit code; one that
-    /// panicked gives one `Error` line saying the run crashed.
-    Ended(Vec<LogLine>),
+    /// The run has ended.
+    Ended {
+        /// Its closing lines. A command that returned `Ok` gives one `Info` line with its
+        /// exit code; one that returned a `CliError` gives the error's text as an `Error`
+        /// line, then an `Info` line with its exit code; one that panicked gives one
+        /// `Error` line saying the run crashed.
+        lines: Vec<LogLine>,
+        /// The exit code those lines name: the one the command returned, or its
+        /// `CliError`'s. `None` for a command that panicked.
+        exit_code: Option<u8>,
+    },
 }
 
 impl CommandRun {
@@ -44,7 +50,7 @@ impl CommandRun {
 
     /// Hands each event sent so far to `each`, in order. While the thread runs, returns
     /// `Running(self)`. Once it has ended: joins it, hands over the events left, and returns
-    /// `Ended` with the closing lines.
+    /// `Ended` with the closing lines and the exit code.
     pub fn poll(self, mut each: impl FnMut(&PipelineEventEnvelope)) -> Polled {
         if self.thread.is_finished() {
             // The end is checked before the last drain: a thread that has ended has sent all
@@ -52,7 +58,15 @@ impl CommandRun {
             // which this run's end would then drop.
             let outcome = self.thread.join();
             drain(&self.events, &mut each);
-            return Polled::Ended(ended_lines(outcome));
+            let exit_code = match &outcome {
+                Ok(Ok(code)) => Some(*code),
+                Ok(Err(error)) => Some(error.exit_code),
+                Err(_) => None,
+            };
+            return Polled::Ended {
+                lines: ended_lines(outcome),
+                exit_code,
+            };
         }
         drain(&self.events, &mut each);
         Polled::Running(self)
@@ -136,16 +150,18 @@ mod tests {
         }
     }
 
-    /// The events and the `Ended` lines' texts of a run of `command`, polled once its thread
-    /// has ended.
+    /// The events, the `Ended` lines' texts and the exit code of a run of `command`, polled
+    /// once its thread has ended.
     fn ended_texts(
         command: impl FnOnce(&ToolContext) -> Result<u8, CliError> + Send + 'static,
-    ) -> (Vec<PipelineEventEnvelope>, Vec<String>) {
+    ) -> (Vec<PipelineEventEnvelope>, Vec<String>, Option<u8>) {
         let run = CommandRun::start(&context(), command);
         wait_finished(&run);
         let mut seen = Vec::new();
         match run.poll(|envelope| seen.push(envelope.clone())) {
-            Polled::Ended(lines) => (seen, lines.iter().map(LogLine::text).collect()),
+            Polled::Ended { lines, exit_code } => {
+                (seen, lines.iter().map(LogLine::text).collect(), exit_code)
+            }
             Polled::Running(_) => panic!("a finished run must poll as ended"),
         }
     }
@@ -159,7 +175,7 @@ mod tests {
         wait_finished(&run);
         let mut seen = Vec::new();
         let ended = match run.poll(|envelope| seen.push(envelope.clone())) {
-            Polled::Ended(lines) => lines,
+            Polled::Ended { lines, .. } => lines,
             Polled::Running(_) => panic!("a finished run must poll as ended"),
         };
         assert_eq!(seen, [envelope()], "the event sent as the command returned");
@@ -170,32 +186,34 @@ mod tests {
     }
 
     #[test]
-    fn an_ended_run_s_closing_lines() {
-        assert_eq!(
-            ended_texts(|_| Ok(0)).1,
-            ["Info - Run finished with exit code 0"]
-        );
-        assert_eq!(
-            ended_texts(|_| Ok(1)).1,
-            ["Info - Run finished with exit code 1"]
-        );
-        assert_eq!(
-            ended_texts(|_| Err(CliError::new(2, anyhow::anyhow!("the command refused")))).1,
-            [
-                "Error - the command refused",
-                "Info - Run ended with exit code 2",
-            ]
-        );
+    fn an_ended_run_s_closing_lines_and_exit_code() {
+        for (outcome, lines, exit_code) in [
+            (Ok(0), &["Info - Run finished with exit code 0"][..], 0),
+            (Ok(1), &["Info - Run finished with exit code 1"], 1),
+            (
+                Err(CliError::new(2, anyhow::anyhow!("the command refused"))),
+                &[
+                    "Error - the command refused",
+                    "Info - Run ended with exit code 2",
+                ],
+                2,
+            ),
+        ] {
+            let (_, texts, code) = ended_texts(move |_| outcome);
+            assert_eq!(texts, lines);
+            assert_eq!(code, Some(exit_code), "{lines:?}");
+        }
     }
 
     #[test]
     fn a_panicking_command_hands_over_its_events_then_ends_with_the_crash_line() {
-        let (seen, lines) = ended_texts(|ctx| -> Result<u8, CliError> {
+        let (seen, lines, exit_code) = ended_texts(|ctx| -> Result<u8, CliError> {
             ctx.emit(envelope());
             panic!("the command panicked")
         });
         assert_eq!(seen, [envelope()], "the event sent before the panic");
         assert_eq!(lines, ["Error - Run stopped because it crashed"]);
+        assert_eq!(exit_code, None, "a run that panicked has no exit code");
     }
 
     #[test]
@@ -234,7 +252,7 @@ mod tests {
         wait_finished(&run);
         let mut seen = Vec::new();
         match run.poll(|envelope| seen.push(envelope.clone())) {
-            Polled::Ended(lines) => assert_eq!(
+            Polled::Ended { lines, .. } => assert_eq!(
                 lines.iter().map(LogLine::text).collect::<Vec<_>>(),
                 ["Info - Run finished with exit code 0"],
             ),

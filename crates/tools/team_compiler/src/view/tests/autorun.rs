@@ -1,0 +1,240 @@
+//! A `UTW --gui compiler compile` launch's autorun: the command `gui_run` accepts, the compile
+//! that starts by itself once the grid's first check ends, and the window's close after it.
+
+use super::*;
+use crate::testing::tool_context_with_requests;
+use crate::{Autorun, cli};
+
+/// The `compiler` command line's matches for `args`, as a `UTW --gui compiler <args>` launch
+/// hands them to `gui_run`.
+fn gui_matches(args: &[&str]) -> clap::ArgMatches {
+    cli::command()
+        .try_get_matches_from(std::iter::once(TOOL_ID).chain(args.iter().copied()))
+        .unwrap()
+}
+
+/// The settings line that turns `quick_compile_close_on_success` on.
+const CLOSE_ON_SUCCESS: &str = "[compiler]\nquick_compile_close_on_success = true\n";
+
+/// Whether the tool asked the shell to close the window, among the requests `requests`
+/// received so far.
+fn asked_to_close(requests: &Receiver<ShellRequest>) -> bool {
+    requests
+        .try_iter()
+        .any(|request| request == ShellRequest::Close)
+}
+
+/// A launch's autorun from the window's first frame on: no run while the grid's first check
+/// goes, a run started by itself at the check's end, then ticks until that run and the check
+/// after it have ended. Returns the nodes of the frame after.
+fn autorun_through(
+    tool: &mut Tool,
+    ctx: &ToolContext,
+    window: &mut Headless,
+) -> Vec<accesskit::Node> {
+    // The first frame starts the grid's check; no tick has polled it yet.
+    window.frame(Vec::new(), |ui| tool.view(ui, ctx));
+    assert!(
+        !tool.run_log.is_running(),
+        "no run starts before the check ends"
+    );
+    assert!(
+        tool.live_check.is_running(),
+        "the first frame started the check"
+    );
+    finish_check(tool, ctx);
+    assert!(
+        tool.run_log.is_running(),
+        "the tick that saw the check end started the run"
+    );
+    poll_until_done(|| {
+        tool.tick(ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(tool, ctx);
+    window.frame(Vec::new(), |ui| tool.view(ui, ctx)).1
+}
+
+// TC-GUI-18
+#[test]
+fn an_autorun_compiles_once_the_first_check_ends_as_a_click_does() {
+    let temp = sandbox("view_autorun");
+    let root = temp.path();
+    install_pes(root);
+    let (ctx, requests) = tool_context_with_requests(root, "");
+    let mut tool = Tool::new();
+    tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
+    let mut window = Headless::new();
+    let nodes = autorun_through(&mut tool, &ctx, &mut window);
+    // The run started once the check had listed the row, so the run's lines are headed
+    // by its label, as a click's are once the grid shows the row.
+    assert_eq!(tool.run_log.texts(), tracer_compile_log(root, "/egg/"));
+    assert!(labeled(&nodes, "Compile"));
+    assert!(
+        !asked_to_close(&requests),
+        "quick_compile_close_on_success is off by default"
+    );
+}
+
+// TC-GUI-18
+#[test]
+fn an_autorun_runs_the_launch_s_mode_and_the_button_reads_it() {
+    let temp = sandbox("view_autorun_test_mode");
+    let root = temp.path();
+    install_pes(root);
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    tool.gui_run(&gui_matches(&["compile", "--mode", "test"]), &ctx)
+        .unwrap();
+    let mut window = Headless::new();
+    let nodes = autorun_through(&mut tool, &ctx, &mut window);
+    assert_eq!(
+        tool.run_log.texts().last().map(String::as_str),
+        Some("Info - Run finished with exit code 0")
+    );
+    // Test mode unpacks the export into the output folder's `test_output/` and installs
+    // nothing: a normal run would have put the CPK in the game's `download/`.
+    assert!(
+        root.join("output/test_output/egg Midcup Tracer").is_dir(),
+        "the test output holds the export"
+    );
+    assert!(!root.join("PES/download/4cc_99_test.cpk").exists());
+    assert!(labeled(&nodes, "Test output"));
+}
+
+// TC-GUI-18
+#[test]
+fn with_the_setting_on_only_an_autorun_ending_with_code_0_closes_the_window() {
+    for (name, disallowed, exit_code, closes) in [
+        ("view_autorun_close_clean", false, 0, true),
+        ("view_autorun_close_errors", true, 1, false),
+    ] {
+        let temp = sandbox(name);
+        let root = temp.path();
+        install_pes(root);
+        if disallowed {
+            // A file type an export may not hold, an Error with the strict check on (its
+            // default): the run ends with exit code 1.
+            add_file(
+                root,
+                "egg Midcup Tracer/Players/05 - The Chad Stormworks Player/readme.doc",
+                b"notes",
+            );
+        }
+        let (ctx, requests) = tool_context_with_requests(root, CLOSE_ON_SUCCESS);
+        let mut tool = Tool::new();
+        tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
+        autorun_through(&mut tool, &ctx, &mut Headless::new());
+        assert_eq!(
+            tool.run_log.texts().last().cloned(),
+            Some(format!("Info - Run finished with exit code {exit_code}")),
+            "{name}"
+        );
+        assert_eq!(asked_to_close(&requests), closes, "{name}");
+    }
+}
+
+// TC-GUI-18
+#[test]
+fn a_compile_clicked_after_the_autorun_never_closes_the_window() {
+    let temp = sandbox("view_autorun_then_click");
+    let root = temp.path();
+    install_pes(root);
+    let (ctx, requests) = tool_context_with_requests(root, "");
+    let mut tool = Tool::new();
+    tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
+    let mut window = Headless::new();
+    let nodes = autorun_through(&mut tool, &ctx, &mut window);
+    assert!(!asked_to_close(&requests), "the setting is off");
+
+    let mut table = ctx.tool_settings(TOOL_ID);
+    table.insert(
+        "quick_compile_close_on_success".to_owned(),
+        toml::Value::Boolean(true),
+    );
+    ctx.set_tool_settings(TOOL_ID, table);
+    click_labeled(&mut window, &nodes, "Compile", &mut tool, &ctx);
+    assert!(tool.run_log.is_running(), "the click started a run");
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    assert_eq!(
+        tool.run_log.texts().last().map(String::as_str),
+        Some("Info - Run finished with exit code 0")
+    );
+    assert!(
+        !asked_to_close(&requests),
+        "a clicked compile keeps the window open, the setting on"
+    );
+    finish_check(&mut tool, &ctx);
+}
+
+// TC-GUI-18
+#[test]
+fn an_outdated_list_drops_a_normal_autorun_and_test_mode_still_runs() {
+    for (name, args, runs) in [
+        ("view_autorun_outdated", &["compile"][..], false),
+        (
+            "view_autorun_outdated_test",
+            &["compile", "--mode", "test"],
+            true,
+        ),
+    ] {
+        let temp = sandbox(name);
+        let root = temp.path();
+        install(root, 2017, &pes17_list(), None);
+        let ctx = tool_context_at(root, PesVersion::Pes17);
+        let mut tool = Tool::new();
+        tool.gui_run(&gui_matches(args), &ctx).unwrap();
+        let mut window = Headless::new();
+        window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+        finish_check(&mut tool, &ctx);
+        assert!(
+            tool.run_log.dpfl_outdated(),
+            "{name}: premise, the check found the outdated list"
+        );
+        for _ in 0..3 {
+            tool.tick(&ctx);
+        }
+        assert_eq!(tool.run_log.is_running(), runs, "{name}");
+        poll_until_done(|| {
+            tool.tick(&ctx);
+            tool.run_log.is_running()
+        });
+        assert_eq!(tool.autorun, Autorun::Idle, "{name}");
+    }
+}
+
+// ST-RUN-03
+#[test]
+fn gui_run_takes_compile_with_mode_alone() {
+    let ctx = settings_only_context();
+    for args in [
+        &["check"][..],
+        &["upgrade-dpfl"],
+        &["compile", "exports"],
+        &["compile", "--export", "a Full Aesthetics Export"],
+        &["compile", "--timestamps"],
+        &["compile", "--no-deploy"],
+        &["compile", "--edit-mode-closed"],
+    ] {
+        let Err(error) = Tool::new().gui_run(&gui_matches(args), &ctx) else {
+            panic!("{args:?} is refused");
+        };
+        assert_eq!(
+            error.to_string(),
+            "With --gui, the Compiler runs compile alone, with --mode as its only option. \
+             Run anything else without --gui.",
+            "{args:?}"
+        );
+    }
+    for (args, mode) in [
+        (&["compile"][..], Mode::Normal),
+        (&["compile", "--mode", "sideload"], Mode::Sideload),
+    ] {
+        let mut tool = Tool::new();
+        tool.gui_run(&gui_matches(args), &ctx).unwrap();
+        assert_eq!(tool.autorun, Autorun::Queued(mode), "{args:?}");
+    }
+}

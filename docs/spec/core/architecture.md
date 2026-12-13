@@ -159,8 +159,7 @@ crates/studio_core/src/
 │   └── location.rs   #   data-location resolution (portable data/ vs config dir)
 ├── shell/
 │   ├── mod.rs        #   StudioApp: eframe::App, panel layout, logic/ui split, tool registry
-│   ├── launch.rs     #   argument parsing for the four launch modes (the --gui autorun is
-│   │                 #   refused until Phase 8)
+│   ├── launch.rs     #   argument parsing for the four launch modes
 │   ├── first_run.rs  #   the first-run dialog: where settings and data live
 │   ├── taskbar.rs    #   on Windows, what a Shift+click or middle click on the taskbar starts
 │   ├── update_dialog.rs  # the update offer, Update now's progress and the restart
@@ -303,10 +302,25 @@ The binary has four launch modes, distinguished by its arguments:
 | `UTW` | GUI, the tool the `last_tool` setting names active (the first window tool when it names none) |
 | `UTW <tool-id> <command> [args]` | Headless CLI: the tool's `cli_run`, console output, exit code |
 | `UTW help [<chapter> [<topic>]]`, `UTW help --export <folder>` | The help's Markdown: the chapter list, a chapter or a topic printed, or every chapter written under the folder |
-| `UTW --gui <tool-id> <command> [args]` | GUI autorun, refused with exit code 2 until it is built (`plans/core/architecture.md` "Launch modes") |
+| `UTW --gui <tool-id> <command> [args]` | GUI autorun: the window opens on the tool, which runs the command as if its button were pressed |
 
 `--gui` is a global flag parsed by `UTW` before tool dispatch, so no tool's `clap::Command`
 knows about it.
+
+The autorun's arguments go through the tool's own command-line parser (one grammar for both
+modes), and the shell hands the parsed command to the tool's `gui_run` (the trait below) before
+the window opens. A command the tool's `gui_run` does not take is refused with its message and
+exit code 2, and so is every command of a tool whose window this build does not open. A refusal
+comes before the log, the crash monitor and the session's recording start, so a refused launch
+leaves none of them behind. A launch that goes on opens the window on the tool and records it as
+the last tool, as a click on its sidebar entry does.
+
+A tool decides when the command runs. The Compiler keeps it until the first check of the exports
+has ended, then runs it as a Compile click would, with the command's mode picked in the button's
+dropdown. When that click would be disabled (the button's tip says why: a DpFileList that does
+not list the CPK, or no sideloading for the selected version), nothing runs and the window
+stays open. The Compiler's `compile` is the one command it takes
+(`team_compiler/settings.md` "CLI").
 
 ### Tool plugin interface
 
@@ -359,13 +373,12 @@ pub trait StudioTool {
     fn cli_command(&self) -> clap::Command;
     fn cli_run(&self, matches: &clap::ArgMatches, ctx: &ToolContext) -> Result<u8, CliError>;
 
-    /// GUI autorun for `UTW --gui <tool-id> <command>` (see "Launch modes"):
-    /// perform the already-parsed CLI command inside the GUI, as if the user had
-    /// pressed the corresponding button. Called once by the shell after the
-    /// tool's view has been created; the tool may queue the action until its
-    /// own readiness condition holds (the Compiler waits for the initial
-    /// exports check). Default: no command is GUI-runnable, so the launch fails
-    /// with a message instead of silently opening the GUI.
+    /// GUI autorun for `UTW --gui <tool-id> <command>` (see "Launch modes"): performs the parsed
+    /// command inside the GUI as if the user had pressed the corresponding button. Called once,
+    /// before the window opens and so before the tool's first `view`: the tool keeps the command
+    /// and runs it once its own readiness condition holds. An `Err` refuses the launch: its text
+    /// is printed as `error: <text>`, and the process exits with code 2, no window opened.
+    /// Default: no command is GUI-runnable, so every launch is refused.
     fn gui_run(&mut self, matches: &clap::ArgMatches, ctx: &ToolContext) -> anyhow::Result<()> {
         anyhow::bail!("{} has no GUI-runnable commands", self.id())
     }

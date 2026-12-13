@@ -213,6 +213,10 @@ fn each_checkbox_turns_its_own_key_over() {
         ("Cup DLC mode", "multicpk_mode"),
         ("Strict file type check", "strict_file_type_check"),
         ("Keep folders with errors", "pass_through"),
+        (
+            "Close after quick compile",
+            "quick_compile_close_on_success",
+        ),
     ] {
         let before = ctx.tool_settings(TOOL_ID);
         let on = before[key].as_bool().expect("premise: a bool");
@@ -385,6 +389,10 @@ fn every_row_s_label_tooltip_leads_with_its_settings_key() {
         ("Strict file type check", "strict_file_type_check"),
         ("Keep folders with errors", "pass_through"),
         ("Teams list file", "teams_list_path"),
+        (
+            "Close after quick compile",
+            "quick_compile_close_on_success",
+        ),
     ] {
         let lead = format!("{key}: ");
         tooltip_where(

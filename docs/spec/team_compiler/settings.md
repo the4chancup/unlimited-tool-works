@@ -45,6 +45,7 @@ differing new default is a deliberate decision, explained in the Controls column
 | `strict_file_type_check` | 1 | same | Disallowed file types are errors vs info notes (`file_type_disallowed`) |
 | `pass_through` | 0 | same | Keep folders with errors instead of discarding them (cup DLC workflow) |
 | `teams_list_path` | `teams_list.txt` (hardcoded, beside the exe) | `teams_list.txt` | Location of the working teams list; relative paths resolve in the data directory (see "Path resolution"). Created from the embedded list on first run |
+| `quick_compile_close_on_success` | - | 0 | After a compile the `--gui` launch started (`UTW --gui compiler compile`, see "CLI"), close the window when the run exits with code 0: no Error finding (so no export skipped for one) and no failed install in the game. Any other end leaves it open so the grid and log can be reviewed. Warnings alone still close it (they are in the logs, as Red's `pause_allow = 0` reasoned). Never applies to a Compile click |
 
 In the settings file the 0/1 settings are TOML booleans (`pass_through = false`).
 
@@ -52,7 +53,7 @@ A setting enters `TeamCompilerSettings` and `default_settings()` with the phase 
 it, not before, so no key is written that nothing honors yet. The compiler reads `cpk_name`,
 `output_folder_path`, `savefile_path`, `multicpk_mode`, `teams_cpk_name`, `cpk_part_max_size`,
 `bins_cpk_name`, `refs_cpk_name`, `dds_compression`, `strict_file_type_check`, `pass_through`
-and `teams_list_path`.
+and `teams_list_path`; its window reads `quick_compile_close_on_success`.
 
 A missing key loads as its default. A key of the wrong type is a configuration error (exit code
 2, naming the key).
@@ -132,7 +133,16 @@ resolved export source.
 UTW compiler compile [exports-root] [--mode normal|test|sideload] [--export <path>]... [--no-deploy] [--edit-mode-closed]
 UTW compiler check [exports-root] [--export <path>]...
 UTW compiler upgrade-dpfl [--yes]      # replace the installed DpFileList with the bundled official one
+UTW --gui compiler compile [--mode normal|test|sideload]   # the window compiles once (core "Launch modes")
 ```
+
+The `--gui` form takes `compile` alone (`check` is meaningless in the window, where checking is
+live), with `--mode` as its one option. The window compiles the exports its grid shows, from
+the `exports_folder_path` setting, as a click does. An exports folder or `--export` would
+compile something the grid does not show, and the other options would make the run differ from
+a click's, so each is refused at startup (exit code 2, no window), as `check` is. The compile
+waits until the first check of the exports has ended, then starts as a Compile click in that
+mode would; `quick_compile_close_on_success` says whether the window closes when it ends.
 
 (Refreshing `teams_list.txt` from a savefile is the Save editor's `export-teams-list`; see the
 [Save editor spec](../save_editor.md) "CLI".)
