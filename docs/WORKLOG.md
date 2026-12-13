@@ -47,7 +47,7 @@ each line saying what it waits on.
   which need the window in front (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
-  (`s2autorunfix`), and Astra's round is owed. Astra's round over the Squad screen's cells selected apart is
+  (`s2autorunfix`), and Astra's round has reported, its rulings next (`A1autorun`). Astra's round over the Squad screen's cells selected apart is
   ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop owed. Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
@@ -63,7 +63,8 @@ each line saying what it waits on.
   window's run strip, Cancel and close prompt, shared with the Compiler, are mapped (the upgrader's `strip`),
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
-  mapped, its slices being drawn up. The thirteen mutants the last mutation run missed in
+  mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), their SWE-2 round owed, and
+  the compile's per-task events are being built (`runevents`). The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
@@ -953,9 +954,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              The repaint test's `> 0` and the click test's exit-1 row each seen red on its wrong version
              (`.tmp/lead/s2autorunfix_red.log`); team_compiler's tests, clippy, fmt and the text gates
              (`.tmp/lead/s2autorunfix_verify.log`)
-         - [ ] **A1autorun** Astra's one round over the `--gui` launch (shell side, the Compiler's code, its
-           tests), after `s2autorunfix`: waits for the Codex window from 2026-12-14 00:08 (a reminder set), the
-           one before it taken by `A1sqsparse`'s two parts. Briefed 2026-12-13 in
+         - [/] **A1autorun** Astra's one round over the `--gui` launch (shell side, the Compiler's code, its
+           tests), after `s2autorunfix`: ran on Codex `brother` 2026-12-14 00:09 to 00:20, 18 concerns
+           (`.tmp/a1autorun.report.md` in its worktree), the rulings next. Briefed 2026-12-13 in
            `4cc-studio-temp/review_a1autorun` at `538d7ae06` (`.tmp/a1autorun.md`, one part: the slice's three diffs,
            both fix slices and `cbebsurvfix`'s tests of the launch; the SWE-2 rulings copied in as
            `.tmp/autorun_rulings.md`)
@@ -1149,15 +1150,24 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        bar, and the window keeps no cell state during a run; a dropped export's cells are already Blocked
        from the check. To slice: events per task, the window's cell states, then the bar, each drafted
        against `team_compiler.js` `startRun` and `sweepEl`
-       - [ ] **runevents** the compile sends a `FolderStatus` per task: `Processing` from its worker as it
-         starts, its outcome from the writer as its batch commits
-       - [ ] **runcells** the window's cells take the run's outcomes (`plans/team_compiler/gui.md` "Cell
-         states", the paragraphs after the no-op compile; DECISIONS 2026-12-13), fed by events in its
-         tests, so it runs beside `runevents`
+       - [~] **runevents** the compile sends a `FolderStatus` per task: `Processing` from its worker as it
+         starts, its outcome from the writer as its batch commits. On SWE-2 Flash from 2026-12-14 00:14 in
+         `4cc-studio-temp/sk_runevents` at `d5b2835ec` (brief `.tmp/brief_runevents.md` there)
+       - [x] **runcells** 2026-12-14, the window's cells take the run's outcomes (`plans/team_compiler/gui.md`
+         "Cell states", the paragraphs after the no-op compile; DECISIONS 2026-12-13), fed by events in its
+         tests. Merged (`sk/runcells`, `90f99294c`): SWE-2 Flash, 31 minutes, landed first time. The lead's
+         fixes: the label counts what each cell shows (its outcome raised by its ring), which the brief's
+         test 5 fixture had contradicted; a reset keeps `RunCells`' version rising, so the shown rows never
+         meet an old count; the scope-to-cell match shared (`scope_target`); a `_` arm over `FolderStatus`
+         named. Each fix seen red on its wrong version (`.tmp/lead/p84perturb/runcells_list.py`)
+         - [ ] **S1runcells** the SWE-2 round over `runcells` (its loop, then Astra's round), owed
        - [ ] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is
-       - [ ] **rundrop** [after runcells] TC-GUI-14: a dropped export's cells each name the export-level
-         cause in their detail window
+       - [ ] **rundrop** [after runevents, runcells] TC-GUI-14's test through the Compiler's window: a
+         dropped export's cells stay blocked through a compile, no task of it runs, and a folder with a
+         DropFile finding ends done with errors. The blocked cell's cause line is already built
+         (`export_grid/src/detail.rs`, `Blocked: this export is skipped (…)`, its tests in
+         `detail/tests.rs`), so this is a test slice unless the test finds a gap
        - [ ] **runlook** [after run] the maintainer's look at a compile run in the window, on exports
          that pass the check (the maintainer, 2026-12-12, answering the grid's first card: it looks
          fine so far, and the verdict waits for such a run). Its card goes on the tasks page once
