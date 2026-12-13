@@ -77,6 +77,38 @@ bottom and paste the text into the chat.</p>
   <textarea class="own" placeholder="How to change it, or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="upgrader-read-log-leftovers">
+  <h3>The Export upgrader's log lists what the upgrade leaves out before any run</h3>
+  <p class="from">From: <code>DECISIONS.md</code> "the Compiler's detail window, log lines, counts and
+  log start" (2026-11-22); <code>plans/export_upgrader.md</code>, the Gloves line's bullet ("each finding
+  stands on one cell, the one its log line acts for")</p>
+  <p>Before any run, the window reads every old export and its log lists what the read found, one
+  line per finding. The draft listed the findings on faces, portraits, kits and team files there,
+  but kept the ones on the left-out count (<code>3 out</code>) for the run's end. Now they are listed
+  with the rest, after the export's other lines, and the run's end still lists them for each export
+  it writes. The look passed over: no left-out line until a run, so
+  the count's cell would hold Warnings the log does not show.</p>
+  <div class="shots">
+    <figure><img src="img/eu_readlog_before.png" alt="The log before any run: /egg/'s empty roster slot and /@/'s missing team, nothing else"><figcaption>Before: the draft until now</figcaption></figure>
+    <figure><img src="img/eu_readlog_after.png" alt="The same log with three more Warning lines for /egg/: a boots folder no player wears, a second face folder for player 05, and Other/readme.txt"><figcaption>Now: the draft, and the build in progress</figcaption></figure>
+  </div>
+  <p><b>The <code>spolsky</code> checks:</b></p>
+  <ol>
+    <li>Works with no help text: each line names its code and its path. No change.</li>
+    <li>The lines explain themselves: resting on one opens its cell's window, as every other line
+    does. No change.</li>
+    <li>Someone who reads nothing: nothing to choose; the export still upgrades. No change.</li>
+    <li>A question that says the member erred: none is asked. No change.</li>
+    <li>Every word earning its place: the lines are the run's own, word for word. No change.</li>
+    <li>A cold run: none, since no screen or wording is new.</li>
+  </ol>
+  <div class="options">
+    <label class="opt"><input type="radio" value="keep"><b>Keep it</b></label>
+    <label class="opt"><input type="radio" value="change"><b>Change it</b></label>
+  </div>
+  <textarea class="own" placeholder="How to change it, or a note (optional)"></textarea>
+</section>
+
 
 <div class="picks">
   <button id="copy">Copy my answers</button>

@@ -57,7 +57,7 @@ each line saying what it waits on.
   in three slices, the first, its frame filled for the label and the face cells, merged (`window`), the second, the other
   cells' paths, merged too (`paths`), both their SWE-2 rounds owed; their look is taken, and a kit's config
   missing from its From is fixed and merged (`detailfix`); the third, the read's findings as log lines
-  (`log`), is mapped and drafted, its brief next. The thirteen mutants the last mutation run missed in
+  (`log`), is merged, its SWE-2 round owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`).
@@ -1092,6 +1092,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          export file rewritten with its own bytes started none). The Checking look departs from the draft,
          whose `idCell` has no such case: the cell takes the Checking colours and offers no field
          (`7da7b0b2a`, `S1gridids`), so it gets a `ui_decisions.html` card with both looks once captured.
+         A free monitor alone does not unblock it: the capture needs a check that lasts. Next try: the
+         scratch exports folder filled with a library day's exports (`C:/Data/4cc/Lab/VGL27 Friendlies/Exports/`)
+         so the check after Yes runs for seconds, and `gui.py`'s posted click then its PrintWindow capture at
+         once, neither of which takes the foreground
          The draft's question was taken with 714, since its sample asks only for IDs 701 to 748
          (`COMPILE_TEAMS`)
        - [x] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
@@ -12052,8 +12056,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               14:05 and 14:14, the last ending 14:32; ruled 14:44 (`.tmp/duck_rulings.md`, `S1detaila`): 10 of 14
               accepted, all docs but the Compiler legend's words, none of reach (a), so part a's loop ends.
               Part b ran 15:30 to 16:05, ruled 16:06 (`S1detailb`): 3 of 13 accepted, one of reach (a)
-              (PMMM's VGL27 export: 11 gloves folders that merge show no To), so part b's loop ends. Part c's
-              trio started 16:06; parts e and d follow it
+              (PMMM's VGL27 export: 11 gloves folders that merge show no To), so part b's loop ends. Part c ran
+              16:06 to 16:44, ruled 16:49 (`S1detailc`): 6 of 11 accepted, all test gaps and none of reach (a),
+              so part c's loop ends. Parts e and d follow, once the `log` sidekick has ended (SWE-2.1 waits for it)
               - [x] **s1detailafix** part a's fixes, the lead's, no round of their own: nine docs in
                 `export_grid`'s `detail.rs`, `cells.rs`, `rows.rs` and the upgrader's `lib.rs`, the Compiler's
                 `LEGEND` read from `StateWords::CHECK` but the archive's two-line word, `WindowLook` deriving
@@ -12064,6 +12069,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 `gloves_line`'s doc (-10). Two tests, each seen red on its wrong version (`no node reading "To"`;
                 `left: []` against the Note selected); export_upgrader's tests, clippy, fmt and the text gates
                 pass (`.tmp/lead_verify.log`)
+              - [ ] **s1detailcfix** part c's fixes, no round of their own: the label's To checked against the
+                fixture's literal name (-1), the Error note on a Boots-line cell too (-2), the "does not" checks
+                after their window is shown opened (-3), a player cell with no face folder opening nothing in a
+                folder and an archive export (-5), the test window keeping a clock that `rest` moves at once (-7),
+                From and To each read below its heading (-9), and the nits -8 and -10. Ready: `log`, which also
+                touched `view/tests.rs`, is merged
           - [x] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
             (with the wearers' sentence), the kits, the portraits, the team files and the left-out count (its
             list, no double-click), as the draft's `oldExport` and `detailPanel` give them. A worn cell's To is
@@ -12093,12 +12104,26 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [ ] **portraits-paths** the portraits cell's From and To, the draft's one file pattern or the
               build's folder (old exports name portraits several ways, `carried.rs` `portrait_name`): waits
               for the maintainer (`questions.html`)
-          - [~] **log** the read's findings as log lines (`Severity - /team/ - code at <old path>`), each acting
+          - [x] **log** the read's findings as log lines (`Severity - /team/ - code at <old path>`), each acting
             for its cell (hover, click), and Copy messages on the label from those lines. Its code map: a SWE-2
             Flash search from 2026-12-13 16:25 in `4cc-studio-temp/search_eulog` at `538d7ae06` (brief
             `.tmp/eulog_search.md`, findings `.tmp/eulog_search.md.findings.md` and its report there), ended
-            16:30. The draft's `seedLog` now lists the read's left-out Warnings too, as the build's read finds
-            them, and in the grid's order (`.tmp/lead/eu_readlog_shot.py`, `.tmp/lead/eu_readlog/few.png`)
+            16:30. The draft's `seedLog` now lists the read's left-out Warnings too, by the plan's "each finding
+            stands on one cell, the one its log line acts for" (no commit gave a reason for keeping them to the
+            run's end: `git log -S` finds them there since the second draft, `d7294c2e2`), and in the grid's
+            order; a `ui_decisions.html` card (`upgrader-read-log-leftovers`) shows both looks for a veto (`.tmp/lead/eu_readlog_shot.py`, `.tmp/lead/eu_readlog/few.png`). Built
+            by SWE-2 Flash Medium from 16:37 in `4cc-studio-temp/sk_eulog`, branch `sk/eulog` at `6fcda4b38` (brief
+            `.tmp/brief_eulog.md` there): the Compiler's `row_log_lines` moved to `export_grid` for both tools.
+            Ended 17:03 (report `.tmp/brief_eulog.notes.md` there), each new test seen red on its wrong version,
+            but three old tests left failing. The lead's review: one of them, which the report called
+            pre-existing, passes on main; it compared AccessKit's node order, which the log's nodes changed, and
+            now compares where its From lines are drawn (seen red on the inputs' order swapped). The notice test
+            counts the run's Error lines alone, the read's refusal being an Error too; the run test draws one
+            more frame while the longer log scrolls. The Copy test called `bad_note_window`'s setup by copy (now
+            `bad_note_export`, shared) and checked the clipboard by one code (now the export's lines exactly,
+            seen red on the Infos dropped). Merged 2026-12-13 (`500378933`, merge `c743fc7f9`): the three crates'
+            tests, clippy, fmt and the text gates pass (`.tmp/lead_verify.log` there, fmt run again after)
+            - [ ] **S1detaillog** its SWE-2 round (shipped code), after `S1detailwindow`'s parts
         - [ ] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
           export's verdict, an Error's outline kept (EU-GUI-03's rest)
     - [ ] **strip** the run strip and its counts, made one widget with the Compiler's, never a copy;
