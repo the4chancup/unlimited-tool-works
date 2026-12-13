@@ -553,9 +553,9 @@ const BUILD_HELP = {
         },
         {
           "code": "shared_texture_conflict",
-          "effect": "The player folder is left out. Make the copies identical, which packs them once, or put the texture in the player's own folder, whose copy wins.",
+          "effect": "The player folder is left out. Make the copies identical, which packs them once, or put the texture at the same path in the player's own folder, whose copy wins.",
           "severity": "Error",
-          "when": "Two shared folders a player combines hold different textures at the same path. A `.common` link always counts as different from a file."
+          "when": "Two shared folders a player combines hold different textures at the same path inside them, whatever the case or extension of the file (`jessie/Skin.dds` and `jessie/skin.png` are one path). A `.common` link always counts as different from a file."
         },
         {
           "code": "shared_texture_overridden",

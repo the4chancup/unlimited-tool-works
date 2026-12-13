@@ -2340,74 +2340,85 @@ fn a_combined_link_and_a_link_of_his_report_nothing() {
 
 // TC-TEX-18
 #[test]
-fn a_combined_texture_and_another_package_s_link_at_one_path_conflict() {
-    // `Faces/Round`'s `skin.dds` copy and `Boots/Crocs`' `skin.dds.common`: the link
-    // counts as differing, and the conflict leaves the whole player folder out.
-    let sandbox = Sandbox::new("tex_combined_file_conflict");
-    let export = "exports/co Midcup Skin";
-    let player = format!("{export}/Players/05 - A");
-    sandbox.write(&format!("{player}/face_high.fmdl"), &clean_model());
-    // His own boots model gives his boots package a part, so `Crocs.boots` combines; both
-    // `shirt` materials name `skin.dds`, so the merge defines it the same way.
-    sandbox.write(
-        &format!("{player}/boots.fmdl"),
-        &tracer_model_renaming("boots.fmdl", &[("shirt.dds", "skin.dds")]),
-    );
-    sandbox.write(&format!("{player}/Round.face"), b"");
-    sandbox.write(&format!("{player}/Crocs.boots"), b"");
-    let round = format!("{export}/Faces/Round");
-    sandbox.write(
-        &format!("{round}/hair_high.fmdl"),
-        &hair_model_naming("skin.dds"),
-    );
-    sandbox.write(
-        &format!("{round}/skin.dds"),
-        &tracer_player_file("shirt.dds"),
-    );
-    let crocs = format!("{export}/Boots/Crocs");
-    sandbox.write(
-        &format!("{crocs}/boots.fmdl"),
-        &tracer_model_renaming("boots.fmdl", &[("shirt.dds", "skin.dds")]),
-    );
-    sandbox.write(&format!("{crocs}/skin.dds.common"), b"");
-    sandbox.write(
-        &format!("{export}/Common/skin.dds"),
-        &tracer_player_file("shirt.dds"),
-    );
-    sandbox.complete(export);
+fn a_combined_file_and_link_at_one_path_conflict() {
+    // `skin` held as a file by one combined folder and as a `.common` link by the other,
+    // each way round: a link counts as differing from a file, and the conflict leaves
+    // the whole player folder out.
+    for (name, round_file, crocs_file) in [
+        (
+            "tex_combined_file_conflict",
+            ("skin.dds", tracer_player_file("shirt.dds")),
+            ("skin.dds.common", Vec::new()),
+        ),
+        (
+            "tex_combined_link_conflict",
+            ("skin.dds.common", Vec::new()),
+            ("skin.dds", tracer_player_file("shirt.dds")),
+        ),
+    ] {
+        let sandbox = Sandbox::new(name);
+        let export = "exports/co Midcup Skin";
+        let player = format!("{export}/Players/05 - A");
+        sandbox.write(&format!("{player}/face_high.fmdl"), &clean_model());
+        // His own boots model gives his boots package a part, so `Crocs.boots` combines; both
+        // `shirt` materials name `skin.dds`, so the merge defines it the same way.
+        sandbox.write(
+            &format!("{player}/boots.fmdl"),
+            &tracer_model_renaming("boots.fmdl", &[("shirt.dds", "skin.dds")]),
+        );
+        sandbox.write(&format!("{player}/Round.face"), b"");
+        sandbox.write(&format!("{player}/Crocs.boots"), b"");
+        let round = format!("{export}/Faces/Round");
+        sandbox.write(
+            &format!("{round}/hair_high.fmdl"),
+            &hair_model_naming("skin.dds"),
+        );
+        sandbox.write(&format!("{round}/{}", round_file.0), &round_file.1);
+        let crocs = format!("{export}/Boots/Crocs");
+        sandbox.write(
+            &format!("{crocs}/boots.fmdl"),
+            &tracer_model_renaming("boots.fmdl", &[("shirt.dds", "skin.dds")]),
+        );
+        sandbox.write(&format!("{crocs}/{}", crocs_file.0), &crocs_file.1);
+        sandbox.write(
+            &format!("{export}/Common/skin.dds"),
+            &tracer_player_file("shirt.dds"),
+        );
+        sandbox.complete(export);
 
-    // The deep pass reports the conflict before planning, so `check` and `compile` find it
-    // alike; the dropped player makes no `link_combined` or `fmdl_merged`.
-    for command in ["check", "compile"] {
-        let run = sandbox.run(&pes21_settings(&sandbox), &command_args(command));
-        let lines = run.messages();
-        let mut expected = vec![
-            "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=boots.fmdl, count=1662)",
-            "Error shared_texture_conflict [DropFolder] at Players/05 - A (texture=skin, packages=face,boots)",
-            "Info fmdl_weights_not_normalized [Keep] at Faces/Round (file=hair_high.fmdl, count=1662)",
-            "Info fmdl_weights_not_normalized [Keep] at Boots/Crocs (file=boots.fmdl, count=1662)",
-            "Warning shared_folder_orphaned [DropFolder] at Faces/Round ()",
-            "Warning shared_folder_orphaned [DropFolder] at Boots/Crocs ()",
-            "Info export_identified [Keep] (team=/co/, id=714)",
-        ];
-        if command == "compile" {
-            expected.push(TEAM_COLORS_MISSING);
+        // The deep pass reports the conflict before planning, so `check` and `compile` find it
+        // alike; the dropped player makes no `link_combined` or `fmdl_merged`.
+        for command in ["check", "compile"] {
+            let run = sandbox.run(&pes21_settings(&sandbox), &command_args(command));
+            let lines = run.messages();
+            let mut expected = vec![
+                "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=boots.fmdl, count=1662)",
+                "Error shared_texture_conflict [DropFolder] at Players/05 - A (texture=skin, packages=face,boots)",
+                "Info fmdl_weights_not_normalized [Keep] at Faces/Round (file=hair_high.fmdl, count=1662)",
+                "Info fmdl_weights_not_normalized [Keep] at Boots/Crocs (file=boots.fmdl, count=1662)",
+                "Warning shared_folder_orphaned [DropFolder] at Faces/Round ()",
+                "Warning shared_folder_orphaned [DropFolder] at Boots/Crocs ()",
+                "Info export_identified [Keep] (team=/co/, id=714)",
+            ];
+            if command == "compile" {
+                expected.push(TEAM_COLORS_MISSING);
+            }
+            assert_eq!(findings_of(&lines, "co Midcup Skin"), expected, "{command}");
+            assert_eq!(run.exit_code(), 1, "{command}: {lines:#?}");
         }
-        assert_eq!(findings_of(&lines, "co Midcup Skin"), expected, "{command}");
-        assert_eq!(run.exit_code(), 1, "{command}: {lines:#?}");
+        assert!(compiled_players(&sandbox).is_empty());
+        let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+        assert!(
+            entries.keys().all(|path| !path.contains("05 - A")),
+            "{:#?}",
+            entries.keys()
+        );
+        assert!(
+            !entries.contains_key("Asset/model/character/boots/k0625/#Win/boots.fpk"),
+            "{:#?}",
+            entries.keys()
+        );
     }
-    assert!(compiled_players(&sandbox).is_empty());
-    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
-    assert!(
-        entries.keys().all(|path| !path.contains("05 - A")),
-        "{:#?}",
-        entries.keys()
-    );
-    assert!(
-        !entries.contains_key("Asset/model/character/boots/k0625/#Win/boots.fpk"),
-        "{:#?}",
-        entries.keys()
-    );
 }
 
 // TC-TEX-18
@@ -2447,6 +2458,21 @@ fn two_combined_links_at_one_path_deduplicate() {
         &tracer_player_file("shirt.dds"),
     );
     sandbox.complete(export);
+
+    // `check` reports no conflict: the two links name the one `Common/` file.
+    let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+    let lines = run.messages();
+    assert_eq!(
+        findings_of(&lines, "co Midcup Skin"),
+        [
+            "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=boots.fmdl, count=1662)",
+            "Info fmdl_weights_not_normalized [Keep] at Faces/Round (file=hair_high.fmdl, count=1662)",
+            "Info fmdl_weights_not_normalized [Keep] at Boots/Crocs (file=boots.fmdl, count=1662)",
+            "Info export_identified [Keep] (team=/co/, id=714)",
+        ],
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
@@ -2547,11 +2573,18 @@ fn a_combined_copy_and_a_lower_package_s_link_at_one_path_conflict() {
     for command in ["check", "compile"] {
         let run = sandbox.run(&pes21_settings(&sandbox), &command_args(command));
         let lines = run.messages();
-        let findings = findings_of(&lines, "co Midcup Skin");
-        assert!(
-            findings.contains(&"Error shared_texture_conflict [DropFolder] at Players/05 - A (texture=skin, packages=boots,gloves)"),
-            "{command}: {lines:#?}"
-        );
+        let mut expected = vec![
+            "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=boots.fmdl, count=1662)",
+            "Error shared_texture_conflict [DropFolder] at Players/05 - A (texture=skin, packages=boots,gloves)",
+            "Info fmdl_weights_not_normalized [Keep] at Boots/Crocs (file=boots.fmdl, count=1662)",
+            "Warning shared_folder_orphaned [DropFolder] at Boots/Crocs ()",
+            "Warning shared_folder_orphaned [DropFolder] at Gloves/X ()",
+            "Info export_identified [Keep] (team=/co/, id=714)",
+        ];
+        if command == "compile" {
+            expected.push(TEAM_COLORS_MISSING);
+        }
+        assert_eq!(findings_of(&lines, "co Midcup Skin"), expected, "{command}");
         assert_eq!(run.exit_code(), 1, "{command}: {lines:#?}");
     }
     assert!(compiled_players(&sandbox).is_empty());
@@ -2565,79 +2598,6 @@ fn a_combined_copy_and_a_lower_package_s_link_at_one_path_conflict() {
         entries
             .keys()
             .all(|path| !path.contains("/glove/") || !path.ends_with("glove.fpk")),
-        "{:#?}",
-        entries.keys()
-    );
-    assert!(
-        !entries.contains_key("Asset/model/character/boots/k0625/#Win/boots.fpk"),
-        "{:#?}",
-        entries.keys()
-    );
-}
-
-// TC-TEX-18
-#[test]
-fn a_combined_link_and_another_package_s_texture_at_one_path_conflict() {
-    // `Faces/Round`'s `skin.dds.common` and `Boots/Crocs`'s `skin.dds` hold one path below
-    // the player folder: a link counts as differing from a file, so `skin` is a conflict
-    // leaving the whole player folder out.
-    let sandbox = Sandbox::new("tex_combined_link_conflict");
-    let export = "exports/co Midcup Skin";
-    let player = format!("{export}/Players/05 - A");
-    sandbox.write(&format!("{player}/face_high.fmdl"), &clean_model());
-    // His own boots model gives his boots package a part, so `Crocs.boots` combines; both
-    // `shirt` materials name `skin.dds`, so the merge defines it the same way.
-    sandbox.write(
-        &format!("{player}/boots.fmdl"),
-        &tracer_model_renaming("boots.fmdl", &[("shirt.dds", "skin.dds")]),
-    );
-    sandbox.write(&format!("{player}/Round.face"), b"");
-    sandbox.write(&format!("{player}/Crocs.boots"), b"");
-    let round = format!("{export}/Faces/Round");
-    sandbox.write(
-        &format!("{round}/hair_high.fmdl"),
-        &hair_model_naming("skin.dds"),
-    );
-    sandbox.write(&format!("{round}/skin.dds.common"), b"");
-    let crocs = format!("{export}/Boots/Crocs");
-    sandbox.write(
-        &format!("{crocs}/boots.fmdl"),
-        &tracer_model_renaming("boots.fmdl", &[("shirt.dds", "skin.dds")]),
-    );
-    sandbox.write(
-        &format!("{crocs}/skin.dds"),
-        &tracer_player_file("shirt.dds"),
-    );
-    sandbox.write(
-        &format!("{export}/Common/skin.dds"),
-        &tracer_player_file("shirt.dds"),
-    );
-    sandbox.complete(export);
-
-    // The deep pass reports the conflict before planning, so `check` and `compile` find it
-    // alike; the dropped player makes no `link_combined` or `fmdl_merged`.
-    for command in ["check", "compile"] {
-        let run = sandbox.run(&pes21_settings(&sandbox), &command_args(command));
-        let lines = run.messages();
-        let mut expected = vec![
-            "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=boots.fmdl, count=1662)",
-            "Error shared_texture_conflict [DropFolder] at Players/05 - A (texture=skin, packages=face,boots)",
-            "Info fmdl_weights_not_normalized [Keep] at Faces/Round (file=hair_high.fmdl, count=1662)",
-            "Info fmdl_weights_not_normalized [Keep] at Boots/Crocs (file=boots.fmdl, count=1662)",
-            "Warning shared_folder_orphaned [DropFolder] at Faces/Round ()",
-            "Warning shared_folder_orphaned [DropFolder] at Boots/Crocs ()",
-            "Info export_identified [Keep] (team=/co/, id=714)",
-        ];
-        if command == "compile" {
-            expected.push(TEAM_COLORS_MISSING);
-        }
-        assert_eq!(findings_of(&lines, "co Midcup Skin"), expected, "{command}");
-        assert_eq!(run.exit_code(), 1, "{command}: {lines:#?}");
-    }
-    assert!(compiled_players(&sandbox).is_empty());
-    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
-    assert!(
-        entries.keys().all(|path| !path.contains("05 - A")),
         "{:#?}",
         entries.keys()
     );

@@ -302,9 +302,10 @@ pub(crate) enum Code {
     /// folder, whether or not that folder holds one: a face takes one xml, and the player's
     /// folder is left out.
     XmlSharedFaceConflict,
-    /// Two shared folders a player combines, of different packages, hold a texture of one
-    /// stem with different bytes; the player folder is left out. The player's own copy
-    /// of a stem wins over either (`SharedTextureOverridden`).
+    /// Two shared folders a player combines, of different packages, hold textures at one
+    /// path below them, case and extension aside, with different bytes; the player folder
+    /// is left out. The player's own copy at that path wins over either
+    /// (`SharedTextureOverridden`).
     SharedTextureConflict,
     /// A texture path the player's own folder holds, as a texture or as a texture `.common`
     /// link standing there, that a shared folder he combines also holds, the two copies

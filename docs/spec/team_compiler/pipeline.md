@@ -163,8 +163,9 @@ adapted throughout to the new export format.
      A folder source's reads are independent. An archive is one handle behind a lock (a `.zip`
      inflates one entry at a time, a `.7z`'s reads copy out of its one decompressed buffer), so
      there only the checks run in parallel. The file a worker holds is not charged to the
-     memory budget: at most one per worker thread is held at a time, and a `.7z`'s buffer is
-     charged as before.
+     memory budget: at most one per worker thread is held at a time, except a player's
+     contested copies of one texture, which are held together while they are compared. A
+     `.7z`'s buffer is charged as before.
 
      Exports held as folders or `.zip` files are also checked in parallel with each other:
      nothing in their check waits for memory, and a cup's exports are nearly always compiled
@@ -795,8 +796,9 @@ independent parallel task (Red: `export_move.py`):
    file there, two links as the one `Common/` texture they name) reports
    `shared_texture_conflict`, which leaves the player's folder out. `check` reports it too, by
    comparing the files as they are. It misses one case, which the textures task still reports:
-   a gloves folder that combines only with hands split off the player's own models. The player's
-   own copy wins over a combined folder's (below).
+   a gloves folder that combines only with hands split off a face part of the player, of a
+   face he links, or of a `.common` link's Common model. The player's own copy wins over a
+   combined folder's (below).
 
    The player's texture sources are its own folder (its subfolders included, each texture
    resolved and emitted as `spec/aesthetics_export/player_folders.md` "Subfolders" says) and

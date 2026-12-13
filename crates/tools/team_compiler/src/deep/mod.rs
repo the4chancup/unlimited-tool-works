@@ -991,6 +991,9 @@ fn shared_texture_conflict(
     combined: &[(SharedKind, &SharedModelFolder)],
     engine: Engine,
 ) -> Option<ContentFinding> {
+    if combined.len() < 2 {
+        return None;
+    }
     let paths = texture_claims(
         &player.path,
         &player.files,
@@ -3767,7 +3770,20 @@ mod tests {
     #[test]
     fn combined_folders_conflict_on_a_texture_path_they_hold_differently() {
         let (small, large, link) = (bc1_dds(4, 4), bc1_dds(8, 8), Vec::new());
+        // `other_blocks` is `large`'s picture with its last block byte flipped: the two are
+        // one size under one header, differing only in their blocks.
+        let mut other_blocks = large.clone();
+        let last = other_blocks.len() - 1;
+        other_blocks[last] ^= 0xff;
         let face_boots = Some(("skin", "face,boots"));
+        // `aaa` is held identically by both folders and is met before `skin`: the claims
+        // are visited in the folded path's order, and `aaa` folds before `skin`.
+        let identical_first = vec![
+            ("Faces/Round/aaa.dds", &small),
+            ("Boots/Crocs/aaa.dds", &small),
+            ("Faces/Round/skin.dds", &small),
+            ("Boots/Crocs/skin.dds", &large),
+        ];
         // Each case: its textures, in the player's folder and his shared ones, then the conflict's
         // `texture` and `packages`.
         let cases = [
@@ -3847,6 +3863,15 @@ mod tests {
                 ],
                 None,
             ),
+            // One size and one header, the blocks alone differing.
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &large),
+                    ("Boots/Crocs/skin.dds", &other_blocks),
+                ],
+                face_boots,
+            ),
+            (identical_first.clone(), face_boots),
         ];
         let model = clean_model();
         let common = [
@@ -3880,5 +3905,33 @@ mod tests {
             let findings = findings_for(PesVersion::Pes21, temp.path(), &files, &[], &[]);
             assert_eq!(findings, expected, "{textures:?}");
         }
+
+        // The identical path is met first for real: `texture_claims`' map is keyed by the
+        // folded path, so `aaa` is visited before `skin`, and a `?` on the first path's
+        // `texture_conflict` would return before the conflict is reached.
+        let temp = scratch("deep_texture_conflict_order");
+        let files: Vec<(&str, Vec<u8>)> = common
+            .iter()
+            .chain(&identical_first)
+            .map(|(path, bytes)| (*path, bytes.to_vec()))
+            .collect();
+        let export = written("co Midcup Deep", None, temp.path(), &files, &[]);
+        let (resolved, codes) = resolved_export(&export, true);
+        assert_eq!(codes, Vec::<&str>::new(), "the structure pass's findings");
+        let player = &resolved.export.players[0];
+        let engine = PesVersion::Pes21.engine();
+        let combined = combined_folders(&resolved.export, player, engine, &BTreeSet::new());
+        let paths = texture_claims(
+            &player.path,
+            &player.files,
+            None,
+            player.ingame_face.is_some(),
+            &combined,
+            engine,
+        );
+        assert_eq!(
+            paths.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["aaa", "skin"]
+        );
     }
 }
