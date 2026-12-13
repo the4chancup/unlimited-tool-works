@@ -468,6 +468,31 @@ fn the_part_size_cap_takes_the_wheel_and_the_arrow_keys() {
 
 // TC-GUI-19
 #[test]
+fn a_part_size_cap_below_the_range_is_left_as_stored_until_edited() {
+    // `-1` is under the box's `0..=i64::MAX` range: drawing the form must not
+    // clamp it, or the member's stored value would change without an edit.
+    let (ctx, requests) =
+        tool_context_with_requests(Path::new("exe"), "[compiler]\ncpk_part_max_size = -1\n");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    for _ in 0..3 {
+        section(&mut window, &mut tool, &ctx, Vec::new());
+    }
+    assert_eq!(
+        ctx.tool_settings(TOOL_ID)["cpk_part_max_size"].as_integer(),
+        Some(-1),
+        "a stored value below the range is not rewritten by drawing it"
+    );
+    assert!(
+        requests
+            .try_iter()
+            .all(|request| !matches!(request, ShellRequest::SettingsChanged)),
+        "drawing the form asks for no save"
+    );
+}
+
+// TC-GUI-19
+#[test]
 fn a_teams_list_file_entered_checks_the_grid_again_against_it() {
     let temp = sandbox("settings_form_teams_list");
     list_teams_but_egg(temp.path());

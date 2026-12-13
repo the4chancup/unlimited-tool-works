@@ -462,6 +462,58 @@ fn an_empty_wide_position_takes_two_square_columns() {
     assert_eq!(drawn.fill_at(past), None);
 }
 
+/// A grid whose first group is wide columns, its second square ones.
+const WIDE_THEN_SQUARE: [crate::rows::ColumnGroup; 2] = [
+    crate::rows::ColumnGroup {
+        title: "Wide",
+        columns: 3,
+        width: Width::Wide,
+    },
+    crate::rows::ColumnGroup {
+        title: "Square",
+        columns: 4,
+        width: Width::Square,
+    },
+];
+const MIXED_COLUMNS: Columns = Columns {
+    id_title: None,
+    line_names: false,
+    groups: &WIDE_THEN_SQUARE,
+    last_title: "End",
+    row_gap: 0.0,
+    window: crate::testing::COLUMNS.window,
+};
+
+#[test]
+fn an_empty_wide_position_takes_one_wide_column_or_two_square_ones() {
+    let word = |text: &str| {
+        Position::Cell(Box::new(Cell {
+            width: Width::Wide,
+            ..Cell::new(text, CellState::FullOk)
+        }))
+    };
+    let row = Row {
+        key: "a Midcup Grid".to_owned(),
+        label: Cell::new("/a/", CellState::FullOk),
+        id: None,
+        body: RowBody::Lines(vec![Line {
+            name: None,
+            groups: vec![
+                vec![Position::EmptyWide, word("Wide cell")],
+                vec![Position::EmptyWide, word("Square cell")],
+            ],
+        }]),
+        log_lines: Vec::new(),
+    };
+    let drawn = draw(&MIXED_COLUMNS, &[row], false);
+    // Group 0 starts at 8 + 52 + 2 (the label) + 13 + 2 (the first line's
+    // column): 77. One wide column and its spacing move the cell to 129.
+    assert_eq!(drawn.one("Wide cell").left(), 129.0);
+    // Group 1 starts at 77 + 3 × 52 + 4 (the groups' gap) + 2 = 239; two
+    // square columns move the cell to 295.
+    assert_eq!(drawn.one("Square cell").left(), 295.0);
+}
+
 #[test]
 fn a_long_name_steps_its_font_down_then_takes_two_lines() {
     // The fonts load with the first frame, so the names are measured in one.
@@ -946,6 +998,34 @@ fn the_scroll_area_holds_exactly_the_content_the_rows_make() {
     grid(wheel(pos2(600.0, 300.0), vec2(-100000.0, -100000.0)));
     grid(Vec::new());
     assert_eq!(scroll_offset_of(&window.ctx), vec2(168.25, 546.65625));
+}
+
+#[test]
+fn the_last_row_scrolls_wholly_into_view_when_rows_have_a_gap() {
+    // 40 rows of 28 with a 6 gap under each: the content is 26.65625 + 40 × 34
+    // = 1386.65625 high, so the farthest the scroll goes is 786.65625 — reached
+    // only when the gap counts toward the content's height.
+    let mut rows = vec![team_row(); 40];
+    rows.last_mut().unwrap().label.text = "/last/".to_owned();
+    let columns = Columns {
+        row_gap: 6.0,
+        ..COLUMNS
+    };
+    let mut window = scrolling();
+    let mut grid = |events| window.frame(events, |ui| plain(ui, &columns, &rows, false));
+    grid(Vec::new());
+    grid(wheel(pos2(600.0, 300.0), vec2(-100000.0, -100000.0)));
+    let drawn = grid(Vec::new());
+    assert_eq!(
+        scroll_offset_of(&window.ctx).y,
+        786.65625,
+        "scrolled to the content's end"
+    );
+    let last = drawn.one("/last/");
+    assert!(
+        last.top() >= 0.0 && last.bottom() <= 600.0,
+        "the last row's label is wholly inside the window: {last:?}"
+    );
 }
 
 #[test]

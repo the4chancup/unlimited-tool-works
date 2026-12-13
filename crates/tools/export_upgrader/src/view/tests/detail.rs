@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use egui::accesskit;
-use export_grid::{Open, Position, RowBody};
+use export_grid::{Cell, Open, Position, RowBody};
 use pes_version::PesVersion;
 use studio_core::{HelpTarget, ShellRequest};
 
@@ -175,13 +175,19 @@ fn escape(w: &mut Window) {
     );
 }
 
-/// The p1 kit config's bytes, read from the fixture.
-fn kit_config() -> Vec<u8> {
+/// The bytes of `name`'s kit config fixture.
+fn kit_config_named(name: &str) -> Vec<u8> {
     fs::read(
         Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures/kit_configs/4CCG VGL26/XXX_DEF_1st_realUni.bin"),
+            .join("tests/fixtures/kit_configs/4CCG VGL26")
+            .join(name),
     )
     .unwrap()
+}
+
+/// The p1 kit config's bytes, read from the fixture.
+fn kit_config() -> Vec<u8> {
+    kit_config_named("XXX_DEF_1st_realUni.bin")
 }
 
 /// The files the kit cell's tests add to `co Spring`: the kit Note, the p1
@@ -475,6 +481,37 @@ fn a_folder_one_player_wears_moves_into_his_folder_or_stays_shared() {
 
 // EU-GUI-11
 #[test]
+fn an_archive_exports_label_says_it_was_extracted() {
+    // An archive's label window names the zip and says it was extracted to
+    // read it; a folder export's label names the folder alone.
+    let mut w = open("detail_archive_label", PesVersion::Pes21);
+    archive_export(&w, "co Spring");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let nodes = click_cell(&mut w, "/co/");
+    labeled(
+        &nodes,
+        "old_exports/co Spring.zip (an archive: extracted to read it)",
+    );
+
+    let mut w = open("detail_folder_label", PesVersion::Pes21);
+    read_folder_export(&mut w, "co Spring");
+    let nodes = click_cell(&mut w, "/co/");
+    labeled(&nodes, "old_exports/co Spring");
+    assert!(
+        nodes.iter().all(|node| {
+            [&node.value(), &node.label()]
+                .into_iter()
+                .flatten()
+                .all(|text| !text.contains("an archive"))
+        }),
+        "a folder export's label never says it was an archive"
+    );
+}
+
+// EU-GUI-11
+#[test]
 fn a_kit_cell_shows_its_inputs_and_opens_the_first() {
     let config = kit_config();
     let files = kit_files(&config);
@@ -554,6 +591,85 @@ fn a_kit_cell_shows_its_inputs_and_opens_the_first() {
         )],
         "the first input's file selected in its folder"
     );
+}
+
+/// The cell at `index` of the Face line's `group` in `key`'s row: group 1 the
+/// portraits cell, group 2 the kits (0 the goalkeeper's, 1 to 9 the players').
+fn face_cell<'a>(w: &'a Window, key: &str, group: usize, index: usize) -> &'a Cell {
+    let row = grid_row(w, key);
+    let RowBody::Lines(lines) = &row.body else {
+        panic!("{key} is lines: {:?}", row.body)
+    };
+    let Position::Cell(cell) = &lines[0].groups[group][index] else {
+        panic!("{key}'s Face line holds a cell at {group}, {index}")
+    };
+    cell
+}
+
+// EU-GUI-11
+#[test]
+fn each_kit_cells_from_lists_only_its_own_inputs() {
+    // `co Spring` with a second kit beside the first: K1's and K2's From each
+    // name their own config and texture, never the other's.
+    let p1 = kit_config_named("XXX_DEF_1st_realUni.bin");
+    let p2 = kit_config_named("XXX_DEF_2nd_realUni.bin");
+    let mut files = kit_files(&p1).to_vec();
+    files.extend([
+        ("Kit Configs/XXX_DEF_2nd_realUni.bin", p2.as_slice()),
+        ("Kit Textures/u0XXXp2.dds", b"texture".as_slice()),
+    ]);
+    let (w, save) = read_window("detail_two_kits_from", &files, &[]);
+    let read = read_directly(&w, "co Spring", &save);
+    for output in ["Kits/p1/config.toml", "Kits/p2/config.toml"] {
+        assert!(
+            planned_outputs(&read).contains(&output),
+            "premise: {output} is planned: {:?}",
+            planned_outputs(&read)
+        );
+    }
+    drop(read);
+
+    let k1 = face_cell(&w, "co Spring", 2, 1);
+    let k2 = face_cell(&w, "co Spring", 2, 2);
+    for (cell, own, other) in [
+        (
+            k1,
+            [
+                "Kit Configs/XXX_DEF_1st_realUni.bin",
+                "Kit Textures/u0XXXp1.dds",
+            ],
+            [
+                "Kit Configs/XXX_DEF_2nd_realUni.bin",
+                "Kit Textures/u0XXXp2.dds",
+            ],
+        ),
+        (
+            k2,
+            [
+                "Kit Configs/XXX_DEF_2nd_realUni.bin",
+                "Kit Textures/u0XXXp2.dds",
+            ],
+            [
+                "Kit Configs/XXX_DEF_1st_realUni.bin",
+                "Kit Textures/u0XXXp1.dds",
+            ],
+        ),
+    ] {
+        for input in own {
+            assert!(
+                cell.from.iter().any(|from| from.as_str() == input),
+                "the kit's From lists its own {input}: {:?}",
+                cell.from
+            );
+        }
+        for input in other {
+            assert!(
+                !cell.from.iter().any(|from| from.as_str() == input),
+                "the kit's From leaves out the other kit's {input}: {:?}",
+                cell.from
+            );
+        }
+    }
 }
 
 // EU-GUI-11
@@ -720,4 +836,58 @@ fn a_finding_s_code_link_asks_the_help_at_its_message() {
         Ok(ShellRequest::OpenHelp(HelpTarget::message(&code))),
         "the code link asks the shell for the help at its message"
     );
+}
+
+/// Whether a planned write's output lands under `Portraits/`.
+fn plans_portraits(read: &crate::upgrade::ExportRead) -> bool {
+    planned_outputs(read).iter().any(|output| {
+        output
+            .split('/')
+            .next()
+            .is_some_and(|first| first.eq_ignore_ascii_case("portraits"))
+    })
+}
+
+// EU-GUI-11
+#[test]
+fn the_portraits_cell_s_window_has_no_to_until_a_portraits_write_is_planned() {
+    // `co Spring`'s one portrait lands in the player folder, not under
+    // `Portraits/`: the cell's window shows no To.
+    let (mut w, save) = read_window("detail_portraits_no_to", &[], &[]);
+    let read = read_directly(&w, "co Spring", &save);
+    assert!(
+        !plans_portraits(&read),
+        "premise: no write is planned under Portraits/: {:?}",
+        planned_outputs(&read)
+    );
+    drop(read);
+    let text = face_cell(&w, "co Spring", 1, 0).text.clone();
+    let nodes = click_cell(&mut w, &text);
+    labeled(&nodes, "/co/ portraits");
+    assert_eq!(
+        count(&nodes, "To"),
+        0,
+        "no To where nothing lands under Portraits/"
+    );
+
+    // A `Portraits/player_XXX05.dds` input plans `Portraits/05.dds`: the same
+    // window then shows To `Portraits`.
+    let (mut w, save) = read_window(
+        "detail_portraits_to",
+        &[("Portraits/player_XXX05.dds", b"portrait")],
+        &[],
+    );
+    let read = read_directly(&w, "co Spring", &save);
+    assert!(
+        plans_portraits(&read),
+        "premise: a write is planned under Portraits/: {:?}",
+        planned_outputs(&read)
+    );
+    drop(read);
+    let text = face_cell(&w, "co Spring", 1, 0).text.clone();
+    let nodes = click_cell(&mut w, &text);
+    labeled(&nodes, "/co/ portraits");
+    for text in ["To", "Portraits"] {
+        labeled(&nodes, text);
+    }
 }
