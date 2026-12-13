@@ -4,6 +4,8 @@
 //! frozen columns and the two heading rows painted over it at its
 //! offset so they stay where they are.
 
+use std::collections::HashSet;
+
 use pes_savefile::model::TeamEntry;
 use studio_core::theme::palette;
 use studio_core::widgets::{checkbox_without_text, radio};
@@ -567,8 +569,7 @@ pub(super) fn show(
     // The frame's selection, taken once before the cells and the frozen
     // band draw: a press during the draw shows from the next frame.
     let picked_cells = selected_cells(&rows, selection.cell, active_row, &cols);
-    let selected: std::collections::HashSet<(usize, usize)> =
-        picked_cells.iter().copied().collect();
+    let selected: HashSet<(usize, usize)> = picked_cells.iter().copied().collect();
     let picked_rows = group_rows(&picked_cells, active_row, !selection.cell.apart.is_empty());
     let active_column = selection.cell.column;
     if ui.memory(|memory| memory.focused()) == Some(table_id)
@@ -646,8 +647,9 @@ pub(super) fn show(
                 }
             })
     };
-    // The press has moved the selection to the box's cell; the cells a
-    // box click flips are read again, as the press left them.
+    // The press either moved the selection to the box's cell or, on a
+    // selected card's box, kept it; the cells a box click flips are read
+    // as the press left them.
     if let Some((row, column)) = box_pressed {
         let active_row = rows
             .iter()
@@ -1151,11 +1153,7 @@ fn cells(
     viewport: egui::Rect,
     table: &TableModel,
     heading_height: f32,
-    (selected, active_row, active_column): (
-        &std::collections::HashSet<(usize, usize)>,
-        usize,
-        usize,
-    ),
+    (selected, active_row, active_column): (&HashSet<(usize, usize)>, usize, usize),
     selection: &mut SelectionState,
 ) -> (std::ops::Range<usize>, Option<(usize, usize)>) {
     let first = first_row(viewport.min.y);

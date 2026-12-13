@@ -2819,10 +2819,15 @@ fn enter_writes_the_cells_apart_and_keeps_them() {
         let nodes = draw(&mut window, &mut view);
         click_squad_label(&mut window, &mut view, &nodes, name, "Name", true);
     }
+    let kept = [72204, 72205, 72207, 72208, 72209].map(|id| (id, typing::speed(&view, id)));
+    let written = [72203, 72206, 72210].map(|id| (id, typing::speed(&view, id)));
     typing::type_text(&mut window, &mut view, "88");
     typing::press(&mut window, &mut view, egui::Key::Enter);
     for id in [72203, 72206, 72210] {
         assert_eq!(typing::speed(&view, id), 88, "{id}'s Speed");
+    }
+    for (id, was) in kept {
+        assert_eq!(typing::speed(&view, id), was, "{id}'s Speed kept its value");
     }
     assert_eq!(view.squad_cell.slot, 5, "the active cell did not move");
     assert_eq!(view.squad_cell.apart.len(), 2, "the cells apart stayed");
@@ -2831,12 +2836,63 @@ fn enter_writes_the_cells_apart_and_keeps_them() {
         vec![(722, 5), (722, 9), (722, 2)],
         "the players selected together stayed"
     );
+    typing::undo(&mut window, &mut view);
+    for (id, was) in written {
+        assert_eq!(typing::speed(&view, id), was, "{id}'s Speed is back");
+    }
+}
+
+// Enter writes each cell apart in its own column: 72203's Speed and
+// 72206's Age take the typed value, each row's other column keeping
+// its own. SE-GUI-108
+#[test]
+fn enter_writes_each_cell_apart_in_its_own_column() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_ctrl_columns_enter", 1600.0, DEFAULT_PANE.y);
+    let speed = stat_name(PesVersion::Pes21, "speed");
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", &speed, false);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72206", "Age", true);
+    assert_eq!(
+        view.group,
+        vec![(722, 5), (722, 2)],
+        "premise: 72203's Speed and 72206's Age are apart"
+    );
+    let age = |view: &SaveView, id: u32| typing::player(view, id).basic.age;
+    assert_ne!(
+        typing::speed(&view, 72203),
+        55,
+        "premise: 72203's Speed is not 55"
+    );
+    assert_ne!(age(&view, 72206), 55, "premise: 72206's Age is not 55");
+    let kept = [
+        (72203, age(&view, 72203)),
+        (72206, typing::speed(&view, 72206)),
+    ];
+
+    typing::type_text(&mut window, &mut view, "55");
+    typing::press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(
+        typing::speed(&view, 72203),
+        55,
+        "72203's Speed took the text"
+    );
+    assert_eq!(age(&view, 72206), 55, "72206's Age took the text");
+    for (id, was) in kept {
+        let now = if id == 72203 {
+            age(&view, id)
+        } else {
+            typing::speed(&view, id)
+        };
+        assert_eq!(now, was, "{id}'s other column kept its value");
+    }
 }
 
 // A press during the draw shows from the next frame: with the active
-// cell on the table's fifth row, a press on the fifth scrollable column
-// of the first row leaves that row's cell unedged and unwashed on the
-// press frame, and the pressed cell selected on the next.
+// cell on the table's fifth row, a press on the first scrollable
+// column other than Speed of the first row leaves the pressed cell
+// unedged and unwashed on the press frame, and selects it on the next.
 #[test]
 fn a_press_shows_its_selection_from_the_next_frame() {
     let (mut view, mut window) =
@@ -2848,8 +2904,7 @@ fn a_press_shows_its_selection_from_the_next_frame() {
         "premise: the fifth row's cell is active"
     );
 
-    // A scrollable column of the first row, pressed this frame — not the
-    // active cell's Speed.
+    // The first scrollable column other than Speed, of the first row.
     let speed = stat_name(PesVersion::Pes21, "speed");
     let headings = column_headings(&nodes);
     let pressed_heading = headings
@@ -2860,21 +2915,27 @@ fn a_press_shows_its_selection_from_the_next_frame() {
         .expect("a scrollable column");
     let at = centre(cell_in_row(&nodes, "P72203", pressed_heading, Role::Label));
     let events = pointer_at(at, true);
-    let (_, _, shapes) = window.frame(events, |ui| show(ui, &mut view, &|| Vec::new()));
+    let (_, press_nodes, press_shapes) =
+        window.frame(events, |ui| show(ui, &mut view, &|| Vec::new()));
     let visuals = window.ctx.global_style().visuals.clone();
-    let nodes = draw(&mut window, &mut view);
-    let (washed, edged) = selection_paint(&shapes, &visuals);
-    let row5 = table_cell_bounds(&nodes, "P72205", pressed_heading);
+    let (washed, edged) = selection_paint(&press_shapes, &visuals);
+    let pressed = table_cell_bounds(&press_nodes, "P72203", pressed_heading);
     assert!(
-        !edged.iter().any(|&rect| painted_cell(rect, row5)),
-        "the press frame does not edge the fifth row's cell in that column"
+        !washed.iter().any(|&rect| painted_cell(rect, pressed)),
+        "the press frame does not wash the pressed cell"
     );
     assert!(
-        !washed.iter().any(|&rect| painted_cell(rect, row5)),
-        "the press frame does not wash the fifth row's cell in that column"
+        !edged.iter().any(|&rect| painted_cell(rect, pressed)),
+        "the press frame does not edge the pressed cell"
+    );
+    let old = table_cell_bounds(&press_nodes, "P72205", "Speed");
+    assert!(
+        washed.iter().any(|&rect| painted_cell(rect, old))
+            && edged.iter().any(|&rect| painted_cell(rect, old)),
+        "the press frame still shows the selection the press replaced"
     );
 
-    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let (washed, edged) = selection_paint(&shapes, &visuals);
     let pressed = table_cell_bounds(&nodes, "P72203", pressed_heading);
     assert!(

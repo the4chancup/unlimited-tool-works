@@ -133,8 +133,10 @@ fn apart(table: &TableModel, slot: u8, column: usize) -> Apart {
 /// only selected cell never leaving; without Ctrl a Shift press widens
 /// the active cell's block alone and a plain press ends the cells apart.
 /// Every press syncs the players selected together to the cells. Returns
-/// whether a drag from the press widens the active cell's block — every
-/// press but a Ctrl+press that took a cell out.
+/// whether a drag from the press widens the active cell's block. A
+/// Ctrl+press that added a cell arms one, as every other press does; a
+/// Ctrl+press that took a cell out arms none, and one on the only
+/// selected cell changes nothing.
 fn press_row(
     table: &TableModel,
     row: usize,
@@ -201,8 +203,9 @@ fn press_row(
 }
 
 /// The egui memory id a drag's armed flag is kept under: armed by the
-/// press unless it was a Ctrl+press that took a cell out, so only the
-/// presses the draft arms a drag on extend the block.
+/// press unless it was a Ctrl+press that took a cell out or pressed the
+/// only selected cell, so only the presses the draft arms a drag on
+/// extend the block.
 const DRAG_ARMED: &str = "save_editor squad cell drag";
 
 /// The drawn table's facts a row hit region's press or drag reads: the
@@ -246,11 +249,13 @@ fn cell_under(ctx: &GestureCtx, pos: egui::Pos2) -> Option<(usize, usize)> {
 
 /// A row hit region's press or drag (the draft's cell `onmousedown` and
 /// `onmouseenter`): the press acts on the button's way down — `press_row`
-/// on the cell under the pointer, `fallback_row`'s for # and Name — and
-/// a held drag moves the active cell to each cell the pointer enters,
-/// the anchor and the cells apart kept. `pos` is the pointer's content
-/// position. Returns the row and column of a cell pressed in its middle,
-/// where a box stands, unless Shift or Ctrl made the press a selection.
+/// on the cell under the pointer, `fallback_row`'s for # and Name, but
+/// none for a plain press on a selected card's box while more than one
+/// cell is selected — and a held drag moves the active cell to each cell
+/// the pointer enters, the anchor and the cells apart kept. `pos` is the
+/// pointer's content position. Returns the row and column of a cell
+/// pressed in its middle, where a box stands, unless Shift or Ctrl made
+/// the press a selection.
 pub(super) fn gesture(
     ui: &egui::Ui,
     response: &egui::Response,
@@ -306,13 +311,13 @@ pub(super) fn gesture(
                         .iter()
                         .position(|row| row.slot == selection.cell.slot)
                         .is_some_and(|active_row| {
-                            selected_cells(
+                            let cells = selected_cells(
                                 ctx.table.rows,
                                 selection.cell,
                                 active_row,
                                 ctx.table.columns,
-                            )
-                            .contains(&(box_row, box_column))
+                            );
+                            cells.len() > 1 && cells.contains(&(box_row, box_column))
                         })
             });
         let armed = if selected_box {
@@ -414,9 +419,9 @@ pub(super) fn move_step(ui: &egui::Ui, holder: egui::Id) -> Option<(isize, isize
 
 /// Moves the active cell by the step (the draft's `squadMove`), to the
 /// next row or column whatever is selected: `extend` (Shift) keeps the
-/// anchor and the cells apart, a plain step ends them. Each edge stops
-/// the move. The players selected together follow the cells. Returns
-/// whether the cell moved.
+/// anchor and the cells apart, a plain step ends them — at the table's
+/// edge too, where the move stops. The players selected together follow
+/// the cells. Returns whether the cell moved.
 pub(super) fn move_active(
     table: &TableModel,
     active_row: usize,
@@ -431,6 +436,13 @@ pub(super) fn move_active(
     let column =
         (selection.cell.column as isize + dc).clamp(0, table.placed.len() as isize) as usize;
     if row == active_row && column == selection.cell.column {
+        if extend {
+            return false;
+        }
+        selection.cell.anchor.slot = selection.cell.slot;
+        selection.cell.anchor.column = selection.cell.column;
+        selection.cell.apart.clear();
+        sync_selection(table, selection);
         return false;
     }
     selection.cell.slot = rows[row].slot;

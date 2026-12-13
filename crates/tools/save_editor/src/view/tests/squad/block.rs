@@ -467,11 +467,85 @@ fn up_steps_to_the_next_row_and_a_plain_step_ends_the_cells_apart() {
     );
 }
 
+// A plain step ends the block and the cells apart even where the
+// table's edge stops the move: Up on the first row and Right on the
+// last column collapse the selection to the active cell. SE-GUI-108
+#[test]
+fn a_plain_step_at_the_tables_edge_ends_the_selection() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_edge_step", 12000.0, DEFAULT_PANE.y);
+    let speed = stat_name(PesVersion::Pes21, "speed");
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", &speed, false);
+    let nodes = draw(&mut window, &mut view);
+    shift_click_squad_label(&mut window, &mut view, &nodes, "P72202", &speed);
+    assert_eq!(
+        view.squad_cell.slot, 0,
+        "premise: 72202's row is the table's first"
+    );
+    assert_eq!(
+        view.squad_cell.anchor.slot, 2,
+        "premise: the anchor stayed on 72203's"
+    );
+
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowUp,
+        egui::Modifiers::NONE,
+    );
+    assert_eq!(view.squad_cell.slot, 0, "Up at the first row moved nothing");
+    assert_eq!(
+        (view.squad_cell.anchor.slot, view.squad_cell.anchor.column),
+        (view.squad_cell.slot, view.squad_cell.column),
+        "the plain step at the edge collapsed the block to the active cell"
+    );
+    assert!(view.group.is_empty(), "and left no group");
+
+    // The last column, in the window wide enough to draw it.
+    let nodes = draw(&mut window, &mut view);
+    let last = card_name(COM_STYLES[COM_STYLES.len() - 1]);
+    assert!(
+        has_heading(&nodes, &last),
+        "premise: the window shows the last column"
+    );
+    let cell = cell_in_row(&nodes, "P72203", &last, Role::CheckBox);
+    let beside = centre(cell) - egui::vec2(8.0, 0.0);
+    press_release(&mut window, beside, |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    let nodes = draw(&mut window, &mut view);
+    ctrl_click(
+        &mut window,
+        cell_in_row(&nodes, "P72206", &last, Role::CheckBox),
+        &mut view,
+    );
+    assert_eq!(view.squad_cell.slot, 5, "premise: 72206's cell is active");
+    assert_eq!(view.squad_cell.apart.len(), 1, "premise: a cell is apart");
+    let column = view.squad_cell.column;
+
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowRight,
+        egui::Modifiers::NONE,
+    );
+    assert_eq!(
+        (view.squad_cell.slot, view.squad_cell.column),
+        (5, column),
+        "Right at the last column moved nothing"
+    );
+    assert!(
+        view.squad_cell.apart.is_empty() && view.group.is_empty(),
+        "the plain step at the edge ended the cells apart"
+    );
+}
+
 // Shift+Right widens the active cell's block alone: its row's cells under
 // the two columns wash, the cells apart keep theirs, and the rows between
 // are not washed. SE-GUI-108
 #[test]
-fn the_block_under_a_group_washes_their_rows_alone() {
+fn shift_right_widens_the_active_cells_block_alone() {
     let (mut view, mut window) =
         squad_selection_window("squad_block_group_wash", 1600.0, DEFAULT_PANE.y);
     let prowess = "Offensive Awareness";
@@ -734,59 +808,94 @@ fn a_drag_onto_the_headings_picks_no_row() {
     assert_eq!(view.squad_cell.slot, 19, "the active cell is still 72220's");
 }
 
-// A plain press ends the cells apart, and the drag from it moves the
-// active cell over the block's rows and columns; the drag a Ctrl press
-// starts widens the new active cell's block alone, the cells apart kept.
-// SE-GUI-108
+// A Ctrl+press arms a drag that adds the dragged block beside the
+// cells selected: 72203's Age clicked, then with Ctrl held a press on
+// 72206's Age dragged to 72208's Nation selects 72203's Age and the
+// block 72206-72208 by Age-Nation apart; a plain drag after selects
+// its own block alone. SE-GUI-108
 #[test]
-fn a_drag_under_a_group_widens_its_columns() {
+fn a_ctrl_drag_adds_a_block_beside_the_cells_selected() {
     let (mut view, mut window) =
         squad_selection_window("squad_block_group_drag", 1600.0, DEFAULT_PANE.y);
     let nodes = draw(&mut window, &mut view);
     click_squad_label(&mut window, &mut view, &nodes, "P72203", "Age", false);
-    let nodes = draw(&mut window, &mut view);
-    click_squad_label(&mut window, &mut view, &nodes, "P72206", "Age", true);
+    assert_eq!(view.squad_cell.slot, 2, "premise: 72203's Age is active");
+    assert!(view.squad_cell.apart.is_empty(), "premise: no cells apart");
+
     let nodes = draw(&mut window, &mut view);
     let at = |name: &str, heading: &str| centre(cell_in_row(&nodes, name, heading, Role::Label));
     let column = view.squad_cell.column;
-
-    drag(
-        &mut window,
-        at("P72206", "Age"),
-        at("P72208", "Nation"),
-        &mut view,
-    );
-    assert_eq!(view.squad_cell.slot, 7, "the active cell is 72208's");
-    assert_eq!(view.squad_cell.column, column + 1, "its column is Nation");
-    assert_eq!(view.squad_cell.anchor.slot, 5, "the anchor is 72206's");
-    assert_eq!(view.squad_cell.anchor.column, column, "the anchor is Age");
-    assert!(
-        view.group.is_empty(),
-        "the plain press ended the cells apart"
-    );
-
     let ctrl = egui::Modifiers::COMMAND;
     window.frame(
         [egui::Event::ModifiersChanged(ctrl)]
             .into_iter()
-            .chain(pointer_at_with(at("P72210", "Age"), true, ctrl))
+            .chain(pointer_at_with(at("P72206", "Age"), true, ctrl))
             .collect(),
         |ui| show(ui, &mut view, &|| Vec::new()),
     );
-    let onto = at("P72210", "Nation");
+    assert_eq!(
+        view.squad_cell.slot, 5,
+        "premise: the Ctrl+press made 72206's Age active"
+    );
+    assert_eq!(
+        view.squad_cell.apart.len(),
+        1,
+        "premise: 72203's Age is apart"
+    );
+    let onto = at("P72208", "Nation");
     window.frame(vec![egui::Event::PointerMoved(onto)], |ui| {
         show(ui, &mut view, &|| Vec::new())
     });
     window.frame(pointer_at_with(onto, false, ctrl), |ui| {
         show(ui, &mut view, &|| Vec::new())
     });
+    window.frame(
+        vec![egui::Event::ModifiersChanged(egui::Modifiers::default())],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    assert_eq!(view.squad_cell.slot, 7, "the drag's active cell is 72208's");
+    assert_eq!(view.squad_cell.column, column + 1, "its column is Nation");
+    assert_eq!(view.squad_cell.anchor.slot, 5, "the anchor is 72206's");
+    assert_eq!(view.squad_cell.anchor.column, column, "the anchor is Age");
+    assert_eq!(view.squad_cell.apart.len(), 1, "72203's Age stayed apart");
     assert_eq!(
         view.group,
-        vec![(722, 9), (722, 5), (722, 6), (722, 7)],
-        "the cells apart's rows and the active cell's"
+        vec![(722, 7), (722, 5), (722, 6), (722, 2)],
+        "72208's row, the block's rows and the cell apart's"
     );
-    assert_eq!(view.squad_cell.slot, 9, "72210's cell is active");
-    assert_eq!(view.squad_cell.column, column + 1, "its column is Nation");
-    assert_eq!(view.squad_cell.anchor.column, column, "the anchor is Age");
-    assert_eq!(view.squad_cell.apart.len(), 6, "the cells apart stayed");
+
+    // A plain drag after selects its own block alone.
+    let nodes = draw(&mut window, &mut view);
+    let at = |name: &str, heading: &str| centre(cell_in_row(&nodes, name, heading, Role::Label));
+    drag(
+        &mut window,
+        at("P72204", "Age"),
+        at("P72205", "Age"),
+        &mut view,
+    );
+    assert_eq!(view.squad_cell.slot, 4, "the active cell is 72205's");
+    assert_eq!(view.squad_cell.anchor.slot, 3, "the anchor is 72204's");
+    assert!(
+        view.squad_cell.apart.is_empty() && view.group.is_empty(),
+        "the cells apart ended"
+    );
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    assert_eq!(
+        selection_paint(&shapes, &visuals).0.len(),
+        2,
+        "72204's and 72205's Age alone wash"
+    );
+    for name in ["P72204", "P72205"] {
+        assert!(
+            cell_washed(&shapes, &nodes, &visuals, name, "Age"),
+            "{name}'s Age cell is washed"
+        );
+    }
+    for name in ["P72203", "P72206"] {
+        assert!(
+            !cell_washed(&shapes, &nodes, &visuals, name, "Age"),
+            "{name}'s Age cell is not washed"
+        );
+    }
 }
