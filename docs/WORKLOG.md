@@ -40,6 +40,8 @@ each line saying what it waits on.
 
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
+- The commit tool's refusal of docs commits in an old worktree (`commitheld`): its SWE-2 round is running
+  (`S1commitheld`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -93,7 +95,7 @@ each line saying what it waits on.
 - The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
   asks of 2026-12-12 (`SQUAD/s5/try`): drafted, built and merged (`sqshow`), its SWE-2 round ruled,
   ending its loop (`S1sqshow`), its fixes made (`s1sqshowfix`), and the tests' label lookup made to refuse a
-  label two widgets share (`uniquelabel`), its merge next; its look beside the draft is done, the toggle's chosen word now blue as the draft has it
+  label two widgets share (`uniquelabel`), its round owed; its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
   are merged (`sparse`, `flicker`), their review round next.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
@@ -105,7 +107,7 @@ each line saying what it waits on.
   and the window itself (`euview/run/view`); the first's review round is ruled, ending its loop, and its
   closing fixes made (`s1euviewsharefix`); the window's look is taken, its three differences from the draft
   fixed (`euviewlookfix`), their look again and the window's round next. The Compiler's settings form is
-  merged and its look taken, two differences from the draft being fixed (`settingslookfix`), its review
+  merged and its look taken, its two differences from the draft fixed (`settingslookfix`), its review
   round next (`GRID/rest/settings`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`).
@@ -836,16 +838,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          its order, with the same kinds of widget. Two differences, for `settingslookfix`. The draft's own
          Settings window threw on opening, the File explorer draft having no `TOOL_SETTINGS_SPEC` entry; fixed
          in the draft (an empty entry)
-         - [~] **settingslookfix** running from 2026-12-13 00:12 on SWE-2 Flash Medium in
-           `4cc-studio-temp/sk_settingslookfix` (`.tmp/settingslookfix_brief.md` there; the draft's widths
-           measured by `.tmp/lead/settingslook_widths.py`: dropdowns 78, 53 and 51, every text field 440).
-           The name fields (Output CPK name, Teams CPK name, Bins and Refs CPK names)
-           stand at egui's default width, where the draft gives every settings text field one width
-           (`.settings-body input[type=text]`, 440) and the build's path fields take 472 so a Steam path
-           shows whole: `text_row` to take the path fields' width. And the DDS compression dropdown is wider
-           than the draft's, which is as wide as its longest choice; the common grid's PES version and Theme
-           dropdowns differ the same way, built before this slice: the brief first reads DECISIONS and
-           `plans/core/gui.md` for a ruling on a dropdown's width, then matches the draft or cites it
+         - [x] **settingslookfix** merged 2026-12-13 (`sk/settingslookfix`, `db0df9de2`, merge `5dd09f365`):
+           the name fields (Output CPK name, Teams, Bins and Refs CPK names) take the path fields' width
+           (`text_row` at `PATH_EDIT_WIDTH`), as the draft gives every settings field one width; the menu's
+           three dropdowns (PES version, Theme, DDS compression; no ruling on a dropdown's width found in
+           DECISIONS or `plans/core/gui.md`) each as wide as their longest choice through
+           `studio_core::widgets::combo_width`, built 80, 54 and 52 against the draft's 78, 53 and 51
+           (`.tmp/lead/settingslook_widths.py`). Ran 00:12 to 00:51 on SWE-2 Flash Medium in
+           `4cc-studio-temp/sk_settingslookfix` (`.tmp/settingslookfix_brief.md` there), landed first time;
+           each test seen red on its wrong version. The lead's review found `combo_width` laying text out in
+           a literal colour, which `just colour-literals` refused, and changed it to `PLACEHOLDER` (the
+           brief's Verify had left the text gates out). studio_core 671, team_compiler 1,116 and 702, studio
+           98, clippy and fmt clean; studio_core 673 on the merged main
+           - [ ] **S1settingslookfix** its SWE-2 round (shipped code)
      - [ ] **rows** the row actions, the untagged export's Full and Midcup buttons among them (TC-GUI-08)
      - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
        them). Merged 2026-12-12 (`sk/gridids`, `6041f10a0`): Opus, landed first time; the lead's review
@@ -890,7 +895,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          test seen red on its wrong version and changed nothing. Merged 2026-12-12 (`baf5519f6`, merge
          `f0123d45b`): team_compiler 1,113 and its CLI suite 702; clippy and fmt clean. Its review joins
          `S2gridids`
-       - [ ] **mut60278** the checkpoint at `60278c86`'s seven mutation survivors (`mutants.diff/missed_all.txt`):
+       - [x] **mut60278** (the checkpoint at `ccb771b4` found none of the seven surviving) the checkpoint at
+         `60278c86`'s seven mutation survivors (`mutants.diff/missed_all.txt`):
          five in the ID cell's code (`id_cell.rs` `team_of`'s `&&`, `write`'s `NotFound` guard; `lib.rs`
          `tick`'s `rows_replaced` and `write_id`'s `set`; `export_grid` `grid.rs:421` `buttons`' `+`); one in
          `team_widgets` `still_pitch` (`ba9c3d441`'s pictures), each given a test or ruled equivalent.
@@ -900,6 +906,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          out (a written ID not drawn while another row's note stands), `write_id`'s `set` left out (the question
          still up after Yes), the buttons' `+` as `-` and, checked 2026-12-12 23:21, as `*` (a button off its text's
          line either way), `still_pitch` painting nothing
+       - [ ] **mutccb771** the checkpoint at `ccb771b4`'s 25 mutation survivors (its pipeline log
+         `.tmp/process/pipeline_20261212b.log`, `mutants.diff/missed_all.txt`), passed 2026-12-13 with 5,218
+         tests and the Linux gates; each goes to its surface's round's fix slice, given a test or ruled
+         equivalent there: the upgrader window's ten (`view/mod.rs`: the list's two guards, the refused
+         arguments' line, the log cleared at a run's start, the help link, four labels, the toolbar's
+         resize) to `S1euviewview`'s, the `Old export` and empty-list ones already met by `euviewlookfix`'s
+         tests; the help hit line's nine (`help_window.rs` `draw_topic`'s guards and clip, `hit_line_rect`,
+         the search's trim and lowercase, `table_paragraph`'s width) to `S1hitline`'s; the settings rows'
+         two and `has_settings_view` to `S1gridsettings`'s; `grid.rs` `typed_id`'s three to `S2gridids`'s
      - [ ] **watcher** the watcher and cache, with TC-GUI-04's `.7z` order: 1a's check reads
        a `.7z` whole at once, where the scenario wants its entry table first and its deep
        check after the folders and zips, within the memory budget (a `.zip`'s deep check, as
@@ -2322,11 +2337,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               text read against the code (the lead's rulings file, after "Round S1sqshow"). save_editor's
               1,359 and 68 tests, clippy and fmt clean
             - [ ] **A1sqshow** Astra's round over `sqshow` and `sqtoggleblue` (`ccb771b42`), for a Codex window
-            - [/] **uniquelabel** the tests' `node_labeled` refuses a label two widgets carry, so a slice that
+            - [x] **uniquelabel** merged 2026-12-13 (`3d5ec708c`): the tests' `node_labeled` refuses a label two widgets carry, so a slice that
               adds a second widget of one name fails the tests that look it up (prevention, S1sqshow-2).
               Ran 2026-12-13 00:14 to 00:41 on SWE-2 Flash Medium in `4cc-studio-temp/sk_uniquelabel`
               (`.tmp/uniquelabel_brief.md` there), landed first time; committed on `sk/uniquelabel`
-              (`72c68b036`), its merge waiting for `euviewlookfix` to leave the main tree. Three tests met the
+              (`72c68b036`). Three tests met the
               panic and now find their widget by place (a pick list's row below its cell, each Unchanged radio
               under its group's title, the Copy/swap menu checked for presence as before); the panic itself seen
               red on the Squad test's old first-`All` lookup. save_editor 1,359 and 68, clippy, fmt (the lead's
@@ -3347,8 +3362,8 @@ and no phase closes with one outstanding.
   by the lead the same day: such a tree commits its docs with a line saying no reader ran, and its readers'
   tests run at the checkpoint after its merge (a merge runs no gate); its test seen red on the old code
   with the real error, `commit_test.py` 80 tests on Windows and WSL
-  - [ ] **S1commitheld** its one SWE-2 round (a commit tool). Briefed in `4cc-studio-temp/review_s1commitheld`
-    (`.tmp/s1commitheld.md` there), its trio for the hour from 00:01
+  - [~] **S1commitheld** its one SWE-2 round (a commit tool). Briefed in `4cc-studio-temp/review_s1commitheld`
+    (`.tmp/s1commitheld.md` there); its trio started 2026-12-13 00:55, once the three sidekicks had ended
 - [x] **FINDREAD** a review round's findings files read through a filter, twice (overseer firings 205 and
   212): 2026-12-12, claude-config-share `66a1c21`, the Bash guard hook `findings_guard.py` refuses a
   command naming a `*.findings.md` file when a reader takes it as an argument, or when a filter reads
@@ -11496,7 +11511,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             report, `.tmp/euviewlookfix_brief.notes.md`); the lead's rerun of the touched crates' tests,
             clippy and fmt passed (`.tmp/lead/euviewlookfix_verify.log`)
             - [ ] **S1euviewlookfix** its SWE-2 round (shipped code)
-            - [ ] **euviewrelook** the three seen fixed in a built window beside the draft
+            - [x] **euviewrelook** the three seen fixed in a built window beside the draft: 2026-12-13 on the
+              `look_grid` build at `3d5ec708c` (`.tmp/lead/euviewrelook/`: `b_refused.png`, a run refusing `co
+              Spring`, its output folder already there: `Error - co Spring - the output folder … already
+              exists`, no blank lines; `b_empty.png` beside `euviewlook/draft_empty.png`, `old_exports` renamed
+              aside for it: no heading, the dashed frame the list's width, both lines centred). One difference
+              left, for `euviewrelookfix`
+              - [ ] **euviewrelookfix** the empty state's lines spaced as the draft's paragraphs: in the draft
+                the first line's centre stands about 44 points under the frame's top and the lines about 26 apart,
+                the frame about 143 high; the build sets them 31 under and 17 apart, the frame about 80 high
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
