@@ -57,6 +57,9 @@ pub(crate) struct PlayerFolders {
     pub(crate) portraits: BTreeMap<u8, String>,
     /// Each slot's output player folder (1-23), for step 8.
     pub(crate) folders: BTreeMap<u8, OutputFolder>,
+    /// Each slot's kept face folder, its input path (`Faces/XXX05 - A`): the
+    /// window's Face cells land a finding on the slot whose folder holds it.
+    pub(crate) faces: BTreeMap<u8, String>,
     /// The `(kind, worn ID)` pairs the pairing's cross-kind rule claims as
     /// "no custom item of the kind": step 8 writes the hide ID and reports
     /// `custom_model_not_worn` for them (roster mode; empty in loose).
@@ -635,6 +638,7 @@ fn face_folders(
             }
         }
     }
+    plan.faces = taken;
 }
 
 /// The player slot an ID's position in its kind's old block of 25 IDs gives

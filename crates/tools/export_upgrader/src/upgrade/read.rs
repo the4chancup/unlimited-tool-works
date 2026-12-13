@@ -5,7 +5,7 @@
 //! window reads an export the same way, to show what a run would do before
 //! one runs.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use aesthetics_export::read_colors_txt;
@@ -75,9 +75,12 @@ pub(crate) struct ExportRead {
     pub(crate) root_files: Vec<(&'static str, Vec<u8>)>,
     /// Every file the write puts into the staging folder, in write order.
     pub(crate) planned: Vec<PlannedWrite>,
-    /// The player folders created even when no file lands in them, in slot
-    /// order.
-    pub(crate) folders: Vec<String>,
+    /// Each slot's kept face folder, its input path — the window's Face
+    /// cells land a finding on the slot whose folder holds it.
+    pub(crate) faces: BTreeMap<u8, String>,
+    /// Each slot's player folder path (`Players/05 - A`), created even when
+    /// no file lands in it.
+    pub(crate) folders: BTreeMap<u8, String>,
 }
 
 /// Reads the export `invocation` approved, with the run's save: opened and
@@ -563,11 +566,12 @@ pub(crate) fn read_export(
     // Every folder is created even when no file lands in it: an empty face
     // folder's player folder is what makes the compiler write the blank
     // face (step 3).
-    let folders: Vec<String> = plan
+    let folders: BTreeMap<u8, String> = plan
         .folders
-        .into_values()
-        .map(|folder| folder.path)
+        .into_iter()
+        .map(|(slot, folder)| (slot, folder.path))
         .collect();
+    let faces = plan.faces;
 
     // Step 10: every input file no step consumed is unmigrated content — or
     // a leftover, content outside the old format's layout (`is_leftover`)
@@ -638,6 +642,7 @@ pub(crate) fn read_export(
         any_unmigrated,
         root_files,
         planned,
+        faces,
         folders,
     })))
 }

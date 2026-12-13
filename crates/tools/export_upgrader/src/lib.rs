@@ -3,9 +3,10 @@
 //!
 //! `Tool` registers the tool with the shell: its window (`view` draws it
 //! render-only over the state `gui_run` keeps — the `old_exports` listing
-//! read once, the Save field discovery fills until the member edits it, and
-//! the `upgrade --all` run Upgrade starts), its help chapter and its
-//! `export-upgrader` command line. The migration itself lives in `upgrade`:
+//! read once, the Save field discovery fills until the member edits it, each
+//! listed export read on a thread as the upgrade reads it up to the write and
+//! shown as a grid row, and the `upgrade --all` run Upgrade starts), its
+//! help chapter and its `export-upgrader` command line. The migration itself lives in `upgrade`:
 //! the old export is read through `source`, its Note through `note`, the
 //! roster through `roster`, the player folders planned by `players` (a
 //! referee export's roster and folders by `referees`), the kit folders by
@@ -21,6 +22,7 @@ mod carried;
 mod cli;
 mod face_xml;
 mod far;
+mod grid_rows;
 mod gui_run;
 mod kit_magic;
 mod kits;
@@ -48,17 +50,18 @@ use std::path::PathBuf;
 
 use pes_version::PesVersion;
 use studio_core::{
-    CliError, CommandRun, EventLines, HelpSection, HelpTopic, LogLine, LogPanel, StudioTool,
-    ToolContext,
+    CatalogRow, CliError, CommandRun, EventLines, HelpSection, HelpTopic, LogLine, LogPanel,
+    StudioTool, ToolContext,
 };
 
-use crate::gui_run::Discover;
+use crate::gui_run::{Discover, Reads};
 use crate::messages::TOOL_ID;
 
 /// The Export upgrader, as registered with the `studio` binary. Its state is
 /// the window's: the `old_exports` listing read once on the first frame, the
-/// Save field discovery fills until the member edits it, and the run's log
-/// and count while an upgrade goes.
+/// Save field discovery fills until the member edits it, each listed export
+/// read on a thread before the run, and the run's log and count while an
+/// upgrade goes.
 pub struct Tool {
     /// The Save field's text: the newest save discovery found for the
     /// selected version until `save_edited`, which discovery then never
@@ -75,6 +78,14 @@ pub struct Tool {
     /// `old_exports`'s listing, read once on the window's first frame:
     /// `exports_in`'s exports in its order, or why the folder cannot be read.
     exports: Option<io::Result<Vec<PathBuf>>>,
+    /// The read of the listed exports, each as the upgrade reads it up to
+    /// the write: its rows the grid's, its readiness Upgrade's enabling.
+    reads: Reads,
+    /// The grid's detail window state, kept across frames.
+    detail: export_grid::Detail,
+    /// The message catalog the detail window explains findings from, built
+    /// once rather than every frame.
+    catalog: Vec<CatalogRow>,
     /// The upgrade's run while one goes; a window closed mid-run detaches its
     /// thread, as the Compiler's does.
     run: Option<CommandRun>,
@@ -103,6 +114,9 @@ impl Tool {
             discovered_for: None,
             discover: gui_run::default_discover(),
             exports: None,
+            reads: Reads::default(),
+            detail: export_grid::Detail::default(),
+            catalog: messages::catalog(),
             run: None,
             formatter: EventLines::new(),
             lines: Vec::new(),
@@ -150,9 +164,11 @@ impl StudioTool for Tool {
         }
     }
 
-    /// The run's poll, each frame as the Compiler's `tick` does.
+    /// The reads' and the run's polls, each frame as the Compiler's `tick`
+    /// does.
     fn tick(&mut self, ctx: &ToolContext) {
         self.tick_run(ctx);
+        self.tick_reads();
     }
 
     /// The tool has no settings.
