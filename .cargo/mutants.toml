@@ -243,7 +243,7 @@ exclude_re = [
     # `!=` -> `==`, is equivalent: the slot set feeds only the `all/` hoist, and an inserted
     # slot has no copies, so wherever the two forms differ ({g1} alone, or no g1) an empty kit
     # already blocks every hoist or there are fewer than two kits.
-    "export_upgrader/src/kits/mod\\.rs:698:42: replace != with ==",
+    "export_upgrader/src/kits/mod\\.rs:703:42: replace != with ==",
     # Every tool's `icon()`: `studio`'s `every_registered_tool_has_a_matching_planned_entry`
     # pins each registered tool's glyph to its `PLANNED` entry, and a run of the tool's own crate
     # does not execute `studio`'s tests (as for `fixtures.rs` above); a mutated glyph fails there.

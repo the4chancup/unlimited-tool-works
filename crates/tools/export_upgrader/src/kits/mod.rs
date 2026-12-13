@@ -41,6 +41,11 @@ pub(crate) struct KitFolders {
     /// a decoded config's `config.toml`, a converted `.ftex`'s `.dds`. The
     /// Note's colors and icons are not here; the kit cell names the Note.
     pub(crate) converted: Vec<(String, String)>,
+    /// Input path → the output its copy held in its own kit folder before
+    /// the hoist moved it to `Kits/all/`, one pair per kit per hoisted
+    /// stem, the first kit's included: the hoist rewrote the copies a kit
+    /// cell's From reads, so the cell lists these inputs by this record.
+    pub(crate) hoisted: Vec<(String, String)>,
     /// Input files accounted for; the run's fallback reports every other one.
     pub(crate) consumed: BTreeSet<String>,
     /// Input files the step recognized as leftovers (step 10): the run's
@@ -740,6 +745,13 @@ pub(crate) fn kit_folders(
             });
             if !shared {
                 continue;
+            }
+            // Each kit's input keeps the output its copy held in its own
+            // folder, recorded before the first copy's rewrite and the
+            // rest's drop.
+            for kit_files in &per_kit {
+                let index = kit_files[stem];
+                folders.hoisted.push(folders.copies[index].clone());
             }
             let file = folders.copies[first_index]
                 .1
