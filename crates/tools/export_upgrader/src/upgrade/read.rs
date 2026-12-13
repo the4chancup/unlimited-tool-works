@@ -75,6 +75,10 @@ pub(crate) struct ExportRead {
     pub(crate) root_files: Vec<(&'static str, Vec<u8>)>,
     /// Every file the write puts into the staging folder, in write order.
     pub(crate) planned: Vec<PlannedWrite>,
+    /// Each file the kit step writes from one input file — a decoded
+    /// config's `config.toml`, a converted `.ftex`'s `.dds` — input path →
+    /// output path; a kit cell's From lists them before its copies' inputs.
+    pub(crate) kit_converted: Vec<(String, String)>,
     /// Each slot's kept face folder, its input path — the window's Face
     /// cells land a finding on the slot whose folder holds it.
     pub(crate) faces: BTreeMap<u8, String>,
@@ -646,6 +650,7 @@ pub(crate) fn read_export(
         any_unmigrated,
         root_files,
         planned,
+        kit_converted: kits.converted,
         faces,
         worn,
         folders,

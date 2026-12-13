@@ -479,15 +479,26 @@ fn a_kit_cell_shows_its_inputs_and_opens_the_first() {
     let config = kit_config();
     let files = kit_files(&config);
     let (mut w, save) = read_window("detail_kit_paths", &files, &[]);
-    // The premises: `Kits/p1/colors.txt` is planned (the Note gives the
-    // kit its colors) and the texture's copy is planned under `Kits/p1/`.
+    // The premises: `Kits/p1/config.toml` is planned — the config decoded
+    // and written, no copy of it — and the texture's copy is planned
+    // under `Kits/p1/`.
     let read = read_directly(&w, "co Spring", &save);
     assert!(
-        planned_outputs(&read).contains(&"Kits/p1/colors.txt"),
-        "premise: Kits/p1/colors.txt is planned: {:?}",
+        planned_outputs(&read).contains(&"Kits/p1/config.toml"),
+        "premise: Kits/p1/config.toml is planned: {:?}",
         planned_outputs(&read)
     );
-    let input = read
+    assert!(
+        !read.planned.iter().any(|write| {
+            matches!(
+                write,
+                crate::staging::PlannedWrite::Copy { input, .. }
+                    if input == "Kit Configs/XXX_DEF_1st_realUni.bin"
+            )
+        }),
+        "premise: the config is written, not copied"
+    );
+    let texture = read
         .planned
         .iter()
         .find_map(|write| match write {
@@ -505,13 +516,28 @@ fn a_kit_cell_shows_its_inputs_and_opens_the_first() {
     labeled(&nodes, "/co/ kit K1");
     for text in [
         "From",
-        input.as_str(),
+        "Kit Configs/XXX_DEF_1st_realUni.bin",
+        texture.as_str(),
         "co Note.txt: the kit's colors",
         "To",
         "Kits/p1",
     ] {
         labeled(&nodes, text);
     }
+    // The decoded config's input heads the list, before the copied
+    // texture's.
+    let config_at = nodes
+        .iter()
+        .position(|node| reads(node, "Kit Configs/XXX_DEF_1st_realUni.bin"))
+        .expect("the config's From line");
+    let texture_at = nodes
+        .iter()
+        .position(|node| reads(node, texture.as_str()))
+        .expect("the texture's From line");
+    assert!(
+        config_at < texture_at,
+        "the config's From line before the texture's"
+    );
 
     // Past the pin's hold the cell takes the pointer again; the window
     // closes first so it does not cover the cell.
@@ -522,7 +548,9 @@ fn a_kit_cell_shows_its_inputs_and_opens_the_first() {
     assert_eq!(
         *opened.lock().unwrap(),
         vec![Open::Select(
-            w.root.join("old_exports/co Spring").join(&input)
+            w.root
+                .join("old_exports/co Spring")
+                .join("Kit Configs/XXX_DEF_1st_realUni.bin")
         )],
         "the first input's file selected in its folder"
     );

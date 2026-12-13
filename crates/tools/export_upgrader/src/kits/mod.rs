@@ -37,6 +37,10 @@ pub(crate) struct KitFolders {
     pub(crate) written: Vec<(String, Vec<u8>)>,
     /// Input path → output path, copied as they are.
     pub(crate) copies: Vec<(String, String)>,
+    /// Input path → output path for each file written from that one input:
+    /// a decoded config's `config.toml`, a converted `.ftex`'s `.dds`. The
+    /// Note's colors and icons are not here; the kit cell names the Note.
+    pub(crate) converted: Vec<(String, String)>,
     /// Input files accounted for; the run's fallback reports every other one.
     pub(crate) consumed: BTreeSet<String>,
     /// Input files the step recognized as leftovers (step 10): the run's
@@ -320,10 +324,11 @@ pub(crate) fn kit_folders(
                             .source_texture_names
                             .expect("a decoded config carries its five texture-name fields");
                         config.source_texture_names = None;
-                        folders.written.push((
-                            format!("Kits/{}/config.toml", slot.as_str()),
-                            config.to_toml().into_bytes(),
-                        ));
+                        let output = format!("Kits/{}/config.toml", slot.as_str());
+                        folders
+                            .written
+                            .push((output.clone(), config.to_toml().into_bytes()));
+                        folders.converted.push(((*file).clone(), output));
                         decided.insert(
                             *slot,
                             Decided {
@@ -553,7 +558,10 @@ pub(crate) fn kit_folders(
                 match read(file) {
                     Ok(bytes) => {
                         match ftex::ftex_to_dds(&bytes) {
-                            Ok(dds) => folders.written.push((output, dds)),
+                            Ok(dds) => {
+                                folders.written.push((output.clone(), dds));
+                                folders.converted.push((file.clone(), output));
+                            }
                             Err(error) => failures
                                 .entry(file.as_str().to_owned())
                                 .or_default()

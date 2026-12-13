@@ -798,12 +798,20 @@ fn kit_positions(
             cell.kit_icon = kit_icon(read, *slot);
             cell.title = Some(format!("{label} kit {name}"));
             let folder = format!("Kits/{}/", slot.as_str());
+            // The inputs the kit's files are generated from — a decoded
+            // config, a converted texture — then the copied inputs, each
+            // once, each list in its own order.
+            let generated = read
+                .kit_converted
+                .iter()
+                .map(|(input, output)| (input, output));
+            let copies = read.planned.iter().filter_map(|write| match write {
+                PlannedWrite::Copy { input, output } => Some((input, output)),
+                _ => None,
+            });
             let mut from = Vec::new();
             let mut first_input = None;
-            for write in &read.planned {
-                let PlannedWrite::Copy { input, output } = write else {
-                    continue;
-                };
+            for (input, output) in generated.chain(copies) {
                 if output.starts_with(&folder) && !from.contains(input) {
                     first_input = first_input.or(Some(input));
                     from.push(input.clone());
