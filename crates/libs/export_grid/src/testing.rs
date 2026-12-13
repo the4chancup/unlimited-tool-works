@@ -6,8 +6,8 @@ use std::time::Duration;
 use egui::accesskit;
 use egui::epaint::Shape;
 
-use crate::cells::Width;
-use crate::rows::{ColumnGroup, Columns};
+use crate::cells::{StateWords, Width};
+use crate::rows::{ColumnGroup, Columns, OpenButton, WindowLook};
 
 /// The Compiler's columns: 23 players, the portraits, 10 kits.
 pub(crate) const GROUPS: [ColumnGroup; 3] = [
@@ -33,6 +33,11 @@ pub(crate) const COLUMNS: Columns = Columns {
     groups: &GROUPS,
     last_title: "Actions",
     row_gap: 0.0,
+    window: WindowLook {
+        words: StateWords::CHECK,
+        top_box: true,
+        open_button: OpenButton::CellFolder,
+    },
 };
 
 /// A frame's length at 60 frames a second.

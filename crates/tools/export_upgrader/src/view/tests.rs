@@ -21,6 +21,8 @@ use studio_core::{
 use crate::Tool;
 use crate::test_support::scratch;
 
+mod detail;
+
 /// A headless window: one egui context with AccessKit on and animations off,
 /// run a frame at a time; the last frame's repaint ask and painted shapes.
 struct Headless {
@@ -526,6 +528,26 @@ fn grid_row<'a>(w: &'a Window, key: &str) -> &'a export_grid::Row {
         .iter()
         .find(|row| row.key == key)
         .unwrap_or_else(|| panic!("no grid row for {key:?}"))
+}
+
+/// A window whose `old_exports/co BadNote` holds `co Spring`'s files but a
+/// Note whose colour entry does not read — an Error on its Note cell — its
+/// save discovered and its read done.
+fn bad_note_window(test: &str) -> Window {
+    let mut w = open(test, PesVersion::Pes21);
+    let export = w.root.join("old_exports/co BadNote");
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/co Spring");
+    copy_dir(&from, &export);
+    fs::write(
+        export.join("co Note.txt"),
+        "Team: /co/\r\n\r\nTeam Colours:\r\n- 1st: 048 146 082\r\n- 2nd: blue\r\n- 3rd: 000 000 000\r\n",
+    )
+    .unwrap();
+    crate::test_support::complete_old(&export);
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    w
 }
 
 /// Whether `message`'s scope is a `File` or `Folder` on `path`.
@@ -1073,18 +1095,7 @@ fn a_finding_lands_on_the_cell_whose_old_folder_holds_it() {
 
     // A Note whose colour entry does not read: an Error on the Note cell,
     // and no export ready, so Upgrade stays disabled.
-    let mut w = open("view_read_note_error", PesVersion::Pes21);
-    let export = w.root.join("old_exports/co BadNote");
-    fs::create_dir_all(&export).unwrap();
-    fs::write(
-        export.join("co Note.txt"),
-        "Team: /co/\r\n\r\nTeam Colours:\r\n- 1st: 048 146 082\r\n- 2nd: blue\r\n- 3rd: 000 000 000\r\n",
-    )
-    .unwrap();
-    crate::test_support::complete_old(&export);
-    game_save(&w.documents, PesVersion::Pes21, None);
-    draw_empty(&mut w);
-    read_to_end(&mut w);
+    let mut w = bad_note_window("view_read_note_error");
     let row = grid_row(&w, "co BadNote");
     let RowBody::Lines(lines) = &row.body else {
         panic!("a read export is lines: {:?}", row.body)

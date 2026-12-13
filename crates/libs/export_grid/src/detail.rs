@@ -13,7 +13,7 @@ use studio_core::{CatalogRow, Disposition, Message, MessageCode, Scope, Severity
 use crate::cells::{
     Cell, CellState, Open, Outline, PictureFile, Position, RADIUS, TopBox, state_name,
 };
-use crate::rows::{Columns, Row, RowBody};
+use crate::rows::{Columns, OpenButton, Row, RowBody, WindowLook};
 
 /// How long the pointer rests on a cell before its window opens. It is longer than the
 /// sidebar's 0.1 s, so a pointer crossing the grid does not flash a window this big over
@@ -569,13 +569,18 @@ impl Detail {
                                 &key,
                                 row,
                                 cell,
-                                shown_state,
+                                Shown {
+                                    state: shown_state.0,
+                                    outline: shown_state.1,
+                                    window: columns.window,
+                                },
                                 &mut Sources { catalog, pictures },
                                 &mut response,
                             );
                             let copies = key.place == Place::Label && !row.log_lines.is_empty();
                             let copy_button = copies.then_some(copied);
-                            copy = buttons(ui, cell, copy_button, &mut response);
+                            copy =
+                                buttons(ui, row, cell, columns.window, copy_button, &mut response);
                         });
                     });
             });
@@ -625,9 +630,13 @@ fn find<'a>(rows: &'a [Row], key: &CellKey) -> Option<(&'a Row, &'a Cell)> {
     Some((row, cell))
 }
 
-/// The window's title: the team for its label; for another cell the team and the cell's
-/// text, or, alone in its column group, the group's title (`/a/ portraits`).
+/// The window's title: the cell's own when it has one; else the team for its label, and for
+/// another cell the team and the cell's text, or, alone in its column group, the group's
+/// title (`/a/ portraits`).
 fn title(columns: &Columns, row: &Row, cell: &Cell, place: Place) -> String {
+    if let Some(title) = &cell.title {
+        return title.clone();
+    }
     let team = &row.label.text;
     match place {
         Place::Label => team.clone(),
@@ -689,35 +698,51 @@ fn title_bar(ui: &mut egui::Ui, title: &str, pinned: bool) -> Bar {
     Bar { drag, unpin }
 }
 
-/// The window's body above its buttons: the top box with the cell's pictures, the place,
-/// the state's name with the export's cause under it when the cell is blocked (the
-/// draft's `cellNotes`), then the findings worst first, or "No findings.". The findings
-/// scroll when they would push the buttons off the screen, each cell's window keeping
-/// its own scroll offset. A finding's code clicked lands in `response`.
+/// What the body draws for the cell: its state and ring as shown — a checking
+/// grid shows Checking whatever the cell holds — and the grid's window look.
+struct Shown {
+    state: CellState,
+    outline: Option<Outline>,
+    window: WindowLook,
+}
+
+/// The window's body above its buttons: the top box with the cell's pictures when the
+/// look has one, the place, the state's name with the export's cause under it when the cell
+/// is blocked (the draft's `cellNotes`), then the cell's `From` and `To` paths and notes,
+/// then the findings worst first, or "No findings.". The findings scroll when they would
+/// push the buttons off the screen, each cell's window keeping its own scroll offset. A
+/// finding's code clicked lands in `response`.
 fn body(
     ui: &mut egui::Ui,
     key: &CellKey,
     row: &Row,
     cell: &Cell,
-    (state, outline): (CellState, Option<Outline>),
+    shown: Shown,
     sources: &mut Sources,
     response: &mut GridResponse,
 ) {
     let visuals = ui.visuals().clone();
-    let (top_box, _) =
-        ui.allocate_exact_size(vec2(ui.available_width(), BOX_HEIGHT), Sense::hover());
-    ui.painter()
-        .rect_filled(top_box, RADIUS, visuals.extreme_bg_color);
-    let painter = ui.painter_at(top_box);
-    paint_top_box(
-        &painter,
-        &cell.top,
-        sources.pictures,
-        visuals.weak_text_color(),
+    if shown.window.top_box {
+        let (top_box, _) =
+            ui.allocate_exact_size(vec2(ui.available_width(), BOX_HEIGHT), Sense::hover());
+        ui.painter()
+            .rect_filled(top_box, RADIUS, visuals.extreme_bg_color);
+        let painter = ui.painter_at(top_box);
+        paint_top_box(
+            &painter,
+            &cell.top,
+            sources.pictures,
+            visuals.weak_text_color(),
+        );
+    }
+    if !cell.place.is_empty() {
+        ui.label(RichText::new(&cell.place).monospace());
+    }
+    ui.label(
+        RichText::new(state_name(shown.state, shown.outline, shown.window.words))
+            .color(visuals.weak_text_color()),
     );
-    ui.label(RichText::new(&cell.place).monospace());
-    ui.label(RichText::new(state_name(state, outline)).color(visuals.weak_text_color()));
-    if state == CellState::Blocked {
+    if shown.state == CellState::Blocked {
         let causes = drop_export_codes(row);
         if !causes.is_empty() {
             ui.label(
@@ -728,6 +753,19 @@ fn body(
                 .color(visuals.weak_text_color()),
             );
         }
+    }
+    if !cell.from.is_empty() {
+        ui.label(RichText::new("From").color(visuals.weak_text_color()));
+        for path in &cell.from {
+            ui.label(RichText::new(path).monospace());
+        }
+    }
+    if let Some(to) = &cell.to {
+        ui.label(RichText::new("To").color(visuals.weak_text_color()));
+        ui.label(RichText::new(to).monospace());
+    }
+    for note in &cell.notes {
+        ui.label(RichText::new(note));
     }
     let mut messages: Vec<&Message> = cell.messages.iter().collect();
     messages.sort_by(|a, b| {
@@ -930,20 +968,33 @@ fn buttons_height(ui: &egui::Ui) -> f32 {
         .max(spacing.interact_size.y)
 }
 
-/// The window's buttons: Open folder when `cell` has a folder to open, its click landing in
-/// `response`, then Copy messages when `copy` is given, reading "Copied" when it is `true`.
-/// Returns whether Copy messages was clicked.
+/// The window's buttons: the look's open button when its open is there, its click landing
+/// in `response`, then Copy messages when `copy` is given, reading "Copied" when it is
+/// `true`. Returns whether Copy messages was clicked.
 fn buttons(
     ui: &mut egui::Ui,
+    row: &Row,
     cell: &Cell,
+    window: WindowLook,
     copy: Option<bool>,
     response: &mut GridResponse,
 ) -> bool {
     ui.horizontal(|ui| {
-        if let Some(open) = &cell.open
-            && open_folder_button(ui, Some(open)).clicked()
-        {
-            response.open = Some(open.clone());
+        // The cell's own button is drawn only when the cell has an open; the
+        // export's is always drawn, greyed out when the label has none.
+        match window.open_button {
+            OpenButton::CellFolder => {
+                if let Some(open) = &cell.open
+                    && open_button(ui, "Open folder", Some(open)).clicked()
+                {
+                    response.open = Some(open.clone());
+                }
+            }
+            OpenButton::ExportFolder => {
+                if open_button(ui, "Open the old folder", row.label.open.as_ref()).clicked() {
+                    response.open = row.label.open.clone();
+                }
+            }
         }
         let Some(copied) = copy else {
             return false;
@@ -956,16 +1007,23 @@ fn buttons(
     .inner
 }
 
+/// The window's open button for `open`: `text` names it, greyed out when `open` is `None`.
+/// An archive's open ([`Open::Select`]) gives it the tooltip "Opens the folder holding this
+/// archive". The caller opens `open` when the button is clicked.
+fn open_button(ui: &mut egui::Ui, text: &'static str, open: Option<&Open>) -> egui::Response {
+    let button = add_enabled(ui, open.is_some(), egui::Button::new(text));
+    match open {
+        Some(Open::Select(_)) => button.on_hover_text("Opens the folder holding this archive"),
+        Some(Open::Folder(_)) | None => button,
+    }
+}
+
 /// The Open folder button, as a cell's window and a log line's menu draw it, for a cell
 /// whose [`open_of`] is `open`: greyed out when that is `None`. An archive's cell
 /// ([`Open::Select`]) gives it the tooltip "Opens the folder holding this archive". The
 /// caller opens `open` when the button is clicked.
 pub fn open_folder_button(ui: &mut egui::Ui, open: Option<&Open>) -> egui::Response {
-    let button = add_enabled(ui, open.is_some(), egui::Button::new("Open folder"));
-    match open {
-        Some(Open::Select(_)) => button.on_hover_text("Opens the folder holding this archive"),
-        Some(Open::Folder(_)) | None => button,
-    }
+    open_button(ui, "Open folder", open)
 }
 
 /// The file or folder a finding is about, as the log names it; `None` for the export or the

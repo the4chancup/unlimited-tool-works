@@ -18,7 +18,8 @@ mod rows;
 mod testing;
 
 pub use cells::{
-    Cell, CellState, KitIcon, Open, Outline, PictureFile, Position, TextSize, TopBox, Width,
+    Cell, CellState, KitIcon, Open, Outline, PictureFile, Position, StateWords, TextSize, TopBox,
+    Width, open_in_file_manager,
 };
 pub use detail::{
     CellKey, Detail, EnteredId, GridResponse, Place, RowButton, Sources, cell_places,
@@ -26,4 +27,4 @@ pub use detail::{
 };
 pub use grid::{clear_typed_id, show, typed_id};
 pub use legend::{LegendEntry, legend};
-pub use rows::{ColumnGroup, Columns, IdCell, Line, Row, RowBody, Tone};
+pub use rows::{ColumnGroup, Columns, IdCell, Line, OpenButton, Row, RowBody, Tone, WindowLook};

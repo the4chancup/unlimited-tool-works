@@ -571,6 +571,7 @@ const NAMED_COLUMNS: Columns = Columns {
     groups: &GROUPS,
     last_title: "Export type",
     row_gap: 0.0,
+    window: crate::testing::COLUMNS.window,
 };
 
 /// Where the text run of `text` is painted: `pos` is the galley's top-left corner.
