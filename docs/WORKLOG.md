@@ -44,7 +44,8 @@ each line saying what it waits on.
   its run strip merged too (`strip`), its SWE-2 round owed; the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, Astra's
   round owed. Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
-  (`s1autorunfix`), the loop's second round owed. Astra's round over the settings section runs (`A1gridsettings`).
+  (`s1autorunfix`), the loop's second round owed. Astra's round over the settings section is ruled, ending its
+  loop; its fixes are being briefed (`a1gridsettingsfix`).
   The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
   cells come in four slices, the first merged (`rows`) and the second, its Boots and Gloves lines, kits and team
@@ -926,9 +927,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            no test build compiles (equivalent); `text_row` without `end_row()` fails `settingslookfix`'s
            width test (seen red); `has_settings_view` returning false fails `studio`'s registry test, which
            the crate's mutation run does not run
-       - [~] **A1gridsettings** Astra's round over the section, its width fix and `s1gridsettingsfix`, owed
+       - [x] **A1gridsettings** Astra's round over the section, its width fix and `s1gridsettingsfix`, owed
          now that the SWE-2 loop has ended. Briefed 2026-12-13 in `4cc-studio-temp/review_a1gridsettings` at
-         `bedc9dcfd` (`.tmp/a1gridsettings.md`, three diffs there, 68 KB); running on Codex since 09:06
+         `bedc9dcfd` (`.tmp/a1gridsettings.md`, three diffs there, 68 KB); run on Codex 09:06 to 09:20, ruled
+         09:37 (the lead's rulings file, under its name): 13 of 22 accepted, none of reach (a), so Astra's loop
+         ends. An ID entered while a run held the grid was judged against the teams list the check read but
+         written to the file the settings named at the Enter; the settings menu could outgrow the window; three
+         of the Compiler's tips said what the code does not. Concern 2 was reversed on reading the draft: Yes
+         writes the field's ID whoever holds it, as `confirmId` does
+         - [~] **a1gridsettingsfix** the round's fixes, owing no round: the ID cell writes to the list its
+           check read; the menu's body scrolls with Close in view (the draft's `.settings-body` drafted
+           first, captured at 1280 × 600 and at the default size, where Browse had dropped under its box
+           since the quick-compile row's longer label); the part size box takes the wheel and the arrows;
+           the three tips (the draft edited); the teams list's picker filtered to `.txt`; the tests that
+           passed on wrong versions
        - [x] **settingslook** the built menu's Compiler section beside the draft's, in a build whose version
          carries `vgl27` (every other build keeps the Compiler command-line only and leaves its section out).
          Seen 2026-12-13 on the `look_grid` build at `ccb771b42` (its Compiler taken off `CLI_ONLY`), opened

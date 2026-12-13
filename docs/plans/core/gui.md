@@ -505,8 +505,8 @@ The settings menu is assembled from injected sections:
   half-typed folder path would otherwise reach every tool reading it.
 
   A path row (the common folders, a tool's file) is that text edit and a Browse button opening
-  `rfd`'s native picker of its kind (a folder, or a file filtered to the type the tool reads),
-  a pick committing at once. `studio_core` owns the row, so every section's path rows commit
+  `rfd`'s native picker of its kind (a folder, or a file filtered to the type the tool reads;
+  a PES save has no extension, so its picker shows every file), a pick committing at once. `studio_core` owns the row, so every section's path rows commit
   the same way.
 
   A path's edit is wide enough to show a usual install path whole: Steam's `C:\Program Files
