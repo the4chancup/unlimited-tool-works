@@ -52,7 +52,7 @@ use crate::check::live::{LiveCheck, Polled};
 use crate::gui_run::RunLog;
 use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::TOOL_ID;
-use crate::view::{DpflDialog, GridDetail, Intent, SettingsForm};
+use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
 
 /// The Compiler, as registered with the `studio` binary. Its window state is
 /// the run log — the `compile` the Compile button started, and its lines — the
@@ -71,6 +71,9 @@ pub struct Tool {
     checked_settings: Option<(CommonSettings, toml::Table)>,
     /// The edit buffers of the tool's section of the settings menu.
     settings_form: SettingsForm,
+    /// The compile a `UTW --gui compiler compile` launch asked for, from `gui_run` until
+    /// its run ends.
+    autorun: Autorun,
     /// The running-PES probe the savefile step asks: the real process list in
     /// production, a stub reporting no game under `cargo test` (`running_probe`),
     /// the in-process command-line tests' probe through `with_running_probe`.
@@ -95,8 +98,28 @@ impl Tool {
             log_panel: LogPanel::new(TOOL_ID),
             checked_settings: None,
             settings_form: SettingsForm::default(),
+            autorun: Autorun::Idle,
             running,
         }
+    }
+
+    /// Starts a queued autorun's compile, called when the grid's check ends. The Compile
+    /// button takes the autorun's mode, and the run starts through the click's own path when
+    /// the button would take a click in that mode ([`view::compile_state`]). When it would
+    /// not, the autorun is dropped, and the button's disabled tooltip says why.
+    fn fire_autorun(&mut self, ctx: &ToolContext) {
+        let Autorun::Queued(mode) = self.autorun else {
+            return;
+        };
+        self.detail.mode = mode;
+        let served = cli::sideload_served(ctx.common().pes_version);
+        self.autorun = if view::compile_state(&self.run_log, mode, served) == CompileState::Enabled
+        {
+            self.run_log.start_compile(ctx, mode, self.running);
+            Autorun::Running
+        } else {
+            Autorun::Idle
+        };
     }
 
     /// The Upgrade DpFileList button's click: `upgrade`'s preview of `download/` (found as the
@@ -285,6 +308,25 @@ fn check_settings(ctx: &ToolContext) -> (CommonSettings, toml::Table) {
     (common, ctx.tool_settings(TOOL_ID))
 }
 
+/// Where the compile a `UTW --gui compiler compile` launch asked for stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Autorun {
+    /// No launch asked for one, or its run has ended or was dropped.
+    Idle,
+    /// Waiting for the grid's first check to end, then compiling in this mode.
+    Queued(cli::Mode),
+    /// Its run is in flight: when the run ends, the window may close.
+    Running,
+}
+
+/// Whether `quick_compile_close_on_success` reads true in `ctx`'s `[compiler]` table now. A
+/// table that cannot be read reads false, so the window stays open, and the grid's check
+/// that follows the run reports the table's error.
+fn close_on_success(ctx: &ToolContext) -> bool {
+    settings::from_table(&ctx.tool_settings(TOOL_ID))
+        .is_ok_and(|settings| settings.quick_compile_close_on_success)
+}
+
 impl Default for Tool {
     fn default() -> Tool {
         Tool::new()
@@ -354,14 +396,22 @@ impl StudioTool for Tool {
     /// check's rows reach the grid only while no run is in flight, since the run may
     /// change what they describe; its detail window then reads its pictures again, and the
     /// check's findings replace the last check's at the top of the log. A refused check is
-    /// the check's one `Error - ` line there.
+    /// the check's one `Error - ` line there. A queued autorun fires when a check ends
+    /// (`fire_autorun`); once its run ends with exit code 0, the window is asked to close
+    /// when `quick_compile_close_on_success` is on.
     fn tick(&mut self, ctx: &ToolContext) {
         let compiling = self.run_log.is_running();
-        self.run_log.poll();
+        let exit_code = self.run_log.poll();
         if self.run_log.is_running() {
             return;
         }
         if compiling {
+            if self.autorun == Autorun::Running {
+                self.autorun = Autorun::Idle;
+                if exit_code == Some(0) && close_on_success(ctx) {
+                    ctx.request_close();
+                }
+            }
             self.start_check(ctx);
         }
         self.recheck_settings(ctx);
@@ -372,8 +422,12 @@ impl StudioTool for Tool {
                 self.id_notes.rows_replaced(self.live_check.rows());
                 self.run_log
                     .set_check(self.live_check.rows(), self.live_check.list_findings());
+                self.fire_autorun(ctx);
             }
-            Polled::Refused(refusal) => self.run_log.set_check_refusal(&refusal),
+            Polled::Refused(refusal) => {
+                self.run_log.set_check_refusal(&refusal);
+                self.fire_autorun(ctx);
+            }
         }
     }
 
@@ -419,6 +473,13 @@ impl StudioTool for Tool {
 
     fn cli_run(&self, matches: &clap::ArgMatches, ctx: &ToolContext) -> Result<u8, CliError> {
         cli::run(matches, ctx, self.running)
+    }
+
+    /// `compile` with `--mode` alone ([`cli::gui_compile_mode`]): queued until the grid's
+    /// first check ends.
+    fn gui_run(&mut self, matches: &clap::ArgMatches, _ctx: &ToolContext) -> anyhow::Result<()> {
+        self.autorun = Autorun::Queued(cli::gui_compile_mode(matches)?);
+        Ok(())
     }
 
     /// The compile's CPK and the conversions into it are for the version the

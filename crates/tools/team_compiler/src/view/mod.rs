@@ -27,6 +27,7 @@ use crate::messages::{self, TOOL_ID};
 use crate::view::pictures::Pictures;
 
 pub(crate) use settings_form::SettingsForm;
+pub(crate) use toolbar::{CompileState, compile_state};
 pub(crate) use upgrade_dpfl::DpflDialog;
 use upgrade_dpfl::Outcome;
 
@@ -117,16 +118,18 @@ const LEGEND: [&[LegendEntry]; 6] = [
 /// The grid's detail window: what it keeps from frame to frame, the catalog it explains
 /// findings from, built once rather than on every frame, the pictures of its top box, and
 /// the Compile button's output mode, a pick for the session alone (the next launch starts
-/// on Normal; it is no setting). It also keeps whether `show` has already decided if the
-/// log starts collapsed, and the Upgrade DpFileList dialog while it is open.
+/// on Normal unless a `--gui` launch names another mode; it is no setting). It also keeps
+/// whether `show` has already decided if the log starts collapsed, and the Upgrade
+/// DpFileList dialog while it is open.
 pub(crate) struct GridDetail {
     state: Detail,
     catalog: Vec<CatalogRow>,
     pictures: Pictures,
     log_start_decided: bool,
     /// The output mode the Compile button's main part runs and reads: `Normal` until the
-    /// arrow's menu picks another, never written to the settings.
-    mode: Mode,
+    /// arrow's menu or a `--gui` launch's compile picks another, never written to the
+    /// settings.
+    pub(crate) mode: Mode,
     /// The Upgrade DpFileList dialog's state while it is open: the preview it was
     /// opened on and the member's delete ticks.
     pub(crate) dpfl_dialog: Option<DpflDialog>,

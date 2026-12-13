@@ -1,6 +1,7 @@
 //! The Unlimited Tool Works binary: registers the tools, then launches the GUI or dispatches the
-//! CLI. With no arguments it opens the shell on the registered tools; `--gui` is refused until
-//! a tool's view can run a command. Two hidden arguments are not commands a member types:
+//! CLI. With no arguments it opens the shell on the registered tools; `--gui <tool> <command>`
+//! opens it on that tool, which runs the command in its window, unless the launch is refused
+//! (exit code 2, no window). Two hidden arguments are not commands a member types:
 //! `--crash-monitor` runs the crash-dump monitor a window spawns, and `--crash-test` one
 //! of its test triggers (`stack`, `session`). On Windows the exe is a GUI-subsystem
 //! application on every build, so a double-click opens no console window beside it.
@@ -500,7 +501,9 @@ fn tell(crash_test: bool, level: MessageLevel, text: &str, show: impl FnOnce(Mes
 
 /// Opens the shell on the registered tools and returns when the window closes: 0, the startup
 /// failure's code, 3 when the window could not be opened or the crash test's trigger
-/// returned, or 101 when a panic ended it. After the update dialog's Restart now, the new
+/// returned, or 101 when a panic ended it. `autorun` is a `--gui` launch's tool and command,
+/// handed to the tool by `start_autorun`: refused, the launch prints why on stderr and
+/// returns 2, no window opened. After the update dialog's Restart now, the new
 /// program is started as this one ends. A failure shows its text in a dialog: a window
 /// started by a double-click has no console to print it to. A crash-test launch shows
 /// no dialog (see `tell`). `test` is the hidden
@@ -508,7 +511,12 @@ fn tell(crash_test: bool, level: MessageLevel, text: &str, show: impl FnOnce(Mes
 /// monitor's start (ST-RUN-10), `session` records two steps through the session
 /// link and ends with no closing message (ST-REP-11), `monitor` ends its monitor
 /// mid-session and lets the link replace it (ST-REP-10).
-fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> ExitCode {
+#[expect(clippy::print_stderr, reason = "CLI result output is the binary's job")]
+fn run_gui_mode(
+    mut tools: Vec<Box<dyn StudioTool>>,
+    test: Option<CrashTest>,
+    autorun: Option<(&str, &ArgMatches)>,
+) -> ExitCode {
     let (settings, paths) = match startup(&tools) {
         Ok(loaded) => loaded,
         Err((code, text)) => {
@@ -516,14 +524,33 @@ fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> Exi
             return ExitCode::from(code);
         }
     };
+    // The receiver is dropped at once (the `_` pattern): a tool's run has its own sink
+    // (`ToolContext::with_events`), and the notices the tools publish reach the status bar
+    // through the requests channel — the shell consumes no run events of its own.
+    let (events_tx, _) = unbounded();
+    let (requests_tx, requests_rx) = unbounded();
+    let ctx = ToolContext::new(
+        Arc::new(Mutex::new(settings)),
+        paths,
+        events_tx,
+        requests_tx,
+    );
+    // A refused launch comes before the log, the monitor and the session start, so it
+    // leaves none of them behind in the data folder.
+    if let Some((tool, matches)) = autorun
+        && let Err(text) = start_autorun(&mut tools, tool, matches, &ctx)
+    {
+        eprintln!("{text}");
+        return ExitCode::from(2);
+    }
     // The copy's slot is claimed before the log opens, so a second window logs to its
     // own `utw.n.log` and never touches the first's (ST-RUN-12): the claim's lock lives
     // in `instance` until the process ends. A copy past the slots' cap gets none, and
     // runs with no log as when the location cannot be opened.
-    let instance = paths.data_dir.as_deref().and_then(instance::claim);
+    let instance = ctx.paths().data_dir.as_deref().and_then(instance::claim);
     // The log and the hook go in before the window: the log needs the data location the
     // startup resolved, and the hook needs the log so a panic's line lands in it.
-    let installed_log = match (&paths.data_dir, &instance) {
+    let installed_log = match (&ctx.paths().data_dir, &instance) {
         (Some(data_dir), Some(instance)) => install_gui_logger(data_dir, instance.slot()),
         _ => None,
     };
@@ -533,7 +560,7 @@ fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> Exi
     // is the one new monitor the link gets when that pipe breaks, its handler owned
     // by the link's thread until the session is out — `main` holds `monitor` only so
     // the crash test can end it.
-    let (session_target, session_restart, monitor) = match (&installed_log, &paths.data_dir) {
+    let (session_target, session_restart, monitor) = match (&installed_log, &ctx.paths().data_dir) {
         (Some(installed), Some(data_dir)) => {
             match watch_crashes(
                 std::env::current_exe(),
@@ -564,17 +591,6 @@ fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> Exi
     if let Some(text) = installed_log.as_ref().and_then(unclean_notice) {
         tell(test.is_some(), MessageLevel::Info, &text, show_dialog);
     }
-    // The receiver is dropped at once (the `_` pattern): a tool's run has its own sink
-    // (`ToolContext::with_events`), and the notices the tools publish reach the status bar
-    // through the requests channel — the shell consumes no run events of its own.
-    let (events_tx, _) = unbounded();
-    let (requests_tx, requests_rx) = unbounded();
-    let ctx = ToolContext::new(
-        Arc::new(Mutex::new(settings)),
-        paths,
-        events_tx,
-        requests_tx,
-    );
     // The session link starts once the recorder exists and before the window
     // opens: the recorder queues each step and kept file it takes, and the
     // link's thread writes them to the monitor's pipe — or, with no monitor,
@@ -632,7 +648,8 @@ fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> Exi
                     .map(|installed| installed.path.clone()),
             )
             .with_session_folder(session_folder)
-            .with_session_start(session_start),
+            .with_session_start(session_start)
+            .with_active_tool(autorun.map(|(tool, _)| tool)),
         ) {
             Ok(program) => {
                 restart = program;
@@ -677,6 +694,29 @@ fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> Exi
         }
     }
     code
+}
+
+/// Hands a `--gui <tool> <command>` launch's command to `tool` (`StudioTool::gui_run`).
+/// `Err` holds the line to print when the launch is refused: a tool this build shows only
+/// as a planned entry gets the line saying `--gui` comes later, with no call; a tool whose
+/// `gui_run` refuses gets `error: ` and the refusal's text.
+fn start_autorun(
+    tools: &mut [Box<dyn StudioTool>],
+    tool: &str,
+    matches: &ArgMatches,
+    ctx: &ToolContext,
+) -> Result<(), String> {
+    if cli_only(env!("CARGO_PKG_VERSION")).contains(&tool) {
+        return Err(format!(
+            "`--gui` comes in a later version. Run the command without it, or run `{EXE_NAME}` alone to open the window."
+        ));
+    }
+    tools
+        .iter_mut()
+        .find(|registered| registered.id() == tool)
+        .expect("the launch's parser accepts only a registered tool's subcommand")
+        .gui_run(matches, ctx)
+        .map_err(|error| format!("error: {error:#}"))
 }
 
 /// Starts the window's session link (`session_link::start`, which says what
@@ -735,7 +775,6 @@ fn attach_parent_console() {
 #[cfg(not(windows))]
 fn attach_parent_console() {}
 
-#[expect(clippy::print_stderr, reason = "CLI result output is the binary's job")]
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().collect();
     // The monitor and the crash test are read before the command line is parsed:
@@ -748,7 +787,7 @@ fn main() -> ExitCode {
         }) => {
             return run_monitor(&data_dir, &socket, slot, &mut std::io::stdin());
         }
-        Some(HiddenLaunch::CrashTest(test)) => return run_gui_mode(tools(), Some(test)),
+        Some(HiddenLaunch::CrashTest(test)) => return run_gui_mode(tools(), Some(test), None),
         None => {}
     }
     // More than the program name in the arguments means a CLI run, a `--help` or a clap
@@ -762,18 +801,15 @@ fn main() -> ExitCode {
         Ok(launch) => launch,
         Err(error) => error.exit(),
     };
-    // The GUI mode installs its own sink (`gui_log`) after the startup resolves the data
-    // location; the console window's `env_logger` is the CLI, `--gui` and help modes'.
-    if !matches!(launch.mode, LaunchMode::Gui) {
+    // The window, `--gui` included, installs its own sink (`gui_log`) after the startup
+    // resolves the data location; the console's `env_logger` is the CLI and help modes'.
+    if !matches!(launch.mode, LaunchMode::Gui | LaunchMode::GuiAutorun { .. }) {
         install_cli_logger(launch.verbosity);
     }
     match launch.mode {
-        LaunchMode::Gui => run_gui_mode(tools, None),
-        LaunchMode::GuiAutorun { .. } => {
-            eprintln!(
-                "`--gui` comes in a later version. Run the command without it, or run `{EXE_NAME}` alone to open the window."
-            );
-            ExitCode::from(2)
+        LaunchMode::Gui => run_gui_mode(tools, None, None),
+        LaunchMode::GuiAutorun { tool, matches } => {
+            run_gui_mode(tools, None, Some((&tool, &matches)))
         }
         LaunchMode::Cli { tool, matches } => {
             run_cli_mode(&tools, &tool, &matches, launch.log_file.as_deref())

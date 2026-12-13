@@ -464,6 +464,43 @@ fn first_check(tool: &mut Tool, ctx: &ToolContext, window: &mut Headless) -> Vec
     window.frame(Vec::new(), |ui| tool.view(ui, ctx)).1
 }
 
+/// The log after a normal compile of `root`'s sandbox, deployed into `install_pes`'s
+/// install, and the check that follows the run: the check's lines, then the run's, each of
+/// the export's run lines headed by `run_head` (the row's label `/egg/` when the check had
+/// listed the row before the run started, else the export's file name).
+fn tracer_compile_log(root: &Path, run_head: &str) -> Vec<String> {
+    let weights = |file: &str, count: u16| {
+        format!(
+            "fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player \
+             (file={file}, count={count})"
+        )
+    };
+    vec![
+        "Info - /egg/ - export_identified (team=/egg/, id=792)".to_owned(),
+        format!("Info - /egg/ - {}", weights("boots.fmdl", 1662)),
+        format!("Info - /egg/ - {}", weights("fcl_hair.fmdl", 1662)),
+        format!("Info - /egg/ - {}", weights("glove_l.fmdl", 2)),
+        "Info - bin_source (bin=TeamColor.bin, cpk=bundled)".to_owned(),
+        "Info - bin_source (bin=UniColor.bin, cpk=bundled)".to_owned(),
+        "Info - bin_source (bin=UniformParameter.bin, cpk=bundled)".to_owned(),
+        format!("Info - {run_head} - {}", weights("boots.fmdl", 1662)),
+        format!("Info - {run_head} - {}", weights("fcl_hair.fmdl", 1662)),
+        format!("Info - {run_head} - {}", weights("glove_l.fmdl", 2)),
+        format!("Info - {run_head} - export_identified (team=/egg/, id=792)"),
+        format!(
+            "Info - patch_written (path={}, teams=792)",
+            root.join("output").join("aesthetics_patch.toml").display()
+        ),
+        format!(
+            "Warning - savefile_missing (patch={}, path={}, command={})",
+            root.join("output").join("aesthetics_patch.toml").display(),
+            root.join("save").join("EDIT00000000").display(),
+            crate::output::savefile::APPLY_COMMAND
+        ),
+        "Info - Run finished with exit code 0".to_owned(),
+    ]
+}
+
 /// A finding of the Compiler's `code` at `severity`, about the whole export.
 fn finding(code: &'static str, severity: Severity) -> Message {
     Message {
@@ -491,6 +528,7 @@ fn label_only_row() -> Row {
     }
 }
 
+mod autorun;
 mod compile;
 mod compile_menu;
 mod detail;

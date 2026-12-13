@@ -84,11 +84,8 @@ built; the version selector's timer poll over it is Phase 8's (`gui.md` "Sidebar
 
 #### Launch modes
 
-What exists of this is in `spec/core/architecture.md` "Launch modes".
-
-| Invocation | Behavior |
-|---|---|
-| `UTW --gui <tool-id> <command> [args]` | **GUI autorun**: the GUI opens with `<tool-id>` active and the tool performs `<command>` inside the GUI, exactly as if the user had pressed the corresponding button |
+What exists of this is in `spec/core/architecture.md` "Launch modes", the `--gui` autorun
+included.
 
 Besides the tools' subcommands, the shell owns `UTW help`, `UTW update` and `UTW
 --version` (see `gui.md` "Help window", `distribution.md` "Distribution and updates", `distribution.md` "Changelog and version display").
@@ -103,17 +100,6 @@ unified pipeline has no stages to run separately. Users who want the plain GUI d
 Until the Compiler's view exists, the 0.0.2 bundle's `quick_compile.bat` runs the plain CLI
 compile in its console instead, beside an interim `quick_upgrade.bat` (`development_plan.md`
 "The /vg/ League 27 (VGL)").
-
-The shell reuses the tool's own CLI parser for the arguments (one grammar for both
-modes) and hands the parsed `ArgMatches` to the tool's `gui_run` hook (see the trait below) once
-its view exists. Commands a tool does not implement in `gui_run` fail at startup with a clear
-message rather than silently opening the GUI, and so does every command of a tool the build shows
-only as a planned entry (`cli_only`), whose view never opens. A refusal comes before the log, the
-crash monitor and the session's recording start, so a refused launch leaves none of them behind.
-
-A tool decides its own readiness. The Compiler queues the autorun until the initial
-exports check has completed, then fires it: the same precondition as a manual Compile click,
-so the grid never compiles unchecked state.
 
 **A run's log file.** `--log-file <FILE>` is a global option, accepted before or after the
 tool's id as `-v` is. With it, a CLI run appends everything it prints to FILE, between a first

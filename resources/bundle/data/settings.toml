@@ -245,3 +245,9 @@ pass_through = false
 # A relative path starts from the data folder, where this file is.
 # Default: "teams_list.txt"
 teams_list_path = "teams_list.txt"
+
+# If true, the window closes once a compile that quick_compile.bat started ends with no error.
+# It stays open after an error, a cancel or CPKs that could not be installed in the game.
+# Warnings alone do not keep it open.
+# Default: false
+quick_compile_close_on_success = false

@@ -37,7 +37,7 @@ struct Row {
 }
 
 /// The section's rows, in the draft's order.
-const ROWS: [Row; 12] = [
+const ROWS: [Row; 13] = [
     Row {
         key: "cpk_name",
         label: "Output CPK name",
@@ -125,6 +125,14 @@ const ROWS: [Row; 12] = [
         kind: Kind::Path(PathKind::File),
         tip: "The teams list each team's ID is taken from. A relative path starts from \
               the data folder.",
+    },
+    Row {
+        key: "quick_compile_close_on_success",
+        label: "Close after quick compile",
+        kind: Kind::Bool,
+        tip: "When quick_compile.bat started the compile, the window closes once the run \
+              ends with no error. It stays open after an error, a cancel or CPKs that \
+              could not be installed in the game. Warnings alone do not keep it open.",
     },
 ];
 

@@ -157,14 +157,20 @@ impl RunLog {
     }
 
     /// Moves what the run has reported into the lines: every event so far while it runs; once
-    /// its thread has ended, the rest and then the exit-code line.
-    pub(crate) fn poll(&mut self) {
-        let Some(run) = self.run.take() else {
-            return;
-        };
+    /// its thread has ended, the rest and then the exit-code line. Returns the run's exit
+    /// code when it ended at this poll; `None` while it runs, with no run, and for a run
+    /// that crashed.
+    pub(crate) fn poll(&mut self) -> Option<u8> {
+        let run = self.run.take()?;
         match run.poll(|envelope| self.append_event(envelope)) {
-            Polled::Running(run) => self.run = Some(run),
-            Polled::Ended(lines) => self.lines.extend(lines),
+            Polled::Running(run) => {
+                self.run = Some(run);
+                None
+            }
+            Polled::Ended { lines, exit_code } => {
+                self.lines.extend(lines);
+                exit_code
+            }
         }
     }
 

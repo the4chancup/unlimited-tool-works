@@ -41,6 +41,10 @@ pub(crate) struct TeamCompilerSettings {
     pub(crate) pass_through: bool,
     /// The working teams list; a relative path resolves in the data directory.
     pub(crate) teams_list_path: PathBuf,
+    /// Whether the window closes once the compile a `UTW --gui compiler compile` launch
+    /// started ends with exit code 0. Read when that run ends; a compile clicked in the
+    /// window never closes it.
+    pub(crate) quick_compile_close_on_success: bool,
 }
 
 impl Default for TeamCompilerSettings {
@@ -60,6 +64,7 @@ impl Default for TeamCompilerSettings {
             strict_file_type_check: true,
             pass_through: false,
             teams_list_path: PathBuf::from("teams_list.txt"),
+            quick_compile_close_on_success: false,
         }
     }
 }
