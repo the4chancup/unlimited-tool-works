@@ -22266,3 +22266,16 @@ options would make the run differ from a click's. A refusal made
 before the log and the monitor start leaves nothing behind to stop.
 Plan: `plans/team_compiler/settings.md` "CLI" (the grammar and the paragraph under it);
 `plans/core/architecture.md` "Launch modes".
+
+## 2026-12-13 — team_compiler — Cancel stops a compile, never the DpFileList upgrade
+Decision: while a compile runs, the Compile button's main part reads Cancel; a click stops the run
+after the task or texture in progress, and nothing is put in place after it. While the DpFileList
+upgrade runs, the button is disabled with its mode's label, as before: the upgrade has no Cancel.
+A Cancel clicked during planning lets planning finish, its `.7z` reads taken past the memory cap,
+and stops the run before its first task.
+Why: the upgrade renames the game's CPKs, writes placeholders and replaces `DpFileList.bin` in
+turn, so a stop between two of those steps would leave the game's `download/` folder between two
+lists, where finishing leaves it whole. Planning reads every export once; failing its reads on the
+cancel would report each export as unreadable, which is false, while letting them finish costs the
+time planning takes.
+Plan: `plans/team_compiler/gui.md` "Toolbar"; `spec/team_compiler/README.md` TC-GUI-03.

@@ -36,6 +36,8 @@ use upgrade_dpfl::Outcome;
 pub(crate) enum Intent {
     /// Compile in `Mode`: the split button's main part, labelled by the same mode.
     Compile(Mode),
+    /// Cancel: the split button's main part while a compile runs.
+    Cancel,
     /// Upgrade DpFileList: the upgrade's dialog opens on its preview, or the upgrade runs
     /// at once when the preview has nothing to do ([`crate::upgrade::Preview::up_to_date`]),
     /// with nothing deleted.

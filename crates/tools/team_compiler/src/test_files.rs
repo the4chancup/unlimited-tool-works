@@ -104,6 +104,8 @@ fn pre_fox_fixture(name: &str) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use crossbeam_channel::unbounded;
     use pipeline::CpkStem;
     use studio_core::{PipelineEvent, Scope, Severity};
@@ -149,6 +151,7 @@ mod tests {
                 probe: Vec::new,
                 edit_mode_closed: false,
             },
+            cancel: Arc::default(),
         };
         let mode = OutputMode::Normal { no_deploy: true };
         run(&inputs, &layout, None, &paths, &mode, &ctx).unwrap();

@@ -743,8 +743,9 @@ TC-GUI-03  GIVEN the shell with registered tools
            WHEN a tool's sidebar entry is clicked
            THEN that entry is marked active and its view is the one drawn; the Compiler's
                 view shows its settings section, collapsed, opening on the effective settings
-                as `key = value` lines, a Compile button enabled while no run is in flight and
-                disabled while one is, and the run log, which follows its newest line
+                as `key = value` lines, a Compile button enabled while no run is in flight,
+                reading Cancel while a compile runs and disabled while the DpFileList upgrade
+                runs, and the run log, which follows its newest line
 ```
 
 Only the first needs a display (`run_gui` opens the window); the rest of the Phase 3 slice is

@@ -130,7 +130,9 @@ pub(crate) fn strip(summary: &Summary) -> Vec<Part> {
 pub(crate) enum CompileState {
     /// It does.
     Enabled,
-    /// A run is in flight: disabled, with no tooltip.
+    /// A compile is in flight: it reads Cancel and takes a click, with no tooltip.
+    Cancel,
+    /// The DpFileList upgrade is in flight: disabled, with no tooltip.
     Running,
     /// Disabled, the tooltip saying why.
     Off(&'static str),
@@ -140,6 +142,9 @@ pub(crate) enum CompileState {
 /// sideloading runtime exists for the selected PES version): what the toolbar draws, and
 /// what a `--gui` launch's compile checks before it starts as a click would.
 pub(crate) fn compile_state(log: &RunLog, mode: Mode, served: bool) -> CompileState {
+    if log.can_cancel() {
+        return CompileState::Cancel;
+    }
     if log.is_running() {
         return CompileState::Running;
     }
@@ -210,13 +215,14 @@ fn mode_menu(ui: &mut egui::Ui, log: &RunLog, mode: &mut Mode, served: bool) -> 
 }
 
 /// Draws the toolbar as a bottom panel of `ui`: the strip summing up `rows` while `log` has
-/// no run in flight, the Compile split button (its main part running a `mode` compile,
-/// disabled while one runs, in the installing mode alone while `log`'s findings say the
-/// game's list is the cup's outdated one, or in the sideload mode while the selected PES
-/// version has no runtime to serve it; its arrow opening the mode menu, disabled
-/// while a run is in flight), and the Upgrade DpFileList button beside it while the
-/// findings say the list is not the official one. A click on a count shows only its
-/// lines in `panel`. The `Intent` a click asked for, when one was made this frame.
+/// no run in flight, the Compile split button, and the Upgrade DpFileList button beside it
+/// while the findings say the list is not the official one. The split button's main part
+/// runs a `mode` compile ([`compile_state`]): it reads Cancel while a compile runs, and is
+/// disabled while the DpFileList upgrade runs, in the installing mode alone while `log`'s
+/// findings say the game's list is the cup's outdated one, and in the sideload mode while
+/// the selected PES version has no runtime to serve it. Its arrow opens the mode menu,
+/// disabled while a run is in flight. A click on a count shows only its lines in `panel`.
+/// The `Intent` a click asked for, when one was made this frame.
 pub(crate) fn show(
     ui: &mut egui::Ui,
     ctx: &ToolContext,
@@ -252,10 +258,16 @@ pub(crate) fn show(
                 .on_hover_text("The output modes");
                 ui.spacing_mut().item_spacing.x = GAP;
                 let state = compile_state(log, *mode, served);
+                let label = match state {
+                    CompileState::Cancel => "Cancel",
+                    CompileState::Enabled | CompileState::Running | CompileState::Off(_) => {
+                        mode_label(*mode)
+                    }
+                };
                 let compile = add_enabled(
                     ui,
-                    state == CompileState::Enabled,
-                    egui::Button::new(mode_label(*mode))
+                    matches!(state, CompileState::Enabled | CompileState::Cancel),
+                    egui::Button::new(label)
                         .min_size(egui::vec2(MAIN_MIN_WIDTH, 0.0))
                         .corner_radius(egui::CornerRadius {
                             ne: 0,
@@ -265,10 +277,15 @@ pub(crate) fn show(
                 );
                 let compile = match state {
                     CompileState::Off(tip) => compile.on_disabled_hover_text(tip),
-                    CompileState::Enabled | CompileState::Running => compile,
+                    CompileState::Enabled | CompileState::Cancel | CompileState::Running => compile,
                 };
                 if compile.clicked() {
-                    intent = Some(Intent::Compile(*mode));
+                    intent = Some(match state {
+                        CompileState::Cancel => Intent::Cancel,
+                        CompileState::Enabled | CompileState::Running | CompileState::Off(_) => {
+                            Intent::Compile(*mode)
+                        }
+                    });
                 }
                 if let Some(asked) =
                     menu_above(&arrow, |ui| mode_menu(ui, log, mode, served)).flatten()

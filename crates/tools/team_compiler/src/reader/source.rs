@@ -14,7 +14,7 @@ use aesthetics_export::{
     CanonicalListing, ListedEntry, ListedKind, SmallMetadata, is_small_metadata,
 };
 use archives::Archive;
-use pipeline::{MemoryBudget, Permit};
+use pipeline::{Cancelled, MemoryBudget, Permit};
 
 use super::{ExportSource, SourceKind};
 
@@ -159,7 +159,8 @@ pub(super) fn list(source: &ExportSource) -> Result<Listed, SourceFailure> {
 /// each file from disk. An archive is opened on the first read and stays open for the later
 /// reads, so its header is read once per source; a `.7z` is decompressed whole on that first
 /// read and held under a permit for its whole decompressed size until the source is dropped
-/// or its permit handed on (`into_permit`). A `.7z` that `compile` keeps from its check to its
+/// or its permit handed on (`into_permit`), a cancelled run's taken without waiting for room
+/// (`MemoryBudget::charge`). A `.7z` that `compile` keeps from its check to its
 /// tasks (`validation::keeps_archive`) is read by both through the one source; any other
 /// export's tasks read through a source of their own.
 ///
@@ -214,10 +215,13 @@ impl ContentSource {
             None => {
                 let archive = open_archive(&self.path, seven_z)?;
                 if seven_z {
-                    let permit = self
-                        .budget
-                        .acquire(decompressed_size(&archive))
-                        .map_err(|cancelled| failure(&self.path, &cancelled))?;
+                    let size = decompressed_size(&archive);
+                    // A cancel stops a run between its tasks, never by making a file read as
+                    // unreadable: a cancelled run's read takes its bytes without waiting.
+                    let permit = match self.budget.acquire(size) {
+                        Ok(permit) => permit,
+                        Err(Cancelled) => self.budget.charge(size),
+                    };
                     opened.permit = Some(permit);
                 }
                 archive
@@ -801,19 +805,23 @@ mod tests {
     }
 
     #[test]
-    fn a_7z_read_in_a_cancelled_run_fails_each_file_with_the_reason() {
+    fn a_7z_read_in_a_cancelled_run_still_reads_each_file() {
         let budget = MemoryBudget::new(1 << 20);
         budget.cancel();
         let source = archive_source("co Midcup Spring.7z");
         let listing = list(&source).unwrap().listing;
 
-        let metadata = ContentSource::new(&source, &budget).read_metadata(&listing);
+        let content = ContentSource::new(&source, &budget);
+        let metadata = content.read_metadata(&listing);
 
         let keys: Vec<&str> = metadata.files.keys().map(String::as_str).collect();
         assert_eq!(keys, ["notes.txt", "players.txt"]);
-        for result in metadata.files.values() {
-            assert_eq!(result, &Err("the run was cancelled".to_owned()));
-        }
+        assert!(metadata.files.values().all(Result::is_ok), "{metadata:?}");
+        assert_eq!(metadata.files["players.txt"], Ok(b"01 Keeper\n".to_vec()));
+        assert!(
+            content.held() > 0,
+            "the decompressed archive is still charged"
+        );
     }
 
     #[test]

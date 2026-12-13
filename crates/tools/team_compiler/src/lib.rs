@@ -8,6 +8,7 @@
 //! CPK; `upgrade-dpfl` installs the cup's official `DpFileList.bin` in the game.
 
 mod bins;
+mod cancel;
 mod check;
 mod cli;
 mod compile;
@@ -40,6 +41,7 @@ mod view;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use export_grid::{EnteredId, RowButton};
 use studio_core::{
@@ -381,6 +383,7 @@ impl StudioTool for Tool {
             &mut self.detail,
         ) {
             Some(Intent::Compile(mode)) => self.run_log.start_compile(ctx, mode, self.running),
+            Some(Intent::Cancel) => self.run_log.cancel(),
             Some(Intent::OpenOutputFolder) => self.open_output_folder(ctx),
             Some(Intent::UpgradeDpfl) => self.open_upgrade(ctx),
             Some(Intent::Upgrade(download, delete)) => {
@@ -397,8 +400,8 @@ impl StudioTool for Tool {
     /// change what they describe; its detail window then reads its pictures again, and the
     /// check's findings replace the last check's at the top of the log. A refused check is
     /// the check's one `Error - ` line there. A queued autorun fires when a check ends
-    /// (`fire_autorun`); once its run ends with exit code 0, the window is asked to close
-    /// when `quick_compile_close_on_success` is on.
+    /// (`fire_autorun`); once its run ends with exit code 0, and with no Cancel clicked, the
+    /// window is asked to close when `quick_compile_close_on_success` is on.
     fn tick(&mut self, ctx: &ToolContext) {
         let compiling = self.run_log.is_running();
         let exit_code = self.run_log.poll();
@@ -408,7 +411,7 @@ impl StudioTool for Tool {
         if compiling {
             if self.autorun == Autorun::Running {
                 self.autorun = Autorun::Idle;
-                if exit_code == Some(0) && close_on_success(ctx) {
+                if exit_code == Some(0) && !self.run_log.cancelled() && close_on_success(ctx) {
                     ctx.request_close();
                 }
             }
@@ -472,7 +475,7 @@ impl StudioTool for Tool {
     }
 
     fn cli_run(&self, matches: &clap::ArgMatches, ctx: &ToolContext) -> Result<u8, CliError> {
-        cli::run(matches, ctx, self.running)
+        cli::run(matches, ctx, self.running, &Arc::default())
     }
 
     /// `compile` with `--mode` alone ([`cli::gui_compile_mode`]): queued until the grid's

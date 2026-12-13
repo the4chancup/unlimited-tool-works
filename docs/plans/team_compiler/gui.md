@@ -538,7 +538,8 @@ between the old and new color over a few frames in the update loop (~10 lines).
 
 A single primary action:
 
-- **Compile**: the only button in the default view. During a run it becomes **Cancel**.
+- **Compile**: the only button in the default view. During a compile it becomes **Cancel**.
+  While the DpFileList upgrade runs it is disabled: the upgrade has no Cancel.
 
   It is a **split button**: the main part runs the compile in the *current output mode*, the
   arrow part opens the mode list above it, the list's right edge at the arrow's (see "Output

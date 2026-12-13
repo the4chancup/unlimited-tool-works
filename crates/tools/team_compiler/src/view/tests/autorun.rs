@@ -136,6 +136,38 @@ fn with_the_setting_on_only_an_autorun_ending_with_code_0_closes_the_window() {
 
 // TC-GUI-18
 #[test]
+fn a_cancelled_autorun_never_closes_the_window_whatever_its_exit_code() {
+    let temp = crate::testing::scratch("view_autorun_cancelled");
+    let (ctx, requests) = tool_context_with_requests(temp.path(), CLOSE_ON_SUCCESS);
+    for cancelled in [false, true] {
+        let mut tool = Tool::new();
+        let (release_run, until) = unbounded();
+        tool.run_log = RunLog::in_flight(until);
+        tool.autorun = Autorun::Running;
+        if cancelled {
+            tool.run_log.cancel();
+        }
+        release_run.send(()).unwrap();
+        poll_until_done(|| {
+            tool.tick(&ctx);
+            tool.run_log.is_running()
+        });
+        assert_eq!(
+            tool.run_log.texts().last().map(String::as_str),
+            Some("Info - Run finished with exit code 0"),
+            "premise: a clean end, cancelled: {cancelled}"
+        );
+        assert_eq!(
+            asked_to_close(&requests),
+            !cancelled,
+            "cancelled: {cancelled}"
+        );
+        finish_check(&mut tool, &ctx);
+    }
+}
+
+// TC-GUI-18
+#[test]
 fn a_compile_clicked_after_the_autorun_never_closes_the_window() {
     let temp = sandbox("view_autorun_then_click");
     let root = temp.path();
