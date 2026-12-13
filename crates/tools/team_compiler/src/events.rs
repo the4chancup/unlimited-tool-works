@@ -5,8 +5,8 @@ use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 use studio_core::{
-    Disposition, ExportId, Message, PipelineEvent, PipelineEventEnvelope, RunId, Scope, Severity,
-    ToolContext,
+    Disposition, ExportId, FolderStatus, Message, PipelineEvent, PipelineEventEnvelope, RunId,
+    Scope, Severity, ToolContext,
 };
 use vtree::ScopePath;
 
@@ -113,6 +113,28 @@ impl RunEvents {
         );
     }
 
+    /// A task's folder or file ended with `status`, its batch committed: the outcome
+    /// `task_outcome` reads off the task's own findings.
+    pub(crate) fn folder_status(&self, export_id: ExportId, path: ScopePath, status: FolderStatus) {
+        self.emit(
+            Some(export_id),
+            PipelineEvent::FolderStatus {
+                export_id,
+                path,
+                status,
+            },
+        );
+    }
+
+    /// The handle a pool worker reports its task's start through: `RunEvents` stays on the
+    /// writer thread, which owns the run's counters, so a worker gets a clone of the context
+    /// alone.
+    pub(crate) fn task_starts(&self) -> TaskStarts {
+        TaskStarts {
+            ctx: self.ctx.clone(),
+        }
+    }
+
     /// `processed` of the manifest's `total` tasks committed (`Progress`, the console's parts
     /// counter). Run-wide: a task is the run's work, no export's.
     pub(crate) fn progress(&self, processed: usize, total: usize) {
@@ -185,6 +207,32 @@ impl RunEvents {
     }
 }
 
+/// What a pool worker holds to report its task's start: a clone of the run's context, so the
+/// `FolderStatus` reaches the same receivers `RunEvents`' do. It carries no counters — the
+/// worker only says the task began.
+pub(crate) struct TaskStarts {
+    ctx: ToolContext,
+}
+
+impl TaskStarts {
+    /// The task compiling `path` of `export_id` started on a worker: `Processing` until the
+    /// writer commits its batch and reports the outcome. Sent from the worker, not the
+    /// coordinator, because a task queued in the pool is not being processed yet.
+    pub(crate) fn started(&self, export_id: ExportId, path: ScopePath) {
+        self.ctx.emit(PipelineEventEnvelope {
+            run_id: RUN_ID,
+            export_id: Some(export_id),
+            export_revision: None,
+            made_at: None,
+            event: PipelineEvent::FolderStatus {
+                export_id,
+                path,
+                status: FolderStatus::Processing,
+            },
+        });
+    }
+}
+
 /// A stage of a compile, as the run strip names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Stage {
@@ -207,6 +255,36 @@ impl Stage {
     }
 }
 
+/// A task's outcome from its own findings, for the `FolderStatus` the writer reports once the
+/// task's batch is committed: `Error` when a finding dropped more than a file (the task's
+/// unit was not written), `DoneWithErrors` when a file was dropped or a finding is
+/// error-level, `DoneWithWarning` on a warning, `Done` otherwise.
+pub(crate) fn task_outcome(messages: &[Message]) -> FolderStatus {
+    if messages.iter().any(|message| {
+        matches!(
+            message.disposition,
+            Disposition::DropFolder
+                | Disposition::DropSlot
+                | Disposition::DropExport
+                | Disposition::AbortRun
+        )
+    }) {
+        return FolderStatus::Error;
+    }
+    if messages.iter().any(|message| {
+        message.disposition == Disposition::DropFile || message.severity >= Severity::Error
+    }) {
+        return FolderStatus::DoneWithErrors;
+    }
+    if messages
+        .iter()
+        .any(|message| message.severity == Severity::Warning)
+    {
+        return FolderStatus::DoneWithWarning;
+    }
+    FolderStatus::Done
+}
+
 /// The folder `scope` names, as a `(export, path)` count key: its own for a folder, its
 /// file's parent for a file; `None` for a scope that names no folder (the run, a whole
 /// export, a roster line, whose finding is often about a malformed line or a missing
@@ -216,5 +294,54 @@ fn scope_folder(scope: &Scope) -> Option<(ExportId, ScopePath)> {
         Scope::Folder { export_id, path } => Some((*export_id, path.clone())),
         Scope::File { export_id, path } => path.parent().map(|parent| (*export_id, parent)),
         Scope::Run | Scope::Export { .. } | Scope::RosterEntry { .. } => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::messages::tool_message;
+
+    /// `code`'s finding at `disposition`, for `task_outcome`'s cases.
+    fn finding(code: Code, disposition: Disposition) -> Message {
+        tool_message(code, Scope::Run, disposition, vec![])
+    }
+
+    #[test]
+    fn a_task_outcome_is_the_worst_its_own_findings_allow() {
+        assert_eq!(task_outcome(&[]), FolderStatus::Done);
+        assert_eq!(
+            task_outcome(&[finding(Code::ExportIdentified, Disposition::Keep)]),
+            FolderStatus::Done,
+            "an Info finding leaves the task Done"
+        );
+        assert_eq!(
+            task_outcome(&[finding(Code::NoExportsFound, Disposition::Keep)]),
+            FolderStatus::DoneWithWarning,
+            "a Warning finding makes the task done with warning"
+        );
+        assert_eq!(
+            task_outcome(&[finding(Code::ExportExtractFailed, Disposition::Keep)]),
+            FolderStatus::DoneWithErrors,
+            "an Error kept (a pass-through) makes the task done with errors"
+        );
+        assert_eq!(
+            task_outcome(&[finding(Code::FolderPackFailed, Disposition::DropFile)]),
+            FolderStatus::DoneWithErrors,
+            "a dropped file still leaves the task's folder written"
+        );
+        assert_eq!(
+            task_outcome(&[finding(Code::FolderPackFailed, Disposition::DropFolder)]),
+            FolderStatus::Error,
+            "a dropped folder means the task's unit was not written"
+        );
+        assert_eq!(
+            task_outcome(&[
+                finding(Code::NoExportsFound, Disposition::Keep),
+                finding(Code::FolderPackFailed, Disposition::DropFolder),
+            ]),
+            FolderStatus::Error,
+            "the outcome reads every finding, not the first"
+        );
     }
 }

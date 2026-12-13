@@ -10,7 +10,7 @@ use aesthetics_export::test_exports::Requirement;
 use dds_convert::{BlockCodec, SourceFormat, decode};
 use kit_config::{KitConfig, KitSlot, ShortSleeves};
 use pes_version::PesVersion;
-use studio_core::PipelineEvent;
+use studio_core::{ExportId, FolderStatus, PipelineEvent};
 
 use crate::bins::{
     install_cpk, install_names, installed_configs, shirt_144_config, uni_color_p1_p2_p3,
@@ -2456,10 +2456,9 @@ fn a_7z_kept_from_its_check_and_one_decompressed_again_compile_the_same_cpk() {
     assert!(outcomes[0].1 == outcomes[1].1, "the two CPKs differ");
 }
 
-// TC-CLI-11
-#[test]
-fn an_export_is_processed_after_its_last_task_or_after_planning_when_it_has_none() {
-    let sandbox = Sandbox::new("processed_order");
+/// TC-CLI-11's exports: `co Midcup Kits` with a `p1` kit that compiles and a `g1` kit whose
+/// task fails on the pool, and the disabled `dbg Midcup Off`.
+fn kits_and_disabled_exports(sandbox: &Sandbox) {
     sandbox.write("exports/co Midcup Kits/Kits/p1/kit.dds", &tracer_kit());
     // Fails on the pool, so its finding is the writer's to report.
     sandbox.write("exports/co Midcup Kits/Kits/g1/kit.dds", &pixels_cut_dds());
@@ -2469,15 +2468,23 @@ fn an_export_is_processed_after_its_last_task_or_after_planning_when_it_has_none
         &clean_model(),
     );
     sandbox.complete("exports/co Midcup Kits");
+}
+
+// TC-CLI-11
+#[test]
+fn an_export_is_processed_after_its_last_task_or_after_planning_when_it_has_none() {
+    let sandbox = Sandbox::new("processed_order");
+    kits_and_disabled_exports(&sandbox);
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
-    // How many `MetricsUpdated` come depends on how the batches arrive at the writer: left out.
+    // How many `MetricsUpdated` come depends on how the batches arrive at the writer, and
+    // the per-task `FolderStatus` events interleave with them: both left out.
     let events: Vec<String> = run
         .events
         .iter()
         .filter_map(|envelope| match &envelope.event {
-            PipelineEvent::MetricsUpdated { .. } => None,
+            PipelineEvent::MetricsUpdated { .. } | PipelineEvent::FolderStatus { .. } => None,
             other => Some(other),
         })
         .map(|event| match event {
@@ -2522,18 +2529,112 @@ fn an_export_is_processed_after_its_last_task_or_after_planning_when_it_has_none
     );
 }
 
+// TC-CLI-11
+#[test]
+fn each_task_reports_processing_when_its_worker_starts_and_its_outcome_when_committed() {
+    let sandbox = Sandbox::new("task_statuses");
+    kits_and_disabled_exports(&sandbox);
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+
+    // One `FolderStatus` per task, `Processing` from its worker then its outcome from the
+    // writer. Which worker starts first is the pool's, so the statuses are compared per
+    // folder, in the order each folder's arrive.
+    let mut statuses: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for envelope in &run.events {
+        let PipelineEvent::FolderStatus {
+            export_id,
+            path,
+            status,
+        } = &envelope.event
+        else {
+            continue;
+        };
+        assert_eq!(envelope.export_id, Some(*export_id));
+        assert_eq!(*export_id, ExportId(0), "only the kits export has tasks");
+        statuses
+            .entry(path.as_str().to_owned())
+            .or_default()
+            .push(format!("{status:?}"));
+    }
+    let expected: BTreeMap<String, Vec<String>> = [
+        (
+            "Kits/g1".to_owned(),
+            vec!["Processing".to_owned(), "Error".to_owned()],
+        ),
+        (
+            "Kits/p1".to_owned(),
+            vec!["Processing".to_owned(), "Done".to_owned()],
+        ),
+    ]
+    .into_iter()
+    .collect();
+    assert_eq!(statuses, expected);
+
+    // The same stream with the `Processing` events left out (their place among the writer's
+    // events depends on the pool) and `MetricsUpdated` left out: each outcome lands after its
+    // task's messages and before its export's `ExportProcessed`.
+    let events: Vec<String> = run
+        .events
+        .iter()
+        .filter_map(|envelope| match &envelope.event {
+            PipelineEvent::MetricsUpdated { .. } => None,
+            PipelineEvent::FolderStatus {
+                status: FolderStatus::Processing,
+                ..
+            } => None,
+            PipelineEvent::FolderStatus { path, status, .. } => {
+                Some(format!("status {} {status:?}", path.as_str()))
+            }
+            other => Some(match other {
+                PipelineEvent::ExportStarted { export_id, .. } => {
+                    format!("started {}", export_id.0)
+                }
+                PipelineEvent::Message(message) => format!("message {}", message.code.code),
+                PipelineEvent::ExportProcessed { export_id } => {
+                    format!("processed {}", export_id.0)
+                }
+                PipelineEvent::Progress { processed, total } => {
+                    format!("progress {processed}/{total}")
+                }
+                PipelineEvent::StageChanged { stage } => format!("stage {stage}"),
+                PipelineEvent::Complete { .. } => "complete".to_owned(),
+                other => format!("{other:?}"),
+            }),
+        })
+        .collect();
+    let start = events
+        .iter()
+        .position(|event| event == "started 0")
+        .expect("the kits export starts");
+    assert_eq!(
+        events[start..],
+        [
+            "started 0",
+            "message export_identified",
+            "started 1",
+            "message export_disabled",
+            "message team_colors_missing",
+            "processed 1",
+            "status Kits/p1 Done",
+            "progress 1/2",
+            "message folder_pack_failed",
+            "status Kits/g1 Error",
+            "processed 0",
+            "progress 2/2",
+            "stage Packing the CPKs",
+            "message deploy_skipped_by_flag",
+            "complete",
+        ],
+    );
+}
+
 // TC-CLI-13
 #[test]
 fn timestamps_marks_each_finding_with_the_seconds_since_the_run_started() {
     // TC-CLI-11's root: a kit whose task fails on the pool, a disabled export.
     let sandbox = Sandbox::new("timestamps");
-    sandbox.write("exports/co Midcup Kits/Kits/p1/kit.dds", &tracer_kit());
-    sandbox.write("exports/co Midcup Kits/Kits/g1/kit.dds", &pixels_cut_dds());
-    sandbox.write("exports/dbg Midcup Off/NO_USE", b"");
-    sandbox.write(
-        &format!("exports/dbg Midcup Off/{CLEAN_PLAYER}"),
-        &clean_model(),
-    );
+    kits_and_disabled_exports(&sandbox);
     let settings = pes21_settings(&sandbox);
 
     let started = Instant::now();
