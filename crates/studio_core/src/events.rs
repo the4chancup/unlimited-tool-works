@@ -107,9 +107,10 @@ pub enum PipelineEvent {
     /// command whose result is such text reports nothing else on
     /// success, so stdout parses (`save-editor diff --json`).
     Output(String),
-    /// An export a command of several exports refused or aborted, and went on
-    /// past: `name` the input's file name, as the naming line gives it, `reason`
-    /// the refusal's text. The console prints it as the line `error: <reason>`;
+    /// An export that a command over several exports refused or aborted before
+    /// going on to the next: `name` the input's file name, as the naming line
+    /// gives it, `reason` the refusal's text. The console prints it as the
+    /// line `error: <reason>`;
     /// a tool's log shows it as an `Error` line naming the export.
     ExportRefused {
         /// The input's file name, as the naming line gives it.

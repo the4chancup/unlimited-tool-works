@@ -1,10 +1,9 @@
 //! The window's headless tests: one egui context with AccessKit on and
 //! `studio_core::theme` installed, run a frame at a time — the Compiler's
-//! `view/tests.rs` harness modelled small, sharing it across crates being
-//! outside this slice. A `ToolContext` whose `Settings` the test keeps, so it
-//! can change the version or `exports_folder_path`; `exe_dir` the test's
-//! scratch root; its requests receiver kept, so a test reads what a click
-//! asked of the shell.
+//! `view/tests.rs` harness modelled small. A `ToolContext` whose `Settings`
+//! the test keeps, so it can change the version or `exports_folder_path`;
+//! `exe_dir` the test's scratch root; its requests receiver kept, so a test
+//! reads what a click asked of the shell.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,7 +14,7 @@ use crossbeam_channel::{Receiver, unbounded};
 use egui::accesskit;
 use pes_version::PesVersion;
 use studio_core::{
-    ActionEffect, AppPaths, NoticeKind, Settings, ShellRequest, StudioTool, ToolContext,
+    ActionEffect, AppPaths, HelpTarget, NoticeKind, Settings, ShellRequest, StudioTool, ToolContext,
 };
 
 use crate::Tool;
@@ -147,6 +146,7 @@ fn tick_until_done(w: &mut Window) {
     while w.tool.run.is_some() {
         assert!(Instant::now() < deadline, "the run did not end in 120 s");
         tick(w);
+        std::thread::sleep(Duration::from_millis(10));
     }
 }
 
@@ -326,34 +326,80 @@ fn painted_with(w: &Window, prefix: &str) -> Vec<String> {
         .collect()
 }
 
-/// The reference a window run's output compares against: a second copy of
-/// `co Spring`, completed as `old_export` completes it, upgraded by `cli::run`
-/// (`upgrade <copy> --savefile <save> -o <root>/reference`) in `w`'s context.
-/// Returns that output folder.
-fn reference_upgrade(w: &Window, save: &Path) -> PathBuf {
-    let input = w.root.join("second/co Spring");
-    copy_dir(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/co Spring"),
-        &input,
+/// `label`'s widget bounds from a fresh frame of the window.
+fn widget_bounds(w: &mut Window, label: &str) -> accesskit::Rect {
+    button(&draw_empty(w), label)
+        .bounds()
+        .expect("a widget has bounds")
+}
+
+/// Whether a tooltip whose text `fits` shows with the pointer resting at `at`
+/// within 30 frames, the tooltip delay turned off — the Compiler's
+/// `tooltip_where` answering whether it showed instead of panicking.
+fn tooltip_shows(w: &mut Window, at: egui::Pos2, fits: impl Fn(&str) -> bool) -> bool {
+    w.window
+        .ctx
+        .all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
+    draw(w, vec![egui::Event::PointerMoved(at)]);
+    for _ in 0..30 {
+        if draw_empty(w)
+            .iter()
+            .any(|node| node.value().is_some_and(&fits))
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// The non-empty strokes of the rect shapes painted exactly over `bounds`
+/// (within half a point), in paint order: a widget's own frame and any edge
+/// painted over it.
+fn strokes_over(
+    shapes: &[egui::epaint::ClippedShape],
+    bounds: accesskit::Rect,
+) -> Vec<egui::Stroke> {
+    shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(shape)
+                if !shape.stroke.is_empty()
+                    && (f64::from(shape.rect.min.x) - bounds.x0).abs() <= 0.5
+                    && (f64::from(shape.rect.min.y) - bounds.y0).abs() <= 0.5
+                    && (f64::from(shape.rect.max.x) - bounds.x1).abs() <= 0.5
+                    && (f64::from(shape.rect.max.y) - bounds.y1).abs() <= 0.5 =>
+            {
+                Some(shape.stroke)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether a rect of `fill` is painted over the centre of `bounds`.
+fn fills_over(
+    shapes: &[egui::epaint::ClippedShape],
+    bounds: accesskit::Rect,
+    fill: egui::Color32,
+) -> bool {
+    let centre = egui::pos2(
+        ((bounds.x0 + bounds.x1) / 2.0) as f32,
+        ((bounds.y0 + bounds.y1) / 2.0) as f32,
     );
-    crate::test_support::complete_old(&input);
-    let out = w.root.join("reference");
-    let args = [
-        std::ffi::OsString::from("export-upgrader"),
-        std::ffi::OsString::from("upgrade"),
-        input.into_os_string(),
-        std::ffi::OsString::from("--savefile"),
-        save.as_os_str().to_owned(),
-        std::ffi::OsString::from("-o"),
-        out.as_os_str().to_owned(),
-    ];
-    let matches = crate::cli::command().try_get_matches_from(args).unwrap();
-    assert_eq!(
-        crate::cli::run(&matches, &w.ctx).unwrap(),
-        0,
-        "the reference run"
-    );
-    out
+    shapes.iter().any(|clipped| match &clipped.shape {
+        egui::Shape::Rect(shape) => shape.fill == fill && shape.rect.contains(centre),
+        _ => false,
+    })
+}
+
+/// `path`'s modification time set to `time`, as `discovery`'s tests set theirs.
+fn set_modified(path: &Path, time: std::time::SystemTime) {
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(path)
+        .unwrap()
+        .set_modified(time)
+        .unwrap();
 }
 
 /// Upgrade clicked in the frame whose `nodes` are given (its press and release
@@ -403,23 +449,86 @@ fn with_no_save_the_field_is_empty_until_text_is_typed() {
     );
 }
 
+// The Save field takes the row's free width, the draft's `flex: 1` with a
+// 120-point floor.
+#[test]
+fn the_save_field_takes_the_row_s_free_width() {
+    let mut w = open("view_field_width", PesVersion::Pes21);
+    let mut right_edge = 0.0f32;
+    let nodes = w
+        .window
+        .frame(Vec::new(), |ui| {
+            right_edge = ui.max_rect().right();
+            w.tool.view(ui, &w.ctx)
+        })
+        .1;
+    let path_text = w.root.join("exports").display().to_string();
+    let path = nodes
+        .iter()
+        .find(|node| node.value() == Some(path_text.as_str()))
+        .expect("the exports path label");
+    let bounds = path.bounds().expect("a widget has bounds");
+    assert!(
+        (bounds.x1 as f32 - right_edge).abs() <= 1.0,
+        "the path label's right edge {} is the row's {right_edge}",
+        bounds.x1
+    );
+    let field = save_field(&nodes).bounds().expect("a widget has bounds");
+    assert!(
+        field.x1 - field.x0 > 320.0,
+        "the field takes the row's free width, wider than 320: {field:?}"
+    );
+
+    // An absolute `exports_folder_path` long enough leaves under 120 points:
+    // the field is the floor.
+    let mut w = open("view_field_width_min", PesVersion::Pes21);
+    w.settings.lock().unwrap().common.exports_folder_path =
+        PathBuf::from("C:/").join("d".repeat(300));
+    let nodes = draw_empty(&mut w);
+    let field = save_field(&nodes).bounds().expect("a widget has bounds");
+    assert!(
+        (field.x1 - field.x0 - 120.0).abs() <= 1.0,
+        "the field is the 120-point floor: {field:?}"
+    );
+}
+
 // The discovery runs once per version and never over an edit.
 #[test]
 fn discovery_runs_once_per_version_and_never_over_an_edit() {
     let mut w = open("view_discovery", PesVersion::Pes21);
-    let first = game_save(&w.documents, PesVersion::Pes21, Some("111111111111111111"));
+    // Two PES 21 saves, the 222... one an hour newer: discovery takes the
+    // newest. Their times are set, as discovery's own tests set theirs — two
+    // quick writes can share a timestamp.
+    let older = game_save(&w.documents, PesVersion::Pes21, Some("111111111111111111"));
+    let newer = game_save(&w.documents, PesVersion::Pes21, Some("222222222222222222"));
+    let base = older.metadata().unwrap().modified().unwrap();
+    set_modified(&older, base);
+    set_modified(&newer, base + Duration::from_secs(3600));
     let nodes = draw_empty(&mut w);
     assert_eq!(
         save_field(&nodes).value(),
-        Some(first.display().to_string().as_str())
+        Some(newer.display().to_string().as_str()),
+        "the field holds the newest save found"
+    );
+    assert!(
+        button(&nodes, "Upgrade").is_disabled(),
+        "a save found but no export listed keeps Upgrade disabled"
     );
     // A newer save under Documents does not move the field: discovery ran once.
-    game_save(&w.documents, PesVersion::Pes21, Some("222222222222222222"));
+    let later = game_save(&w.documents, PesVersion::Pes21, Some("333333333333333333"));
+    set_modified(&later, base + Duration::from_secs(7200));
     let nodes = draw_empty(&mut w);
     assert_eq!(
         save_field(&nodes).value(),
-        Some(first.display().to_string().as_str()),
-        "the field keeps the first save found"
+        Some(newer.display().to_string().as_str()),
+        "the field keeps the save discovery first found"
+    );
+    // A version with no save leaves the field empty.
+    w.settings.lock().unwrap().common.pes_version = PesVersion::Pes19;
+    let nodes = draw_empty(&mut w);
+    assert!(
+        save_field(&nodes).value().unwrap_or_default().is_empty(),
+        "no PES 19 save leaves the field empty"
     );
     // A version switch runs discovery for the new version.
     w.settings.lock().unwrap().common.pes_version = PesVersion::Pes20;
@@ -469,6 +578,15 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
             "{skipped} is no export and paints nothing"
         );
     }
+    // The listing is read once: an export added after the first frame is not
+    // in the rows until the folder watcher lands.
+    fs::create_dir_all(w.root.join("old_exports/c export")).unwrap();
+    draw_empty(&mut w);
+    assert_eq!(
+        painted_with(&w, "old_exports"),
+        expected,
+        "the rows are still the first frame's listing"
+    );
 
     let mut w = open("view_list_none", PesVersion::Pes21);
     let nodes = draw_empty(&mut w);
@@ -488,6 +606,13 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
         "the empty state has no column title"
     );
     assert!(button(&nodes, "Upgrade").is_disabled());
+    // Idle, the disabled Upgrade's tip is the draft's: a rest shows it.
+    assert!(
+        tooltip_shows(&mut w, centre(button(&nodes, "Upgrade")), |text| {
+            text == "No old export is ready to upgrade"
+        }),
+        "the disabled Upgrade's tip shows while no run goes"
+    );
 
     // The frame's rectangle is read off its painted dashes, never the code's
     // constants: every dash is a line segment in the resting stroke's colour,
@@ -564,6 +689,32 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
             "{what}: {gap} points, the draft's {want}"
         );
     }
+    // The frame is as wide as the list: the root ui's width, within a point.
+    let mut list_width = 0.0f32;
+    w.window.frame(Vec::new(), |ui| {
+        list_width = ui.max_rect().width();
+        w.tool.view(ui, &w.ctx)
+    });
+    assert!(
+        (f64::from(frame.width()) - f64::from(list_width)).abs() <= 1.0,
+        "the frame is {} wide, the list's {list_width}",
+        frame.width()
+    );
+
+    // The bundle ships an empty `old_exports`: the same empty state paints.
+    let mut w = open("view_list_empty", PesVersion::Pes21);
+    fs::create_dir_all(w.root.join("old_exports")).unwrap();
+    draw_empty(&mut w);
+    assert!(
+        painted(&w)
+            .iter()
+            .any(|text| text == "No old exports found"),
+        "an empty old_exports paints the empty state"
+    );
+    assert!(
+        !painted(&w).iter().any(|text| text == "Old export"),
+        "an empty old_exports has no column title"
+    );
 }
 
 // EU-GUI-02, but its count cell
@@ -572,11 +723,39 @@ fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
     let mut w = open("view_run", PesVersion::Pes21);
     old_export(&w, "co Spring");
     let save = game_save(&w.documents, PesVersion::Pes21, None);
-    let reference = reference_upgrade(&w, &save);
+    // The reference the window's output compares against: a second copy of
+    // `co Spring`, completed as `old_export` completes it, upgraded by
+    // `cli::run` in `w`'s context.
+    let input = w.root.join("second/co Spring");
+    copy_dir(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/co Spring"),
+        &input,
+    );
+    crate::test_support::complete_old(&input);
+    let reference = w.root.join("reference");
+    let args = [
+        std::ffi::OsString::from("export-upgrader"),
+        std::ffi::OsString::from("upgrade"),
+        input.into_os_string(),
+        std::ffi::OsString::from("--savefile"),
+        save.as_os_str().to_owned(),
+        std::ffi::OsString::from("-o"),
+        reference.as_os_str().to_owned(),
+    ];
+    let matches = crate::cli::command().try_get_matches_from(args).unwrap();
+    assert_eq!(
+        crate::cli::run(&matches, &w.ctx).unwrap(),
+        0,
+        "the reference run"
+    );
 
+    let visuals = w.window.ctx.style_of(egui::Theme::Dark).visuals.clone();
+    let blue = visuals.selection.bg_fill;
+    let edge = studio_core::theme::edge_color(&visuals, blue);
     let nodes = draw_empty(&mut w);
+    let before = widget_bounds(&mut w, "Switch to the Compiler");
     assert!(
-        !toggled(button(&nodes, "Switch to the Compiler")),
+        !fills_over(&w.window.shapes, before, blue),
         "no accent before the run"
     );
     upgrade_to_end(&mut w, &nodes);
@@ -602,7 +781,7 @@ fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
     ] {
         assert!(log.contains(expected), "the log lacks {expected:?}:\n{log}");
     }
-    let nodes = draw_empty(&mut w);
+    draw_empty(&mut w);
     assert!(
         painted(&w)
             .iter()
@@ -629,15 +808,78 @@ fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
         w.requests.try_recv().is_err(),
         "the run's end sends exactly one request"
     );
+    // The accent is read off the paint, not the flag: the selection blue's
+    // fill and its edge at rest, as the Compiler's upgrade button is read.
+    let after = widget_bounds(&mut w, "Switch to the Compiler");
     assert!(
-        toggled(button(&nodes, "Switch to the Compiler")),
-        "a run that wrote an export accents Switch to the Compiler"
+        fills_over(&w.window.shapes, after, blue),
+        "a run that wrote an export fills Switch to the Compiler blue"
+    );
+    assert_eq!(
+        strokes_over(&w.window.shapes, after).last(),
+        Some(&egui::Stroke::new(1.0, edge)),
+        "the accent's edge is the selection blue's own at rest"
+    );
+    // A log line's code is a link: the click asks the shell for the help at
+    // that message.
+    let nodes = draw_empty(&mut w);
+    let link = nodes
+        .iter()
+        .filter(|node| node.role() == accesskit::Role::Link)
+        .find(|node| node.label() == Some("migration_clean"))
+        .expect("the migration_clean code's link in the log");
+    click(&mut w, link);
+    let code = w
+        .tool
+        .lines
+        .iter()
+        .filter_map(|line| line.code.as_ref())
+        .find(|code| code.code.as_ref() == "migration_clean")
+        .expect("the log holds the migration_clean line")
+        .clone();
+    assert_eq!(
+        w.requests.try_recv(),
+        Ok(ShellRequest::OpenHelp(HelpTarget::message(&code))),
+        "the code link asks the shell for the help"
     );
     click(&mut w, button(&nodes, "Switch to the Compiler"));
     match w.requests.try_recv() {
         Ok(ShellRequest::SwitchTool(tool)) => assert_eq!(tool, "compiler"),
         other => panic!("the click asks the shell to switch, not {other:?}"),
     }
+
+    // A second run on the same window: `co Spring`'s output now exists and
+    // `/trg/` is not in the save, so nothing is written; the log holds only
+    // the second run's lines.
+    minimal_old_export(&w, "trg Spring", "/trg/");
+    let nodes = draw_empty(&mut w);
+    upgrade_to_end(&mut w, &nodes);
+    let ShellRequest::Notify(notice) = w.requests.try_recv().unwrap() else {
+        panic!("the second run's end sends a notice")
+    };
+    assert_eq!(notice.text, "No export upgraded: check the log");
+    assert_eq!(notice.kind, NoticeKind::Error);
+    assert!(notice.action.is_none());
+    let after = widget_bounds(&mut w, "Switch to the Compiler");
+    assert!(
+        !fills_over(&w.window.shapes, after, blue),
+        "no accent: the second run wrote nothing"
+    );
+    let log = w
+        .tool
+        .lines
+        .iter()
+        .map(|line| line.text())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(
+        log.contains("Upgraded: 0. Not upgraded: 2."),
+        "the second run's tally:\n{log}"
+    );
+    assert!(
+        !log.contains("Upgraded: 1. Not upgraded: 0."),
+        "the first run's tally is gone:\n{log}"
+    );
 }
 
 // What the notice counts: the exports written, not the ones processed.
@@ -645,6 +887,7 @@ fn a_run_upgrades_and_ends_with_the_notice_and_the_accent() {
 fn the_notice_counts_only_the_exports_written() {
     let mut w = open("view_run_count", PesVersion::Pes21);
     old_export(&w, "co Spring");
+    minimal_old_export(&w, "co - Autumn", "/co/");
     // /trg/ (822) is absent from the PES 21 fixture save, so its upgrade is
     // refused: processed, never written.
     minimal_old_export(&w, "trg Spring", "/trg/");
@@ -655,8 +898,8 @@ fn the_notice_counts_only_the_exports_written() {
         panic!("the run's end sends a notice")
     };
     assert_eq!(
-        notice.text, "Upgraded 1 export",
-        "one written export, not two processed"
+        notice.text, "Upgraded 2 exports",
+        "two written exports, not three processed"
     );
 
     // The refused export is one Error line naming it and giving the reason;
@@ -683,8 +926,9 @@ fn the_notice_counts_only_the_exports_written() {
     );
     for text in [
         "Upgrading co Spring",
+        "Upgrading co - Autumn",
         "Upgrading trg Spring",
-        "Upgraded: 1. Not upgraded: 1.",
+        "Upgraded: 2. Not upgraded: 1.",
     ] {
         assert!(
             w.tool
@@ -720,7 +964,7 @@ fn the_exports_folder_follows_the_setting() {
     let mut w = open("view_exports_folder", PesVersion::Pes21);
     w.settings.lock().unwrap().common.exports_folder_path = PathBuf::from("cup exports");
     old_export(&w, "co Spring");
-    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    game_save(&w.documents, PesVersion::Pes21, None);
     let nodes = draw_empty(&mut w);
     let into = w.root.join("cup exports").display().to_string();
     assert!(
@@ -728,11 +972,34 @@ fn the_exports_folder_follows_the_setting() {
         "the `into` path is the configured exports folder"
     );
     upgrade_to_end(&mut w, &nodes);
-    let reference = reference_upgrade(&w, &save);
+    // The run wrote the one upgraded export's folder under `cup exports`,
+    // and no `exports` folder exists beside the app.
+    let mut entries = fs::read_dir(w.root.join("cup exports"))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    entries.sort_by_key(|entry| entry.file_name());
     assert_eq!(
-        tree(&w.root.join("cup exports")),
-        tree(&reference),
-        "the run writes into the configured exports folder"
+        entries.len(),
+        1,
+        "`cup exports` holds the one upgraded export's folder"
+    );
+    assert!(
+        entries[0].path().is_dir(),
+        "the upgraded export's folder is a folder"
+    );
+    assert!(
+        !w.root.join("exports").exists(),
+        "no `exports` folder: the setting names `cup exports`"
+    );
+    let ShellRequest::Notify(notice) = w.requests.try_recv().unwrap() else {
+        panic!("the run's end sends a notice")
+    };
+    let action = notice.action.expect("the notice carries its action");
+    assert_eq!(
+        action.effect,
+        ActionEffect::OpenFolder(w.root.join("cup exports")),
+        "the action opens the configured exports folder"
     );
 }
 
@@ -768,6 +1035,14 @@ fn during_a_run_the_controls_are_disabled_and_the_window_repaints() {
         save_field(&nodes).is_disabled(),
         "the Save field is disabled while a run goes"
     );
+    // The disabled Upgrade's tip is the idle one only: the draft's `title` is
+    // `!run && !can`, so during a run a rest on it shows nothing.
+    assert!(
+        !tooltip_shows(&mut w, centre(button(&nodes, "Upgrade")), |text| {
+            text == "No old export is ready to upgrade"
+        }),
+        "no tip on the disabled Upgrade while a run goes"
+    );
     assert!(
         w.window.repaint_delay <= Duration::from_millis(100),
         "the frame asks for a repaint within 100 ms, not {:?}",
@@ -779,5 +1054,14 @@ fn during_a_run_the_controls_are_disabled_and_the_window_repaints() {
     assert!(
         !button(&nodes, "Upgrade").is_disabled(),
         "Upgrade is enabled again once the run has ended"
+    );
+    // The stub run wrote nothing: idle again, Switch and the Save field are
+    // enabled and Switch is not toggled.
+    let switch = button(&nodes, "Switch to the Compiler");
+    assert!(!switch.is_disabled(), "Switch is enabled once idle");
+    assert!(!toggled(switch), "no accent: the run wrote nothing");
+    assert!(
+        !save_field(&nodes).is_disabled(),
+        "the Save field is enabled once idle"
     );
 }
