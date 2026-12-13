@@ -286,20 +286,44 @@ fn the_marked_pick_writes_the_group_and_a_pes16_style_keeps_its_value() {
         gk.positions.registered = pos_code("GK");
         let mut cb = session.file().player(72203).unwrap().clone();
         cb.positions.registered = pos_code("CB");
-        session.edit_players(vec![between, gk, cb]);
+        let mut gk10 = session.file().player(72210).unwrap().clone();
+        gk10.positions.registered = pos_code("GK");
+        session.edit_players(vec![between, gk, cb, gk10]);
     }
-    // 72203 (CB) is the active cell, so its list marks CB; 72202 (GK) is
-    // the cell apart.
+    // Premises: the stored positions, and 72203 (CB) the active cell so
+    // its list marks CB; 72202 and 72210 (GK) the cells apart.
+    assert_eq!(pos(&view, 72202), pos_code("GK"));
+    assert_eq!(pos(&view, 72210), pos_code("GK"));
+    assert_eq!(pos(&view, 72203), pos_code("CB"));
     pick(&mut window, &mut view, "P72202", "Pos");
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72210", "Name", true);
     let nodes = draw(&mut window, &mut view);
     click_squad_label(&mut window, &mut view, &nodes, "P72203", "Name", true);
     assert_eq!(view.squad_cell.slot, 2, "premise: 72203's cell is active");
+    assert_eq!(
+        view.squad_cell.apart.len(),
+        2,
+        "premise: two cells are apart"
+    );
     press(&mut window, &mut view, egui::Key::Enter);
     let nodes = draw(&mut window, &mut view);
     let cell = cell_in_row(&nodes, "P72203", "Pos", Role::Label);
-    click(&mut window, list_row(&nodes, cell, "CB"), &mut view);
+    let marked = list_row(&nodes, cell, "CB");
+    assert_eq!(
+        marked.toggled(),
+        Some(accesskit::Toggled::True),
+        "premise: CB is the marked row"
+    );
+    click(&mut window, marked, &mut view);
     assert_eq!(pos(&view, 72203), pos_code("CB"), "the active row wrote");
     assert_eq!(pos(&view, 72202), pos_code("CB"), "the group row wrote");
+    assert_eq!(pos(&view, 72210), pos_code("CB"), "the second GK wrote");
+    assert_eq!(pos(&view, 72201), pos_code("GK"), "the row between kept");
+    undo(&mut window, &mut view);
+    assert_eq!(pos(&view, 72202), pos_code("GK"), "one undo step");
+    assert_eq!(pos(&view, 72210), pos_code("GK"), "the second GK restored");
+    assert_eq!(pos(&view, 72203), pos_code("CB"), "the active row kept");
     assert_eq!(pos(&view, 72201), pos_code("GK"), "the row between kept");
 
     let path = fixture(PesVersion::Pes16, "squad_lists_pes16");
@@ -348,4 +372,37 @@ fn the_marked_pick_writes_the_group_and_a_pes16_style_keeps_its_value() {
     type_text(&mut window, &mut view, "offensive goalkeeper");
     press(&mut window, &mut view, egui::Key::Enter);
     assert_eq!(style(&view, id), stored, "the PES 16 style stored 17");
+}
+
+// A press in the table body that goes to the row selection closes the
+// open pick list: a drag's release is no click, and a list left open
+// and empty would hold the keyboard for good.
+#[test]
+fn a_drag_away_from_an_open_list_closes_it() {
+    let (mut view, mut window) = squad("squad_lists_drag_close");
+    pick(&mut window, &mut view, "P72203", "Pos");
+    press(&mut window, &mut view, egui::Key::Enter);
+    let nodes = draw(&mut window, &mut view);
+    let cell = cell_in_row(&nodes, "P72203", "Pos", Role::Label);
+    list_row(&nodes, cell, "GK");
+
+    // A drag elsewhere in the table, released: no click ever lands.
+    let from = centre(cell_in_row(&nodes, "P72206", "Age", Role::Label));
+    let onto = centre(cell_in_row(&nodes, "P72208", "Age", Role::Label));
+    drag(&mut window, from, onto, &mut view);
+    let nodes = draw(&mut window, &mut view);
+    let cell = cell_in_row(&nodes, "P72203", "Pos", Role::Label);
+    let at = cell.bounds().expect("the cell's bounds");
+    assert!(
+        !nodes.iter().any(|node| {
+            node.role() == Role::Button
+                && node.label() == Some("GK")
+                && node.bounds().is_some_and(|b| {
+                    b.y0 >= at.y1 - 1.0 && b.x0 < at.x1 + 8.0 && b.x1 > at.x0 - 8.0
+                })
+        }),
+        "the list closed"
+    );
+    type_text(&mut window, &mut view, "5");
+    assert!(view.squad_typing.is_some(), "the typing reached the table");
 }

@@ -33,6 +33,15 @@ pub(super) fn pick_block(
     shift_click_squad_label(window, view, &nodes, to.0, to.1);
 }
 
+/// Each `(name, heading, ctrl)` picked in turn, the nodes drawn before
+/// each: the sparse-selection setups the tests share.
+pub(super) fn pick_cells(window: &mut Headless, view: &mut SaveView, picks: &[(&str, &str, bool)]) {
+    for &(name, heading, ctrl) in picks {
+        let nodes = draw(window, view);
+        click_squad_label(window, view, &nodes, name, heading, ctrl);
+    }
+}
+
 /// `id`'s player entry.
 pub(super) fn player(view: &SaveView, id: u32) -> &PlayerEntry {
     let file = view.session.as_ref().unwrap().file();
@@ -128,11 +137,22 @@ fn typed_text_lands_in_every_selected_cell_that_takes_it() {
 fn typed_text_lands_in_the_groups_rows_alone() {
     let (mut view, mut window) = squad_selection_window("squad_typing_108", 1600.0, DEFAULT_PANE.y);
     let heading = stat_name(PesVersion::Pes21, "speed");
-    pick(&mut window, &mut view, "P72203", &heading);
-    for name in ["P72206", "P72210"] {
-        let nodes = draw(&mut window, &mut view);
-        click_squad_label(&mut window, &mut view, &nodes, name, "Name", true);
-    }
+    pick_cells(
+        &mut window,
+        &mut view,
+        &[
+            ("P72203", heading.as_str(), false),
+            ("P72206", "Name", true),
+            ("P72210", "Name", true),
+        ],
+    );
+    assert_eq!(view.squad_cell.slot, 9, "premise: 72210's cell is active");
+    assert_eq!(view.squad_cell.apart.len(), 2, "premise: three cells apart");
+    assert_eq!(
+        view.group,
+        vec![(722, 9), (722, 5), (722, 2)],
+        "premise: the three rows selected together"
+    );
     let file = view.session.as_ref().unwrap().file();
     let before: Vec<(u32, u8)> = gd_ids(file)
         .into_iter()
@@ -149,10 +169,25 @@ fn typed_text_lands_in_the_groups_rows_alone() {
         };
         assert_eq!(speed(&view, id), now, "{id}'s Speed");
     }
+    assert_eq!(view.squad_cell.apart.len(), 2, "Enter kept the cells apart");
+    assert_eq!(
+        view.group,
+        vec![(722, 9), (722, 5), (722, 2)],
+        "the three stayed selected"
+    );
     undo(&mut window, &mut view);
     for (id, was) in before {
         assert_eq!(speed(&view, id), was, "{id}'s Speed after one Undo");
     }
+    assert_eq!(view.squad_cell.slot, 9, "the cells apart survived the Undo");
+    assert_eq!(view.squad_cell.apart.len(), 2);
+    assert_eq!(view.group, vec![(722, 9), (722, 5), (722, 2)]);
+    press(&mut window, &mut view, egui::Key::ArrowUp);
+    assert_eq!(view.squad_cell.slot, 8, "Up stepped to 72209's row");
+    assert!(
+        view.squad_cell.apart.is_empty() && view.group.is_empty(),
+        "72209's cell alone is selected"
+    );
 }
 
 // A column takes what its control on the Stats screen can set, and nothing beside it.

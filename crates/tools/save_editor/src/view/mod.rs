@@ -1889,9 +1889,11 @@ pub(crate) fn edit_team(
 /// search stays in the one roster, `slot_of_record`). While a group is
 /// on each of its rows follows the same way, so the players selected
 /// together stay selected, each in the slot the step puts him, the first
-/// still the selected row. A step that trades nothing finds the records
-/// where they were; a selection that is not a player row, a slot holding
-/// no player, or a group that is not on is left alone.
+/// still the selected row. The Squad table's cells follow the same way
+/// when it shows the traded team, each keeping its column. A step that
+/// trades nothing finds the records where they were; a selection that is
+/// not a player row, a slot holding no player, or a group that is not on
+/// is left alone.
 fn following_selection<R>(view: &mut SaveView, step: impl FnOnce(&mut Session) -> R) -> Option<R> {
     let session = view.session.as_mut()?;
     // The roster's id read directly, not through `slot_player`, for the
@@ -1919,6 +1921,21 @@ fn following_selection<R>(view: &mut SaveView, step: impl FnOnce(&mut Session) -
     } else {
         Vec::new()
     };
+    // The Squad table's cells name roster slots of the team it shows:
+    // each follows its player through the trade as the group does, each
+    // keeping its column, so an undo keeps the cells selected.
+    let traded = view.squad_cell.team.map(|team_id| {
+        let cell = &view.squad_cell;
+        let mut records = Vec::with_capacity(2 + cell.apart.len());
+        records.push(record_at(team_id, cell.slot));
+        records.push(record_at(team_id, cell.anchor.slot));
+        records.extend(
+            cell.apart
+                .iter()
+                .map(|apart| record_at(team_id, apart.slot)),
+        );
+        (team_id, records)
+    });
     let result = step(session);
     if let Some((team_id, record)) = followed
         && let Some(slot) = slot_of_record(session, team_id, record)
@@ -1933,6 +1950,29 @@ fn following_selection<R>(view: &mut SaveView, step: impl FnOnce(&mut Session) -
         if let Some(slot) = record.and_then(|record| slot_of_record(session, entry.0, record)) {
             *entry = (entry.0, slot);
         }
+    }
+    if let Some((team_id, records)) = traded {
+        let landed: Vec<Option<u8>> = records
+            .into_iter()
+            .map(|record| record.and_then(|record| slot_of_record(session, team_id, record)))
+            .collect();
+        let mut landed = landed.into_iter();
+        let cell = &mut view.squad_cell;
+        let mut changed = false;
+        for slot in [&mut cell.slot, &mut cell.anchor.slot]
+            .into_iter()
+            .chain(cell.apart.iter_mut().map(|apart| &mut apart.slot))
+        {
+            if let Some(new) = landed.next().flatten() {
+                changed |= new != *slot;
+                *slot = new;
+            }
+        }
+        // The draw keeps the cells as the trade left them only when the
+        // trade moved one while the table shows; an undo that traded
+        // nothing follows as ever, and one on another screen leaves
+        // entering Squad to put the cell on the selected player.
+        cell.traded = changed && view.squad;
     }
     Some(result)
 }

@@ -2655,19 +2655,15 @@ fn a_click_picks_the_active_cell_and_its_player() {
 fn ctrl_click_selects_players_together_in_the_active_column() {
     let (mut view, mut window) =
         squad_selection_window("squad_ctrl_selection", 1600.0, DEFAULT_PANE.y);
-    let nodes = draw(&mut window, &mut view);
-    click_squad_label(
+    typing::pick_cells(
         &mut window,
         &mut view,
-        &nodes,
-        "P72203",
-        "Offensive Awareness",
-        false,
+        &[
+            ("P72203", "Offensive Awareness", false),
+            ("P72206", "Name", true),
+            ("P72210", "Name", true),
+        ],
     );
-    for name in ["P72206", "P72210"] {
-        let nodes = draw(&mut window, &mut view);
-        click_squad_label(&mut window, &mut view, &nodes, name, "Name", true);
-    }
     assert_eq!(view.group, vec![(722, 9), (722, 5), (722, 2)]);
     assert_eq!(view.selected, Some(Selection::Player(722, 9)));
 
@@ -2759,101 +2755,185 @@ fn ctrl_click_selects_players_together_in_the_active_column() {
             && edged.iter().any(|&rect| painted_cell(rect, active)),
         "72215's Speed is washed and edged"
     );
+
+    // A Ctrl+press that takes a cell out arms no drag: the pointer
+    // moved before the release changes nothing, and neither does a
+    // press on the one selected cell itself.
+    let heading = "Offensive Awareness";
+    typing::pick_cells(
+        &mut window,
+        &mut view,
+        &[
+            ("P72203", heading, false),
+            ("P72210", "Name", true),
+            ("P72206", "Name", true),
+        ],
+    );
+    assert_eq!(view.squad_cell.slot, 5, "premise: 72206's cell is active");
+    assert_eq!(
+        view.squad_cell.apart.len(),
+        2,
+        "premise: two cells are apart"
+    );
+    let nodes = draw(&mut window, &mut view);
+    let at = |name: &str, heading: &str| centre(cell_in_row(&nodes, name, heading, Role::Label));
+    let ctrl = egui::Modifiers::COMMAND;
+    let ctrl_drag =
+        |window: &mut Headless, view: &mut SaveView, from: egui::Pos2, onto: egui::Pos2| {
+            window.frame(
+                [egui::Event::ModifiersChanged(ctrl)]
+                    .into_iter()
+                    .chain(pointer_at_with(from, true, ctrl))
+                    .collect(),
+                |ui| show(ui, view, &|| Vec::new()),
+            );
+            window.frame(vec![egui::Event::PointerMoved(onto)], |ui| {
+                show(ui, view, &|| Vec::new())
+            });
+            window.frame(pointer_at_with(onto, false, ctrl), |ui| {
+                show(ui, view, &|| Vec::new())
+            });
+            window.frame(
+                vec![egui::Event::ModifiersChanged(egui::Modifiers::default())],
+                |ui| show(ui, view, &|| Vec::new()),
+            );
+        };
+    let onto = at("P72204", "Speed");
+
+    // 72206's cell Ctrl+pressed takes it out, then the pointer moves.
+    ctrl_drag(&mut window, &mut view, at("P72206", heading), onto);
+    assert_eq!(view.squad_cell.slot, 2, "72203's cell is active");
+    assert_eq!(view.squad_cell.apart.len(), 1, "72210's cell stayed apart");
+    assert_eq!(view.group, vec![(722, 2), (722, 9)]);
+
+    // 72210's cell Ctrl+pressed takes the last other cell out.
+    ctrl_drag(&mut window, &mut view, at("P72210", heading), onto);
+    assert_eq!(view.squad_cell.slot, 2, "72203's cell is active alone");
+    assert!(view.squad_cell.apart.is_empty(), "no cells are apart");
+    assert!(view.group.is_empty(), "no group is on");
+
+    // A Ctrl+press on the one selected cell itself changes nothing.
+    ctrl_drag(&mut window, &mut view, at("P72203", heading), onto);
+    assert_eq!(view.squad_cell.slot, 2, "the cell stayed put");
+    assert!(view.squad_cell.apart.is_empty());
+    assert!(view.group.is_empty());
 }
 
-// Ctrl+click adds the pressed cell alone, in its own column: 72203's
-// Speed and 72206's Age select apart, each washed in its column and no
-// other's, the last pressed the active cell. SE-GUI-108
+// Ctrl+click adds the pressed cell alone, in its own column, and takes
+// a selected one out again: 72203's Offensive Awareness clicked, 72206's
+// Speed and 72201's Heading Ctrl+clicked select the three apart, each
+// washed in its own column and no other's, 72201's Heading the active
+// cell; 72206's Speed Ctrl+clicked again takes it out, and 72206's row
+// is no longer filled.
+// SE-GUI-108
 #[test]
 fn ctrl_click_selects_cells_in_different_columns() {
     let (mut view, mut window) =
         squad_selection_window("squad_ctrl_columns", 1600.0, DEFAULT_PANE.y);
-    let nodes = draw(&mut window, &mut view);
-    click_squad_label(&mut window, &mut view, &nodes, "P72203", "Speed", false);
-    let nodes = draw(&mut window, &mut view);
-    click_squad_label(&mut window, &mut view, &nodes, "P72206", "Age", true);
-    assert_eq!(view.group, vec![(722, 5), (722, 2)]);
-    assert_eq!(view.selected, Some(Selection::Player(722, 5)));
-    assert_eq!(view.squad_cell.slot, 5);
-    assert_eq!(view.squad_cell.apart.len(), 1, "72203's cell is apart");
+    typing::pick_cells(
+        &mut window,
+        &mut view,
+        &[
+            ("P72203", "Offensive Awareness", false),
+            ("P72206", "Speed", true),
+            ("P72201", "Heading", true),
+        ],
+    );
+    assert_eq!(view.group, vec![(722, 1), (722, 5), (722, 2)]);
+    assert_eq!(view.selected, Some(Selection::Player(722, 1)));
+    assert_eq!(view.squad_cell.slot, 1);
+    assert_eq!(view.squad_cell.apart.len(), 2, "two cells are apart");
 
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let visuals = window.ctx.global_style().visuals.clone();
     let (washed, edged) = selection_paint(&shapes, &visuals);
-    assert_eq!(washed.len(), 2, "the two cells alone wash");
-    for (name, heading) in [("P72203", "Speed"), ("P72206", "Age")] {
-        let cell = table_cell_bounds(&nodes, name, heading);
+    assert_eq!(washed.len(), 3, "the three cells alone wash");
+    // "Heading" heads the ability stat and a card; the stat's is the
+    // leftmost, its cells Labels where the card's are CheckBoxes.
+    let stat_heading = |nodes: &[accesskit::Node], name: &str| {
+        let column = column_headings(nodes)
+            .iter()
+            .find(|(text, _)| text == "Heading")
+            .map(|(_, bounds)| *bounds)
+            .expect("the stat's Heading column");
+        let row = label_bounds(nodes, name);
+        let centre = (row.y0 + row.y1) / 2.0;
+        accesskit::Rect::new(column.x0, centre - 10.0, column.x1, centre + 10.0)
+    };
+    for (name, heading) in [
+        ("P72203", "Offensive Awareness"),
+        ("P72206", "Speed"),
+        ("P72201", "Heading"),
+    ] {
+        let cell = if heading == "Heading" {
+            stat_heading(&nodes, name)
+        } else {
+            table_cell_bounds(&nodes, name, heading)
+        };
         assert!(
             washed.iter().any(|&rect| painted_cell(rect, cell)),
             "{name}'s {heading} cell is washed"
         );
     }
-    for (name, heading) in [
-        ("P72203", "Age"),
-        ("P72206", "Speed"),
-        ("P72203", "Offensive Awareness"),
-        ("P72206", "Offensive Awareness"),
-    ] {
-        let cell = table_cell_bounds(&nodes, name, heading);
-        assert!(
-            !washed.iter().any(|&rect| painted_cell(rect, cell)),
-            "{name}'s {heading} cell is not washed"
-        );
-    }
-    let active = table_cell_bounds(&nodes, "P72206", "Age");
+    let active = stat_heading(&nodes, "P72201");
+    assert_eq!(edged.len(), 1, "one active cell");
     assert!(
         edged.iter().any(|&rect| painted_cell(rect, active)),
-        "72206's Age is active"
+        "72201's Heading is active"
     );
-}
+    assert_row_fills(
+        &shapes,
+        &nodes,
+        &visuals,
+        &["P72201", "P72206", "P72203"],
+        true,
+    );
+    assert_eq!(picked_fill_count(&shapes, &nodes, &visuals), 6);
 
-// Enter writes the typing into every selected cell and keeps the cells
-// apart, the active cell moving nowhere. SE-GUI-108
-#[test]
-fn enter_writes_the_cells_apart_and_keeps_them() {
-    let (mut view, mut window) = squad_selection_window("squad_ctrl_enter", 1600.0, DEFAULT_PANE.y);
-    let heading = stat_name(PesVersion::Pes21, "speed");
+    // 72206's Speed Ctrl+clicked again takes it out.
     let nodes = draw(&mut window, &mut view);
-    click_squad_label(&mut window, &mut view, &nodes, "P72203", &heading, false);
-    for name in ["P72210", "P72206"] {
-        let nodes = draw(&mut window, &mut view);
-        click_squad_label(&mut window, &mut view, &nodes, name, "Name", true);
+    click_squad_label(&mut window, &mut view, &nodes, "P72206", "Speed", true);
+    assert_eq!(view.group, vec![(722, 2), (722, 1)]);
+    assert_eq!(view.squad_cell.slot, 2, "72203's cell is active again");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (washed, edged) = selection_paint(&shapes, &visuals);
+    assert_eq!(washed.len(), 2, "the two cells left alone wash");
+    for (name, heading) in [("P72203", "Offensive Awareness"), ("P72201", "Heading")] {
+        let cell = if heading == "Heading" {
+            stat_heading(&nodes, name)
+        } else {
+            table_cell_bounds(&nodes, name, heading)
+        };
+        assert!(
+            washed.iter().any(|&rect| painted_cell(rect, cell)),
+            "{name}'s {heading} cell is washed"
+        );
     }
-    let kept = [72204, 72205, 72207, 72208, 72209].map(|id| (id, typing::speed(&view, id)));
-    let written = [72203, 72206, 72210].map(|id| (id, typing::speed(&view, id)));
-    typing::type_text(&mut window, &mut view, "88");
-    typing::press(&mut window, &mut view, egui::Key::Enter);
-    for id in [72203, 72206, 72210] {
-        assert_eq!(typing::speed(&view, id), 88, "{id}'s Speed");
-    }
-    for (id, was) in kept {
-        assert_eq!(typing::speed(&view, id), was, "{id}'s Speed kept its value");
-    }
-    assert_eq!(view.squad_cell.slot, 5, "the active cell did not move");
-    assert_eq!(view.squad_cell.apart.len(), 2, "the cells apart stayed");
-    assert_eq!(
-        view.group,
-        vec![(722, 5), (722, 9), (722, 2)],
-        "the players selected together stayed"
+    let active = table_cell_bounds(&nodes, "P72203", "Offensive Awareness");
+    assert!(
+        edged.iter().any(|&rect| painted_cell(rect, active)),
+        "72203's Offensive Awareness is active"
     );
-    typing::undo(&mut window, &mut view);
-    for (id, was) in written {
-        assert_eq!(typing::speed(&view, id), was, "{id}'s Speed is back");
-    }
+    assert_row_fills(&shapes, &nodes, &visuals, &["P72206"], false);
+    assert_row_fills(&shapes, &nodes, &visuals, &["P72201", "P72203"], true);
+    assert_eq!(picked_fill_count(&shapes, &nodes, &visuals), 4);
 }
 
 // Enter writes each cell apart in its own column: 72203's Speed and
 // 72206's Age take the typed value, each row's other column keeping
-// its own. SE-GUI-108
+// its own.
+// SE-GUI-108
 #[test]
 fn enter_writes_each_cell_apart_in_its_own_column() {
     let (mut view, mut window) =
         squad_selection_window("squad_ctrl_columns_enter", 1600.0, DEFAULT_PANE.y);
     let speed = stat_name(PesVersion::Pes21, "speed");
-    let nodes = draw(&mut window, &mut view);
-    click_squad_label(&mut window, &mut view, &nodes, "P72203", &speed, false);
-    let nodes = draw(&mut window, &mut view);
-    click_squad_label(&mut window, &mut view, &nodes, "P72206", "Age", true);
+    typing::pick_cells(
+        &mut window,
+        &mut view,
+        &[("P72203", speed.as_str(), false), ("P72206", "Age", true)],
+    );
     assert_eq!(
         view.group,
         vec![(722, 5), (722, 2)],
@@ -2887,6 +2967,85 @@ fn enter_writes_each_cell_apart_in_its_own_column() {
         };
         assert_eq!(now, was, "{id}'s other column kept its value");
     }
+
+    // A third cell on a row already selected: 72203's Offensive
+    // Awareness joins, and one Undo takes all three writes back.
+    let prowess = stat_name(PesVersion::Pes21, "attacking_prowess");
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", &prowess, true);
+    assert_eq!(
+        view.squad_cell.apart.len(),
+        2,
+        "premise: three cells are selected apart"
+    );
+    let oa = |view: &SaveView| typing::player(view, 72203).stats.attacking_prowess;
+    let oa_was = oa(&view);
+    assert_ne!(oa_was, 47, "premise: 72203's Offensive Awareness is not 47");
+    typing::type_text(&mut window, &mut view, "47");
+    typing::press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(
+        typing::speed(&view, 72203),
+        47,
+        "72203's Speed took the text"
+    );
+    assert_eq!(oa(&view), 47, "72203's Offensive Awareness took the text");
+    assert_eq!(age(&view, 72206), 47, "72206's Age took the text");
+    typing::undo(&mut window, &mut view);
+    assert_eq!(
+        typing::speed(&view, 72203),
+        55,
+        "one Undo took the Speed back"
+    );
+    assert_eq!(oa(&view), oa_was, "and the Offensive Awareness");
+    assert_eq!(age(&view, 72206), 55, "and the Age");
+}
+
+// Two cells apart in one row: 72203's Speed and Age wash together, his
+// row's # and Name fill though no group is on, and Enter writes both
+// and keeps them selected.
+#[test]
+fn two_cells_apart_in_one_row_fill_its_row_and_keep_the_selection() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_one_row_apart", 1600.0, DEFAULT_PANE.y);
+    let speed = stat_name(PesVersion::Pes21, "speed");
+    typing::pick_cells(
+        &mut window,
+        &mut view,
+        &[("P72203", speed.as_str(), false), ("P72203", "Age", true)],
+    );
+    assert_eq!(view.squad_cell.slot, 2, "premise: 72203's cell is active");
+    assert_eq!(
+        view.squad_cell.apart.len(),
+        1,
+        "premise: two cells are apart in his one row"
+    );
+    assert!(view.group.is_empty(), "premise: one row is no group");
+
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (washed, _) = selection_paint(&shapes, &visuals);
+    assert_eq!(washed.len(), 2, "his Speed and Age cells alone wash");
+    for heading in [speed.as_str(), "Age"] {
+        let cell = table_cell_bounds(&nodes, "P72203", heading);
+        assert!(
+            washed.iter().any(|&rect| painted_cell(rect, cell)),
+            "72203's {heading} cell is washed"
+        );
+    }
+    assert_row_fills(&shapes, &nodes, &visuals, &["P72203"], true);
+    assert_eq!(
+        picked_fill_count(&shapes, &nodes, &visuals),
+        2,
+        "his row's # and Name cells alone are filled"
+    );
+
+    let age = |view: &SaveView| typing::player(view, 72203).basic.age;
+    typing::type_text(&mut window, &mut view, "55");
+    typing::press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(typing::speed(&view, 72203), 55, "his Speed took the text");
+    assert_eq!(age(&view), 55, "his Age took the text");
+    assert_eq!(view.squad_cell.apart.len(), 1, "Enter kept the cells apart");
+    assert_eq!(view.squad_cell.slot, 2, "and the active cell did not move");
 }
 
 // A press during the draw shows from the next frame: with the active
@@ -2942,6 +3101,43 @@ fn a_press_shows_its_selection_from_the_next_frame() {
         washed.iter().any(|&rect| painted_cell(rect, pressed))
             && edged.iter().any(|&rect| painted_cell(rect, pressed)),
         "the next frame selects the pressed cell"
+    );
+
+    // The frozen Pos cell's edge reads the frame's column the same way:
+    // from fifth-row Pos to an earlier row's scrollable cell.
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72205", "Pos", false);
+    assert_eq!(
+        view.squad_cell.column, 0,
+        "premise: Pos is the active column"
+    );
+    let nodes = draw(&mut window, &mut view);
+    let at = centre(cell_in_row(&nodes, "P72203", "Age", Role::Label));
+    let (_, press_nodes, press_shapes) = window.frame(pointer_at(at, true), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    let pos_cell = table_cell_bounds(&press_nodes, "P72205", "Pos");
+    let (washed, edged) = selection_paint(&press_shapes, &visuals);
+    assert!(
+        washed.iter().any(|&rect| painted_cell(rect, pos_cell))
+            && edged.iter().any(|&rect| painted_cell(rect, pos_cell)),
+        "the press frame still washes and edges the Pos cell"
+    );
+    let (_, nodes, shapes) = window.frame(pointer_at(at, false), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    let (washed, edged) = selection_paint(&shapes, &visuals);
+    let pressed = table_cell_bounds(&nodes, "P72203", "Age");
+    assert!(
+        washed.iter().any(|&rect| painted_cell(rect, pressed))
+            && edged.iter().any(|&rect| painted_cell(rect, pressed)),
+        "the release frame selects the pressed cell"
+    );
+    let pos_cell = table_cell_bounds(&nodes, "P72205", "Pos");
+    assert!(
+        !washed.iter().any(|&rect| painted_cell(rect, pos_cell))
+            && !edged.iter().any(|&rect| painted_cell(rect, pos_cell)),
+        "and the Pos cell is no longer selected"
     );
 }
 
@@ -3015,6 +3211,71 @@ fn entering_squad_puts_the_active_cell_on_the_selected_players_row() {
             washed.iter().any(|&rect| painted_cell(rect, cell)),
             "{name}'s Speed cell is washed"
         );
+    }
+    assert_row_fills(&shapes, &nodes, &visuals, &["P72210", "P72212"], true);
+    assert_row_fills(&shapes, &nodes, &visuals, &["P72203", "P72206"], false);
+
+    // Back on Stats the group kept its two /gd/ rows: the selector reads
+    // All teams and the view is titled `2 players`.
+    press_segment(&mut window, &mut view, "Stats");
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        selector_combo(nodes.iter()).value(),
+        Some("All teams"),
+        "the selector reads All teams"
+    );
+    let title = right_of(&nodes, segment(&nodes, "Stats"), Role::Label);
+    assert_eq!(
+        title.value(),
+        Some("2 players"),
+        "the view is titled 2 players"
+    );
+}
+
+// Cells apart end when the Team selector picks another team: the /gd/
+// cells' slots mean nothing on /e/, so only the active cell lands, and
+// the next write reaches its player alone.
+#[test]
+fn picking_another_team_ends_the_cells_apart() {
+    let (mut view, mut window) = squad_selection_window("squad_team_apart", 1600.0, DEFAULT_PANE.y);
+    let speed = stat_name(PesVersion::Pes21, "speed");
+    typing::pick_cells(
+        &mut window,
+        &mut view,
+        &[("P72203", speed.as_str(), false), ("P72206", &speed, true)],
+    );
+    assert_eq!(
+        view.squad_cell.apart.len(),
+        1,
+        "premise: cells apart on /gd/"
+    );
+    let kept = [72203, 72206].map(|id| typing::speed(&view, id));
+
+    pick_team(&mut window, &mut view, "/e/");
+    draw(&mut window, &mut view);
+    assert!(
+        view.squad_cell.apart.is_empty(),
+        "the /gd/ cells apart ended"
+    );
+    assert!(view.group.is_empty(), "and no group is on");
+    let slot = view.squad_cell.slot;
+    let id = view
+        .session
+        .as_ref()
+        .unwrap()
+        .slot_player(717, slot)
+        .expect("premise: /e/'s active slot holds a player");
+    assert_ne!(
+        typing::speed(&view, id),
+        55,
+        "premise: the /e/ player's Speed is not 55"
+    );
+
+    typing::type_text(&mut window, &mut view, "55");
+    typing::press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(typing::speed(&view, id), 55, "the /e/ cell took the text");
+    for (id, was) in [72203, 72206].into_iter().zip(kept) {
+        assert_eq!(typing::speed(&view, id), was, "{id} kept his Speed");
     }
 }
 

@@ -107,7 +107,7 @@ fn a_com_playing_styles_box_writes_the_style() {
     assert_eq!(player(&view, 72205).skills, before, "one undo step");
 }
 
-// Space on a Captain cell, with a block of two rows selected: the active row's player alone.
+// Space on a Captain cell, with a block of three rows selected: the active row's player alone.
 #[test]
 fn space_on_captain_makes_the_active_rows_player_the_captain() {
     let (mut view, mut window) = gd_cards("squad_boxes_captain_space", &[]);
@@ -131,15 +131,170 @@ fn a_box_clicked_in_a_group_flips_the_card_for_all_of_it() {
         ctrl_click(&mut window, node, &mut view);
     }
     assert_eq!(view.group, vec![(722, 9), (722, 5), (722, 2)]);
+    assert_eq!(view.squad_cell.slot, 9, "premise: 72210's cell is active");
+    assert_eq!(holders(&view), [72203], "premise: only 72203 holds Heading");
     click_heading(&mut window, &mut view, "P72210");
     assert_eq!(holders(&view), [72203, 72206, 72210]);
+    assert_eq!(
+        view.group,
+        vec![(722, 9), (722, 5), (722, 2)],
+        "the box click kept the cells apart"
+    );
+    assert_eq!(view.squad_cell.apart.len(), 2);
+    press(&mut window, &mut view, egui::Key::Space);
+    assert!(holders(&view).is_empty(), "Space cleared all three cards");
     undo(&mut window, &mut view);
-    assert_eq!(holders(&view), [72203], "one undo step");
+    assert_eq!(holders(&view), [72203, 72206, 72210], "the Space undone");
+    undo(&mut window, &mut view);
+    assert_eq!(holders(&view), [72203], "the box click undone, one step");
 
     // Outside the group: his card alone, and the group ends.
     click_heading(&mut window, &mut view, "P72215");
     assert_eq!(holders(&view), [72203, 72215]);
     assert!(view.group.is_empty());
+}
+
+// A plain press on a selected card's box flips to the clicked card's
+// value, not the active one's: 72203's Heading checked, 72210's active
+// and unchecked — the click clears all three.
+#[test]
+fn a_box_clicked_on_a_selected_card_flips_to_the_clicked_cards_value() {
+    let (mut view, mut window) = gd_cards("squad_boxes_clicked", &[72203]);
+    click_beside_heading(&mut window, &mut view, "P72203");
+    for name in ["P72206", "P72210"] {
+        let nodes = draw(&mut window, &mut view);
+        let node = cell_in_row(&nodes, name, "Heading", Role::CheckBox);
+        ctrl_click(&mut window, node, &mut view);
+    }
+    assert_eq!(view.group, vec![(722, 9), (722, 5), (722, 2)]);
+    assert_eq!(view.squad_cell.slot, 9, "premise: 72210's cell is active");
+    assert_eq!(holders(&view), [72203], "premise: only 72203 holds Heading");
+
+    click_heading(&mut window, &mut view, "P72203");
+    assert!(
+        holders(&view).is_empty(),
+        "the clicked card's check cleared all three"
+    );
+    assert_eq!(
+        view.group,
+        vec![(722, 9), (722, 5), (722, 2)],
+        "the cells apart stayed"
+    );
+    assert_eq!(view.squad_cell.apart.len(), 2);
+    undo(&mut window, &mut view);
+    assert_eq!(holders(&view), [72203], "one undo step");
+}
+
+// A held press that never moves is no drag: clearing 72203's Heading
+// card re-sorts the rows under the still pointer, and the release
+// selects his cell alone.
+#[test]
+fn a_held_press_that_never_moves_is_no_drag() {
+    let (mut view, mut window) = gd_cards("squad_boxes_hold", &[72203]);
+    // The card column's Heading is the rightmost of the two headings
+    // named Heading; one click sorts the held count greatest first.
+    let nodes = draw(&mut window, &mut view);
+    let row = headings_y(&nodes);
+    let heading = nodes
+        .iter()
+        .filter(|node| {
+            node.role() == Role::Label
+                && node.value() == Some("Heading")
+                && node
+                    .bounds()
+                    .is_some_and(|bounds| (bounds.y0 - row).abs() < 1.0)
+        })
+        .max_by(|a, b| {
+            a.bounds()
+                .unwrap()
+                .x0
+                .partial_cmp(&b.bounds().unwrap().x0)
+                .unwrap()
+        })
+        .expect("the card Heading heading");
+    click(&mut window, heading, &mut view);
+    assert!(
+        view.squad_sort.is_some(),
+        "premise: the click sorted the table"
+    );
+    let at = heading_box(&mut window, &mut view, "P72203");
+    window.frame(pointer_at(at, true), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    window.frame(vec![egui::Event::PointerMoved(at)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    window.frame(pointer_at(at, false), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    assert!(holders(&view).is_empty(), "the click cleared his card");
+    assert!(
+        view.squad_cell.apart.is_empty() && view.group.is_empty(),
+        "one cell alone is selected"
+    );
+    assert_eq!(view.squad_cell.slot, 2, "his cell stayed on his player");
+    let nodes = draw(&mut window, &mut view);
+    let row = label_bounds(&nodes, "P72203");
+    let centre_y = (row.y0 + row.y1) / 2.0;
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (washed, edged) = selection_paint(&shapes, &visuals);
+    assert_eq!(washed.len(), 1, "one cell washes");
+    assert!(
+        washed
+            .iter()
+            .any(|rect| ((rect.center().y as f64) - centre_y).abs() < 10.0)
+            && edged
+                .iter()
+                .any(|rect| ((rect.center().y as f64) - centre_y).abs() < 10.0),
+        "the washed and edged cell is on his row"
+    );
+}
+
+// `1` sets a card and `0` clears it over cells apart, as the box does:
+// two unticked Heading cells take `1`, one Undo takes it back, `0`
+// clears them.
+#[test]
+fn typed_one_sets_and_zero_clears_the_cards_apart() {
+    let (mut view, mut window) = gd_cards("squad_boxes_typed_card", &[]);
+    click_beside_heading(&mut window, &mut view, "P72203");
+    let nodes = draw(&mut window, &mut view);
+    let node = cell_in_row(&nodes, "P72206", "Heading", Role::CheckBox);
+    ctrl_click(&mut window, node, &mut view);
+    assert_eq!(view.squad_cell.apart.len(), 1, "premise: two cells apart");
+    type_text(&mut window, &mut view, "1");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(holders(&view), [72203, 72206], "`1` set both cards");
+    type_text(&mut window, &mut view, "0");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert!(holders(&view).is_empty(), "`0` cleared both cards");
+    undo(&mut window, &mut view);
+    assert_eq!(holders(&view), [72203, 72206], "one Undo restored them");
+    undo(&mut window, &mut view);
+    assert!(holders(&view).is_empty(), "and the `1` went too");
+}
+
+// A plain press on an unselected card's box beside a selected cell is
+// a plain press: 72206's Heading clicked beside the selected Speed
+// cell picks his Heading alone and the click flips it on for him.
+#[test]
+fn an_unselected_box_beside_a_selected_cell_is_a_plain_press() {
+    let (mut view, mut window) = gd_cards("squad_boxes_beside", &[72203]);
+    click_beside_heading(&mut window, &mut view, "P72203");
+    let nodes = draw(&mut window, &mut view);
+    let node = cell_in_row(&nodes, "P72206", "Speed", Role::Label);
+    ctrl_click(&mut window, node, &mut view);
+    assert_eq!(view.squad_cell.slot, 5, "premise: 72206's Speed is active");
+    assert_eq!(
+        view.squad_cell.apart.len(),
+        1,
+        "premise: his Heading is apart"
+    );
+
+    click_heading(&mut window, &mut view, "P72206");
+    assert_eq!(holders(&view), [72203, 72206], "72206's Heading flipped on");
+    assert!(view.group.is_empty(), "the cells apart ended");
+    assert!(view.squad_cell.apart.is_empty());
 }
 
 // A plain press on the one selected card's box is a plain press: that
@@ -176,7 +331,8 @@ fn a_press_on_the_one_selected_cards_box_is_a_plain_press() {
 }
 
 // A box clicked in a dragged block flips every card of it, as one undo
-// step. SE-GUI-99
+// step.
+// SE-GUI-99
 #[test]
 fn a_box_clicked_in_a_dragged_block_flips_every_card_of_it() {
     let (mut view, mut window) = gd_cards("squad_boxes_dragged", &[]);

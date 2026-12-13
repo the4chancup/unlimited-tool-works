@@ -2,6 +2,8 @@
 //! presses, the drag and the keys that move the active cell and its
 //! block's other corner.
 
+use std::collections::HashSet;
+
 use crate::view::{Selection, player_list};
 
 use super::columns::{Column, RowRead};
@@ -129,14 +131,15 @@ fn apart(table: &TableModel, slot: u8, column: usize) -> Apart {
 /// A press on `row`'s cell in `column` (the draft's `pressRow`): with
 /// Ctrl the selection's cells join the cells apart and the pressed cell
 /// becomes the active one, its own block — or, pressed already selected,
-/// it leaves them and the last cell selected becomes the active one, the
-/// only selected cell never leaving; without Ctrl a Shift press widens
-/// the active cell's block alone and a plain press ends the cells apart.
-/// Every press syncs the players selected together to the cells. Returns
-/// whether a drag from the press widens the active cell's block. A
-/// Ctrl+press that added a cell arms one, as every other press does; a
-/// Ctrl+press that took a cell out arms none, and one on the only
-/// selected cell changes nothing.
+/// it leaves them and the last of `selected_cells`' order — the active
+/// block's cells, then the cells apart — becomes the active one, the
+/// only selected cell never leaving; without Ctrl a
+/// Shift press widens the active cell's block alone and a plain press
+/// ends the cells apart. Every press syncs the players selected together
+/// to the cells. Returns whether a drag from the press widens the active
+/// cell's block. A Ctrl+press that added a cell arms one, as every other
+/// press does; a Ctrl+press that took a cell out arms none, and one on
+/// the only selected cell changes nothing.
 fn press_row(
     table: &TableModel,
     row: usize,
@@ -162,7 +165,7 @@ fn press_row(
             .collect();
         let held_len = held.len();
         let clicked = (pressed.slot, column);
-        let mut rest = held.clone();
+        let mut rest = held;
         rest.retain(|&cell| cell != clicked);
         if rest.len() < held_len {
             // Taken out: the last cell selected becomes the active one;
@@ -172,23 +175,17 @@ fn press_row(
             };
             selection.cell.slot = last.0;
             selection.cell.column = last.1;
-            selection.cell.apart = rest
-                .into_iter()
-                .map(|(slot, column)| apart(table, slot, column))
-                .collect();
         } else {
-            selection.cell.apart = held
-                .into_iter()
-                .map(|(slot, column)| apart(table, slot, column))
-                .collect();
             selection.cell.slot = pressed.slot;
             selection.cell.column = column;
             added = true;
         }
+        selection.cell.apart = rest
+            .into_iter()
+            .map(|(slot, column)| apart(table, slot, column))
+            .collect();
     } else {
         if !modifiers.shift {
-            selection.cell.anchor.slot = pressed.slot;
-            selection.cell.anchor.column = column;
             selection.cell.apart.clear();
         }
         selection.cell.slot = pressed.slot;
@@ -202,11 +199,24 @@ fn press_row(
     !ctrl || added
 }
 
-/// The egui memory id a drag's armed flag is kept under: armed by the
-/// press unless it was a Ctrl+press that took a cell out or pressed the
-/// only selected cell, so only the presses the draft arms a drag on
-/// extend the block.
+/// The egui memory id a drag's `Drag` is kept under: armed by the press
+/// unless it was a Ctrl+press that took a cell out or pressed the only
+/// selected cell, a plain or Shift press on # or Name, or a plain press
+/// on a selected card's box while more than one cell is selected, so
+/// only the presses the draft arms a drag on extend the block.
 const DRAG_ARMED: &str = "save_editor squad cell drag";
+
+/// What the last table press armed for its drag, kept under `DRAG_ARMED`:
+/// whether it armed one, and whether the pointer has since gone farther
+/// than a click may — a re-sort that moves rows under a still pointer is
+/// no drag.
+#[derive(Clone, Copy, Default)]
+struct Drag {
+    /// The press armed a drag.
+    armed: bool,
+    /// The pointer has moved far enough from the press to count as one.
+    moved: bool,
+}
 
 /// The drawn table's facts a row hit region's press or drag reads: the
 /// content, the scroll offset and the heading band's height.
@@ -218,6 +228,12 @@ pub(super) struct GestureCtx<'a> {
     pub(super) offset: egui::Vec2,
     /// The two heading rows' height.
     pub(super) heading_height: f32,
+    /// The frame's selected `(row, column)` cells, for a press on a
+    /// selected card's box.
+    pub(super) selected: &'a HashSet<(usize, usize)>,
+    /// The pick list's popup id: a press that goes to `press_row` closes
+    /// it — egui closes it on a click, and a drag's release is none.
+    pub(super) list: egui::Id,
 }
 
 /// The `(row, column)` under content point `pos` in `ctx`'s coordinates,
@@ -281,61 +297,76 @@ pub(super) fn gesture(
         let cell = at.or_else(|| fallback_row.map(|row| (row, selection.cell.column)));
         let (row, column) = cell?;
         let modifiers = ui.input(|input| input.modifiers);
-        let on_box = at
-            .and_then(|(_, at_column)| at_column.checked_sub(1))
-            .and_then(|at| ctx.table.placed.get(at))
-            .is_some_and(|placed| {
-                let middle = egui::pos2(
-                    placed.x + placed.w / 2.0,
-                    ctx.heading_height + (row as f32 + 0.5) * ROW_HEIGHT,
-                );
-                egui::Rect::from_center_size(middle, egui::Vec2::splat(BOX_SIDE)).contains(pos)
-            });
+        // The box under the press, found once: its cell's kind and the
+        // pointer inside the column's box rect.
+        let boxed = at.and_then(|(box_row, box_column)| {
+            let (placed, row) = box_column
+                .checked_sub(1)
+                .and_then(|at| ctx.table.placed.get(at))
+                .zip(ctx.table.rows.get(box_row))?;
+            let middle = egui::pos2(
+                placed.x + placed.w / 2.0,
+                ctx.heading_height + (box_row as f32 + 0.5) * ROW_HEIGHT,
+            );
+            egui::Rect::from_center_size(middle, egui::Vec2::splat(BOX_SIDE))
+                .contains(pos)
+                .then(|| (box_row, box_column, placed.column.cell(row)))
+        });
         // A plain press on a selected card's box flips every selected
         // card and keeps the selection; on any other cell it is a press.
-        let selected_box = on_box
-            && !modifiers.shift
-            && !modifiers.command
-            && at.is_some_and(|(box_row, box_column)| {
-                let is_card = box_column
-                    .checked_sub(1)
-                    .and_then(|at| ctx.table.placed.get(at))
-                    .zip(ctx.table.rows.get(box_row))
-                    .is_some_and(|(placed, row)| {
-                        matches!(placed.column.cell(row), super::columns::Cell::Check(_))
-                    });
-                is_card
-                    && ctx
-                        .table
-                        .rows
-                        .iter()
-                        .position(|row| row.slot == selection.cell.slot)
-                        .is_some_and(|active_row| {
-                            let cells = selected_cells(
-                                ctx.table.rows,
-                                selection.cell,
-                                active_row,
-                                ctx.table.columns,
-                            );
-                            cells.len() > 1 && cells.contains(&(box_row, box_column))
-                        })
-            });
+        let selected_box = boxed.as_ref().is_some_and(|entry| {
+            matches!(entry.2, super::columns::Cell::Check(_))
+                && !modifiers.shift
+                && !modifiers.command
+                && ctx.selected.len() > 1
+                && ctx.selected.contains(&(entry.0, entry.1))
+        });
         let armed = if selected_box {
             false
         } else {
-            press_row(ctx.table, row, column, modifiers, selection)
+            // A press that starts a new selection closes the pick list:
+            // egui closes it on a click, and a drag's release is none.
+            egui::Popup::close_id(ui.ctx(), ctx.list);
+            let arms = press_row(ctx.table, row, column, modifiers, selection);
+            // A press on # or Name arms a drag only when it is a
+            // Ctrl+press that added a cell; a plain or Shift one arms none.
+            arms && (at.is_some() || modifiers.command)
         };
         ui.ctx().data_mut(|data| {
-            data.insert_temp(egui::Id::unique(DRAG_ARMED), armed);
+            data.insert_temp(
+                egui::Id::unique(DRAG_ARMED),
+                Drag {
+                    armed,
+                    moved: false,
+                },
+            );
         });
-        return (on_box && !modifiers.shift && !modifiers.command).then_some((row, column));
+        return boxed
+            .is_some_and(|_| !modifiers.shift && !modifiers.command)
+            .then_some((row, column));
     }
     let (row, column) = at?;
-    let armed = ui
+    let id = egui::Id::unique(DRAG_ARMED);
+    let mut drag = ui
         .ctx()
-        .data(|data| data.get_temp::<bool>(egui::Id::unique(DRAG_ARMED)))
-        .unwrap_or(false);
-    if !armed {
+        .data(|data| data.get_temp::<Drag>(id))
+        .unwrap_or_default();
+    if !drag.armed {
+        return None;
+    }
+    // The drag counts once the pointer has left the press's click slack:
+    // a re-sort that moves rows under a still pointer moves nothing.
+    let max_click_dist = ui.ctx().options(|o| o.input_options.max_click_dist);
+    drag.moved |= ui.input(|input| {
+        input
+            .pointer
+            .total_drag_delta()
+            .is_some_and(|delta| delta.length() > max_click_dist)
+    });
+    ui.ctx().data_mut(|data| {
+        data.insert_temp(id, drag);
+    });
+    if !drag.moved {
         return None;
     }
     if let Some(player) = ctx.table.rows.get(row) {
@@ -435,23 +466,19 @@ pub(super) fn move_active(
     let row = (active_row as isize + dr).clamp(0, rows.len() as isize - 1) as usize;
     let column =
         (selection.cell.column as isize + dc).clamp(0, table.placed.len() as isize) as usize;
-    if row == active_row && column == selection.cell.column {
-        if extend {
-            return false;
-        }
+    let moved = row != active_row || column != selection.cell.column;
+    if moved {
+        selection.cell.slot = rows[row].slot;
+        selection.cell.column = column;
+    }
+    if extend && !moved {
+        return false;
+    }
+    if !extend {
         selection.cell.anchor.slot = selection.cell.slot;
         selection.cell.anchor.column = selection.cell.column;
         selection.cell.apart.clear();
-        sync_selection(table, selection);
-        return false;
-    }
-    selection.cell.slot = rows[row].slot;
-    selection.cell.column = column;
-    if !extend {
-        selection.cell.anchor.slot = selection.cell.slot;
-        selection.cell.anchor.column = column;
-        selection.cell.apart.clear();
     }
     sync_selection(table, selection);
-    true
+    moved
 }

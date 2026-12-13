@@ -31,9 +31,10 @@ pub(super) use columns::{COM_STYLE_SHORT, SKILL_SHORT};
 pub(super) use grid::forget_widths;
 pub(super) use sort::Sort;
 
-/// The block's other corner (the draft's `SQ.anchor`): a plain press
-/// sets it on the pressed cell and Shift or a drag keeps it, so the
-/// selected cells are the rectangle between the two.
+/// The active cell's block's other corner (the draft's `SQ.anchor`): a
+/// plain press sets it on the pressed cell and Shift or a drag keeps
+/// it, so the block is the rectangle between the two; the cells apart
+/// lie outside it.
 #[derive(Default)]
 pub(super) struct Anchor {
     /// The corner's roster slot, as the active cell's: a sort moves the
@@ -75,12 +76,23 @@ pub(super) struct Cell {
     /// The cells selected apart, as the draft's `SQ.apart`: a Ctrl+press
     /// that adds a cell makes it the active one, its own block, and the
     /// cells selected before it the cells apart; a plain press or move
-    /// ends them.
+    /// ends them — but a plain press on a selected card's box while more
+    /// than one cell is selected keeps them, flipping the cards instead.
     pub(super) apart: Vec<Apart>,
     /// Set when Squad is entered or a player is selected outside the
     /// table; the next draw puts `slot` on the selected player's, scrolls
     /// it into view and clears this.
     pub(super) follow: bool,
+    /// The team the cells' slots are roster slots of: the table sets it
+    /// each draw, so a roster trade can remap them; `None` before the
+    /// first draw.
+    pub(super) team: Option<u32>,
+    /// Set when an undo or redo made while the table shows already moved
+    /// the cell's slots through the roster trade: the next draw keeps the
+    /// cells as they are —
+    /// `follow`'s rebuild is for a selection made outside the table —
+    /// and clears this.
+    pub(super) traded: bool,
 }
 
 /// The cells an edit of the Squad table goes to: each selected cell's
@@ -299,14 +311,12 @@ fn write_cells(
         return;
     };
     let mut players = Vec::new();
-    let mut at = 0;
-    while at < cells.cells.len() {
-        let slot = cells.cells[at].0;
+    for run in cells.cells.chunk_by(|a, b| a.0 == b.0) {
+        let slot = run[0].0;
         let place = &mut team.roster[usize::from(slot)];
         let mut player = file.player(place.player_id).cloned();
-        while at < cells.cells.len() && cells.cells[at].0 == slot {
-            apply(&cells.cells[at].1, place, player.as_mut());
-            at += 1;
+        for (_, column) in run {
+            apply(column, place, player.as_mut());
         }
         players.extend(player);
     }

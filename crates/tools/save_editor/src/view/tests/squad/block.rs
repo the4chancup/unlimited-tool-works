@@ -1,4 +1,4 @@
-use super::typing::{pick, pick_block, undo};
+use super::typing::{pick, pick_block, pick_cells, player, press, speed, type_text, undo};
 use super::*;
 
 /// `gd_named`'s window with /gd/'s players' Finishing set apart — 72210's
@@ -418,21 +418,146 @@ fn an_undo_that_moves_the_group_keeps_the_active_cell_on_its_rows() {
     assert_eq!(view.squad_cell.slot, 9, "on 72210's row, not 72204's");
 }
 
+// An undo that moves the roster keeps each cell in its own column:
+// 72210 moved to slot 3, his Age clicked and 72203's Speed
+// Ctrl+clicked, the move undone, 55 typed — his Age and 72203's Speed
+// take it, and the players around slot 4 keep their values.
+#[test]
+fn an_undo_that_moves_the_roster_keeps_the_cells_apart_in_their_columns() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_undo_columns", 1600.0, DEFAULT_PANE.y);
+    view.session.as_mut().unwrap().move_player(722, 9, 3);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72210", "Age", false);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", "Speed", true);
+    assert_eq!(view.squad_cell.slot, 2, "premise: 72203's Speed is active");
+    assert_eq!(view.squad_cell.apart.len(), 1, "premise: his Age is apart");
+    assert_eq!(view.squad_cell.apart[0].slot, 3, "on 72210's moved row");
+
+    undo(&mut window, &mut view);
+    draw(&mut window, &mut view);
+    assert_eq!(view.squad_cell.slot, 2, "72203's cell stayed put");
+    assert_eq!(
+        view.squad_cell.apart[0].slot, 9,
+        "his Age followed him back"
+    );
+    assert_eq!(view.group, vec![(722, 2), (722, 9)]);
+    let kept: Vec<(u32, u8, u8)> = [3, 4]
+        .into_iter()
+        .map(|slot| {
+            let id = view
+                .session
+                .as_ref()
+                .unwrap()
+                .slot_player(722, slot)
+                .expect("the slot holds a player");
+            (id, player(&view, id).basic.age, speed(&view, id))
+        })
+        .collect();
+
+    type_text(&mut window, &mut view, "55");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(player(&view, 72210).basic.age, 55, "his Age took the text");
+    assert_eq!(speed(&view, 72203), 55, "72203's Speed took the text");
+    for (id, age, was) in kept {
+        assert_eq!(player(&view, id).basic.age, age, "{id}'s Age kept");
+        assert_eq!(speed(&view, id), was, "{id}'s Speed kept");
+    }
+}
+
+// The same move with the clicks reversed: 72203's Age clicked, his
+// Speed Ctrl+clicked, so he is the active cell's player — after the
+// undo and 55, his Speed and 72203's Age read 55 and neither's other
+// column changed.
+#[test]
+fn an_undo_that_moves_the_roster_keeps_the_active_cell_on_its_player() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_undo_player", 1600.0, DEFAULT_PANE.y);
+    view.session.as_mut().unwrap().move_player(722, 9, 3);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", "Age", false);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72210", "Speed", true);
+    assert_eq!(view.squad_cell.slot, 3, "premise: his Speed is active");
+    assert_eq!(
+        view.squad_cell.apart.len(),
+        1,
+        "premise: 72203's Age is apart"
+    );
+
+    undo(&mut window, &mut view);
+    draw(&mut window, &mut view);
+    assert_eq!(view.squad_cell.slot, 9, "his cell followed him back");
+    assert_eq!(view.squad_cell.apart[0].slot, 2, "72203's Age stayed put");
+    assert_eq!(view.group, vec![(722, 9), (722, 2)]);
+    let kept = [
+        (72210, player(&view, 72210).basic.age, speed(&view, 72210)),
+        (72203, player(&view, 72203).basic.age, speed(&view, 72203)),
+    ];
+
+    type_text(&mut window, &mut view, "55");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(speed(&view, 72210), 55, "his Speed took the text");
+    assert_eq!(
+        player(&view, 72203).basic.age,
+        55,
+        "72203's Age took the text"
+    );
+    for (id, age, was) in kept {
+        let (now_age, now_speed) = (player(&view, id).basic.age, speed(&view, id));
+        let other = if id == 72210 { now_age } else { now_speed };
+        let was_other = if id == 72210 { age } else { was };
+        assert_eq!(other, was_other, "{id}'s other column kept its value");
+    }
+}
+
+// The same cells, the move undone on Stats, where the table is not shown,
+// then 72210 selected there: entering Squad puts the active cell on his row
+// alone, as every entry does, rather than keeping the cells the undo moved.
+#[test]
+fn an_undo_on_another_screen_leaves_entering_squad_to_follow_the_selection() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_undo_elsewhere", 1600.0, DEFAULT_PANE.y);
+    view.session.as_mut().unwrap().move_player(722, 9, 3);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72210", "Age", false);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", "Speed", true);
+    assert_eq!(view.squad_cell.slot, 2, "premise: 72203's Speed is active");
+    assert_eq!(view.squad_cell.apart.len(), 1, "premise: his Age is apart");
+
+    press_segment(&mut window, &mut view, "Stats");
+    draw(&mut window, &mut view);
+    undo(&mut window, &mut view);
+    view.selected = Some(Selection::Player(722, 9));
+    view.group.clear();
+    draw(&mut window, &mut view);
+    press_squad(&mut window, &mut view);
+    draw(&mut window, &mut view);
+    assert_eq!(view.squad_cell.slot, 9, "the active cell is on 72210's row");
+    assert!(view.squad_cell.apart.is_empty(), "no cell is kept apart");
+}
+
 // With cells apart an arrow steps to the next row, not to the next row
 // holding a selected cell: Shift+Up from 72210's widens the block to
 // 72209's and keeps the cells apart, a plain Up goes on to 72208's and
-// ends them. SE-GUI-108
+// ends them.
+// SE-GUI-108
 #[test]
 fn up_steps_to_the_next_row_and_a_plain_step_ends_the_cells_apart() {
     let (mut view, mut window) =
         squad_selection_window("squad_block_group_step", 1600.0, DEFAULT_PANE.y);
     let prowess = "Offensive Awareness";
-    let nodes = draw(&mut window, &mut view);
-    click_squad_label(&mut window, &mut view, &nodes, "P72203", prowess, false);
-    for name in ["P72206", "P72210"] {
-        let nodes = draw(&mut window, &mut view);
-        click_squad_label(&mut window, &mut view, &nodes, name, "Name", true);
-    }
+    pick_cells(
+        &mut window,
+        &mut view,
+        &[
+            ("P72203", prowess, false),
+            ("P72206", "Name", true),
+            ("P72210", "Name", true),
+        ],
+    );
     assert_eq!(view.group, vec![(722, 9), (722, 5), (722, 2)]);
     assert_eq!(view.squad_cell.slot, 9, "premise: 72210's cell is active");
 
@@ -469,7 +594,8 @@ fn up_steps_to_the_next_row_and_a_plain_step_ends_the_cells_apart() {
 
 // A plain step ends the block and the cells apart even where the
 // table's edge stops the move: Up on the first row and Right on the
-// last column collapse the selection to the active cell. SE-GUI-108
+// last column collapse the selection to the active cell.
+// SE-GUI-108
 #[test]
 fn a_plain_step_at_the_tables_edge_ends_the_selection() {
     let (mut view, mut window) =
@@ -478,7 +604,7 @@ fn a_plain_step_at_the_tables_edge_ends_the_selection() {
     let nodes = draw(&mut window, &mut view);
     click_squad_label(&mut window, &mut view, &nodes, "P72203", &speed, false);
     let nodes = draw(&mut window, &mut view);
-    shift_click_squad_label(&mut window, &mut view, &nodes, "P72202", &speed);
+    shift_click_squad_label(&mut window, &mut view, &nodes, "P72202", "Age");
     assert_eq!(
         view.squad_cell.slot, 0,
         "premise: 72202's row is the table's first"
@@ -486,6 +612,10 @@ fn a_plain_step_at_the_tables_edge_ends_the_selection() {
     assert_eq!(
         view.squad_cell.anchor.slot, 2,
         "premise: the anchor stayed on 72203's"
+    );
+    assert_ne!(
+        view.squad_cell.anchor.column, view.squad_cell.column,
+        "premise: the block spans columns"
     );
 
     press_key(
@@ -543,26 +673,29 @@ fn a_plain_step_at_the_tables_edge_ends_the_selection() {
 
 // Shift+Right widens the active cell's block alone: its row's cells under
 // the two columns wash, the cells apart keep theirs, and the rows between
-// are not washed. SE-GUI-108
+// are not washed.
+// SE-GUI-108
 #[test]
 fn shift_right_widens_the_active_cells_block_alone() {
     let (mut view, mut window) =
         squad_selection_window("squad_block_group_wash", 1600.0, DEFAULT_PANE.y);
     let prowess = "Offensive Awareness";
-    let nodes = draw(&mut window, &mut view);
-    click_squad_label(&mut window, &mut view, &nodes, "P72203", prowess, false);
-    for name in ["P72206", "P72210"] {
-        let nodes = draw(&mut window, &mut view);
-        click_squad_label(&mut window, &mut view, &nodes, name, "Name", true);
-    }
+    pick_cells(
+        &mut window,
+        &mut view,
+        &[
+            ("P72203", prowess, false),
+            ("P72206", "Name", true),
+            ("P72210", "Name", true),
+        ],
+    );
     press_key(
         &mut window,
         &mut view,
         egui::Key::ArrowRight,
         egui::Modifiers::SHIFT,
     );
-    let nodes = draw(&mut window, &mut view);
-    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let visuals = window.ctx.global_style().visuals.clone();
     let headings = column_headings(&nodes);
     let at = headings
@@ -594,6 +727,81 @@ fn shift_right_widens_the_active_cells_block_alone() {
             );
         }
     }
+}
+
+// A Shift+click with cells apart keeps them: the sparse selection's
+// cells and the new block's wash together, the anchor on 72203's cell.
+// SE-GUI-108
+#[test]
+fn a_shift_click_keeps_the_cells_apart() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_shift_click", 1600.0, DEFAULT_PANE.y);
+    let prowess = "Offensive Awareness";
+    pick_cells(
+        &mut window,
+        &mut view,
+        &[
+            ("P72203", prowess, false),
+            ("P72206", "Name", true),
+            ("P72210", "Name", true),
+        ],
+    );
+    assert_eq!(view.squad_cell.slot, 9, "premise: 72210's cell is active");
+    assert_eq!(
+        view.squad_cell.apart.len(),
+        2,
+        "premise: two cells are apart"
+    );
+    let anchor = (view.squad_cell.anchor.slot, view.squad_cell.anchor.column);
+
+    let nodes = draw(&mut window, &mut view);
+    shift_click_squad_label(&mut window, &mut view, &nodes, "P72210", "Speed");
+    assert_eq!(
+        view.squad_cell.slot, 9,
+        "the active cell stayed on 72210's row"
+    );
+    assert_eq!(
+        (view.squad_cell.anchor.slot, view.squad_cell.anchor.column),
+        anchor,
+        "the anchor stayed"
+    );
+    assert_eq!(view.squad_cell.apart.len(), 2, "the cells apart stayed");
+    assert!(
+        view.group.contains(&(722, 2)) && view.group.contains(&(722, 5)),
+        "the apart players' rows stayed in the group"
+    );
+
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    assert!(
+        cell_washed(&shapes, &nodes, &visuals, "P72210", "Speed"),
+        "the new cell washes"
+    );
+    assert!(
+        cell_washed(&shapes, &nodes, &visuals, "P72203", prowess),
+        "an apart cell washes"
+    );
+}
+
+// A press on a name arms no drag: pressed on 72206's name and dragged
+// across Pos to Age, the release leaves his row's cell alone.
+#[test]
+fn a_drag_from_a_name_arms_no_drag() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_name_drag", 1600.0, DEFAULT_PANE.y);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72206", "Speed", false);
+    let nodes = draw(&mut window, &mut view);
+    let name = centre(cell_in_row(&nodes, "P72206", "Name", Role::Label));
+    let age = centre(cell_in_row(&nodes, "P72206", "Age", Role::Label));
+    drag(&mut window, name, age, &mut view);
+    assert!(view.squad_cell.apart.is_empty(), "no cell is apart");
+    assert_eq!(view.squad_cell.slot, 5, "72206's row");
+    assert_eq!(
+        (view.squad_cell.anchor.slot, view.squad_cell.anchor.column),
+        (view.squad_cell.slot, view.squad_cell.column),
+        "the block is the active cell alone"
+    );
 }
 
 // The keys stay with the widget that holds them: a foreign focus or an
@@ -812,7 +1020,8 @@ fn a_drag_onto_the_headings_picks_no_row() {
 // cells selected: 72203's Age clicked, then with Ctrl held a press on
 // 72206's Age dragged to 72208's Nation selects 72203's Age and the
 // block 72206-72208 by Age-Nation apart; a plain drag after selects
-// its own block alone. SE-GUI-108
+// its own block alone.
+// SE-GUI-108
 #[test]
 fn a_ctrl_drag_adds_a_block_beside_the_cells_selected() {
     let (mut view, mut window) =
@@ -902,7 +1111,8 @@ fn a_ctrl_drag_adds_a_block_beside_the_cells_selected() {
 
 // A Ctrl+click after a drag keeps the dragged block selected apart: 72206's
 // Age dragged to 72208's Nation, then 72210's Age Ctrl+clicked, leaves
-// 72210's Age active and the block's six cells apart. SE-GUI-108
+// 72210's Age active and the block's six cells apart.
+// SE-GUI-108
 #[test]
 fn a_ctrl_click_after_a_drag_keeps_the_block_apart() {
     let (mut view, mut window) =
