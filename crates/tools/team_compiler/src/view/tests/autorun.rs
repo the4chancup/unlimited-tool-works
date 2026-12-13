@@ -16,14 +16,6 @@ fn gui_matches(args: &[&str]) -> clap::ArgMatches {
 /// The settings line that turns `quick_compile_close_on_success` on.
 const CLOSE_ON_SUCCESS: &str = "[compiler]\nquick_compile_close_on_success = true\n";
 
-/// Whether the tool asked the shell to close the window, among the requests `requests`
-/// received so far.
-fn asked_to_close(requests: &Receiver<ShellRequest>) -> bool {
-    requests
-        .try_iter()
-        .any(|request| request == ShellRequest::Close)
-}
-
 /// A launch's autorun from the window's first frame on: no run while the grid's first check
 /// goes, a run started by itself at the check's end, then ticks until that run and the check
 /// after it have ended. Returns the nodes of the frame after.
