@@ -62,7 +62,8 @@ each line saying what it waits on.
   merged, its SWE-2 round and its look owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
-  passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next checkpoint runs (`CKF697`).
+  passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are being answered
+  (`F697SURV`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -11454,8 +11455,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         with no model, its wearer's face copied into his folder, shows no To (seen failing on `||`)
                         - [ ] **S1c5c4fsurv** its SWE-2 round (two tests and an exclusion, shipped code's tests),
                           joined to the next round on the help window
-                    - [~] **CKF697** the checkpoint pipeline again, from 2026-12-13 19:31 at `f697c5e76`
-                      (`.tmp/pipeline_f697c5e7.log`, `just pipeline --remote`), past ten commits touching code
+                    - [x] **CKF697** the checkpoint pipeline again, run 2026-12-13 19:31 to 20:24 at `f697c5e76`
+                      (`.tmp/pipeline_f697c5e7.log`, `just pipeline --remote`), past ten commits touching code: the
+                      gates passed here and on Linux (5,636 and 7,724 tests), and the mutation run left 10 mutants
+                      alive, so the checkpoint refs stay at `5c4f02bc`
+                      - [~] **F697SURV** those 10 survivors, each answered by a test or a ruling. The lead's,
+                        2026-12-13: `export_grid`'s `row_log_lines` (four mutants) gets a test of its own, a row
+                        whose Error two cells hold; `kit_positions`' `&&` on the hoisted inputs fails the hoist
+                        test once it also checks that no other kit's input is listed; `studio_core`'s
+                        `open_folder` and `show_in_folder` only start the OS file manager (an exclusion, as for
+                        `open_in_file_manager`); `tick_reads`' stopped-read line (its `insert`, a stale
+                        exclusion still naming the `push` it replaced, and its `+=`) is reached only by a read
+                        whose thread panics. Each test seen failing on its mutants (`.tmp/lead/surv_red_*.log`)
+                        - [ ] **S1f697surv** its SWE-2 round (a test, a test widened and the exclusions; shipped
+                          code's tests), joined to `S1c5c4fsurv`'s
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and

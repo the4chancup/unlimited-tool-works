@@ -420,5 +420,5 @@ why = "ready is read only by Reads::any_ready, for Upgrade, which also needs a n
 [[exclude]]
 path = "crates/tools/export_upgrader/src/gui_run.rs"
 kind = "call"
-description = "in tick_reads: the push() statement is deleted | removed: self.lines.push(LogLine::plain( Severity::Error, \"Reading the old exports stopped unexpectedly\".to_owned(), ));"
+description = "in tick_reads: the insert() statement is deleted | removed: self.lines.insert( self.read_len, LogLine::plain( Severity::Error, \"Reading the old exports stopped unexpectedly\".to_owned(), ), );"
 why = "a read ends Stopped only when its thread panics (Reads::poll's join), and no export and save a test can build panic it: each expect on the read path stands behind an earlier check (check_paths, the decoded config's names, the loaded save)"

@@ -1035,7 +1035,8 @@ fn each_kit_cells_from_lists_only_its_own_inputs() {
 fn a_hoisted_kit_texture_stays_in_each_kits_from() {
     // Three kits whose `kit_back` textures are byte-identical: the hoist
     // moves them to `Kits/all/`, and each kit's From still names its own
-    // input. The upgrade is a Full one, so the goalkeeper kit counts too.
+    // input, and no other kit's. The upgrade is a Full one, so the
+    // goalkeeper kit counts too.
     let p1 = kit_config();
     let p2 = kit_config_named("XXX_DEF_2nd_realUni.bin");
     let g1 = kit_config_named("XXX_DEF_GK1st_realUni.bin");
@@ -1062,10 +1063,12 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
         "premise: Kits/all/kit_back.dds is planned: {:?}",
         planned_outputs(&read)
     );
-    for (cell, input) in [
-        ("K1", "Kit Textures/u0XXXp1_back.dds"),
-        ("K2", "Kit Textures/u0XXXp2_back.dds"),
-    ] {
+    let backs = [
+        "Kit Textures/u0XXXp1_back.dds",
+        "Kit Textures/u0XXXp2_back.dds",
+        "Kit Textures/u0XXXg1_back.dds",
+    ];
+    for (cell, input) in [("K1", backs[0]), ("K2", backs[1])] {
         escape(&mut w);
         rest(&mut w);
         let nodes = click_cell(&mut w, cell);
@@ -1076,6 +1079,12 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
             1,
             "{cell}'s From lists {input} once: {from:?}"
         );
+        for other in backs.iter().filter(|back| **back != input) {
+            assert!(
+                !from.iter().any(|line| line == other),
+                "{cell}'s From leaves out {other}: {from:?}"
+            );
+        }
     }
 }
 

@@ -498,6 +498,39 @@ fn severity_label(drawn: &Drawn, severity: &str, code: Rect) -> Rect {
 
 // TC-GUI-09
 #[test]
+fn a_rows_log_lines_are_its_findings_once_each_acting_for_their_first_cell() {
+    // K6 holds player 03's Error too, as a referee folder backing two slots does: the
+    // Error is one line, acting for player 03, the first cell holding it.
+    let mut row = co_row();
+    let RowBody::Lines(lines) = &mut row.body else {
+        panic!("/co/'s row has lines")
+    };
+    let Position::Cell(player_03) = &lines[0].groups[0][2] else {
+        panic!("player 03 holds a cell")
+    };
+    let fpc = player_03.messages[1].clone();
+    let Position::Cell(k6) = &mut lines[0].groups[2][6] else {
+        panic!("K6 holds a cell")
+    };
+    k6.messages.push(fpc);
+
+    let (log, cells) = row_log_lines(&row);
+    let texts: Vec<String> = log.iter().map(LogLine::text).collect();
+    assert_eq!(
+        texts, row.log_lines,
+        "the label's finding, then player 03's two"
+    );
+    let player_03 = Place::Position {
+        line: 0,
+        group: 0,
+        index: 2,
+    };
+    let places: Vec<Place> = cells.iter().map(|cell| cell.place).collect();
+    assert_eq!(places, [Place::Label, player_03, player_03]);
+    assert!(cells.iter().all(|cell| cell.row == row.key));
+}
+
+#[test]
 fn a_resting_pointer_opens_the_cells_window_after_the_delay_and_it_follows_at_once() {
     let mut scene = Scene::new();
     let at = spots(&scene.idle());

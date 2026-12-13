@@ -538,6 +538,14 @@ exclude_re = [
     # (`export_upgrader`'s and `team_compiler`'s `file_manager`), and `files.rs`'s own
     # tests check the command each variant builds.
     "export_grid/src/cells\\.rs:\\d+:\\d+: replace open_in_file_manager with \\(\\)",
+    # studio_core: `open_folder` and `show_in_folder` only start the OS file manager on the
+    # command `folder_command` or `select_command` builds, which `files.rs`'s own tests check;
+    # no test drives the OS, and under nextest both refuse to (`refuse_under_nextest`).
+    "studio_core/src/files\\.rs:\\d+:\\d+: replace (open_folder|show_in_folder) with \\(\\)",
+    # export_upgrader: `tick_reads`' `read_len += 1` counts the line a stopped read adds. A
+    # read ends stopped only when its thread panics, which no test's export or save can make
+    # it do (`.cargo/extra_mutants.toml` holds the same reason for that line's insert).
+    "export_upgrader/src/gui_run\\.rs:\\d+:\\d+: replace \\+= with \\*= in Tool::tick_reads",
     # team_compiler: `export_row`'s guard `_ if message.is_some() => None` only skips building
     # a layout that the body's `(Some(message), _)` arm then drops, so `false` shows the same
     # row: the message in place of the cells.
