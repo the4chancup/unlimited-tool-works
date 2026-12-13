@@ -58,7 +58,7 @@ each line saying what it waits on.
   missing from its From is fixed and merged (`detailfix`). The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
-  passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), with three survivors still to answer.
+  passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -11402,12 +11402,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       (`.tmp/process/pipeline_r13.log`): the gates passed here and on Linux, and the checkpoint refs
                       moved to `5c4f02bc`; the mutation run left 4 mutants alive
                       (`4cc-studio-temp/gate/mutants.diff/missed_all.txt`)
-                      - [/] **5C4FSURV** those 4 survivors, each answered by a test or a ruling. The close prompt's
+                      - [x] **5C4FSURV** those 4 survivors, each answered by a test or a ruling. The close prompt's
                         sentence is gone since `ddd4c005a`: nothing to answer. The lead's, 2026-12-13: `match_share`'s
                         `to_lowercase` gets a test, seen failing on the mutant; `draw_topic`'s `>` at 358 a
-                        line-pinned exclusion (it differs only for a paragraph exactly the pane's height). Left:
-                        `grid_rows.rs` 637's `&&` in `worn_destination`, free to take since `a1grididsfix` merged
-                        - [ ] **S1c5c4fsurv** its SWE-2 round (a test and an exclusion, shipped code's tests),
+                        line-pinned exclusion (it differs only for a paragraph exactly the pane's height);
+                        `worn_destination`'s `&&` a test in the upgrader's `view/tests/detail.rs`: a boots folder
+                        with no model, its wearer's face copied into his folder, shows no To (seen failing on `||`)
+                        - [ ] **S1c5c4fsurv** its SWE-2 round (two tests and an exclusion, shipped code's tests),
                           joined to the next round on the help window
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
@@ -12025,11 +12026,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               resumed after the reset. Part a ran from 13:25; two of its runs met the limit and were resumed at
               14:05 and 14:14, the last ending 14:32; ruled 14:44 (`.tmp/duck_rulings.md`, `S1detaila`): 10 of 14
               accepted, all docs but the Compiler legend's words, none of reach (a), so part a's loop ends.
-              Parts b, c, e, d start next, no Devin sidekick running since `a1grididsfix` merged
-              - [ ] **s1detailafix** part a's fixes, the lead's or a small slice, no round of their own: nine docs
-                in `export_grid`'s `detail.rs`, `cells.rs`, `rows.rs` and the upgrader's `lib.rs`, the Compiler's
-                `LEGEND` read from `StateWords::CHECK`, `WindowLook` deriving `Eq`; free to take since
-                `a1grididsfix` merged
+              Part b's trio started 15:30, no Devin sidekick running since `a1grididsfix` merged; parts c, e,
+              d follow it
+              - [x] **s1detailafix** part a's fixes, the lead's, no round of their own: nine docs in
+                `export_grid`'s `detail.rs`, `cells.rs`, `rows.rs` and the upgrader's `lib.rs`, the Compiler's
+                `LEGEND` read from `StateWords::CHECK` but the archive's two-line word, `WindowLook` deriving
+                `Eq`. The three crates' tests, clippy, fmt and the text gates pass (`.tmp/lead_verify.log`)
           - [x] **paths** the other cells' windows: a title, From and To and the double-click for the worn IDs
             (with the wearers' sentence), the kits, the portraits, the team files and the left-out count (its
             list, no double-click), as the draft's `oldExport` and `detailPanel` give them. A worn cell's To is

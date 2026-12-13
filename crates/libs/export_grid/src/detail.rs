@@ -1,7 +1,7 @@
 //! The detail window (the draft's `.tc-detail`): what one cell stands for, opened by resting
 //! the pointer on the cell, kept open by a click that pins it. It shows the cell's folder,
-//! its state and its findings with the catalog's texts, and offers Open folder and, on a
-//! team label, Copy messages.
+//! its state and its findings with the catalog's texts, and offers the grid's open button
+//! ([`OpenButton`]) and, on a team label, Copy messages.
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{Align, Align2, Color32, FontId, Key, Layout, Modifiers, Pos2, Rect, RichText, Sense};
@@ -170,8 +170,8 @@ struct Under {
 /// What the member asked of the grid this frame, for the tool to carry out.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct GridResponse {
-    /// A folder to open in the file manager: a cell was double-clicked, or its window's Open
-    /// folder clicked.
+    /// What to open in the file manager, a folder or a file shown in its folder: a cell was
+    /// double-clicked, or its window's open button clicked.
     pub open: Option<Open>,
     /// A finding's code clicked in the window: the help opens at its catalog row.
     pub help: Option<MessageCode>,
@@ -208,7 +208,7 @@ pub struct Sources<'a> {
     /// The tool's message catalog.
     pub catalog: &'a [CatalogRow],
     /// The texture of a picture the window shows. It is asked only for the pictures of the
-    /// cell whose window is drawn, each frame the window is open.
+    /// cell whose window is drawn, each frame the window is open under a look with a top box.
     pub pictures: &'a mut dyn FnMut(&PictureFile) -> Option<TextureHandle>,
 }
 
@@ -707,8 +707,9 @@ struct Shown {
 }
 
 /// The window's body above its buttons: the top box with the cell's pictures when the
-/// look has one, the place, the state's name with the export's cause under it when the cell
-/// is blocked (the draft's `cellNotes`), then the cell's `From` and `To` paths and notes,
+/// look has one, the place when the cell has one, the state's name with the export's cause
+/// under it when the state shown is Blocked, so never while a check runs (the draft's
+/// `cellNotes`), then the cell's `From` and `To` paths and notes,
 /// then the findings worst first, or "No findings.". The findings scroll when they would
 /// push the buttons off the screen, each cell's window keeping its own scroll offset. A
 /// finding's code clicked lands in `response`.
@@ -968,8 +969,8 @@ fn buttons_height(ui: &egui::Ui) -> f32 {
         .max(spacing.interact_size.y)
 }
 
-/// The window's buttons: the look's open button when its open is there, its click landing
-/// in `response`, then Copy messages when `copy` is given, reading "Copied" when it is
+/// The window's buttons: the look's open button, as [`OpenButton`] draws it, its click
+/// landing in `response`, then Copy messages when `copy` is given, reading "Copied" when it is
 /// `true`. Returns whether Copy messages was clicked.
 fn buttons(
     ui: &mut egui::Ui,
@@ -1018,8 +1019,9 @@ fn open_button(ui: &mut egui::Ui, text: &'static str, open: Option<&Open>) -> eg
     }
 }
 
-/// The Open folder button, as a cell's window and a log line's menu draw it, for a cell
-/// whose [`open_of`] is `open`: greyed out when that is `None`. An archive's cell
+/// The Open folder button for a tool's own menus (the Compiler's log line menu), for a cell
+/// whose [`open_of`] is `open`: greyed out when that is `None`. A cell's window draws its
+/// button itself, from its look's [`OpenButton`]. An archive's cell
 /// ([`Open::Select`]) gives it the tooltip "Opens the folder holding this archive". The
 /// caller opens `open` when the button is clicked.
 pub fn open_folder_button(ui: &mut egui::Ui, open: Option<&Open>) -> egui::Response {

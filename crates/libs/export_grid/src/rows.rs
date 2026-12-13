@@ -104,7 +104,8 @@ pub struct Columns {
 /// Which open a detail window's button offers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpenButton {
-    /// Open folder on the shown cell's own [`Cell::open`].
+    /// Open folder on the shown cell's own [`Cell::open`], drawn only when the cell has
+    /// one.
     CellFolder,
     /// Open the old folder on the row label's [`Cell::open`], whichever cell the window
     /// is on, greyed out when the label has none.
@@ -112,7 +113,7 @@ pub enum OpenButton {
 }
 
 /// How a grid's detail windows look and speak, shared by its [`Columns`].
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WindowLook {
     /// The words the windows give the cell states and rings.
     pub words: StateWords,

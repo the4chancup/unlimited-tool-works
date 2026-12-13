@@ -82,7 +82,7 @@ pub struct Cell {
     pub messages: Vec<Message>,
     /// How much room it takes.
     pub width: Width,
-    /// Where the cell's files are, as its detail window prints it under the top box: a
+    /// Where the cell's files are, as its detail window prints it above the state: a
     /// folder inside the export (`Players/05 - Bob`), or the export's own name for its label.
     pub place: String,
     /// The detail window's title for this cell; `None` takes the grid's own: the team,
@@ -179,7 +179,8 @@ pub enum Open {
 }
 
 /// Opens `open` in the file manager: the folder, or the file shown in its folder. Each tool
-/// hands it what a double-click on a cell, or a click on a window's open button, asks for.
+/// hands it what a double-click on a cell, or a click on a window's open button, asks for;
+/// the Compiler hands it its log line menu's Open folder too.
 pub fn open_in_file_manager(open: &Open) {
     match open {
         Open::Folder(folder) => studio_core::files::open_folder(folder),

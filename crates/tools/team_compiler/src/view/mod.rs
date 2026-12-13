@@ -77,6 +77,9 @@ const GROUPS: [ColumnGroup; 3] = [
     },
 ];
 
+/// The words the grid's detail windows and its legend give the cell states.
+const WORDS: StateWords = StateWords::CHECK;
+
 /// The grid's columns: the team's ID beside its label, the groups, and the row actions'
 /// column, empty until the row actions are built.
 const COLUMNS: Columns = Columns {
@@ -86,7 +89,7 @@ const COLUMNS: Columns = Columns {
     last_title: "Actions",
     row_gap: 0.0,
     window: WindowLook {
-        words: StateWords::CHECK,
+        words: WORDS,
         top_box: true,
         open_button: OpenButton::CellFolder,
     },
@@ -104,27 +107,28 @@ const fn entry(state: CellState, outline: Option<Outline>, name: &'static str) -
 /// The legend's columns: pairs of related states, and the two states with no pair alone.
 const LEGEND: [&[LegendEntry]; 6] = [
     &[
-        entry(CellState::Unchecked, None, "Unchecked"),
-        entry(CellState::Checking, None, "Checking"),
+        entry(CellState::Unchecked, None, WORDS.unchecked),
+        entry(CellState::Checking, None, WORDS.checking),
     ],
+    // A literal, not `WORDS.partial_ok`: the legend breaks the word over two lines.
     &[entry(
         CellState::PartialOk,
         None,
         "Shallow check done\n(archive)",
     )],
     &[
-        entry(CellState::FullOk, Some(Outline::Warning), "Warning"),
-        entry(CellState::FullOk, Some(Outline::Error), "Error"),
+        entry(CellState::FullOk, Some(Outline::Warning), WORDS.warning),
+        entry(CellState::FullOk, Some(Outline::Error), WORDS.error),
     ],
     &[
-        entry(CellState::DoneWithWarnings, None, "Done with warnings"),
-        entry(CellState::DoneWithErrors, None, "Done with errors"),
+        entry(CellState::DoneWithWarnings, None, WORDS.done_with_warnings),
+        entry(CellState::DoneWithErrors, None, WORDS.done_with_errors),
     ],
     &[
-        entry(CellState::FullOk, None, "Checked"),
-        entry(CellState::Done, None, "Done"),
+        entry(CellState::FullOk, None, WORDS.full_ok),
+        entry(CellState::Done, None, WORDS.done),
     ],
-    &[entry(CellState::Blocked, None, "Blocked")],
+    &[entry(CellState::Blocked, None, WORDS.blocked)],
 ];
 
 /// The grid's detail window: what it keeps from frame to frame, the catalog it explains
