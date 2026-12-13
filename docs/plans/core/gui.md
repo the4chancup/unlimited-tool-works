@@ -500,6 +500,8 @@ The settings menu is assembled from injected sections:
   readme says.
 - Opening the settings menu shows the **currently selected tool's section expanded** and all other
   sections collapsed.
+- The menu's body, the common rows and the sections, **scrolls inside the window**, Close always in
+  view: the per-version folders and an open section can make it taller than the smallest window.
 - **No Save or Apply**: a change applies as it is made and saves at the end of the frame. A text
   row (a path, a name) commits when it loses focus or Enter is pressed, not per keystroke: a
   half-typed folder path would otherwise reach every tool reading it.

@@ -661,8 +661,11 @@ function detailPanel() {
         + (x.archive ? " (an archive: extracted to read it)" : "")),
       weak("To"), h("div", { class: "mono path" }, "exports\\" + outName(x))];
   const extra = [];
+  // One wearer's folder stays shared too where it cannot move: PES 2015 to 2017,
+  // or a file his folder already holds with other bytes.
   if (c && c.wearers) extra.push(h("p", {}, c.wearers.length > 1
     ? `The save has players ${c.wearers.map(pad).join(", ")} wear them: the folder stays shared, a link in each player's folder.`
+    : c.link ? `The save has player ${pad(c.wearers[0])} alone wear them: the folder stays shared, a link in his folder.`
     : `The save has player ${pad(c.wearers[0])} alone wear them: they move into his folder.`));
   if (d.what === "left") extra.push(...x.left.map(([path, why]) => h("div", { class: "find" }, h("div", { class: "mono path" }, path), weak(why))));
   if (c && c.note) extra.push(h("p", {}, c.note));
