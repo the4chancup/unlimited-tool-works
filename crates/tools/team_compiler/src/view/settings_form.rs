@@ -38,7 +38,7 @@ struct Row {
 }
 
 /// The section's rows, in the draft's order.
-const ROWS: [Row; 13] = [
+const ROWS: [Row; 14] = [
     Row {
         key: "cpk_name",
         label: "Output CPK name",
@@ -139,6 +139,14 @@ const ROWS: [Row; 13] = [
         tip: "When quick_compile.bat started the compile, the window closes once the run \
               ends with no error. It stays open after an error, a cancel or CPKs that \
               could not be installed in the game. Warnings alone do not keep it open.",
+    },
+    Row {
+        key: "run_pes",
+        label: "Launch PES after compiling",
+        kind: Kind::Bool,
+        tip: "PES starts from its game folder once a compile ends with no error. It does \
+              not start after a cancel, a test compile or CPKs that could not be \
+              installed in the game, nor when it is already running.",
     },
 ];
 

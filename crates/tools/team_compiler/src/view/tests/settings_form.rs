@@ -220,6 +220,7 @@ fn each_checkbox_turns_its_own_key_over() {
             "Close after quick compile",
             "quick_compile_close_on_success",
         ),
+        ("Launch PES after compiling", "run_pes"),
     ] {
         let before = ctx.tool_settings(TOOL_ID);
         let on = before[key].as_bool().expect("premise: a bool");
@@ -558,6 +559,7 @@ fn every_row_s_label_tooltip_leads_with_its_settings_key() {
             "Close after quick compile",
             "quick_compile_close_on_success",
         ),
+        ("Launch PES after compiling", "run_pes"),
     ] {
         let lead = format!("{key}: ");
         tooltip_where(

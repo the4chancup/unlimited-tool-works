@@ -252,3 +252,9 @@ teams_list_path = "teams_list.txt"
 # Warnings alone do not keep it open.
 # Default: false
 quick_compile_close_on_success = false
+
+# If true, PES starts from pes_folder_path once a compile in the window ends with no error.
+# It does not start after a cancel, a test compile or CPKs that could not be installed in
+# the game, nor when it is already running. The command line never starts it.
+# Default: false
+run_pes = false
