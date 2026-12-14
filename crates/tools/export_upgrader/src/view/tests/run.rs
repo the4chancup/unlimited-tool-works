@@ -114,6 +114,75 @@ fn cancel_stops_the_run_and_the_window_shows_what_it_wrote() {
 
 // EU-GUI-08
 #[test]
+fn a_cancel_after_the_first_export_gives_it_its_outcome() {
+    let mut w = open("run_cancel_passed", PesVersion::Pes21);
+    clean_old_export(&w, "co Autumn");
+    clean_old_export(&w, "co Summer");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+
+    // The events end at the first export's ExportProcessed: no event of the
+    // second has passed it, so only the cancel's own pass can give the first
+    // export its outcome.
+    let (release, cancel) = scripted_run(
+        &mut w,
+        &["co Autumn", "co Summer"],
+        vec![
+            at_export(0, written()),
+            at_export(0, PipelineEvent::ExportProcessed { export_id: INPUT }),
+        ],
+        Vec::new(),
+    );
+    let nodes = draw_empty(&mut w);
+    click(&mut w, button(&nodes, "Cancel"));
+    assert!(w.tool.run.is_some(), "premise: the run has not ended");
+    assert!(cancel.is_cancelled(), "the click reached the run's cancel");
+
+    release.send(()).unwrap();
+    tick_until_done(&mut w);
+
+    let nodes = draw_empty(&mut w);
+    let (done, full_ok, ..) = colours(&w);
+    let labels = label_rects(&nodes, "/co/");
+    assert_eq!(labels.len(), 2, "the two co exports' labels");
+    assert!(
+        fills_over(&w.window.shapes, labels[0], done),
+        "co Autumn's label paints Done"
+    );
+    assert!(
+        fills_over(&w.window.shapes, labels[1], full_ok),
+        "co Summer's label keeps the read's FullOk"
+    );
+}
+
+// EU-GUI-08
+#[test]
+fn a_cancelled_run_that_wrote_nothing_gives_switch_no_accent() {
+    let mut w = open("run_cancel_unwritten", PesVersion::Pes21);
+    let (release, cancel) = scripted_run(&mut w, &[], vec![], vec![]);
+
+    let nodes = draw_empty(&mut w);
+    click(&mut w, button(&nodes, "Cancel"));
+    assert!(cancel.is_cancelled(), "the click reached the run's cancel");
+
+    release.send(()).unwrap();
+    tick_until_done(&mut w);
+
+    let line = w.tool.run_line.as_deref().expect("the run's line");
+    assert!(
+        line.starts_with("Cancelled after ") && line.ends_with(" · 0 written to exports"),
+        "{line}"
+    );
+    let nodes = draw_empty(&mut w);
+    assert!(
+        !toggled(button(&nodes, "Switch to the Compiler")),
+        "nothing written gives Switch to the Compiler no accent"
+    );
+}
+
+// EU-GUI-08
+#[test]
 fn a_cancel_the_run_never_checked_ends_as_a_finished_run() {
     let mut w = open("run_cancel_unchecked", PesVersion::Pes21);
     clean_old_export(&w, "co Summer");

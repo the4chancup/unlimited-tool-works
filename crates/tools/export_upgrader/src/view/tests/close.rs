@@ -205,6 +205,22 @@ fn cancel_and_close_after_the_run_s_last_check_still_closes_once_it_ends() {
 
 // EU-GUI-08
 #[test]
+fn a_run_alone_draws_no_close_prompt() {
+    let mut w = open("close_unasked", PesVersion::Pes21);
+    let release = released_run(&mut w);
+    let nodes = frames(&mut w, 3);
+    assert_eq!(
+        prompt_titles(&nodes),
+        0,
+        "a run in flight alone draws no prompt: the shell's close ask raises it"
+    );
+
+    release.send(()).unwrap();
+    tick_until_done(&mut w);
+}
+
+// EU-GUI-08
+#[test]
 fn a_run_ending_with_the_prompt_unanswered_closes_it_and_asks_nothing() {
     let mut w = open("close_unanswered", PesVersion::Pes21);
     let release = released_run(&mut w);

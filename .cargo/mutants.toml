@@ -545,7 +545,13 @@ exclude_re = [
     # export_upgrader: `tick_reads`' `read_len += 1` counts the line a stopped read adds. A
     # read ends stopped only when its thread panics, which no test's export or save can make
     # it do (`.cargo/extra_mutants.toml` holds the same reason for that line's insert).
-    "export_upgrader/src/gui_run\\.rs:\\d+:\\d+: replace \\+= with \\*= in Tool::tick_reads",
+    "export_upgrader/src/gui_run\\.rs:\\d+:\\d+: replace \\+= with [-*]= in Tool::tick_reads",
+    # export_upgrader: `pass_exports`' guard `count > self.passed`, as `>=`, also recomputes
+    # the rows at `count == passed` from the same inputs: the read's rows (a new read clears
+    # the run's keys first), the run's keys, and the written marks before `count`, each set
+    # by an earlier event, since the run's events arrive in order. At 0 the empty marks give
+    # back the read's rows, which the grid shows when no outcome rows are kept.
+    "export_upgrader/src/gui_run\\.rs:\\d+:\\d+: replace > with >= in Tool::pass_exports",
     # team_compiler: `export_row`'s guard `_ if message.is_some() => None` only skips building
     # a layout that the body's `(Some(message), _)` arm then drops, so `false` shows the same
     # row: the message in place of the cells.
