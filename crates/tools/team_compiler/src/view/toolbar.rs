@@ -73,14 +73,26 @@ pub(crate) fn summary(rows: &[Row]) -> Summary {
     Summary {
         exports: rows.len(),
         skipped: rows.iter().filter(skipped).count(),
-        with_errors: having(|worst| worst >= Severity::Error),
-        with_warnings: having(|worst| worst == Severity::Warning),
+        with_errors: rows
+            .iter()
+            .filter(|row| !skipped(row))
+            .filter(|row| worst(row).is_some_and(|severity| severity >= Severity::Error))
+            .count(),
+        with_warnings: having(|severity| severity == Severity::Warning),
     }
 }
 
 /// `row`'s label, then every cell of its lines.
 fn cells(row: &Row) -> impl Iterator<Item = &Cell> {
     cell_places(row).map(|(_, cell)| cell)
+}
+
+/// `row`'s worst finding's severity: the highest among the messages of its label
+/// and cells, `None` when they hold none.
+pub(crate) fn worst(row: &Row) -> Option<Severity> {
+    cells(row)
+        .flat_map(|cell| cell.messages.iter().map(|message| message.severity))
+        .max()
 }
 
 /// The strip's counts for `summary` (the draft's `summary`): the export count,

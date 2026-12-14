@@ -59,6 +59,7 @@ use crate::check::live::{LiveCheck, Polled};
 use crate::gui_run::RunLog;
 use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::TOOL_ID;
+use crate::view::sort::Sort;
 use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
 
 /// How often `tick` re-reads the running-PES probe for the Launch PES button's
@@ -70,14 +71,15 @@ const RUNNING_PROBE_EVERY: Duration = Duration::from_secs(5);
 type Launcher = Box<dyn FnMut(&Path) -> io::Result<()>>;
 
 /// The rows the grid draws, kept across frames and rebuilt only when the check's
-/// rows, the ID notes or the run's cells changed since the last build.
+/// rows, the ID notes, the run's cells or the picked sort changed since the last
+/// build.
 #[derive(Default)]
 struct ShownRows {
     /// The last build's rows.
     rows: Vec<Row>,
-    /// The counters `rows` was built from: the check's, the notes' and the run
-    /// cells' versions.
-    built_from: (u64, u64, u64),
+    /// What `rows` was built from: the check's, the notes' and the run cells'
+    /// versions, and the sort they were ordered by.
+    built_from: (u64, u64, u64, Sort),
 }
 
 /// The Compiler, as registered with the `studio` binary. Its window state is
@@ -344,20 +346,24 @@ impl Tool {
         }
     }
 
-    /// Rebuilds `shown_rows` when the check's rows, the ID notes or the run's cells
-    /// changed since it was built: the check's rows with the notes, then the run's
-    /// outcomes over them. A frame with nothing new copies no row.
+    /// Rebuilds `shown_rows` when the check's rows, the ID notes, the run's cells
+    /// or the picked sort changed since it was built: the check's rows with the
+    /// notes, the run's outcomes over them, then the sort's order. A frame with
+    /// nothing new copies no row.
     fn refresh_rows(&mut self) {
         let built_from = (
             self.live_check.rows_version(),
             self.id_notes.version(),
             self.run_log.run_cells().version(),
+            self.detail.sort,
         );
         if self.shown_rows.built_from == built_from {
             return;
         }
         let noted = self.id_notes.rows(self.live_check.rows());
-        self.shown_rows.rows = run_cells::with_outcomes(noted, self.run_log.run_cells());
+        let mut rows = run_cells::with_outcomes(noted, self.run_log.run_cells());
+        view::sort::order(&mut rows, self.detail.sort);
+        self.shown_rows.rows = rows;
         self.shown_rows.built_from = built_from;
     }
 

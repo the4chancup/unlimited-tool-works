@@ -6,6 +6,7 @@
 
 mod pictures;
 mod settings_form;
+pub(crate) mod sort;
 mod toolbar;
 mod upgrade_dpfl;
 
@@ -19,7 +20,7 @@ use export_grid::{
     WindowLook, open_folder_button, open_in_file_manager, open_of,
 };
 use pes_version::PesVersion;
-use studio_core::widgets::{CloseChoice, close_prompt, context_menu};
+use studio_core::widgets::{CloseChoice, close_prompt, combo_item, combo_width, context_menu};
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
 
 use crate::cli::Mode;
@@ -166,6 +167,8 @@ pub(crate) struct GridDetail {
     /// What the grid's cells are coloured by: their check state, or their size on
     /// disk, for the session.
     colouring: Colouring,
+    /// The rows' order the Sort control picked, for the session.
+    pub(crate) sort: sort::Sort,
     /// Opens a cell's folder in the file manager after a double-click on the cell, or a
     /// click on Open folder in its window or in a log line's menu. It is
     /// [`open_in_file_manager`]; a test replaces it with a recorder, since a test cannot
@@ -187,6 +190,7 @@ impl GridDetail {
             running_versions: Vec::new(),
             elevation_needed: false,
             colouring: Colouring::Status,
+            sort: sort::Sort::default(),
             file_manager: Box::new(open_in_file_manager),
         }
     }
@@ -258,7 +262,21 @@ pub(crate) fn show(
         Colouring::Sizes => LegendContent::Sizes,
     };
     export_grid::legend(ui, (TOOL_ID, "legend"), content, |ui| {
-        // The legend places its controls right to left, the first added rightmost.
+        // The legend places its controls right to left, the first added rightmost:
+        // the combo, its "Sort" label and the separator added before Sizes and
+        // Status, the row reading Status, Sizes, the separator, Sort, the combo.
+        egui::ComboBox::from_id_salt((TOOL_ID, "sort"))
+            .selected_text(detail.sort.name())
+            .width(combo_width(ui, sort::Sort::ALL.map(sort::Sort::name)))
+            .show_ui(ui, |ui| {
+                for sort in sort::Sort::ALL {
+                    combo_item(ui, &mut detail.sort, sort, sort.name());
+                }
+            })
+            .response
+            .on_hover_text("The order of the rows");
+        ui.label("Sort");
+        ui.separator();
         ui.selectable_value(&mut detail.colouring, Colouring::Sizes, "Sizes")
             .on_hover_text("Each cell's size against the size guide, green to red");
         ui.selectable_value(&mut detail.colouring, Colouring::Status, "Status")
