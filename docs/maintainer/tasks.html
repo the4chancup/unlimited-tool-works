@@ -44,25 +44,34 @@ card but the first, which names its own.</p>
 <h2>Ready for you</h2>
 <section class="entry" id="test-build-compiler-upgrader">
   <h3>Try the Compiler's and the Export upgrader's windows</h3>
-  <p class="from">From: worklog testbuild</p>
-  <p>This card has a build of its own, version 0.1.0-test.1, made from main at
-  <code>928ed630b</code> with both tools opened on the sidebar. It starts from fresh settings, as a
-  member's first unpack does, and its readme still describes the released version.</p>
+  <p class="from">From: worklog testbuild, testbuild2</p>
+  <p>This card has a build of its own, version 0.1.0-test.2, made from main at
+  <code>c835de0ff</code> with both tools opened on the sidebar. It replaces 0.1.0-test.1, which
+  was made before the Compiler's latest changes. It starts from fresh settings, as a member's
+  first unpack does, and its readme still describes the released version.</p>
   <ol>
     <li>Unpack
-      <code>C:\Data\4cc\Tools_Mine\4cc-studio-temp\tasks_build\unlimited-tool-works-0.1.0-test.1-windows.7z</code>
+      <code>C:\Data\4cc\Tools_Mine\4cc-studio-temp\tasks_build\unlimited-tool-works-0.1.0-test.2-windows.7z</code>
       into a folder of its own and open <code>UTW.exe</code>. It opens on the Compiler.</li>
     <li>Click the gear and set the PES version and the PES folder. The Compiler's <b>Savefile</b>
       starts on <code>auto</code>, your game's own save: point it at a copy if a compile should
-      leave your save alone.</li>
+      leave your save alone. <b>Launch PES after compiling</b> starts the game when a compile ends
+      with no error.</li>
     <li>Put old exports in <code>old_exports</code>, open the Export upgrader from the sidebar and
       press <b>Upgrade</b>. Its Save field holds the newest save it finds; type another path there
       to use a copy.</li>
-    <li>Press <b>Switch to the Compiler</b>, then <b>Compile</b>. Try closing the window while
-      either tool runs.</li>
+    <li>Press <b>Switch to the Compiler</b>, then <b>Compile</b>. The upgraded exports join the
+      grid when the compile ends. Try closing the window while either tool runs.</li>
+    <li>From the arrow beside Compile, pick <b>Compile for sideloading</b>: a <b>Launch PES</b>
+      button appears beside it.</li>
+    <li>Click <b>Sizes</b> at the top right to colour the cells by size, on disk or in VRAM, and
+      try the <b>Sort</b> menu beside it.</li>
   </ol>
   <p>Not built yet:</p>
   <ul>
+    <li>the Compiler's watch on its exports folder: it sees the exports added since it last looked,
+      the upgrader's among them, only when a compile ends, a PES or Compiler setting changes, or
+      the window opens again;</li>
     <li>in the Export upgrader, the Save field's Browse button, Upgrade without the save, the
       Files view, the Full and Midcup combo, the referee export's row, and the count of folders
       written during a run;</li>
@@ -74,8 +83,9 @@ card but the first, which names its own.</p>
     <li>The close prompt during an upgrade matches its draft.</li>
     <li>The light bar under a player cell in flight: each player takes a fraction of a second,
       so it shows as a short flick at the cell's bottom-left (below, under player 17).</li>
-    <li>For the length of the check that follows each compile, every cell shows Checking and the
-      outcomes disappear, then come back. The plan keeps them shown, so it will be fixed.</li>
+    <li>Launch PES was seen but not pressed: the walk's game folder was a stand-in.</li>
+    <li>The Compile button's warning, for a game folder that refuses the compile's files or a
+      game already running, was not seen: neither happened in the walk.</li>
   </ul>
   <div class="shots">
     <figure><img src="img/testbuild_close_build.png" alt="The build: An upgrade is running, with Cancel and close and Keep upgrading"><figcaption>The build</figcaption></figure>
@@ -83,6 +93,12 @@ card but the first, which names its own.</p>
   </div>
   <div class="shots">
     <figure><img src="img/testbuild_bar.png" alt="A row of player cells, 01 to 16 done with errors, a short light bar under 17"><figcaption>Player 17 in flight</figcaption></figure>
+  </div>
+  <div class="shots">
+    <figure><img src="img/testbuild2_launch_pes.png" alt="Launch PES beside Compile for sideloading"><figcaption>The sideload mode</figcaption></figure>
+  </div>
+  <div class="shots">
+    <figure><img src="img/testbuild2_sizes.png" alt="The grid coloured by size on disk, with the legend's limits for players, portraits, kits and exports"><figcaption>Sizes, on disk</figcaption></figure>
   </div>
   <div class="options">
     <label class="opt"><input type="radio" value="works"><b>Works as I would use it</b></label>

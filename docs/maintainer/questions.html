@@ -304,6 +304,24 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="legend-separators">
+  <h3>The Compiler: the separators in the grid's legend row</h3>
+  <p class="from">From: worklog <code>legendseps</code>, the look of the VRAM sizes, the lead, 2026-12-14</p>
+  <p>At the right end of the legend row, one separator parts Status | Sizes from Disk | VRAM and
+  another parts those from Sort. The build draws each the full height of the row, while the draft
+  draws a short line about as tall as the text. The build keeps its way until you choose.</p>
+  <div class="shots">
+    <figure><img src="img/legendseps_build.png" alt="The build: Status Sizes, Disk VRAM and Sort, parted by lines the row's full height"><figcaption>The build</figcaption></figure>
+    <figure><img src="img/legendseps_draft.png" alt="The draft: the same controls, parted by short lines"><figcaption>The draft</figcaption></figure>
+  </div>
+  <p class="ask">Which separators should the legend row have?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="full height"><b>Full height</b>, as the build draws them</label>
+    <label class="opt"><input type="radio" value="short"><b>Short</b>, as the draft draws them</label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>

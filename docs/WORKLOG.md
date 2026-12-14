@@ -94,8 +94,8 @@ each line saying what it waits on.
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 round owed.
   The `run_pes` setting is merged (`runpes`) and seen in the built window, its SWE-2 round owed.
-- A build for the maintainer to try the Compiler's and the upgrader's windows is packed and walked, its
-  card on the tasks page (`testbuild`).
+- A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
+  merges, is packed and walked (`testbuild2`), its card on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -1338,11 +1338,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            setups. Its VRAM tooltip leaves out the draft's "exact after a compile" until `sizes2b`
            - [x] **sizes2alook** the built legend pair beside the draft's, in Status and in Sizes with VRAM
              picked. Done 2026-12-14 11:55 on a release build of `1ea432cbd` from `look_grid` (captures
-             `.tmp/lead/sizes2alook/`, `pair_status.png` and `pair_vram.png` side by side): no difference. The
+             `.tmp/lead/sizes2alook/`, `pair_status.png` and `pair_vram.png` side by side): one difference,
+             the legend row's separators, full height in the build and short in the draft, first recorded as
+             none (the overseer's catch), now on the questions page (`legendseps`). The
              draft counted a `.zip` as shallow-checked, against DECISIONS 2026-11-23 (only a `.7z` is checked
              shallowly first), written a day before it: the draft now follows the decision (`shallow()`), so
              no card. The copy's exports are all small, so no cell changes colour between the units there;
              `the_vram_unit_recolours_the_cells` covers that through a real check
+             - [/] **legendseps** the legend row's separators, full height in the build and short in the
+               draft; waits on the maintainer's card `legend-separators` (questions page)
            - [ ] **S1sizes2a** its SWE-2 round (shipped code); held while low-consumption mode is on
          - [ ] **sizes2b** [after sizes2a] the compile's real sizes: once a compile has run, each
            converted picture's VRAM size is the DDS it made, and the VRAM tooltip takes the draft's wording
@@ -12753,6 +12757,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       Read against `gui.md` 2026-12-14: as planned, a portrait's task lands in its player's cell, so in
       most exports the portraits cell takes no outcome; the plan is silent on whether it should. Waits on
       the maintainer's card `portraits-cell-outcome` (questions page)
+  - [x] **testbuild2** a second build for the maintainer to try the Compiler's and the upgrader's windows,
+    asked 2026-12-14 before they tried the first: main's merges since `928ed630b` change the Compiler's
+    window (the check after a compile keeps its outcomes, Launch PES, the Compile button's warning, the
+    Sort control, the Sizes colouring). Main merged into `sk/testbuild` (`ab654a03c`), version
+    `0.1.0-test.2` (`2700e5011`), packed and copied to `4cc-studio-temp/tasks_build/`; walked
+    2026-12-14 12:12 to 12:20 from a fresh unpack (`4cc-studio-temp/testbuild_walk`, its stand-in PES 2021
+    folder and save copy; captures `.tmp/lead/testbuild2_walk/`): settings with the new Launch PES
+    after compiling, the upgrader's run, Switch to the Compiler, a compile of 15 exports, the sideload
+    pick showing Launch PES (not pressed), Sizes on disk and in VRAM, Sort by largest export in each.
+    Seen: right after Switch the Compiler still listed the folder as it was before the upgrade, since
+    the exports folder watcher is not built (`GRID/rest/watcher`); the compile's end showed them. The
+    card `test-build-compiler-upgrader` rewritten for this build, that gap in its "Not built yet"
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
