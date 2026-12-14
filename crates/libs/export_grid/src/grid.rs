@@ -11,7 +11,7 @@ use studio_core::theme::palette;
 
 use crate::cells::{
     Cell, CellState, KIT_LABEL_TOP, Outline, Position, RADIUS, TextSize, Width, look, paint,
-    paint_fill, paint_ring, paint_swatch, shows_icon,
+    paint_fill, paint_ring, paint_swatch, paint_sweep, shows_icon,
 };
 use crate::detail::{
     CellKey, Contents, Detail, EnteredId, Found, GridResponse, OUTLINE_WIDTH, Place, RowButton,
@@ -94,6 +94,7 @@ pub fn show(
             .sum::<f32>();
     let mut entered_id = None;
     let mut row_button = None;
+    let mut sweeping = false;
     let scroll = egui::ScrollArea::both()
         .id_salt(id)
         .auto_shrink([false, false])
@@ -118,10 +119,12 @@ pub fn show(
                         left,
                         id: id.with(index),
                         checking,
+                        saw_sweep: false,
                     };
                     let answer = grid.row(row, top, &mut |place, response| {
                         found.record(detail, &row.key, place, response);
                     });
+                    sweeping |= grid.saw_sweep;
                     match answer {
                         Some(Answer::Id(text)) => {
                             entered_id = Some(EnteredId {
@@ -164,6 +167,7 @@ pub fn show(
                 left,
                 id: id.with("titles"),
                 checking,
+                saw_sweep: false,
             };
             titles.titles(columns, title_top + SPACING, &body_font);
             let stroke = ui.visuals().widgets.noninteractive.bg_stroke;
@@ -176,6 +180,11 @@ pub fn show(
             detail.paint_pin(ui, &found, cover.bottom());
             double_clicked
         });
+    // A cell in flight asks for the next frame at once, so its sweep bar keeps moving;
+    // with none drawn this frame, nothing asks.
+    if sweeping {
+        ui.ctx().request_repaint();
+    }
     let contents = Contents {
         columns,
         rows,
@@ -365,6 +374,8 @@ struct Grid<'a> {
     left: f32,
     id: egui::Id,
     checking: bool,
+    /// A cell drawn this row has a sweep bar: the grid asks for the next frame.
+    saw_sweep: bool,
 }
 
 impl Grid<'_> {
@@ -521,7 +532,7 @@ impl Grid<'_> {
     /// One line of cells, its top at `top`; `on_cell` takes each cell's column group, its
     /// index in the group and its response to the pointer.
     fn line(
-        &self,
+        &mut self,
         line: &Line,
         top: f32,
         id: egui::Id,
@@ -587,9 +598,9 @@ impl Grid<'_> {
     }
 
     /// A cell: its fill, a kit's menu icon along its foot when the state shows one,
-    /// its ring, then its text, at the cell's top when an icon shows and centred
-    /// without one; returns its response to the pointer.
-    fn cell(&self, cell: &Cell, rect: Rect, id: egui::Id) -> egui::Response {
+    /// its ring, its sweep bar while it is in flight, then its text, at the cell's top
+    /// when an icon shows and centred without one; returns its response to the pointer.
+    fn cell(&mut self, cell: &Cell, rect: Rect, id: egui::Id) -> egui::Response {
         let (state, outline) = self.shown(cell);
         let look = look(state, outline, self.ui.visuals());
         let painter = self.ui.painter();
@@ -600,6 +611,16 @@ impl Grid<'_> {
         }
         // The ring goes over the swatch: the draft's `.ol` stands over both.
         paint_ring(painter, &look, rect);
+        if let Some(since) = cell.processing_since {
+            paint_sweep(
+                painter,
+                rect,
+                since,
+                self.ui.ctx().input(|input| input.time),
+                self.ui.visuals(),
+            );
+            self.saw_sweep = true;
+        }
         let (at, align) = if icon.is_some() {
             (
                 pos2(rect.center().x, rect.top() + KIT_LABEL_TOP),

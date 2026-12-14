@@ -425,6 +425,8 @@ impl StudioTool for Tool {
         if !self.live_check.has_started() && !self.run_log.is_running() {
             self.start_check(ctx);
         }
+        self.run_log
+            .stamp_processing(ui.ctx().input(|input| input.time));
         self.refresh_rows();
         let rows = &self.shown_rows.rows;
         let checking = self.live_check.is_running();
