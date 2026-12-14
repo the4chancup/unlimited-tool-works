@@ -8,7 +8,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use studio_core::RunningPes;
 
 use super::*;
-use crate::testing::ScratchFolder;
+use crate::Autorun;
+use crate::testing::{ScratchFolder, tool_context_with_requests};
 
 /// The Compile button's arrow, labelled by the arrow alone (the mode entries and
 /// the menu buttons carry their text first).
@@ -262,5 +263,226 @@ fn a_second_click_after_a_start_launches_nothing() {
         launched.lock().unwrap().len(),
         1,
         "the second click handed the launcher nothing"
+    );
+}
+
+/// The settings line that turns `run_pes` on.
+const RUN_PES: &str = "[compiler]\nrun_pes = true\n";
+
+/// `run_pes` and `quick_compile_close_on_success` both on.
+const RUN_PES_AND_CLOSE: &str =
+    "[compiler]\nrun_pes = true\nquick_compile_close_on_success = true\n";
+
+/// The run-end launch tests' scene: a scratch root, `ctx` over it holding `extra`'s
+/// settings lines, a `Tool` on `probe` whose launcher records each exe it is handed
+/// into the returned list. No install: the launcher is a recorder, and the check a
+/// run's end starts finds no exports folder under the root.
+fn run_end_scene(
+    name: &str,
+    probe: fn() -> Vec<RunningPes>,
+    extra: &str,
+) -> (ScratchFolder, ToolContext, Tool, Arc<Mutex<Vec<PathBuf>>>) {
+    let temp = crate::testing::scratch(name);
+    let ctx = tool_context(temp.path(), extra);
+    let (launched, launch) = recorder();
+    let mut tool = Tool::with_running_probe(probe);
+    tool.launcher = launch;
+    (temp, ctx, tool, launched)
+}
+
+/// `tool`'s in-flight run brought to its end — `release` sent for exit code 0, its
+/// sender dropped for 1 — and ticked until the run and the check its end starts
+/// have ended.
+fn finish_run(
+    tool: &mut Tool,
+    ctx: &ToolContext,
+    release: crossbeam_channel::Sender<()>,
+    clean: bool,
+) {
+    if clean {
+        release.send(()).unwrap();
+    }
+    drop(release);
+    poll_until_done(|| {
+        tool.tick(ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(tool, ctx);
+}
+
+// `run_pes` starts the selected version's game once a compile in the window ends
+// with exit code 0 and no Cancel, through the Launch PES button's launcher.
+#[test]
+fn a_normal_compile_ending_with_no_error_starts_the_selected_versions_exe() {
+    let (_temp, ctx, mut tool, launched) = run_end_scene("view_run_pes_normal", no_pes, RUN_PES);
+    let (release, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until);
+    finish_run(&mut tool, &ctx, release, true);
+    let expected = ctx.common().pes_folder().join("PES2021.exe");
+    assert_eq!(
+        launched.lock().unwrap().as_slice(),
+        [expected].as_slice(),
+        "the launcher was handed the selected version's exe once"
+    );
+}
+
+#[test]
+fn a_sideload_compile_starts_pes_and_a_test_compile_does_not() {
+    for (name, mode, launches) in [
+        ("view_run_pes_sideload", Mode::Sideload, true),
+        ("view_run_pes_test", Mode::Test, false),
+    ] {
+        let (_temp, ctx, mut tool, launched) = run_end_scene(name, no_pes, RUN_PES);
+        let (release, until) = unbounded();
+        tool.run_log = RunLog::in_flight_mode(until, mode);
+        finish_run(&mut tool, &ctx, release, true);
+        let handed = launched.lock().unwrap();
+        if launches {
+            let expected = ctx.common().pes_folder().join("PES2021.exe");
+            assert_eq!(
+                handed.as_slice(),
+                [expected].as_slice(),
+                "{name}: the launcher was handed the exe once"
+            );
+        } else {
+            assert!(handed.is_empty(), "{name}: a test compile starts no game");
+        }
+    }
+}
+
+#[test]
+fn with_run_pes_off_a_clean_compile_starts_no_pes() {
+    let (_temp, ctx, mut tool, launched) = run_end_scene("view_run_pes_off", no_pes, "");
+    let (release, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until);
+    finish_run(&mut tool, &ctx, release, true);
+    assert_eq!(
+        tool.run_log.texts().last().map(String::as_str),
+        Some("Info - Run finished with exit code 0"),
+        "premise: the run ended with no error"
+    );
+    assert!(
+        launched.lock().unwrap().is_empty(),
+        "run_pes off: the launcher was handed nothing"
+    );
+}
+
+#[test]
+fn a_compile_ending_with_an_error_starts_no_pes() {
+    let (_temp, ctx, mut tool, launched) = run_end_scene("view_run_pes_error", no_pes, RUN_PES);
+    let (release, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until);
+    // The sender dropped without a send: the run ends with exit code 1.
+    finish_run(&mut tool, &ctx, release, false);
+    assert_eq!(
+        tool.run_log.texts().last().map(String::as_str),
+        Some("Info - Run finished with exit code 1"),
+        "premise: the run ended with exit code 1"
+    );
+    assert!(
+        launched.lock().unwrap().is_empty(),
+        "an error end: the launcher was handed nothing"
+    );
+}
+
+#[test]
+fn a_cancelled_compile_starts_no_pes() {
+    let (_temp, ctx, mut tool, launched) = run_end_scene("view_run_pes_cancelled", no_pes, RUN_PES);
+    let (release, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until);
+    tool.run_log.cancel();
+    finish_run(&mut tool, &ctx, release, true);
+    assert_eq!(
+        tool.run_log.texts().last().map(String::as_str),
+        Some("Info - Run finished with exit code 0"),
+        "premise: the run ended with no error"
+    );
+    assert!(
+        launched.lock().unwrap().is_empty(),
+        "a cancelled run: the launcher was handed nothing"
+    );
+}
+
+#[test]
+fn run_pes_starts_nothing_for_a_version_already_running() {
+    for (name, probe, running, launches) in [
+        (
+            "view_run_pes_pes21_running",
+            pes21_running as fn() -> Vec<RunningPes>,
+            PesVersion::Pes21,
+            false,
+        ),
+        (
+            "view_run_pes_pes19_running",
+            pes19_running,
+            PesVersion::Pes19,
+            true,
+        ),
+    ] {
+        let (_temp, ctx, mut tool, launched) = run_end_scene(name, probe, RUN_PES);
+        let (release, until) = unbounded();
+        tool.run_log = RunLog::in_flight(until);
+        tool.tick(&ctx);
+        assert!(
+            tool.detail.running_versions.contains(&running),
+            "{name}: premise, the probe's version reads as running"
+        );
+        finish_run(&mut tool, &ctx, release, true);
+        let handed = launched.lock().unwrap();
+        if launches {
+            let expected = ctx.common().pes_folder().join("PES2021.exe");
+            assert_eq!(
+                handed.as_slice(),
+                [expected].as_slice(),
+                "{name}: another version running does not hold the launch"
+            );
+        } else {
+            assert!(
+                handed.is_empty(),
+                "{name}: the selected version already runs, nothing starts"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_upgrade_ending_after_a_compile_starts_no_pes() {
+    let (_temp, ctx, mut tool, launched) = run_end_scene("view_run_pes_upgrade", no_pes, RUN_PES);
+    let (release, until) = unbounded();
+    tool.run_log = RunLog::in_flight_upgrade(until);
+    finish_run(&mut tool, &ctx, release, true);
+    assert_eq!(
+        tool.run_log.texts().last().map(String::as_str),
+        Some("Info - Run finished with exit code 0"),
+        "premise: the upgrade ended with no error"
+    );
+    assert!(
+        launched.lock().unwrap().is_empty(),
+        "the upgrade is no compile: the launcher was handed nothing"
+    );
+}
+
+// A quick compile's run is a compile like a clicked one's: with both settings on it
+// starts the game and the window is still asked to close.
+#[test]
+fn a_quick_compile_ending_with_no_error_starts_pes_and_closes_the_window() {
+    let temp = crate::testing::scratch("view_run_pes_autorun");
+    let (ctx, requests) = tool_context_with_requests(temp.path(), RUN_PES_AND_CLOSE);
+    let (launched, launch) = recorder();
+    let mut tool = Tool::with_running_probe(no_pes);
+    tool.launcher = launch;
+    let (release, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until);
+    tool.autorun = Autorun::Running;
+    finish_run(&mut tool, &ctx, release, true);
+    let expected = ctx.common().pes_folder().join("PES2021.exe");
+    assert_eq!(
+        launched.lock().unwrap().as_slice(),
+        [expected].as_slice(),
+        "the launcher was handed the selected version's exe once"
+    );
+    assert!(
+        asked_to_close(&requests),
+        "quick_compile_close_on_success still asks the window to close"
     );
 }

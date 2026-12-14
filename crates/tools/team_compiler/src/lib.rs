@@ -433,6 +433,12 @@ fn close_on_success(ctx: &ToolContext) -> bool {
         .is_ok_and(|settings| settings.quick_compile_close_on_success)
 }
 
+/// Whether `run_pes` reads true in `ctx`'s `[compiler]` table now, read as
+/// `close_on_success` reads its setting: a table that cannot be read reads false.
+fn run_pes(ctx: &ToolContext) -> bool {
+    settings::from_table(&ctx.tool_settings(TOOL_ID)).is_ok_and(|settings| settings.run_pes)
+}
+
 impl Default for Tool {
     fn default() -> Tool {
         Tool::new()
@@ -549,7 +555,10 @@ impl StudioTool for Tool {
     /// (`fire_autorun`); a run that ends while it waits drops it: that run was the member's,
     /// so the command's place is taken. Once the autorun's run ends with exit code 0, and with
     /// no Cancel clicked, the window is asked to close when `quick_compile_close_on_success`
-    /// is on. A close the member chose while the run was in flight
+    /// is on. With `run_pes` on, a compile in the normal or sideload mode ending the same
+    /// way starts the selected version's game through the Launch PES button's launcher,
+    /// unless that version is already running; a test compile and the DpFileList upgrade
+    /// start nothing. A close the member chose while the run was in flight
     /// (`close_when_run_ends`) is asked on the run's end as well, its last line already
     /// in the log.
     /// While a compile runs, a frame is asked for at each whole second of its elapsed time,
@@ -581,6 +590,22 @@ impl StudioTool for Tool {
             return;
         }
         if compiling {
+            // `run_pes` starts the game once a compile in the normal or sideload mode
+            // ends with no error, before the autorun's close: a quick compile's run
+            // ends here too.
+            if matches!(
+                self.run_log.ended_compile_mode(),
+                Some(cli::Mode::Normal | cli::Mode::Sideload)
+            ) && exit_code == Some(0)
+                && !self.run_log.cancelled()
+                && run_pes(ctx)
+                && !self
+                    .detail
+                    .running_versions
+                    .contains(&ctx.common().pes_version)
+            {
+                self.launch_pes(ctx);
+            }
             match self.autorun {
                 Autorun::Running => {
                     self.autorun = Autorun::Idle;

@@ -207,6 +207,10 @@ pub(crate) struct RunLog {
     dpfl: Dpfl,
     /// The latest compile's figures for the run strip; `None` before any compile.
     compile: Option<CompileStrip>,
+    /// The mode of the compile the run that last ended was, `None` when that run was
+    /// not a compile; `poll` sets it at each run's end. The strip cannot say this: an
+    /// upgrade keeps the last compile's, its end already kept.
+    ended_compile: Option<cli::Mode>,
     /// The compile's outcomes over the grid's cells ([`crate::run_cells`]): cleared
     /// when a compile starts, kept once it ends having written files, and cleared
     /// after a run that wrote nothing ([`Self::clear_cells`]).
@@ -339,15 +343,17 @@ impl RunLog {
                         .push(LogLine::plain(Severity::Warning, "The run was cancelled"));
                 }
                 // An upgrade ends after the compile it follows, whose end is already kept.
-                if let Some(compile) = &mut self.compile
-                    && compile.end.is_none()
-                {
-                    compile.end = Some(if stopped {
-                        CompileEnd::Cancelled
-                    } else {
-                        CompileEnd::Finished(now.saturating_duration_since(compile.started))
-                    });
-                }
+                self.ended_compile = match &mut self.compile {
+                    Some(compile) if compile.end.is_none() => {
+                        compile.end = Some(if stopped {
+                            CompileEnd::Cancelled
+                        } else {
+                            CompileEnd::Finished(now.saturating_duration_since(compile.started))
+                        });
+                        Some(compile.mode)
+                    }
+                    _ => None,
+                };
                 exit_code
             }
         }
@@ -369,6 +375,13 @@ impl RunLog {
     /// compile, while one runs, and after one that sent no `Complete`.
     pub(crate) fn run_line(&self) -> Option<String> {
         self.compile.as_ref().and_then(CompileStrip::run_line)
+    }
+
+    /// The mode of the compile the run that last ended was, `None` when that run was
+    /// not a compile (the DpFileList upgrade) or none has ended: for the tick that
+    /// saw the end, before the next run starts.
+    pub(crate) fn ended_compile_mode(&self) -> Option<cli::Mode> {
+        self.ended_compile
     }
 
     /// While a compile runs: its latest `Progress` as `(processed, total)`, `None` before
@@ -587,6 +600,11 @@ impl RunLog {
     /// running for as long as a test needs. It has a Cancel, as a compile does, which the run
     /// itself never reads.
     pub(crate) fn in_flight(until: Receiver<()>) -> RunLog {
+        RunLog::in_flight_mode(until, cli::Mode::Normal)
+    }
+
+    /// `in_flight`'s compile in `mode`.
+    pub(crate) fn in_flight_mode(until: Receiver<()>, mode: cli::Mode) -> RunLog {
         let run = CommandRun::start(&context(), move |_| Ok(u8::from(until.recv().is_err())));
         RunLog {
             lines: Vec::new(),
@@ -597,9 +615,23 @@ impl RunLog {
             run: Some(run),
             cancel: Some(Arc::default()),
             dpfl: Dpfl::Official,
-            compile: Some(CompileStrip::new(cli::Mode::Normal, Instant::now())),
+            compile: Some(CompileStrip::new(mode, Instant::now())),
+            ended_compile: None,
             run_cells: RunCells::default(),
         }
+    }
+
+    /// `in_flight` as the DpFileList upgrade `start_upgrade` runs after a compile: no
+    /// Cancel, and the ended compile's strip kept with its end already set, so the run
+    /// in flight is no compile whatever the strip says.
+    #[cfg(test)]
+    pub(crate) fn in_flight_upgrade(until: Receiver<()>) -> RunLog {
+        let mut log = RunLog::in_flight(until);
+        log.cancel = None;
+        if let Some(compile) = &mut log.compile {
+            compile.end = Some(CompileEnd::Finished(Duration::ZERO));
+        }
+        log
     }
 
     /// `in_flight` as the DpFileList upgrade, which has no Cancel, started from a check that
