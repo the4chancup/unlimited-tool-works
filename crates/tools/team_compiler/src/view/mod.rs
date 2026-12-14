@@ -14,9 +14,9 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use export_grid::{
-    CellState, ColumnGroup, Columns, Detail, EnteredId, LegendEntry, Open, OpenButton, Outline,
-    PictureFile, Row, RowButton, Sources, StateWords, Width, WindowLook, open_folder_button,
-    open_in_file_manager, open_of,
+    CellState, Colouring, ColumnGroup, Columns, Detail, EnteredId, LegendContent, LegendEntry,
+    Open, OpenButton, Outline, Painting, PictureFile, Row, RowButton, Sources, StateWords, Width,
+    WindowLook, open_folder_button, open_in_file_manager, open_of,
 };
 use studio_core::widgets::{CloseChoice, close_prompt, context_menu};
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
@@ -150,6 +150,9 @@ pub(crate) struct GridDetail {
     /// Whether the close prompt is open: the window's close was asked while a
     /// compile ran. The run's end closes it unanswered, the window staying.
     pub(crate) close_prompt: bool,
+    /// What the grid's cells are coloured by: their check state, or their size on
+    /// disk, for the session.
+    colouring: Colouring,
     /// Opens a cell's folder in the file manager after a double-click on the cell, or a
     /// click on Open folder in its window or in a log line's menu. It is
     /// [`open_in_file_manager`]; a test replaces it with a recorder, since a test cannot
@@ -168,6 +171,7 @@ impl GridDetail {
             mode: Mode::Normal,
             dpfl_dialog: None,
             close_prompt: false,
+            colouring: Colouring::Status,
             file_manager: Box::new(open_in_file_manager),
         }
     }
@@ -233,7 +237,18 @@ pub(crate) fn show(
         detail.state.go_to(cell.clone());
     }
     let mut intent = toolbar::show(ui, ctx, panel, rows, log, &mut detail.mode);
-    export_grid::legend(ui, (TOOL_ID, "legend"), &LEGEND);
+    let colouring = detail.colouring;
+    let content = match colouring {
+        Colouring::Status => LegendContent::States(&LEGEND),
+        Colouring::Sizes => LegendContent::Sizes,
+    };
+    export_grid::legend(ui, (TOOL_ID, "legend"), content, |ui| {
+        // The legend places its controls right to left, the first added rightmost.
+        ui.selectable_value(&mut detail.colouring, Colouring::Sizes, "Sizes")
+            .on_hover_text("Each cell's size against the size guide, green to red");
+        ui.selectable_value(&mut detail.colouring, Colouring::Status, "Status")
+            .on_hover_text("Each cell's check and compile state");
+    });
     let egui_ctx = ui.ctx().clone();
     detail.pictures.receive(&egui_ctx);
     let pictures = &mut detail.pictures;
@@ -246,7 +261,10 @@ pub(crate) fn show(
         (TOOL_ID, "grid"),
         &COLUMNS,
         rows,
-        checking,
+        Painting {
+            checking,
+            colouring: detail.colouring,
+        },
         &mut detail.state,
         &mut sources,
     );

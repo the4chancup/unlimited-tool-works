@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use egui::Color32;
 use studio_core::Message;
-use studio_core::theme::palette;
+use studio_core::theme::{Palette, palette};
 
 /// What a cell's fill says about its folder or file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,6 +35,49 @@ pub enum Outline {
     Warning,
     /// An Error: red.
     Error,
+}
+
+/// Which kind of cell a size belongs to: each has its own thresholds in the
+/// Sizes colouring.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SizeKind {
+    /// A player cell: his folder plus the shared folders he links to.
+    Player,
+    /// The portraits cell.
+    Portraits,
+    /// A kit cell: its folder plus what it takes from `all/`.
+    Kit,
+    /// The team label: the whole export.
+    Export,
+}
+
+/// A cell's size on disk, measured by the tool's check.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CellSize {
+    /// Which kind of cell it is, picking the thresholds it is coloured by.
+    pub kind: SizeKind,
+    /// Its size in bytes.
+    pub disk: u64,
+}
+
+/// What the grid's cells are coloured by.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Colouring {
+    /// Each cell's check and compile state (the default).
+    #[default]
+    Status,
+    /// Each cell's size on disk against its kind's thresholds, green to red.
+    Sizes,
+}
+
+/// How the grid paints its cells.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Painting {
+    /// A check is running: the cells holding no run's outcome take the Checking colours
+    /// (`shown`).
+    pub checking: bool,
+    /// What the cells are coloured by.
+    pub colouring: Colouring,
 }
 
 /// How much room a cell takes.
@@ -109,6 +152,9 @@ pub struct Cell {
     /// The egui time (`ui.ctx().input(|i| i.time)`, seconds) at which a frame first found
     /// the cell in flight; `None` for a cell not in flight, which draws no sweep bar.
     pub processing_since: Option<f64>,
+    /// The cell's size on disk, which the Sizes colouring paints; `None` for a cell
+    /// never measured.
+    pub size: Option<CellSize>,
 }
 
 impl Cell {
@@ -131,6 +177,7 @@ impl Cell {
             kit_icon: None,
             text_size: TextSize::Usual,
             processing_since: None,
+            size: None,
         }
     }
 }
@@ -331,6 +378,83 @@ pub(crate) fn shown(
     }
 }
 
+/// A megabyte in bytes: the unit the Sizes thresholds are counted in, the one
+/// members' file managers show.
+const MB: u64 = 1_048_576;
+
+/// The Sizes thresholds in MB, one const per kind: green up to the first,
+/// amber at the second, red from the third.
+const SIZE_PLAYER: [u64; 3] = [10, 20, 32];
+const SIZE_PORTRAITS: [u64; 3] = [1, 2, 4];
+const SIZE_KIT: [u64; 3] = [6, 10, 16];
+const SIZE_EXPORT: [u64; 3] = [150, 300, 500];
+
+/// `kind`'s three thresholds in MB, in the order the Sizes legend shows them.
+pub(crate) fn size_thresholds(kind: SizeKind) -> [u64; 3] {
+    match kind {
+        SizeKind::Player => SIZE_PLAYER,
+        SizeKind::Portraits => SIZE_PORTRAITS,
+        SizeKind::Kit => SIZE_KIT,
+        SizeKind::Export => SIZE_EXPORT,
+    }
+}
+
+/// The Sizes fill of `bytes` of `kind`: the small colour at or under the first
+/// threshold, the large one at or over the third, and between them a blend on a
+/// log scale, amber at the second threshold.
+pub(crate) fn size_fill(kind: SizeKind, bytes: u64, palette: &Palette) -> Color32 {
+    let [small, middle, large] = size_thresholds(kind);
+    let mb = bytes as f64 / MB as f64;
+    if mb <= small as f64 {
+        return palette.grid_size_small;
+    }
+    if mb >= large as f64 {
+        return palette.grid_size_large;
+    }
+    let (from, to, t) = if mb < middle as f64 {
+        (
+            palette.grid_size_small,
+            palette.grid_size_middle,
+            (mb / small as f64).ln() / (middle as f64 / small as f64).ln(),
+        )
+    } else {
+        (
+            palette.grid_size_middle,
+            palette.grid_size_large,
+            (mb / middle as f64).ln() / (large as f64 / middle as f64).ln(),
+        )
+    };
+    mix(from, to, t)
+}
+
+/// `from` blended toward `to` at `t`, each channel rounded as the draft's `mix`.
+fn mix(from: Color32, to: Color32, t: f64) -> Color32 {
+    let channel = |a: u8, b: u8| (f64::from(a) * (1.0 - t) + f64::from(b) * t).round() as u8;
+    Color32::from_rgb(
+        channel(from.r(), to.r()),
+        channel(from.g(), to.g()),
+        channel(from.b(), to.b()),
+    )
+}
+
+/// The look of `cell` in the Sizes colouring: its size's colour, or the
+/// Unchecked look when it was never measured; no Warning or Error ring and no
+/// blocked dashed edge whatever its state.
+pub(crate) fn size_look(cell: &Cell, visuals: &egui::Visuals) -> Look {
+    match &cell.size {
+        Some(size) => {
+            let fill = size_fill(size.kind, size.disk, palette(visuals));
+            Look {
+                fill,
+                text: text_colour(fill, visuals),
+                ring: None,
+                dashed: false,
+            }
+        }
+        None => look(CellState::Unchecked, None, visuals),
+    }
+}
+
 /// Whether a cell drawn in `state` shows its kit's menu icon: the state part of the
 /// draft's `swatch` test, which hides it on an unchecked, checking or blocked cell.
 /// The test's `rowOff` half has no counterpart here: the grid draws no off row yet.
@@ -527,6 +651,41 @@ mod tests {
             }
         }
         assert_eq!(drawn.fill_at(cell), None, "a blocked cell has no fill");
+    }
+
+    #[test]
+    fn size_fill_gives_the_small_colour_to_10_mb_the_large_to_40_and_blends_on_a_log_scale() {
+        let visuals = dark();
+        let colours = palette(&visuals);
+        let mb = 1_048_576;
+        assert_eq!(
+            size_fill(SizeKind::Player, 10 * mb, colours),
+            colours.grid_size_small,
+            "10 MB is the first threshold, still green"
+        );
+        assert_eq!(
+            size_fill(SizeKind::Player, 40 * mb, colours),
+            colours.grid_size_large,
+            "40 MB is over the third threshold, red"
+        );
+        assert_eq!(
+            size_fill(SizeKind::Player, 20 * mb, colours),
+            colours.grid_size_middle,
+            "20 MB is the second threshold, amber"
+        );
+        // 25 MB blends amber to red at t = ln(25/20) / ln(32/20) ≈ 0.4748:
+        // r = 210·(1−t) + 248·t ≈ 228.0 → 228, g = 153 − 72·t ≈ 118.8 → 119,
+        // b = 34 + 39·t ≈ 52.5 → 53. A linear blend gives t ≈ 0.417, two to
+        // four units off per channel.
+        assert_eq!(
+            size_fill(SizeKind::Player, 25 * mb, colours),
+            Color32::from_rgb(228, 119, 53)
+        );
+        // And the megabyte is 1,048,576 bytes: 10,000,000 bytes is under 10 MiB.
+        assert_eq!(
+            size_fill(SizeKind::Player, 10_000_000, colours),
+            colours.grid_size_small
+        );
     }
 
     #[test]

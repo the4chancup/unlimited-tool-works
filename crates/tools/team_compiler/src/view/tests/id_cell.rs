@@ -39,10 +39,13 @@ fn id_cell(nodes: &[accesskit::Node]) -> &accesskit::Node {
 
 /// Every `???` ID cell's node, the rows' top to bottom order.
 fn id_cells(nodes: &[accesskit::Node]) -> Vec<&accesskit::Node> {
-    nodes
+    // Sorted by position: the order egui hands the nodes over in is no row order.
+    let mut cells: Vec<&accesskit::Node> = nodes
         .iter()
         .filter(|node| node.role() == accesskit::Role::Label && node.value() == Some("???"))
-        .collect()
+        .collect();
+    cells.sort_by(|a, b| centre(a).y.total_cmp(&centre(b).y));
+    cells
 }
 
 /// One frame of `tool`'s window with `events`; its nodes.

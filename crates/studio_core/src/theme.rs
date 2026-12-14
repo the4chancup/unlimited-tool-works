@@ -162,6 +162,16 @@ pub struct Palette {
     pub grid_partial_ok: egui::Color32,
     /// An export grid cell compiled (the draft's `done`, `#008000`).
     pub grid_done: egui::Color32,
+    /// An export grid cell's Sizes fill at or under a kind's first threshold
+    /// (the draft's `SIZE_GREEN`, `#3fb950`). A fill under its own text
+    /// colour, so the same in both themes, as every grid fill is.
+    pub grid_size_small: egui::Color32,
+    /// An export grid cell's Sizes fill at a kind's second threshold (the
+    /// draft's `SIZE_AMBER`, `#d29922`), as `grid_size_small`.
+    pub grid_size_middle: egui::Color32,
+    /// An export grid cell's Sizes fill at or over a kind's third threshold
+    /// (the draft's `SIZE_RED`, `#f85149`), as `grid_size_small`.
+    pub grid_size_large: egui::Color32,
     /// The text on a light export grid cell (the draft's `labelColour`,
     /// `#1b1b1b`): a soft dark grey, chosen by the cell's own fill, not the
     /// theme.
@@ -231,6 +241,9 @@ impl Palette {
         grid_full_ok: egui::Color32::from_rgb(0x80, 0x00, 0x80),
         grid_partial_ok: egui::Color32::from_rgb(0x32, 0x78, 0xdc),
         grid_done: egui::Color32::from_rgb(0x00, 0x80, 0x00),
+        grid_size_small: egui::Color32::from_rgb(0x3f, 0xb9, 0x50),
+        grid_size_middle: egui::Color32::from_rgb(0xd2, 0x99, 0x22),
+        grid_size_large: egui::Color32::from_rgb(0xf8, 0x51, 0x49),
         grid_text_dark: egui::Color32::from_gray(0x1b),
         grid_text_light: egui::Color32::from_gray(0xdc),
         faint_fill: egui::Color32::from_gray(0x20),
@@ -284,6 +297,9 @@ impl Palette {
         grid_full_ok: egui::Color32::from_rgb(0x80, 0x00, 0x80),
         grid_partial_ok: egui::Color32::from_rgb(0x32, 0x78, 0xdc),
         grid_done: egui::Color32::from_rgb(0x00, 0x80, 0x00),
+        grid_size_small: egui::Color32::from_rgb(0x3f, 0xb9, 0x50),
+        grid_size_middle: egui::Color32::from_rgb(0xd2, 0x99, 0x22),
+        grid_size_large: egui::Color32::from_rgb(0xf8, 0x51, 0x49),
         grid_text_dark: egui::Color32::from_gray(0x1b),
         grid_text_light: egui::Color32::from_gray(0xdc),
         faint_fill: egui::Color32::from_gray(234),
@@ -855,6 +871,9 @@ mod tests {
             grid_full_ok,
             grid_partial_ok,
             grid_done,
+            grid_size_small,
+            grid_size_middle,
+            grid_size_large,
             grid_text_dark,
             grid_text_light,
             faint_fill,
@@ -901,6 +920,9 @@ mod tests {
             ("grid_full_ok", *grid_full_ok),
             ("grid_partial_ok", *grid_partial_ok),
             ("grid_done", *grid_done),
+            ("grid_size_small", *grid_size_small),
+            ("grid_size_middle", *grid_size_middle),
+            ("grid_size_large", *grid_size_large),
             ("grid_text_dark", *grid_text_dark),
             ("grid_text_light", *grid_text_light),
             ("faint_fill", *faint_fill),

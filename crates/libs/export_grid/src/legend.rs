@@ -3,7 +3,9 @@
 
 use egui::{Rect, RichText, Sense, TextStyle, pos2, vec2};
 
-use crate::cells::{CellState, Outline, look, paint};
+use studio_core::theme::palette;
+
+use crate::cells::{CellState, Outline, SizeKind, look, paint, size_thresholds};
 
 /// One state the legend names: a swatch in its colours, then its name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -16,6 +18,16 @@ pub struct LegendEntry {
     pub name: &'static str,
 }
 
+/// What the legend shows beside its title.
+#[derive(Debug, Clone, Copy)]
+pub enum LegendContent<'a> {
+    /// The states' columns, `columns` of entries each.
+    States(&'a [&'a [LegendEntry]]),
+    /// The Sizes colouring's thresholds, one column per kind and a swatch for a
+    /// cell not measured yet.
+    Sizes,
+}
+
 /// A swatch's side.
 const SWATCH: f32 = 14.0;
 /// The space between a swatch and its name.
@@ -26,11 +38,18 @@ const COLUMN_GAP: f32 = 16.0;
 /// The legend's title's size, larger than its names.
 const TITLE_SIZE: f32 = 14.0;
 
-/// The legend bar: its title, then `columns` of entries, each column a pair one over the
-/// other or one entry centred over both rows, and a line under the bar. A click on the title
-/// or its chevron folds the legend to its title, or opens it again; the fold lasts the
-/// session. `id_salt` keeps the fold apart from another legend's.
-pub fn legend(ui: &mut egui::Ui, id_salt: impl egui::AsIdSalt, columns: &[&[LegendEntry]]) {
+/// The legend bar: its title, then what `content` names (the states' columns, or the
+/// Sizes thresholds), `controls` drawn right-aligned at the bar's right end, folded or
+/// not, and a line under the bar. A click on the title or its chevron folds the legend
+/// to its title, or opens it again; the fold lasts the session. `id_salt` keeps the fold
+/// apart from another legend's. `controls`' widgets are placed right to left, the first
+/// added rightmost.
+pub fn legend(
+    ui: &mut egui::Ui,
+    id_salt: impl egui::AsIdSalt,
+    content: LegendContent<'_>,
+    controls: impl FnOnce(&mut egui::Ui),
+) {
     let id = ui.make_persistent_id(id_salt);
     let mut shut = ui.data(|data| data.get_temp::<bool>(id)).unwrap_or(false);
     let bar = egui::Frame::NONE
@@ -56,8 +75,12 @@ pub fn legend(ui: &mut egui::Ui, id_salt: impl egui::AsIdSalt, columns: &[&[Lege
                 }
                 if !shut {
                     ui.add_space(COLUMN_GAP - 2.0);
-                    entries(ui, id, columns);
+                    match content {
+                        LegendContent::States(columns) => entries(ui, id, columns),
+                        LegendContent::Sizes => sizes(ui, id),
+                    }
                 }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), controls);
             });
         });
     ui.data_mut(|data| data.insert_temp(id, shut));
@@ -108,6 +131,124 @@ fn entries(ui: &mut egui::Ui, id: egui::Id, columns: &[&[LegendEntry]]) {
     }
 }
 
+/// The Sizes legend's kinds, in column order, each with the name its column shows.
+const SIZE_KINDS: [(SizeKind, &str); 4] = [
+    (SizeKind::Player, "Player"),
+    (SizeKind::Portraits, "Portraits"),
+    (SizeKind::Kit, "Kit"),
+    (SizeKind::Export, "Export"),
+];
+
+/// The Sizes legend: a column per kind, its name on the first row and its three
+/// threshold swatches on the second, then a column of one Unchecked swatch for a
+/// cell not measured yet, centred over both rows.
+fn sizes(ui: &mut egui::Ui, id: egui::Id) {
+    let colours = palette(ui.visuals());
+    let fills = [
+        colours.grid_size_small,
+        colours.grid_size_middle,
+        colours.grid_size_large,
+    ];
+    let font = TextStyle::Body.resolve(ui.style());
+    let weak = ui.visuals().weak_text_color();
+    let row = ui.text_style_height(&TextStyle::Body).max(SWATCH);
+    for (index, (kind, name)) in SIZE_KINDS.iter().enumerate() {
+        if index > 0 {
+            ui.add_space(COLUMN_GAP - 2.0);
+        }
+        size_column(
+            ui,
+            id.with(("kind", index)),
+            *kind,
+            name,
+            fills,
+            &font,
+            weak,
+        );
+    }
+    ui.add_space(COLUMN_GAP - 2.0);
+    let name = "Not measured yet";
+    let name_galley = ui
+        .painter()
+        .layout_no_wrap(name.to_owned(), font.clone(), weak);
+    let width = SWATCH + SWATCH_GAP + name_galley.size().x;
+    let (rect, _) = ui.allocate_exact_size(vec2(width, 2.0 * row + ROW_GAP), Sense::hover());
+    let centre = rect.center().y;
+    let swatch = Rect::from_min_size(
+        pos2(rect.left(), centre - SWATCH / 2.0),
+        vec2(SWATCH, SWATCH),
+    );
+    let look = look(CellState::Unchecked, None, ui.visuals());
+    paint(ui.painter(), &look, swatch);
+    let at = pos2(
+        swatch.right() + SWATCH_GAP,
+        centre - name_galley.size().y / 2.0,
+    );
+    ui.painter().galley(at, name_galley, weak);
+    let response = ui.interact(
+        Rect::from_min_size(rect.min, rect.size()),
+        id.with("unmeasured"),
+        Sense::hover(),
+    );
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, name));
+}
+
+/// One kind's column of the Sizes legend: `name` centred on the first row, and on the
+/// second a swatch in each of `fills` followed by its threshold (`10`, `20`, `32 MB`).
+fn size_column(
+    ui: &mut egui::Ui,
+    id: egui::Id,
+    kind: SizeKind,
+    name: &str,
+    fills: [egui::Color32; 3],
+    font: &egui::FontId,
+    weak: egui::Color32,
+) {
+    let row = ui.text_style_height(&TextStyle::Body).max(SWATCH);
+    let (name_galley, galleys, thresholds_width) = {
+        let painter = ui.painter();
+        let name_galley = painter.layout_no_wrap(name.to_owned(), font.clone(), weak);
+        let thresholds = size_thresholds(kind);
+        let labels = [
+            thresholds[0].to_string(),
+            thresholds[1].to_string(),
+            format!("{} MB", thresholds[2]),
+        ];
+        let galleys: Vec<_> = labels
+            .iter()
+            .map(|label| painter.layout_no_wrap(label.clone(), font.clone(), weak))
+            .collect();
+        let thresholds_width = 3.0 * SWATCH
+            + galleys.iter().map(|galley| galley.size().x).sum::<f32>()
+            + 5.0 * SWATCH_GAP;
+        (name_galley, galleys, thresholds_width)
+    };
+    let width = name_galley.size().x.max(thresholds_width);
+    let (rect, _) = ui.allocate_exact_size(vec2(width, 2.0 * row + ROW_GAP), Sense::hover());
+    let painter = ui.painter();
+    let name_at = pos2(
+        rect.left(),
+        rect.top() + row / 2.0 - name_galley.size().y / 2.0,
+    );
+    let name_rect = Rect::from_min_size(name_at, name_galley.size());
+    painter.galley(name_at, name_galley, weak);
+    ui.interact(name_rect, id.with("name"), Sense::hover())
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, name));
+    let centre = rect.bottom() - row / 2.0;
+    let mut x = rect.left();
+    for (index, (fill, galley)) in fills.iter().zip(&galleys).enumerate() {
+        let swatch = Rect::from_min_size(pos2(x, centre - SWATCH / 2.0), vec2(SWATCH, SWATCH));
+        painter.rect_filled(swatch, crate::cells::RADIUS, *fill);
+        x += SWATCH + SWATCH_GAP;
+        let at = pos2(x, centre - galley.size().y / 2.0);
+        painter.galley(at, galley.clone(), weak);
+        x += galley.size().x;
+        if index + 1 < fills.len() {
+            x += SWATCH_GAP;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -137,7 +278,11 @@ mod tests {
     #[test]
     fn the_legend_names_its_states_and_folds_to_its_title_and_back() {
         let mut window = Headless::new();
-        let mut bar = |events| window.frame(events, |ui| legend(ui, "legend", &COLUMNS));
+        let mut bar = |events| {
+            window.frame(events, |ui| {
+                legend(ui, "legend", LegendContent::States(&COLUMNS), |_| {})
+            })
+        };
         let drawn = bar(Vec::new());
         let (unchecked, checking) = (drawn.one("Unchecked"), drawn.one("Checking"));
         assert!(
@@ -182,7 +327,9 @@ mod tests {
     #[test]
     fn the_legend_lays_swatches_names_and_columns_out_as_the_draft() {
         let mut window = Headless::new();
-        let drawn = window.frame(Vec::new(), |ui| legend(ui, "legend", &COLUMNS));
+        let drawn = window.frame(Vec::new(), |ui| {
+            legend(ui, "legend", LegendContent::States(&COLUMNS), |_| {})
+        });
         let visuals = crate::testing::dark();
         let unchecked = swatch(&drawn, look(CellState::Unchecked, None, &visuals).fill);
         let checking = swatch(&drawn, look(CellState::Checking, None, &visuals).fill);
@@ -221,7 +368,9 @@ mod tests {
 
     #[test]
     fn a_line_runs_under_the_bar_across_the_legends_width() {
-        let drawn = Headless::new().frame(Vec::new(), |ui| legend(ui, "legend", &COLUMNS));
+        let drawn = Headless::new().frame(Vec::new(), |ui| {
+            legend(ui, "legend", LegendContent::States(&COLUMNS), |_| {})
+        });
         let stroke = crate::testing::dark().widgets.noninteractive.bg_stroke;
         let lines: Vec<[egui::Pos2; 2]> = crate::testing::lines(&drawn, stroke)
             .into_iter()
@@ -237,7 +386,9 @@ mod tests {
     // A name's node is no proof it is painted: the name is a text run beside its swatch.
     #[test]
     fn each_entrys_name_is_painted_beside_its_swatch() {
-        let drawn = Headless::new().frame(Vec::new(), |ui| legend(ui, "legend", &COLUMNS));
+        let drawn = Headless::new().frame(Vec::new(), |ui| {
+            legend(ui, "legend", LegendContent::States(&COLUMNS), |_| {})
+        });
         let visuals = crate::testing::dark();
         for (fill, name) in [
             (look(CellState::Unchecked, None, &visuals).fill, "Unchecked"),
@@ -251,5 +402,47 @@ mod tests {
             let at = text_shape(&drawn, name).pos;
             assert!(at.x > swatch.right(), "{name}'s run right of its swatch");
         }
+    }
+
+    #[test]
+    fn the_sizes_legend_names_each_kinds_thresholds_and_a_cell_not_measured() {
+        let mut window = Headless::new();
+        let drawn = window.frame(Vec::new(), |ui| {
+            legend(ui, "sizes", LegendContent::Sizes, |_| {})
+        });
+        for name in ["Player", "Portraits", "Kit", "Export", "Not measured yet"] {
+            drawn.one(name);
+        }
+    }
+
+    // The controls stand at the bar's right end whether the legend is open or folded to
+    // its title, as the draft's `.tc-modes` does.
+    #[test]
+    fn the_legends_controls_stay_at_the_right_end_open_and_folded() {
+        let mut window = Headless::new();
+        let mut bar = |events| {
+            window.frame(events, |ui| {
+                legend(ui, "legend", LegendContent::States(&COLUMNS), |ui| {
+                    ui.label("CTL");
+                })
+            })
+        };
+        let drawn = bar(Vec::new());
+        let control = drawn.one("CTL");
+        assert!(
+            (control.right() - 1272.0).abs() < 2.0,
+            "at the bar's right end: {control:?}"
+        );
+        let chevron = drawn.one("▾").center();
+        bar(press(chevron));
+        bar(release(chevron));
+        let folded = bar(Vec::new());
+        assert!(folded.all("Unchecked").is_empty(), "folded to its title");
+        let folded_control = folded.one("CTL");
+        assert_eq!(
+            (folded_control.left(), folded_control.right()),
+            (control.left(), control.right()),
+            "the controls keep their place at the right end when the legend folds"
+        );
     }
 }

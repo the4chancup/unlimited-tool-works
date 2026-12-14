@@ -7,14 +7,14 @@ use std::path::{Path, PathBuf};
 use std::thread::JoinHandle;
 
 use aesthetics_export::{
-    AestheticsExportDraft, ExportKind, FileDescriptor, FileKind, FolderDraft,
+    AestheticsExportDraft, ExportKind, FileDescriptor, FileKind, FolderDraft, KitTextureSource,
     ParsedAestheticsExport, PlayerSlot, RefSlot, ResolvedAestheticsExport, ValidatedRoster,
     folder_slot, is_referee_marker, kit_textures, logo_parts, split_folder_name,
 };
 use egui::Color32;
 use export_grid::{
-    Cell, CellState, IdCell, KitIcon, Line, Open, Outline, PictureFile, Position, Row, RowBody,
-    RowMessage, Tone, TopBox, Width,
+    Cell, CellSize, CellState, IdCell, KitIcon, Line, Open, Outline, PictureFile, Position, Row,
+    RowBody, RowMessage, SizeKind, Tone, TopBox, Width,
 };
 use kit_config::KitSlot;
 use studio_core::{Disposition, LogLine, Message, Scope, Severity, ToolContext};
@@ -26,6 +26,7 @@ use crate::cli;
 use crate::compile;
 use crate::id_cell::unknown_team_tooltip;
 use crate::messages::{Code, tool_message};
+use crate::plan::roles::linked_folder;
 use crate::reader::{self, SourceKind};
 use crate::validation::{CheckedSource, KitMenu};
 
@@ -317,6 +318,12 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<La
         (None, Some(parsed)) => Some(draft_layout(parsed)),
         (_, None) => None,
     };
+    // The sizes the Sizes colouring paints: measured from the listing's own sizes, so a
+    // row showing a message in place of its cells still has its label's.
+    let sizes = checked
+        .parsed
+        .as_ref()
+        .map(|parsed| sizes(parsed, checked.resolved.as_ref(), layout.as_ref()));
     let blocked = checked.resolved.is_none();
     let mut label = Vec::new();
     let body = match (message, layout.as_ref()) {
@@ -331,6 +338,7 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<La
         (None, Some(layout)) => {
             let lines = lines(
                 layout,
+                sizes.as_ref().expect("a layout comes from a parsed export"),
                 checked.messages,
                 &disk,
                 boxes.as_ref(),
@@ -350,6 +358,10 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<La
             place: source.file_name.clone(),
             open: Some(disk.root()),
             top: boxes.as_ref().map_or(TopBox::Empty, Boxes::label),
+            size: sizes.map(|sizes| CellSize {
+                kind: SizeKind::Export,
+                disk: sizes.label,
+            }),
             ..cell(name, label, shallow, false)
         },
         id: Some(id),
@@ -885,12 +897,104 @@ fn within(path: &ScopePath, folder: &ScopePath) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
+/// Each cell's size on disk, read from the files' listed sizes at check time: nothing is
+/// opened, a `.zip`'s or `.7z`'s entry table gives the sizes too.
+struct Sizes {
+    /// A player folder's own files' bytes, plus, for a validated export, each shared
+    /// folder its links name, each folder once, by the player folder's path.
+    players: BTreeMap<ScopePath, u64>,
+    /// A kit folder's own files' bytes plus the `all/` textures it takes, by folder path.
+    kits: BTreeMap<ScopePath, u64>,
+    /// The portraits cell's bytes: the files the compile packs; `None` on a row with no
+    /// portraits cell.
+    portraits: Option<u64>,
+    /// The label's bytes: every file the listing holds.
+    label: u64,
+}
+
+/// `parsed`'s export's cell sizes, `layout`'s cells the ones measured: a player folder's
+/// own files in the draft plus, when `resolved` holds the validated export, the shared
+/// folders his links name (a dropped export's links were never resolved, so its folders
+/// measure their own files only); a kit folder's own files plus the `all/` textures its
+/// `KitFolder::textures` takes as `Shared`; the portraits cell's packed files; the label's
+/// every listed file.
+fn sizes(
+    parsed: &ParsedAestheticsExport,
+    resolved: Option<&ResolvedAestheticsExport>,
+    layout: Option<&Layout>,
+) -> Sizes {
+    let draft = &parsed.draft;
+    // Every folder's own files' bytes, by path: a player or kit folder's base, and the
+    // shared folders a validated export's links resolve to are read from it too.
+    let mut folders: BTreeMap<ScopePath, u64> = BTreeMap::new();
+    for folder in draft
+        .players
+        .iter()
+        .chain(&draft.faces)
+        .chain(&draft.boots)
+        .chain(&draft.gloves)
+        .chain(&draft.kits)
+    {
+        folders.insert(
+            folder.path.clone(),
+            folder.files.iter().map(|file| file.size).sum(),
+        );
+    }
+    let mut players = BTreeMap::new();
+    let mut kits = BTreeMap::new();
+    if let Some(layout) = layout {
+        for (folder, _) in &layout.players {
+            players.insert(folder.clone(), folders.get(folder).copied().unwrap_or(0));
+        }
+        for (_, folder) in &layout.kits {
+            kits.insert(folder.clone(), folders.get(folder).copied().unwrap_or(0));
+        }
+    }
+    if let Some(resolved) = resolved {
+        let export = &resolved.export;
+        for player in &export.players {
+            let mut disk = folders.get(&player.path).copied().unwrap_or(0);
+            let mut linked = BTreeSet::new();
+            for link in &player.links {
+                if let Some(shared) = linked_folder(export, link)
+                    && linked.insert(shared.path.clone())
+                {
+                    disk += shared.files.iter().map(|file| file.size).sum::<u64>();
+                }
+            }
+            players.insert(player.path.clone(), disk);
+        }
+        for kit in export.kits.kits.values() {
+            let shared: u64 = kit
+                .textures
+                .iter()
+                .filter(|texture| texture.source == KitTextureSource::Shared)
+                .map(|texture| texture.file.size)
+                .sum();
+            if shared > 0 {
+                *kits.entry(kit.path.clone()).or_insert(0) += shared;
+            }
+        }
+    }
+    Sizes {
+        players,
+        kits,
+        portraits: layout.and_then(|layout| {
+            layout
+                .portraits
+                .map(|_| layout.portrait_files.values().map(|file| file.size).sum())
+        }),
+        label: listed_files(draft).map(|file| file.size).sum(),
+    }
+}
+
 /// The lines of an export laid out as `layout`, on `disk`, each cell holding the `messages`
 /// that land in it, the rest going to `label`, and its pictures from `boxes` (`None`: no
 /// pictures): one line of 23 player positions, the portraits and the kits, and on a referee
 /// row a second line under it for the slots past 23.
 fn lines(
     layout: &Layout,
+    sizes: &Sizes,
     messages: Vec<Message>,
     disk: &Disk,
     boxes: Option<&Boxes>,
@@ -936,6 +1040,12 @@ fn lines(
                     let portrait = layout.portrait_files.get(&slot);
                     Position::Cell(Box::new(Cell {
                         top: boxes.map_or(TopBox::Empty, |boxes| boxes.player(portrait)),
+                        size: folder
+                            .and_then(|folder| sizes.players.get(folder))
+                            .map(|&disk| CellSize {
+                                kind: SizeKind::Player,
+                                disk,
+                            }),
                         ..disk.cell(format!("{slot:02}"), messages, blocked, folder)
                     }))
                 }
@@ -951,6 +1061,10 @@ fn lines(
             let folder = layout.portraits_folder.as_ref();
             Position::Cell(Box::new(Cell {
                 width: Width::Wide,
+                size: sizes.portraits.map(|disk| CellSize {
+                    kind: SizeKind::Portraits,
+                    disk,
+                }),
                 place: folder.map_or_else(
                     || "Portraits in the player folders".to_owned(),
                     |folder| folder.as_str().to_owned(),
@@ -986,6 +1100,12 @@ fn lines(
                         number: menu.icon,
                         colors: menu.colors.map(|[r, g, b]| Color32::from_rgb(r, g, b)),
                     }),
+                    size: folder
+                        .and_then(|folder| sizes.kits.get(folder))
+                        .map(|&disk| CellSize {
+                            kind: SizeKind::Kit,
+                            disk,
+                        }),
                     top: boxes.map_or(TopBox::Empty, |boxes| boxes.kit(texture)),
                     ..disk.cell((*text).to_owned(), messages, blocked, folder)
                 }))
@@ -1044,10 +1164,17 @@ impl LiveCheck {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet as StdBTreeSet;
+
+    use aesthetics_export::test_exports::{Requirement, TestExport};
+    use aesthetics_export::{ValidationContext, parse_listing, team_name};
     use crossbeam_channel::unbounded;
     use export_grid::{Cell, CellState, RowBody};
+    use pes_version::PesVersion;
+    use studio_core::ExportId;
 
     use super::*;
+    use crate::reader::ExportSource;
     use crate::testing::{poll_until_done, sandbox, tool_context};
 
     /// A row the ended check's outcome holds.
@@ -1080,5 +1207,98 @@ mod tests {
             "the ended check's rows are dropped"
         );
         assert!(check.is_running(), "the asked-for check is running");
+    }
+
+    /// The cell of `lines`' first line showing `text`, panicking when there is none.
+    fn cell_of<'a>(lines: &'a [Line], text: &str) -> &'a Cell {
+        lines[0]
+            .groups
+            .iter()
+            .flatten()
+            .find_map(|position| match position {
+                Position::Cell(cell) if cell.text == text => Some(cell.as_ref()),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("no cell {text:?}"))
+    }
+
+    // The sizes the check measures: a player's own folder files plus the shared folders
+    // his links name (each once, however many link files name it), a kit's own files plus
+    // the `all/` textures it takes, the label's every listed file.
+    #[test]
+    fn a_rows_cells_carry_their_disk_sizes() {
+        let mb = 1_048_576;
+        let export = TestExport::new("a Midcup Sizes", PesVersion::Pes21)
+            .without(Requirement::Portraits)
+            .sized("Players/01 - A/face.dds", 10 * mb)
+            .sized("Players/01 - A/Crocs.boots", 10)
+            .sized("Boots/Crocs/boots.dds", 15 * mb)
+            .sized("Players/02 - B/face.dds", 5 * mb)
+            .sized("Players/02 - B/Crocs.boots", 10)
+            .sized("Players/02 - B/inner/Crocs.boots", 10)
+            .sized("Kits/p1/kit.dds", 2 * mb)
+            .sized("Kits/p1/config.toml", 100)
+            .sized("Kits/all/kit_mask.dds", 3 * mb)
+            .sized("Kits/all/kit_nrm.dds", mb)
+            .sized("Kits/all/kit_spec.dds", mb)
+            .sized("Kits/all/kit_srm.dds", mb)
+            .sized("Kits/all/kit_back.dds", mb);
+        let (listing, metadata) = export.listing();
+        let parsed = parse_listing(listing, metadata).unwrap();
+        let (listing, metadata) = export.listing();
+        let report = parse_listing(listing, metadata)
+            .unwrap()
+            .validate(&ValidationContext {
+                version: PesVersion::Pes21,
+                strict_file_type_check: true,
+                pass_through: false,
+                installed_common_textures: StdBTreeSet::new(),
+                installed_portrait_slots: None,
+            });
+        let teams = TeamsList::parse("ID\tName\n702\t/a/\n").unwrap();
+        let resolved = report.validated.unwrap().resolve_identity(&teams).unwrap();
+        let checked = CheckedSource {
+            source: ExportSource {
+                export_id: ExportId(0),
+                path: "a Midcup Sizes".into(),
+                kind: SourceKind::Folder,
+                file_name: "a Midcup Sizes".to_owned(),
+                display_name: "a Midcup Sizes".to_owned(),
+                team_name: team_name("a Midcup Sizes"),
+            },
+            messages: Vec::new(),
+            resolved: Some(resolved),
+            parsed: Some(parsed),
+            team_colors: None,
+            kit_menus: BTreeMap::new(),
+            notes: None,
+            hand_weighted: BTreeSet::new(),
+            metal_models: BTreeSet::new(),
+            settings: BTreeMap::new(),
+            settings_refused: BTreeSet::new(),
+            revision: None,
+            content: None,
+        };
+        let (row, _) = export_row(checked, &teams);
+        let RowBody::Lines(lines) = &row.body else {
+            panic!("the row has cells")
+        };
+        // 10 MB own plus the 15 MB Boots/Crocs his link names.
+        assert_eq!(
+            cell_of(lines, "01").size.map(|size| size.disk),
+            Some(25 * mb + 10)
+        );
+        // Two link files naming Boots/Crocs still add it once: 5 MB own plus 15 MB.
+        assert_eq!(
+            cell_of(lines, "02").size.map(|size| size.disk),
+            Some(20 * mb + 20)
+        );
+        // The kit's own files plus the all/ textures it takes as Shared.
+        assert_eq!(
+            cell_of(lines, "K1").size.map(|size| size.disk),
+            Some(9 * mb + 100)
+        );
+        // The label measures every file the listing holds.
+        assert_eq!(row.label.size.map(|size| size.disk), Some(39 * mb + 130));
     }
 }
