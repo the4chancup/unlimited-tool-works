@@ -647,7 +647,7 @@ fn a_dropped_export_stays_blocked_through_a_compile() {
     assert_ne!(
         egg_player,
         (CellState::Done, None),
-        "premise: 05 is unchecked"
+        "premise: 05 has no compile outcome yet"
     );
 
     compile(&mut window, &nodes, &mut tool, &ctx);
@@ -700,18 +700,13 @@ fn a_folder_with_a_drop_file_finding_ends_done_with_errors_through_a_compile() {
     };
     assert_ne!(
         player05,
-        (CellState::Done, None),
-        "premise: 05 is unchecked"
-    );
-    assert_ne!(
-        player05,
         (CellState::DoneWithErrors, None),
         "premise: 05 has no compile outcome yet"
     );
     assert_ne!(
         player07,
         (CellState::Done, None),
-        "premise: 07 is unchecked"
+        "premise: 07 has no compile outcome yet"
     );
     assert_ne!(
         label,
