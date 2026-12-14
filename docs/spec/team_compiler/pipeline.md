@@ -2158,6 +2158,15 @@ not a serial scheduling requirement.
   point being speed. Its savefile failures stay Errors (exit 1), the new tree in place.
   `savefile_team_missing` and `savefile_player_missing` roll nothing back: the rest of the
   patch is applied.
+- **Run PES**: with `run_pes` on, the window starts `PES20{version}.exe` once a compile in the
+  normal or sideload mode ends with exit code 0, unless it was cancelled or that version is
+  already running. The condition is the exit code, not the deployment alone, because a run with
+  an Error exits 1 whether its install fell back or an export failed, and the member should see
+  that error before the game covers the window (`quick_compile_close_on_success` keeps the
+  window open for the same reason). A test compile writes nothing the game reads, so it never
+  starts the game. The command line never does either: scripts and build boxes run it, and a
+  game starting there is not wanted. The window starts it through sideload mode's Launch PES
+  button's launcher, so both start the same exe the same way.
 
 ### Run driver shapes
 

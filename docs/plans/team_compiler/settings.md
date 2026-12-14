@@ -14,14 +14,6 @@ What exists of this is in `spec/team_compiler/settings.md` "Common settings (stu
 | `fpc_hide_gloves_id` | - (new default 11) | The same for gloves; 11 to 100 |
 | `invert_number_scrolling` | - (new default off) | The wheel's step over a number box turned the other way, in every tool; sliders, toggles and combo boxes never follow it (`plans/core/gui.md` "The wheel over a value") |
 
-### Compiler settings
-
-What exists of this is in `spec/team_compiler/settings.md` "Compiler settings".
-
-| Setting | Old default | New default | Controls |
-|---|---|---|---|
-| `run_pes` | 0 | same | Launch PES after a compile in the window ends with no error, in the normal or sideload mode (`pipeline.md` "Run PES") |
-
 ### Path resolution
 
 What exists of this is in `spec/team_compiler/settings.md` "Path resolution".

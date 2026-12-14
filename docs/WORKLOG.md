@@ -83,11 +83,11 @@ each line saying what it waits on.
 - The Compiler's Sizes colouring and sorting (`sizes`): mapped and cut in four slices; the first, the
   colouring on disk, is merged (`sizes1`) and its built window matches the draft (`sizes1look`); its SWE-2
   round is briefed. The Sort control is merged too (`sizes3`) and seen in the built window, its SWE-2 round
-  owed. The VRAM sizes and the Disk | VRAM pair are briefed, to launch once `runpes` has merged.
+  owed. The VRAM sizes and the Disk | VRAM pair are a sidekick's (`sizes2a`).
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 round owed.
-  The `run_pes` setting is a sidekick's (`runpes`).
+  The `run_pes` setting is merged (`runpes`) and seen in the built window, its SWE-2 round owed.
 - A build for the maintainer to try the Compiler's and the upgrader's windows is packed and walked, its
   card on the tasks page (`testbuild`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -1321,10 +1321,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [ ] **sizes2** [after sizes1] Disk | VRAM: the VRAM size read from headers (a DDS's payload, a WESYS
          file's unpacked length, a texture in a picture format as DXT1 or DXT5 from its header's
          alpha), and the compile's real sizes after. In two slices:
-         - [ ] **sizes2a** the VRAM sizes the check's deep pass reads from the texture bytes it already holds
+         - [~] **sizes2a** the VRAM sizes the check's deep pass reads from the texture bytes it already holds
            (an FTEX's levels unpacked, a picture's DDS from its header), each cell's VRAM size, the legend's
-           Disk | VRAM pair, and the Sort in the chosen unit. Briefed (`.tmp/lead/brief_sizes2a_draft.md`);
-           it launches once `runpes` has merged, since both change `lib.rs`. Its VRAM tooltip leaves out the
+           Disk | VRAM pair, and the Sort in the chosen unit. A SWE-2 Flash Medium sidekick since 2026-12-14
+           10:34 in `4cc-studio-temp/sk_sizes2a` (branch `sk/sizes2a` at `29a72c295`, brief
+           `.tmp/brief_sizes2a.md` there). Its VRAM tooltip leaves out the
            draft's "exact after a compile" until `sizes2b`. Its look meets a difference older than it: the
            draft counts every archive, a `.zip` too, as shallow-checked (blue cells, no VRAM size before a
            compile), where the plan (`plans/team_compiler/pipeline.md`, "Only a `.7z` is checked shallowly
@@ -1382,13 +1383,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            tooltip; with a stand-in `PES2017.exe` running, the running tooltip took its place. In the
            sideload mode no badge showed and Launch PES was greyed, as in the draft
          - [ ] **S1toolbar2** its SWE-2 round (shipped code), once no Devin sidekick runs
-       - [~] **runpes** [after toolbar1] the `run_pes` setting (`plans/team_compiler/settings.md`,
-         `plans/team_compiler/pipeline.md` "Run PES"): the game started through Launch PES's launcher
+       - [x] **runpes** [after toolbar1] the `run_pes` setting (`spec/team_compiler/settings.md`,
+         `spec/team_compiler/pipeline.md` "Run PES"): the game started through Launch PES's launcher
          once a compile in the window ends with exit code 0 in the normal or sideload mode, never from
-         the command line (DECISIONS 2026-12-14); the settings row drafted in `index.html`. A SWE-2
-         Flash Medium sidekick since 2026-12-14 09:58 in `4cc-studio-temp/sk_runpes` (branch
-         `sk/runpes` at `ed0af318a`, brief `.tmp/brief_runpes.md` there). At its merge the lead moves
-         the setting's row and the Run PES paragraph from the plans to the spec
+         the command line (DECISIONS 2026-12-14), and the settings window's "Launch PES after
+         compiling" row. Built by a SWE-2 Flash Medium sidekick 2026-12-14 09:58 to 10:25
+         (`4cc-studio-temp/sk_runpes`, brief `.tmp/brief_runpes.md` there), landed first time, merged
+         2026-12-14 (`189f5e2ca`, merge `29a72c295`); the lead moved the row and the paragraph to the spec
+         - [x] **runpeslook** the settings row in the built window beside the draft, 2026-12-14 on a
+           release build of `29a72c295` from `look_grid` (captures `.tmp/lead/runpeslook/`, the draft's
+           `.tmp/vet/runpes_settings_after.png`): no difference. The row is the Compiler section's last,
+           unticked, under "Close after quick compile", and its tooltip holds the draft's text, led by its
+           key as every row's is
+         - [ ] **S1runpes** its SWE-2 round (shipped code), once no Devin sidekick runs
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is

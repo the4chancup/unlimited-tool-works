@@ -46,6 +46,7 @@ differing new default is a deliberate decision, explained in the Controls column
 | `pass_through` | 0 | same | Keep folders with errors instead of discarding them (cup DLC workflow) |
 | `teams_list_path` | `teams_list.txt` (hardcoded, beside the exe) | `teams_list.txt` | Location of the working teams list; relative paths resolve in the data directory (see "Path resolution"). Created from the embedded list on first run |
 | `quick_compile_close_on_success` | - | 0 | After a compile the `--gui` launch started (`UTW --gui compiler compile`, see "CLI"), close the window when the run exits with code 0 (no Error finding, so no export skipped for one, and no failed install in the game), unless Cancel was clicked during it. Any other end leaves it open so the grid and log can be reviewed. Warnings alone still close it, as a Red run with `pause_allow = 0` did not stop for them. Never applies to a Compile click |
+| `run_pes` | 0 | same | Launch PES after a compile in the window ends with no error, in the normal or sideload mode (`pipeline.md` "Run PES") |
 
 In the settings file the 0/1 settings are TOML booleans (`pass_through = false`).
 
@@ -53,7 +54,7 @@ A setting enters `TeamCompilerSettings` and `default_settings()` with the phase 
 it, not before, so no key is written that nothing honors yet. The compiler reads `cpk_name`,
 `output_folder_path`, `savefile_path`, `multicpk_mode`, `teams_cpk_name`, `cpk_part_max_size`,
 `bins_cpk_name`, `refs_cpk_name`, `dds_compression`, `strict_file_type_check`, `pass_through`
-and `teams_list_path`; its window reads `quick_compile_close_on_success`.
+and `teams_list_path`; its window reads `quick_compile_close_on_success` and `run_pes`.
 
 A missing key loads as its default. A key of the wrong type is a configuration error (exit code
 2, naming the key).
