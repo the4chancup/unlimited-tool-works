@@ -624,7 +624,8 @@ fn at_export(index: u64, event: PipelineEvent) -> PipelineEventEnvelope {
     }
 }
 
-/// The `migration_clean` finding the upgrade sends for an export it wrote.
+/// The `migration_clean` finding the upgrade sends for an export it wrote,
+/// after that export's `ExportProcessed`.
 fn written() -> PipelineEvent {
     PipelineEvent::Message(tool_message(
         Code::MigrationClean,

@@ -209,6 +209,7 @@ fn a_run_alone_draws_no_close_prompt() {
     let mut w = open("close_unasked", PesVersion::Pes21);
     let release = released_run(&mut w);
     let nodes = frames(&mut w, 3);
+    assert!(w.tool.run.is_some(), "premise: the run is in flight");
     assert_eq!(
         prompt_titles(&nodes),
         0,

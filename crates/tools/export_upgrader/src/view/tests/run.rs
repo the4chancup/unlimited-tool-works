@@ -1,5 +1,6 @@
 //! The run's own checks: an Upgrade click the argument parser refuses
-//! still reaches the log.
+//! still reaches the log, and after a cancel the grid, the strip's line and
+//! Switch to the Compiler show what the run wrote before it stopped.
 
 use std::fs;
 
@@ -59,8 +60,8 @@ fn cancel_stops_the_run_and_the_window_shows_what_it_wrote() {
         &mut w,
         &["co Autumn", "co Summer"],
         vec![
-            at_export(0, written()),
             at_export(0, PipelineEvent::ExportProcessed { export_id: INPUT }),
+            at_export(0, written()),
             at_export(1, PipelineEvent::Output("Upgrading co Summer".to_owned())),
         ],
         Vec::new(),
@@ -122,15 +123,15 @@ fn a_cancel_after_the_first_export_gives_it_its_outcome() {
     draw_empty(&mut w);
     read_to_end(&mut w);
 
-    // The events end at the first export's ExportProcessed: no event of the
-    // second has passed it, so only the cancel's own pass can give the first
-    // export its outcome.
+    // The events end with the first export's, in the upgrade's order (its
+    // ExportProcessed, then its verdict): no event of the second has passed
+    // it, so only the cancel's own pass can give the first export its outcome.
     let (release, cancel) = scripted_run(
         &mut w,
         &["co Autumn", "co Summer"],
         vec![
-            at_export(0, written()),
             at_export(0, PipelineEvent::ExportProcessed { export_id: INPUT }),
+            at_export(0, written()),
         ],
         Vec::new(),
     );

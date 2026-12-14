@@ -66,14 +66,14 @@ each line saying what it waits on.
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
   per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round owed, and the
   first test of a real compile into the cells is merged (`rundrop`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1rundrop`), Astra's round owed;
-  the light bar on a cell in flight is merged (`runbar`), its round owed. The thirteen mutants the last mutation run missed in
+  the light bar on a cell in flight is merged (`runbar`), its round running (`S1runbar`). The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
   (`F697SURV`); the pipeline after them passed its gates and left 4 mutants alive (`CK4CBD`), which are
   answered (`4CBDSURV`); the pipeline over them and the strip (`CK4258`) passed its gates and left 6 mutants
   alive and a test that failed in its recheck's copy, all answered (`4258SURV`); the pipeline over them
-  (`CK4258b`) passed its gates and left 7 mutants alive, answered and merged (`BB1FSURV`), its SWE-2 round owed;
+  (`CK4258b`) passed its gates and left 7 mutants alive, answered and merged (`BB1FSURV`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1bb1fsurv`), Astra's round owed;
   the pipeline over them and the run's slices passed its gates and left 10 mutants alive (`CK6AE7`), all
   answered (`6AE7SURV`), their SWE-2 round owed.
 - A build for the maintainer to try the Compiler's and the upgrader's windows is packed and walked, its
@@ -116,8 +116,8 @@ each line saying what it waits on.
 - Astra's second round over the shell's unread commits (`A1ushell2`) ruled: 15 of 21 accepted, one on a real
   input (a PES folder setting holding the exe's own path is called missing); its fixes merged
   (`a1ushell2fix`); their SWE-2 loop (`S1a1ushell2fix`) ended with its first round, none of its 6 accepted
-  on a real input, its closing fixes made (`s1a1ushell2fixfix`); Astra's next round on the shell waits for
-  a Codex window.
+  on a real input, its closing fixes made (`s1a1ushell2fixfix`). Astra's round over the shell's last two
+  unread commits is running (`A1ushell3`); its next rounds on the shell wait for a Codex window.
 - Astra's second round over the Compiler's multi-CPK fixes (`A2cobfix2`) ruled: 8 of 16 accepted, none on a
   real input, which ends its loop; its fixes merged (`a2cobfix2fix`), with the checkpoint's last two
   survivors.
@@ -1223,8 +1223,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          removed). Its look in the built window taken in `testbuild`'s walk: a short light bar at the
          bottom-left of the cell in flight (`.tmp/lead/testbuild_walk/25_s3.png`), on the tasks card for
          the maintainer to judge
-         - [ ] **S1runbar** its SWE-2 round (shipped code), briefed (`.tmp/s1runbar_brief.md`, in
-           `4cc-studio-temp/review_runbar` at `6ae75a1e0`), run once the rounds before it end
+         - [~] **S1runbar** its SWE-2 round (shipped code), briefed (`.tmp/s1runbar_brief.md`, in
+           `4cc-studio-temp/review_runbar` at `6ae75a1e0`), running since 2026-12-14 05:08
        - [x] **rundrop** [after runevents, runcells] TC-GUI-14's test through the Compiler's window: a
          dropped export's cells stay blocked through a compile, no task of it runs, and a folder with a
          DropFile finding ends done with errors. The blocked cell's cause line is already built
@@ -11675,9 +11675,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         that wrote nothing, a run in flight drawing no close prompt, and the prompt's own module testing
                         its buttons and Escape); `tick_reads`' `read_len` mutant runs only on a panicked read and
                         `pass_exports`' `>=` recomputes the same rows, both excluded in `.cargo/mutants.toml`
-                        - [ ] **S1bb1fsurv** its SWE-2 round (five tests and two exclusions; shipped code's tests),
-                          briefed (`.tmp/s1bb1fsurv_brief.md`, in `4cc-studio-temp/review_tests` at `f3013f0ce`),
-                          run once no Devin sidekick runs
+                        - [x] **S1bb1fsurv** its SWE-2 round (five tests and two exclusions; shipped code's tests),
+                          brief `.tmp/s1bb1fsurv_brief.md`, in `4cc-studio-temp/review_tests` at `f3013f0ce`, ran
+                          2026-12-14 04:47 to about 05:07, ruled 05:18 (the rulings' "Round S1bb1fsurv"): 2 of 4
+                          accepted, none on a real input, so the SWE loop ends. The lead's fixes, owing no round:
+                          the cancel tests send an export's events in the upgrade's order (its end, then its
+                          verdict), seen red on a version that ends an export only once it is marked written; the
+                          close test asserts its run is in flight; two comments
+                          - [ ] **A1bb1fsurv** Astra's round over `BB1FSURV`'s tests and these fixes (the upgrader's
+                            tier), once the rounds queued before it allow
                     - [x] **CK6AE7** the checkpoint pipeline over main past `CK4258b` (`just pipeline --remote`):
                       `a1autorunfix`, `rundrop`, `bb1fsurv` and `runbar`, merged since (the overseer's firing 242
                       found it not started). Ran 2026-12-14 02:29 to 03:35 (`.tmp/pipeline_ck6ae7.log`): the
@@ -12812,7 +12818,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             at `2167072cd` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell2.diff`, 65 KB with the waits' 91
             swap-only hunks left out by `.tmp/lead/filter_wait_hunks.py`), for the Codex queue after `A2ushell1`
             and `A1findings`
-        - [ ] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB)
+        - [~] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB), running on Codex since 2026-12-14 05:12
+          from `4cc-studio-temp/review_a1ushell3`, a worktree at `5ce9a616f`, so it reads the code after the
+          earlier shell rounds' fixes (log `.tmp/a1ushell3.run.log` there)
         - [ ] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB)
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
