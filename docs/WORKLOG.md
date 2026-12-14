@@ -4205,7 +4205,9 @@ and no phase closes with one outstanding.
   Probe fired 2026-12-13 ~21:25 on no run of ours: a `claude.exe auth status --json` from the Claude Agent
   SDK's npx cache (started 21:20:49, its parent gone), one thread and no DLL outside `C:\Windows`
   (`.tmp/lead/stopped_modules.py`): created suspended and never resumed, as Firefox's `crashhelper.exe` was;
-  no Windhawk module. Left alone (the host's), the watcher's first reading holding it.
+  no Windhawk module. Left alone (the host's), the watcher's first reading holding it. Still there
+  2026-12-14 16:18, pid 7468, the same command, parent 11908 gone; none of the day's wakes came from this
+  probe (the overseer's firing 256 asked; answered from this entry).
   The Windhawk setting waits on the maintainer: `docs/maintainer/questions.html` "Has Windhawk been set to
   leave build processes alone"
 - [x] **OVRULES** the overseer reads the global `CLAUDE.md` and `rules/*.md` ahead of the project's rules
