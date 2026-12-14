@@ -64,7 +64,7 @@ each line saying what it waits on.
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
-  per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round ruled (`S2runcells`), its fixes a sidekick's (`s2runcellsfix`) and a third round owed, and the
+  per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round ruled (`S2runcells`), its fixes merged (`s2runcellsfix`) and a third round owed, and the
   first test of a real compile into the cells is merged (`rundrop`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1rundrop`), Astra's round owed;
   the light bar on a cell in flight is merged (`runbar`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1runbar`), Astra's round owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
@@ -86,6 +86,7 @@ each line saying what it waits on.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 round owed.
+  The `run_pes` setting is a sidekick's (`runpes`).
 - A build for the maintainer to try the Compiler's and the upgrader's windows is packed and walked, its
   card on the tasks page (`testbuild`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -1234,12 +1235,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                load, the outcomes wait for the next input after the post-run check (G3). The rest are test
                gaps: label tests a check ring satisfies, invented paths where a folder's tasks share one, a
                detail-window assertion the log satisfies, and the label's and a lower ring's cases untested
-               - [~] **s2runcellsfix** the round's accepted concerns fixed in one slice, a sidekick's, its
-                 PREVENTION rows landing with it: an event whose export has no layout is kept aside and
-                 placed again when the check's rows arrive, in the same frame. A SWE-2 Flash Medium
-                 sidekick in `4cc-studio-temp/sk_s2runcellsfix` (brief `.tmp/brief_s2runcellsfix.md` there),
-                 from the merge of `sizes3`
-               - [ ] **S3runcells** the loop's third round, over `s2runcellsfix`
+               - [x] **s2runcellsfix** the round's accepted concerns fixed in one slice, its PREVENTION
+                 rows written: an event whose export has no layout is kept aside and placed again when a
+                 check's rows arrive, in the same frame. Built by a SWE-2 Flash Medium sidekick 2026-12-14
+                 09:21 to 09:51 (`4cc-studio-temp/sk_s2runcellsfix`, brief `.tmp/brief_s2runcellsfix.md`
+                 there), every test red on its ruling's wrong version; the lead's review swapped a
+                 hand-written row walk for `export_grid::cell_places`. Merged 2026-12-14 (`6d7c58257`,
+                 merge `ed0af318a`)
+               - [ ] **S3runcells** the loop's third round, over `s2runcellsfix` (`6d7c58257`), once no
+                 Devin sidekick runs
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time a frame first found the cell in
          flight, stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `6ae75a1e0`): SWE-2 Flash, 22
@@ -1321,8 +1325,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          one helper. Built by a SWE-2 Flash Medium sidekick 2026-12-14 08:47 to 09:15
          (`4cc-studio-temp/sk_sizes3`, brief `.tmp/brief_sizes3.md` there), merged 2026-12-14
          (`e25fcff33`, merge `2137a9b90`)
-         - [ ] **sizes3look** the built window's Sort combo beside the draft's legend, a pick reordering
-           the rows
+         - [x] **sizes3look** the built window's Sort combo beside the draft's legend, a pick reordering
+           the rows, 2026-12-14 (captures `.tmp/lead/sizes3look/`, the draft's `.tmp/vet/sizes3_sort_after.png`).
+           The combo lists the draft's four names, and Largest export put the export over 500 MB first.
+           The "Sort" label was brighter than the draft's weak text: fixed by the lead (`1c449e73a`,
+           its test seen red on the old label), seen built after the fix; `S1sizes3` covers it
          - [ ] **S1sizes3** its SWE-2 round (shipped code), once no Devin sidekick runs
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total
@@ -1363,11 +1370,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            tooltip; with a stand-in `PES2017.exe` running, the running tooltip took its place. In the
            sideload mode no badge showed and Launch PES was greyed, as in the draft
          - [ ] **S1toolbar2** its SWE-2 round (shipped code), once no Devin sidekick runs
-       - [ ] **runpes** [after toolbar1] the `run_pes` setting (`plans/team_compiler/settings.md`,
+       - [~] **runpes** [after toolbar1] the `run_pes` setting (`plans/team_compiler/settings.md`,
          `plans/team_compiler/pipeline.md` "Run PES"): the game started through Launch PES's launcher
          once a compile in the window ends with exit code 0 in the normal or sideload mode, never from
-         the command line (DECISIONS 2026-12-14); the settings row drafted in `index.html`. Briefed
-         2026-12-14; it changes `lib.rs`' `tick` too, so it launches after `s2runcellsfix` merges
+         the command line (DECISIONS 2026-12-14); the settings row drafted in `index.html`. A SWE-2
+         Flash Medium sidekick since 2026-12-14 09:58 in `4cc-studio-temp/sk_runpes` (branch
+         `sk/runpes` at `ed0af318a`, brief `.tmp/brief_runpes.md` there). At its merge the lead moves
+         the setting's row and the Run PES paragraph from the plans to the spec
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
