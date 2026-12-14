@@ -5,7 +5,6 @@
 use std::time::Instant;
 
 use export_grid::{Cell, CellState, Row, cell_places};
-use pes_version::PesVersion;
 use studio_core::widgets::{
     StripCount, StripPart, add_enabled, counts, menu_above, menu_separator, resting_edge,
     show_strip,
@@ -15,7 +14,7 @@ use studio_core::{LogFilter, LogPanel, Severity, ToolContext};
 use crate::cli::{self, Mode};
 use crate::gui_run::RunLog;
 use crate::messages::TOOL_ID;
-use crate::view::Intent;
+use crate::view::{GridDetail, Intent};
 
 /// The room between the strip and the button (the draft's `.tc-bar` gap).
 const GAP: f32 = 8.0;
@@ -27,6 +26,10 @@ const MAIN_MIN_WIDTH: f32 = 150.0;
 /// The disabled tooltip of the sideload menu entry and of the main part while its picked
 /// sideload mode has no runtime on the selected PES version.
 const SIDELOAD_UNSERVED_TIP: &str = "No runtime serves sideloaded files on PES 2015 and 2016";
+/// The badge's tooltip while the selected version's game runs.
+const BADGE_RUNNING: &str = "PES is running: the compile cannot replace the installed CPKs. Close the game, or the run writes to the output folder only";
+/// The badge's tooltip while the game's `download/` needs administrator rights.
+const BADGE_ELEVATION: &str = "The game folder needs administrator rights to write to. Restart the app as administrator, or the run writes to the output folder only";
 
 /// The grid summed up: its rows, how many of them a Compile skips, and how many of the others
 /// have an error or a warning.
@@ -185,6 +188,21 @@ pub(crate) fn mode_label(mode: Mode) -> &'static str {
     }
 }
 
+/// The Compile button's writability badge tooltip, `None` outside the installing mode, the
+/// only one that degrades when the game's `download/` cannot take the CPKs. `running` (the
+/// selected version among the probe's) wins over `elevation_needed` (the check's refused
+/// write probe while the app is not elevated): the badge holds one reason, and closing the
+/// game is the remedy at hand.
+pub(super) fn badge(mode: Mode, running: bool, elevation_needed: bool) -> Option<&'static str> {
+    if mode != Mode::Normal {
+        return None;
+    }
+    if running {
+        return Some(BADGE_RUNNING);
+    }
+    elevation_needed.then_some(BADGE_ELEVATION)
+}
+
 /// The arrow's menu (the draft's `modeMenu`): the three output modes, a pick writing
 /// `mode` and so relabelling the main part for the session, then Open output folder
 /// and Copy report. `served` is whether a sideloading runtime exists for the selected
@@ -230,14 +248,16 @@ fn mode_menu(ui: &mut egui::Ui, log: &RunLog, mode: &mut Mode, served: bool) -> 
 /// Draws the toolbar as a bottom panel of `ui`: the strip ([`strip_parts`]), the Compile
 /// split button, and the Launch PES and Upgrade DpFileList buttons beside it when they
 /// apply. The split button's main part
-/// runs a `mode` compile ([`compile_state`]): it reads Cancel while a compile runs, and is
-/// disabled while the DpFileList upgrade runs, in the installing mode alone while `log`'s
-/// findings say the game's list is the cup's outdated one, and in the sideload mode while
-/// the selected PES version has no runtime to serve it. Its arrow opens the mode menu,
-/// disabled while a run is in flight. While `mode` is the sideload one, the Launch PES
-/// button starts the selected version's game; it is disabled while the selected version
-/// is among `running_versions`, the versions the running-PES probe last reported. A
-/// click on a count shows only its lines in `panel`.
+/// runs a compile of `detail.mode` ([`compile_state`]): it reads Cancel while a compile runs,
+/// and is disabled while the DpFileList upgrade runs, in the installing mode alone while
+/// `log`'s findings say the game's list is the cup's outdated one, and in the sideload mode
+/// while the selected PES version has no runtime to serve it. Its arrow opens the mode menu,
+/// disabled while a run is in flight. In the installing mode alone, a `⚠` badge beside the
+/// button names why the run would degrade: the selected version among
+/// `detail.running_versions`, else `detail.elevation_needed`. While `detail.mode` is the
+/// sideload one, the Launch PES button starts the selected version's game; it is disabled
+/// while the selected version is among `detail.running_versions`, the versions the
+/// running-PES probe last reported. A click on a count shows only its lines in `panel`.
 /// The `Intent` a click asked for, when one was made this frame.
 pub(crate) fn show(
     ui: &mut egui::Ui,
@@ -245,8 +265,7 @@ pub(crate) fn show(
     panel: &mut LogPanel,
     rows: &[Row],
     log: &RunLog,
-    mode: &mut Mode,
-    running_versions: &[PesVersion],
+    detail: &mut GridDetail,
 ) -> Option<Intent> {
     let running = log.is_running();
     let served = cli::sideload_served(ctx.common().pes_version);
@@ -257,6 +276,7 @@ pub(crate) fn show(
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.x = GAP;
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let mode = &mut detail.mode;
                 let mut intent = None;
                 // The draft's `.tc-split`: the arrow at the row's right edge, the main
                 // part meeting it at its left, their shared corners square. The gap
@@ -304,6 +324,14 @@ pub(crate) fn show(
                         }
                     });
                 }
+                if let Some(tip) = badge(
+                    *mode,
+                    detail.running_versions.contains(&ctx.common().pes_version),
+                    detail.elevation_needed,
+                ) {
+                    ui.colored_label(ui.visuals().warn_fg_color, "⚠")
+                        .on_hover_text(tip);
+                }
                 if let Some(asked) =
                     menu_above(&arrow, |ui| mode_menu(ui, log, mode, served)).flatten()
                 {
@@ -336,7 +364,7 @@ pub(crate) fn show(
                 // and on every version, disabled while the selected one runs.
                 if *mode == Mode::Sideload {
                     let version = ctx.common().pes_version;
-                    let runs = running_versions.contains(&version);
+                    let runs = detail.running_versions.contains(&version);
                     let launch = add_enabled(ui, !runs, egui::Button::new("Launch PES"));
                     let launch = if runs {
                         launch.on_disabled_hover_text(format!(

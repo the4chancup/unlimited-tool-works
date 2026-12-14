@@ -155,10 +155,14 @@ pub(crate) struct GridDetail {
     /// compile ran. The run's end closes it unanswered, the window staying.
     pub(crate) close_prompt: bool,
     /// The PES versions the running-PES probe last reported: `Tool::tick` reads the
-    /// probe at most once every 5 seconds, and only while the sideload mode is
-    /// picked, so the Launch PES button's disabled state may lag a launch or an
-    /// exit by that much.
+    /// probe at most once every 5 seconds, and only while the Compile or the sideload
+    /// mode is picked, so the Launch PES button's disabled state and the Compile
+    /// button's badge may lag a launch or an exit by that much.
     pub(crate) running_versions: Vec<PesVersion>,
+    /// Whether the last check found the game's `download/` refusing the run's CPKs for
+    /// want of rights, while the app is not elevated: the Compile button's badge's
+    /// elevation reason.
+    pub(crate) elevation_needed: bool,
     /// What the grid's cells are coloured by: their check state, or their size on
     /// disk, for the session.
     colouring: Colouring,
@@ -181,6 +185,7 @@ impl GridDetail {
             dpfl_dialog: None,
             close_prompt: false,
             running_versions: Vec::new(),
+            elevation_needed: false,
             colouring: Colouring::Status,
             file_manager: Box::new(open_in_file_manager),
         }
@@ -246,15 +251,7 @@ pub(crate) fn show(
     {
         detail.state.go_to(cell.clone());
     }
-    let mut intent = toolbar::show(
-        ui,
-        ctx,
-        panel,
-        rows,
-        log,
-        &mut detail.mode,
-        &detail.running_versions,
-    );
+    let mut intent = toolbar::show(ui, ctx, panel, rows, log, detail);
     let colouring = detail.colouring;
     let content = match colouring {
         Colouring::Status => LegendContent::States(&LEGEND),

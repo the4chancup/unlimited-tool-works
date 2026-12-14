@@ -31,13 +31,15 @@ use crate::reader::{self, SourceKind};
 use crate::validation::{CheckedSource, KitMenu};
 
 /// What a check's thread hands back: the rows, their `Layout`s by row key (where a run's
-/// tasks and findings land), the run-scoped findings, the teams list the check read and
-/// the file it read it from, or the text of the refusal's `Error - ` line.
+/// tasks and findings land), the run-scoped findings, whether a CPK the run installs cannot
+/// be written for want of rights, the teams list the check read and the file it read it
+/// from, or the text of the refusal's `Error - ` line.
 type Outcome = Result<
     (
         Vec<Row>,
         BTreeMap<String, Layout>,
         Vec<Message>,
+        bool,
         TeamsList,
         Option<PathBuf>,
     ),
@@ -50,14 +52,15 @@ pub(crate) enum Polled {
     /// No check ended since the last poll.
     Nothing,
     /// A check ended: its rows replaced the grid's, and its run-scoped findings
-    /// ([`LiveCheck::list_findings`]) the last check's.
+    /// ([`LiveCheck::list_findings`]) and download refusal ([`LiveCheck::download_refused`])
+    /// the last check's.
     Rows,
     /// A check ended refused: the text of its `Error - ` line, for the log.
     Refused(String),
 }
 
-/// The grid's check: the rows of the last check that ended and its run-scoped findings,
-/// and the check in flight.
+/// The grid's check: the rows of the last check that ended, its run-scoped findings and
+/// its download refusal, and the check in flight.
 #[derive(Default)]
 pub(crate) struct LiveCheck {
     rows: Vec<Row>,
@@ -69,6 +72,9 @@ pub(crate) struct LiveCheck {
     /// The findings `rows`' check made about the run rather than one export: a skipped
     /// `.upgrading` staging folder's, `no_exports_found`, and the game's `DpFileList.bin`'s.
     list: Vec<Message>,
+    /// Whether `rows`' check found a CPK the run installs cannot be written in the game's
+    /// `download/` for want of rights.
+    download_refused: bool,
     /// The teams list `rows`' check read; `None` before a check has ended.
     teams_list: Option<TeamsList>,
     /// The file `rows`' check read `teams_list` from; `None` before a check has ended,
@@ -109,13 +115,14 @@ impl LiveCheck {
             return Polled::Nothing;
         }
         match outcome {
-            Ok(Ok((rows, layouts, list, teams_list, teams_list_file))) => {
+            Ok(Ok((rows, layouts, list, download_refused, teams_list, teams_list_file))) => {
                 // Replaced together: a list older than the rows would gate Compile on a
                 // `DpFileList.bin` that may have changed since, and a file older than
                 // the list would take an ID write to a list the check never read.
                 self.rows = rows;
                 self.layouts = layouts;
                 self.list = list;
+                self.download_refused = download_refused;
                 self.teams_list = Some(teams_list);
                 self.teams_list_file = teams_list_file;
                 self.rows_version += 1;
@@ -155,9 +162,15 @@ impl LiveCheck {
     /// `.upgrading` staging folder's `export_upgrade_unfinished` and `no_exports_found`, as
     /// `check` reports them, then the findings about the game's `DpFileList.bin`
     /// (`compile::list_findings` as a normal compile's preflight makes them); a refused
-    /// check keeps the last ones.
+    /// check keeps the last ones. The same check's download verdict is `download_refused`.
     pub(crate) fn list_findings(&self) -> &[Message] {
         &self.list
+    }
+
+    /// Whether the last check found a CPK the run installs cannot be written in the game's
+    /// `download/` for want of rights; a refused check keeps the last verdict.
+    pub(crate) fn download_refused(&self) -> bool {
+        self.download_refused
     }
 
     /// The teams list the last check that ended read; `None` before one has.
@@ -175,7 +188,8 @@ impl LiveCheck {
 /// The check a thread runs: `check` with no arguments, its preflight included, each export's
 /// outcome made a row, and the findings about the run rather than one export (the
 /// `.upgrading` staging folders' and the validate pass's, as `check` reports them, then the
-/// `DpFileList.bin` ones a normal compile's preflight would report).
+/// `DpFileList.bin` ones a normal compile's preflight would report) with the download
+/// folder's writability verdict beside them.
 fn check_rows(ctx: &ToolContext) -> Outcome {
     let inputs = cli::check_inputs(ctx).map_err(|error| error.to_string())?;
     let discovery = reader::discover(&inputs.exports_root, &inputs.exports)
@@ -204,18 +218,23 @@ fn check_rows(ctx: &ToolContext) -> Outcome {
         }
         rows.push(row);
     }
-    list.extend(compile::list_findings(
-        &inputs,
-        referees,
-        ctx.paths().data_dir.as_deref(),
-    ));
+    let (compile_list, download_refused) =
+        compile::list_findings(&inputs, referees, ctx.paths().data_dir.as_deref());
+    list.extend(compile_list);
     // The file the list was read from, as `load_teams_list` resolves it: an ID the
     // grid writes goes back to this file, whatever the setting says by then.
     let teams_list_file = cli::teams_list_path(
         &inputs.settings.teams_list_path,
         ctx.paths().data_dir.as_deref(),
     );
-    Ok((rows, layouts, list, inputs.teams_list, teams_list_file))
+    Ok((
+        rows,
+        layouts,
+        list,
+        download_refused,
+        inputs.teams_list,
+        teams_list_file,
+    ))
 }
 
 /// The message a row shows in place of its cells when `message` is one of the two that leave
@@ -1141,13 +1160,14 @@ impl LiveCheck {
                 .map_err(|_| "the test dropped its check".to_owned())?;
             let teams_list =
                 TeamsList::parse("ID\tName\n").expect("a header alone is a teams list");
-            Ok((rows, BTreeMap::new(), Vec::new(), teams_list, None))
+            Ok((rows, BTreeMap::new(), Vec::new(), false, teams_list, None))
         });
         LiveCheck {
             rows: Vec::new(),
             layouts: BTreeMap::new(),
             rows_version: 0,
             list: Vec::new(),
+            download_refused: false,
             teams_list: None,
             teams_list_file: None,
             running: Some(running),

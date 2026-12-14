@@ -444,7 +444,7 @@ fn cpks_missing(download: &Path, installed: &[String], own: &[String]) -> Option
 /// failure is the path that cannot be written and the error. An old CPK that cannot be opened
 /// for another reason than access denied is in use, by PES most likely, which may be closed
 /// before the run ends: the deployment meets the lock if it is not, so the probe passes.
-fn probe_download(download: &Path, name: &str) -> Result<(), (PathBuf, io::Error)> {
+pub(crate) fn probe_download(download: &Path, name: &str) -> Result<(), (PathBuf, io::Error)> {
     let old = download.join(name);
     match fs::OpenOptions::new().write(true).open(&old) {
         Ok(_) => Ok(()),
