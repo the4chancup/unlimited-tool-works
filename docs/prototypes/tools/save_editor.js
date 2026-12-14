@@ -4957,6 +4957,8 @@ function teamSelector(withAll) {
     S.teamSel, v => {
       S.teamSel = v;
       if (v !== "all" && S.sel.team !== Number(v)) S.sel = { team: Number(v) };
+      // On Squad another team's table shows its active cell, even after a clear.
+      if (S.squad) SQ.none = false;
     });
   sel.id = "team-sel";
   // Under the teams, the category that shortens them, and the list with them: a cup save
@@ -8631,6 +8633,8 @@ function diffRowDraw(field, o, n) {
 // the selection follow.
 function jumpToPlayer(teamId, slot) {
   S.teamSel = String(teamId); S.sel = { team: teamId, slot };
+  // On Squad the active cell goes to his row, shown again after a clear.
+  if (S.squad) { SQ.follow = true; SQ.none = false; }
 }
 // The team half of a row click's jump: the team row's selection.
 function jumpToTeam(teamId) {

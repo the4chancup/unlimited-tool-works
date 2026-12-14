@@ -172,6 +172,42 @@ bottom and paste the text into the chat.</p>
   <textarea class="own" placeholder="How to change it, or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="squad-after-clear">
+  <h3>On Squad, after a click on the table's empty space has cleared the selection</h3>
+  <p class="from">From: <code>DECISIONS.md</code> "a cleared Squad selection shows its active cell again on
+  a selection from elsewhere" and "after a cleared Squad selection, a Ctrl+click or Shift+click selects
+  its cell alone" (2026-12-14); <code>plans/save_editor.md</code>, the bullet "Clearing the selection"</p>
+  <p>Your ask was the clearing itself. Two choices around it are mine:</p>
+  <ul>
+    <li>Switching to Squad, picking another team or selecting a player outside the table (a Live
+    AATF row) shows the active cell again, on the selected player's row. The look passed over keeps
+    it hidden, so the next arrow key would show it in a place the member never saw it move to.</li>
+    <li>The first click on a cell after a clear selects that cell alone, with Ctrl or Shift held
+    too. The look passed over, the draft's first version, kept the hidden cell: a Ctrl+click
+    selected it as well, and a Shift+click selected a block reaching back to it.</li>
+  </ul>
+  <div class="shots">
+    <figure><img src="img/squad_clear_cleared.png" alt="The Squad table with no cell outlined or washed"><figcaption>Cleared: 03's Nation was the active cell</figcaption></figure>
+    <figure><img src="img/squad_clear_shown.png" alt="The same table with 03's Nation outlined again"><figcaption>After Stats, then Squad: shown again</figcaption></figure>
+    <figure><img src="img/squad_clear_ctrl.png" alt="The table after a clear and a Ctrl+click on 06's Nation, that cell alone outlined"><figcaption>Cleared, then 06's Nation Ctrl+clicked: that cell alone</figcaption></figure>
+  </div>
+  <p><b>The <code>spolsky</code> checks:</b></p>
+  <ol>
+    <li>Works with no help text: the outline coming back shows where the next key acts. No change.</li>
+    <li>The controls explain themselves: no new control. No change.</li>
+    <li>Someone who reads nothing: a Ctrl+click after a clear gives the one cell they see selected,
+    never one they cannot see. This is what changed the draft.</li>
+    <li>A question that says the member erred: none is asked. No change.</li>
+    <li>Every word earning its place: no new words on screen. No change.</li>
+    <li>A cold run: none, since no screen or flow is new.</li>
+  </ol>
+  <div class="options">
+    <label class="opt"><input type="radio" value="keep"><b>Keep it</b></label>
+    <label class="opt"><input type="radio" value="change"><b>Change it</b></label>
+  </div>
+  <textarea class="own" placeholder="How to change it, or a note (optional)"></textarea>
+</section>
+
 
 <div class="picks">
   <button id="copy">Copy my answers</button>

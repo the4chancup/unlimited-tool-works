@@ -1327,7 +1327,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (an FTEX's levels unpacked, a picture's DDS from its header), each cell's VRAM size, the legend's
            Disk | VRAM pair, and the Sort in the chosen unit. A SWE-2 Flash Medium sidekick since 2026-12-14
            10:34 in `4cc-studio-temp/sk_sizes2a` (branch `sk/sizes2a` at `29a72c295`, brief
-           `.tmp/brief_sizes2a.md` there). Its VRAM tooltip leaves out the
+           `.tmp/brief_sizes2a.md` there), ended 11:29 (exit 0, report `.tmp/brief_sizes2a.notes.md` there),
+           its review next. Its VRAM tooltip leaves out the
            draft's "exact after a compile" until `sizes2b`. Its look meets a difference older than it: the
            draft counts every archive, a `.zip` too, as shallow-checked (blue cells, no VRAM size before a
            compile), where the plan (`plans/team_compiler/pipeline.md`, "Only a `.7z` is checked shallowly
@@ -2778,9 +2779,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           in Firefox and Chromium, the draft's window maximized: a dragged block, then a press under the rows,
           leaves no cell selected or active, a digit types nothing, and Down brings back the active cell where it
           was. Not tried: a press on a classic scroll bar keeping the selection (headless browsers draw overlay
-          bars, which take no room). Built with `sqmargin` in one SWE-2 Flash slice in `4cc-studio-temp/sk_sqclear`
-          (brief `.tmp/brief_sqclear.md` there, draft `.tmp/lead/brief_sqclear_draft.md`), SE-GUI-109 extended;
-          its Ctrl+C and Ctrl+V are `cellcopy`'s; DECISIONS 2026-12-14 shows the active cell again on a selection
+          bars, which take no room). Built with `sqmargin` in one SWE-2 Flash slice, since 2026-12-14 10:54 in
+          `4cc-studio-temp/sk_sqclear` at `687810608` (brief `.tmp/brief_sqclear.md` there, draft
+          `.tmp/lead/brief_sqclear_draft.md`), SE-GUI-109 extended; after a clear a Ctrl+click or Shift+click
+          selects its cell alone (DECISIONS 2026-12-14, the draft's `pressRow`); both choices pictured on the
+          `ui_decisions.html` card `squad-after-clear`, the draft's Live AATF jump and team pick now showing the
+          cell again too (`.tmp/lead/squad_clear_follow_probe.py`, `squad_clear_press_probe.py`). The sidekick
+          ended 11:20 (report `.tmp/brief_sqclear.notes.md` there), its code as briefed, with two existing tests
+          failing: the lead's look found a real fault in one, a key's reveal stopping 3.6 points short of the
+          narrower frame (`the_active_cell_is_kept_in_view`, column 72's offset unchanged), and the other bound to
+          the old width; rework 1 since 11:31 on the same session (`.tmp/brief_sqclear_r1.md` there: the reveal,
+          the width-bound test's window, the comments on `inset` that said a wrong fact); its Ctrl+C and Ctrl+V are `cellcopy`'s; DECISIONS 2026-12-14 shows the active cell again on a selection
           made elsewhere
         - [x] **sqboxblock** the build: a click on a selected card's box flips every selected card in a block too,
           not only in cells selected apart (the maintainer, 2026-12-12: it failed after a drag). Built by `sparse`
@@ -4083,6 +4092,13 @@ and no phase closes with one outstanding.
   (`.tmp/lead/rulings_gamefiles.md`) and its fixes made by the lead (claude-config-share `8ea69e2` and
   `9b7912f`, 33 tests, each of eight wrong versions red, `.tmp/lead/watchgapfix_perturb.py`), installed
   with `install.py watch`
+  - [x] **watchjunction** 2026-12-14, claude-config-share `f5955c7`: the hook compared log paths as typed, so
+    `sqclear`'s run, reporting its log under `G:/scratch` while the watcher named it under `C:/Data`'s
+    junction, was called unwatched and cost a restart (the overseer's firing 251). Each log and root is now
+    compared with its junctions followed; four tests on a real junction, three red on the old code, the fourth
+    red with the log's own resolving taken out; 37 pass. Not run on Linux
+  - [ ] **S1watchjunction** its one SWE-2 round (a hook's change after a wrong result in real use), once no
+    Devin sidekick runs
 - [/] **HANDOVERGATE2** 2026-12-09: the check that the lead reads the handover after a compaction, back as
   a hook of its own. The first one (`handovergate`, 2026-11-29) lived in `karpathy_gate.py`, which
   claude-config-share `05c12de` removed on 2026-11-30 with the hook that held calls until
