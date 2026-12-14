@@ -833,6 +833,7 @@ row is edited afterwards.
 | 2026-12-14 | A test must fail for its reason | SWE-2 rounds | The grid's test harness dropped each shape's clip, and the one phase tested was half-way, so the bar drawn unclipped over its neighbours, or kept inside its cell, passed (S1runbar-G2) | 2: the harness keeps the clips, and a test reads the bar's clip and its entry from outside the cell, seen red on both | |
 | 2026-12-14 | A test must fail for its reason | SWE-2 rounds | Every test of the light bar had one cell in flight, so one start shared by every cell, their bars moving in step, passed (S1runbar-G3) | 2: two-cell tests in the grid and the Compiler, seen red on a shared start | |
 | 2026-12-14 | A test must fail for its reason | SWE-2 rounds | The test that a frame with nothing new rebuilds no row read only the run's counter, so rows rebuilt every frame passed (S1runbar-G5) | 2: the test asserts the shown rows were not rebuilt, seen red with the rebuild's early return removed | |
+| 2026-12-14 | A detached run's start is read | The lead's own shell | A run refused at its start was reported as started and its log left unread until the watcher's, twice in one night; the second time a sidekick's relaunch came nine minutes late (RUNSTART) | 2: `run_detached.py` waits five seconds and prints a run that already ended, exiting 1 on its failure | |
 
 ## The review
 

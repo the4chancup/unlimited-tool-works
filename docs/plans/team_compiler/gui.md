@@ -206,7 +206,8 @@ whether the legend is folded or not:
 
 - **Status | Sizes.** Status is the cell states above. Sizes colours each cell by its size,
   green to red, so an organizer sees which export or player is heavy before the DLC grows.
-  A cell not read yet keeps the unchecked colour, and in Sizes the warning and error rings and
+  A cell not read yet keeps the unchecked colour, while one an earlier check measured keeps its
+  size's colour through the next check, and in Sizes the warning and error rings and
   the dashed blocked look are not drawn: red means large and nothing else, and Status is a
   click away.
 - **What a cell measures.** A player cell measures his folder plus the shared `Faces/`,
@@ -216,8 +217,9 @@ whether the legend is folded or not:
   export.
 - **The scale.** Each kind has three fixed thresholds: green up to the first, amber at the
   second, red from the third, blended on a log scale between. They are players 10, 20 and
-  32 MB, kits 6, 10 and 16 MB, portraits 1, 2 and 4 MB, and exports 150, 300 and 500 MB.
-  In Sizes the legend shows them in place of the states.
+  32 MB, kits 6, 10 and 16 MB, portraits 1, 2 and 4 MB, and exports 150, 300 and 500 MB, a MB
+  being 1,048,576 bytes as the file managers members use count it. In Sizes the legend shows all
+  four kinds' thresholds in place of the states.
 
   The thresholds come from a census of the exports on the maintainer's PC (2026-11-22): 828
   player totals in 36 upgraded VGL exports had a median of 7.8 MB, p75 12.4 and p90 18.9; their

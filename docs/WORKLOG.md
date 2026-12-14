@@ -76,6 +76,10 @@ each line saying what it waits on.
   (`CK4258b`) passed its gates and left 7 mutants alive, answered and merged (`BB1FSURV`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1bb1fsurv`), Astra's round owed;
   the pipeline over them and the run's slices passed its gates and left 10 mutants alive (`CK6AE7`), all
   answered (`6AE7SURV`), their SWE-2 round owed.
+- The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
+  its SWE-2 round running (`S1postruncheck`).
+- The Compiler's Sizes colouring and sorting (`sizes`): mapped and cut in four slices, the first, the
+  colouring on disk, a sidekick's (`sizes1`).
 - A build for the maintainer to try the Compiler's and the upgrader's windows is packed and walked, its
   card on the tasks page (`testbuild`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -117,8 +121,9 @@ each line saying what it waits on.
   input (a PES folder setting holding the exe's own path is called missing); its fixes merged
   (`a1ushell2fix`); their SWE-2 loop (`S1a1ushell2fix`) ended with its first round, none of its 6 accepted
   on a real input, its closing fixes made (`s1a1ushell2fixfix`). Astra's round over the shell's last two
-  unread commits is ruled (`A1ushell3`), 6 of 9 accepted, one on a real input; its fixes are a sidekick's
-  slice, running (`a1ushell3fix`), and its next rounds on the shell wait for a Codex window.
+  unread commits is ruled (`A1ushell3`), 6 of 9 accepted, one on a real input; its fixes are merged
+  (`a1ushell3fix`), their SWE-2 round owed, and Astra's next round on the shell waits for a Codex
+  window.
 - Astra's second round over the Compiler's multi-CPK fixes (`A2cobfix2`) ruled: 8 of 16 accepted, none on a
   real input, which ends its loop; its fixes merged (`a2cobfix2fix`), with the checkpoint's last two
   survivors.
@@ -1261,7 +1266,29 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          fine so far, and the verdict waits for such a run). Its card goes on the tasks page once
          `run` has landed and the lead has watched a run there; the card's build has its own exports, all
          passing
-     - [ ] **sizes** Sizes and sorting
+     - [~] **sizes** Sizes and sorting (`plans/team_compiler/gui.md` "Sizes and sorting", TC-GUI-28 to 31;
+       draft `sizeFill`, `sizeOf`, `sizeLook`, `sizesBlock`). Its code map: a SWE-2 Flash search from
+       2026-12-14 06:14 in `4cc-studio-temp/search_sizes` at `7af9b1612` (brief `.tmp/sizes_search.md` there,
+       findings `.tmp/sizes_search.md.findings.md`), ended 06:19: every listed file already carries its size
+       (`FileDescriptor.size`, a zip's or 7z's from its entry table), nothing sums a cell's, `Cell` has no
+       size, no colouring, sort or Disk | VRAM control exists, `dds_convert::probe` reads a texture's header
+       but no PNG alpha, and `wezlib` has no header-only length. The map also found the check reads a `.7z`
+       deep as well (`validation.rs` 368-407), against the plan's "an `.7z` export, read shallowly, has no
+       VRAM size until its deep check": settled in `sizes2`'s brief. In slices, each landing before the next:
+       - [~] **sizes1** the disk size of each cell measured at check time (a player with his linked shared
+         folders, a kit with what it takes from `all/`, the portraits, the label its export), the legend
+         row's Status | Sizes toggle, the Sizes fill on the plan's thresholds with no rings or blocked look,
+         and the legend showing the thresholds in Sizes. A SWE-2 Flash Medium sidekick since 2026-12-14
+         06:26 in `4cc-studio-temp/sk_sizes1` (branch `sk/sizes1` at `7af9b1612`, brief
+         `.tmp/brief_sizes1.md` there); its unit, legend and re-check choices in DECISIONS 2026-12-14
+       - [ ] **sizesdraft** the draft's Sizes legend gains the portraits' thresholds (`SIZE_KINDS`), as the
+         plan and TC-GUI-28 have them, its capture critiqued, before `sizes1`'s look
+       - [ ] **sizes2** [after sizes1] Disk | VRAM: the VRAM size read from headers (a DDS's payload, a WESYS
+         file's unpacked length, a PNG as DXT1 or DXT5 from its alpha), and the compile's real sizes after
+       - [ ] **sizes3** [after sizes1] the Sort control: folder order, errors first, largest export, largest
+         player, stable
+       - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
+         files; a label's five largest players) and the strip's total
      - [ ] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
        Launch PES, the writability badge, and the compile column's toggle that the draft's
        Compile menu lists
@@ -4053,7 +4080,7 @@ and no phase closes with one outstanding.
   claude-config-share `50f7968`: `devin_sidekick.py` refuses a brief that names a `.notes.md` file
   - [ ] **S1notesname** its one SWE-2 round (a sidekick tool), owed (the overseer's firing 242 found it missing),
     briefed as part D of one round with `S1ovrules`, `S1midsleep` and `S1p83` (`.tmp/s1sharetools_brief.md`,
-    run in claude-config-share's clone at `b0afce0`, with `S1timeguard` as part E)
+    run in claude-config-share's clone at `26d8a30`, with `S1timeguard` as part E and `S1runstart` as part F)
 - [x] **STAGEDIT** 2026-12-14, the overseer's firing 242: twice in one night an edit I made in a sidekick's
   worktree after its `git add -A` was left out of the worktree's commit, which `just commit --in` takes from
   the index (`rundrop`'s premise edits, a second commit; `bb1fsurv`'s `.cargo/mutants.toml`, an amend), each
@@ -4070,6 +4097,13 @@ and no phase closes with one outstanding.
   in claude-config-share `b0afce0`: it reads a file whose name holds `duck_rulings` too, its test seen red
   before the change. Such a note now gives its date, since the guard reads no undated time without an event word
   - [ ] **S1timeguard** its one SWE-2 round (a hook), briefed as part E of `S1notesname`'s round
+- [x] **RUNSTART** 2026-12-14, the overseer's firing 246: a detached run refused at its start was reported as
+  started, and its log went unread until the watcher's: the release build at 04:25, then `a1ushell3fix`'s
+  sidekick at 05:26, whose launcher refused its brief and whose relaunch came nine minutes later, holding up
+  the review rounds queued behind it. Fixed in claude-config-share `26d8a30`: `run_detached.py` waits up to
+  five seconds, and a run that ended by then prints its log's end, exiting 1 unless the run's exit was 0;
+  three tests, each seen red on its wrong version
+  - [ ] **S1runstart** its one SWE-2 round (a tool), briefed as part F of `S1notesname`'s round
 - [x] **P84** 2026-12-13, `just driver status` ends with the rolling order: the crates the rolling job would
   run next, each with its last check, its last kept run's length and the running total (accepted with its
   estimates, DECISIONS 2026-12-13); its test seen red on six wrong versions (`.tmp/lead/p84perturb/list.py`)
@@ -7583,8 +7617,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               - [x] **A1condname** Astra's round over `CONDNAME` (shipped code), ruled 2026-12-12 07:17
                 (`.tmp/duck_rulings.md`): 3 of 6 accepted, none of reach (a), so Astra's loop ends and `CONDNAME`'s
                 reviews are closed: the Squad heading's hover name and a cut rule name went untested, and a test
-                comment said all four Main stats' names are looked up. Run 07:08 to 07:13 on Codex (25% of the
-                5-hour window, 4% of the weekly); brief `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1condname`
+                comment said all four Main stats' names are looked up. Run 07:08 to 07:13 on Codex; brief `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1condname`
                 - [x] **a1condnamefix** merged 2026-12-12 (`592e5be81`, merge `b00e52ac4`), the round's fixes, by
                   the lead, owing no round: the tooltip test reads Conditioning on PES 2021, the rule column test
                   checks the name is drawn whole in both widths, the comment says only Form's name is looked up.
@@ -11699,7 +11732,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       Linux gates passed (7,784 tests), `587a4f6a` passed the checkpoint, and 10 mutants survived
                       (the log's "missed or timed out" list, lines 2463-2473)
                       - [x] **6AE7SURV** the 10 survivors, each answered by a test or a ruling, by the lead,
-                        committed 2026-12-14: two fail a new test (a frame stamping a cell in flight moves the run
+                        committed 2026-12-14 (`921a49ec6`): two fail a new test (a frame stamping a cell in flight moves the run
                         cells' version; a referee on the second line takes his task's outcome), and the label's
                         dropped run findings already fail `s1runcellsfix`'s test, each seen red on its mutant planted
                         by hand. Seven are excluded: `rows_version` at 0 or 1 and `poll`'s `*=` (the same poll moves
@@ -12544,9 +12577,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       compile's outcomes as they are"; the upgrader's grid shares it). Tests: each outcome's fill beside
       a checked cell turning Checking, the detail window's state line, and the Compiler's frame drawn
       while that check runs, each seen red on the old rule; the three crates' 2,571 tests pass
-      - [ ] **S1postruncheck** its SWE-2 round (shipped code, the lead's change with no sidekick), briefed
-        (`.tmp/s1postruncheck_brief.md`, in `4cc-studio-temp/review_postruncheck` at `e3da586d7`); it starts
-        once no Devin sidekick runs
+      - [~] **S1postruncheck** its SWE-2 round (shipped code, the lead's change with no sidekick), briefed
+        (`.tmp/s1postruncheck_brief.md`, in `4cc-studio-temp/review_postruncheck` at `e3da586d7`), running
+        since 2026-12-14 06:06
     - [/] **portraitscell** `/dbg/`'s portraits cell (23/23, its portraits in the player folders) kept
       its check look after the walk's compile while `/kfg/`'s, from its `Portraits` folder, turned Done.
       Read against `gui.md` 2026-12-14: as planned, a portrait's task lands in its player's cell, so in
@@ -12697,7 +12730,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `4cc-studio-temp/review_unread` (a worktree at `9429032ac`): `.tmp/astra_unread_<part>_<n>.md`, each
         beside its `unread_<part>_<n>.diff`. Each round, on Codex, one at a time while 15% of both windows holds:
         - [x] **A1ushell1** the shell's 9 oldest unread commits (2026-11-21 to 11-23, 94 KB), run on Codex 07:15
-          to 07:27 (36% of the 5-hour window, 6% of the weekly), ruled 2026-12-12 07:35 (`.tmp/duck_rulings.md`):
+          to 07:27, ruled 2026-12-12 07:35 (`.tmp/duck_rulings.md`):
           14 of 20 accepted, three of reach (a), all in the Help window: its search misses a phrase across a soft
           line break or a code span and shows a heading's marks, and a highlighted code block hides its green
           under the block's own background
@@ -12740,8 +12773,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               `747632c2b`): studio_core's 656 tests, clippy and fmt pass
           - [x] **A2ushell1** Astra's second round on the surface: the first round's fixes and the work after
             them in the same code (seven commits, 117 KB of diff): briefed 2026-12-12 in `4cc-studio-temp/review_a2ushell1`
-            at `ab44b48fb` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell1.diff`), run on Codex 2026-12-12 from 17:09
-            (the five-hour window at 0%, the weekly at 23%), ruled 17:47 (`.tmp/duck_rulings.md`): 22 of 29
+            at `ab44b48fb` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell1.diff`), run on Codex 2026-12-12 from 17:09,
+            ruled 17:47 (`.tmp/duck_rulings.md`): 22 of 29
             accepted, four of reach (a), so Astra's loop goes on: a search hit's code span stays grey on the green,
             a Messages row's mark ends with a short Effect, the draft shows a bold phrase's backticks, and a topic
             table's first column takes egui's 40-point minimum. The rest: five texts, thirteen test gaps, two of
@@ -12808,7 +12841,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               queue after `S1detailwindow`'s parts
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
           to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
-          after `A1ushell1`'s fixes (the five-hour window 0% to 36%, the weekly 10% to 15%). Ruled 12:23
+          after `A1ushell1`'s fixes. Ruled 12:23
           (`.tmp/duck_rulings.md`): 15 of 21 accepted, one of reach (a): a PES folder setting holding the
           exe's own path is called missing. The rest: a Help scenario naming a window size the shell never
           lays out, eight test gaps, a test's waits against CONTRIBUTING's rule, and four texts
@@ -12837,17 +12870,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             and `A1findings`
         - [x] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB), run on Codex 2026-12-14 05:12 to 05:21
           from `4cc-studio-temp/review_a1ushell3`, a worktree at `5ce9a616f`, so it read the code after the
-          earlier shell rounds' fixes (the five-hour window 0% to 25%, the weekly 77% to 81%). Ruled 05:24
+          earlier shell rounds' fixes. Ruled 05:24
           (`.tmp/duck_rulings.md`): 6 of 9 accepted, one of reach (a): a window opened in the pass the
           window in front closes (the Comparator picked again while Apply aesthetics patch is open) stays
           under the others, as the fallback that raises the windows left wants the top for all of them. The
           rest: the closing test's one survivor, its fade arm that never fades, three comments
-          - [~] **a1ushell3fix** the round's fixes and three nits, in `studio_core`'s `widgets/window.rs` and
+          - [x] **a1ushell3fix** the round's fixes and three nits, in `studio_core`'s `widgets/window.rs` and
             `pes_process.rs`: the fallback skips a pass in which a window appeared, a two-survivor test, the
-            fade arm, the record rotated in the end callback, the repaint only when raising. A Flash Medium
-            sidekick since 2026-12-14 05:35 (its 05:26 launch refused by the launcher: the brief named its
-            notes file) in `4cc-studio-temp/sk_a1ushell3fix` (branch `sk/a1ushell3fix` at
-            `1e6b6020f`, brief `.tmp/brief_a1ushell3fix.md` there)
+            fade arm removed (every caller stops drawing a closed window), the record rotated in the end
+            callback, the repaint only when raising. Merged 2026-12-14 (`sk/a1ushell3fix`): SWE-2 Flash
+            Medium, 05:35 to 05:57, landed first time (its 05:26 launch refused by the launcher: the brief
+            named its notes file). The lead's addition: the tests' wait for egui's last frame made one helper;
+            the new test seen red again with the fallback's new condition removed
+            - [ ] **S1a1ushell3fix** its SWE-2 round (shipped code), briefed (`.tmp/s1a1ushell3fix_brief.md`,
+              in `4cc-studio-temp/review_s1ushell3fix` at `7af9b1612`), queued after the rounds briefed before it
           - [ ] **A2ushell3** Astra's next round on the surface, owed by six accepted with one of reach (a),
             after `a1ushell3fix`'s SWE-2 loop
         - [ ] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB)

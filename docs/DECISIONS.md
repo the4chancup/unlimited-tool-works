@@ -22446,3 +22446,16 @@ just when the member looks for them (seen in a test build's walk). A check never
 run wrote, so the outcome is still true while it runs.
 Plan: `plans/team_compiler/gui.md`, the "Team ID cell" bullet's paragraph on the teams-list
 write, the detail window's bullet and "Cell states" (the paragraph on how long outcomes stay).
+
+## 2026-12-14 — team_compiler, export_grid — the Sizes colouring's unit, its legend and a check that runs again
+Decision: three points the plan left open, settled for the first Sizes slice (`sizes1`). A MB
+of the thresholds is 1,048,576 bytes. The legend in Sizes shows all four kinds' thresholds,
+the portraits' included, where the draft showed three. A cell an earlier check measured keeps
+its size's colour while the next check runs; only a cell never measured takes the unchecked
+colour.
+Why: members read sizes in file managers that count 1,024 to the KB, so a folder the grid
+calls 10 MB is the one Explorer calls 10 MB, not one a 1,000,000-byte MB would call 10.5.
+The portraits cell is coloured on its own thresholds, so a legend without them leaves its
+colour unexplained. A check runs again after every compile and every change; blanking every
+size meanwhile would flash the whole grid grey for a size that rarely changes.
+Plan: `plans/team_compiler/gui.md` "Sizes and sorting", its first and third bullets.
