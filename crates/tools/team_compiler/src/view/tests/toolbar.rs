@@ -251,7 +251,7 @@ fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
 }
 
 /// The colour the last frame painted the text run `text` in.
-fn colour_of(window: &Headless, text: &str) -> egui::Color32 {
+pub(super) fn colour_of(window: &Headless, text: &str) -> egui::Color32 {
     window
         .shapes
         .iter()

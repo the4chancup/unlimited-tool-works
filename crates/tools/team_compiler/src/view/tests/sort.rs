@@ -6,6 +6,7 @@ use std::fs::File;
 use export_grid::{CellSize, Line, SizeKind};
 use studio_core::Severity;
 
+use super::toolbar::colour_of;
 use super::*;
 use crate::view::sort::{Sort, order};
 
@@ -162,6 +163,23 @@ fn picking_largest_export_draws_the_heavier_export_first() {
         label_top(&nodes, "/co/") < label_top(&nodes, "/a/"),
         "Largest export draws /co/, the heavier export, first"
     );
+}
+
+// TC-GUI-30
+#[test]
+fn the_sort_label_is_drawn_in_the_legend_s_weak_text() {
+    let temp = sort_sandbox("view_sort_label_colour");
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    first_check(&mut tool, &ctx, &mut window);
+    let weak = colour_of(&window, "Legend");
+    assert_ne!(
+        weak,
+        colour_of(&window, "Sizes"),
+        "premise: the legend's weak text differs from a control's"
+    );
+    assert_eq!(colour_of(&window, "Sort"), weak);
 }
 
 // TC-GUI-30

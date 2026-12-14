@@ -275,7 +275,7 @@ pub(crate) fn show(
             })
             .response
             .on_hover_text("The order of the rows");
-        ui.label("Sort");
+        ui.label(egui::RichText::new("Sort").weak());
         ui.separator();
         ui.selectable_value(&mut detail.colouring, Colouring::Sizes, "Sizes")
             .on_hover_text("Each cell's size against the size guide, green to red");
