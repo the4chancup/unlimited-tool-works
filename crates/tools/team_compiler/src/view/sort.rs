@@ -1,0 +1,80 @@
+//! The grid's row order: the Sort control's pick, applied when the rows are
+//! rebuilt. Each order is a stable sort on one key a row, so rows equal under it
+//! keep the folder's order.
+
+use std::cmp::Reverse;
+
+use export_grid::{Row, SizeKind, cell_places};
+use studio_core::Severity;
+
+use crate::view::toolbar::worst;
+
+/// The rows' order the legend's Sort control picks, kept for the session.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum Sort {
+    /// The folder's order, as the check listed the exports.
+    #[default]
+    FolderOrder,
+    /// A row whose worst finding is an Error or a Fatal first, then a Warning,
+    /// then the rest.
+    ErrorsFirst,
+    /// The export with the largest size on disk first.
+    LargestExport,
+    /// The export with the heaviest player first.
+    LargestPlayer,
+}
+
+impl Sort {
+    /// Every order, in the order the combo lists them.
+    pub(crate) const ALL: [Sort; 4] = [
+        Sort::FolderOrder,
+        Sort::ErrorsFirst,
+        Sort::LargestExport,
+        Sort::LargestPlayer,
+    ];
+
+    /// The name the combo shows for it.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Sort::FolderOrder => "Folder order",
+            Sort::ErrorsFirst => "Errors first",
+            Sort::LargestExport => "Largest export",
+            Sort::LargestPlayer => "Largest player",
+        }
+    }
+}
+
+/// Sorts `rows` into `sort`'s order, a stable sort on one key a row: rows equal
+/// under it keep the order they came in, the folder's. `FolderOrder` leaves them.
+pub(crate) fn order(rows: &mut [Row], sort: Sort) {
+    match sort {
+        Sort::FolderOrder => {}
+        Sort::ErrorsFirst => rows.sort_by_key(|row| error_tier(worst(row))),
+        Sort::LargestExport => rows.sort_by_key(|row| Reverse(export_size(row))),
+        Sort::LargestPlayer => rows.sort_by_key(|row| Reverse(player_size(row))),
+    }
+}
+
+/// `row`'s tier under Errors first: an Error or a Fatal, then a Warning, then
+/// the rest, a row with no finding or only an Info among the rest.
+fn error_tier(severity: Option<Severity>) -> u8 {
+    match severity {
+        Some(Severity::Error | Severity::Fatal) => 0,
+        Some(Severity::Warning) => 1,
+        _ => 2,
+    }
+}
+
+/// `row`'s export size on disk, `None` for a row never measured.
+fn export_size(row: &Row) -> Option<u64> {
+    row.label.size.map(|size| size.disk)
+}
+
+/// `row`'s largest player size on disk, `None` for a row with no measured player.
+fn player_size(row: &Row) -> Option<u64> {
+    cell_places(row)
+        .filter_map(|(_, cell)| cell.size)
+        .filter(|size| size.kind == SizeKind::Player)
+        .map(|size| size.disk)
+        .max()
+}

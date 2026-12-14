@@ -563,6 +563,7 @@ mod run_cells;
 mod run_compile;
 mod settings_form;
 mod sizes;
+mod sort;
 mod toolbar;
 mod upgrade_dpfl;
 mod writability;
