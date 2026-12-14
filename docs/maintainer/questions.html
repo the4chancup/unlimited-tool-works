@@ -264,6 +264,25 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="portraits-cell-outcome">
+  <h3>The Compiler: a portraits cell after a compile, when the portraits are in the player folders</h3>
+  <p class="from">From: worklog <code>portraitscell</code>, the test build's walk, the lead, 2026-12-14</p>
+  <p>After a compile, the cells take the run's outcome, and a portrait counts toward its
+  player's cell. The portraits cell (<code>23/23</code>) gets an outcome only from files in the
+  export's <code>Portraits</code> folder. Most exports have no such folder and keep each portrait in
+  its player's folder, so their portraits cell keeps its check colour after every compile:</p>
+  <div class="shots">
+    <figure><img src="img/portraitscell_dbg.png" alt="/dbg/: red player cells, the portraits cell 23/23 still purple"><figcaption>/dbg/: portraits in the player folders</figcaption></figure>
+    <figure><img src="img/portraitscell_kfg.png" alt="/kfg/: green player cells and a green portraits cell 23/23"><figcaption>/kfg/: a Portraits folder</figcaption></figure>
+  </div>
+  <p class="ask">What should such a portraits cell show after a compile?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="its check colour"><b>Its check colour</b>, as now: none of the portraits' outcomes are its own</label>
+    <label class="opt"><input type="radio" value="the portraits' outcome"><b>The portraits' outcome</b>: the worst of the portraits' own, which the player cells go on showing too</label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>

@@ -66,7 +66,7 @@ each line saying what it waits on.
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
   per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round owed, and the
   first test of a real compile into the cells is merged (`rundrop`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1rundrop`), Astra's round owed;
-  the light bar on a cell in flight is merged (`runbar`), its round running (`S1runbar`). The thirteen mutants the last mutation run missed in
+  the light bar on a cell in flight is merged (`runbar`), its round run, its rulings next (`S1runbar`). The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
@@ -1215,7 +1215,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              same session) from 04:03 to 04:14 answered all seven findings, each wrong version seen red. My rerun:
              team_compiler 1,177 lib and 708 CLI tests, studio_core 685, clippy and fmt clean
              (`.tmp/lead_verify.log` there). Merged 2026-12-14 (`7c28ce2d7`, merge `06e7d6d8d`)
-             - [ ] **S2runcells** the loop's second round, over `s1runcellsfix`
+             - [ ] **S2runcells** the loop's second round, over `s1runcellsfix`, briefed in two parts
+               (`.tmp/s2runcells_a_brief.md` the code, `.tmp/s2runcells_b_brief.md` the tests, in
+               `4cc-studio-temp/review_runcells2` at `e3da586d7`), run one after another once no Devin
+               sidekick runs
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time the cell was first drawn in flight,
          stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `6ae75a1e0`): SWE-2 Flash, 22
@@ -1224,8 +1227,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          removed). Its look in the built window taken in `testbuild`'s walk: a short light bar at the
          bottom-left of the cell in flight (`.tmp/lead/testbuild_walk/25_s3.png`), on the tasks card for
          the maintainer to judge
-         - [~] **S1runbar** its SWE-2 round (shipped code), briefed (`.tmp/s1runbar_brief.md`, in
-           `4cc-studio-temp/review_runbar` at `6ae75a1e0`), running since 2026-12-14 05:08
+         - [/] **S1runbar** its SWE-2 round (shipped code), briefed (`.tmp/s1runbar_brief.md`, in
+           `4cc-studio-temp/review_runbar` at `6ae75a1e0`), ran 2026-12-14 05:08 to 05:42; its rulings next
+           (`.tmp/s1runbar_brief.grouped.md`)
        - [x] **rundrop** [after runevents, runcells] TC-GUI-14's test through the Compiler's window: a
          dropped export's cells stay blocked through a compile, no task of it runs, and a folder with a
          DropFile finding ends done with errors. The blocked cell's cause line is already built
@@ -11700,7 +11704,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         the description, an accepted loss), in `.cargo/extra_mutants.toml`. Crate's tests (1,179),
                         clippy and fmt pass
                         - [ ] **S16ae7surv** its SWE-2 round (two tests and seven exclusions; shipped code's
-                          tests), to brief and run once the rounds before it end
+                          tests), briefed (`.tmp/s16ae7surv_brief.md`, in `4cc-studio-temp/review_6ae7` at
+                          `e3da586d7`), to run once the rounds before it end
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -12535,10 +12540,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       compile's outcomes as they are"; the upgrader's grid shares it). Tests: each outcome's fill beside
       a checked cell turning Checking, the detail window's state line, and the Compiler's frame drawn
       while that check runs, each seen red on the old rule; the three crates' 2,571 tests pass
-      - [ ] **S1postruncheck** its SWE-2 round (shipped code, the lead's change with no sidekick)
-    - [ ] **portraitscell** `/dbg/`'s portraits cell (23/23, its portraits in the player folders) kept
-      its check look after the walk's compile while `/kfg/`'s turned Done: read against `gui.md`'s
-      outcome rules whether a cell with no task of its own should take one
+      - [ ] **S1postruncheck** its SWE-2 round (shipped code, the lead's change with no sidekick), briefed
+        (`.tmp/s1postruncheck_brief.md`, in `4cc-studio-temp/review_postruncheck` at `e3da586d7`); it starts
+        once no Devin sidekick runs
+    - [/] **portraitscell** `/dbg/`'s portraits cell (23/23, its portraits in the player folders) kept
+      its check look after the walk's compile while `/kfg/`'s, from its `Portraits` folder, turned Done.
+      Read against `gui.md` 2026-12-14: as planned, a portrait's task lands in its player's cell, so in
+      most exports the portraits cell takes no outcome; the plan is silent on whether it should. Waits on
+      the maintainer's card `portraits-cell-outcome` (questions page)
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
