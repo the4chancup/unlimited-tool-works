@@ -540,6 +540,7 @@ fn run_gui_mode(
     if let Some((tool, matches)) = autorun
         && let Err(text) = start_autorun(&mut tools, tool, matches, &ctx)
     {
+        attach_parent_console();
         eprintln!("{text}");
         return ExitCode::from(2);
     }
@@ -790,20 +791,22 @@ fn main() -> ExitCode {
         Some(HiddenLaunch::CrashTest(test)) => return run_gui_mode(tools(), Some(test), None),
         None => {}
     }
-    // More than the program name in the arguments means a CLI run, a `--help` or a clap
-    // error, all of which print; the window mode attaches to no console, which a
-    // double-click does not have.
-    if args.len() > 1 {
-        attach_parent_console();
-    }
+    // Only a launch that prints attaches to a console: a CLI run, help, a clap error, or a
+    // refused `--gui` launch (`run_gui_mode`). A window left attached keeps its launcher's
+    // console open while it runs (`quick_compile.bat`'s `start` would leave it), and
+    // closing that console ends the window mid-compile, past its close prompt.
     let tools = tools();
     let launch = match parse_launch(&tools, args) {
         Ok(launch) => launch,
-        Err(error) => error.exit(),
+        Err(error) => {
+            attach_parent_console();
+            error.exit()
+        }
     };
     // The window, `--gui` included, installs its own sink (`gui_log`) after the startup
     // resolves the data location; the console's `env_logger` is the CLI and help modes'.
     if !matches!(launch.mode, LaunchMode::Gui | LaunchMode::GuiAutorun { .. }) {
+        attach_parent_console();
         install_cli_logger(launch.verbosity);
     }
     match launch.mode {

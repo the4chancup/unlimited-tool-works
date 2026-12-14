@@ -42,8 +42,8 @@ pub(crate) struct TeamCompilerSettings {
     /// The working teams list; a relative path resolves in the data directory.
     pub(crate) teams_list_path: PathBuf,
     /// Whether the window closes once the compile a `UTW --gui compiler compile` launch
-    /// started ends with exit code 0. Read when that run ends; a compile clicked in the
-    /// window never closes it.
+    /// started ends with exit code 0 and no Cancel clicked. Read when that run ends; a
+    /// compile clicked in the window never closes it.
     pub(crate) quick_compile_close_on_success: bool,
 }
 

@@ -125,7 +125,7 @@ fn an_autorun_runs_the_launch_s_mode_and_the_button_reads_it() {
     let temp = sandbox("view_autorun_test_mode");
     let root = temp.path();
     install_pes(root);
-    let ctx = tool_context(root, "");
+    let (ctx, requests) = tool_context_with_requests(root, CLOSE_ON_SUCCESS);
     let mut tool = Tool::new();
     tool.gui_run(&gui_matches(&["compile", "--mode", "test"]), &ctx)
         .unwrap();
@@ -143,6 +143,10 @@ fn an_autorun_runs_the_launch_s_mode_and_the_button_reads_it() {
     );
     assert!(!root.join("PES/download/4cc_99_test.cpk").exists());
     assert!(labeled(&nodes, "Test output"));
+    assert!(
+        asked_to_close(&requests),
+        "the setting closes the window after a Test-mode autorun too"
+    );
 }
 
 // TC-GUI-18
@@ -347,10 +351,13 @@ fn an_outdated_list_drops_a_normal_autorun_and_test_mode_still_runs() {
             tool.run_log.dpfl_outdated(),
             "{name}: premise, the check found the outdated list"
         );
-        for _ in 0..3 {
-            tool.tick(&ctx);
-        }
-        if !runs {
+        if runs {
+            // Read at once: a tick could poll a quick Test run's end.
+            assert!(tool.run_log.is_running(), "{name}");
+        } else {
+            for _ in 0..3 {
+                tool.tick(&ctx);
+            }
             assert!(
                 !tool
                     .run_log
@@ -359,8 +366,8 @@ fn an_outdated_list_drops_a_normal_autorun_and_test_mode_still_runs() {
                     .any(|line| { line.contains("Run finished") || line.contains("Run ended") }),
                 "{name}: a dropped autorun leaves no run's closing line"
             );
+            assert!(!tool.run_log.is_running(), "{name}");
         }
-        assert_eq!(tool.run_log.is_running(), runs, "{name}");
         poll_until_done(|| {
             tool.tick(&ctx);
             tool.run_log.is_running()

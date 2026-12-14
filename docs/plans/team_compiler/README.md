@@ -411,7 +411,8 @@ TC-GUI-18  GIVEN `UTW --gui compiler compile` with an export in the exports fold
            WHEN the initial check completes
            THEN the compile starts by itself, its grid and log indistinguishable from a click's;
                 GIVEN quick_compile_close_on_success set THEN the window closes when the run
-                ends with no Error-level finding and nothing skipped for errors, as any close
+                ends with no Error-level finding, nothing skipped for errors and no Cancel
+                clicked, as any close
                 does (a tool holding unsaved work is asked first, `core/gui.md` "Closing the
                 window") (`settings.md`:
                 warnings alone still close it), and stays open otherwise; a manual Compile click

@@ -47,7 +47,8 @@ each line saying what it waits on.
   which need the window in front (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
-  (`s2autorunfix`), and Astra's round has reported, its rulings next (`A1autorun`). Astra's round over the Squad screen's cells selected apart is
+  (`s2autorunfix`), and Astra's round is ruled, ending its reviews (`A1autorun`), its fixes being
+  made (`a1autorunfix`). Astra's round over the Squad screen's cells selected apart is
   ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop owed. Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
@@ -64,13 +65,15 @@ each line saying what it waits on.
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
-  per-task events that feed them (`runevents`), both their SWE-2 rounds owed. The thirteen mutants the last mutation run missed in
+  per-task events that feed them (`runevents`), their SWE-2 round running (`S1runcells`), and the first
+  test of a real compile into the cells is being written (`rundrop`). The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
   (`F697SURV`); the pipeline after them passed its gates and left 4 mutants alive (`CK4CBD`), which are
   answered (`4CBDSURV`); the pipeline over them and the strip (`CK4258`) passed its gates and left 6 mutants
-  alive and a test that failed in its recheck's copy, all answered (`4258SURV`); the pipeline over them is running (`CK4258b`).
+  alive and a test that failed in its recheck's copy, all answered (`4258SURV`); the pipeline over them
+  (`CK4258b`) passed its gates and left 7 mutants alive, being answered (`BB1FSURV`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -954,12 +957,22 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              The repaint test's `> 0` and the click test's exit-1 row each seen red on its wrong version
              (`.tmp/lead/s2autorunfix_red.log`); team_compiler's tests, clippy, fmt and the text gates
              (`.tmp/lead/s2autorunfix_verify.log`)
-         - [/] **A1autorun** Astra's one round over the `--gui` launch (shell side, the Compiler's code, its
-           tests), after `s2autorunfix`: ran on Codex `brother` 2026-12-14 00:09 to 00:20, 18 concerns
-           (`.tmp/a1autorun.report.md` in its worktree), the rulings next. Briefed 2026-12-13 in
-           `4cc-studio-temp/review_a1autorun` at `538d7ae06` (`.tmp/a1autorun.md`, one part: the slice's three diffs,
-           both fix slices and `cbebsurvfix`'s tests of the launch; the SWE-2 rulings copied in as
-           `.tmp/autorun_rulings.md`)
+         - [x] **A1autorun** Astra's one round over the `--gui` launch (shell side, the Compiler's code, its
+           tests), after `s2autorunfix`: ran on Codex 2026-12-14 00:09 to 00:20, 18 concerns
+           (`.tmp/a1autorun.report.md` in its worktree). Ruled 2026-12-14 (the rulings' "Round A1autorun"):
+           7 accepted, one of reach (a): an accepted `--gui` launch attached to its launcher's console, which
+           would keep `quick_compile.bat`'s console open and let its close end a compile; three texts
+           missing a late Cancel, a lost-warnings claim and the unlisted-CPK case; a racing assertion; a
+           Test-mode close untested; the production handoff untested, left to `wiring`'s look. Tier 2's one
+           paid round, so `autorun`'s reviews end. Briefed 2026-12-13 in `4cc-studio-temp/review_a1autorun`
+           at `538d7ae06` (`.tmp/a1autorun.md`, one part: the slice's three diffs, both fix slices and
+           `cbebsurvfix`'s tests of the launch; the SWE-2 rulings copied in as `.tmp/autorun_rulings.md`)
+           - [~] **a1autorunfix** the round's fixes, the lead's, on main; they owe no round. A `--gui` launch
+             attaches to a console only to print a refusal (`main.rs`), the plan's "Windows subsystem"
+             saying so; the Test-mode autorun asserts its close; the outdated-list test reads the Test run at
+             once; the close setting's spec row, field doc and TC-GUI-18 gain the Cancel carve-out (the
+             plan's waiting sentence gone), the row loses its logs claim; "Launch modes" names the official
+             list. `A1autorun-14`'s check is in `wiring`'s look
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
        wrote from the bundled `settings.toml`'s comments. Merged 2026-12-12 (`sk/gridsettings`,
@@ -1154,8 +1167,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          worker as it starts, its outcome from the writer as its batch commits. Merged (`sk/runevents`,
          `c4f0bba49`): SWE-2 Flash, 21 minutes, landed first time. The lead's part: the spec's event list
          and `FolderStatus` comments, TC-CLI-11 extended to the per-task statuses its new test proves
-         - [ ] **S1runevents** the SWE-2 round over `runevents` (its loop, then Astra's round), owed; one
-           round may cover it with `S1runcells`
+         - [/] **S1runevents** the SWE-2 round over `runevents` (its loop, then Astra's round): part C of
+           the round shared with `S1runcells`, briefed 2026-12-14 in `4cc-studio-temp/review_runcells` at
+           `853382e35` (`.tmp/s1runevents_brief.md`), started once part A ends
        - [x] **runcells** 2026-12-14, the window's cells take the run's outcomes (`plans/team_compiler/gui.md`
          "Cell states", the paragraphs after the no-op compile; DECISIONS 2026-12-13), fed by events in its
          tests. Merged (`sk/runcells`, `90f99294c`): SWE-2 Flash, 31 minutes, landed first time. The lead's
@@ -1163,17 +1177,22 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          test 5 fixture had contradicted; a reset keeps `RunCells`' version rising, so the shown rows never
          meet an old count; the scope-to-cell match shared (`scope_target`); a `_` arm over `FolderStatus`
          named. Each fix seen red on its wrong version (`.tmp/lead/p84perturb/runcells_list.py`)
-         - [ ] **S1runcells** the SWE-2 round over `runcells` (its loop, then Astra's round), owed
+         - [~] **S1runcells** the SWE-2 round over `runcells` (its loop, then Astra's round), in two parts
+           of at most ~650 lines, run one after another in `4cc-studio-temp/review_runcells` at `853382e35`:
+           the window's code (`.tmp/s1runcells_a_brief.md`, running since 2026-12-14 00:46) and its tests
+           (`.tmp/s1runcells_b_brief.md`); `S1runevents` is the round's part C
        - [ ] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is
-       - [ ] **rundrop** [after runevents, runcells] TC-GUI-14's test through the Compiler's window: a
+       - [~] **rundrop** [after runevents, runcells] TC-GUI-14's test through the Compiler's window: a
          dropped export's cells stay blocked through a compile, no task of it runs, and a folder with a
          DropFile finding ends done with errors. The blocked cell's cause line is already built
          (`export_grid/src/detail.rs`, `Blocked: this export is skipped (…)`, its tests in
          `detail/tests.rs`), so this is a test slice unless the test finds a gap. Its test is the first to
          drive a real compile into the cells: `runcells` was tested on events made by hand, `runevents` on
          the command line's stream, so a path the compile sends that the layouts place elsewhere would show
-         only here
+         only here. Running on SWE-2 Flash since 2026-12-14 01:01 in `4cc-studio-temp/sk_rundrop` at
+         `853382e35` (`.tmp/brief_rundrop.md`): two tests, a dropped `/v/` beside the tracer and a DropFile
+         in the tracer's player
        - [ ] **runlook** [after run] the maintainer's look at a compile run in the window, on exports
          that pass the check (the maintainer, 2026-12-12, answering the grid's first card: it looks
          fine so far, and the verdict waits for such a run). Its card goes on the tasks page once
@@ -11569,8 +11588,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         count's click opening the log on its lines) kill them, each seen red planted
                         (`.tmp/lead/p84perturb/strip_list.py`)
                         - [ ] **S14258surv** its SWE-2 round (four tests; shipped code's tests)
-                    - [~] **CK4258b** the checkpoint pipeline again over main, from 2026-12-13 23:35 at `bb1f87af2`
-                      (`.tmp/pipeline_bb1f87af.log`, `just pipeline --remote`): `4258SURV`, P84 and `s1detaillogfix`
+                    - [x] **CK4258b** the checkpoint pipeline again over main, from 2026-12-13 23:35 at `bb1f87af2`
+                      (`.tmp/pipeline_bb1f87af.log`, `just pipeline --remote`): `4258SURV`, P84 and `s1detaillogfix`.
+                      Ended 2026-12-14 00:54, exit 0: the checkpoint and the Linux gates passed; 7 mutants missed,
+                      6 in `export_upgrader` (`gui_run.rs`' `append_event`, `finish_run`, `tick_reads`,
+                      `pass_exports`; `lib.rs`' `close_prompt: false`) and `studio_core`'s `close_prompt` returning
+                      `None` (`mutants.diff/missed_all.txt` in `4cc-studio-temp/gate`)
+                      - [~] **BB1FSURV** those 7, each answered by a test or a ruling. Running on SWE-2 Flash
+                        since 2026-12-14 01:02 in `4cc-studio-temp/sk_bb1fsurv` at `853382e35`
+                        (`.tmp/brief_bb1fsurv.md`)
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -12394,7 +12420,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     refusal), the help topics of both views with the `--gui` launch and its setting, and their
     CHANGELOG lines. With it, `autorun`'s look in the built window: `quick_compile.bat` opening the
     Compiler, its compile after the first check, the window closing on success with the setting on
-    and staying open on an Error, each beside the draft's `Start as quick_compile.bat`
+    and staying open on an Error, each beside the draft's `Start as quick_compile.bat`; the launch
+    made with the Save editor recorded as the last tool (`A1autorun-14`), and the launcher's console
+    gone once the window opens (`A1autorun-4`)
   - [/] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `acdc68e46`:

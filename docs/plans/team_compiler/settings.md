@@ -22,9 +22,6 @@ What exists of this is in `spec/team_compiler/settings.md` "Compiler settings".
 |---|---|---|---|
 | `run_pes` | 0 | same | Launch PES after compiling (only after a successful deployment; a degraded run never launches) |
 
-`quick_compile_close_on_success` (in the spec) never closes the window after a run the member
-cancels, whatever its exit code, once a run can be cancelled.
-
 ### Path resolution
 
 What exists of this is in `spec/team_compiler/settings.md` "Path resolution".

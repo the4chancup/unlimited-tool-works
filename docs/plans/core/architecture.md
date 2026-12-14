@@ -138,8 +138,11 @@ than none.
 
 **Windows subsystem.** A Rust exe is either a console or a GUI application, and this binary is both.
 It is built as a GUI-subsystem exe (`#![windows_subsystem = "windows"]`) so double-clicking it, or
-`quick_compile.bat`, never flashes a console window. When CLI arguments are present it calls
-`AttachConsole(ATTACH_PARENT_PROCESS)` so console output reaches the terminal it was started from.
+`quick_compile.bat`, never flashes a console window. A launch that prints (a command, help, a
+command-line error, a refused `--gui` launch) calls `AttachConsole(ATTACH_PARENT_PROCESS)` so its
+output reaches the terminal it was started from. A window attaches to none, a `--gui` launch's
+included: an attached console stays open while the window runs, which would keep
+`quick_compile.bat`'s console on screen, and closing it would end the window mid-compile.
 
 Known caveat of this standard arrangement: an *interactive* `cmd.exe` prompt does not wait for
 GUI-subsystem processes, so output can interleave with the returned prompt (batch files,

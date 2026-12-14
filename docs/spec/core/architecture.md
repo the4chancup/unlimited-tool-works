@@ -317,8 +317,8 @@ the last tool, as a click on its sidebar entry does.
 
 A tool decides when the command runs. The Compiler keeps it until the first check of the exports
 has ended, then runs it as a Compile click would, with the command's mode picked in the button's
-dropdown. When that click would be disabled (the button's tip says why: a DpFileList that does
-not list the CPK, or no sideloading for the selected version), nothing runs and the window
+dropdown. When that click would be disabled (the button's tip says why: a DpFileList missing a
+CPK the cup's official list holds, or no sideloading for the selected version), nothing runs and the window
 stays open. A Compile clicked before the check has ended takes the command's place, which then
 does not run. The Compiler's `compile` is the one command it takes
 (`team_compiler/settings.md` "CLI").
