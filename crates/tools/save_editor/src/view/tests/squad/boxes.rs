@@ -530,3 +530,46 @@ fn the_boxes_are_12_points_across_in_the_enabled_colours() {
     let off = circles[0].center - egui::pos2(((heading.x0 + heading.x1) / 2.0) as f32, row.y);
     assert!(off.length() < 0.8, "the radio is {off} off its cell");
 }
+
+// A press on the empty space below the rows clears the selection:
+// Space then flips nothing and Tab brings the active cell back where
+// it was, moving nothing.
+// SE-GUI-109
+#[test]
+fn a_press_below_the_rows_keeps_space_and_tab_quiet() {
+    let (mut view, mut window) = gd_cards("squad_clear_space_tab", &[72203]);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let extreme = window.ctx.global_style().visuals.extreme_bg_color;
+    let table = table_rect(&shapes, extreme);
+    let last_bottom = heading_bounds(&nodes, "#").y1 + 23.0 * 20.0;
+    assert!(
+        last_bottom + 30.0 <= f64::from(table.max.y),
+        "premise: the window leaves room below the rows"
+    );
+
+    click_beside_heading(&mut window, &mut view, "P72203");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let table = table_rect(&shapes, extreme);
+    let at = egui::pos2(
+        table.min.x + 300.0,
+        (heading_bounds(&nodes, "#").y1 + 23.0 * 20.0 + 10.0) as f32,
+    );
+    press_release(&mut window, at, |ui| show(ui, &mut view, &|| Vec::new()));
+
+    press(&mut window, &mut view, egui::Key::Space);
+    assert_eq!(
+        holders(&view),
+        [72203],
+        "Space flipped nothing while cleared"
+    );
+    press(&mut window, &mut view, egui::Key::Tab);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (_, edged) = selection_paint(&shapes, &visuals);
+    assert_eq!(edged.len(), 1, "Tab edged the active cell alone");
+    let at = centre(cell_in_row(&nodes, "P72203", "Heading", Role::CheckBox));
+    assert!(
+        edged[0].contains(at),
+        "72203's Heading cell is the one edged, not the next column's"
+    );
+}

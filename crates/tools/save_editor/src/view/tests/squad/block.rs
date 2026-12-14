@@ -875,6 +875,9 @@ fn the_active_cell_is_kept_in_view() {
             egui::Modifiers::NONE,
         );
     }
+    // egui scrolls to a revealed rect at the scroll area's end and asks for
+    // another pass, which draws the table at the new offset.
+    window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let visuals = window.ctx.global_style().visuals.clone();
     let table = table_rect(&shapes, visuals.extreme_bg_color);
@@ -887,7 +890,8 @@ fn the_active_cell_is_kept_in_view() {
     );
     assert!(
         f64::from(edge.max.x) <= f64::from(table.max.x) + 0.5,
-        "the active cell shows inside the window's edge"
+        "the active cell shows inside the window's edge: {edge:?} {table:?} column {}",
+        view.squad_cell.column
     );
 
     // Left back to the table's first scrollable columns: each move
@@ -901,6 +905,7 @@ fn the_active_cell_is_kept_in_view() {
         );
     }
     assert_eq!(view.squad_cell.column, 2, "Left reached the first columns");
+    window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let visuals = window.ctx.global_style().visuals.clone();
     let table = table_rect(&shapes, visuals.extreme_bg_color);

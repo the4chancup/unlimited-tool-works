@@ -1539,7 +1539,7 @@ fn the_frozen_columns_and_headings_stay_put() {
     view.open(&path);
     view.selected = Some(Selection::Player(722, 0));
     // Small enough that the table scrolls both ways.
-    let mut window = Headless::sized(560.0, 400.0);
+    let mut window = Headless::sized(566.0, 400.0);
     press_squad(&mut window, &mut view);
     let nodes = draw(&mut window, &mut view);
     assert!(
@@ -1719,6 +1719,43 @@ fn the_table_takes_the_wider_window() {
             0.5,
         ),
         "the Team selector stays where it stands at the default"
+    );
+}
+
+// The table's right edge ends where the other screens' frames do:
+// `PANE_RIGHT` at the default window, and 14 before a wider window's
+// edge.
+// SE-GUI-95
+#[test]
+fn the_table_ends_where_the_other_screens_do() {
+    let path = fixture(PesVersion::Pes21, "squad_right_edge");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::new();
+    press_squad(&mut window, &mut view);
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let extreme = window.ctx.global_style().visuals.extreme_bg_color;
+    let table = table_rect(&shapes, extreme);
+    let head = title_right(&shapes, table.min.y);
+    assert!(
+        (f64::from(table.max.x) - f64::from(PANE_RIGHT)).abs() < 0.5,
+        "the table ends at PANE_RIGHT ({})",
+        table.max.x
+    );
+    assert!(
+        (head - f64::from(PANE_RIGHT)).abs() < 0.5,
+        "the title's separator ends at PANE_RIGHT ({head})"
+    );
+
+    let wide = DEFAULT_PANE.x + 400.0;
+    let mut window = Headless::sized(wide, DEFAULT_PANE.y);
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let table = table_rect(&shapes, extreme);
+    assert!(
+        (f64::from(table.max.x) - (f64::from(wide) - 14.0)).abs() < 0.5,
+        "the table ends 14 before the wider window's edge ({})",
+        table.max.x
     );
 }
 
@@ -3361,6 +3398,7 @@ fn a_cell_past_the_table_comes_back_inside_it() {
 
 mod block;
 mod boxes;
+mod clear;
 mod lists;
 mod marks;
 mod shown;
