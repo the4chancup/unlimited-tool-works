@@ -270,14 +270,12 @@ impl CpkOutput {
     /// in: its packages wait, their memory still charged, for the textures batch that decides
     /// them. Returns the batches decided, in manifest order, as each one's manifest position,
     /// finish time and messages (a `duplicate_path` for each entry an override replaced among
-    /// them), so the caller reports findings in manifest order too; empty when `batch` waits
-    /// for an earlier one. With parts, a team is placed once the batches decided hold its
-    /// export's last task, whether that task committed or not; a team the parts cannot take is
-    /// the error (`parts::Unplaced`).
-    pub(crate) fn submit(
-        &mut self,
-        batch: TaskBatch,
-    ) -> anyhow::Result<Vec<(usize, Instant, Vec<Message>)>> {
+    /// them), and whether the task's player folder was written — the group's decision,
+    /// `false` for a batch in no group — so the caller reports findings in manifest order
+    /// too; empty when `batch` waits for an earlier one. With parts, a team is placed once
+    /// the batches decided hold its export's last task, whether that task committed or
+    /// not; a team the parts cannot take is the error (`parts::Unplaced`).
+    pub(crate) fn submit(&mut self, batch: TaskBatch) -> anyhow::Result<Vec<CommittedBatch>> {
         self.pending.insert(batch.index, batch);
         let mut committed = Vec::new();
         while let Some(next) = self.pending.get(&self.next) {
@@ -294,8 +292,11 @@ impl CpkOutput {
                         .expect("every position was checked")
                 })
                 .collect();
+            let mut folder_written = false;
             let result = match group {
-                Some(_) => self.commit_folder(&mut batches),
+                Some(_) => self
+                    .commit_folder(&mut batches)
+                    .map(|written| folder_written = written),
                 None => batches.iter_mut().try_for_each(|batch| self.commit(batch)),
             };
             // After the decision, whatever it was: a failed last task ends its team too.
@@ -310,7 +311,7 @@ impl CpkOutput {
                 return Err(error);
             }
             for batch in batches {
-                committed.push((batch.index, batch.finished, batch.messages));
+                committed.push((batch.index, batch.finished, batch.messages, folder_written));
             }
             self.next = range.end;
         }
@@ -324,8 +325,9 @@ impl CpkOutput {
     /// no entries; one that succeeded emits at least one, unless a texture link stood at
     /// every path a source supplied, the Common texture each link names serving the models
     /// that look for them — then the batch is legitimately empty and the folder's packages
-    /// commit all the same.
-    fn commit_folder(&mut self, batches: &mut [TaskBatch]) -> anyhow::Result<()> {
+    /// commit all the same. Returns whether the folder was written: `false` when the
+    /// textures failed, and when no package wrote an entry.
+    fn commit_folder(&mut self, batches: &mut [TaskBatch]) -> anyhow::Result<bool> {
         let (textures, packages) = batches
             .split_last_mut()
             .expect("a player folder's group ends with its textures batch");
@@ -335,17 +337,17 @@ impl CpkOutput {
                 .iter()
                 .any(|message| message.disposition != Disposition::Keep)
         {
-            return Ok(());
+            return Ok(false);
         }
-        let mut committed = false;
+        let mut written = false;
         for package in packages {
-            committed |= !package.entries.is_empty();
+            written |= !package.entries.is_empty();
             self.commit(package)?;
         }
-        if committed {
+        if written {
             self.commit(textures)?;
         }
-        Ok(())
+        Ok(written)
     }
 
     /// Adds the referee template tree of `templates` and closes the refs CPK
@@ -750,6 +752,10 @@ impl CpkOutput {
     }
 }
 
+/// A batch `CpkOutput::submit` decided: its manifest position, finish time and
+/// messages, and whether its task's player folder was written.
+pub(crate) type CommittedBatch = (usize, Instant, Vec<Message>, bool);
+
 /// The `bin_header_repaired` finding for the working bin `bin` whose headers were wrong for
 /// the `repaired` teams; none when every header was sound.
 fn header_repaired(bin: &str, repaired: &[u16]) -> Option<Message> {
@@ -869,7 +875,7 @@ mod tests {
         let mut output = CpkOutput::new(OutputSink::cpk(path.clone()), BTreeMap::new(), "", None);
         let mut reported = Vec::new();
         for batch in batches {
-            for (index, _, messages) in output.submit(batch).unwrap() {
+            for (index, _, messages, _) in output.submit(batch).unwrap() {
                 assert_eq!(messages, [note(index)], "task {index}'s own message");
                 reported.push(index);
             }
@@ -939,7 +945,7 @@ mod tests {
             .submit(empty_textures(dropping))
             .unwrap()
             .into_iter()
-            .map(|(index, _, _)| index)
+            .map(|(index, _, _, _)| index)
             .collect();
         assert_eq!(decided, [0, 1]);
         output
@@ -973,7 +979,7 @@ mod tests {
             .submit(empty_textures(kept))
             .unwrap()
             .into_iter()
-            .map(|(index, _, _)| index)
+            .map(|(index, _, _, _)| index)
             .collect();
         assert_eq!(decided, [0, 1]);
         assert!(finish_plain(output, PesVersion::Pes21).unwrap());
@@ -2079,13 +2085,13 @@ mod tests {
         assert_eq!(output.submit(third).unwrap(), [], "task 2 waits for 0");
         assert_eq!(
             output.submit(first).unwrap(),
-            [(0, finished[0], vec![note(0)])]
+            [(0, finished[0], vec![note(0)], false)]
         );
         assert_eq!(
             output.submit(second).unwrap(),
             [
-                (1, finished[1], vec![note(1)]),
-                (2, finished[2], vec![note(2)])
+                (1, finished[1], vec![note(1)], false),
+                (2, finished[2], vec![note(2)], false)
             ]
         );
     }

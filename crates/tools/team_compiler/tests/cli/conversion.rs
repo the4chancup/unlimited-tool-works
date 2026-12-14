@@ -21,6 +21,7 @@ use pes_model::format::mtl::{
 };
 
 use pes_version::PesVersion;
+use studio_core::{FolderStatus, PipelineEvent};
 
 use crate::prefox_faces::{
     BOOTS_K0625, CLEAN, card_materials, card_model, common_output, complete_pes17, entries_under,
@@ -740,6 +741,53 @@ fn a_model_whose_conversion_fails_leaves_its_package_out_even_with_pass_through(
             "pass_through {pass_through}"
         );
     }
+}
+
+// TC-MOD-29
+#[test]
+fn a_failed_package_of_a_written_folder_reports_done_with_errors_not_error() {
+    let export = "co Midcup Boots";
+    let singular = edited_card(|model| model.bones[0].matrix = [0.0; 12]);
+    let sandbox = Sandbox::new("conversion_singular_outcomes");
+    write_boots_model(&sandbox, export, &singular);
+    sandbox.complete_for(&format!("exports/{export}"), PesVersion::Pes21, &[]);
+
+    let run = sandbox.run(&pes_settings(&sandbox, 21), &["compile", "--no-deploy"]);
+
+    assert!(
+        run.messages()
+            .iter()
+            .any(|line| line.contains("model_conversion_failed")),
+        "premise: the boots conversion failed: {:?}",
+        run.messages()
+    );
+    let outcomes: Vec<FolderStatus> = run
+        .events
+        .iter()
+        .filter_map(|envelope| match &envelope.event {
+            PipelineEvent::FolderStatus { path, status, .. }
+                if path.as_str().starts_with("Players/05 - A")
+                    && *status != FolderStatus::Processing =>
+            {
+                Some(*status)
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        outcomes
+            .iter()
+            .filter(|status| **status == FolderStatus::DoneWithErrors)
+            .count(),
+        1,
+        "the boots task alone reports done with errors: {outcomes:?}"
+    );
+    assert!(
+        outcomes
+            .iter()
+            .all(|status| matches!(status, FolderStatus::Done | FolderStatus::DoneWithErrors)),
+        "the folder was written, so no task reports Error: {outcomes:?}"
+    );
 }
 
 // TC-MOD-30
