@@ -1,6 +1,7 @@
 //! Which PES games are running now (`spec/core/architecture.md` "Crate structure", the
 //! running-PES probe): the Save
-//! editor's writing commands refuse to write a game's own save while that game runs, and the
+//! editor's writing commands refuse to write a game's own save while that game runs,
+//! unless told its edit mode is closed (`--edit-mode-closed`), and the
 //! GUI's version selector polls it on a timer.
 
 use std::path::{Path, PathBuf};

@@ -54,45 +54,26 @@ pub fn show_window<R>(
     shown
 }
 
-/// The layers of the windows `show_window` drew in pass number `pass` and in
-/// the pass before it, kept in egui's memory under `drawn_id()`.
+/// The window layers `show_window` drew: `last` the pass before, `this` the
+/// pass so far. Kept in egui's memory under `drawn_id()`.
 #[derive(Clone, Default)]
 struct Drawn {
-    pass: u64,
-    this: Vec<egui::LayerId>,
     last: Vec<egui::LayerId>,
-}
-
-impl Drawn {
-    /// The record as pass number `pass` sees it. After a pass that drew no
-    /// window, `last` starts empty: egui brings a window drawn again to the
-    /// front itself.
-    fn at(mut self, pass: u64) -> Self {
-        if self.pass != pass {
-            let this = std::mem::take(&mut self.this);
-            self.last = if self.pass + 1 == pass {
-                this
-            } else {
-                Vec::new()
-            };
-            self.pass = pass;
-        }
-        self
-    }
+    this: Vec<egui::LayerId>,
 }
 
 fn drawn_id() -> egui::Id {
     egui::Id::unique("studio_core::widgets::window::Drawn")
 }
 
-/// Adds `layer` to this pass's windows, and on the first window ever drawn
-/// in `ctx`, has `front_the_drawn` run at the end of every pass from the next.
+/// Adds `layer` to this pass's windows. On the first window `ctx` ever
+/// draws, `front_the_drawn` is also added to run at the end of this pass
+/// and of every pass after it.
 fn record_drawn(ctx: &egui::Context, layer: egui::LayerId) {
-    let pass = ctx.cumulative_pass_nr();
     let first = ctx.data_mut(|data| {
         let record = data.get_temp::<Drawn>(drawn_id());
         let first = record.is_none();
-        let mut drawn = record.unwrap_or_default().at(pass);
+        let mut drawn = record.unwrap_or_default();
         drawn.this.push(layer);
         data.insert_temp(drawn_id(), drawn);
         first
@@ -106,21 +87,28 @@ fn record_drawn(ctx: &egui::Context, layer: egui::LayerId) {
 }
 
 /// Brings this pass's windows to the front when the window in front was
-/// drawn the pass before but not in this one.
+/// drawn the pass before but not in this one — unless this pass drew a
+/// window the pass before did not, which egui raises itself: that window is
+/// the one in front, and this pass's windows are not reordered around it.
+/// This pass's windows then become the next pass's `last`, so a pass that
+/// drew no window leaves `last` empty with nothing to special-case.
 fn front_the_drawn(ctx: &egui::Context) {
-    let drawn = ctx
+    let mut drawn = ctx
         .data(|data| data.get_temp::<Drawn>(drawn_id()))
-        .unwrap_or_default()
-        .at(ctx.cumulative_pass_nr());
-    let Some(top) = ctx.top_layer_id() else {
-        return;
-    };
-    if drawn.last.contains(&top) && !drawn.this.contains(&top) {
-        for layer in drawn.this {
-            ctx.move_to_top(layer);
+        .unwrap_or_default();
+    if let Some(top) = ctx.top_layer_id()
+        && !drawn.this.is_empty()
+        && drawn.last.contains(&top)
+        && !drawn.this.contains(&top)
+        && drawn.this.iter().all(|layer| drawn.last.contains(layer))
+    {
+        for layer in &drawn.this {
+            ctx.move_to_top(*layer);
         }
         ctx.request_repaint();
     }
+    drawn.last = std::mem::take(&mut drawn.this);
+    ctx.data_mut(|data| data.insert_temp(drawn_id(), drawn));
 }
 
 /// Sets the global style's `widgets.open.weak_bg_fill`, the colour egui
@@ -245,18 +233,60 @@ mod tests {
         (visuals.widgets.open.weak_bg_fill, visuals.extreme_bg_color)
     }
 
+    /// Tall enough that the bar is the window's top part alone.
+    fn tall_contents(ui: &mut egui::Ui) {
+        ui.label("Contents");
+        ui.add_space(100.0);
+    }
+
+    /// One frame drawing each `(title, y)` of `windows` in the order given,
+    /// and the frame with each window's rect and layer in the same order.
+    fn windows_frame(
+        ctx: &egui::Context,
+        windows: &[(&str, f32)],
+    ) -> (Frame, Vec<(egui::Rect, egui::LayerId)>) {
+        let mut shown = Vec::new();
+        let frame = run(ctx, Vec::new(), |ctx| {
+            shown.clear();
+            let mut last = None;
+            for &(title, y) in windows {
+                let window = egui::Window::new(title)
+                    .collapsible(false)
+                    .fixed_pos([20.0, y]);
+                if let Some(response) = show_window(ctx, window, tall_contents) {
+                    shown.push((response.response.rect, response.response.layer_id));
+                    last = Some(response.response.rect);
+                }
+            }
+            last
+        });
+        (frame, shown)
+    }
+
+    /// `windows_frame` until egui stops asking for frames, as when no input
+    /// comes to bring another: the last frame and its windows.
+    fn settled(
+        ctx: &egui::Context,
+        windows: &[(&str, f32)],
+    ) -> (Frame, Vec<(egui::Rect, egui::LayerId)>) {
+        let mut shot = windows_frame(ctx, windows);
+        for _ in 0..10 {
+            if !shot.0.repaint_now {
+                break;
+            }
+            shot = windows_frame(ctx, windows);
+        }
+        assert!(!shot.0.repaint_now, "egui stops asking for frames");
+        shot
+    }
+
     #[test]
     fn the_window_in_front_has_its_title_bar_in_the_player_lists_colour() {
         let ctx = context(egui::Theme::Dark);
         let (grey, bar) = colours(&ctx);
         assert_ne!(grey, bar, "premise: the two colours differ");
-        // Tall enough that the bar is the window's top part alone.
-        let mut contents = |ui: &mut egui::Ui| {
-            ui.label("Contents");
-            ui.add_space(100.0);
-        };
-        frame(&ctx, Vec::new(), None, &mut contents);
-        let shown = frame(&ctx, Vec::new(), None, &mut contents);
+        frame(&ctx, Vec::new(), None, &mut tall_contents);
+        let shown = frame(&ctx, Vec::new(), None, &mut tall_contents);
         let window = shown.window.expect("the window is shown");
         assert_eq!(
             bar_fills(&shown.shapes, window),
@@ -271,66 +301,130 @@ mod tests {
         let (_, bar) = colours(&ctx);
         let behind = ctx.global_style().visuals.window_fill;
         assert_ne!(behind, bar, "premise: the two colours differ");
-        // A window closes in one of two ways: its call goes on with its
-        // `open` false, and egui fades it out (`true`), or its call stops, as
-        // Help's does (`false`).
-        for fades in [true, false] {
-            let ctx = context(egui::Theme::Dark);
-            // "Back" and, while `front_open`, "Front" below it, shown after it
-            // so in front of it; the frame reports Back.
-            let two_windows = |front_open: bool| {
-                run(&ctx, Vec::new(), |ctx| {
-                    let contents = |ui: &mut egui::Ui| {
-                        ui.label("Contents");
-                        ui.add_space(100.0);
-                    };
-                    let back = egui::Window::new("Back")
+        // "Back" and, while `front_open`, "Front" below it, shown after it
+        // so in front of it; the frame reports Back. A caller stops calling
+        // `show_window` the frame after the close, as every one does, so
+        // Front's call stops.
+        let two_windows = |front_open: bool| {
+            run(&ctx, Vec::new(), |ctx| {
+                let back = egui::Window::new("Back")
+                    .collapsible(false)
+                    .fixed_pos([20.0, 20.0]);
+                let back = show_window(ctx, back, tall_contents).map(|shown| shown.response.rect);
+                if front_open {
+                    let mut open = true;
+                    let front = egui::Window::new("Front")
                         .collapsible(false)
-                        .fixed_pos([20.0, 20.0]);
-                    let back = show_window(ctx, back, contents).map(|shown| shown.response.rect);
-                    let mut open = front_open;
-                    if open || fades {
-                        let front = egui::Window::new("Front")
-                            .collapsible(false)
-                            .fixed_pos([20.0, 200.0])
-                            .open(&mut open);
-                        show_window(ctx, front, contents);
-                    }
-                    back
-                })
-            };
-            two_windows(true);
-            let shown = two_windows(true);
-            let window = shown.window.expect("Back is shown");
-            assert_eq!(
-                bar_fills(&shown.shapes, window),
-                [behind],
-                "premise: Front is in front, over Back at {window:?}"
-            );
-            // Front closes, and only the frames egui asks for follow: no input
-            // comes to bring another.
-            let mut shown = two_windows(false);
-            for _ in 0..10 {
-                if !shown.repaint_now {
-                    break;
+                        .fixed_pos([20.0, 200.0])
+                        .open(&mut open);
+                    show_window(ctx, front, tall_contents);
                 }
-                shown = two_windows(false);
+                back
+            })
+        };
+        two_windows(true);
+        let shown = two_windows(true);
+        let window = shown.window.expect("Back is shown");
+        assert_eq!(
+            bar_fills(&shown.shapes, window),
+            [behind],
+            "premise: Front is in front, over Back at {window:?}"
+        );
+        // Front closes, and only the frames egui asks for follow: no input
+        // comes to bring another.
+        let mut shown = two_windows(false);
+        for _ in 0..10 {
+            if !shown.repaint_now {
+                break;
             }
-            assert!(!shown.repaint_now, "egui stops asking for frames");
-            let window = shown.window.expect("Back is shown");
-            assert_eq!(
-                bar_fills(&shown.shapes, window),
-                [bar],
-                "Back's title bar once Front is closed (fades: {fades}), at {window:?}"
-            );
+            shown = two_windows(false);
         }
+        assert!(!shown.repaint_now, "egui stops asking for frames");
+        let window = shown.window.expect("Back is shown");
+        assert_eq!(
+            bar_fills(&shown.shapes, window),
+            [bar],
+            "Back's title bar once Front is closed, at {window:?}"
+        );
+
+        // Two windows left when the one in front closes keep their order:
+        // "A" and "B", A brought in front of B, then "C" opened in front
+        // and closed.
+        let ctx = context(egui::Theme::Dark);
+        let ab = &[("A", 20.0), ("B", 140.0)];
+        let abc = &[("A", 20.0), ("B", 140.0), ("C", 260.0)];
+        // Two frames so both windows stand in egui's order.
+        windows_frame(&ctx, ab);
+        windows_frame(&ctx, ab);
+        let mut shot = windows_frame(&ctx, ab);
+        ctx.move_to_top(shot.1[0].1);
+        // Two more so the raise shows in the drawn bars.
+        windows_frame(&ctx, ab);
+        shot = windows_frame(&ctx, ab);
+        assert_eq!(
+            bar_fills(&shot.0.shapes, shot.1[0].0),
+            [bar],
+            "premise: A is in front of B"
+        );
+        windows_frame(&ctx, abc);
+        shot = windows_frame(&ctx, abc);
+        assert_eq!(
+            bar_fills(&shot.0.shapes, shot.1[2].0),
+            [bar],
+            "premise: C is in front"
+        );
+        // C closes, and only the frames egui asks for follow.
+        shot = settled(&ctx, ab);
+        assert_eq!(
+            bar_fills(&shot.0.shapes, shot.1[0].0),
+            [bar],
+            "A's title bar once C is closed, at {:?}",
+            shot.1[0].0
+        );
+        assert_eq!(
+            bar_fills(&shot.0.shapes, shot.1[1].0),
+            [behind],
+            "B's title bar once C is closed, at {:?}",
+            shot.1[1].0
+        );
+    }
+
+    #[test]
+    fn a_window_appearing_as_the_one_in_front_closes_stays_in_front() {
+        let ctx = context(egui::Theme::Dark);
+        let (_, bar) = colours(&ctx);
+        let behind = ctx.global_style().visuals.window_fill;
+        assert_ne!(behind, bar, "premise: the two colours differ");
+        // "A" and "B" drawn, B after A so in front; then "C" drawn after B
+        // with "A" not drawn, as the patch panel replaces the Comparator;
+        // then "C" not drawn and "A" drawn again with "B".
+        let ab = &[("A", 20.0), ("B", 140.0)];
+        let bc = &[("B", 140.0), ("C", 260.0)];
+        windows_frame(&ctx, ab);
+        windows_frame(&ctx, ab);
+        windows_frame(&ctx, bc);
+        windows_frame(&ctx, bc);
+        // Only the frames egui asks for follow.
+        let shot = settled(&ctx, ab);
+        assert_eq!(
+            bar_fills(&shot.0.shapes, shot.1[0].0),
+            [bar],
+            "A's title bar once drawn again, at {:?}",
+            shot.1[0].0
+        );
+        assert_eq!(
+            bar_fills(&shot.0.shapes, shot.1[1].0),
+            [behind],
+            "B's title bar once A is drawn again, at {:?}",
+            shot.1[1].0
+        );
     }
 
     #[test]
     fn a_layer_in_front_that_is_no_window_stays_in_front() {
         let ctx = context(egui::Theme::Dark);
         // A window, and an area of the windows' `Order` opened after it, as
-        // the player list's pinned detail is.
+        // the export grid's pinned detail is.
         let area = egui::Id::unique("detail");
         for _ in 0..3 {
             frame(&ctx, Vec::new(), None, &mut |ui: &mut egui::Ui| {
@@ -358,11 +452,7 @@ mod tests {
             let window = egui::Window::new(title)
                 .collapsible(false)
                 .fixed_pos([20.0, y]);
-            show_window(ctx, window, |ui| {
-                ui.label("Contents");
-                ui.add_space(100.0);
-            })
-            .map(|shown| shown.response.rect)
+            show_window(ctx, window, tall_contents).map(|shown| shown.response.rect)
         };
         for _ in 0..2 {
             run(&ctx, Vec::new(), |ctx| show(ctx, "Back", 20.0));
