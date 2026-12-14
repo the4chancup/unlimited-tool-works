@@ -555,6 +555,7 @@ mod compile_menu;
 mod detail;
 mod grid;
 mod id_cell;
+mod launch_pes;
 mod live_check;
 mod log_panel;
 mod pictures;

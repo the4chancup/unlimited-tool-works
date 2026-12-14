@@ -203,6 +203,12 @@ pub(crate) fn cpk_file_name(cpk_stem: &CpkStem) -> String {
     format!("{}.cpk", cpk_stem.as_str())
 }
 
+/// The file name of `version`'s game executable, `PES2021.exe`: what the preflight
+/// checks for in the PES folder, and what the Launch PES button starts.
+pub(crate) fn pes_exe(version: PesVersion) -> String {
+    format!("PES{}.exe", version.year())
+}
+
 /// Creates the output folder `output` if it is missing and probes it for writing. Each failure
 /// names the folder, not the probe.
 pub(crate) fn prepare_output_folder(output: &Path) -> anyhow::Result<()> {
@@ -259,7 +265,7 @@ pub(crate) fn preflight(
         ));
         return (None, messages);
     }
-    let exe = format!("PES{}.exe", version.year());
+    let exe = pes_exe(version);
     if !pes_folder.join(&exe).is_file() {
         messages.push(tool_message(
             Code::PesVersionMismatch,
