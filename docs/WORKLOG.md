@@ -1310,7 +1310,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        either). In slices:
        - [~] **toolbar1** Launch PES beside the split button in the sideload mode, disabled while that
          version runs (the draft gained that state 2026-12-14, its tooltip "PES 2021 is already running").
-         A SWE-2 Flash Medium sidekick on `.tmp/lead/brief_toolbar1.md`, in `4cc-studio-temp/sk_toolbar1`
+         A SWE-2 Flash Medium sidekick since 2026-12-14 07:44, in `4cc-studio-temp/sk_toolbar1` (branch
+         `sk/toolbar1` at `8e919cf75`, brief `.tmp/brief_toolbar1.md` there)
        - [ ] **toolbar2** [after toolbar1] the writability badge: the probe run at each check's end, its
          verdict kept for the toolbar, the badge and its tooltip as the draft's
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
@@ -12607,7 +12608,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         drawn during the upgrader's read after a run (G3); TC-GUI-09's scenario and its test's cite (G2);
         `id_cell`'s doc (G6); the PREVENTION rows. Each new test seen red on its wrong version; the three
         crates' tests, clippy and the doc gates pass
-      - [ ] **S2postruncheck** the loop's second SWE-2 round, over `postruncheckfix`, in the queue of rounds
+      - [ ] **S2postruncheck** the loop's second SWE-2 round, over `postruncheckfix`, briefed
+        (`.tmp/s2postruncheck_brief.md`, in `4cc-studio-temp/review_postruncheck2` at `718d49e8d`), in the queue
+        of rounds
     - [/] **portraitscell** `/dbg/`'s portraits cell (23/23, its portraits in the player folders) kept
       its check look after the walk's compile while `/kfg/`'s, from its `Portraits` folder, turned Done.
       Read against `gui.md` 2026-12-14: as planned, a portrait's task lands in its player's cell, so in
