@@ -80,9 +80,11 @@ each line saying what it waits on.
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
 - The Compiler's Sizes colouring and sorting (`sizes`): mapped and cut in four slices; the first, the
-  colouring on disk, is merged (`sizes1`), its look and its SWE-2 round owed.
-- The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, a sidekick's
-  (`toolbar1`).
+  colouring on disk, is merged (`sizes1`) and its built window matches the draft (`sizes1look`); its SWE-2
+  round is briefed.
+- The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
+  (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
+  badge is next.
 - A build for the maintainer to try the Compiler's and the upgrader's windows is packed and walked, its
   card on the tasks page (`testbuild`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -1226,7 +1228,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              - [~] **S2runcells** the loop's second round, over `s1runcellsfix`, briefed in two parts
                (`.tmp/s2runcells_a_brief.md` the code, `.tmp/s2runcells_b_brief.md` the tests, in
                `4cc-studio-temp/review_runcells2` at `e3da586d7`), run one after another once no Devin
-               sidekick runs; part A running since 2026-12-14 07:22
+               sidekick runs. Part A ran 2026-12-14 07:22 to 08:09 and is ruled (the rulings file's
+               "Round S2runcells part a"): 4 accepted, among them two of reach (a). An export the last check
+               never saw loses its compile's outcomes (G2). With no picture to load, the outcomes wait for the
+               next input after the post-run check (G3). Part B running since 08:09. Their fixes, with part B's,
+               go to one slice `s2runcellsfix`, whose PREVENTION rows land with it
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time a frame first found the cell in
          flight, stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `6ae75a1e0`): SWE-2 Flash, 22
@@ -1286,9 +1292,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          merged 2026-12-14 (`65a49a64c`, merge `9d9311f15`). The lead's review took out the brief's lint opt-out
          (`show` takes `Painting`) and made an ID cell test sort the cells by position; its unit, legend
          and re-check choices are in DECISIONS 2026-12-14
-         - [ ] **sizes1look** the built window in Sizes captured beside the draft, the legend open and
-           folded, at the default size
-         - [ ] **S1sizes1** its SWE-2 round (shipped code), once no Devin sidekick runs
+         - [x] **sizes1look** the built window in Sizes captured beside the draft, the legend open and
+           folded, at the default size. Done 2026-12-14 07:53 on a release build of `00c9250be` from
+           `look_grid` (captures `.tmp/lead/sizes1look/`, the draft's `.tmp/draft_shots/20261214-063441-…`): no
+           difference. The legend's four kinds and thresholds, "Not measured yet" centred over both rows, the
+           toggle at the bar's right end open and folded, and `/egg/`'s blocked cells drawn with no dashed edge
+           all match; the draft's Disk | VRAM and Sort controls are `sizes2` and `sizes3`
+         - [ ] **S1sizes1** its SWE-2 round (shipped code), once no Devin sidekick runs: two parts, the
+           grid library's painting and legend (`.tmp/s1sizes1_a_brief.md`) and the Compiler's measurement and
+           toggle (`.tmp/s1sizes1_b_brief.md`), each over `65a49a64c` in a worktree at `00c9250be`
        - [x] **sizesdraft** the draft's Sizes legend gains the portraits' thresholds (`SIZE_KINDS`), as the
          plan and TC-GUI-28 have them, between Player and Kit as the grid's columns stand. Done 2026-12-14
          06:35; captured at both default sizes (`.tmp/draft_shots/20261214-063441-…`): the four kinds and
@@ -1308,12 +1320,26 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        verdict kept nowhere; `export_grid` has no leading column and no greyed row. The compile column and
        its toggle belong with the row actions (the 8.x item naming "Compile only this export", not built
        either). In slices:
-       - [~] **toolbar1** Launch PES beside the split button in the sideload mode, disabled while that
+       - [x] **toolbar1** Launch PES beside the split button in the sideload mode, disabled while that
          version runs (the draft gained that state 2026-12-14, its tooltip "PES 2021 is already running").
-         A SWE-2 Flash Medium sidekick since 2026-12-14 07:44, in `4cc-studio-temp/sk_toolbar1` (branch
-         `sk/toolbar1` at `8e919cf75`, brief `.tmp/brief_toolbar1.md` there)
+         Built by a SWE-2 Flash Medium sidekick 2026-12-14 07:44 to 08:03 (`4cc-studio-temp/sk_toolbar1`,
+         brief `.tmp/brief_toolbar1.md` there), merged 2026-12-14 (`8a647564f`, merge `45d66c327`). The
+         Compiler reads the running-PES probe itself (DECISIONS 2026-12-14); the lead's review made the
+         probe-cadence test fail on a read in every mode and on a single read ever
+         - [x] **toolbar1look** the built window in the sideload mode beside the draft: Launch PES
+           enabled, and disabled while PES runs. Done 2026-12-14 08:11 on a release build of `45d66c327`
+           (captures `.tmp/lead/toolbar1look/`, the draft's `.tmp/draft_shots/20261214-074122-…`). The
+           button shows only after the sideload pick, left of the split button, with the draft's tooltip. A
+           click on a missing folder logs `cannot start <exe>: The directory name is invalid`. A stand-in
+           `PES2017.exe` (a copy of Notepad, which exits at once) started, and the button was greyed
+           at once and enabled again after the next probe read. The "already running" tooltip itself is
+           seen only in the tests
+         - [ ] **S1toolbar1** its SWE-2 round (shipped code), once no Devin sidekick runs
        - [ ] **toolbar2** [after toolbar1] the writability badge: the probe run at each check's end, its
          verdict kept for the toolbar, the badge and its tooltip as the draft's
+       - [ ] **runpes** [after toolbar1] the `run_pes` setting (`plans/team_compiler/settings.md`,
+         `plans/team_compiler/pipeline.md` "Run PES"): the game started after a complete deployment through Launch PES's launcher
+         (`spawn_pes`), never after a degraded run
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is

@@ -1151,7 +1151,10 @@ function toolbar() {
             : { title: "Starts the selected version's game from its install folder" })
       : null,
     D.dpfl !== "official" && !run ? upgradeButton() : null,
-    D.writable !== "yes" ? h("span", { class: "tc-badge", title: BADGES[D.writable] }, "⚠") : null,
+    // Only Compile installs into the game's folder: sideloading writes to livecpk while the
+    // game runs, which is the point of it, and the test output stays in the output folder.
+    S.mode === "normal" && D.writable !== "yes"
+      ? h("span", { class: "tc-badge", title: BADGES[D.writable] }, "⚠") : null,
     h("div", { class: "tc-split" }, main, arrow));
 }
 
@@ -1651,7 +1654,8 @@ registerTool({ id: "compiler", css: TEAM_COMPILER_CSS, draw: drawView,
   // The screens scripts/drafts/draft_shots.py captures, as the links this view writes.
   shots: ["compiler/main", "compiler/main?detail=a.label", "compiler/main?detail=adv.player.11",
     "compiler/main?run=done", "compiler/main?mode=sideload&column=1",
-    "compiler/main?empty=1", "compiler/main?dest=running", "compiler/main?mode=sideload&dest=running",
+    "compiler/main?empty=1", "compiler/main?dest=running", "compiler/main?dest=elevation",
+    "compiler/main?mode=sideload&dest=running",
     "compiler/main?colour=sizes", "compiler/main?detail=adv.player.05&colour=sizes&sort=player",
     "compiler/main?detail=a.label&colour=sizes&measure=vram",
     "compiler/main?detail=dbg.kit.K1", "compiler/main?detail=dbg.portraits",

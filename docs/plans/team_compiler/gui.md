@@ -599,8 +599,12 @@ A single primary action:
   running, the button starts the selected version's `PES20{version}.exe` from the game folder
   (`pes_folder_path`). It never launches through Steam, whose launch is incompatible with the
   cup's mods, so every version runs from its install folder. It is disabled while that PES
-  runs (the running-PES probe, `spec/core/architecture.md` "Crate structure", polled by the
-  sidebar's selector). It starts the game and does nothing else.
+  runs: the Compiler reads the running-PES probe (`spec/core/architecture.md` "Crate
+  structure") every 5 seconds while the Compile or the sideload mode is picked (the
+  writability badge below reads it too), since the sidebar's own poll
+  stops once it has switched the version. So the button can be up to 5 seconds late to see the
+  game start elsewhere or close; a start from the button itself counts at once. It starts the
+  game and does nothing else.
 
   The game's `DpFileList.bin` is checked against the official list as the preflight checks it,
   with each check of the exports (when the view opens, and after a run) and again after an
@@ -632,9 +636,14 @@ A single primary action:
   indistinguishable in the grid and log from a manual click, except that
   `quick_compile_close_on_success` may close the window when it ends.
 
-  The button carries the **destination writability badge** (PES running / elevation needed;
-  see `spec/team_compiler/pipeline.md` "Post-processing") with the reason and remedy in its
-  tooltip, and its dropdown always contains **Open output folder** and **Copy report**.
+  In the Compile mode, the one that installs into the game, the button carries the
+  **destination writability badge** when the run would degrade (`spec/team_compiler/pipeline.md`
+  "Post-processing"), with the reason and remedy in its tooltip. PES running: the selected
+  version's game runs, as the running-PES probe last reported. Elevation needed: the check's
+  write probe of the game's `download/` folder, the preflight's own, was refused, and the app
+  is not running as administrator. The other modes carry no badge: sideloading writes to
+  `livecpk` while the game runs, which is what it is for, and the test output stays in the
+  output folder. The button's dropdown always contains **Open output folder** and **Copy report**.
   Open output folder creates the folder first when no run has made it yet, since a file
   manager asked for a missing folder opens another one instead; a folder it cannot create
   is a line in the log. Copy report puts every line

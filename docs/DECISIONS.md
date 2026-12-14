@@ -22468,3 +22468,24 @@ only the done states. Only the Compiler gives such rings, so the Export upgrader
 Why: that cell is the one a member looks for after a compile with errors, and the check after the
 compile hid its ring until the check ended, while its done neighbours kept their look.
 Plan: `plans/team_compiler/gui.md` "Cell states", whose "draws them as they are" already covers it.
+
+## 2026-12-14 — team_compiler — Launch PES reads the running-PES probe itself
+Decision: the Compiler reads the running-PES probe every 5 seconds while the sideload mode is
+picked, and keeps the versions it reports for the Launch PES button. The plan had the button
+read the poll of the sidebar's version selector.
+Why: the sidebar's poll stops once it has switched the version, and it keeps nothing a tool can
+read, so a game started or closed after that would never change the button. The other modes
+show no button, so they scan no processes.
+Plan: `plans/team_compiler/gui.md` "Toolbar", the Launch PES paragraph.
+
+## 2026-12-14 — team_compiler — the writability badge: the Compile mode alone, and where each reason comes from
+Decision: the Compile button carries the writability badge in the Compile mode alone. Its
+"PES running" reason is the selected version's game in the running-PES probe's last report; its
+"elevation needed" reason is the check's write probe of the game's `download/` folder (the
+preflight's own) refused while the app is not running as administrator. The running-PES probe
+Launch PES reads is then read in the Compile mode too. The draft drew the badge in every mode,
+and now draws it only in Compile.
+Why: the badge warns that the run will degrade to the output folder, which only an install into
+`download/` does. Sideloading writes to `livecpk` while the game runs, which is what it is for,
+and the test output stays in the output folder, so a badge there would say something false.
+Plan: `plans/team_compiler/gui.md` "Toolbar", the badge's paragraph and Launch PES's.
