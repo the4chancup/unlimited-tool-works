@@ -13442,6 +13442,14 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
+  against the exe's path, which Windows gives with junctions followed, so `testbuild2`'s walk, naming its
+  copy through `4cc-studio-temp`'s C: junction, met "the portable copy is not running" at its first
+  capture and went on by hand with the G: path (the overseer's firing 253; the same class as
+  `watchjunction`). The folder is now resolved with `os.path.realpath`; the copy named through the
+  junction was launched, placed and read with it, where at 12:13 the same spelling failed
+  - [ ] **S1guijunction** its one SWE-2 round (a script's change after a wrong result in real use); held
+    while low-consumption mode is on
 - [ ] **FLAKEAUTORUN** open: `view::tests::autorun::a_compile_clicked_during_the_first_check_takes_the_autorun_s_place`
   failed once in four full `team_compiler` runs (2026-12-14, the lead's rerun of `sizes2a`'s Verify, while
   another sidekick's cargo build ran): its clean case's compile ended with exit code 1, where its premise

@@ -63,9 +63,11 @@ user32.WindowFromPoint.argtypes = [wt.POINT]
 user32.WindowFromPoint.restype = wt.HWND
 user32.GetAncestor.argtypes = [wt.HWND, wt.UINT]
 user32.GetAncestor.restype = wt.HWND
-# The portable copy's folder, matched in its exe's path; another copy through UTW_APP.
+# The portable copy's folder, matched in its exe's path; another copy through UTW_APP. Windows
+# gives a process's exe with junctions followed, so the folder is too: a copy under
+# 4cc-studio-temp, named through its C: junction, runs from G:.
 DEFAULT_APP = os.path.join(os.path.dirname(__file__), "..", "..", ".tmp", "0_0_1s4t_v2", "app")
-APP = os.path.normcase(os.path.abspath(os.environ.get("UTW_APP", DEFAULT_APP))) + "\\"
+APP = os.path.normcase(os.path.realpath(os.environ.get("UTW_APP", DEFAULT_APP))) + "\\"
 
 
 def app_window():
