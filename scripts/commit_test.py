@@ -149,6 +149,51 @@ class CommitAll(unittest.TestCase):
         files = git(self.repo, "show", "--name-only", "--format=", "HEAD").split()
         self.assertEqual(sorted(files), ["design.txt", "notes.txt"])
 
+    def commit_in(self, *args: str) -> subprocess.CompletedProcess[str]:
+        """`--in` the fixture's tree, started elsewhere, committing its index (or `args`)."""
+        with tempfile.TemporaryDirectory() as elsewhere:
+            return subprocess.run(
+                [sys.executable, str(SCRIPT), "--in", str(self.repo), str(self.message), *args],
+                cwd=elsewhere, capture_output=True, text=True)
+
+    def test_a_commit_in_a_worktree_leaving_an_edit_unstaged_is_refused(self) -> None:
+        # The edit made after the worktree's `git add -A`: notes.txt staged, then changed again.
+        git(self.repo, "add", "notes.txt")
+        (self.repo / "notes.txt").write_text("three\n", encoding="utf-8")
+        head = git(self.repo, "rev-parse", "HEAD")
+        run = self.commit_in()
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("leaves out notes.txt", run.stdout)
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
+
+    def test_a_commit_in_a_worktree_leaving_a_new_file_out_is_refused(self) -> None:
+        git(self.repo, "add", "notes.txt")
+        (self.repo / "design.txt").write_text("new\n", encoding="utf-8")
+        head = git(self.repo, "rev-parse", "HEAD")
+        run = self.commit_in()
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("leaves out design.txt", run.stdout)
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
+
+    def test_a_commit_in_a_worktree_staged_whole_goes_through(self) -> None:
+        (self.repo / "design.txt").write_text("new\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        run = self.commit_in()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        files = git(self.repo, "show", "--name-only", "--format=", "HEAD").split()
+        self.assertEqual(sorted(files), ["design.txt", "notes.txt"])
+
+    def test_a_commit_of_the_index_in_its_own_tree_may_leave_an_edit_out(self) -> None:
+        # A partial commit in the main tree is sometimes meant: named after it, never refused.
+        (self.repo / "design.txt").write_text("new\n", encoding="utf-8")
+        git(self.repo, "add", "design.txt")
+        run = subprocess.run([sys.executable, str(SCRIPT), str(self.message)],
+                             cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("left out, changed but not staged: notes.txt", run.stdout)
+        files = git(self.repo, "show", "--name-only", "--format=", "HEAD").split()
+        self.assertEqual(files, ["design.txt"])
+
     def commit_help(self) -> None:
         """Passing stubs of the gates a help topic's commit runs (the pointer gate for the
         `.md`, the doc-readers gate for `help.js` under `docs/`, the drafts bundler's test),

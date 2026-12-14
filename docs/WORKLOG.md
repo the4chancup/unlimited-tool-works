@@ -4011,11 +4011,15 @@ and no phase closes with one outstanding.
   file beside the run's note naming another, the difference `stripclose`'s C1 had found. Fixed in
   claude-config-share `50f7968`: `devin_sidekick.py` refuses a brief that names a `.notes.md` file
   - [ ] **S1notesname** its one SWE-2 round (a sidekick tool), owed (the overseer's firing 242 found it missing)
-- [ ] **STAGEDIT** 2026-12-14, the overseer's firing 242: twice in one night an edit I made in a sidekick's
+- [x] **STAGEDIT** 2026-12-14, the overseer's firing 242: twice in one night an edit I made in a sidekick's
   worktree after its `git add -A` was left out of the worktree's commit, which `just commit --in` takes from
   the index (`rundrop`'s premise edits, a second commit; `bb1fsurv`'s `.cargo/mutants.toml`, an amend), each
   caught by `commit.py`'s "left out" line, printed only after the commit. Control: `commit.py --in` refuses a
-  commit that leaves a changed file out, before committing, since a sidekick's worktree is committed whole
+  commit that leaves a changed or untracked file out, before committing, since a sidekick's worktree is
+  committed whole; a commit in the main tree still only names what it left. Four tests, each seen red on its
+  wrong version (`.tmp/lead/stagedit_list.py`, on a copy of `scripts/`); `commit_test.py` passes on Windows and
+  in WSL
+  - [ ] **S1stagedit** its one SWE-2 round (a gate)
 - [x] **P84** 2026-12-13, `just driver status` ends with the rolling order: the crates the rolling job would
   run next, each with its last check, its last kept run's length and the running total (accepted with its
   estimates, DECISIONS 2026-12-13); its test seen red on six wrong versions (`.tmp/lead/p84perturb/list.py`)

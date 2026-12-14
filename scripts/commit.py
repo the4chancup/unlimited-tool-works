@@ -27,7 +27,10 @@ message gets (`~/.claude/rules/shakespeare.md`) between being written and being 
 With no paths and no `-a`, git commits the index alone; the script then names any tracked
 file left changed and unstaged. With `-a`, which takes tracked files alone, it commits
 nothing while a file is untracked and not ignored, and names it: a new file the commit
-needed was once left out that way, and found only after the commit.
+needed was once left out that way, and found only after the commit. A commit `--in` another
+worktree commits nothing while it would leave a changed or untracked file out, and names
+it: a sidekick's worktree is committed whole, and an edit made there after its `git add -A`
+was twice left out of the commit, named only once it was made.
 
 A commit that changes a file under `docs/prototypes/` first runs the drafts bundler's test
 (`scripts/drafts/bundle_drafts_test.py`, under a second) and commits nothing when it fails:
@@ -176,7 +179,8 @@ PERSONAL = re.compile(
 
 def main(argv: list[str]) -> int:
     start = Path.cwd()
-    if argv[:1] == ["--in"] and len(argv) > 2:
+    inside = argv[:1] == ["--in"] and len(argv) > 2
+    if inside:
         os.chdir(argv[1])
         argv = argv[2:]
     merge = None
@@ -229,6 +233,12 @@ def main(argv: list[str]) -> int:
               "`git add` what the commit needs and delete the rest, then commit again")
         return 1
     add_new(rest)
+    # After `add_new`, which stages a new file the commit names.
+    left = left_out(rest) if inside else []
+    if left:
+        print(f"commit: nothing committed; a worktree is committed whole, and this leaves out "
+              f"{', '.join(left)}: `git add -A` there, then commit again")
+        return 1
     changed = changed_paths(rest)
     warn_personal(added_text(rest), "the changes")
     drafts = any(path.startswith("docs/prototypes/") for path in changed)
