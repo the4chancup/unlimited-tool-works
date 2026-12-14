@@ -22459,3 +22459,12 @@ The portraits cell is coloured on its own thresholds, so a legend without them l
 colour unexplained. A check runs again after every compile and every change; blanking every
 size meanwhile would flash the whole grid grey for a size that rarely changes.
 Plan: `plans/team_compiler/gui.md` "Sizes and sorting", its first and third bullets.
+
+## 2026-12-14 — team_compiler, export_grid — a ring a compile gave a cell stays through the check after it
+Decision: the outcomes a check draws as they are include a ring the compile gave a cell it left
+in its check state: the Error ring of a task that failed and dropped its folder, and the ring of a
+finding the compile made there. The entry "a check draws a compile's outcomes as they are" named
+only the done states. Only the Compiler gives such rings, so the Export upgrader's grid is unchanged.
+Why: that cell is the one a member looks for after a compile with errors, and the check after the
+compile hid its ring until the check ended, while its done neighbours kept their look.
+Plan: `plans/team_compiler/gui.md` "Cell states", whose "draws them as they are" already covers it.

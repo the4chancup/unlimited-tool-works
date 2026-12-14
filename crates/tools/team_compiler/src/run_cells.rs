@@ -307,6 +307,11 @@ pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
                             let (state, outline, level) = look(cell.state, cell.outline, run_cell);
                             cell.state = state;
                             cell.outline = outline;
+                            cell.run_ring = outline.is_some()
+                                && run_cell.is_some_and(|run| {
+                                    run.outcome == Some(TaskOutcome::Error)
+                                        || findings_ring(&run.messages).is_some()
+                                });
                             if let Some(level) = level {
                                 worst = Some(worst.map_or(level, |worst: Level| worst.max(level)));
                             }
@@ -316,6 +321,7 @@ pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
             }
             row.label.outline =
                 worse_outline(row.label.outline, findings_ring(&run.label.messages));
+            row.label.run_ring = findings_ring(&run.label.messages).is_some();
             extend_findings(&mut row.label.messages, &run.label.messages);
             let label_level = run
                 .label

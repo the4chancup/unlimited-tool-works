@@ -155,6 +155,9 @@ pub struct Cell {
     /// The cell's size on disk, which the Sizes colouring paints; `None` for a cell
     /// never measured.
     pub size: Option<CellSize>,
+    /// Its ring is a run's, not the check's: a task of its folder failed, or the run found
+    /// something in it. A check after the run draws that ring as it is.
+    pub run_ring: bool,
 }
 
 impl Cell {
@@ -178,6 +181,7 @@ impl Cell {
             text_size: TextSize::Usual,
             processing_since: None,
             size: None,
+            run_ring: false,
         }
     }
 }
@@ -358,23 +362,20 @@ pub(crate) fn look(state: CellState, outline: Option<Outline>, visuals: &egui::V
     }
 }
 
-/// The state and ring a cell holding `state` and `outline` is drawn in. While a check
-/// runs (`checking`) it is drawn as Checking, unless it holds a run's outcome (done,
-/// with warnings or with errors): a check never undoes what a run wrote, so the
-/// outcome stays until the tool clears it.
-pub(crate) fn shown(
-    state: CellState,
-    outline: Option<Outline>,
-    checking: bool,
-) -> (CellState, Option<Outline>) {
-    let outcome = matches!(
-        state,
-        CellState::Done | CellState::DoneWithWarnings | CellState::DoneWithErrors
-    );
+/// The state and ring `cell` is drawn in. While a check runs (`checking`) it is drawn as
+/// Checking, unless it holds a run's outcome (done, with warnings or with errors, or a
+/// ring the run gave it): a check never undoes what a run wrote, so the outcome stays
+/// until the tool clears it.
+pub(crate) fn shown(cell: &Cell, checking: bool) -> (CellState, Option<Outline>) {
+    let outcome = cell.run_ring
+        || matches!(
+            cell.state,
+            CellState::Done | CellState::DoneWithWarnings | CellState::DoneWithErrors
+        );
     if checking && !outcome {
         (CellState::Checking, None)
     } else {
-        (state, outline)
+        (cell.state, cell.outline)
     }
 }
 
@@ -686,6 +687,40 @@ mod tests {
             size_fill(SizeKind::Player, 10_000_000, colours),
             colours.grid_size_small
         );
+    }
+
+    // While a check runs, only a run's outcome keeps its look: a done state, or a ring the
+    // run gave; every other cell, blocked or ringed by the check, reads Checking with no ring.
+    #[test]
+    fn a_check_keeps_only_a_run_s_outcomes_and_draws_the_rest_as_checking() {
+        use CellState::{Blocked, Checking, Done, DoneWithErrors, DoneWithWarnings, FullOk};
+        let (warning, error) = (Some(Outline::Warning), Some(Outline::Error));
+        for (state, outline, run_ring, checking, drawn) in [
+            (FullOk, warning, false, false, (FullOk, warning)),
+            (FullOk, warning, false, true, (Checking, None)),
+            (Blocked, None, false, true, (Checking, None)),
+            (Done, None, false, true, (Done, None)),
+            (
+                DoneWithWarnings,
+                None,
+                false,
+                true,
+                (DoneWithWarnings, None),
+            ),
+            (DoneWithErrors, None, false, true, (DoneWithErrors, None)),
+            (FullOk, error, true, true, (FullOk, error)),
+        ] {
+            let cell = Cell {
+                outline,
+                run_ring,
+                ..Cell::new("01", state)
+            };
+            assert_eq!(
+                shown(&cell, checking),
+                drawn,
+                "{state:?} with {outline:?}, the run's ring {run_ring}, checking {checking}"
+            );
+        }
     }
 
     #[test]

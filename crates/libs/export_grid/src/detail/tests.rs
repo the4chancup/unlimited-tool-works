@@ -959,6 +959,7 @@ fn the_window_reads_checking_while_a_check_runs() {
     assert_eq!(inside(&drawn, "Checking"), 0);
 }
 
+// TC-GUI-09
 #[test]
 fn the_window_reads_a_run_s_outcome_while_a_check_runs() {
     let mut scene = Scene::new();
