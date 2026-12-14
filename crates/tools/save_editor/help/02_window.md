@@ -55,6 +55,7 @@ The table works like a spreadsheet:
   block, so cells in different rows and columns can be selected together. A typed value,
   Space and a pick from a list reach each of them. Enter keeps them selected; a plain
   click, an arrow or Tab ends them.
+- A click on the empty space below or beside the rows clears the selection.
 - Players selected together on another screen come here as their cells in one column.
 
 A click on a heading sorts the rows here, not in the save. A third click brings back the

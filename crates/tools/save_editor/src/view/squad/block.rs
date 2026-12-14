@@ -128,6 +128,31 @@ fn apart(table: &TableModel, slot: u8, column: usize) -> Apart {
     }
 }
 
+/// Whether the primary button was pressed this frame on the table's empty
+/// space: inside the scroll area's `inner` rect (its scroll bars are
+/// outside it), right of the last column or below the last row, on the
+/// table's own layer so a press on an open popup does not count. Any
+/// modifiers.
+pub(super) fn empty_press(
+    ui: &egui::Ui,
+    inner: egui::Rect,
+    columns_right: f32,
+    rows_bottom: f32,
+) -> bool {
+    let Some(pos) = ui.input(|input| {
+        input
+            .pointer
+            .primary_pressed()
+            .then(|| input.pointer.interact_pos())
+            .flatten()
+    }) else {
+        return false;
+    };
+    inner.contains(pos)
+        && (pos.x > columns_right || pos.y > rows_bottom)
+        && ui.ctx().layer_id_at(pos) == Some(ui.layer_id())
+}
+
 /// A press on `row`'s cell in `column` (the draft's `pressRow`): with
 /// Ctrl the selection's cells join the cells apart and the pressed cell
 /// becomes the active one, its own block — or, pressed already selected,
@@ -147,7 +172,9 @@ fn press_row(
     modifiers: egui::Modifiers,
     selection: &mut SelectionState,
 ) -> bool {
-    let ctrl = modifiers.command;
+    let cleared = std::mem::take(&mut selection.cell.none);
+    let ctrl = modifiers.command && !cleared;
+    let shift = modifiers.shift && !cleared;
     let Some(pressed) = table.rows.get(row) else {
         return false;
     };
@@ -185,13 +212,13 @@ fn press_row(
             .map(|(slot, column)| apart(table, slot, column))
             .collect();
     } else {
-        if !modifiers.shift {
+        if !shift {
             selection.cell.apart.clear();
         }
         selection.cell.slot = pressed.slot;
         selection.cell.column = column;
     }
-    if ctrl || !modifiers.shift {
+    if ctrl || !shift {
         selection.cell.anchor.slot = selection.cell.slot;
         selection.cell.anchor.column = selection.cell.column;
     }

@@ -15,8 +15,8 @@ use crate::session::Session;
 use crate::view::{Selection, abilities, info_strip, live_marks, player_list};
 
 use super::block::{
-    GestureCtx, cells_for, gesture, group_rows, move_active, move_step, selected_cells,
-    sync_selection, take_keyboard,
+    GestureCtx, cells_for, empty_press, gesture, group_rows, move_active, move_step,
+    selected_cells, sync_selection, take_keyboard,
 };
 use super::columns::{self, Cell, CellRead, Group, RowRead};
 use super::headings::{HEADING_ACROSS_PAD, HEADING_UP_PAD, HeadingDir, heading, sortable_heading};
@@ -412,6 +412,7 @@ pub(super) fn show(
     let followed = !traded && (follow || !on_row);
     if followed {
         alone = true;
+        selection.cell.none = false;
         selection.cell.slot = held.unwrap_or(selection.cell.slot);
         // The players selected together come to the table as their cells
         // in the active cell's column, every other one selected apart;
@@ -534,7 +535,8 @@ pub(super) fn show(
     // active cell does not move while any is selected.
     let enter_kept =
         !selection.cell.apart.is_empty() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-    let listed = ui.input(|input| input.key_pressed(egui::Key::Enter))
+    let listed = !selection.cell.none
+        && ui.input(|input| input.key_pressed(egui::Key::Enter))
         && ui.memory(|memory| memory.focused()) == Some(table_id)
         && has_list(selection.cell.column)
         && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
@@ -553,6 +555,17 @@ pub(super) fn show(
     } else {
         table_id
     };
+    // While the selection is cleared, Enter does nothing and `move_step`
+    // would read it as a move: take it first.
+    if selection.cell.none
+        && ui.memory(|memory| memory.focused()) == Some(table_id)
+        && !ui.input(|input| input.modifiers.alt)
+    {
+        ui.input_mut(|input| {
+            input.consume_key(egui::Modifiers::SHIFT, egui::Key::Enter);
+            input.consume_key(egui::Modifiers::NONE, egui::Key::Enter);
+        });
+    }
     let step = move_step(ui, holder);
     // A move key, a press anywhere and the field losing the keyboard end
     // the typing.
@@ -567,7 +580,16 @@ pub(super) fn show(
     };
     let mut edits: Vec<Edit> = ended.map(Edit::Typed).into_iter().collect();
     let step = if enter_kept { None } else { step };
-    let moved = step.is_some_and(|step| move_active(&table_model, active_row, step, selection));
+    let mut moved = false;
+    if let Some(step) = step {
+        if selection.cell.none {
+            // A move key brings the active cell back where it was;
+            // the cell itself does not move and nothing scrolls.
+            selection.cell.none = false;
+        } else {
+            moved = move_active(&table_model, active_row, step, selection);
+        }
+    }
     reveal |= moved;
     // A key may have moved the active cell: its row is found again.
     let active_row = if moved {
@@ -579,18 +601,28 @@ pub(super) fn show(
     };
     // The frame's selection, taken once before the cells and the frozen
     // band draw: a press during the draw shows from the next frame.
-    let picked_cells = selected_cells(&rows, selection.cell, active_row, &cols);
+    let none = selection.cell.none;
+    let picked_cells = if none {
+        Vec::new()
+    } else {
+        selected_cells(&rows, selection.cell, active_row, &cols)
+    };
     let selected: HashSet<(usize, usize)> = picked_cells.iter().copied().collect();
-    let picked_rows = group_rows(&picked_cells, active_row, !selection.cell.apart.is_empty());
+    let picked_rows = if none {
+        None
+    } else {
+        group_rows(&picked_cells, active_row, !selection.cell.apart.is_empty())
+    };
     let active_column = selection.cell.column;
-    if ui.memory(|memory| memory.focused()) == Some(table_id)
+    if !none
+        && ui.memory(|memory| memory.focused()) == Some(table_id)
         && let Some(at) = selection.cell.column.checked_sub(1)
         && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Space))
     {
         let cells = cells_for(team_id, &rows, &cols, &picked_cells);
         edits.extend(flip(&cols[at], &rows[active_row], cells));
     }
-    if let Some(text) = first_typed(ui, table_id) {
+    if !none && let Some(text) = first_typed(ui, table_id) {
         *selection.typing = Some(Typing {
             text,
             cells: cells_for(team_id, &rows, &cols, &picked_cells),
@@ -630,7 +662,7 @@ pub(super) fn show(
                     viewport,
                     &table_model,
                     heading_height,
-                    (&selected, active_row, active_column),
+                    (&selected, active_row, active_column, !none),
                     list,
                     selection,
                 );
@@ -694,6 +726,13 @@ pub(super) fn show(
     // The edges are cell borders in the draft: they end at the last
     // row's bottom, not the frame's, when the rows end above it.
     let rows_bottom = (inner.min.y + content.y - shown_offset.y).min(inner.max.y);
+    if empty_press(ui, inner, columns_right, rows_bottom) {
+        selection.cell.apart.clear();
+        selection.cell.anchor.slot = selection.cell.slot;
+        selection.cell.anchor.column = selection.cell.column;
+        selection.cell.none = true;
+        sync_selection(&table_model, selection);
+    }
     // Pos's body tint when it is the sorted column, under its cells'
     // own fills and the selection's wash as the scrollable tint is.
     if sorted_pos {
@@ -748,7 +787,7 @@ pub(super) fn show(
             ui,
             position,
             selected.contains(&(index, 0)),
-            index == active_row && active_column == 0,
+            !none && index == active_row && active_column == 0,
         );
     }
     // The groups' column runs, for the `gstart` edges and the row's
@@ -1169,7 +1208,12 @@ fn cells(
     viewport: egui::Rect,
     table: &TableModel,
     heading_height: f32,
-    (selected, active_row, active_column): (&HashSet<(usize, usize)>, usize, usize),
+    (selected, active_row, active_column, active_drawn): (
+        &HashSet<(usize, usize)>,
+        usize,
+        usize,
+        bool,
+    ),
     list: egui::Id,
     selection: &mut SelectionState,
 ) -> (std::ops::Range<usize>, Option<(usize, usize)>) {
@@ -1204,7 +1248,7 @@ fn cells(
             );
             let column = at + 1;
             let washed = selected.contains(&(index, column));
-            let active = index == active_row && column == active_column;
+            let active = active_drawn && index == active_row && column == active_column;
             let mark = row_marks.and_then(|marks| {
                 live_marks::field_mark(&marks, |kind| placed.column.carries(kind, row))
             });

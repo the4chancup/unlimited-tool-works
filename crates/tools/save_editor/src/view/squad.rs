@@ -83,6 +83,11 @@ pub(super) struct Cell {
     /// table; the next draw puts `slot` on the selected player's, scrolls
     /// it into view and clears this.
     pub(super) follow: bool,
+    /// The draft's `SQ.none`: a click on the table's empty space cleared
+    /// the selection. No cell is drawn selected or active until a cell's
+    /// press, or a key that moves (which brings the active cell back
+    /// where it was), ends it.
+    pub(super) none: bool,
     /// The team the cells' slots are roster slots of: the table sets it
     /// each draw, so a roster trade can remap them; `None` before the
     /// first draw.
@@ -147,7 +152,8 @@ const TABLE_MARGIN: f32 = 4.0;
 /// other screens — the toggle, `<id> <name>` of the team and the
 /// separator under — then the table over `span`, the panes' rect: a
 /// larger window's extra width, the same amount on each side of the
-/// head, and its extra height.
+/// head, and its extra height. The table's right edge stands
+/// where the other screens' frames end, 14 points before the window's.
 pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
     let top = ui.cursor().min;
     // The selector stands where the list's own combo stands: at the
@@ -190,10 +196,13 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
     // The title's row where the detail pane's own stands: `TITLE_MARGIN`
     // under the panes' top, from the selector column's right edge to the
     // pane's content edge (its scroll bar's strip off).
-    let right = ui.max_rect().max.x
-        + f32::from(egui::Frame::central_panel(ui.style()).inner_margin.right)
+    // Where the other screens' frames end, from the central panel's content
+    // edge: the panel's right margin given back, less `PANE_BAR_MARGIN` and
+    // the scroll bar's strip.
+    let inset = f32::from(egui::Frame::central_panel(ui.style()).inner_margin.right)
         - PANE_BAR_MARGIN
         - strip;
+    let right = ui.max_rect().max.x + inset;
     let mut title_ui = ui.new_child(egui::UiBuilder::new().max_rect(egui::Rect::from_min_max(
         egui::pos2(selector_rect.max.x, top.y + f32::from(TITLE_MARGIN)),
         egui::pos2(right, ui.max_rect().max.y),
@@ -260,7 +269,7 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
         });
     let table = egui::Rect::from_min_max(
         egui::pos2(span.min.x, ui.cursor().min.y + TABLE_MARGIN),
-        egui::pos2(span.max.x, ui.max_rect().max.y),
+        egui::pos2(span.max.x + inset, ui.max_rect().max.y),
     );
     // The table takes the keyboard only while nothing of the view's own
     // holds it: no prompt, question, changes list or tactics popover.
