@@ -47,8 +47,8 @@ each line saying what it waits on.
   which need the window in front (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
-  (`s2autorunfix`), and Astra's round is ruled, ending its reviews (`A1autorun`), its fixes being
-  made (`a1autorunfix`). Astra's round over the Squad screen's cells selected apart is
+  (`s2autorunfix`), and Astra's round is ruled, ending its reviews (`A1autorun`), its fixes made
+  (`a1autorunfix`). Astra's round over the Squad screen's cells selected apart is
   ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop owed. Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
@@ -65,8 +65,9 @@ each line saying what it waits on.
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
-  per-task events that feed them (`runevents`), their SWE-2 round running (`S1runcells`), and the first
-  test of a real compile into the cells is being written (`rundrop`). The thirteen mutants the last mutation run missed in
+  per-task events that feed them (`runevents`), their SWE-2 round's first part ending, its rulings next (`S1runcells`), and the
+  first test of a real compile into the cells is merged (`rundrop`), its round owed;
+  the light bar on a cell in flight is being built (`runbar`). The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
@@ -967,7 +968,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            paid round, so `autorun`'s reviews end. Briefed 2026-12-13 in `4cc-studio-temp/review_a1autorun`
            at `538d7ae06` (`.tmp/a1autorun.md`, one part: the slice's three diffs, both fix slices and
            `cbebsurvfix`'s tests of the launch; the SWE-2 rulings copied in as `.tmp/autorun_rulings.md`)
-           - [~] **a1autorunfix** the round's fixes, the lead's, on main; they owe no round. A `--gui` launch
+           - [x] **a1autorunfix** the round's fixes, the lead's, on main (`56f806524`); they owe no round. The
+             Test-mode close seen red on a Normal-only close (`.tmp/lead/a1autorunfix_red.log`); studio's
+             and team_compiler's tests, clippy, fmt and the text gates (`.tmp/lead/a1autorunfix_verify.log`).
+             A `--gui` launch
              attaches to a console only to print a refusal (`main.rs`), the plan's "Windows subsystem"
              saying so; the Test-mode autorun asserts its close; the outdated-list test reads the Test run at
              once; the close setting's spec row, field doc and TC-GUI-18 gain the Cancel carve-out (the
@@ -1177,22 +1181,29 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          test 5 fixture had contradicted; a reset keeps `RunCells`' version rising, so the shown rows never
          meet an old count; the scope-to-cell match shared (`scope_target`); a `_` arm over `FolderStatus`
          named. Each fix seen red on its wrong version (`.tmp/lead/p84perturb/runcells_list.py`)
-         - [~] **S1runcells** the SWE-2 round over `runcells` (its loop, then Astra's round), in two parts
+         - [/] **S1runcells** the SWE-2 round over `runcells` (its loop, then Astra's round), in two parts
            of at most ~650 lines, run one after another in `4cc-studio-temp/review_runcells` at `853382e35`:
-           the window's code (`.tmp/s1runcells_a_brief.md`, running since 2026-12-14 00:46) and its tests
+           the window's code (`.tmp/s1runcells_a_brief.md`, ran 2026-12-14 00:46 to 01:14, grouped in
+           `.tmp/s1runcells_a_brief.grouped.md`, its rulings next) and its tests
            (`.tmp/s1runcells_b_brief.md`); `S1runevents` is the round's part C
-       - [ ] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
-         repaint while one is
-       - [~] **rundrop** [after runevents, runcells] TC-GUI-14's test through the Compiler's window: a
+       - [~] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
+         repaint while one is: a `Cell` field holding the egui time the cell was first drawn in flight,
+         stamped by the Compiler's view. Running on SWE-2 Flash since 2026-12-14 01:20 in
+         `4cc-studio-temp/sk_runbar` at `c517f35a2` (`.tmp/brief_runbar.md`)
+       - [x] **rundrop** [after runevents, runcells] TC-GUI-14's test through the Compiler's window: a
          dropped export's cells stay blocked through a compile, no task of it runs, and a folder with a
          DropFile finding ends done with errors. The blocked cell's cause line is already built
          (`export_grid/src/detail.rs`, `Blocked: this export is skipped (…)`, its tests in
          `detail/tests.rs`), so this is a test slice unless the test finds a gap. Its test is the first to
          drive a real compile into the cells: `runcells` was tested on events made by hand, `runevents` on
          the command line's stream, so a path the compile sends that the layouts place elsewhere would show
-         only here. Running on SWE-2 Flash since 2026-12-14 01:01 in `4cc-studio-temp/sk_rundrop` at
-         `853382e35` (`.tmp/brief_rundrop.md`): two tests, a dropped `/v/` beside the tracer and a DropFile
-         in the tracer's player
+         only here. Merged 2026-12-14 01:19 (`sk/rundrop`, `c517f35a2`): SWE-2 Flash, landed first time, no
+         gap found. A dropped `/v/` beside the tracer keeps its blocked cell and label through a compile while
+         the tracer's player ends done; an invalid `settings.toml` (DropFile) ends its player done with errors.
+         Its Contradiction, accepted: the brief's `readme.doc` is a DropFolder finding, not DropFile. Each test
+         seen red on the outcome event deleted; the lead reworded three premises. team_compiler's 1,166
+         tests, clippy and fmt (the sidekick's run; the lead reran the two tests, clippy and fmt)
+         - [ ] **S1rundrop** its SWE-2 round (shipped code's tests), owed
        - [ ] **runlook** [after run] the maintainer's look at a compile run in the window, on exports
          that pass the check (the maintainer, 2026-12-12, answering the grid's first card: it looks
          fine so far, and the verdict waits for such a run). Its card goes on the tasks page once
