@@ -655,7 +655,7 @@ quiet mid-turn never exits. A rework's resumed session once went idle in the mid
 run, its hand perturbation still applied, and only a check by the lead found it; the
 background command's 2-hour cap would have ended it nearly two hours later. So every such run
 is handed to the lead's context and disk watcher, `watch.py --log <run log> --devin <brief>`,
-which already wakes the lead every 59 minutes: no command of the run's own adds a
+which already wakes the lead every 58 minutes: no command of the run's own adds a
 notification or meets the 2-hour cap. The watcher ends with `ENDED` when the log does, and with
 `STALLED` when for 20 minutes neither the session's `last_activity_at` in Devin's
 `sessions.db` moved nor the run's process tree burned CPU (a build or test burns it without
