@@ -65,7 +65,7 @@ each line saying what it waits on.
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
   per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round owed, and the
-  first test of a real compile into the cells is merged (`rundrop`), its round running (`S1rundrop`);
+  first test of a real compile into the cells is merged (`rundrop`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1rundrop`), Astra's round owed;
   the light bar on a cell in flight is merged (`runbar`), its round owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
@@ -1236,8 +1236,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          Its Contradiction, accepted: the brief's `readme.doc` is a DropFolder finding, not DropFile. Each test
          seen red on the outcome event deleted; the lead reworded three premises. team_compiler's 1,166
          tests, clippy and fmt (the sidekick's run; the lead reran the two tests, clippy and fmt)
-         - [~] **S1rundrop** its SWE-2 round (shipped code's tests), briefed (`.tmp/s1rundrop_brief.md`, in
-           `4cc-studio-temp/review_tests` at `f3013f0ce`), running since 2026-12-14 04:20
+         - [x] **S1rundrop** its SWE-2 round (shipped code's tests), briefed (`.tmp/s1rundrop_brief.md`, in
+           `4cc-studio-temp/review_tests` at `f3013f0ce`), ran 2026-12-14 04:20 to 04:43, ruled 04:51
+           (`.tmp/duck_rulings.md`, round "S1rundrop"): 3 accepted, none of reach (a), so the loop ends. Its
+           fixes, made by the lead in `run_compile.rs`: `/egg/`'s kit cell read after the compile in both tests,
+           the dropped `/v/` given a kit and its player, portraits and kit cells asserted blocked throughout,
+           `checked_window` calling `first_check`, the premises that could not fail and a spare frame dropped;
+           each new assertion seen red on a wrong version, the crate's tests, clippy and fmt passing
+         - [ ] **A1rundrop** Astra's round over the two tests and their fixes (the crate's tier), once the
+           rounds queued before it allow
        - [ ] **runlook** [after run] the maintainer's look at a compile run in the window, on exports
          that pass the check (the maintainer, 2026-12-12, answering the grid's first card: it looks
          fine so far, and the verdict waits for such a run). Its card goes on the tasks page once

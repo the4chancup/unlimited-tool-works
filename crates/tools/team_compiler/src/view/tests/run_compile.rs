@@ -24,9 +24,7 @@ fn checked_window(
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
     let mut window = Headless::new();
-    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    finish_check(&mut tool, &ctx);
-    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let nodes = first_check(&mut tool, &ctx, &mut window);
     (temp, ctx, tool, window, nodes)
 }
 
@@ -128,26 +126,20 @@ fn a_dropped_export_stays_blocked_through_a_compile() {
     let (_temp, ctx, mut tool, mut window, nodes) =
         checked_window("run_cells_dropped_export", |root| {
             add_player(root, "v Midcup Map", "03 - B");
+            add_kit(root, "v Midcup Map", "g1");
         });
-    let (v_player, v_label, egg_player) = {
+    let (v_cells, v_label) = {
         let rows = tool.rows();
         let v = row(rows, "/v/");
-        let egg = row(rows, "/egg/");
         (
-            look(player(v, 3).unwrap()),
+            [player(v, 3), portraits(v), kit(v, 0)].map(|cell| look(cell.unwrap())),
             label_look(v),
-            look(player(egg, 5).unwrap()),
         )
     };
     assert_eq!(
-        v_player,
-        (CellState::Blocked, None),
-        "premise: /v/ is dropped"
-    );
-    assert_ne!(
-        egg_player,
-        (CellState::Done, None),
-        "premise: 05 has no compile outcome yet"
+        v_cells,
+        [(CellState::Blocked, None); 3],
+        "premise: /v/ is dropped, its player, portraits and kit cells blocked"
     );
 
     compile(&mut window, &nodes, &mut tool, &ctx);
@@ -156,7 +148,12 @@ fn a_dropped_export_stays_blocked_through_a_compile() {
         let v = row(rows, "/v/");
         let egg = row(rows, "/egg/");
         assert_eq!(look(player(egg, 5).unwrap()), (CellState::Done, None));
-        assert_eq!(look(player(v, 3).unwrap()), v_player, "/v/ stays blocked");
+        assert_eq!(look(kit(egg, 0).unwrap()), (CellState::Done, None));
+        assert_eq!(
+            [player(v, 3), portraits(v), kit(v, 0)].map(|cell| look(cell.unwrap())),
+            v_cells,
+            "/v/ stays blocked: no task of it ran"
+        );
         assert_eq!(label_look(v), v_label, "/v/'s label keeps its look");
     }
 
@@ -165,10 +162,9 @@ fn a_dropped_export_stays_blocked_through_a_compile() {
         .iter()
         .find(|node| node.role() == accesskit::Role::Label && node.value() == Some("03"))
         .expect("/v/'s player 03 cell");
-    click_on(&mut window, cell, |window, events| {
+    let nodes = click_on(&mut window, cell, |window, events| {
         window.frame(events, |ui| tool.view(ui, &ctx)).1
     });
-    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
     assert!(
         shows_text(
             &nodes,
@@ -189,31 +185,6 @@ fn a_folder_with_a_drop_file_finding_ends_done_with_errors_through_a_compile() {
             b"name = 5\n",
         );
     });
-    let (player05, player07, label) = {
-        let rows = tool.rows();
-        let egg = row(rows, "/egg/");
-        (
-            look(player(egg, 5).unwrap()),
-            look(player(egg, 7).unwrap()),
-            label_look(egg),
-        )
-    };
-    assert_ne!(
-        player05,
-        (CellState::DoneWithErrors, None),
-        "premise: 05 has no compile outcome yet"
-    );
-    assert_ne!(
-        player07,
-        (CellState::Done, None),
-        "premise: 07 has no compile outcome yet"
-    );
-    assert_ne!(
-        label,
-        (CellState::DoneWithErrors, None),
-        "premise: the label has no compile outcome yet"
-    );
-
     compile(&mut window, &nodes, &mut tool, &ctx);
     {
         let rows = tool.rows();
@@ -223,6 +194,7 @@ fn a_folder_with_a_drop_file_finding_ends_done_with_errors_through_a_compile() {
             (CellState::DoneWithErrors, None)
         );
         assert_eq!(look(player(egg, 7).unwrap()), (CellState::Done, None));
+        assert_eq!(look(kit(egg, 0).unwrap()), (CellState::Done, None));
         assert_eq!(label_look(egg), (CellState::DoneWithErrors, None));
     }
 
@@ -250,10 +222,9 @@ fn a_folder_with_a_drop_file_finding_ends_done_with_errors_through_a_compile() {
         .iter()
         .find(|node| node.role() == accesskit::Role::Label && node.value() == Some("05"))
         .expect("player 05's cell");
-    click_on(&mut window, cell_node, |window, events| {
+    let nodes = click_on(&mut window, cell_node, |window, events| {
         window.frame(events, |ui| tool.view(ui, &ctx)).1
     });
-    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
     // The window's text shows the finding, as the dropped-export test reads its
     // window: the cell's own list above already counts it once.
     assert!(
