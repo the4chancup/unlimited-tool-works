@@ -113,8 +113,10 @@ impl RunEvents {
         );
     }
 
-    /// A task's folder or file ended with `status`, its batch committed: the outcome
-    /// `task_outcome` reads off the task's own findings.
+    /// A task's folder or file ended with `status`, its batch decided (written or
+    /// not): the outcome is `task_outcome`'s of the task's findings, except a
+    /// player folder's failed task whose folder was written, which the writer
+    /// reports done with errors.
     pub(crate) fn folder_status(&self, export_id: ExportId, path: ScopePath, status: FolderStatus) {
         self.emit(
             Some(export_id),
@@ -255,10 +257,11 @@ impl Stage {
     }
 }
 
-/// A task's outcome from its own findings, for the `FolderStatus` the writer reports once the
-/// task's batch is committed: `Error` when a finding dropped more than a file or aborted the
-/// run (the task's unit was not written), `DoneWithErrors` when a file was dropped or a
-/// finding is error-level, `DoneWithWarning` on a warning, `Done` otherwise.
+/// A task's outcome from its own findings: `Error` when a finding dropped more than a file or
+/// aborted the run (the task's unit was not written), `DoneWithErrors` when a file was dropped
+/// or a finding is error-level, `DoneWithWarning` on a warning, `Done` otherwise. The writer
+/// reports it as the task's `FolderStatus`, raised to `DoneWithErrors` instead of `Error`
+/// when the task's folder was written anyway.
 pub(crate) fn task_outcome(messages: &[Message]) -> FolderStatus {
     if messages.iter().any(|message| {
         matches!(

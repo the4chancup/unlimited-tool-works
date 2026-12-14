@@ -2086,8 +2086,8 @@ mod tests {
                 &batches_tx,
                 scope,
             );
-            assert_eq!(change, None, "no source change");
             release.send(()).unwrap();
+            assert_eq!(change, None, "no source change");
         });
         drop(batches_tx);
         drop(batches_rx);
@@ -2163,8 +2163,8 @@ mod tests {
     }
 
     /// The `FolderStatus`es `write_batches` reports for `batches`, in manifest order.
-    fn folder_statuses(batches: Vec<TaskBatch>) -> Vec<FolderStatus> {
-        let temp = scratch("write_batches_group");
+    fn folder_statuses(scratch_name: &str, batches: Vec<TaskBatch>) -> Vec<FolderStatus> {
+        let temp = scratch(scratch_name);
         let mut output = CpkOutput::new(
             OutputSink::cpk(temp.path().join("cup.cpk")),
             BTreeMap::new(),
@@ -2214,7 +2214,7 @@ mod tests {
             group_batch(3, 0..4, &["textures/skin.ftex"], false),
         ];
         assert_eq!(
-            folder_statuses(batches),
+            folder_statuses("a_failed_package_of_a_written_folder", batches),
             [
                 FolderStatus::Done,
                 FolderStatus::DoneWithErrors,
@@ -2235,7 +2235,7 @@ mod tests {
             group_batch(3, 0..4, &[], true),
         ];
         assert_eq!(
-            folder_statuses(batches),
+            folder_statuses("a_group_whose_textures_failed", batches),
             [
                 FolderStatus::Done,
                 FolderStatus::Done,
