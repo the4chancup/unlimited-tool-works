@@ -1,11 +1,11 @@
 //! The toolbar under the grid, the draft's `.tc-bar`: the strip, which follows a compile
 //! while it runs and then sums up the grid after the compile's line, and the Compile button
-//! at its right, the Upgrade DpFileList button beside it when the check found the game's
-//! list not the official one.
+//! at its right, the Launch PES and Upgrade DpFileList buttons beside it when they apply.
 
 use std::time::Instant;
 
 use export_grid::{Cell, CellState, Row, cell_places};
+use pes_version::PesVersion;
 use studio_core::widgets::{
     StripCount, StripPart, add_enabled, counts, menu_above, menu_separator, resting_edge,
     show_strip,
@@ -228,13 +228,16 @@ fn mode_menu(ui: &mut egui::Ui, log: &RunLog, mode: &mut Mode, served: bool) -> 
 }
 
 /// Draws the toolbar as a bottom panel of `ui`: the strip ([`strip_parts`]), the Compile
-/// split button, and the Upgrade DpFileList button beside it
-/// while the findings say the list is not the official one. The split button's main part
+/// split button, and the Launch PES and Upgrade DpFileList buttons beside it when they
+/// apply. The split button's main part
 /// runs a `mode` compile ([`compile_state`]): it reads Cancel while a compile runs, and is
 /// disabled while the DpFileList upgrade runs, in the installing mode alone while `log`'s
 /// findings say the game's list is the cup's outdated one, and in the sideload mode while
 /// the selected PES version has no runtime to serve it. Its arrow opens the mode menu,
-/// disabled while a run is in flight. A click on a count shows only its lines in `panel`.
+/// disabled while a run is in flight. While `mode` is the sideload one, the Launch PES
+/// button starts the selected version's game; it is disabled while the selected version
+/// is among `running_versions`, the versions the running-PES probe last reported. A
+/// click on a count shows only its lines in `panel`.
 /// The `Intent` a click asked for, when one was made this frame.
 pub(crate) fn show(
     ui: &mut egui::Ui,
@@ -243,6 +246,7 @@ pub(crate) fn show(
     rows: &[Row],
     log: &RunLog,
     mode: &mut Mode,
+    running_versions: &[PesVersion],
 ) -> Option<Intent> {
     let running = log.is_running();
     let served = cli::sideload_served(ctx.common().pes_version);
@@ -325,6 +329,27 @@ pub(crate) fn show(
                     );
                     if upgrade.clicked() {
                         intent = Some(Intent::UpgradeDpfl);
+                    }
+                }
+                // Left of the upgrade button and right of the strip: the sideload
+                // mode's way into the game it writes for, shown in every run state
+                // and on every version, disabled while the selected one runs.
+                if *mode == Mode::Sideload {
+                    let version = ctx.common().pes_version;
+                    let runs = running_versions.contains(&version);
+                    let launch = add_enabled(ui, !runs, egui::Button::new("Launch PES"));
+                    let launch = if runs {
+                        launch.on_disabled_hover_text(format!(
+                            "PES {} is already running",
+                            version.year()
+                        ))
+                    } else {
+                        launch.on_hover_text(
+                            "Starts the selected version's game from its install folder",
+                        )
+                    };
+                    if launch.clicked() {
+                        intent = Some(Intent::LaunchPes);
                     }
                 }
                 show_strip(ui, &strip_parts(log, rows, Instant::now()), panel);

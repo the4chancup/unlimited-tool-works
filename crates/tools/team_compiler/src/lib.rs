@@ -41,7 +41,9 @@ mod view;
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::PathBuf;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -58,6 +60,14 @@ use crate::gui_run::RunLog;
 use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::TOOL_ID;
 use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
+
+/// How often `tick` re-reads the running-PES probe for the Launch PES button's
+/// disabled state: the state may lag a launch or an exit by this much, and a
+/// frame asks nothing of the system.
+const RUNNING_PROBE_EVERY: Duration = Duration::from_secs(5);
+
+/// What starts a game's exe for the Launch PES button: `Tool::launcher`.
+type Launcher = Box<dyn FnMut(&Path) -> io::Result<()>>;
 
 /// The rows the grid draws, kept across frames and rebuilt only when the check's
 /// rows, the ID notes or the run's cells changed since the last build.
@@ -101,6 +111,15 @@ pub struct Tool {
     /// production, a stub reporting no game under `cargo test` (`running_probe`),
     /// the in-process command-line tests' probe through `with_running_probe`.
     running: fn() -> Vec<RunningPes>,
+    /// When `detail.running_versions` was last read from `running`: `tick` reads
+    /// the probe at most once every `RUNNING_PROBE_EVERY`, and only while the
+    /// sideload mode is picked.
+    running_read: Option<Instant>,
+    /// What the Launch PES button's click starts the selected version's game
+    /// through: the exe spawned with the game folder as its working folder in
+    /// production; a test replaces it with a recorder, since a test cannot start
+    /// the game.
+    launcher: Launcher,
 }
 
 impl Tool {
@@ -125,6 +144,8 @@ impl Tool {
             autorun: Autorun::Idle,
             close_when_run_ends: false,
             running,
+            running_read: None,
+            launcher: Box::new(spawn_pes),
         }
     }
 
@@ -295,6 +316,29 @@ impl Tool {
         }
     }
 
+    /// The Launch PES button's click: the selected version's exe in its game folder
+    /// started through `launcher`, not waited for. A version it started joins
+    /// `detail.running_versions` at once, so a second click before the probe's next
+    /// read starts nothing; a start that fails is a line in the log, as a refused
+    /// run's is.
+    fn launch_pes(&mut self, ctx: &ToolContext) {
+        let version = ctx.common().pes_version;
+        let exe = ctx
+            .common()
+            .pes_folder()
+            .join(output::deploy::pes_exe(version));
+        match (self.launcher)(&exe) {
+            Ok(()) => {
+                if !self.detail.running_versions.contains(&version) {
+                    self.detail.running_versions.push(version);
+                }
+            }
+            Err(error) => self
+                .run_log
+                .append_refusal(&format!("cannot start {}: {error}", exe.display())),
+        }
+    }
+
     /// Rebuilds `shown_rows` when the check's rows, the ID notes or the run's cells
     /// changed since it was built: the check's rows with the notes, then the run's
     /// outcomes over them. A frame with nothing new copies no row.
@@ -404,6 +448,14 @@ fn running_probe() -> fn() -> Vec<RunningPes> {
     || Vec::new()
 }
 
+/// The Launch PES button's launcher: `exe`, the selected version's `PES20xx.exe`,
+/// spawned and not waited for, its working folder the game folder it sits in.
+fn spawn_pes(exe: &Path) -> io::Result<()> {
+    let folder = exe.parent().unwrap_or_else(|| Path::new("."));
+    Command::new(exe).current_dir(folder).spawn()?;
+    Ok(())
+}
+
 impl StudioTool for Tool {
     fn id(&self) -> &'static str {
         TOOL_ID
@@ -442,6 +494,7 @@ impl StudioTool for Tool {
         ) {
             Some(Intent::Compile(mode)) => self.run_log.start_compile(ctx, mode, self.running),
             Some(Intent::Cancel) => self.run_log.cancel(),
+            Some(Intent::LaunchPes) => self.launch_pes(ctx),
             Some(Intent::OpenOutputFolder) => self.open_output_folder(ctx),
             Some(Intent::UpgradeDpfl) => self.open_upgrade(ctx),
             Some(Intent::Upgrade(download, delete)) => {
@@ -489,9 +542,23 @@ impl StudioTool for Tool {
     /// (`close_when_run_ends`) is asked on the run's end as well, its last line already
     /// in the log.
     /// While a compile runs, a frame is asked for at each whole second of its elapsed time,
-    /// which the run strip, the status bar and the window title show.
+    /// which the run strip, the status bar and the window title show. While the sideload
+    /// mode is picked, the running-PES probe is read at most once every
+    /// `RUNNING_PROBE_EVERY`, ahead of the run-in-flight return so it goes on during a
+    /// compile, for the Launch PES button's disabled state.
     fn tick(&mut self, ctx: &ToolContext) {
         let now = Instant::now();
+        if self.detail.mode == cli::Mode::Sideload
+            && self
+                .running_read
+                .is_none_or(|read| now.duration_since(read) >= RUNNING_PROBE_EVERY)
+        {
+            self.detail.running_versions = (self.running)()
+                .into_iter()
+                .map(|running| running.version)
+                .collect();
+            self.running_read = Some(now);
+        }
         let compiling = self.run_log.is_running();
         let exit_code = self.run_log.poll(now);
         self.run_log.place_cells(&self.live_check);

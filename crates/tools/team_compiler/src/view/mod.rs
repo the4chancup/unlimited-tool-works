@@ -18,6 +18,7 @@ use export_grid::{
     Open, OpenButton, Outline, Painting, PictureFile, Row, RowButton, Sources, StateWords, Width,
     WindowLook, open_folder_button, open_in_file_manager, open_of,
 };
+use pes_version::PesVersion;
 use studio_core::widgets::{CloseChoice, close_prompt, context_menu};
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
 
@@ -38,6 +39,9 @@ pub(crate) enum Intent {
     Compile(Mode),
     /// Cancel: the split button's main part while a compile runs.
     Cancel,
+    /// Launch PES: the toolbar's button beside Compile while the sideload mode is
+    /// picked, starting the selected version's game from its install folder.
+    LaunchPes,
     /// Upgrade DpFileList: the upgrade's dialog opens on its preview, or the upgrade runs
     /// at once when the preview has nothing to do ([`crate::upgrade::Preview::up_to_date`]),
     /// with nothing deleted.
@@ -150,6 +154,11 @@ pub(crate) struct GridDetail {
     /// Whether the close prompt is open: the window's close was asked while a
     /// compile ran. The run's end closes it unanswered, the window staying.
     pub(crate) close_prompt: bool,
+    /// The PES versions the running-PES probe last reported: `Tool::tick` reads the
+    /// probe at most once every 5 seconds, and only while the sideload mode is
+    /// picked, so the Launch PES button's disabled state may lag a launch or an
+    /// exit by that much.
+    pub(crate) running_versions: Vec<PesVersion>,
     /// What the grid's cells are coloured by: their check state, or their size on
     /// disk, for the session.
     colouring: Colouring,
@@ -171,6 +180,7 @@ impl GridDetail {
             mode: Mode::Normal,
             dpfl_dialog: None,
             close_prompt: false,
+            running_versions: Vec::new(),
             colouring: Colouring::Status,
             file_manager: Box::new(open_in_file_manager),
         }
@@ -236,7 +246,15 @@ pub(crate) fn show(
     {
         detail.state.go_to(cell.clone());
     }
-    let mut intent = toolbar::show(ui, ctx, panel, rows, log, &mut detail.mode);
+    let mut intent = toolbar::show(
+        ui,
+        ctx,
+        panel,
+        rows,
+        log,
+        &mut detail.mode,
+        &detail.running_versions,
+    );
     let colouring = detail.colouring;
     let content = match colouring {
         Colouring::Status => LegendContent::States(&LEGEND),
