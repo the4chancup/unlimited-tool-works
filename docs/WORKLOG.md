@@ -64,7 +64,7 @@ each line saying what it waits on.
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
-  per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round owed, and the
+  per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round running (`S2runcells`), and the
   first test of a real compile into the cells is merged (`rundrop`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1rundrop`), Astra's round owed;
   the light bar on a cell in flight is merged (`runbar`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1runbar`), Astra's round owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
@@ -77,10 +77,12 @@ each line saying what it waits on.
   the pipeline over them and the run's slices passed its gates and left 10 mutants alive (`CK6AE7`), all
   answered (`6AE7SURV`), their SWE-2 round owed.
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
-  its SWE-2 round ruled (`S1postruncheck`), its fixes owed, then the loop's second
-  round.
+  its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
+  round owed.
 - The Compiler's Sizes colouring and sorting (`sizes`): mapped and cut in four slices; the first, the
   colouring on disk, is merged (`sizes1`), its look and its SWE-2 round owed.
+- The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, a sidekick's
+  (`toolbar1`).
 - A build for the maintainer to try the Compiler's and the upgrader's windows is packed and walked, its
   card on the tasks page (`testbuild`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -1221,10 +1223,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              same session) from 04:03 to 04:14 answered all seven findings, each wrong version seen red. My rerun:
              team_compiler 1,177 lib and 708 CLI tests, studio_core 685, clippy and fmt clean
              (`.tmp/lead_verify.log` there). Merged 2026-12-14 (`7c28ce2d7`, merge `06e7d6d8d`)
-             - [ ] **S2runcells** the loop's second round, over `s1runcellsfix`, briefed in two parts
+             - [~] **S2runcells** the loop's second round, over `s1runcellsfix`, briefed in two parts
                (`.tmp/s2runcells_a_brief.md` the code, `.tmp/s2runcells_b_brief.md` the tests, in
                `4cc-studio-temp/review_runcells2` at `e3da586d7`), run one after another once no Devin
-               sidekick runs
+               sidekick runs; part A running since 2026-12-14 07:22
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time a frame first found the cell in
          flight, stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `6ae75a1e0`): SWE-2 Flash, 22
@@ -1297,9 +1299,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          player, stable
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total
-     - [ ] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
+     - [~] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
        Launch PES, the writability badge, and the compile column's toggle that the draft's
-       Compile menu lists
+       Compile menu lists. Its code map: a SWE-2 Flash search 2026-12-14 07:24 to 07:29 in
+       `4cc-studio-temp/search_toolbar` (brief and findings `.tmp/toolbar_search.md*` there). Nothing
+       starts a program yet, and the sidebar's running-PES probe stops once it has switched, keeping
+       nothing a tool reads; writability is probed only in a run's preflight (`deploy.rs` 244-308), its
+       verdict kept nowhere; `export_grid` has no leading column and no greyed row. The compile column and
+       its toggle belong with the row actions (the 8.x item naming "Compile only this export", not built
+       either). In slices:
+       - [~] **toolbar1** Launch PES beside the split button in the sideload mode, disabled while that
+         version runs (the draft gained that state 2026-12-14, its tooltip "PES 2021 is already running").
+         A SWE-2 Flash Medium sidekick on `.tmp/lead/brief_toolbar1.md`, in `4cc-studio-temp/sk_toolbar1`
+       - [ ] **toolbar2** [after toolbar1] the writability badge: the probe run at each check's end, its
+         verdict kept for the toolbar, the badge and its tooltip as the draft's
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
@@ -12587,12 +12600,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       while that check runs, each seen red on the old rule; the three crates' 2,571 tests pass
       - [x] **S1postruncheck** its SWE-2 round (shipped code, the lead's change with no sidekick), ruled
         2026-12-14 06:33 (`.tmp/duck_rulings.md`): 6 accepted, one of reach (a), so the loop goes on
-      - [ ] **postruncheckfix** the round's fixes: a run's Error ring on a cell the run left in its check
-        state (a failed task that dropped its folder) kept while the check after the run goes, through a
-        field on `Cell` the run sets (G8); a table test of `cells::shown` (G4, G5); a frame drawn during
-        the upgrader's read after a run (G3); TC-GUI-09's scenario and its test's cite (G2); `id_cell`'s doc
-        (G6); the PREVENTION rows. Waited for `sizes1`'s merge, since both change `Cell`
-      - [ ] **S2postruncheck** the loop's second SWE-2 round, over `postruncheckfix`
+      - [x] **postruncheckfix** the round's fixes, made by the lead and merged 2026-12-14 (`7b1052dbb`, merge
+        `718d49e8d`): a ring the run gave a cell (a failed task's Error ring, or one its findings raised)
+        stays while the check after the run goes, through `Cell::run_ring` (G8, DECISIONS "a ring a compile
+        gave a cell stays through the check after it"); a table test of `cells::shown` (G4, G5); a frame
+        drawn during the upgrader's read after a run (G3); TC-GUI-09's scenario and its test's cite (G2);
+        `id_cell`'s doc (G6); the PREVENTION rows. Each new test seen red on its wrong version; the three
+        crates' tests, clippy and the doc gates pass
+      - [ ] **S2postruncheck** the loop's second SWE-2 round, over `postruncheckfix`, in the queue of rounds
     - [/] **portraitscell** `/dbg/`'s portraits cell (23/23, its portraits in the player folders) kept
       its check look after the walk's compile while `/kfg/`'s, from its `Portraits` folder, turned Done.
       Read against `gui.md` 2026-12-14: as planned, a portrait's task lands in its player's cell, so in

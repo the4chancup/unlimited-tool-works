@@ -1146,7 +1146,9 @@ function toolbar() {
       ? button("Launch PES", () => window_("Launch PES",
           h("p", {}, `PES${shellPesVersion()}.exe starts from the game folder here, never through Steam.`),
           button("Close", closeWindow), "launch-pes"),
-          { title: "Starts the selected version's game from its install folder" })
+          D.writable === "running"
+            ? { disabled: true, title: `PES ${shellPesVersion()} is already running` }
+            : { title: "Starts the selected version's game from its install folder" })
       : null,
     D.dpfl !== "official" && !run ? upgradeButton() : null,
     D.writable !== "yes" ? h("span", { class: "tc-badge", title: BADGES[D.writable] }, "⚠") : null,
@@ -1649,7 +1651,7 @@ registerTool({ id: "compiler", css: TEAM_COMPILER_CSS, draw: drawView,
   // The screens scripts/drafts/draft_shots.py captures, as the links this view writes.
   shots: ["compiler/main", "compiler/main?detail=a.label", "compiler/main?detail=adv.player.11",
     "compiler/main?run=done", "compiler/main?mode=sideload&column=1",
-    "compiler/main?empty=1", "compiler/main?dest=running",
+    "compiler/main?empty=1", "compiler/main?dest=running", "compiler/main?mode=sideload&dest=running",
     "compiler/main?colour=sizes", "compiler/main?detail=adv.player.05&colour=sizes&sort=player",
     "compiler/main?detail=a.label&colour=sizes&measure=vram",
     "compiler/main?detail=dbg.kit.K1", "compiler/main?detail=dbg.portraits",
