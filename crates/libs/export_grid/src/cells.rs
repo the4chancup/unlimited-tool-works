@@ -106,8 +106,8 @@ pub struct Cell {
     pub kit_icon: Option<KitIcon>,
     /// The size its text is drawn at.
     pub text_size: TextSize,
-    /// The egui time (`ui.ctx().input(|i| i.time)`, seconds) at which the cell was first
-    /// drawn in flight; `None` for a cell not in flight, which draws no sweep bar.
+    /// The egui time (`ui.ctx().input(|i| i.time)`, seconds) at which a frame first found
+    /// the cell in flight; `None` for a cell not in flight, which draws no sweep bar.
     pub processing_since: Option<f64>,
 }
 

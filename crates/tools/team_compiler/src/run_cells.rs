@@ -146,8 +146,8 @@ impl RunCells {
 
     /// Stamps `now`, the egui time, on every cell in flight not stamped yet: the time its
     /// sweep bar's phase counts from. `version` moves only when a cell was stamped, so a
-    /// frame with nothing new rebuilds no row. The label is not stamped: it shows no task
-    /// in flight.
+    /// frame with nothing new rebuilds no row. The label is not stamped: nothing draws a
+    /// bar on it.
     pub(crate) fn stamp(&mut self, now: f64) {
         let mut stamped = false;
         for row in self.rows.values_mut() {

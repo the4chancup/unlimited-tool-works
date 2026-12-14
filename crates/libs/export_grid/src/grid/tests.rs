@@ -1316,30 +1316,42 @@ fn a_kit_cell_shows_its_icon_on_the_states_that_keep_it() {
 /// `team_row` with player 01's cell in flight since egui time `since`.
 fn sweeping_row(since: f64) -> Row {
     let mut row = team_row();
-    let RowBody::Lines(lines) = &mut row.body else {
-        unreachable!("team_row has lines")
-    };
-    let Position::Cell(cell) = &mut lines[0].groups[0][0] else {
-        unreachable!("player 01 is a cell")
-    };
-    cell.processing_since = Some(since);
+    set_in_flight(&mut row, 0, since);
     row
 }
 
-/// The sweep bar `cell`'s frame drew, if any: the filled rectangle in the strong text
-/// colour, 2 points tall with its bottom on the cell's bottom edge.
-fn sweep(drawn: &Drawn, cell: Rect) -> Option<Rect> {
+/// Puts the player cell at `index` of `row`'s players in flight since egui time `since`.
+fn set_in_flight(row: &mut Row, index: usize, since: f64) {
+    let RowBody::Lines(lines) = &mut row.body else {
+        unreachable!("team_row has lines")
+    };
+    let Position::Cell(cell) = &mut lines[0].groups[0][index] else {
+        unreachable!("a player cell")
+    };
+    cell.processing_since = Some(since);
+}
+
+/// The sweep bar `cell`'s frame drew, if any, and its clip: the filled rectangle in the
+/// strong text colour, 2 points tall with its bottom on the cell's bottom edge, crossing
+/// the cell's width.
+fn sweep(drawn: &Drawn, cell: Rect) -> Option<(Rect, Rect)> {
     let strong = dark().strong_text_color();
-    drawn.shapes.iter().find_map(|shape| match shape {
-        egui::Shape::Rect(painted)
-            if painted.fill == strong
-                && painted.rect.height() <= 2.0
-                && (painted.rect.bottom() - cell.bottom()).abs() < 0.01 =>
-        {
-            Some(painted.rect)
-        }
-        _ => None,
-    })
+    drawn
+        .shapes
+        .iter()
+        .zip(&drawn.clips)
+        .find_map(|(shape, clip)| match shape {
+            egui::Shape::Rect(painted)
+                if painted.fill == strong
+                    && painted.rect.height() <= 2.0
+                    && (painted.rect.bottom() - cell.bottom()).abs() < 0.01
+                    && painted.rect.right() > cell.left()
+                    && painted.rect.left() < cell.right() =>
+            {
+                Some((painted.rect, *clip))
+            }
+            _ => None,
+        })
 }
 
 #[test]
@@ -1349,7 +1361,7 @@ fn a_processing_cells_sweep_bar_follows_its_own_phase() {
     window.time = 1.45;
     let drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
     let cell = drawn.one("01");
-    let bar = sweep(&drawn, cell).expect("the sweep bar");
+    let (bar, _) = sweep(&drawn, cell).expect("the sweep bar");
     assert!(
         (bar.left() - (cell.left() + 0.3 * cell.width())).abs() < 0.01,
         "half a period on, the bar is 0.3 of the width in: {bar:?} in {cell:?}"
@@ -1365,11 +1377,47 @@ fn a_processing_cells_sweep_bar_follows_its_own_phase() {
     // One period later the bar is in the same place.
     window.time = 2.35;
     let drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
-    let bar = sweep(&drawn, drawn.one("01")).expect("the sweep bar a period on");
+    let (bar, _) = sweep(&drawn, drawn.one("01")).expect("the sweep bar a period on");
     let cell = drawn.one("01");
     assert!(
         (bar.left() - (cell.left() + 0.3 * cell.width())).abs() < 0.01,
         "a period on, the same place: {bar:?} in {cell:?}"
+    );
+}
+
+#[test]
+fn the_sweep_bar_enters_from_outside_its_cell_clipped_to_it() {
+    let rows = [sweeping_row(1.0)];
+    let mut window = Headless::new();
+    window.time = 1.045;
+    let drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
+    let cell = drawn.one("01");
+    let (bar, clip) = sweep(&drawn, cell).expect("the sweep bar");
+    assert!(
+        (bar.left() - (cell.left() - 0.33 * cell.width())).abs() < 0.01,
+        "a twentieth of a period on, the bar enters from the left: {bar:?} in {cell:?}"
+    );
+    assert_eq!(clip, cell, "the bar is clipped to its cell");
+}
+
+#[test]
+fn two_cells_in_flight_sweep_each_from_its_own_start() {
+    let mut row = sweeping_row(1.0);
+    set_in_flight(&mut row, 2, 1.225);
+    let rows = [row];
+    let mut window = Headless::new();
+    window.time = 1.45;
+    let drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
+    let (first, third) = (drawn.one("01"), drawn.one("03"));
+    let (bar, _) = sweep(&drawn, first).expect("01's bar");
+    assert!(
+        (bar.left() - (first.left() + 0.3 * first.width())).abs() < 0.01,
+        "01, half a period on: {bar:?} in {first:?}"
+    );
+    let (bar, _) = sweep(&drawn, third).expect("03's bar");
+    assert!(
+        (bar.left() - (third.left() - 0.05 * third.width())).abs() < 0.01,
+        "03, a quarter period on, still entering: {bar:?} in {third:?}"
     );
 }
 

@@ -848,12 +848,56 @@ fn a_frame_with_nothing_new_leaves_the_run_cells_version() {
     let mut window = Headless::new();
     window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
     let version = tool.run_log.run_cells().version();
+    let built = tool.shown_rows.rows.as_ptr();
     window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
     assert_eq!(
         tool.run_log.run_cells().version(),
         version,
+        "a frame that stamps nothing moves no version"
+    );
+    // A rebuild makes its rows while the old ones are still held, so rebuilt rows sit
+    // elsewhere.
+    assert_eq!(
+        tool.shown_rows.rows.as_ptr(),
+        built,
         "a frame that stamps nothing rebuilds no row"
     );
+    end_run(&mut tool, &ctx, release);
+}
+
+// Two cells set off on different frames each keep their own frame's time, so their bars
+// do not move in step.
+// TC-GUI-12
+#[test]
+fn a_second_cell_in_flight_takes_its_own_frame_s_stamp() {
+    let (_temp, ctx, mut tool, release, _place) = in_flight("run_cells_stamp_two");
+    let mut window = Headless::new();
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let first = window.ctx.input(|input| input.time);
+    let third = {
+        let rows = tool.rows();
+        player(row(rows, "/co/"), 3).unwrap().place.clone()
+    };
+    tool.run_log
+        .append_test_events([status(1, &third, FolderStatus::Processing)]);
+    tool.tick(&ctx);
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let second = window.ctx.input(|input| input.time);
+    assert!(second > first, "premise: the second frame's time is later");
+    {
+        let rows = tool.rows();
+        let co = row(rows, "/co/");
+        assert_eq!(
+            player(co, 1).unwrap().processing_since,
+            Some(first),
+            "the first cell keeps its own stamp"
+        );
+        assert_eq!(
+            player(co, 3).unwrap().processing_since,
+            Some(second),
+            "the second cell takes the frame that first found it in flight"
+        );
+    }
     end_run(&mut tool, &ctx, release);
 }
 

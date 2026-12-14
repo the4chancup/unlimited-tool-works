@@ -60,6 +60,8 @@ pub(crate) struct Headless {
 pub(crate) struct Drawn {
     pub(crate) nodes: Vec<accesskit::Node>,
     pub(crate) shapes: Vec<Shape>,
+    /// Each shape's clip rectangle, at the shape's index.
+    pub(crate) clips: Vec<egui::Rect>,
     pub(crate) commands: Vec<egui::OutputCommand>,
     /// `Duration::MAX` when nothing asked for a repaint.
     pub(crate) repaint_delay: Duration,
@@ -113,16 +115,17 @@ impl Headless {
             .accesskit_update
             .take()
             .expect("AccessKit is enabled on the context");
-        let shapes = std::mem::take(&mut output.shapes)
+        let (shapes, clips) = std::mem::take(&mut output.shapes)
             .into_iter()
-            .map(|clipped| clipped.shape)
-            .collect();
+            .map(|clipped| (clipped.shape, clipped.clip_rect))
+            .unzip();
         // Nothing renders here, so the frame's texture deltas are dropped on purpose.
         let commands = std::mem::take(&mut output.platform_output.commands);
         output.drop_without_applying_deltas();
         let drawn = Drawn {
             nodes: update.nodes.into_iter().map(|(_, node)| node).collect(),
             shapes,
+            clips,
             commands,
             repaint_delay,
         };

@@ -66,7 +66,7 @@ each line saying what it waits on.
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
   per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round owed, and the
   first test of a real compile into the cells is merged (`rundrop`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1rundrop`), Astra's round owed;
-  the light bar on a cell in flight is merged (`runbar`), its round run, its rulings next (`S1runbar`). The thirteen mutants the last mutation run missed in
+  the light bar on a cell in flight is merged (`runbar`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1runbar`), Astra's round owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
@@ -1220,16 +1220,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                `4cc-studio-temp/review_runcells2` at `e3da586d7`), run one after another once no Devin
                sidekick runs
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
-         repaint while one is: a `Cell` field holding the egui time the cell was first drawn in flight,
-         stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `6ae75a1e0`): SWE-2 Flash, 22
+         repaint while one is: a `Cell` field holding the egui time a frame first found the cell in
+         flight, stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `6ae75a1e0`): SWE-2 Flash, 22
          minutes, landed first time. The lead's fix: `with_outcomes`' second check that the cell is in
          flight dropped, the end of its last task already clearing the stamp (seen red with that clear
          removed). Its look in the built window taken in `testbuild`'s walk: a short light bar at the
          bottom-left of the cell in flight (`.tmp/lead/testbuild_walk/25_s3.png`), on the tasks card for
          the maintainer to judge
-         - [/] **S1runbar** its SWE-2 round (shipped code), briefed (`.tmp/s1runbar_brief.md`, in
-           `4cc-studio-temp/review_runbar` at `6ae75a1e0`), ran 2026-12-14 05:08 to 05:42; its rulings next
-           (`.tmp/s1runbar_brief.grouped.md`)
+         - [x] **S1runbar** its SWE-2 round (shipped code), run 2026-12-14 05:08 to 05:42 and ruled
+           (`.tmp/duck_rulings.md`): 3 of 11 groups accepted, all test gaps, none from a real input, so
+           the loop ends. Fixed by the lead (`s1runbarfix`), each test seen red on its wrong version:
+           the grid's test harness keeps each shape's clip, and the tests now assert the bar enters from
+           outside its cell clipped to it, two cells in flight keep their own starts, and a frame with
+           nothing new rebuilds no row; two docs reworded
+           - [ ] **A1runbar** Astra's round on the light bar, over `b0b73fab7` and the fixes
        - [x] **rundrop** [after runevents, runcells] TC-GUI-14's test through the Compiler's window: a
          dropped export's cells stay blocked through a compile, no task of it runs, and a folder with a
          DropFile finding ends done with errors. The blocked cell's cause line is already built
