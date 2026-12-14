@@ -477,15 +477,21 @@ fn a_run_s_finding_lands_last_in_its_cell_s_messages() {
 #[test]
 fn the_outcomes_stay_through_the_check_the_run_s_end_starts_until_the_next_compile() {
     let (_temp, ctx, mut tool, release) = compiling("run_cells_outcomes_stay", install_pes);
-    let (place, check_look) = {
+    let (place, check_look, dropped) = {
         let rows = tool.rows();
         let cell = player(row(rows, "/co/"), 1).unwrap();
-        (cell.place.clone(), look(cell))
+        let dropped = player(row(rows, "/co/"), 3).unwrap();
+        assert_eq!(dropped.outline, None, "premise: the check gave 03 no ring");
+        (cell.place.clone(), look(cell), dropped.place.clone())
     };
+    // 03's task fails and drops its folder: the run leaves it in its check colour with an
+    // Error ring.
     tool.run_log.append_test_events([
         started(1, "co Midcup Map"),
         status(1, &place, FolderStatus::Processing),
         status(1, &place, FolderStatus::Done),
+        status(1, &dropped, FolderStatus::Processing),
+        status(1, &dropped, FolderStatus::Error),
         written(3),
     ]);
     tool.tick(&ctx);
@@ -505,6 +511,15 @@ fn the_outcomes_stay_through_the_check_the_run_s_end_starts_until_the_next_compi
         painted_fill(&window, cell_rect(&nodes, "01")),
         studio_core::theme::palette(&visuals).grid_done,
         "the outcome is painted while that check runs"
+    );
+    let dropped_rect = cell_rect(&nodes, "03");
+    assert!(
+        window.shapes.iter().any(|clipped| matches!(
+            &clipped.shape,
+            egui::Shape::Rect(rect)
+                if rect.rect == dropped_rect && rect.stroke.color == visuals.error_fg_color
+        )),
+        "the dropped folder's Error ring is painted while that check runs"
     );
     finish_check(&mut tool, &ctx);
     {

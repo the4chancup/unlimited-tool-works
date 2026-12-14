@@ -583,8 +583,7 @@ impl Detail {
                             dragged = Some(bar.drag.drag_delta());
                         }
                         egui::Frame::NONE.inner_margin(BODY_MARGIN).show(ui, |ui| {
-                            let shown_state =
-                                crate::cells::shown(cell.state, cell.outline, checking);
+                            let shown_state = crate::cells::shown(cell, checking);
                             body(
                                 ui,
                                 &key,

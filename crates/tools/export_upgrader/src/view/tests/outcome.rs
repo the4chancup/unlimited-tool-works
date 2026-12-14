@@ -350,6 +350,17 @@ fn a_read_after_a_run_shows_its_own_states() {
     );
 
     replace_save(&mut w, "");
+    // A frame drawn while that read runs: only a tick polls it, so it is still running.
+    let nodes = draw_empty(&mut w);
+    assert!(
+        w.tool.reads.is_running(),
+        "premise: the read after the run runs"
+    );
+    let labels = label_rects(&nodes, "/co/");
+    assert!(
+        fills_over(&w.window.shapes, labels[0], warn),
+        "the run's outcome stays while the read after it runs"
+    );
     read_to_end(&mut w);
     let nodes = draw_empty(&mut w);
     let labels = label_rects(&nodes, "/co/");

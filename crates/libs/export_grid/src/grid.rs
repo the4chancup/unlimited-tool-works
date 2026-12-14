@@ -590,7 +590,7 @@ impl Grid<'_> {
 
     /// The state and ring `cell` is drawn in (`cells::shown`).
     fn shown(&self, cell: &Cell) -> (CellState, Option<Outline>) {
-        crate::cells::shown(cell.state, cell.outline, self.checking)
+        crate::cells::shown(cell, self.checking)
     }
 
     /// The look `cell` is painted in: its state and ring in Status, its size in Sizes.
@@ -682,8 +682,8 @@ impl Grid<'_> {
     /// The ID cell of the row keyed `row`: the ID in the strong text on the widgets' grey,
     /// nothing, or `???` on the error red, there as a field to type into when the cell has a
     /// tooltip; each with its tooltip on hover. While a check runs, the cell takes the
-    /// Checking colours and offers no field, as every cell does. Returns the field's text
-    /// when Enter confirmed it this frame.
+    /// Checking colours and offers no field: it holds no run's outcome to keep. Returns the
+    /// field's text when Enter confirmed it this frame.
     fn id_cell(&mut self, id: &IdCell, row: &str, rect: Rect) -> Option<String> {
         let visuals = self.ui.visuals();
         let (fill, colour, text, tooltip) = match id {
