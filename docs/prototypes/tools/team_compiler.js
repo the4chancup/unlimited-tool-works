@@ -321,7 +321,7 @@ function sampleRows() {
         K2: { ...kit("p2 - Black", "#101010", "#101010", "fullOk", ["kit_colors_derived"]),
           at: { kit_colors_derived: "Kits/p2 - Black" } },
         K3: kit("p3 - Third", "#6040a0", "#f0c020") } },
-    { key: "aco", name: "/aco/", id: 703, display: "aco Full Aesthetics Export Autumn26.zip", archive: true,
+    { key: "aco", name: "/aco/", id: 703, display: "aco Full Aesthetics Export Autumn26.7z", archive: true,
       logo: "assets/team_logos/aco.png",
       label: { status: "partialOk", codes: [] },
       players: with_(players(1, 23, "partialOk"), 4, { status: "partialError", codes: ["texture_not_div4"],
@@ -504,8 +504,11 @@ function addSizes(rows) {
   }
   return rows;
 }
+// Only a .7z is checked shallowly first (its entry table alone); a .zip gets the
+// deep check at once, as a folder does (DECISIONS 2026-11-23).
+const shallow = r => r.archive && /\.7z$/i.test(r.display);
 // What a cell measures in the chosen unit: null while it is not measured (not
-// read yet, or VRAM inside an archive before a compile). VRAM is exact after a
+// read yet, or VRAM inside a .7z before a compile). VRAM is exact after a
 // compile, and before one counts every picture with alpha (a PNG, a WebP) as DXT5.
 function sizeOf(r, cell, measure = S.measure) {
   if (cell === r.label) {
@@ -515,7 +518,7 @@ function sizeOf(r, cell, measure = S.measure) {
   }
   if (!cell.size || ["unchecked", "checking"].includes(cell.status)) return null;
   if (measure === "disk") return cell.size.disk;
-  if (r.archive && !S.compiled) return null;
+  if (shallow(r) && !S.compiled) return null;
   return S.compiled ? cell.size.vram : cell.size.vramEst;
 }
 const kindOf = (r, cell) => cell === r.label ? "export" : cell.kind;
@@ -543,7 +546,7 @@ function sizesBlock(r, cell) {
   const disk = sizeOf(r, cell, "disk"), vram = sizeOf(r, cell, "vram");
   if (disk === null) return h("div", { class: "sizes weak" }, "Not measured yet");
   const guessed = cell === r.label ? cellsOf(r).reduce((t, c) => t + (c.size ? c.size.guessed : 0), 0) : cell.size.guessed;
-  const vramText = vram === null ? "after a compile (an archive is read shallowly until then)"
+  const vramText = vram === null ? "after a compile (a .7z is read shallowly until then)"
     : fmtMB(vram) + (!S.compiled && guessed ? ` (${guessed === 1 ? "a texture" : guessed + " textures"} counted as DXT5 until a compile)` : "");
   const file = (name, mb) => h("div", { class: "file" }, h("span", { class: "mono" }, name), h("span", {}, fmtMB(mb)));
   const largest = cell === r.label
@@ -563,7 +566,7 @@ function look(r, cell) {
   if (rowOff(r)) return { fill: OFF, text: "#6e6e6e", outline: null };
   if (S.colour === "sizes") return sizeLook(r, cell);
   const state = shown(r, cell);
-  const fill = OUTLINES[state] ? COLOURS[r.archive ? "partialOk" : "fullOk"] : COLOURS[state] || COLOURS.unchecked;
+  const fill = OUTLINES[state] ? COLOURS[shallow(r) ? "partialOk" : "fullOk"] : COLOURS[state] || COLOURS.unchecked;
   return { fill, text: labelColour(fill), outline: OUTLINES[state] || null };
 }
 const lookStyle = l => `background:${l.fill}; color:${l.text}` + (l.outline ? `; --ol:${l.outline}` : "");
@@ -686,7 +689,7 @@ function dropClash(r, keep) {
   if (!keep) S.rows = S.rows.filter(o => o !== r);
   for (const o of S.rows) if (o !== r && o.special === "clash" && o.name === r.name) {
     delete o.special; delete o.blocked;
-    o.label = { status: o.archive ? "partialOk" : "fullOk", codes: [] };
+    o.label = { status: shallow(o) ? "partialOk" : "fullOk", codes: [] };
   }
   render();
 }
@@ -1050,7 +1053,7 @@ function detailPanel() {
   // Where the member last left it; at first at the grid's right.
   const pos = S.detailPos ? `left:${S.detailPos.x}px; top:${S.detailPos.y}px` : "right:8px; top:70px";
   const win = h("div", { class: "tc-detail" + (pinned ? "" : " hover"), "data-panel": "detail", style: pos });
-  const where = at.what === "label" ? r.display + (r.archive ? " (archive: shallow check)" : "")
+  const where = at.what === "label" ? r.display + (shallow(r) ? " (archive: shallow check)" : "")
     : folderRel(at.what, cell) ?? "Portraits in the player folders";
   win.append(
     h("div", { class: "bar", onmousedown: e => { if (pinned) dragDetail(e, win); } },
@@ -1437,7 +1440,7 @@ function dropNames(names) {
       kits: { GK: kit("g1", "#202020", "#f0c020"), K1: kit("p1", "#f0f0f0", "#108040"),
         K2: kit("p2", "#108040", "#f0f0f0") },
       portraits: { count: 23, status: "fullOk", codes: [], folder: "Portraits" } };
-    if (r.archive) { r.label.status = "partialOk";
+    if (shallow(r)) { r.label.status = "partialOk";
       for (const cell of cellsOf(r)) cell.status = "partialOk"; }
     D.empty = false;
     S.rows.push(r);
@@ -1561,7 +1564,7 @@ function draftControls() {
       WALK.map(([id, how]) => h("div", {}, strong(id), " ", how)))];
 }
 const WALK = [
-  ["TC-GUI-04", "the rows: /dbg/ fully checked, /aco/ an archive (blue cells, one faint red), /adv/ with players 01 to 11 only (12 to 23 empty, no cell) and no keeper kit, /an/ part checked, part checking, part unchecked"],
+  ["TC-GUI-04", "the rows: /dbg/ fully checked, /aco/ a .7z (blue cells, one faint red), /adv/ with players 01 to 11 only (12 to 23 empty, no cell) and no keeper kit, /an/ part checked, part checking, part unchecked"],
   ["TC-GUI-07", "/egg/ is not on the teams list: its ID cell is red; type 950 and Enter (out of range), 714 and Enter (in use by /co/: the question takes the place of the row's cells until Yes or No), 850 and Enter (written); with the data folder read-only the entry is dropped"],
   ["TC-GUI-08", "/asp/ has no tag: Full or Midcup renames it and its cells appear"],
   ["TC-GUI-09", "rest the pointer on a cell or a team label: the detail window shows its folder and findings, and follows the pointer to the next cell; leaving for empty grid closes it (/a/ 07 a warning, /a/'s label a player folder named 15_Snuffy, which claims no slot, with its one-click rename, /a/'s portraits an old file name in Portraits with its rename, which colours the portraits cell alone; /adv/ 11's portrait, kept in the player's folder, colours his cell and the portraits cell)"],

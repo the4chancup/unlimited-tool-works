@@ -38,6 +38,8 @@ each line saying what it waits on.
 
 **Being worked on now**
 
+- Low-consumption mode is on since 2026-12-14 11:59 (the maintainer, after the test build `testbuild`): no
+  new brief, review round or sidekick until it ends; only the driver's runs go on. Items held for it say so.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
@@ -83,9 +85,11 @@ each line saying what it waits on.
 - The Compiler's Sizes colouring and sorting (`sizes`): mapped and cut in four slices; the first, the
   colouring on disk, is merged (`sizes1`) and its built window matches the draft (`sizes1look`); its SWE-2
   round is briefed. The Sort control is merged too (`sizes3`) and seen in the built window, its SWE-2 round
-  owed. The VRAM sizes and the Disk | VRAM pair are a sidekick's (`sizes2a`).
+  owed. The VRAM sizes and the Disk | VRAM pair are merged (`sizes2a`) and seen in the built window
+  (`sizes2alook`), its SWE-2 round held for low-consumption mode.
 - The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
-  the table ending where the other screens' frames end (`sqmargin`), one sidekick's.
+  the table ending where the other screens' frames end (`sqmargin`) are merged; its look and SWE-2 round
+  are held for low-consumption mode.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 round owed.
@@ -1323,17 +1327,23 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [ ] **sizes2** [after sizes1] Disk | VRAM: the VRAM size read from headers (a DDS's payload, a WESYS
          file's unpacked length, a texture in a picture format as DXT1 or DXT5 from its header's
          alpha), and the compile's real sizes after. In two slices:
-         - [~] **sizes2a** the VRAM sizes the check's deep pass reads from the texture bytes it already holds
+         - [x] **sizes2a** the VRAM sizes the check's deep pass reads from the texture bytes it already holds
            (an FTEX's levels unpacked, a picture's DDS from its header), each cell's VRAM size, the legend's
-           Disk | VRAM pair, and the Sort in the chosen unit. A SWE-2 Flash Medium sidekick since 2026-12-14
-           10:34 in `4cc-studio-temp/sk_sizes2a` (branch `sk/sizes2a` at `29a72c295`, brief
-           `.tmp/brief_sizes2a.md` there), ended 11:29 (exit 0, report `.tmp/brief_sizes2a.notes.md` there),
-           its review next. Its VRAM tooltip leaves out the
-           draft's "exact after a compile" until `sizes2b`. Its look meets a difference older than it: the
-           draft counts every archive, a `.zip` too, as shallow-checked (blue cells, no VRAM size before a
-           compile), where the plan (`plans/team_compiler/pipeline.md`, "Only a `.7z` is checked shallowly
-           first") and the build
-           read a `.zip` whole at its check; a `questions.html` card with both pictures at that look
+           Disk | VRAM pair, and the Sort in the chosen unit. Built by a SWE-2 Flash Medium sidekick
+           2026-12-14 10:34 to 11:29 (`4cc-studio-temp/sk_sizes2a`, brief `.tmp/brief_sizes2a.md` there),
+           merged 2026-12-14 (`e9e716cec`, merge `1ea432cbd`). Its three contradictions held: the brief's
+           expected sizes dropped the chain's last two levels, its FTEX fixture was too small for the premise,
+           and its disabled-look assertion could not fail. The lead's review took out a forwarding wrapper
+           (`file_findings`), a hand-laid PNG where `dds_convert::encode_png` serves, and two copied test
+           setups. Its VRAM tooltip leaves out the draft's "exact after a compile" until `sizes2b`
+           - [x] **sizes2alook** the built legend pair beside the draft's, in Status and in Sizes with VRAM
+             picked. Done 2026-12-14 11:55 on a release build of `1ea432cbd` from `look_grid` (captures
+             `.tmp/lead/sizes2alook/`, `pair_status.png` and `pair_vram.png` side by side): no difference. The
+             draft counted a `.zip` as shallow-checked, against DECISIONS 2026-11-23 (only a `.7z` is checked
+             shallowly first), written a day before it: the draft now follows the decision (`shallow()`), so
+             no card. The copy's exports are all small, so no cell changes colour between the units there;
+             `the_vram_unit_recolours_the_cells` covers that through a real check
+           - [ ] **S1sizes2a** its SWE-2 round (shipped code); held while low-consumption mode is on
          - [ ] **sizes2b** [after sizes2a] the compile's real sizes: once a compile has run, each
            converted picture's VRAM size is the DDS it made, and the VRAM tooltip takes the draft's wording
        - [x] **sizes3** [after sizes1] the Sort control: folder order, errors first, largest export, largest
@@ -2761,19 +2771,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           its offset in egui's scroll state, so none is owed there (from egui's design, not tried in the build).
           The maintainer's try of 2026-12-12 in Firefox found the scroll, the right margin and the Show row's place
           all fine (the tasks card `squad-draft-retry`, now gone)
-        - [~] **sqmargin** the build's Squad screen, its title's line, Show row and table, ends where the other
+        - [x] **sqmargin** the build's Squad screen, its title's line, Show row and table, ends where the other
           screens' frames end, 14 points before the window's right edge, as the draft now has it (the Show row's
           test measures it against the table's edge, no longer the title's) (the maintainer, 2026-12-12; DECISIONS 2026-12-12;
           `.tmp/lead/right_margin_probe.py` measures the draft's). In the build only the table runs 6 points
-          further; built in `sqclear`'s slice, SE-GUI-95 extended
+          further; built in `sqclear`'s slice, SE-GUI-95 extended, merged with it
         - [ ] **sqmedal** [after sqclear] the build's Pos cell outlined in the player's medal tier's colour, as a starter's badge
           on the pitch is (the maintainer, 2026-12-12, after the Name cell outlined first was too large; DECISIONS
           2026-12-12; the plan's bullet "The medal tier"). Drafted in `save_editor.js` `squadTable`'s cells
           (`.tmp/lead/medalbox/names_firefox.png`: team 701's four medal players' Pos cells outlined, two gold,
           two bronze, by `.tmp/lead/squad_medal_box_probe.py`). Its build slice adds a
-          scenario clause; it also waits for `sizes2a` to merge, which owns `team_widgets`' `tactics/mod.rs`,
-          where `Medal::colour` must turn public for the table
-        - [~] **sqclear** the build: a click on the table's empty space clears the selection (the maintainer,
+          scenario clause. `Medal::colour`, in `team_widgets`' `tactics/mod.rs`, must turn public for the
+          table (`sizes2a`, which also changed that file, is merged)
+        - [x] **sqclear** the build: a click on the table's empty space clears the selection (the maintainer,
           2026-12-12; the plan's bullet "Clearing the selection", DECISIONS 2026-12-12). Drafted (`SQ.none`, the
           scroller's `onmousedown`, `squadKey`, `squadCopy`, `squadPaste`); `.tmp/lead/squad_empty_click_probe.py`
           in Firefox and Chromium, the draft's window maximized: a dragged block, then a press under the rows,
@@ -2789,8 +2799,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           failing: the lead's look found a real fault in one, a key's reveal stopping 3.6 points short of the
           narrower frame (`the_active_cell_is_kept_in_view`, column 72's offset unchanged), and the other bound to
           the old width; rework 1 since 11:31 on the same session (`.tmp/brief_sqclear_r1.md` there: the reveal,
-          the width-bound test's window, the comments on `inset` that said a wrong fact); its Ctrl+C and Ctrl+V are `cellcopy`'s; DECISIONS 2026-12-14 shows the active cell again on a selection
-          made elsewhere
+          the width-bound test's window, the comments on `inset` that said a wrong fact), ended 11:45. Its reveal
+          fix copied egui's own scroll rule into `grid.rs`; the lead's probe showed no fault to fix: egui
+          scrolls to a revealed cell at the end of a frame and asks for the next one (`scroll_area.rs`
+          1212-1268), and the test read the frame of the move. The lead restored egui's reveal, the test reads
+          the next frame (seen red with the reveal taken out). Merged 2026-12-14 (`4938181ab`, merge
+          `e86e4445c`); save_editor's 1,384 and 68 tests pass, clippy and fmt clean. Its Ctrl+C and Ctrl+V are
+          `cellcopy`'s; DECISIONS 2026-12-14 shows the active cell again on a selection made elsewhere
+          - [ ] **sqclearlook** its built window beside the draft, on one build with `a1sqshowlook`; held
+            while low-consumption mode is on
+          - [ ] **S1sqclear** its SWE-2 round (shipped code); held while low-consumption mode is on
         - [x] **sqboxblock** the build: a click on a selected card's box flips every selected card in a block too,
           not only in cells selected apart (the maintainer, 2026-12-12: it failed after a drag). Built by `sparse`
           already, untested: `gesture`'s `selected_box` tests the box against `selected_cells`, a block's cells
@@ -11882,8 +11900,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip. A
-                        sidekick slice once `sizes2a` has merged, since both change `cells.rs`, `check/live.rs` and
-                        `lib.rs`
+                        sidekick slice from main past `1ea432cbd` (`sizes2a`'s merge, which changed `cells.rs`,
+                        `check/live.rs` and `lib.rs` too): its line numbers are rechecked there first
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -13408,6 +13426,12 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- [ ] **FLAKEAUTORUN** open: `view::tests::autorun::a_compile_clicked_during_the_first_check_takes_the_autorun_s_place`
+  failed once in four full `team_compiler` runs (2026-12-14, the lead's rerun of `sizes2a`'s Verify, while
+  another sidekick's cargo build ran): its clean case's compile ended with exit code 1, where its premise
+  expects 0 (`4cc-studio-temp/sk_sizes2a/.tmp/lead_test.log`). It passed alone three times and in two more
+  full runs. The assertion prints only the run's last line, so what the compile reported is unknown; cause
+  not found yet. The next time it fails, the run's whole log is read
 - [x] **REPORT1306** a tester's report the maintainer sent on 2026-12-13 (`.tmp/reports/utw-report-2026-12-13-1306.zip`,
   read unzipped in `4cc-studio-temp/report1306/`): "Stat names don't change when loading a Foxpes EDIT", on v0.0.2
   with a PES 2021 save. Already fixed on main: v0.0.2's `stat_name` renamed no stat past PES 2017; `7618a558d`
