@@ -339,10 +339,14 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<La
     };
     // The sizes the Sizes colouring paints: measured from the listing's own sizes, so a
     // row showing a message in place of its cells still has its label's.
-    let sizes = checked
-        .parsed
-        .as_ref()
-        .map(|parsed| sizes(parsed, checked.resolved.as_ref(), layout.as_ref()));
+    let sizes = checked.parsed.as_ref().map(|parsed| {
+        sizes(
+            parsed,
+            checked.resolved.as_ref(),
+            layout.as_ref(),
+            checked.vram.as_ref(),
+        )
+    });
     let blocked = checked.resolved.is_none();
     let mut label = Vec::new();
     let body = match (message, layout.as_ref()) {
@@ -379,7 +383,8 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<La
             top: boxes.as_ref().map_or(TopBox::Empty, Boxes::label),
             size: sizes.map(|sizes| CellSize {
                 kind: SizeKind::Export,
-                disk: sizes.label,
+                disk: sizes.label.disk,
+                vram: sizes.label.vram,
             }),
             ..cell(name, label, shallow, false)
         },
@@ -916,19 +921,71 @@ fn within(path: &ScopePath, folder: &ScopePath) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
-/// Each cell's size on disk, read from the files' listed sizes at check time: nothing is
-/// opened, a `.zip`'s or `.7z`'s entry table gives the sizes too.
+/// A cell's two sizes: its files' bytes on disk, and their bytes in the game's video
+/// memory — `None` when the deep pass did not run, so the second was never measured.
+#[derive(Clone, Copy)]
+struct Measures {
+    /// The files' sizes on disk, summed.
+    disk: u64,
+    /// The files' VRAM sizes, summed: each file's size in the deep pass's map when it
+    /// holds one, else its size on disk.
+    vram: Option<u64>,
+}
+
+impl Measures {
+    /// The sum of `files`' measures under the deep pass's per-file VRAM map `vram`
+    /// (`None` when the pass did not run).
+    fn of<'a>(
+        files: impl Iterator<Item = &'a FileDescriptor>,
+        vram: Option<&'a BTreeMap<ScopePath, u64>>,
+    ) -> Measures {
+        let mut disk = 0;
+        let mut memory = 0;
+        for file in files {
+            disk += file.size;
+            memory += vram.map_or(0, |map| map.get(&file.path).copied().unwrap_or(file.size));
+        }
+        Measures {
+            disk,
+            vram: vram.map(|_| memory),
+        }
+    }
+
+    /// No files' measures: zero on disk, and zero in video memory when it was measured.
+    fn zero(vram: Option<&BTreeMap<ScopePath, u64>>) -> Measures {
+        Measures {
+            disk: 0,
+            vram: vram.map(|_| 0),
+        }
+    }
+
+    /// `self` and `other` summed; the VRAM sum is `None` when either side was not
+    /// measured.
+    fn plus(self, other: Measures) -> Measures {
+        Measures {
+            disk: self.disk + other.disk,
+            vram: match (self.vram, other.vram) {
+                (Some(a), Some(b)) => Some(a + b),
+                _ => None,
+            },
+        }
+    }
+}
+
+/// Each cell's sizes, read from the files' listed sizes at check time and the deep
+/// pass's VRAM map: nothing is opened, a `.zip`'s or `.7z`'s entry table gives the
+/// sizes too.
 struct Sizes {
     /// A player folder's own files' bytes, plus, for a validated export, each shared
     /// folder its links name, each folder once, by the player folder's path.
-    players: BTreeMap<ScopePath, u64>,
+    players: BTreeMap<ScopePath, Measures>,
     /// A kit folder's own files' bytes plus the `all/` textures it takes, by folder path.
-    kits: BTreeMap<ScopePath, u64>,
+    kits: BTreeMap<ScopePath, Measures>,
     /// The portraits cell's bytes: the files the compile packs; `None` on a row with no
     /// portraits cell.
-    portraits: Option<u64>,
+    portraits: Option<Measures>,
     /// The label's bytes: every file the listing holds.
-    label: u64,
+    label: Measures,
 }
 
 /// `parsed`'s export's cell sizes, `layout`'s cells the ones measured: a player folder's
@@ -936,16 +993,18 @@ struct Sizes {
 /// folders his links name (a dropped export's links were never resolved, so its folders
 /// measure their own files only); a kit folder's own files plus the `all/` textures its
 /// `KitFolder::textures` takes as `Shared`; the portraits cell's packed files; the label's
-/// every listed file.
+/// every listed file. `vram`, the deep pass's per-file VRAM sizes (`CheckedSource::vram`),
+/// is `None` when the pass did not run, and then every cell's VRAM size is `None`.
 fn sizes(
     parsed: &ParsedAestheticsExport,
     resolved: Option<&ResolvedAestheticsExport>,
     layout: Option<&Layout>,
+    vram: Option<&BTreeMap<ScopePath, u64>>,
 ) -> Sizes {
     let draft = &parsed.draft;
     // Every folder's own files' bytes, by path: a player or kit folder's base, and the
     // shared folders a validated export's links resolve to are read from it too.
-    let mut folders: BTreeMap<ScopePath, u64> = BTreeMap::new();
+    let mut folders: BTreeMap<ScopePath, Measures> = BTreeMap::new();
     for folder in draft
         .players
         .iter()
@@ -954,44 +1013,60 @@ fn sizes(
         .chain(&draft.gloves)
         .chain(&draft.kits)
     {
-        folders.insert(
-            folder.path.clone(),
-            folder.files.iter().map(|file| file.size).sum(),
-        );
+        folders.insert(folder.path.clone(), Measures::of(folder.files.iter(), vram));
     }
     let mut players = BTreeMap::new();
     let mut kits = BTreeMap::new();
     if let Some(layout) = layout {
         for (folder, _) in &layout.players {
-            players.insert(folder.clone(), folders.get(folder).copied().unwrap_or(0));
+            players.insert(
+                folder.clone(),
+                folders
+                    .get(folder)
+                    .copied()
+                    .unwrap_or_else(|| Measures::zero(vram)),
+            );
         }
         for (_, folder) in &layout.kits {
-            kits.insert(folder.clone(), folders.get(folder).copied().unwrap_or(0));
+            kits.insert(
+                folder.clone(),
+                folders
+                    .get(folder)
+                    .copied()
+                    .unwrap_or_else(|| Measures::zero(vram)),
+            );
         }
     }
     if let Some(resolved) = resolved {
         let export = &resolved.export;
         for player in &export.players {
-            let mut disk = folders.get(&player.path).copied().unwrap_or(0);
+            let mut total = folders
+                .get(&player.path)
+                .copied()
+                .unwrap_or_else(|| Measures::zero(vram));
             let mut linked = BTreeSet::new();
             for link in &player.links {
                 if let Some(shared) = linked_folder(export, link)
                     && linked.insert(shared.path.clone())
                 {
-                    disk += shared.files.iter().map(|file| file.size).sum::<u64>();
+                    total = total.plus(Measures::of(shared.files.iter(), vram));
                 }
             }
-            players.insert(player.path.clone(), disk);
+            players.insert(player.path.clone(), total);
         }
         for kit in export.kits.kits.values() {
-            let shared: u64 = kit
-                .textures
-                .iter()
-                .filter(|texture| texture.source == KitTextureSource::Shared)
-                .map(|texture| texture.file.size)
-                .sum();
-            if shared > 0 {
-                *kits.entry(kit.path.clone()).or_insert(0) += shared;
+            let shared = Measures::of(
+                kit.textures
+                    .iter()
+                    .filter(|texture| texture.source == KitTextureSource::Shared)
+                    .map(|texture| &texture.file),
+                vram,
+            );
+            if shared.disk > 0 {
+                let entry = kits
+                    .entry(kit.path.clone())
+                    .or_insert_with(|| Measures::zero(vram));
+                *entry = entry.plus(shared);
             }
         }
     }
@@ -1001,9 +1076,9 @@ fn sizes(
         portraits: layout.and_then(|layout| {
             layout
                 .portraits
-                .map(|_| layout.portrait_files.values().map(|file| file.size).sum())
+                .map(|_| Measures::of(layout.portrait_files.values(), vram))
         }),
-        label: listed_files(draft).map(|file| file.size).sum(),
+        label: Measures::of(listed_files(draft), vram),
     }
 }
 
@@ -1061,9 +1136,10 @@ fn lines(
                         top: boxes.map_or(TopBox::Empty, |boxes| boxes.player(portrait)),
                         size: folder
                             .and_then(|folder| sizes.players.get(folder))
-                            .map(|&disk| CellSize {
+                            .map(|size| CellSize {
                                 kind: SizeKind::Player,
-                                disk,
+                                disk: size.disk,
+                                vram: size.vram,
                             }),
                         ..disk.cell(format!("{slot:02}"), messages, blocked, folder)
                     }))
@@ -1080,9 +1156,10 @@ fn lines(
             let folder = layout.portraits_folder.as_ref();
             Position::Cell(Box::new(Cell {
                 width: Width::Wide,
-                size: sizes.portraits.map(|disk| CellSize {
+                size: sizes.portraits.map(|size| CellSize {
                     kind: SizeKind::Portraits,
-                    disk,
+                    disk: size.disk,
+                    vram: size.vram,
                 }),
                 place: folder.map_or_else(
                     || "Portraits in the player folders".to_owned(),
@@ -1121,9 +1198,10 @@ fn lines(
                     }),
                     size: folder
                         .and_then(|folder| sizes.kits.get(folder))
-                        .map(|&disk| CellSize {
+                        .map(|size| CellSize {
                             kind: SizeKind::Kit,
-                            disk,
+                            disk: size.disk,
+                            vram: size.vram,
                         }),
                     top: boxes.map_or(TopBox::Empty, |boxes| boxes.kit(texture)),
                     ..disk.cell((*text).to_owned(), messages, blocked, folder)
@@ -1242,11 +1320,10 @@ mod tests {
             .unwrap_or_else(|| panic!("no cell {text:?}"))
     }
 
-    // The sizes the check measures: a player's own folder files plus the shared folders
-    // his links name (each once, however many link files name it), a kit's own files plus
-    // the `all/` textures it takes, the label's every listed file.
-    #[test]
-    fn a_rows_cells_carry_their_disk_sizes() {
+    /// The row of the sizes tests' export, checked with the deep pass's VRAM map `vram`:
+    /// two players linking one Boots folder, the second through two link files, and a kit
+    /// taking the `all/` textures.
+    fn sizes_row(vram: Option<BTreeMap<ScopePath, u64>>) -> Row {
         let mb = 1_048_576;
         let export = TestExport::new("a Midcup Sizes", PesVersion::Pes21)
             .without(Requirement::Portraits)
@@ -1296,10 +1373,20 @@ mod tests {
             metal_models: BTreeSet::new(),
             settings: BTreeMap::new(),
             settings_refused: BTreeSet::new(),
+            vram,
             revision: None,
             content: None,
         };
-        let (row, _) = export_row(checked, &teams);
+        export_row(checked, &teams).0
+    }
+
+    // The sizes the check measures: a player's own folder files plus the shared folders
+    // his links name (each once, however many link files name it), a kit's own files plus
+    // the `all/` textures it takes, the label's every listed file.
+    #[test]
+    fn a_rows_cells_carry_their_disk_sizes() {
+        let mb = 1_048_576;
+        let row = sizes_row(None);
         let RowBody::Lines(lines) = &row.body else {
             panic!("the row has cells")
         };
@@ -1320,5 +1407,55 @@ mod tests {
         );
         // The label measures every file the listing holds.
         assert_eq!(row.label.size.map(|size| size.disk), Some(39 * mb + 130));
+    }
+
+    // Each cell's VRAM size sums the same files its disk size sums: a file the
+    // deep pass measured takes its map size, any other its size on disk; no map
+    // (the deep pass did not run) leaves every cell's VRAM size `None`.
+    #[test]
+    fn a_rows_cells_carry_their_vram_sizes() {
+        let mb = 1_048_576;
+        let mut vram = BTreeMap::new();
+        vram.insert(ScopePath::new("Players/01 - A/face.dds").unwrap(), 100);
+        vram.insert(ScopePath::new("Boots/Crocs/boots.dds").unwrap(), 200);
+        vram.insert(ScopePath::new("Kits/all/kit_mask.dds").unwrap(), 50);
+        let row = sizes_row(Some(vram));
+        let RowBody::Lines(lines) = &row.body else {
+            panic!("the row has cells")
+        };
+        let vram_of = |lines: &[Line], text: &str| {
+            cell_of(lines, text)
+                .size
+                .and_then(|size| size.bytes(export_grid::Unit::Vram))
+        };
+        // 100 own texture + 200 linked Boots + the 10-byte link file on disk.
+        assert_eq!(vram_of(lines, "01"), Some(310));
+        // 02's own files on disk; the shared Boots folder his link names adds
+        // its texture at the map's 200 once, the two link files on disk.
+        assert_eq!(vram_of(lines, "02"), Some(5 * mb + 220));
+        // The kit's own files on disk plus the measured all/ texture.
+        assert_eq!(vram_of(lines, "K1"), Some(6 * mb + 150));
+        // The label sums the map's sizes where it has them, disk for the rest.
+        assert_eq!(
+            row.label
+                .size
+                .and_then(|size| size.bytes(export_grid::Unit::Vram)),
+            Some(11 * mb + 480)
+        );
+
+        // The deep pass did not run: no cell and not the label has a VRAM size.
+        let row = sizes_row(None);
+        let RowBody::Lines(lines) = &row.body else {
+            panic!("the row has cells")
+        };
+        for position in lines.iter().flat_map(|line| line.groups.iter().flatten()) {
+            let Position::Cell(cell) = position else {
+                continue;
+            };
+            if let Some(size) = cell.size {
+                assert_eq!(size.vram, None, "{}", cell.text);
+            }
+        }
+        assert_eq!(row.label.size.and_then(|size| size.vram), None);
     }
 }

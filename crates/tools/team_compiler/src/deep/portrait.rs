@@ -9,22 +9,23 @@ use aesthetics_export::{
 use pes_version::Engine;
 
 use super::texture::SizeRule;
-use super::{checked_as, file_findings};
+use super::{ContentPass, checked_as, file_outcome};
 use crate::messages::Code;
 use crate::reader::ContentSource;
 
 /// The findings of the portrait `file`, named `name`, held to the portrait's size rule on any
-/// target (`engine` the target's): each on the file's own scope, dropping that file alone.
+/// target (`engine` the target's): each on the file's own scope, dropping that file alone,
+/// and its VRAM size in the pass's `vram` when its bytes give one.
 pub(super) fn portrait_findings(
     content: &ContentSource,
     file: &FileDescriptor,
     name: &str,
     engine: Engine,
-) -> Vec<ContentFinding> {
+) -> ContentPass {
     let Some(checked) = checked_as(file, SizeRule::Portrait) else {
-        return Vec::new();
+        return ContentPass::default();
     };
-    file_findings(
+    file_outcome(
         content,
         file,
         checked,

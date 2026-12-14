@@ -58,6 +58,29 @@ pub struct CellSize {
     pub kind: SizeKind,
     /// Its size in bytes.
     pub disk: u64,
+    /// Its size in the game's video memory, in bytes; `None` for a cell the
+    /// check did not measure in that unit.
+    pub vram: Option<u64>,
+}
+
+impl CellSize {
+    /// The cell's size in `unit`, `None` where it was not measured in it.
+    pub fn bytes(self, unit: Unit) -> Option<u64> {
+        match unit {
+            Unit::Disk => Some(self.disk),
+            Unit::Vram => self.vram,
+        }
+    }
+}
+
+/// The unit a cell's size is measured in.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Unit {
+    /// The files' size on disk.
+    #[default]
+    Disk,
+    /// The textures' and models' size in the game's video memory.
+    Vram,
 }
 
 /// What the grid's cells are coloured by.
@@ -78,6 +101,8 @@ pub struct Painting {
     pub checking: bool,
     /// What the cells are coloured by.
     pub colouring: Colouring,
+    /// The unit a size is measured in when `colouring` is [`Colouring::Sizes`].
+    pub unit: Unit,
 }
 
 /// How much room a cell takes.
@@ -438,13 +463,17 @@ fn mix(from: Color32, to: Color32, t: f64) -> Color32 {
     )
 }
 
-/// The look of `cell` in the Sizes colouring: its size's colour, or the
-/// Unchecked look when it was never measured; no Warning or Error ring and no
-/// blocked dashed edge whatever its state.
-pub(crate) fn size_look(cell: &Cell, visuals: &egui::Visuals) -> Look {
-    match &cell.size {
-        Some(size) => {
-            let fill = size_fill(size.kind, size.disk, palette(visuals));
+/// The look of `cell` in the Sizes colouring, its size measured in `unit`:
+/// its size's colour, or the Unchecked look when it was never measured in
+/// that unit; no Warning or Error ring and no blocked dashed edge whatever
+/// its state.
+pub(crate) fn size_look(cell: &Cell, unit: Unit, visuals: &egui::Visuals) -> Look {
+    let Some(size) = cell.size else {
+        return look(CellState::Unchecked, None, visuals);
+    };
+    match size.bytes(unit) {
+        Some(bytes) => {
+            let fill = size_fill(size.kind, bytes, palette(visuals));
             Look {
                 fill,
                 text: text_colour(fill, visuals),

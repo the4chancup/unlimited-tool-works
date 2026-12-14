@@ -13,7 +13,7 @@ mod to_dds;
 
 pub use format::{ColorSpace, FtexInfo, PixelFormat, mip_size};
 pub use from_dds::dds_to_ftex;
-pub use to_dds::{ftex_to_dds, info};
+pub use to_dds::{ftex_to_dds, info, unpacked_len};
 
 /// Why an FTEX or DDS buffer could not be converted.
 #[derive(Debug, thiserror::Error)]
@@ -132,6 +132,23 @@ mod tests {
 
     fn hex(bytes: &[u8]) -> String {
         bytes.iter().map(|b| format!("{b:02x}")).collect()
+    }
+
+    #[test]
+    fn unpacked_len_sums_the_records_uncompressed_sizes() {
+        // BC3_NRM_DDS is a 128x128 BC3 with mips: its payload is the DDS's
+        // length less its 128-byte header, which the FTEX's own length
+        // undercuts once its frames are packed.
+        let ftex = dds_to_ftex(BC3_NRM_DDS, ColorSpace::Normal).unwrap();
+        let payload = (BC3_NRM_DDS.len() - 128) as u64;
+        assert!(
+            (ftex.len() as u64) < payload,
+            "premise: the FTEX is smaller than the DDS's payload"
+        );
+        assert_eq!(unpacked_len(&ftex).unwrap(), payload);
+        // A cube map's six images' records all count.
+        let cube = dds_to_ftex(CUBE_DDS, ColorSpace::Linear).unwrap();
+        assert_eq!(unpacked_len(CUBE).unwrap(), unpacked_len(&cube).unwrap());
     }
 
     #[test]

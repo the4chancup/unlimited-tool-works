@@ -16,11 +16,14 @@ use std::time::Duration;
 
 use export_grid::{
     CellState, Colouring, ColumnGroup, Columns, Detail, EnteredId, LegendContent, LegendEntry,
-    Open, OpenButton, Outline, Painting, PictureFile, Row, RowButton, Sources, StateWords, Width,
-    WindowLook, open_folder_button, open_in_file_manager, open_of,
+    Open, OpenButton, Outline, Painting, PictureFile, Row, RowButton, Sources, StateWords, Unit,
+    Width, WindowLook, open_folder_button, open_in_file_manager, open_of,
 };
 use pes_version::PesVersion;
-use studio_core::widgets::{CloseChoice, close_prompt, combo_item, combo_width, context_menu};
+use studio_core::widgets::{
+    CloseChoice, add_enabled_ui, close_prompt, combo_item, combo_width, context_menu,
+    lock_selection,
+};
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
 
 use crate::cli::Mode;
@@ -167,6 +170,9 @@ pub(crate) struct GridDetail {
     /// What the grid's cells are coloured by: their check state, or their size on
     /// disk, for the session.
     colouring: Colouring,
+    /// The unit a size is measured in when `colouring` is Sizes: disk or the game's
+    /// video memory, for the session.
+    pub(crate) unit: Unit,
     /// The rows' order the Sort control picked, for the session.
     pub(crate) sort: sort::Sort,
     /// Opens a cell's folder in the file manager after a double-click on the cell, or a
@@ -190,6 +196,7 @@ impl GridDetail {
             running_versions: Vec::new(),
             elevation_needed: false,
             colouring: Colouring::Status,
+            unit: Unit::Disk,
             sort: sort::Sort::default(),
             file_manager: Box::new(open_in_file_manager),
         }
@@ -263,8 +270,9 @@ pub(crate) fn show(
     };
     export_grid::legend(ui, (TOOL_ID, "legend"), content, |ui| {
         // The legend places its controls right to left, the first added rightmost:
-        // the combo, its "Sort" label and the separator added before Sizes and
-        // Status, the row reading Status, Sizes, the separator, Sort, the combo.
+        // the combo, its "Sort" label and the separator, then the unit pair and its
+        // separator, then Sizes and Status, the row reading Status, Sizes, the
+        // separator, Disk, VRAM, the separator, Sort, the combo.
         egui::ComboBox::from_id_salt((TOOL_ID, "sort"))
             .selected_text(detail.sort.name())
             .width(combo_width(ui, sort::Sort::ALL.map(sort::Sort::name)))
@@ -276,6 +284,28 @@ pub(crate) fn show(
             .response
             .on_hover_text("The order of the rows");
         ui.label(egui::RichText::new("Sort").weak());
+        ui.separator();
+        // The Sizes colouring's unit pair, live only while Sizes is picked: its held
+        // choice draws as a disabled button then, the Save editor's formation picker's
+        // look (`lock_selection`).
+        let units_enabled = colouring == Colouring::Sizes;
+        add_enabled_ui(ui, units_enabled, |ui| {
+            if !units_enabled {
+                lock_selection(ui);
+            }
+            ui.selectable_value(&mut detail.unit, Unit::Vram, "VRAM")
+                .on_hover_text(if units_enabled {
+                    "The textures' and models' size in the game's video memory, a PNG or other picture with alpha counted as DXT5"
+                } else {
+                    "The unit of the Sizes colouring"
+                });
+            ui.selectable_value(&mut detail.unit, Unit::Disk, "Disk")
+                .on_hover_text(if units_enabled {
+                    "The files' size on disk"
+                } else {
+                    "The unit of the Sizes colouring"
+                });
+        });
         ui.separator();
         ui.selectable_value(&mut detail.colouring, Colouring::Sizes, "Sizes")
             .on_hover_text("Each cell's size against the size guide, green to red");
@@ -297,6 +327,7 @@ pub(crate) fn show(
         Painting {
             checking,
             colouring: detail.colouring,
+            unit: detail.unit,
         },
         &mut detail.state,
         &mut sources,

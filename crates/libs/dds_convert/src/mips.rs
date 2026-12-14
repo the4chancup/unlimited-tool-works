@@ -13,7 +13,7 @@ pub(crate) struct Mip<'a> {
 
 /// The size of the level below a `width`x`height` one: each side halved,
 /// rounded down, and at least 1.
-fn halved(width: u32, height: u32) -> (u32, u32) {
+pub(crate) fn halved(width: u32, height: u32) -> (u32, u32) {
     ((width / 2).max(1), (height / 2).max(1))
 }
 

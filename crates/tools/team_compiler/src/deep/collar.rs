@@ -8,7 +8,7 @@ use aesthetics_export::{
 use pes_version::PesVersion;
 
 use super::model::ModelKind;
-use super::{Checked, file_findings};
+use super::{Checked, ContentPass, file_outcome};
 use crate::messages::Code;
 use crate::paths::REFEREE_MARKER_COLLAR;
 use crate::reader::ContentSource;
@@ -31,24 +31,26 @@ enum Refusal {
 /// passes it over. For a model, a name that gives no stock collar to replace is the one
 /// finding: `collar_id_conflict` for a collar the suite holds (checked first), else
 /// `collar_id_invalid`, either dropping the file and never passing through, as there is no
-/// collar to keep. A Fox or pre-Fox model is then checked as any model is (`file_findings`): an
+/// collar to keep. A Fox or pre-Fox model is then checked as any model is (`file_outcome`): an
 /// Error drops the file, anything below it keeps it, and a model that cannot be read or parsed
-/// drops it. A glTF collar is not read.
+/// drops it. A glTF collar is not read. The pass carries the file's VRAM size in `vram` when
+/// its bytes give one.
 pub(super) fn collar_findings(
     content: &ContentSource,
     file: &FileDescriptor,
     version: PesVersion,
-) -> Vec<ContentFinding> {
+) -> ContentPass {
     let scope = IssueScope::File(file.path.clone());
     let name = file.path.name();
-    let refused = |code: Code, context: Vec<(&'static str, String)>| {
-        vec![ContentFinding {
+    let refused = |code: Code, context: Vec<(&'static str, String)>| ContentPass {
+        findings: vec![ContentFinding {
             code: code.as_str(),
             scope: scope.clone(),
             context,
             disposition: Disposition::DropFile,
             pass_through_eligible: false,
-        }]
+        }],
+        ..ContentPass::default()
     };
     let kind = match file.kind {
         FileKind::Model(ModelFormat::Fmdl) => Some(ModelKind::Fmdl),
@@ -68,7 +70,7 @@ pub(super) fn collar_findings(
         | FileKind::CommonLink
         | FileKind::Marker(_)
         | FileKind::Metadata(_)
-        | FileKind::Other => return Vec::new(),
+        | FileKind::Other => return ContentPass::default(),
     };
     let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
     match replaced_collar(stem, version) {
@@ -84,9 +86,9 @@ pub(super) fn collar_findings(
         }
     }
     let Some(kind) = kind else {
-        return Vec::new();
+        return ContentPass::default();
     };
-    file_findings(
+    file_outcome(
         content,
         file,
         Checked::Model(kind),

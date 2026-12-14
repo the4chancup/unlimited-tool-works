@@ -26,6 +26,27 @@ pub fn info(ftex: &[u8]) -> Result<FtexInfo, FtexError> {
     })
 }
 
+/// The uncompressed length of every mip record's frame, summed: what the
+/// levels hold once unpacked, read from the header and the records alone —
+/// no chunk is inflated. Records are read as [`ftex_to_dds`] reads them.
+///
+/// # Errors
+///
+/// As [`info`]: a buffer whose header or mip table cannot be read.
+pub fn unpacked_len(ftex: &[u8]) -> Result<u64, FtexError> {
+    let header = read_header(ftex)?;
+    let image_count: u8 = if header.texture_type & 0x4 != 0 { 6 } else { 1 };
+    let records = u64::from(image_count) * u64::from(header.mipmap_count);
+    let mut cursor = Cursor::new(ftex);
+    cursor.set_position(64);
+    let mut total = 0u64;
+    for _ in 0..records {
+        let record = MipRecord::read(&mut cursor).map_err(|_| FtexError::Truncated)?;
+        total += u64::from(record.uncompressed_size);
+    }
+    Ok(total)
+}
+
 /// Converts a whole FTEX buffer to a DDS file: headers, frame order and
 /// per-frame padding.
 pub fn ftex_to_dds(ftex: &[u8]) -> Result<Vec<u8>, FtexError> {
