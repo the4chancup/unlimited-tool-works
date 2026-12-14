@@ -75,7 +75,8 @@ each line saying what it waits on.
   alive and a test that failed in its recheck's copy, all answered (`4258SURV`); the pipeline over them
   (`CK4258b`) passed its gates and left 7 mutants alive, answered and merged (`BB1FSURV`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1bb1fsurv`), Astra's round owed;
   the pipeline over them and the run's slices passed its gates and left 10 mutants alive (`CK6AE7`), all
-  answered (`6AE7SURV`), their SWE-2 round owed.
+  answered (`6AE7SURV`), their SWE-2 round owed. The next checkpoint, over the slices merged since, is
+  running (`CK08aec2`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -11806,6 +11807,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         - [ ] **S16ae7surv** its SWE-2 round (two tests and seven exclusions; shipped code's
                           tests), briefed (`.tmp/s16ae7surv_brief.md`, in `4cc-studio-temp/review_6ae7` at
                           `e3da586d7`), to run once the rounds before it end
+                    - [~] **CK08aec2** the checkpoint pipeline over main past `CK6AE7` (`just pipeline --remote`,
+                      `.tmp/pipeline_08aec257.log`), started 2026-12-14 08:50 at `08aec2571`: the slices merged
+                      since, among them `sizes1`, `postruncheckfix`, `toolbar1` and `toolbar2`
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
