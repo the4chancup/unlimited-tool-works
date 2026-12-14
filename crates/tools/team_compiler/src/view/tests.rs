@@ -547,6 +547,7 @@ mod live_check;
 mod log_panel;
 mod pictures;
 mod run_cells;
+mod run_compile;
 mod settings_form;
 mod toolbar;
 mod upgrade_dpfl;

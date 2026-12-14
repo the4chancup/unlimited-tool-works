@@ -7,17 +7,20 @@ use std::collections::BTreeMap;
 
 use export_grid::{CellState, Outline, Position, Row, RowBody};
 use kit_config::KitSlot;
-use studio_core::{ExportId, FolderStatus, Message, PipelineEvent};
+use studio_core::{ExportId, FolderStatus, Message, PipelineEvent, Scope};
 use vtree::ScopePath;
 
-use crate::check::live::{KIT_COLUMNS, Layout, PLAYER_COLUMNS, Target, scope_target, target};
+use crate::check::live::{
+    KIT_COLUMNS, Layout, PLAYER_COLUMNS, Target, outline, scope_target, target,
+};
 
 /// The run's state per cell of the grid's rows.
 #[derive(Default)]
 pub(crate) struct RunCells {
-    /// Each export the run started that the grid has a row for, by its id: the row's
-    /// key, which its `ExportStarted`'s `display_name` gave. An export not here is one
-    /// the grid has no row for, and its events are ignored.
+    /// Every export the run started, by its id: the row's key, which its
+    /// `ExportStarted`'s `display_name` gave. An export not here is one the run
+    /// never started; its events are ignored, as are a started export's until the
+    /// check's layouts name its row (`place`).
     exports: BTreeMap<ExportId, String>,
     /// The run's state per row key.
     rows: BTreeMap<String, RowRun>,
@@ -163,7 +166,9 @@ impl RunCells {
     /// Places the queued events through `layouts`, the check's row layouts by row
     /// key: each task's and finding's path to its cell.
     pub(crate) fn place(&mut self, layouts: &BTreeMap<String, Layout>) {
-        if self.pending.is_empty() {
+        // No layout yet (the check has delivered no rows): the events stay queued
+        // for the layouts the check after the run brings.
+        if self.pending.is_empty() || layouts.is_empty() {
             return;
         }
         let pending = std::mem::take(&mut self.pending);
@@ -294,12 +299,14 @@ pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
                             let run_cell = run.cells.get(&place);
                             cell.processing_since = run_cell.and_then(|run| run.processing_since);
                             any_outcome |= run_cell.is_some_and(|run| run.outcome.is_some());
+                            if let Some(run_cell) = run_cell {
+                                cell.outline =
+                                    worse_outline(cell.outline, findings_ring(&run_cell.messages));
+                                extend_findings(&mut cell.messages, &run_cell.messages);
+                            }
                             let (state, outline, level) = look(cell.state, cell.outline, run_cell);
                             cell.state = state;
                             cell.outline = outline;
-                            if let Some(run_cell) = run_cell {
-                                cell.messages.extend(run_cell.messages.iter().cloned());
-                            }
                             if let Some(level) = level {
                                 worst = Some(worst.map_or(level, |worst: Level| worst.max(level)));
                             }
@@ -307,6 +314,9 @@ pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
                     }
                 }
             }
+            row.label.outline =
+                worse_outline(row.label.outline, findings_ring(&run.label.messages));
+            extend_findings(&mut row.label.messages, &run.label.messages);
             let label_level = run
                 .label
                 .outcome
@@ -317,9 +327,6 @@ pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
             if let Some(level) = label_level {
                 worst = Some(worst.map_or(level, |worst: Level| worst.max(level)));
             }
-            row.label
-                .messages
-                .extend(run.label.messages.iter().cloned());
             if run.processed && any_outcome {
                 let level = worst.expect("an outcome counts at least Done");
                 row.label.state = match level {
@@ -347,6 +354,66 @@ fn cell_place(line_index: usize, group_index: usize, index: usize) -> Option<Cel
             .get(index)
             .map(|(slot, _)| CellPlace::Kit(*slot)),
         _ => None,
+    }
+}
+
+/// The ring the run's findings in `messages` call for, read through the check's own
+/// `outline`: the worst severity among them.
+fn findings_ring(messages: &[Message]) -> Option<Outline> {
+    outline(messages.iter().map(|message| message.severity).max())
+}
+
+/// The worse of two rings: an Error over a Warning, either alone, none for none. A ring
+/// is never lowered by what is drawn over it.
+fn worse_outline(a: Option<Outline>, b: Option<Outline>) -> Option<Outline> {
+    match (a, b) {
+        (Some(Outline::Error), _) | (_, Some(Outline::Error)) => Some(Outline::Error),
+        (Some(Outline::Warning), _) | (_, Some(Outline::Warning)) => Some(Outline::Warning),
+        _ => None,
+    }
+}
+
+/// `run`'s findings appended to `messages`, each skipped when the check's already holds
+/// one equal to it but for its scope's export id: the check and the run number exports
+/// on their own (`Scope::export_id`), so the same finding would be listed twice.
+fn extend_findings(messages: &mut Vec<Message>, run: &[Message]) {
+    for message in run {
+        if !messages.iter().any(|held| same_finding(held, message)) {
+            messages.push(message.clone());
+        }
+    }
+}
+
+/// Whether `a` and `b` are the same finding but for the export id their scopes carry.
+fn same_finding(a: &Message, b: &Message) -> bool {
+    a.code == b.code
+        && a.severity == b.severity
+        && a.disposition == b.disposition
+        && a.context == b.context
+        && same_scope(&a.scope, &b.scope)
+}
+
+/// Whether `a` and `b` name the same place but for the export id they carry.
+fn same_scope(a: &Scope, b: &Scope) -> bool {
+    match (a, b) {
+        (Scope::Run, Scope::Run) | (Scope::Export { .. }, Scope::Export { .. }) => true,
+        (Scope::Folder { path: a, .. }, Scope::Folder { path: b, .. })
+        | (Scope::File { path: a, .. }, Scope::File { path: b, .. }) => a == b,
+        (
+            Scope::RosterEntry {
+                file: file_a,
+                line: line_a,
+                slot: slot_a,
+                ..
+            },
+            Scope::RosterEntry {
+                file: file_b,
+                line: line_b,
+                slot: slot_b,
+                ..
+            },
+        ) => file_a == file_b && line_a == line_b && slot_a == slot_b,
+        _ => false,
     }
 }
 
@@ -419,6 +486,21 @@ mod tests {
         assert!(
             cells.version() > before,
             "a version set back could equal the one the shown rows were built from"
+        );
+    }
+
+    #[test]
+    fn a_reset_forgets_that_the_run_wrote_files() {
+        let mut cells = RunCells::default();
+        cells.export_started(ExportId(1), "co Midcup Map");
+        cells.processed(ExportId(1));
+        cells.complete(3);
+        assert!(cells.keeps_outcomes(), "premise: the run wrote files");
+        assert!(!cells.rows.is_empty(), "premise: the run reached a row");
+        cells.reset();
+        assert!(
+            !cells.keeps_outcomes(),
+            "a reset keeping files_written would keep the next run's outcomes too"
         );
     }
 }

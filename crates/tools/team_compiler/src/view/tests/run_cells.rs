@@ -109,55 +109,13 @@ fn finding(code: &'static str, severity: Severity, scope: Scope) -> PipelineEven
 }
 
 /// The `(state, outline)` of `cell`.
-fn look(cell: &Cell) -> (CellState, Option<Outline>) {
+pub(super) fn look(cell: &Cell) -> (CellState, Option<Outline>) {
     (cell.state, cell.outline)
 }
 
 /// `row`'s team label's `(state, outline)`.
-fn label_look(row: &Row) -> (CellState, Option<Outline>) {
+pub(super) fn label_look(row: &Row) -> (CellState, Option<Outline>) {
     look(&row.label)
-}
-
-/// `test`'s sandbox with `build`'s exports added, its PES installed, the window's first
-/// check ended and the frame after it drawn: the state a Compile click starts from.
-fn checked_window(
-    test: &str,
-    build: impl FnOnce(&Path),
-) -> (
-    ScratchFolder,
-    ToolContext,
-    Tool,
-    Headless,
-    Vec<egui::accesskit::Node>,
-) {
-    let temp = sandbox(test);
-    let root = temp.path();
-    install_pes(root);
-    build(root);
-    let ctx = tool_context(root, "");
-    let mut tool = Tool::new();
-    let mut window = Headless::new();
-    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    finish_check(&mut tool, &ctx);
-    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    (temp, ctx, tool, window, nodes)
-}
-
-/// The Compile click on `nodes`, its run polled to its end and the check that end starts
-/// finished: the state the run's outcomes are read from.
-fn compile(
-    window: &mut Headless,
-    nodes: &[egui::accesskit::Node],
-    tool: &mut Tool,
-    ctx: &ToolContext,
-) {
-    click_labeled(window, nodes, "Compile", tool, ctx);
-    assert!(tool.run_log.is_running(), "the Compile click started a run");
-    poll_until_done(|| {
-        tool.tick(ctx);
-        tool.run_log.is_running()
-    });
-    finish_check(tool, ctx);
 }
 
 // TC-GUI-12
@@ -244,15 +202,20 @@ fn a_cell_s_check_ring_raises_its_outcome() {
 #[test]
 fn a_cell_shows_the_worst_outcome_once_all_its_tasks_end() {
     let (_temp, ctx, mut tool, release) = compiling("run_cells_worst", |_| {});
-    let (folder, portrait) = {
+    let (folder, portrait, extra) = {
         let rows = tool.rows();
         let place = player(row(rows, "/co/"), 1).unwrap().place.clone();
-        (place.clone(), format!("{place}/portrait.dds"))
+        (
+            place.clone(),
+            format!("{place}/portrait.dds"),
+            format!("{place}/extra.ftex"),
+        )
     };
     tool.run_log.append_test_events([
         started(1, "co Midcup Map"),
         status(1, &folder, FolderStatus::Processing),
         status(1, &portrait, FolderStatus::Processing),
+        status(1, &extra, FolderStatus::Processing),
     ]);
     tool.tick(&ctx);
     {
@@ -260,22 +223,16 @@ fn a_cell_shows_the_worst_outcome_once_all_its_tasks_end() {
         assert_eq!(
             look(player(row(rows, "/co/"), 1).unwrap()),
             (CellState::FullOk, None),
-            "two tasks in flight keep the check's look"
+            "tasks in flight keep the check's look"
         );
     }
-    tool.run_log
-        .append_test_events([status(1, &portrait, FolderStatus::DoneWithErrors)]);
-    tool.tick(&ctx);
-    {
-        let rows = tool.rows();
-        assert_eq!(
-            look(player(row(rows, "/co/"), 1).unwrap()),
-            (CellState::FullOk, None),
-            "one task still in flight keeps the check's look"
-        );
-    }
-    tool.run_log
-        .append_test_events([status(1, &folder, FolderStatus::Done)]);
+    // Done, then done with errors, then done with warnings: the worst is neither the
+    // first nor the latest.
+    tool.run_log.append_test_events([
+        status(1, &folder, FolderStatus::Done),
+        status(1, &portrait, FolderStatus::DoneWithErrors),
+        status(1, &extra, FolderStatus::DoneWithWarning),
+    ]);
     tool.tick(&ctx);
     {
         let rows = tool.rows();
@@ -283,6 +240,30 @@ fn a_cell_shows_the_worst_outcome_once_all_its_tasks_end() {
             look(player(row(rows, "/co/"), 1).unwrap()),
             (CellState::DoneWithErrors, None),
             "the worst ended outcome shows"
+        );
+    }
+    // A task in flight again shows the check's look; its Done brings the worst back.
+    let another = format!("{folder}/another.fmdl");
+    tool.run_log
+        .append_test_events([status(1, &another, FolderStatus::Processing)]);
+    tool.tick(&ctx);
+    {
+        let rows = tool.rows();
+        assert_eq!(
+            look(player(row(rows, "/co/"), 1).unwrap()),
+            (CellState::FullOk, None),
+            "a task in flight shows the check's look again"
+        );
+    }
+    tool.run_log
+        .append_test_events([status(1, &another, FolderStatus::Done)]);
+    tool.tick(&ctx);
+    {
+        let rows = tool.rows();
+        assert_eq!(
+            look(player(row(rows, "/co/"), 1).unwrap()),
+            (CellState::DoneWithErrors, None),
+            "the ended outcomes' worst stands once the new task ended"
         );
     }
     end_run(&mut tool, &ctx, release);
@@ -302,7 +283,8 @@ fn a_failed_task_keeps_the_check_state_under_an_error_ring_and_a_portraits_task_
         let team = row(rows, "/co/");
         (
             kit(team, 0).unwrap().place.clone(),
-            portraits(team).unwrap().place.clone(),
+            // A real portrait task names a file under `Portraits/`, not the folder.
+            format!("{}/03.dds", portraits(team).unwrap().place),
         )
     };
     let kit_before = {
@@ -315,6 +297,7 @@ fn a_failed_task_keeps_the_check_state_under_an_error_ring_and_a_portraits_task_
         status(1, &kit_place, FolderStatus::Error),
         status(1, &portraits_place, FolderStatus::Processing),
         status(1, &portraits_place, FolderStatus::Done),
+        processed(1),
     ]);
     tool.tick(&ctx);
     {
@@ -330,6 +313,11 @@ fn a_failed_task_keeps_the_check_state_under_an_error_ring_and_a_portraits_task_
             (CellState::Done, None),
             "the portraits cell's task ended Done"
         );
+        assert_eq!(
+            label_look(team),
+            (CellState::DoneWithErrors, None),
+            "the export's failed task makes its label done with errors"
+        );
     }
     end_run(&mut tool, &ctx, release);
 }
@@ -338,44 +326,59 @@ fn a_failed_task_keeps_the_check_state_under_an_error_ring_and_a_portraits_task_
 #[test]
 fn the_label_shows_its_export_s_outcome_once_the_export_is_processed() {
     let (_temp, ctx, mut tool, release) = compiling("run_cells_label", |root| {
-        for export in ["a Midcup Grid", "egg Midcup Grid"] {
+        // `/3/` (701) joins the list `compiling` wrote, so its export is not
+        // blocked as a team the list lacks.
+        write_teams_list(root, "792\t/egg/\n701\t/3/\n");
+        for export in ["a Midcup Grid", "3 Midcup Grid"] {
             add_player(root, export, "01 - A");
             add_kit(root, export, "g1");
             complete(&root.join("exports").join(export), PesVersion::Pes21, &[]);
         }
     });
-    // `/co/`'s cells all end Done, player 07's raised by his Error ring; `/a/`'s end
-    // Done and its own task, the logo's, done with warnings; `/egg/` gets no task.
+    // `/a/`'s cells all end Done; `/co/`'s player 01 ends done with errors before its
+    // other cells end done, the worst not the last in drawing order; `/3/` is
+    // processed with no task, and `/egg/` (the sandbox's own) gets no event.
     let (co_places, a_places, before) = {
         let rows = tool.rows();
         let co = row(rows, "/co/");
         let a = row(rows, "/a/");
+        let three = row(rows, "/3/");
+        assert_ne!(
+            look(player(three, 1).unwrap()).0,
+            CellState::Blocked,
+            "premise: `/3/`'s row is not blocked"
+        );
         (
-            [1, 3, 7].map(|slot| player(co, slot).unwrap().place.clone()),
+            [
+                player(co, 1).unwrap().place.clone(),
+                player(co, 3).unwrap().place.clone(),
+                player(co, 7).unwrap().place.clone(),
+                kit(co, 0).unwrap().place.clone(),
+            ],
             [
                 player(a, 1).unwrap().place.clone(),
                 kit(a, 0).unwrap().place.clone(),
-                "logo.png".to_owned(),
             ],
-            ["/co/", "/a/", "/egg/"].map(|name| label_look(row(rows, name))),
+            ["/co/", "/a/", "/3/", "/egg/"].map(|name| label_look(row(rows, name))),
         )
     };
     let mut events = vec![
         started(1, "co Midcup Map"),
         started(2, "a Midcup Grid"),
-        started(3, "egg Midcup Grid"),
+        started(3, "3 Midcup Grid"),
     ];
-    for place in &co_places {
-        events.push(status(1, place, FolderStatus::Processing));
-        events.push(status(1, place, FolderStatus::Done));
-    }
-    for (place, outcome) in a_places.iter().zip([
+    for (place, outcome) in co_places.iter().zip([
+        FolderStatus::DoneWithErrors,
         FolderStatus::Done,
         FolderStatus::Done,
-        FolderStatus::DoneWithWarning,
+        FolderStatus::Done,
     ]) {
+        events.push(status(1, place, FolderStatus::Processing));
+        events.push(status(1, place, outcome));
+    }
+    for place in &a_places {
         events.push(status(2, place, FolderStatus::Processing));
-        events.push(status(2, place, outcome));
+        events.push(status(2, place, FolderStatus::Done));
     }
     events.push(processed(3));
     tool.run_log.append_test_events(events);
@@ -383,7 +386,7 @@ fn the_label_shows_its_export_s_outcome_once_the_export_is_processed() {
     {
         let rows = tool.rows();
         assert_eq!(
-            ["/co/", "/a/", "/egg/"].map(|name| label_look(row(rows, name))),
+            ["/co/", "/a/", "/3/", "/egg/"].map(|name| label_look(row(rows, name))),
             before,
             "before ExportProcessed a label is unchanged, and so is the label of a row no \
              task reached"
@@ -397,17 +400,22 @@ fn the_label_shows_its_export_s_outcome_once_the_export_is_processed() {
         assert_eq!(
             label_look(row(rows, "/co/")),
             (CellState::DoneWithErrors, None),
-            "a cell showing done with errors, raised by its ring, makes its label so"
+            "a cell ending done with errors before a cell ending done makes its label so"
         );
         assert_eq!(
             label_look(row(rows, "/a/")),
-            (CellState::DoneWithWarnings, None),
-            "the label's own task counts"
+            (CellState::Done, None),
+            "cells all ending done make their label done"
+        );
+        assert_eq!(
+            label_look(row(rows, "/3/")),
+            before[2],
+            "an export processed with no task outcome keeps its label"
         );
         assert_eq!(
             label_look(row(rows, "/egg/")),
-            before[2],
-            "a row no cell of which has an outcome keeps its label"
+            before[3],
+            "a row the run never reached keeps its label"
         );
     }
     end_run(&mut tool, &ctx, release);
@@ -424,6 +432,10 @@ fn a_run_s_finding_lands_last_in_its_cell_s_messages() {
         let cell = player(row(rows, "/co/"), 3).unwrap();
         (cell.place.clone(), cell.messages.len())
     };
+    assert!(
+        check_messages > 0,
+        "premise: the check gave the cell a message"
+    );
     tool.run_log.append_test_events([
         started(1, "co Midcup Map"),
         finding(
@@ -432,6 +444,13 @@ fn a_run_s_finding_lands_last_in_its_cell_s_messages() {
             Scope::Folder {
                 export_id: ExportId(1),
                 path: ScopePath::new(&place).unwrap(),
+            },
+        ),
+        finding(
+            "kit_repacked",
+            Severity::Info,
+            Scope::Export {
+                export_id: ExportId(1),
             },
         ),
     ]);
@@ -445,13 +464,10 @@ fn a_run_s_finding_lands_last_in_its_cell_s_messages() {
             cell.messages.last().unwrap().code.code.as_ref(),
             "model_repacked"
         );
-        assert!(
-            !team
-                .label
-                .messages
-                .iter()
-                .any(|message| message.code.code.as_ref() == "model_repacked"),
-            "the finding is the cell's, not the label's"
+        assert_eq!(
+            team.label.messages.last().unwrap().code.code.as_ref(),
+            "kit_repacked",
+            "an export-scoped finding lands last in the label's messages"
         );
     }
     end_run(&mut tool, &ctx, release);
@@ -473,12 +489,7 @@ fn the_outcomes_stay_through_the_check_the_run_s_end_starts_until_the_next_compi
         written(3),
     ]);
     tool.tick(&ctx);
-    release.send(()).unwrap();
-    poll_until_done(|| {
-        tool.tick(&ctx);
-        tool.run_log.is_running()
-    });
-    finish_check(&mut tool, &ctx);
+    end_run(&mut tool, &ctx, release);
     {
         let rows = tool.rows();
         assert_eq!(
@@ -527,6 +538,7 @@ fn a_run_that_wrote_nothing_leaves_every_cell_at_its_check_state() {
             started(1, "co Midcup Map"),
             status(1, &place, FolderStatus::Processing),
             status(1, &place, FolderStatus::Done),
+            processed(1),
         ];
         if let Some(files) = files {
             events.push(written(files));
@@ -571,17 +583,23 @@ fn an_id_note_and_a_run_s_outcome_are_both_drawn_whichever_came_first() {
         id: TeamId::new(702).unwrap(),
         holder: TeamName::new("a").unwrap(),
     };
-    let place = {
+    let (co_place, a_place) = {
         let rows = tool.rows();
-        player(row(rows, "/a/"), 1).unwrap().place.clone()
+        (
+            player(row(rows, "/co/"), 1).unwrap().place.clone(),
+            player(row(rows, "/a/"), 1).unwrap().place.clone(),
+        )
     };
-    // The note first, the outcome second.
+    // The note first, the outcomes second: /co/'s own cell and /a/'s.
     tool.id_notes
         .set("co Midcup Map", Some(in_use()), tool.live_check.rows());
     tool.run_log.append_test_events([
+        started(1, "co Midcup Map"),
+        status(1, &co_place, FolderStatus::Processing),
+        status(1, &co_place, FolderStatus::Done),
         started(2, "a Midcup Grid"),
-        status(2, &place, FolderStatus::Processing),
-        status(2, &place, FolderStatus::Done),
+        status(2, &a_place, FolderStatus::Processing),
+        status(2, &a_place, FolderStatus::Done),
     ]);
     tool.tick(&ctx);
     {
@@ -595,7 +613,7 @@ fn an_id_note_and_a_run_s_outcome_are_both_drawn_whichever_came_first() {
             (CellState::Done, None)
         );
     }
-    // Then the note again once the outcome is drawn.
+    // The note lifted, the noted row's own cell shows the outcome its run sent.
     tool.id_notes
         .set("co Midcup Map", None, tool.live_check.rows());
     {
@@ -604,7 +622,13 @@ fn an_id_note_and_a_run_s_outcome_are_both_drawn_whichever_came_first() {
             matches!(row(rows, "/co/").body, RowBody::Lines(_)),
             "the note taken away is drawn"
         );
+        assert_eq!(
+            look(player(row(rows, "/co/"), 1).unwrap()),
+            (CellState::Done, None),
+            "the noted row's own cell took the outcome"
+        );
     }
+    // Then the note again once the outcome is drawn, and lifted once more.
     tool.id_notes
         .set("co Midcup Map", Some(in_use()), tool.live_check.rows());
     {
@@ -619,112 +643,17 @@ fn an_id_note_and_a_run_s_outcome_are_both_drawn_whichever_came_first() {
             "the outcome stays"
         );
     }
-    end_run(&mut tool, &ctx, release);
-}
-
-// TC-GUI-14
-#[test]
-fn a_dropped_export_stays_blocked_through_a_compile() {
-    let (_temp, ctx, mut tool, mut window, nodes) =
-        checked_window("run_cells_dropped_export", |root| {
-            add_player(root, "v Midcup Map", "03 - B");
-        });
-    let (v_player, v_label, egg_player) = {
-        let rows = tool.rows();
-        let v = row(rows, "/v/");
-        let egg = row(rows, "/egg/");
-        (
-            look(player(v, 3).unwrap()),
-            label_look(v),
-            look(player(egg, 5).unwrap()),
-        )
-    };
-    assert_eq!(
-        v_player,
-        (CellState::Blocked, None),
-        "premise: /v/ is dropped"
-    );
-    assert_ne!(
-        egg_player,
-        (CellState::Done, None),
-        "premise: 05 has no compile outcome yet"
-    );
-
-    compile(&mut window, &nodes, &mut tool, &ctx);
+    tool.id_notes
+        .set("co Midcup Map", None, tool.live_check.rows());
     {
         let rows = tool.rows();
-        let v = row(rows, "/v/");
-        let egg = row(rows, "/egg/");
-        assert_eq!(look(player(egg, 5).unwrap()), (CellState::Done, None));
-        assert_eq!(look(player(v, 3).unwrap()), v_player, "/v/ stays blocked");
-        assert_eq!(label_look(v), v_label, "/v/'s label keeps its look");
-    }
-
-    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    let cell = nodes
-        .iter()
-        .find(|node| node.role() == accesskit::Role::Label && node.value() == Some("03"))
-        .expect("/v/'s player 03 cell");
-    click_on(&mut window, cell, |window, events| {
-        window.frame(events, |ui| tool.view(ui, &ctx)).1
-    });
-    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
-    assert!(
-        shows_text(
-            &nodes,
-            "Blocked: this export is skipped (team_name_unknown)"
-        ),
-        "the detail window names the export-level cause"
-    );
-}
-
-// TC-GUI-14
-#[test]
-fn a_folder_with_a_drop_file_finding_ends_done_with_errors_through_a_compile() {
-    let (_temp, ctx, mut tool, mut window, nodes) = checked_window("run_cells_drop_file", |root| {
-        add_player(root, "egg Midcup Tracer", "07 - B");
-        add_file(
-            root,
-            "egg Midcup Tracer/Players/05 - The Chad Stormworks Player/settings.toml",
-            b"name = 5\n",
-        );
-    });
-    let (player05, player07, label) = {
-        let rows = tool.rows();
-        let egg = row(rows, "/egg/");
-        (
-            look(player(egg, 5).unwrap()),
-            look(player(egg, 7).unwrap()),
-            label_look(egg),
-        )
-    };
-    assert_ne!(
-        player05,
-        (CellState::DoneWithErrors, None),
-        "premise: 05 has no compile outcome yet"
-    );
-    assert_ne!(
-        player07,
-        (CellState::Done, None),
-        "premise: 07 has no compile outcome yet"
-    );
-    assert_ne!(
-        label,
-        (CellState::DoneWithErrors, None),
-        "premise: the label has no compile outcome yet"
-    );
-
-    compile(&mut window, &nodes, &mut tool, &ctx);
-    {
-        let rows = tool.rows();
-        let egg = row(rows, "/egg/");
         assert_eq!(
-            look(player(egg, 5).unwrap()),
-            (CellState::DoneWithErrors, None)
+            look(player(row(rows, "/co/"), 1).unwrap()),
+            (CellState::Done, None),
+            "the outcome outlives the note either way round"
         );
-        assert_eq!(look(player(egg, 7).unwrap()), (CellState::Done, None));
-        assert_eq!(label_look(egg), (CellState::DoneWithErrors, None));
     }
+    end_run(&mut tool, &ctx, release);
 }
 
 /// `compiling`'s scene with player 01's task `Processing`, its events placed: the cell
@@ -787,6 +716,107 @@ fn a_cell_in_flight_is_stamped_at_the_frames_time_once_and_forgets_it_at_done() 
             "the cell left flight: its time is forgotten"
         );
     }
+    end_run(&mut tool, &ctx, release);
+}
+
+// TC-GUI-12
+#[test]
+fn the_label_s_own_task_ends_done_with_warnings() {
+    let (_temp, ctx, mut tool, release) = compiling("run_cells_label_task", |root| {
+        add_player(root, "a Midcup Grid", "01 - A");
+        add_kit(root, "a Midcup Grid", "g1");
+        complete(
+            &root.join("exports").join("a Midcup Grid"),
+            PesVersion::Pes21,
+            &[],
+        );
+    });
+    // `/a/`'s cells all end done; its logo task — the path `TaskKind::Logo` names,
+    // which `target` places on the label — ends done with warnings.
+    let a_places = {
+        let rows = tool.rows();
+        let a = row(rows, "/a/");
+        [
+            player(a, 1).unwrap().place.clone(),
+            kit(a, 0).unwrap().place.clone(),
+        ]
+    };
+    let mut events = vec![started(2, "a Midcup Grid")];
+    for place in &a_places {
+        events.push(status(2, place, FolderStatus::Processing));
+        events.push(status(2, place, FolderStatus::Done));
+    }
+    events.push(status(2, "logo.png", FolderStatus::Processing));
+    events.push(status(2, "logo.png", FolderStatus::DoneWithWarning));
+    events.push(processed(2));
+    tool.run_log.append_test_events(events);
+    tool.tick(&ctx);
+    {
+        let rows = tool.rows();
+        assert_eq!(
+            label_look(row(rows, "/a/")),
+            (CellState::DoneWithWarnings, None),
+            "the label's own task ending done with warnings makes its label so"
+        );
+    }
+    end_run(&mut tool, &ctx, release);
+}
+
+// TC-GUI-12
+#[test]
+fn a_run_s_error_finding_ring_its_cell() {
+    let (_temp, ctx, mut tool, release) = compiling("run_cells_run_ring", |_| {});
+    let place = {
+        let rows = tool.rows();
+        player(row(rows, "/co/"), 3).unwrap().place.clone()
+    };
+    tool.run_log.append_test_events([
+        started(1, "co Midcup Map"),
+        finding(
+            "deep_check_failed",
+            Severity::Error,
+            Scope::Folder {
+                export_id: ExportId(1),
+                path: ScopePath::new(&place).unwrap(),
+            },
+        ),
+    ]);
+    tool.tick(&ctx);
+    {
+        let rows = tool.rows();
+        assert_eq!(
+            look(player(row(rows, "/co/"), 3).unwrap()),
+            (CellState::FullOk, Some(Outline::Error)),
+            "a run's Error finding raises its cell's ring as a check finding does"
+        );
+    }
+    end_run(&mut tool, &ctx, release);
+}
+
+// TC-GUI-12
+#[test]
+fn a_done_cell_is_painted_in_the_done_fill() {
+    let (_temp, ctx, mut tool, release, place) = in_flight("run_cells_painted");
+    tool.run_log
+        .append_test_events([status(1, &place, FolderStatus::Done)]);
+    tool.tick(&ctx);
+    let mut window = Headless::new();
+    let visuals = window.ctx.style_of(window.ctx.theme()).visuals.clone();
+    let done_fill = studio_core::theme::palette(&visuals).grid_done;
+    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let cell = cell_rect(&nodes, "01");
+    let painted = window
+        .shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(rect) if rect.rect == cell => Some(rect.fill),
+            _ => None,
+        })
+        .expect("the cell's fill is painted");
+    assert_eq!(
+        painted, done_fill,
+        "the cell the run ended done is painted in the done fill, not the check's"
+    );
     end_run(&mut tool, &ctx, release);
 }
 

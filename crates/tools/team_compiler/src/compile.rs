@@ -24,7 +24,9 @@ use crossbeam_channel::{Receiver, Sender, unbounded};
 use pes_savefile::interchange::aesthetics_patch::{AestheticsPatch, PatchTeam};
 use pes_version::PesVersion;
 use pipeline::{Cancelled, CpkStem, MemoryBudget, Permit};
-use studio_core::{Disposition, ExportId, Message, RunningPes, Scope, Severity, ToolContext};
+use studio_core::{
+    Disposition, ExportId, FolderStatus, Message, RunningPes, Scope, Severity, ToolContext,
+};
 use vtree::ScopePath;
 
 use crate::bins::WorkingBins;
@@ -1277,9 +1279,11 @@ fn source_change<'a>(
 
 /// The writer thread's work: each batch received is committed in manifest order, then every
 /// committed batch's messages reported, its `FolderStatus` outcome (`task_folders` names the
-/// task's export and folder-or-file by manifest position), its `Progress` (`done` of
-/// `tasks_total`, the manifest's task count), and its export's `ExportProcessed` after the
-/// export's last task (`last_tasks`, by manifest position). Each arrival that commits
+/// task's export and folder-or-file by manifest position; a player-folder group's failed
+/// task reports done with errors when its folder was written, its `Error` reserved for a
+/// folder nothing of which was written), its export's `ExportProcessed` after the
+/// export's last task (`last_tasks`, by manifest position), and its `Progress` (`done` of
+/// `tasks_total`, the manifest's task count). Each arrival that commits
 /// batches then reports one `MetricsUpdated`: the entries written so far, and the bytes
 /// `budget` holds once the committed batches have dropped their permits. Returns the first
 /// error writing the CPK, once every batch has been received. A failed `submit` cancels the
@@ -1310,11 +1314,14 @@ fn write_batches(
             }
         };
         let any_committed = !committed.is_empty();
-        for (index, finished, messages) in committed {
+        for (index, finished, messages, folder_written) in committed {
             let (export_id, path) = task_folders
                 .get(index)
                 .expect("a committed batch's index is a manifest position");
-            let outcome = task_outcome(&messages);
+            let mut outcome = task_outcome(&messages);
+            if folder_written && outcome == FolderStatus::Error {
+                outcome = FolderStatus::DoneWithErrors;
+            }
             for message in messages {
                 events.message_made(message, finished);
             }
@@ -2035,6 +2042,196 @@ mod tests {
         assert_eq!(tasks, ["0", "1"], "{made:?}");
         assert!(made[0].1 >= Duration::from_secs(60), "{made:?}");
         assert!(made[1].1 < Duration::from_secs(60), "{made:?}");
+    }
+
+    #[test]
+    fn a_task_is_reported_processing_only_once_a_worker_takes_it() {
+        let budget = MemoryBudget::new(1 << 30);
+        let context = context_with(&budget);
+        let (events, rx) = run_events(false);
+        let starts = events.task_starts();
+        let marker = events.task_starts();
+        let tasks = tracer_tasks();
+        let task_count = tasks.len();
+        // One worker, and a blocker spawned ahead of the tasks that holds it until the
+        // coordinator has queued them all: the worker takes the blocker first, so every
+        // task's `Processing` must arrive after the blocker's marker.
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(1)
+            .build()
+            .unwrap();
+        let (batches_tx, batches_rx) = unbounded();
+        let (release, blocked) = unbounded::<()>();
+        pool.in_place_scope(|scope| {
+            scope.spawn(move |_| {
+                blocked.recv().expect("the test releases the blocker");
+                marker.started(ExportId(99), ScopePath::new("Players/99 - Marker").unwrap());
+            });
+            let change = coordinate(
+                vec![listed(tracer_source())],
+                tasks,
+                &context,
+                &starts,
+                &batches_tx,
+                scope,
+            );
+            assert_eq!(change, None, "no source change");
+            release.send(()).unwrap();
+        });
+        drop(batches_tx);
+        drop(batches_rx);
+
+        let sent: Vec<PipelineEvent> = rx.try_iter().map(|envelope| envelope.event).collect();
+        let marker_at = sent
+            .iter()
+            .position(|event| {
+                matches!(
+                    event,
+                    PipelineEvent::FolderStatus { export_id, .. } if *export_id == ExportId(99)
+                )
+            })
+            .expect("the blocker's marker was sent");
+        let processing: Vec<usize> = sent
+            .iter()
+            .enumerate()
+            .filter_map(|(index, event)| match event {
+                PipelineEvent::FolderStatus {
+                    export_id,
+                    status: FolderStatus::Processing,
+                    ..
+                } if *export_id == ExportId(4) => Some(index),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            processing.len(),
+            task_count,
+            "each task sent one Processing"
+        );
+        assert!(
+            processing.iter().all(|index| *index > marker_at),
+            "every task's Processing came after the marker: {sent:?}"
+        );
+    }
+
+    /// A batch of player 05's folder group at `group`, `entries` its paths or empty for a
+    /// failed one, its `DropFolder` finding when `dropped`.
+    fn group_batch(
+        index: usize,
+        group: Range<usize>,
+        entries: &[&str],
+        dropped: bool,
+    ) -> TaskBatch {
+        TaskBatch {
+            index,
+            entries: entries
+                .iter()
+                .map(|path| ((*path).to_owned(), path.as_bytes().to_vec()))
+                .collect(),
+            group: Some(group),
+            uniparam: None,
+            uni_color: None,
+            configless_kit: None,
+            messages: if dropped {
+                vec![tool_message(
+                    Code::FolderPackFailed,
+                    Scope::Folder {
+                        export_id: ExportId(0),
+                        path: ScopePath::new("Players/05 - A").unwrap(),
+                    },
+                    Disposition::DropFolder,
+                    Vec::new(),
+                )]
+            } else {
+                Vec::new()
+            },
+            finished: Instant::now(),
+            permit: None,
+            output: None,
+        }
+    }
+
+    /// The `FolderStatus`es `write_batches` reports for `batches`, in manifest order.
+    fn folder_statuses(batches: Vec<TaskBatch>) -> Vec<FolderStatus> {
+        let temp = scratch("write_batches_group");
+        let mut output = CpkOutput::new(
+            OutputSink::cpk(temp.path().join("cup.cpk")),
+            BTreeMap::new(),
+            "",
+            None,
+        );
+        let (mut events, rx) = run_events(false);
+        let (batches_tx, batches_rx) = unbounded();
+        for batch in batches {
+            batches_tx.send(batch).unwrap();
+        }
+        drop(batches_tx);
+        let task_folders: Vec<(ExportId, ScopePath)> = (0..4)
+            .map(|index| {
+                (
+                    ExportId(0),
+                    ScopePath::new(&format!("Players/05 - A/{index}")).unwrap(),
+                )
+            })
+            .collect();
+        write_batches(
+            batches_rx,
+            &mut output,
+            &mut events,
+            &BTreeMap::new(),
+            &task_folders,
+            4,
+            &MemoryBudget::new(1 << 30),
+        )
+        .unwrap();
+        rx.try_iter()
+            .filter_map(|envelope| match envelope.event {
+                PipelineEvent::FolderStatus { status, .. } => Some(status),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_failed_package_of_a_written_folder_ends_done_with_errors() {
+        // The boots package failed while its face, gloves and textures wrote: the
+        // folder was written, so the boots task reports done with errors, not Error.
+        let batches = vec![
+            group_batch(0, 0..4, &["face/face.fpk"], false),
+            group_batch(1, 0..4, &[], true),
+            group_batch(2, 0..4, &["glove/glove.fpk"], false),
+            group_batch(3, 0..4, &["textures/skin.ftex"], false),
+        ];
+        assert_eq!(
+            folder_statuses(batches),
+            [
+                FolderStatus::Done,
+                FolderStatus::DoneWithErrors,
+                FolderStatus::Done,
+                FolderStatus::Done,
+            ]
+        );
+    }
+
+    #[test]
+    fn a_group_whose_textures_failed_reports_error_for_its_textures_task() {
+        // The textures failed, so nothing of the folder was written: the textures
+        // task keeps its Error.
+        let batches = vec![
+            group_batch(0, 0..4, &["face/face.fpk"], false),
+            group_batch(1, 0..4, &["boots/boots.fpk"], false),
+            group_batch(2, 0..4, &["glove/glove.fpk"], false),
+            group_batch(3, 0..4, &[], true),
+        ];
+        assert_eq!(
+            folder_statuses(batches),
+            [
+                FolderStatus::Done,
+                FolderStatus::Done,
+                FolderStatus::Done,
+                FolderStatus::Error,
+            ]
+        );
     }
 
     #[test]

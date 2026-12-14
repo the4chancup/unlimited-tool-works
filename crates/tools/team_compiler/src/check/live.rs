@@ -29,9 +29,9 @@ use crate::messages::{Code, tool_message};
 use crate::reader::{self, SourceKind};
 use crate::validation::{CheckedSource, KitMenu};
 
-/// What a check's thread hands back: the rows, the run-scoped findings, the teams list
-/// the check read and the file it read it from, or the text of the refusal's `Error - `
-/// line.
+/// What a check's thread hands back: the rows, their `Layout`s by row key (where a run's
+/// tasks and findings land), the run-scoped findings, the teams list the check read and
+/// the file it read it from, or the text of the refusal's `Error - ` line.
 type Outcome = Result<
     (
         Vec<Row>,
@@ -254,8 +254,8 @@ pub(crate) const KIT_COLUMNS: [(KitSlot, &str); 10] = [
 /// which the label's Copy messages copies, are its findings as the log shows them, headed by
 /// the label, when one is a Warning or worse, and none otherwise: every export the check
 /// identifies carries an Info, and a clean export has nothing to send its member. Also
-/// gives the row's `Layout`, `None` for a row showing a message in place of its cells:
-/// where a run's tasks and findings land.
+/// gives the row's `Layout`, `None` for a row with no cells — one showing a message in
+/// place of them, or its label alone: where a run's tasks and findings land.
 fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<Layout>) {
     let source = &checked.source;
     let referee = source.is_referees();
@@ -456,7 +456,7 @@ fn cell(text: String, messages: Vec<Message>, shallow: bool, blocked: bool) -> C
 }
 
 /// The ring of a cell whose worst finding is `worst`.
-fn outline(worst: Option<Severity>) -> Option<Outline> {
+pub(crate) fn outline(worst: Option<Severity>) -> Option<Outline> {
     match worst {
         Some(Severity::Error | Severity::Fatal) => Some(Outline::Error),
         Some(Severity::Warning) => Some(Outline::Warning),

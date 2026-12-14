@@ -208,7 +208,8 @@ pub(crate) struct RunLog {
     /// The latest compile's figures for the run strip; `None` before any compile.
     compile: Option<CompileStrip>,
     /// The compile's outcomes over the grid's cells ([`crate::run_cells`]): cleared
-    /// when a compile starts, kept once it ends having written files.
+    /// when a compile starts, kept once it ends having written files, and cleared
+    /// after a run that wrote nothing ([`Self::clear_cells`]).
     run_cells: RunCells,
 }
 
@@ -470,16 +471,15 @@ impl RunLog {
         if let Some(compile) = &mut self.compile {
             compile.take(&envelope.event);
         }
-        // The cells are the compile's: an upgrade's or a refused run's events are not.
+        // The cells are the compile's, never an upgrade's: a refused compile's events
+        // are queued all the same and dropped at its end, it having written nothing.
         if self.running_compile().is_some() {
             match &envelope.event {
                 PipelineEvent::ExportStarted {
                     export_id,
                     display_name,
                 } => {
-                    if self.labels.contains_key(display_name) {
-                        self.run_cells.export_started(*export_id, display_name);
-                    }
+                    self.run_cells.export_started(*export_id, display_name);
                 }
                 PipelineEvent::FolderStatus { .. }
                 | PipelineEvent::Message(_)
@@ -518,8 +518,8 @@ impl RunLog {
         self.run_cells.keeps_outcomes()
     }
 
-    /// Drops the run's cells' state: the next compile's start, and a run that wrote
-    /// nothing.
+    /// Drops the run's cells' state after a run that wrote nothing; a compile's start
+    /// resets them itself (`start_compile`).
     pub(crate) fn clear_cells(&mut self) {
         self.run_cells.reset();
     }

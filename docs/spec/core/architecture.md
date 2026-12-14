@@ -590,7 +590,7 @@ pub enum FolderStatus {
     Warning,         // checked with warnings (does not block compilation)
     PartialError,    // shallow check found errors (list may be incomplete)
     Error,           // deep check found errors (authoritative list); as a run's outcome,
-                     // the task failed and its folder was not written
+                     // the task failed and nothing of its folder or file was written
     // Compile phase (Compile pressed). Every checked cell is implicitly
     // pending once compilation starts, so there is no pending state;
     // Processing keeps the check-phase color, and the view adds a bar

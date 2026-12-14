@@ -89,7 +89,8 @@ pub enum PipelineEvent {
         export_id: ExportId,
     },
     /// A task's folder or file inside an export changed state: the Compiler sends Processing
-    /// when a worker starts the task, then its outcome once the task's output is committed.
+    /// when a worker starts the task, then its outcome once the writer has decided the
+    /// task's batch.
     FolderStatus {
         /// The export the folder belongs to.
         export_id: ExportId,
@@ -187,7 +188,7 @@ pub enum FolderStatus {
     /// Shallow check found errors; the list may be incomplete.
     PartialError,
     /// Deep check found errors; the list is authoritative. As a run's outcome: the task
-    /// failed and its folder was not written.
+    /// failed and nothing of its folder or file was written.
     Error,
     /// Being processed by the pipeline.
     Processing,

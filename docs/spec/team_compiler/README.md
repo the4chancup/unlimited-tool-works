@@ -354,13 +354,13 @@ its code and scope. The compiled CPK's content is the parity test's (`testing.md
 scenario's.
 
 Of the events, a compile emits `ExportStarted`, `Message`, `FolderStatus`, `ExportProcessed`,
-`Progress`, `StageChanged`, `MetricsUpdated` and `Complete`, the last four read by the window's run
-strip and the status bar. Each task sends two `FolderStatus` events, naming its folder or file:
-`Processing` when a worker starts it, then its outcome once its output is committed, after the
-task's findings and before its export's `ExportProcessed`. The window's grid reads them ("Cell
-states" in `gui.md`), so a cell's outcome is a scenario of the window's (TC-GUI-12), not of
-these. `Complete`'s placeholder fields wait for the run's structured outcomes ("Event system" in
-`core/architecture.md`).
+`Progress`, `StageChanged`, `MetricsUpdated` and `Complete`, the last four read by the window's
+run strip and the status bar. Each task sends two `FolderStatus` events, naming its folder or
+file: `Processing` when a worker starts it, then its outcome once the writer has decided the
+task's batch, after the task's findings and before its export's `ExportProcessed`. The window's
+grid reads them ("Cell states" in `gui.md`), so a cell's outcome is a scenario of the window's
+(TC-GUI-12), not of these. `Complete`'s placeholder fields wait for the run's structured
+outcomes ("Event system" in `core/architecture.md`).
 
 **Sources**
 
@@ -698,8 +698,8 @@ TC-CLI-11  GIVEN a root holding an export with a kit whose task fails, and a dis
            THEN each export's events are ExportStarted, its findings, then ExportProcessed, sent
                 after its last task's finding, or right after planning for an export that plans
                 no task; and in a compile each task sends FolderStatus Processing once, then
-                once its outcome, after its findings and before its export's ExportProcessed:
-                Error for the kit that failed, Done for the other
+                its outcome, sent after its findings and before its export's
+                ExportProcessed: Error for the kit that failed, Done for the other
 TC-CLI-12  GIVEN no teams_list.txt in the data directory, or one that does not parse
            WHEN check or compile runs
            THEN a missing list is written from the bundled one by compile (check writes nothing);

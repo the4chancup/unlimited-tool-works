@@ -256,9 +256,9 @@ impl Stage {
 }
 
 /// A task's outcome from its own findings, for the `FolderStatus` the writer reports once the
-/// task's batch is committed: `Error` when a finding dropped more than a file (the task's
-/// unit was not written), `DoneWithErrors` when a file was dropped or a finding is
-/// error-level, `DoneWithWarning` on a warning, `Done` otherwise.
+/// task's batch is committed: `Error` when a finding dropped more than a file or aborted the
+/// run (the task's unit was not written), `DoneWithErrors` when a file was dropped or a
+/// finding is error-level, `DoneWithWarning` on a warning, `Done` otherwise.
 pub(crate) fn task_outcome(messages: &[Message]) -> FolderStatus {
     if messages.iter().any(|message| {
         matches!(
