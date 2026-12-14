@@ -68,8 +68,6 @@ fn a_compile_clicked_before_the_first_check_ends_keeps_its_outcomes() {
     });
     release_check.send(()).unwrap();
     finish_check(&mut tool, &ctx);
-    // The layouts the check delivered are placed on the tick after they arrive.
-    tool.tick(&ctx);
 
     let rows = tool.rows();
     assert_eq!(
@@ -93,7 +91,16 @@ fn a_packed_exports_deep_finding_is_listed_once_after_a_compile() {
         });
     let before = {
         let rows = tool.rows();
-        look(player(row(rows, "/co/"), 5).unwrap())
+        let cell = player(row(rows, "/co/"), 5).unwrap();
+        assert_eq!(
+            cell.messages
+                .iter()
+                .filter(|message| { message.code.code.as_ref() == "vertex_too_far_from_origin" })
+                .count(),
+            1,
+            "premise: the check listed the deep finding once"
+        );
+        look(cell)
     };
     compile(&mut window, &nodes, &mut tool, &ctx);
 
@@ -185,6 +192,25 @@ fn a_folder_with_a_drop_file_finding_ends_done_with_errors_through_a_compile() {
             b"name = 5\n",
         );
     });
+    let code = {
+        let rows = tool.rows();
+        let cell = player(row(rows, "/egg/"), 5).unwrap();
+        let dropped: Vec<&Message> = cell
+            .messages
+            .iter()
+            .filter(|message| message.disposition == Disposition::DropFile)
+            .collect();
+        assert_eq!(
+            dropped.len(),
+            1,
+            "premise: the check listed the drop-file finding once: {:?}",
+            cell.messages
+                .iter()
+                .map(|message| message.code.code.as_ref())
+                .collect::<Vec<_>>()
+        );
+        dropped[0].code.code.clone()
+    };
     compile(&mut window, &nodes, &mut tool, &ctx);
     {
         let rows = tool.rows();
@@ -201,13 +227,13 @@ fn a_folder_with_a_drop_file_finding_ends_done_with_errors_through_a_compile() {
     // The check's and the run's same finding are listed once on the cell.
     let rows = tool.rows();
     let cell = player(row(rows, "/egg/"), 5).unwrap();
-    let dropped: Vec<&Message> = cell
+    let listed = cell
         .messages
         .iter()
-        .filter(|message| message.disposition == Disposition::DropFile)
-        .collect();
+        .filter(|message| message.code.code.as_ref() == code.as_ref())
+        .count();
     assert_eq!(
-        dropped.len(),
+        listed,
         1,
         "the drop-file finding is listed once, not once per check and run: {:?}",
         cell.messages
@@ -215,9 +241,18 @@ fn a_folder_with_a_drop_file_finding_ends_done_with_errors_through_a_compile() {
             .map(|message| message.code.code.as_ref())
             .collect::<Vec<_>>()
     );
-    let code = dropped[0].code.code.clone();
 
+    let occurrences = |nodes: &[accesskit::Node]| {
+        nodes
+            .iter()
+            .filter(|node| {
+                node.value()
+                    .is_some_and(|text| text.contains(code.as_ref()))
+            })
+            .count()
+    };
     let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let before_click = occurrences(&nodes);
     let cell_node = nodes
         .iter()
         .find(|node| node.role() == accesskit::Role::Label && node.value() == Some("05"))
@@ -225,13 +260,42 @@ fn a_folder_with_a_drop_file_finding_ends_done_with_errors_through_a_compile() {
     let nodes = click_on(&mut window, cell_node, |window, events| {
         window.frame(events, |ui| tool.view(ui, &ctx)).1
     });
-    // The window's text shows the finding, as the dropped-export test reads its
-    // window: the cell's own list above already counts it once.
+    // The log holds the code too, so only a window opened by the click raises the count.
     assert!(
-        nodes
-            .iter()
-            .filter_map(|node| node.value())
-            .any(|text| text.contains(code.as_ref())),
+        occurrences(&nodes) > before_click,
         "the detail window shows the finding"
+    );
+}
+
+// TC-GUI-12
+#[test]
+fn an_export_copied_in_after_the_last_check_keeps_its_outcomes() {
+    let (temp, ctx, mut tool, mut window, nodes) =
+        checked_window("run_compile_late_export", list_teams);
+    let root = temp.path();
+    {
+        let rows = tool.rows();
+        assert!(
+            !rows.iter().any(|row| row.label.text == "/co/"),
+            "premise: the check has no /co/ row before the late export"
+        );
+    }
+    add_player(root, "co Midcup Late", "05 - A");
+    add_kit(root, "co Midcup Late", "g1");
+    complete(&root.join("exports/co Midcup Late"), PesVersion::Pes21, &[]);
+
+    compile(&mut window, &nodes, &mut tool, &ctx);
+
+    let rows = tool.rows();
+    let co = row(rows, "/co/");
+    assert_eq!(
+        look(player(co, 5).unwrap()),
+        (CellState::Done, None),
+        "the late export's player cell shows its compile's outcome"
+    );
+    assert_eq!(
+        look(kit(co, 0).unwrap()),
+        (CellState::Done, None),
+        "the late export's kit cell shows its compile's outcome"
     );
 }

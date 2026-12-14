@@ -108,9 +108,25 @@ fn finding(code: &'static str, severity: Severity, scope: Scope) -> PipelineEven
     })
 }
 
+/// `export`'s players `folders` and its `g1` kit, completed for PES 21: an export
+/// whose cells carry no check ring, so a label test's outcome comes from the run
+/// alone.
+fn ringless_export(root: &Path, export: &str, folders: &[&str]) {
+    for folder in folders {
+        add_player(root, export, folder);
+    }
+    add_kit(root, export, "g1");
+    complete(&root.join("exports").join(export), PesVersion::Pes21, &[]);
+}
+
 /// The `(state, outline)` of `cell`.
 pub(super) fn look(cell: &Cell) -> (CellState, Option<Outline>) {
     (cell.state, cell.outline)
+}
+
+/// Whether no cell of `row`, its label included, carries a check ring.
+fn ringless(row: &Row) -> bool {
+    export_grid::cell_places(row).all(|(_, cell)| cell.outline.is_none())
 }
 
 /// `row`'s team label's `(state, outline)`.
@@ -202,20 +218,16 @@ fn a_cell_s_check_ring_raises_its_outcome() {
 #[test]
 fn a_cell_shows_the_worst_outcome_once_all_its_tasks_end() {
     let (_temp, ctx, mut tool, release) = compiling("run_cells_worst", |_| {});
-    let (folder, portrait, extra) = {
+    // A folder's tasks report its own path: its Models and Textures tasks alike.
+    let folder = {
         let rows = tool.rows();
-        let place = player(row(rows, "/co/"), 1).unwrap().place.clone();
-        (
-            place.clone(),
-            format!("{place}/portrait.dds"),
-            format!("{place}/extra.ftex"),
-        )
+        player(row(rows, "/co/"), 1).unwrap().place.clone()
     };
     tool.run_log.append_test_events([
         started(1, "co Midcup Map"),
         status(1, &folder, FolderStatus::Processing),
-        status(1, &portrait, FolderStatus::Processing),
-        status(1, &extra, FolderStatus::Processing),
+        status(1, &folder, FolderStatus::Processing),
+        status(1, &folder, FolderStatus::Processing),
     ]);
     tool.tick(&ctx);
     {
@@ -228,10 +240,20 @@ fn a_cell_shows_the_worst_outcome_once_all_its_tasks_end() {
     }
     // Done, then done with errors, then done with warnings: the worst is neither the
     // first nor the latest.
+    tool.run_log
+        .append_test_events([status(1, &folder, FolderStatus::Done)]);
+    tool.tick(&ctx);
+    {
+        let rows = tool.rows();
+        assert_eq!(
+            look(player(row(rows, "/co/"), 1).unwrap()),
+            (CellState::FullOk, None),
+            "two tasks still in flight keep the check's look"
+        );
+    }
     tool.run_log.append_test_events([
-        status(1, &folder, FolderStatus::Done),
-        status(1, &portrait, FolderStatus::DoneWithErrors),
-        status(1, &extra, FolderStatus::DoneWithWarning),
+        status(1, &folder, FolderStatus::DoneWithErrors),
+        status(1, &folder, FolderStatus::DoneWithWarning),
     ]);
     tool.tick(&ctx);
     {
@@ -243,9 +265,8 @@ fn a_cell_shows_the_worst_outcome_once_all_its_tasks_end() {
         );
     }
     // A task in flight again shows the check's look; its Done brings the worst back.
-    let another = format!("{folder}/another.fmdl");
     tool.run_log
-        .append_test_events([status(1, &another, FolderStatus::Processing)]);
+        .append_test_events([status(1, &folder, FolderStatus::Processing)]);
     tool.tick(&ctx);
     {
         let rows = tool.rows();
@@ -256,7 +277,7 @@ fn a_cell_shows_the_worst_outcome_once_all_its_tasks_end() {
         );
     }
     tool.run_log
-        .append_test_events([status(1, &another, FolderStatus::Done)]);
+        .append_test_events([status(1, &folder, FolderStatus::Done)]);
     tool.tick(&ctx);
     {
         let rows = tool.rows();
@@ -277,44 +298,47 @@ fn a_failed_task_keeps_the_check_state_under_an_error_ring_and_a_portraits_task_
             fs::read(tracer().join("Players/05 - The Chad Stormworks Player/portrait.dds"))
                 .unwrap();
         add_file(root, "co Midcup Map/Portraits/03.dds", &portrait);
+        ringless_export(root, "a Midcup Grid", &["01 - A"]);
     });
-    let (kit_place, portraits_place) = {
+    let (a_kit_place, a_kit_before, portraits_place) = {
         let rows = tool.rows();
-        let team = row(rows, "/co/");
+        let a = row(rows, "/a/");
+        assert!(
+            ringless(a),
+            "premise: /a/'s cells and label carry no check ring"
+        );
         (
-            kit(team, 0).unwrap().place.clone(),
+            kit(a, 0).unwrap().place.clone(),
+            look(kit(a, 0).unwrap()),
             // A real portrait task names a file under `Portraits/`, not the folder.
-            format!("{}/03.dds", portraits(team).unwrap().place),
+            format!("{}/03.dds", portraits(row(rows, "/co/")).unwrap().place),
         )
-    };
-    let kit_before = {
-        let rows = tool.rows();
-        look(kit(row(rows, "/co/"), 0).unwrap())
     };
     tool.run_log.append_test_events([
         started(1, "co Midcup Map"),
-        status(1, &kit_place, FolderStatus::Processing),
-        status(1, &kit_place, FolderStatus::Error),
+        started(2, "a Midcup Grid"),
+        status(2, &a_kit_place, FolderStatus::Processing),
+        status(2, &a_kit_place, FolderStatus::Error),
         status(1, &portraits_place, FolderStatus::Processing),
         status(1, &portraits_place, FolderStatus::Done),
         processed(1),
+        processed(2),
     ]);
     tool.tick(&ctx);
     {
         let rows = tool.rows();
-        let team = row(rows, "/co/");
         assert_eq!(
-            look(kit(team, 0).unwrap()),
-            (kit_before.0, Some(Outline::Error)),
+            look(kit(row(rows, "/a/"), 0).unwrap()),
+            (a_kit_before.0, Some(Outline::Error)),
             "a failed task keeps the check's state under an Error ring"
         );
         assert_eq!(
-            look(portraits(team).unwrap()),
+            look(portraits(row(rows, "/co/")).unwrap()),
             (CellState::Done, None),
             "the portraits cell's task ended Done"
         );
         assert_eq!(
-            label_look(team),
+            label_look(row(rows, "/a/")),
             (CellState::DoneWithErrors, None),
             "the export's failed task makes its label done with errors"
         );
@@ -329,35 +353,31 @@ fn the_label_shows_its_export_s_outcome_once_the_export_is_processed() {
         // `/3/` (701) joins the list `compiling` wrote, so its export is not
         // blocked as a team the list lacks.
         write_teams_list(root, "792\t/egg/\n701\t/3/\n");
-        for export in ["a Midcup Grid", "3 Midcup Grid"] {
-            add_player(root, export, "01 - A");
-            add_kit(root, export, "g1");
-            complete(&root.join("exports").join(export), PesVersion::Pes21, &[]);
-        }
+        ringless_export(root, "a Midcup Grid", &["01 - A", "03 - B"]);
+        ringless_export(root, "3 Midcup Grid", &["01 - A"]);
     });
-    // `/a/`'s cells all end Done; `/co/`'s player 01 ends done with errors before its
-    // other cells end done, the worst not the last in drawing order; `/3/` is
-    // processed with no task, and `/egg/` (the sandbox's own) gets no event.
-    let (co_places, a_places, before) = {
+    // `/a/`'s cells end done, done with errors, done in drawing order, the worst
+    // neither first nor last; `/3/`'s all end done; `/co/` is processed with no
+    // task outcome, and `/egg/` (the sandbox's own) gets no event.
+    let (a_places, three_places, before) = {
         let rows = tool.rows();
-        let co = row(rows, "/co/");
         let a = row(rows, "/a/");
         let three = row(rows, "/3/");
-        assert_ne!(
-            look(player(three, 1).unwrap()).0,
-            CellState::Blocked,
-            "premise: `/3/`'s row is not blocked"
-        );
+        for team in [a, three] {
+            assert!(
+                ringless(team),
+                "premise: the row's cells and label carry no check ring"
+            );
+        }
         (
             [
-                player(co, 1).unwrap().place.clone(),
-                player(co, 3).unwrap().place.clone(),
-                player(co, 7).unwrap().place.clone(),
-                kit(co, 0).unwrap().place.clone(),
+                player(a, 1).unwrap().place.clone(),
+                player(a, 3).unwrap().place.clone(),
+                kit(a, 0).unwrap().place.clone(),
             ],
             [
-                player(a, 1).unwrap().place.clone(),
-                kit(a, 0).unwrap().place.clone(),
+                player(three, 1).unwrap().place.clone(),
+                kit(three, 0).unwrap().place.clone(),
             ],
             ["/co/", "/a/", "/3/", "/egg/"].map(|name| label_look(row(rows, name))),
         )
@@ -367,20 +387,18 @@ fn the_label_shows_its_export_s_outcome_once_the_export_is_processed() {
         started(2, "a Midcup Grid"),
         started(3, "3 Midcup Grid"),
     ];
-    for (place, outcome) in co_places.iter().zip([
+    for (place, outcome) in a_places.iter().zip([
+        FolderStatus::Done,
         FolderStatus::DoneWithErrors,
         FolderStatus::Done,
-        FolderStatus::Done,
-        FolderStatus::Done,
     ]) {
-        events.push(status(1, place, FolderStatus::Processing));
-        events.push(status(1, place, outcome));
-    }
-    for place in &a_places {
         events.push(status(2, place, FolderStatus::Processing));
-        events.push(status(2, place, FolderStatus::Done));
+        events.push(status(2, place, outcome));
     }
-    events.push(processed(3));
+    for place in &three_places {
+        events.push(status(3, place, FolderStatus::Processing));
+        events.push(status(3, place, FolderStatus::Done));
+    }
     tool.run_log.append_test_events(events);
     tool.tick(&ctx);
     {
@@ -393,24 +411,24 @@ fn the_label_shows_its_export_s_outcome_once_the_export_is_processed() {
         );
     }
     tool.run_log
-        .append_test_events([processed(1), processed(2)]);
+        .append_test_events([processed(1), processed(2), processed(3)]);
     tool.tick(&ctx);
     {
         let rows = tool.rows();
         assert_eq!(
             label_look(row(rows, "/co/")),
-            (CellState::DoneWithErrors, None),
-            "a cell ending done with errors before a cell ending done makes its label so"
+            before[0],
+            "/co/ was processed with no task outcome: its label is kept"
         );
         assert_eq!(
             label_look(row(rows, "/a/")),
-            (CellState::Done, None),
-            "cells all ending done make their label done"
+            (CellState::DoneWithErrors, None),
+            "a cell ending done with errors between cells ending done makes its label so"
         );
         assert_eq!(
             label_look(row(rows, "/3/")),
-            before[2],
-            "an export processed with no task outcome keeps its label"
+            (CellState::Done, None),
+            "cells all ending done make their label done"
         );
         assert_eq!(
             label_look(row(rows, "/egg/")),
@@ -755,13 +773,7 @@ fn a_cell_in_flight_is_stamped_at_the_frames_time_once_and_forgets_it_at_done() 
 #[test]
 fn the_label_s_own_task_ends_done_with_warnings() {
     let (_temp, ctx, mut tool, release) = compiling("run_cells_label_task", |root| {
-        add_player(root, "a Midcup Grid", "01 - A");
-        add_kit(root, "a Midcup Grid", "g1");
-        complete(
-            &root.join("exports").join("a Midcup Grid"),
-            PesVersion::Pes21,
-            &[],
-        );
+        ringless_export(root, "a Midcup Grid", &["01 - A"]);
     });
     // `/a/`'s cells all end done; its logo task — the path `TaskKind::Logo` names,
     // which `target` places on the label — ends done with warnings.
@@ -796,11 +808,27 @@ fn the_label_s_own_task_ends_done_with_warnings() {
 
 // TC-GUI-12
 #[test]
-fn a_run_s_error_finding_ring_its_cell() {
+fn a_run_s_finding_raises_a_ring_and_never_lowers_one() {
     let (_temp, ctx, mut tool, release) = compiling("run_cells_run_ring", |_| {});
-    let place = {
+    let (place, seven_place, label_before, seven_before) = {
         let rows = tool.rows();
-        player(row(rows, "/co/"), 3).unwrap().place.clone()
+        let team = row(rows, "/co/");
+        assert_eq!(
+            label_look(team).1,
+            None,
+            "premise: /co/'s label carries no ring"
+        );
+        assert_eq!(
+            look(player(team, 7).unwrap()).1,
+            Some(Outline::Error),
+            "premise: player 07's check ring is Error"
+        );
+        (
+            player(team, 3).unwrap().place.clone(),
+            player(team, 7).unwrap().place.clone(),
+            label_look(team),
+            look(player(team, 7).unwrap()),
+        )
     };
     tool.run_log.append_test_events([
         started(1, "co Midcup Map"),
@@ -820,6 +848,41 @@ fn a_run_s_error_finding_ring_its_cell() {
             look(player(row(rows, "/co/"), 3).unwrap()),
             (CellState::FullOk, Some(Outline::Error)),
             "a run's Error finding raises its cell's ring as a check finding does"
+        );
+    }
+    // An export-scoped Error finding rings the label too, its state kept.
+    tool.run_log.append_test_events([finding(
+        "pack_failed",
+        Severity::Error,
+        Scope::Export {
+            export_id: ExportId(1),
+        },
+    )]);
+    tool.tick(&ctx);
+    {
+        let rows = tool.rows();
+        assert_eq!(
+            label_look(row(rows, "/co/")),
+            (label_before.0, Some(Outline::Error)),
+            "a run's Error finding rings the label without touching its state"
+        );
+    }
+    // A Warning finding on 07's folder never lowers his check's Error ring.
+    tool.run_log.append_test_events([finding(
+        "model_repacked",
+        Severity::Warning,
+        Scope::Folder {
+            export_id: ExportId(1),
+            path: ScopePath::new(&seven_place).unwrap(),
+        },
+    )]);
+    tool.tick(&ctx);
+    {
+        let rows = tool.rows();
+        assert_eq!(
+            look(player(row(rows, "/co/"), 7).unwrap()),
+            seven_before,
+            "a run's Warning finding never lowers a cell's Error ring"
         );
     }
     end_run(&mut tool, &ctx, release);

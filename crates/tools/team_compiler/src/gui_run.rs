@@ -513,6 +513,13 @@ impl RunLog {
         self.run_cells.place(check.layouts());
     }
 
+    /// Places again the compile's cell events a check's layouts did not name,
+    /// through `check`'s row layouts: a check's rows are the first layouts an
+    /// export the last check never saw gets.
+    pub(crate) fn place_cells_again(&mut self, check: &LiveCheck) {
+        self.run_cells.place_unplaced(check.layouts());
+    }
+
     /// Whether the run that ended keeps its cells' outcomes: it wrote files.
     pub(crate) fn cells_kept(&self) -> bool {
         self.run_cells.keeps_outcomes()

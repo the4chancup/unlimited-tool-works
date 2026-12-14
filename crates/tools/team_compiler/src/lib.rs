@@ -611,6 +611,7 @@ impl StudioTool for Tool {
                 self.id_notes.rows_replaced(self.live_check.rows());
                 self.run_log
                     .set_check(self.live_check.rows(), self.live_check.list_findings());
+                self.run_log.place_cells_again(&self.live_check);
                 self.fire_autorun(ctx);
             }
             Polled::Refused(refusal) => {
