@@ -117,7 +117,8 @@ each line saying what it waits on.
   input (a PES folder setting holding the exe's own path is called missing); its fixes merged
   (`a1ushell2fix`); their SWE-2 loop (`S1a1ushell2fix`) ended with its first round, none of its 6 accepted
   on a real input, its closing fixes made (`s1a1ushell2fixfix`). Astra's round over the shell's last two
-  unread commits is running (`A1ushell3`); its next rounds on the shell wait for a Codex window.
+  unread commits is ruled (`A1ushell3`), 6 of 9 accepted, one on a real input; its fixes are a sidekick's
+  slice, running (`a1ushell3fix`), and its next rounds on the shell wait for a Codex window.
 - Astra's second round over the Compiler's multi-CPK fixes (`A2cobfix2`) ruled: 8 of 16 accepted, none on a
   real input, which ends its loop; its fixes merged (`a2cobfix2fix`), with the checkpoint's last two
   survivors.
@@ -12527,11 +12528,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `d_close.png` (`15_close_prompt.png`, matching), Switch to the Compiler, compiles on all cores and on
     one thread (the bar in flight, `25_s3.png`), a switch to the Save editor and back. Card
     `test-build-compiler-upgrader` on the tasks page; P83 (keep a typed save) on the proposals page
-    - [ ] **postruncheck** the grid draws every cell Checking while the check a compile's end starts
-      runs (`export_grid` `grid.rs` `shown`, fed `live_check.is_running()` by the Compiler's view),
-      hiding the outcomes the plan keeps "until the next compile starts" (`gui.md`); seen in the walk's
-      `20_compiling_a.png`. `the_outcomes_stay_through_the_check_the_run_s_end_starts_until_the_next_compile`
-      reads the rows only after that check: the fix's test draws a frame while it runs
+    - [x] **postruncheck** the grid drew every cell Checking while the check a compile's end starts
+      ran, hiding the outcomes the plan keeps "until the next compile starts" (`gui.md`); seen in the
+      walk's `20_compiling_a.png`. Fixed by the lead 2026-12-14: `export_grid`'s `cells::shown` keeps a
+      run's outcome while a check runs, in the grid and the detail window (DECISIONS "a check draws a
+      compile's outcomes as they are"; the upgrader's grid shares it). Tests: each outcome's fill beside
+      a checked cell turning Checking, the detail window's state line, and the Compiler's frame drawn
+      while that check runs, each seen red on the old rule; the three crates' 2,571 tests pass
+      - [ ] **S1postruncheck** its SWE-2 round (shipped code, the lead's change with no sidekick)
     - [ ] **portraitscell** `/dbg/`'s portraits cell (23/23, its portraits in the player folders) kept
       its check look after the walk's compile while `/kfg/`'s turned Done: read against `gui.md`'s
       outcome rules whether a cell with no task of its own should take one
@@ -12818,9 +12822,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             at `2167072cd` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell2.diff`, 65 KB with the waits' 91
             swap-only hunks left out by `.tmp/lead/filter_wait_hunks.py`), for the Codex queue after `A2ushell1`
             and `A1findings`
-        - [~] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB), running on Codex since 2026-12-14 05:12
-          from `4cc-studio-temp/review_a1ushell3`, a worktree at `5ce9a616f`, so it reads the code after the
-          earlier shell rounds' fixes (log `.tmp/a1ushell3.run.log` there)
+        - [x] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB), run on Codex 2026-12-14 05:12 to 05:21
+          from `4cc-studio-temp/review_a1ushell3`, a worktree at `5ce9a616f`, so it read the code after the
+          earlier shell rounds' fixes (the five-hour window 0% to 25%, the weekly 77% to 81%). Ruled 05:24
+          (`.tmp/duck_rulings.md`): 6 of 9 accepted, one of reach (a): a window opened in the pass the
+          window in front closes (the Comparator picked again while Apply aesthetics patch is open) stays
+          under the others, as the fallback that raises the windows left wants the top for all of them. The
+          rest: the closing test's one survivor, its fade arm that never fades, three comments
+          - [~] **a1ushell3fix** the round's fixes and three nits, in `studio_core`'s `widgets/window.rs` and
+            `pes_process.rs`: the fallback skips a pass in which a window appeared, a two-survivor test, the
+            fade arm, the record rotated in the end callback, the repaint only when raising. A Flash Medium
+            sidekick since 2026-12-14 05:35 (its 05:26 launch refused by the launcher: the brief named its
+            notes file) in `4cc-studio-temp/sk_a1ushell3fix` (branch `sk/a1ushell3fix` at
+            `1e6b6020f`, brief `.tmp/brief_a1ushell3fix.md` there)
+          - [ ] **A2ushell3** Astra's next round on the surface, owed by six accepted with one of reach (a),
+            after `a1ushell3fix`'s SWE-2 loop
         - [ ] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB)
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)

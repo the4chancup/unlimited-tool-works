@@ -64,8 +64,8 @@ const NAME_SMALLEST: f32 = 5.0;
 
 /// Draws `rows` under a title row from `columns`, in the room `ui` has left, and the detail
 /// window of the cell `detail` has open, drawn from `sources`. With
-/// `checking`, every cell and label is drawn in the Checking colours, whatever state it
-/// holds. `id_salt` keeps the scroll position and the window apart from another grid's.
+/// `checking`, every cell and label is drawn in the Checking colours but those holding a
+/// run's outcome (`cells::shown`). `id_salt` keeps the scroll position and the window apart from another grid's.
 /// Returns what the member asked for: a folder opened, the help at a finding's code, an ID
 /// typed into a row's cell, a row message's button.
 pub fn show(
@@ -580,13 +580,9 @@ impl Grid<'_> {
         Rect::from_min_size(pos2(self.left + x, top), vec2(width, SQUARE))
     }
 
-    /// The state and ring `cell` is drawn in: its own, or being checked.
+    /// The state and ring `cell` is drawn in (`cells::shown`).
     fn shown(&self, cell: &Cell) -> (CellState, Option<Outline>) {
-        if self.checking {
-            (CellState::Checking, None)
-        } else {
-            (cell.state, cell.outline)
-        }
+        crate::cells::shown(cell.state, cell.outline, self.checking)
     }
 
     /// A cell's background (`cells::paint`); returns its text's colour.

@@ -948,6 +948,26 @@ fn the_window_reads_checking_while_a_check_runs() {
     assert_eq!(inside(&drawn, "Checking"), 0);
 }
 
+#[test]
+fn the_window_reads_a_run_s_outcome_while_a_check_runs() {
+    let mut scene = Scene::new();
+    scene.rows[0].label.state = CellState::Done;
+    let at = spots(&scene.idle());
+    scene.click(at.label);
+    scene.checking = true;
+    let drawn = scene.idle();
+    let window = window_rect(&drawn);
+    let inside = |text: &str| {
+        drawn
+            .all(text)
+            .into_iter()
+            .filter(|rect| window.contains(rect.center()))
+            .count()
+    };
+    assert_eq!(inside("Done"), 1, "the state line reads the run's outcome");
+    assert_eq!(inside("Checking"), 0);
+}
+
 // TC-GUI-09
 #[test]
 fn a_cell_under_the_unpinned_window_can_be_hovered() {

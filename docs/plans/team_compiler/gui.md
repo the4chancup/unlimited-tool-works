@@ -53,8 +53,9 @@ would drift apart.
 
   The teams-list write is picked up like any file change: every export re-resolves and
   revalidates, so a reassignment's effect on other rows (the team that lost the ID turning red)
-  is immediately visible. While any check runs, every ID cell takes the Checking colours as
-  every other cell does, and none offers a field: each shows what the last check read, so a team
+  is immediately visible. While any check runs, every ID cell takes the Checking colours, as
+  the other cells do unless they hold a compile's outcome, and none offers a field: each shows
+  what the last check read, so a team
   that was just given its ID still reads `???` until the check ends. We do not keep the field
   open, because an ID typed during the check after a write would be judged against the list
   from before it: an ID just given to one team would look free, and a second team would take it
@@ -103,9 +104,8 @@ would drift apart.
   updates the team/ref row label. Run/output failures appear in the run strip and log, with
   run-abort state propagated to pending cells as described below.
 - **The detail window** shows one cell (a player, the portraits, a kit, or a team label for its
-  export's own messages): its folder, its state (`Checking` while a check runs), and each
-  message with the file, folder or
-  roster line it is about when it names one, and the catalog's When and Effect texts (their
+  export's own messages): its folder, its state (`Checking` while a check runs, unless the cell
+  holds a compile's outcome), and each message with the file, folder or roster line it is about when it names one, and the catalog's When and Effect texts (their
   backticked words in the monospace font, as code), then Open folder (when the cell has a folder to
   open, below) and, for a finding with one obvious fix, the rename that fixes it. Its title
   bar names the team and the cell (`/co/ 03`); for a cell alone in its group, such as the
@@ -457,9 +457,10 @@ The label turns done, done with warning or done with errors once its export has 
 Its outcome is the worst of its cells' outcomes and its own tasks', a cell the run skipped
 for its error counting as an error. A row the run reached no cell of keeps its label.
 
-The outcomes stay until the next compile starts. A run that puts nothing in place (cancelled,
-or stopped by a failure) leaves none: every cell returns to its check state, since a done
-cell would say its files were written.
+The outcomes stay until the next compile starts. A check, the one the compile's end starts
+among them, draws them as they are rather than in the Checking colours. A run that puts
+nothing in place (cancelled, or stopped by a failure) leaves none: every cell returns to its
+check state, since a done cell would say its files were written.
 
 The debugging invariant **a red final compile outcome means nothing from that scope was written**
 applies to final outcomes, not check-phase colors. During checking, a deep Error with `DropFile`

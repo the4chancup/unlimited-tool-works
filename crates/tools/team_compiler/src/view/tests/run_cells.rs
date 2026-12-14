@@ -57,6 +57,18 @@ fn end_run(tool: &mut Tool, ctx: &ToolContext, release: crossbeam_channel::Sende
     finish_check(tool, ctx);
 }
 
+/// The fill painted over `cell` in `window`'s last frame.
+fn painted_fill(window: &Headless, cell: egui::Rect) -> egui::Color32 {
+    window
+        .shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(rect) if rect.rect == cell => Some(rect.fill),
+            _ => None,
+        })
+        .expect("the cell's fill is painted")
+}
+
 /// `export_id`'s `ExportStarted`, `display_name` the row's key.
 fn started(export_id: u64, display_name: &str) -> PipelineEvent {
     PipelineEvent::ExportStarted {
@@ -489,7 +501,24 @@ fn the_outcomes_stay_through_the_check_the_run_s_end_starts_until_the_next_compi
         written(3),
     ]);
     tool.tick(&ctx);
-    end_run(&mut tool, &ctx, release);
+    release.send(()).unwrap();
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    assert!(
+        tool.live_check.is_running(),
+        "premise: the run's end started a check, which no tick has polled yet"
+    );
+    let mut window = Headless::new();
+    let visuals = window.ctx.style_of(window.ctx.theme()).visuals.clone();
+    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    assert_eq!(
+        painted_fill(&window, cell_rect(&nodes, "01")),
+        studio_core::theme::palette(&visuals).grid_done,
+        "the outcome is painted while that check runs"
+    );
+    finish_check(&mut tool, &ctx);
     {
         let rows = tool.rows();
         assert_eq!(
@@ -804,17 +833,9 @@ fn a_done_cell_is_painted_in_the_done_fill() {
     let visuals = window.ctx.style_of(window.ctx.theme()).visuals.clone();
     let done_fill = studio_core::theme::palette(&visuals).grid_done;
     let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    let cell = cell_rect(&nodes, "01");
-    let painted = window
-        .shapes
-        .iter()
-        .find_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(rect) if rect.rect == cell => Some(rect.fill),
-            _ => None,
-        })
-        .expect("the cell's fill is painted");
     assert_eq!(
-        painted, done_fill,
+        painted_fill(&window, cell_rect(&nodes, "01")),
+        done_fill,
         "the cell the run ended done is painted in the done fill, not the check's"
     );
     end_run(&mut tool, &ctx, release);

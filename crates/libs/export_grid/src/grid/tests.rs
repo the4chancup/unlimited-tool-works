@@ -120,6 +120,45 @@ fn a_grid_being_checked_draws_every_cell_and_label_in_the_checking_colour() {
 }
 
 #[test]
+fn a_run_s_outcomes_keep_their_fill_while_a_check_runs() {
+    let visuals = dark();
+    let mut row = team_row();
+    row.label.state = CellState::Done;
+    let RowBody::Lines(lines) = &mut row.body else {
+        unreachable!("the rows are lines")
+    };
+    let outcomes = [
+        ("01", CellState::Done, palette(&visuals).grid_done),
+        ("03", CellState::DoneWithWarnings, visuals.warn_fg_color),
+        ("GK", CellState::DoneWithErrors, visuals.error_fg_color),
+    ];
+    for position in lines
+        .iter_mut()
+        .flat_map(|line| line.groups.iter_mut().flatten())
+    {
+        if let Position::Cell(cell) = position
+            && let Some((_, state, _)) = outcomes.iter().find(|(text, ..)| cell.text == *text)
+        {
+            cell.state = *state;
+        }
+    }
+    let drawn = draw(&COLUMNS, &[row], true);
+    for (text, _, fill) in outcomes {
+        assert_eq!(drawn.fill_at(drawn.one(text)), Some(fill), "{text}");
+    }
+    assert_eq!(
+        drawn.fill_at(drawn.one("/a/")),
+        Some(palette(&visuals).grid_done),
+        "the label's outcome"
+    );
+    assert_eq!(
+        drawn.fill_at(drawn.one("1/2")),
+        Some(visuals.strong_text_color()),
+        "a checked cell beside them takes the Checking colour"
+    );
+}
+
+#[test]
 fn a_team_the_list_lacks_shows_question_marks_on_the_error_red() {
     let row = Row {
         id: Some(IdCell::Missing { tooltip: None }),

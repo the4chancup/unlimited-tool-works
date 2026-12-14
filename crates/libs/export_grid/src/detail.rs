@@ -583,11 +583,8 @@ impl Detail {
                             dragged = Some(bar.drag.drag_delta());
                         }
                         egui::Frame::NONE.inner_margin(BODY_MARGIN).show(ui, |ui| {
-                            let shown_state = if checking {
-                                (CellState::Checking, None)
-                            } else {
-                                (cell.state, cell.outline)
-                            };
+                            let shown_state =
+                                crate::cells::shown(cell.state, cell.outline, checking);
                             body(
                                 ui,
                                 &key,
@@ -722,8 +719,8 @@ fn title_bar(ui: &mut egui::Ui, title: &str, pinned: bool) -> Bar {
     Bar { drag, unpin }
 }
 
-/// What the body draws for the cell: its state and ring as shown — a checking
-/// grid shows Checking whatever the cell holds — and the grid's window look.
+/// What the body draws for the cell: its state and ring as shown (`cells::shown`)
+/// and the grid's window look.
 struct Shown {
     state: CellState,
     outline: Option<Outline>,

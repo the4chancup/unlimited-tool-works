@@ -311,6 +311,26 @@ pub(crate) fn look(state: CellState, outline: Option<Outline>, visuals: &egui::V
     }
 }
 
+/// The state and ring a cell holding `state` and `outline` is drawn in. While a check
+/// runs (`checking`) it is drawn as Checking, unless it holds a run's outcome (done,
+/// with warnings or with errors): a check never undoes what a run wrote, so the
+/// outcome stays until the tool clears it.
+pub(crate) fn shown(
+    state: CellState,
+    outline: Option<Outline>,
+    checking: bool,
+) -> (CellState, Option<Outline>) {
+    let outcome = matches!(
+        state,
+        CellState::Done | CellState::DoneWithWarnings | CellState::DoneWithErrors
+    );
+    if checking && !outcome {
+        (CellState::Checking, None)
+    } else {
+        (state, outline)
+    }
+}
+
 /// Whether a cell drawn in `state` shows its kit's menu icon: the state part of the
 /// draft's `swatch` test, which hides it on an unchecked, checking or blocked cell.
 /// The test's `rowOff` half has no counterpart here: the grid draws no off row yet.

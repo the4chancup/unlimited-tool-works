@@ -22433,3 +22433,16 @@ cancel already avoids by clearing every cell. The compile checks the exports aga
 it ends, so clearing the outcomes at the next check would wipe them at once.
 Plan: `plans/team_compiler/gui.md` "Cell states" (three paragraphs after the no-op compile),
 `plans/team_compiler/README.md` TC-GUI-13.
+
+## 2026-12-14 — team_compiler, export_grid — a check draws a compile's outcomes as they are
+Decision: while a check runs, a cell or label holding a run's outcome (done, done with warnings,
+done with errors) keeps its look, in the grid and in its detail window; every other cell takes
+the Checking colours as before, and so does every ID cell. The grid is shared, so the Export
+upgrader's grid does the same: during a read that starts after a run (its save changed), the
+exports the run wrote keep their outcome until the read ends and replaces them.
+Why: the compile checks the exports again as soon as it ends, and that check drew every cell
+in the Checking colours, hiding the outcomes the plan keeps until the next compile starts,
+just when the member looks for them (seen in a test build's walk). A check never undoes what a
+run wrote, so the outcome is still true while it runs.
+Plan: `plans/team_compiler/gui.md`, the "Team ID cell" bullet's paragraph on the teams-list
+write, the detail window's bullet and "Cell states" (the paragraph on how long outcomes stay).
