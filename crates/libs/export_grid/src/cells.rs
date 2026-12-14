@@ -106,6 +106,9 @@ pub struct Cell {
     pub kit_icon: Option<KitIcon>,
     /// The size its text is drawn at.
     pub text_size: TextSize,
+    /// The egui time (`ui.ctx().input(|i| i.time)`, seconds) at which the cell was first
+    /// drawn in flight; `None` for a cell not in flight, which draws no sweep bar.
+    pub processing_since: Option<f64>,
 }
 
 impl Cell {
@@ -127,6 +130,7 @@ impl Cell {
             top: TopBox::Empty,
             kit_icon: None,
             text_size: TextSize::Usual,
+            processing_since: None,
         }
     }
 }
@@ -328,6 +332,11 @@ const SWATCH_INSET: f32 = 2.0;
 /// How far under its top edge a kit cell's label stands while its swatch shows (the
 /// draft's `.tc-cell.kit`).
 pub(crate) const KIT_LABEL_TOP: f32 = 3.0;
+/// A processing cell's sweep bar: its period in seconds, its width as a fraction of the
+/// cell's, and its height.
+const SWEEP_PERIOD: f64 = 0.9;
+const SWEEP_FRACTION: f32 = 0.4;
+const SWEEP_HEIGHT: f32 = 2.0;
 
 /// Paints `look` in `rect`: its fill, or a blocked cell's dashed edge, then its ring.
 pub(crate) fn paint(painter: &egui::Painter, look: &Look, rect: egui::Rect) {
@@ -370,6 +379,33 @@ pub(crate) fn paint_swatch(painter: &egui::Painter, icon: KitIcon, rect: egui::R
         icon.number,
         icon.colors,
     ));
+}
+
+/// Paints the sweep bar of a cell in flight since `since`, egui seconds, at `now`: a bar
+/// `SWEEP_HEIGHT` tall and `SWEEP_FRACTION` of the cell's width, its bottom on the cell's
+/// bottom, crossing left to right and out again once every `SWEEP_PERIOD` seconds. Its
+/// phase counts from `since`, so cells do not move in step. Clipped to the cell, in the
+/// strong text colour.
+pub(crate) fn paint_sweep(
+    painter: &egui::Painter,
+    rect: egui::Rect,
+    since: f64,
+    now: f64,
+    visuals: &egui::Visuals,
+) {
+    let phase = (((now - since) % SWEEP_PERIOD) / SWEEP_PERIOD) as f32;
+    let travel = -SWEEP_FRACTION + (1.0 + SWEEP_FRACTION) * phase;
+    let width = rect.width();
+    let bar = egui::Rect::from_min_max(
+        egui::pos2(rect.left() + travel * width, rect.bottom() - SWEEP_HEIGHT),
+        egui::pos2(
+            rect.left() + (travel + SWEEP_FRACTION) * width,
+            rect.bottom(),
+        ),
+    );
+    painter
+        .with_clip_rect(rect)
+        .rect_filled(bar, 1.0, visuals.strong_text_color());
 }
 
 /// The text colour on `fill`: a soft dark grey on a light fill, a soft light grey on a dark

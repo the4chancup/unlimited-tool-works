@@ -726,3 +726,82 @@ fn a_folder_with_a_drop_file_finding_ends_done_with_errors_through_a_compile() {
         assert_eq!(label_look(egg), (CellState::DoneWithErrors, None));
     }
 }
+
+/// `compiling`'s scene with player 01's task `Processing`, its events placed: the cell
+/// in flight, unstamped until a frame of the window stamps it.
+fn in_flight(
+    test: &str,
+) -> (
+    ScratchFolder,
+    ToolContext,
+    Tool,
+    crossbeam_channel::Sender<()>,
+    String,
+) {
+    let (temp, ctx, mut tool, release) = compiling(test, |_| {});
+    let place = {
+        let rows = tool.rows();
+        player(row(rows, "/co/"), 1).unwrap().place.clone()
+    };
+    tool.run_log.append_test_events([
+        started(1, "co Midcup Map"),
+        status(1, &place, FolderStatus::Processing),
+    ]);
+    tool.tick(&ctx);
+    (temp, ctx, tool, release, place)
+}
+
+// TC-GUI-12
+#[test]
+fn a_cell_in_flight_is_stamped_at_the_frames_time_once_and_forgets_it_at_done() {
+    let (_temp, ctx, mut tool, release, place) = in_flight("run_cells_stamp");
+    let mut window = Headless::new();
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let stamped = window.ctx.input(|input| input.time);
+    {
+        let rows = tool.rows();
+        assert_eq!(
+            player(row(rows, "/co/"), 1).unwrap().processing_since,
+            Some(stamped),
+            "the frame's egui time stamps the cell first drawn in flight"
+        );
+    }
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    {
+        let rows = tool.rows();
+        assert_eq!(
+            player(row(rows, "/co/"), 1).unwrap().processing_since,
+            Some(stamped),
+            "a later frame keeps the first stamp"
+        );
+    }
+    tool.run_log
+        .append_test_events([status(1, &place, FolderStatus::Done)]);
+    tool.tick(&ctx);
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    {
+        let rows = tool.rows();
+        assert_eq!(
+            player(row(rows, "/co/"), 1).unwrap().processing_since,
+            None,
+            "the cell left flight: its time is forgotten"
+        );
+    }
+    end_run(&mut tool, &ctx, release);
+}
+
+// TC-GUI-12
+#[test]
+fn a_frame_with_nothing_new_leaves_the_run_cells_version() {
+    let (_temp, ctx, mut tool, release, _place) = in_flight("run_cells_stamp_version");
+    let mut window = Headless::new();
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let version = tool.run_log.run_cells().version();
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    assert_eq!(
+        tool.run_log.run_cells().version(),
+        version,
+        "a frame that stamps nothing rebuilds no row"
+    );
+    end_run(&mut tool, &ctx, release);
+}

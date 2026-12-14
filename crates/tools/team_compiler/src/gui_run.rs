@@ -502,6 +502,12 @@ impl RunLog {
         &self.run_cells
     }
 
+    /// Stamps the egui time `now` on the cells in flight not stamped yet
+    /// ([`RunCells::stamp`]): called from the tool's view before the rows refresh.
+    pub(crate) fn stamp_processing(&mut self, now: f64) {
+        self.run_cells.stamp(now);
+    }
+
     /// Places the compile's queued cell events through `check`'s row layouts.
     pub(crate) fn place_cells(&mut self, check: &LiveCheck) {
         self.run_cells.place(check.layouts());

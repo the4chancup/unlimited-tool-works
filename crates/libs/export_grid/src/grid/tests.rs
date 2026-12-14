@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use color_tools::icon::pattern_shapes;
 
 use super::*;
@@ -1270,4 +1272,137 @@ fn a_kit_cell_shows_its_icon_on_the_states_that_keep_it() {
             "the label at the top while {state:?}: {top}"
         );
     }
+}
+
+/// `team_row` with player 01's cell in flight since egui time `since`.
+fn sweeping_row(since: f64) -> Row {
+    let mut row = team_row();
+    let RowBody::Lines(lines) = &mut row.body else {
+        unreachable!("team_row has lines")
+    };
+    let Position::Cell(cell) = &mut lines[0].groups[0][0] else {
+        unreachable!("player 01 is a cell")
+    };
+    cell.processing_since = Some(since);
+    row
+}
+
+/// The sweep bar `cell`'s frame drew, if any: the filled rectangle in the strong text
+/// colour, 2 points tall with its bottom on the cell's bottom edge.
+fn sweep(drawn: &Drawn, cell: Rect) -> Option<Rect> {
+    let strong = dark().strong_text_color();
+    drawn.shapes.iter().find_map(|shape| match shape {
+        egui::Shape::Rect(painted)
+            if painted.fill == strong
+                && painted.rect.height() <= 2.0
+                && (painted.rect.bottom() - cell.bottom()).abs() < 0.01 =>
+        {
+            Some(painted.rect)
+        }
+        _ => None,
+    })
+}
+
+#[test]
+fn a_processing_cells_sweep_bar_follows_its_own_phase() {
+    let rows = [sweeping_row(1.0)];
+    let mut window = Headless::new();
+    window.time = 1.45;
+    let drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
+    let cell = drawn.one("01");
+    let bar = sweep(&drawn, cell).expect("the sweep bar");
+    assert!(
+        (bar.left() - (cell.left() + 0.3 * cell.width())).abs() < 0.01,
+        "half a period on, the bar is 0.3 of the width in: {bar:?} in {cell:?}"
+    );
+    assert!(
+        (bar.width() - 0.4 * cell.width()).abs() < 0.01,
+        "two fifths of the width: {bar:?}"
+    );
+    assert!(
+        (bar.bottom() - cell.bottom()).abs() < 0.01 && (bar.height() - 2.0).abs() < 0.01,
+        "2 points tall on the cell's bottom edge: {bar:?}"
+    );
+    // One period later the bar is in the same place.
+    window.time = 2.35;
+    let drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
+    let bar = sweep(&drawn, drawn.one("01")).expect("the sweep bar a period on");
+    let cell = drawn.one("01");
+    assert!(
+        (bar.left() - (cell.left() + 0.3 * cell.width())).abs() < 0.01,
+        "a period on, the same place: {bar:?} in {cell:?}"
+    );
+}
+
+#[test]
+fn the_sweep_bar_paints_after_the_error_ring() {
+    let mut row = sweeping_row(1.0);
+    let RowBody::Lines(lines) = &mut row.body else {
+        unreachable!("team_row has lines")
+    };
+    let Position::Cell(cell) = &mut lines[0].groups[0][0] else {
+        unreachable!("player 01 is a cell")
+    };
+    cell.outline = Some(Outline::Error);
+    let rows = [row];
+    let mut window = Headless::new();
+    window.time = 1.45;
+    let drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
+    let cell = drawn.one("01");
+    let visuals = dark();
+    let ring = drawn
+        .shapes
+        .iter()
+        .position(|shape| {
+            matches!(
+                shape,
+                egui::Shape::Rect(rect)
+                    if rect.rect == cell && rect.stroke.color == visuals.error_fg_color
+            )
+        })
+        .expect("the cell's Error ring");
+    let bar = drawn
+        .shapes
+        .iter()
+        .position(|shape| {
+            matches!(
+                shape,
+                egui::Shape::Rect(rect)
+                    if rect.fill == visuals.strong_text_color() && rect.rect.height() <= 2.0
+            )
+        })
+        .expect("the sweep bar");
+    assert!(bar > ring, "the bar paints after the ring: {bar} vs {ring}");
+}
+
+#[test]
+fn a_cell_in_flight_asks_for_the_next_frame_and_one_out_of_it_asks_nothing() {
+    // A fresh window's first frames ask for repaints of their own (its fonts upload);
+    // once settled, a frame with no cell in flight asks for nothing.
+    let rows = [team_row()];
+    let mut window = Headless::new();
+    let mut drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
+    for _ in 0..9 {
+        drawn = window.frame(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
+    }
+    let cell = drawn.one("01");
+    assert_eq!(sweep(&drawn, cell), None, "no stamp, no bar");
+    assert_eq!(
+        drawn.repaint_delay,
+        Duration::MAX,
+        "no cell in flight asks for no repaint"
+    );
+    window.time = 1.45;
+    let drawn = window.frame(Vec::new(), |ui| {
+        plain(ui, &COLUMNS, &[sweeping_row(1.0)], false)
+    });
+    assert!(
+        sweep(&drawn, drawn.one("01")).is_some(),
+        "a stamped cell draws its bar"
+    );
+    assert_eq!(
+        drawn.repaint_delay,
+        Duration::ZERO,
+        "a cell in flight asks for the next frame at once"
+    );
 }

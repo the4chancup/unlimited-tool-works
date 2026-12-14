@@ -59,6 +59,10 @@ enum CellPlace {
 struct CellRun {
     /// Tasks `Processing` that have not ended.
     processing: usize,
+    /// The egui time (`ui.ctx().input(|i| i.time)`, seconds) at which a frame first found
+    /// the cell in flight ([`RunCells::stamp`]); `None` while in flight but not yet
+    /// stamped, and once it leaves flight.
+    processing_since: Option<f64>,
     /// The worst outcome of the tasks that ended; `None` before one does.
     outcome: Option<TaskOutcome>,
     /// The run's findings placed in the cell, after the check's.
@@ -137,6 +141,25 @@ impl RunCells {
         self.version
     }
 
+    /// Stamps `now`, the egui time, on every cell in flight not stamped yet: the time its
+    /// sweep bar's phase counts from. `version` moves only when a cell was stamped, so a
+    /// frame with nothing new rebuilds no row. The label is not stamped: it shows no task
+    /// in flight.
+    pub(crate) fn stamp(&mut self, now: f64) {
+        let mut stamped = false;
+        for row in self.rows.values_mut() {
+            for cell in row.cells.values_mut() {
+                if cell.processing > 0 && cell.processing_since.is_none() {
+                    cell.processing_since = Some(now);
+                    stamped = true;
+                }
+            }
+        }
+        if stamped {
+            self.version += 1;
+        }
+    }
+
     /// Places the queued events through `layouts`, the check's row layouts by row
     /// key: each task's and finding's path to its cell.
     pub(crate) fn place(&mut self, layouts: &BTreeMap<String, Layout>) {
@@ -197,6 +220,9 @@ impl RunCells {
                 Step::Start => cell.processing += 1,
                 Step::End(outcome) => {
                     cell.processing = cell.processing.saturating_sub(1);
+                    if cell.processing == 0 {
+                        cell.processing_since = None;
+                    }
                     cell.outcome = Some(cell.outcome.map_or(outcome, |worst| worst.max(outcome)));
                 }
             }
@@ -266,6 +292,7 @@ pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
                                 continue;
                             };
                             let run_cell = run.cells.get(&place);
+                            cell.processing_since = run_cell.and_then(|run| run.processing_since);
                             any_outcome |= run_cell.is_some_and(|run| run.outcome.is_some());
                             let (state, outline, level) = look(cell.state, cell.outline, run_cell);
                             cell.state = state;
