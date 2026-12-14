@@ -1430,9 +1430,10 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   writes what was typed and clears the selection: no cell is selected or active, and players
   selected together go back to one, the selected player staying the one whose row held the
   active cell. Until a cell is clicked, typing, Space, Enter, Ctrl+C and Ctrl+V do nothing;
-  an arrow, Tab, Page Up or Page Down brings the active cell back where it was. Switching to
-  Squad, picking another team in the Team selector or selecting a player outside the table shows
-  the active cell again, on the selected player's row.
+  an arrow, Tab, Page Up or Page Down brings the active cell back where it was. A cell's
+  click then selects that cell alone, with Ctrl or Shift held too, since nothing is selected to
+  add to or widen. Switching to Squad, picking another team in the Team selector or selecting a
+  player outside the table shows the active cell again, on the selected player's row.
 - **The selected player.** Without players selected together, the active cell's row is the
   selected player: switching to Squad puts the active cell on his row (with several
   selected together, on the first one's), in the column it was in, and switching back
@@ -4349,7 +4350,8 @@ SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
                 the empty space clicked, WHEN Space is pressed THEN his Heading is unchanged,
                 and WHEN Tab is pressed THEN his Heading is the active cell again; GIVEN the
                 empty space clicked, WHEN Stats and then Squad are clicked THEN the active cell
-                is drawn again; GIVEN every group hidden by the Show row's None and 72203's Pos
+                is drawn again; GIVEN the empty space clicked, WHEN 72206's Finishing is
+                Ctrl+clicked, or Shift+clicked, THEN it alone is selected; GIVEN every group hidden by the Show row's None and 72203's Pos
                 clicked, WHEN the space right of Pos is clicked THEN no cell is drawn selected
 SE-GUI-26  GIVEN two PES 21 saves and one PES 19 save under the test's Documents folder, the
                  PES 19 one the newest, no folder remembered from an earlier open, and one of

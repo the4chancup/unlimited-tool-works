@@ -6118,12 +6118,14 @@ function squadTable(team) {
   // A press on a cell. Ctrl+click adds the cell to the cells selected apart, or takes it
   // out, as in a spreadsheet: the block's cells join them first, so they stay, and the
   // clicked cell becomes the active one, a drag from it adding a block. Shift+click widens
-  // the active cell's block alone; a plain press ends the selection. Returns whether it was
-  // a Ctrl+click.
+  // the active cell's block alone; a plain press ends the selection. After a clear nothing
+  // is selected, so Ctrl and Shift have nothing to add to or widen: the press is a plain one.
+  // Returns whether it was a Ctrl+click.
   const pressRow = (e, p, r, c) => {
     squadCommit(rows, cols);
+    const cleared = SQ.none;
     SQ.none = false;
-    if (e.ctrlKey || e.metaKey) {
+    if (!cleared && (e.ctrlKey || e.metaKey)) {
       const id = a => a.slot + "|" + a.key, cell = { slot: p.slot, key: cols[c].key };
       const held = squadCells(rows, cols).map(([hr, hc]) => ({ slot: rows[hr].slot, key: cols[hc].key }));
       const rest = held.filter(a => id(a) !== id(cell));
@@ -6143,7 +6145,7 @@ function squadTable(team) {
       render();
       return true;
     }
-    if (!e.shiftKey) { SQ.anchor = { r, c }; SQ.apart = []; }
+    if (cleared || !e.shiftKey) { SQ.anchor = { r, c }; SQ.apart = []; }
     SQ.active = { r, c };
     squadSyncSel(team, rows, cols);
     return false;
@@ -6182,8 +6184,9 @@ function squadTable(team) {
           }
           if (pressRow(e, p, r, c)) return;
           SQ.dragging = true;
-          // A plain click on a card's box flips that card.
-          if (onBox && !e.shiftKey) squadSetBlock(rows, cols, x => x === col, !col.get(p), col.label);
+          // A plain click on a card's box flips that card; with Ctrl or Shift, even as the
+          // first press after a clear, it only selects.
+          if (onBox && !e.shiftKey && !e.ctrlKey && !e.metaKey) squadSetBlock(rows, cols, x => x === col, !col.get(p), col.label);
           if (col.kind === "radio" && e.target.classList.contains("sqradio") && !col.get(p))
             edit(col.label, () => col.put(p, true));
           render();

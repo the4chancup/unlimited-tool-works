@@ -22527,3 +22527,14 @@ Why: the plan has a selection made outside the table take the active cell to tha
 and scroll it into view. Moved there but still hidden, the cell would show the member nothing,
 and the next key would act on a cell they had not seen move.
 Plan: `plans/save_editor.md` "The Squad screen", the bullet "Clearing the selection".
+
+## 2026-12-14 — save_editor — after a cleared Squad selection, a Ctrl+click or Shift+click selects its cell alone
+Decision: once a click on the Squad table's empty space has cleared the selection, the next
+click on a cell selects that cell alone, with Ctrl or Shift held too. A box clicked with Ctrl or
+Shift still only selects, as it does before a clear.
+Why: the draft kept the cleared cell as the selection to add to, so a Ctrl+click after a clear
+selected the pressed cell and the hidden one, and a Shift+click widened a block from a cell the
+member could not see (seen in Firefox and Chromium). With nothing shown as selected, there is
+nothing to add to or widen.
+Plan: `plans/save_editor.md` "The Squad screen", the bullet "Clearing the selection"; the draft's
+`pressRow`.
