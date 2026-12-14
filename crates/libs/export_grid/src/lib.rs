@@ -18,15 +18,15 @@ mod rows;
 mod testing;
 
 pub use cells::{
-    Cell, CellState, KitIcon, Open, Outline, PictureFile, Position, StateWords, TextSize, TopBox,
-    Width, open_in_file_manager,
+    Cell, CellSize, CellState, Colouring, KitIcon, Open, Outline, Painting, PictureFile, Position,
+    SizeKind, StateWords, TextSize, TopBox, Width, open_in_file_manager,
 };
 pub use detail::{
     CellKey, Detail, EnteredId, GridResponse, Place, RowButton, Sources, cell_places,
     open_folder_button, open_of, row_log_lines,
 };
 pub use grid::{clear_typed_id, show, typed_id};
-pub use legend::{LegendEntry, legend};
+pub use legend::{LegendContent, LegendEntry, legend};
 pub use rows::{
     ColumnGroup, Columns, IdCell, Line, OpenButton, Row, RowBody, RowMessage, Tone, WindowLook,
 };

@@ -377,6 +377,18 @@ fn node_rect(node: &accesskit::Node) -> Option<egui::Rect> {
     })
 }
 
+/// The fill painted over `cell` in `window`'s last frame.
+fn painted_fill(window: &Headless, cell: egui::Rect) -> egui::Color32 {
+    window
+        .shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(rect) if rect.rect == cell => Some(rect.fill),
+            _ => None,
+        })
+        .expect("the cell's fill is painted")
+}
+
 /// The rectangle of the painted grid cell reading `text`.
 fn cell_rect(nodes: &[accesskit::Node], text: &str) -> egui::Rect {
     let found: Vec<egui::Rect> = nodes
@@ -549,5 +561,6 @@ mod pictures;
 mod run_cells;
 mod run_compile;
 mod settings_form;
+mod sizes;
 mod toolbar;
 mod upgrade_dpfl;

@@ -7,7 +7,10 @@
 use std::io;
 use std::time::Duration;
 
-use export_grid::{ColumnGroup, Columns, LegendEntry, OpenButton, StateWords, Width, WindowLook};
+use export_grid::{
+    Colouring, ColumnGroup, Columns, LegendContent, LegendEntry, OpenButton, Painting, StateWords,
+    Width, WindowLook,
+};
 use studio_core::widgets::{
     CloseChoice, add_enabled, close_prompt, dashed_rect, resting_edge, show_strip, text_box,
 };
@@ -222,7 +225,12 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
     let old_exports = old_exports(ctx);
     match &tool.exports {
         Some(Ok(paths)) if !paths.is_empty() => {
-            export_grid::legend(ui, (TOOL_ID, "legend"), &LEGEND);
+            export_grid::legend(
+                ui,
+                (TOOL_ID, "legend"),
+                LegendContent::States(&LEGEND),
+                |_| {},
+            );
             let checking = tool.reads.is_running();
             let mut sources = export_grid::Sources {
                 catalog: &tool.catalog,
@@ -237,7 +245,10 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
                 (TOOL_ID, "grid"),
                 &COLUMNS,
                 rows,
-                checking,
+                Painting {
+                    checking,
+                    colouring: Colouring::Status,
+                },
                 &mut tool.detail,
                 &mut sources,
             );

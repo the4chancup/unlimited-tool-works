@@ -10,8 +10,8 @@ use egui::{
 use studio_core::theme::palette;
 
 use crate::cells::{
-    Cell, CellState, KIT_LABEL_TOP, Outline, Position, RADIUS, TextSize, Width, look, paint,
-    paint_fill, paint_ring, paint_swatch, paint_sweep, shows_icon,
+    Cell, CellState, Colouring, KIT_LABEL_TOP, Outline, Painting, Position, RADIUS, TextSize,
+    Width, look, paint, paint_fill, paint_ring, paint_swatch, paint_sweep, shows_icon, size_look,
 };
 use crate::detail::{
     CellKey, Contents, Detail, EnteredId, Found, GridResponse, OUTLINE_WIDTH, Place, RowButton,
@@ -63,9 +63,10 @@ const NAME_ONE_LINE: f32 = 9.0;
 const NAME_SMALLEST: f32 = 5.0;
 
 /// Draws `rows` under a title row from `columns`, in the room `ui` has left, and the detail
-/// window of the cell `detail` has open, drawn from `sources`. With
-/// `checking`, every cell and label is drawn in the Checking colours but those holding a
-/// run's outcome (`cells::shown`). `id_salt` keeps the scroll position and the window apart from another grid's.
+/// window of the cell `detail` has open, drawn from `sources`, its cells painted as
+/// `painting` says: with `checking`, every cell and label in the Checking colours but those
+/// holding a run's outcome (`cells::shown`), and coloured by their state or by their size on
+/// disk. `id_salt` keeps the scroll position and the window apart from another grid's.
 /// Returns what the member asked for: a folder opened, the help at a finding's code, an ID
 /// typed into a row's cell, a row message's button.
 pub fn show(
@@ -73,10 +74,14 @@ pub fn show(
     id_salt: impl egui::AsIdSalt,
     columns: &Columns,
     rows: &[Row],
-    checking: bool,
+    painting: Painting,
     detail: &mut Detail,
     sources: &mut Sources<'_>,
 ) -> GridResponse {
+    let Painting {
+        checking,
+        colouring,
+    } = painting;
     let id = ui.make_persistent_id(id_salt);
     let layout = Layout::new(columns);
     let body_font = TextStyle::Body.resolve(ui.style());
@@ -119,6 +124,7 @@ pub fn show(
                         left,
                         id: id.with(index),
                         checking,
+                        colouring,
                         saw_sweep: false,
                     };
                     let answer = grid.row(row, top, &mut |place, response| {
@@ -167,6 +173,7 @@ pub fn show(
                 left,
                 id: id.with("titles"),
                 checking,
+                colouring,
                 saw_sweep: false,
             };
             titles.titles(columns, title_top + SPACING, &body_font);
@@ -374,6 +381,7 @@ struct Grid<'a> {
     left: f32,
     id: egui::Id,
     checking: bool,
+    colouring: Colouring,
     /// A cell drawn this row has a sweep bar: the grid asks for the next frame.
     saw_sweep: bool,
 }
@@ -585,10 +593,23 @@ impl Grid<'_> {
         crate::cells::shown(cell.state, cell.outline, self.checking)
     }
 
+    /// The look `cell` is painted in: its state and ring in Status, its size in Sizes.
+    fn look_of(
+        &self,
+        cell: &Cell,
+        state: CellState,
+        outline: Option<Outline>,
+    ) -> crate::cells::Look {
+        match self.colouring {
+            Colouring::Status => look(state, outline, self.ui.visuals()),
+            Colouring::Sizes => size_look(cell, self.ui.visuals()),
+        }
+    }
+
     /// A cell's background (`cells::paint`); returns its text's colour.
     fn background(&self, cell: &Cell, rect: Rect) -> Color32 {
         let (state, outline) = self.shown(cell);
-        let look = look(state, outline, self.ui.visuals());
+        let look = self.look_of(cell, state, outline);
         paint(self.ui.painter(), &look, rect);
         look.text
     }
@@ -598,7 +619,7 @@ impl Grid<'_> {
     /// when an icon shows and centred without one; returns its response to the pointer.
     fn cell(&mut self, cell: &Cell, rect: Rect, id: egui::Id) -> egui::Response {
         let (state, outline) = self.shown(cell);
-        let look = look(state, outline, self.ui.visuals());
+        let look = self.look_of(cell, state, outline);
         let painter = self.ui.painter();
         paint_fill(painter, &look, rect);
         let icon = cell.kit_icon.filter(|_| shows_icon(state));

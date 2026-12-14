@@ -358,7 +358,18 @@ impl Scene {
                     ui.label("An entry");
                 });
             }
-            let response = show(ui, "grid", columns, rows, *checking, detail, &mut sources);
+            let response = show(
+                ui,
+                "grid",
+                columns,
+                rows,
+                crate::Painting {
+                    checking: *checking,
+                    ..Default::default()
+                },
+                detail,
+                &mut sources,
+            );
             if *modal {
                 *modal_closed |= egui::Modal::new(egui::Id::unique("modal"))
                     .show(ui.ctx(), |ui| {

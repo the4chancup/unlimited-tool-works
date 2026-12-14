@@ -57,18 +57,6 @@ fn end_run(tool: &mut Tool, ctx: &ToolContext, release: crossbeam_channel::Sende
     finish_check(tool, ctx);
 }
 
-/// The fill painted over `cell` in `window`'s last frame.
-fn painted_fill(window: &Headless, cell: egui::Rect) -> egui::Color32 {
-    window
-        .shapes
-        .iter()
-        .find_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(rect) if rect.rect == cell => Some(rect.fill),
-            _ => None,
-        })
-        .expect("the cell's fill is painted")
-}
-
 /// `export_id`'s `ExportStarted`, `display_name` the row's key.
 fn started(export_id: u64, display_name: &str) -> PipelineEvent {
     PipelineEvent::ExportStarted {
