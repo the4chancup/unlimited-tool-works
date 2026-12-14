@@ -835,3 +835,52 @@ fn a_frame_with_nothing_new_leaves_the_run_cells_version() {
     );
     end_run(&mut tool, &ctx, release);
 }
+
+// The frame that stamps a cell moves the version itself, so the rows are rebuilt with its
+// time even when nothing else changed since the last rebuild.
+// TC-GUI-12
+#[test]
+fn a_frame_that_stamps_a_cell_moves_the_run_cells_version() {
+    let (_temp, ctx, mut tool, release, _place) = in_flight("run_cells_stamp_moves");
+    tool.rows();
+    let version = tool.run_log.run_cells().version();
+    let mut window = Headless::new();
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    assert!(
+        tool.run_log.run_cells().version() > version,
+        "a stamp the shown rows do not hold yet rebuilds them"
+    );
+    end_run(&mut tool, &ctx, release);
+}
+
+// A referee past the 23rd is drawn on the export's second line, and his task's outcome
+// reaches that cell.
+// TC-GUI-12, TC-GUI-20
+#[test]
+fn a_referee_on_the_second_line_shows_his_task_s_outcome() {
+    let (_temp, ctx, mut tool, release) = compiling("run_cells_referee_line", |root| {
+        add_file(root, "refs Cup/players.txt", b"01 A\n35 B\n");
+        add_player(root, "refs Cup", "A");
+        add_player(root, "refs Cup", "B");
+    });
+    let place = {
+        let rows = tool.rows();
+        player(row(rows, "/refs/"), 35).unwrap().place.clone()
+    };
+    tool.run_log.append_test_events([
+        started(2, "refs Cup"),
+        status(2, &place, FolderStatus::Processing),
+        status(2, &place, FolderStatus::Done),
+    ]);
+    tool.tick(&ctx);
+    {
+        let rows = tool.rows();
+        let referees = row(rows, "/refs/");
+        assert_eq!(
+            look(player(referees, 35).unwrap()),
+            (CellState::Done, None),
+            "the second line's cell takes its task's outcome"
+        );
+    }
+    end_run(&mut tool, &ctx, release);
+}

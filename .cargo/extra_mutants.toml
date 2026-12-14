@@ -50,6 +50,24 @@ description = "in material_read: mesh_used: false becomes true | removed: false"
 why = "mesh_used is read only for .model entries; a .mtl's MaterialRead is never filtered by it"
 
 [[exclude]]
+path = "crates/tools/team_compiler/src/events.rs"
+kind = "literal"
+description = "in task_outcome: the matches! pattern loses an alternative | removed: Disposition::DropSlot |"
+why = "no task's batch carries a DropSlot finding: processing/ and the writer give Keep, DropFile or DropFolder (S1runcells-c6)"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/events.rs"
+kind = "literal"
+description = "in task_outcome: the matches! pattern loses an alternative | removed: Disposition::DropExport |"
+why = "no task's batch carries a DropExport finding: processing/ and the writer give Keep, DropFile or DropFolder (S1runcells-c6)"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/events.rs"
+kind = "literal"
+description = "in task_outcome: the matches! pattern loses an alternative | removed: | Disposition::AbortRun"
+why = "no task's batch carries an AbortRun finding: the run's own go to it through abort_output, deploy.rs and parts.rs, never in a batch (S1runcells-c6)"
+
+[[exclude]]
 path = "crates/tools/team_compiler/src/messages.rs"
 kind = "bool"
 description = "in tool_message: message arg 5: false becomes true | removed: false"
@@ -428,3 +446,11 @@ path = "crates/tools/export_upgrader/src/gui_run.rs"
 kind = "call"
 description = "in tick_reads: the clear() statement is deleted | removed: self.run_written.clear();"
 why = "run_keys is cleared on the line before, and run_written is read only below run_keys' length (append_event's index guard, pass_exports' count), so nothing reads it again until start_run sets both; it is cleared so the two keep one length, as Tool's field docs pair them"
+
+# Also drops the rows' `saw_sweep: false`, which shares this description: the caught
+# mutant the site naming cannot tell apart (accepted loss).
+[[exclude]]
+path = "crates/libs/export_grid/src/grid.rs"
+kind = "bool"
+description = "in show: saw_sweep: false becomes true | removed: false"
+why = "the title row's Grid: titles() takes &self and draws no cell, and nothing reads its saw_sweep"

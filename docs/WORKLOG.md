@@ -65,7 +65,7 @@ each line saying what it waits on.
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
   per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round owed, and the
-  first test of a real compile into the cells is merged (`rundrop`), its round owed;
+  first test of a real compile into the cells is merged (`rundrop`), its round running (`S1rundrop`);
   the light bar on a cell in flight is merged (`runbar`), its round owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
@@ -74,8 +74,10 @@ each line saying what it waits on.
   answered (`4CBDSURV`); the pipeline over them and the strip (`CK4258`) passed its gates and left 6 mutants
   alive and a test that failed in its recheck's copy, all answered (`4258SURV`); the pipeline over them
   (`CK4258b`) passed its gates and left 7 mutants alive, answered and merged (`BB1FSURV`), its SWE-2 round owed;
-  the pipeline over them and the run's slices passed its gates and left 10 mutants alive (`CK6AE7`), to be
-  answered next.
+  the pipeline over them and the run's slices passed its gates and left 10 mutants alive (`CK6AE7`), all
+  answered (`6AE7SURV`), their SWE-2 round owed.
+- A build for the maintainer to try the Compiler's and the upgrader's windows is being packed and walked
+  (`testbuild`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -1234,8 +1236,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          Its Contradiction, accepted: the brief's `readme.doc` is a DropFolder finding, not DropFile. Each test
          seen red on the outcome event deleted; the lead reworded three premises. team_compiler's 1,166
          tests, clippy and fmt (the sidekick's run; the lead reran the two tests, clippy and fmt)
-         - [ ] **S1rundrop** its SWE-2 round (shipped code's tests), briefed (`.tmp/s1rundrop_brief.md`, in
-           `4cc-studio-temp/review_tests` at `f3013f0ce`), run once no Devin sidekick runs
+         - [~] **S1rundrop** its SWE-2 round (shipped code's tests), briefed (`.tmp/s1rundrop_brief.md`, in
+           `4cc-studio-temp/review_tests` at `f3013f0ce`), running since 2026-12-14 04:20
        - [ ] **runlook** [after run] the maintainer's look at a compile run in the window, on exports
          that pass the check (the maintainer, 2026-12-12, answering the grid's first card: it looks
          fine so far, and the verdict waits for such a run). Its card goes on the tasks page once
@@ -11672,11 +11674,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       found it not started). Ran 2026-12-14 02:29 to 03:35 (`.tmp/pipeline_ck6ae7.log`): the
                       Linux gates passed (7,784 tests), `587a4f6a` passed the checkpoint, and 10 mutants survived
                       (the log's "missed or timed out" list, lines 2463-2473)
-                      - [ ] **6AE7SURV** the 10 survivors, each answered by a test or a ruling once `s1runcellsfix`
-                        merges, since four sit in code it changes (`run_cells.rs`' `with_outcomes` label extend,
-                        `cell_place`'s `*`, `stamp`'s `+=`; `events.rs`' three `task_outcome` arms, ruled unreachable
-                        by S1runcells-c6); the others: `grid.rs` `saw_sweep`, `check/live.rs`' `rows_version` (0,
-                        1) and `poll`'s `+=`
+                      - [x] **6AE7SURV** the 10 survivors, each answered by a test or a ruling, by the lead,
+                        committed 2026-12-14: two fail a new test (a frame stamping a cell in flight moves the run
+                        cells' version; a referee on the second line takes his task's outcome), and the label's
+                        dropped run findings already fail `s1runcellsfix`'s test, each seen red on its mutant planted
+                        by hand. Seven are excluded: `rows_version` at 0 or 1 and `poll`'s `*=` (the same poll moves
+                        the ID notes' version; `.cargo/mutants.toml`), `task_outcome`'s three arms (no batch carries
+                        them, S1runcells-c6) and the title row's `saw_sweep` (nothing reads it; its rows twin shares
+                        the description, an accepted loss), in `.cargo/extra_mutants.toml`. Crate's tests (1,179),
+                        clippy and fmt pass
+                        - [ ] **S16ae7surv** its SWE-2 round (two tests and seven exclusions; shipped code's
+                          tests), to brief and run once the rounds before it end
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -12488,13 +12496,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       Compiler, the close prompt and Browse (EU-GUI-04 to 07, 09, 10). The loose switch makes an
       unread row upgradable: it drops `unread_row`'s exclusion from `.cargo/extra_mutants.toml`
       (`bc79upgrader`) and tests that row's `ready`
-  - [ ] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
+  - [~] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
     they turn on low consumption mode (asked 2026-12-13, no rush). First `stripline`, `stripcancel`, `stripclose` and
     the Compiler's `run` land, ahead of the other slices (all merged by 2026-12-14); it waits only for
     `s1runcellsfix`'s merge, whose fixes change what a tester's cells show, and not for the review rounds owed,
     which their own loops answer, nor for the Devin queue, since it uses none; then a release build with both tools out of `CLI_ONLY`,
     edited in the build's own worktree only, walked as a member would, and a `tasks.html` card on what to try
-    and what is not built yet
+    and what is not built yet. Started 2026-12-14 04:23: worktree `4cc-studio-temp/testbuild`, branch
+    `sk/testbuild`, a hand-given build (`RUNBOOK.md` "A hand-given build") never tagged, pushed or merged
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
