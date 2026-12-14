@@ -139,6 +139,38 @@ bottom and paste the text into the chat.</p>
   <textarea class="own" placeholder="How to change it, or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="run-pes-row">
+  <h3>The Compiler's settings get "Launch PES after compiling", below "Close after quick compile"</h3>
+  <p class="from">From: <code>DECISIONS.md</code> "`run_pes` starts the game after a compile in the window
+  that ends with no error" (2026-12-14); <code>plans/team_compiler/settings.md</code>, the <code>run_pes</code>
+  row; <code>plans/team_compiler/pipeline.md</code>, "Run PES"</p>
+  <p>The <code>run_pes</code> setting gets a checkbox in the settings window's Compiler section, off by
+  default, the last row, under the other setting that acts when a compile ends. Its label borrows
+  the toolbar's "Launch PES" so the two read as one action. Its tooltip: "PES starts from its game
+  folder once a compile ends with no error. It does not start after a cancel, a test compile or
+  CPKs that could not be installed in the game, nor when it is already running." The look passed
+  over is no row, the setting set only in <code>settings.toml</code>.</p>
+  <div class="shots">
+    <figure><img src="img/runpes_row_before.png" alt="The settings window's Compiler section ending with Close after quick compile"><figcaption>Before: no row</figcaption></figure>
+    <figure><img src="img/runpes_row_draft.png" alt="The same section with a last row, Launch PES after compiling, its box unticked"><figcaption>The draft; the build is being made</figcaption></figure>
+  </div>
+  <p><b>The <code>spolsky</code> checks:</b></p>
+  <ol>
+    <li>Works with no help text: the label says what happens and when. No change.</li>
+    <li>The control explains itself: a checkbox, like its neighbours. No change.</li>
+    <li>Someone who reads nothing: it is off, so nothing starts unasked. No change.</li>
+    <li>A question that says the member erred: none is asked. No change.</li>
+    <li>Every word earning its place: the tooltip names each case where the game does not start,
+    which a member would otherwise meet as "it did not launch". No change.</li>
+    <li>A cold run: none, since it is one row in an existing form.</li>
+  </ol>
+  <div class="options">
+    <label class="opt"><input type="radio" value="keep"><b>Keep it</b></label>
+    <label class="opt"><input type="radio" value="change"><b>Change it</b></label>
+  </div>
+  <textarea class="own" placeholder="How to change it, or a note (optional)"></textarea>
+</section>
+
 
 <div class="picks">
   <button id="copy">Copy my answers</button>

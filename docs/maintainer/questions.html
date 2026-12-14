@@ -130,6 +130,27 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="sidekicks-and-rounds">
+  <h3>Should sidekicks pause so the owed review rounds can run</h3>
+  <p class="from">From: the overseer, 2026-12-14</p>
+  <p>Your rulings say a sidekick never waits for a review, and a SWE-2.1 review round starts
+  only while no Devin sidekick runs or is planned, since both draw on the free models' hourly
+  limit. Sidekicks have been launched one after another as each slice merged, so no round has
+  started today: about eleven rounds of shipped code are owed, <code>S1sizes1</code> first, and
+  each merge adds one. A finding in a slice not reviewed yet can also mean reworking the slices
+  built on it since: Run PES changes the code that runs as a compile ends, which the run cells'
+  fix changed just before it, and that fix's round (<code>S3runcells</code>) has not run.</p>
+  <p class="ask">How should sidekicks and review rounds share the free models?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="sidekicks first"><b>Sidekicks first, as now</b>
+      <div class="note">Rounds run only when no slice is ready to brief.</div></label>
+    <label class="opt"><input type="radio" value="a round after each merge"><b>One round after each merge, before the next sidekick</b></label>
+    <label class="opt"><input type="radio" value="rounds until the queue is short"><b>Rounds first until the queue is short</b>
+      <div class="note">Say below how short.</div></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <section class="entry" id="windhawk-builds">
   <h3>Has Windhawk been set to leave build processes alone</h3>
   <p class="from">From: worklog CLSTOP</p>

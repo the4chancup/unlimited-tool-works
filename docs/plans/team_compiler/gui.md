@@ -237,22 +237,25 @@ whether the legend is folded or not:
   Disk is the files' size. VRAM is what the textures and
   models take in the game's video memory, read from headers at check time with no compile:
   - a DDS takes its payload;
+  - an FTEX takes its levels' unpacked size, which its level records hold: its levels are
+    zlib-packed on disk, and the game unpacks them into the block-compressed texture;
   - a WESYS-wrapped file takes its unpacked length (the wrapper's header holds it);
-  - a PNG takes the DDS the compile makes of it, with its mips: DXT1 when its header has no
-    alpha (no alpha channel, no `tRNS`) and it is not a normal map, else DXT5 until a compile;
+  - a texture in a picture format (a PNG, a JPEG, or another the compile accepts) takes the
+    DDS the compile makes of it, with its mips: DXT1 when its header shows no alpha (no alpha
+    channel, nor a PNG's `tRNS`) and it is not a normal map, else DXT5 until a compile;
   - any other file takes its size on disk.
 
-  The compile, without BC7, picks DXT1 for a PNG whose pixels are all opaque (`dds_convert`'s
-  codec choice), which only a full decode tells, too slow for a check. So before a compile
-  such a PNG counts as DXT5, the most it can take, and after one its real size is shown. An
-  `.7z` export, read shallowly, has no VRAM size until its deep check. One set of thresholds
+  The compile, without BC7, picks DXT1 for such a picture whose pixels are all opaque
+  (`dds_convert`'s codec choice), which only a full decode tells, too slow for a check. So
+  before a compile it counts as DXT5, the most it can take, and after one its real size is
+  shown. An `.7z` export, read shallowly, has no VRAM size until its deep check. One set of thresholds
   serves both units, because today's exports ship DDS textures, whose VRAM size equals their
   payload on disk (the census: VRAM over disk 1.00 to 1.01 on 75 exports).
 - **Sort**, in either colouring: Folder order, Errors first (an Error, then a Warning, then
   the rest), Largest export and Largest player (the export with the heaviest player first),
   in the unit chosen. Rows equal under the sort keep the folder's order.
-- **The window in Sizes** adds the cell's size on disk and in VRAM (noting the PNGs counted
-  as DXT5 until a compile), the shared folders a player's total takes in, and the five
+- **The window in Sizes** adds the cell's size on disk and in VRAM (noting the textures
+  counted as DXT5 until a compile), the shared folders a player's total takes in, and the five
   largest files. A label's window lists the five largest players instead, since that is what
   to shrink first.
 - **The strip in Sizes** adds the exports' total in the chosen unit (`2.5 GB on disk`),

@@ -312,7 +312,7 @@ TC-GUI-29  GIVEN an export holding a 1024 × 1024 PNG with an alpha channel and 
            THEN the PNG counts as DXT5 with its mips (about 1.3 MB) and the DDS as its payload,
                 and the window says the PNG is counted as DXT5 until a compile; GIVEN the PNG's
                 pixels all opaque and a compile run THEN it counts as DXT1 (about 0.7 MB);
-                GIVEN an archive export before a compile THEN its cells are not measured
+                GIVEN a .7z export before its deep check THEN its cells are not measured
 TC-GUI-30  GIVEN three exports of 120, 480 and 300 MB, the 120 MB one holding the heaviest
                 player and the 300 MB one an Error
            WHEN Largest export, Largest player and Errors first are picked in turn

@@ -22504,3 +22504,17 @@ game covers the window. Scripts and build boxes run the command line, where a ga
 starting is not wanted.
 Plan: `plans/team_compiler/pipeline.md` "Run PES"; `plans/team_compiler/settings.md`, the
 `run_pes` row.
+
+## 2026-12-14 — team_compiler — every texture in a picture format counts in VRAM as the DDS the compile makes of it
+Decision: the Sizes colouring's VRAM rule that named a PNG applies to every texture in a picture
+format. A JPEG, BMP, TGA, TIFF, WebP or JPEG XL texture also counts as the DDS the compile makes
+of it: DXT1 when its header shows no alpha and it is not a normal map, else DXT5 until a
+compile. A DDS takes its payload, and an FTEX its levels' unpacked size, read from its level
+records. The window's note speaks of textures counted as DXT5, not of PNGs.
+Why: the plan wrote "PNG" as an umbrella for every texture the compile encodes (the
+maintainer). Counting a JPEG at its size on disk would understate it, since the compile turns it
+into a block-compressed DDS with mips. An FTEX holds its codec's blocks already, so the compile
+chooses no codec for it, but its levels are zlib-packed on disk, while the game keeps them
+unpacked in video memory.
+Plan: `plans/team_compiler/gui.md` "Sizes and sorting", its Disk | VRAM rule and the window in
+Sizes; the draft's VRAM tooltip and the window's note.

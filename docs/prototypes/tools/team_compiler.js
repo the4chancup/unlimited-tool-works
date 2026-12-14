@@ -470,7 +470,7 @@ function sizeFill(kind, mb) {
 }
 const fmtMB = mb => mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + " MB";
 // The sample sizes, MB: a cell's on disk, in VRAM after a compile, and in VRAM
-// before one (its PNGs counted as DXT5), the folders a player links to, and
+// before one (its pictures counted as DXT5), the folders a player links to, and
 // its files. Seeded per row, with a few set by hand to show the scale. One
 // set of thresholds serves both units: a DDS takes the same in each.
 const SIZE_SET = { "dbg player 14": 38.6, "a player 07": 26.4, "adv player 05": 54.1,
@@ -490,13 +490,13 @@ function addSizes(rows) {
       const id = `${r.key} ${kind} ${slot}`;
       const disk = SIZE_SET[id] ?? +(base * Math.exp((rnd() - 0.5) * spread)).toFixed(1);
       // A DDS takes in VRAM what it holds on disk (the 2026-11-22 census: VRAM
-      // over disk 1.00 to 1.01 on 75 real exports, all DDS); a PNG, a few
-      // samples here, takes more as the DDS the compile makes of it.
-      const pngs = rnd() < 0.08 ? 1 : 0, vram = +(disk * (pngs ? 1.6 : 1)).toFixed(1);
+      // over disk 1.00 to 1.01 on 75 real exports, all DDS); a texture in another
+      // format (a PNG here), a few samples, takes more as the DDS the compile makes of it.
+      const guessed = rnd() < 0.08 ? 1 : 0, vram = +(disk * (guessed ? 1.6 : 1)).toFixed(1);
       cell.kind = kind;
-      cell.size = { disk, vram, vramEst: pngs ? +(vram * 1.25).toFixed(1) : vram, pngs, linked: SIZE_LINKED[id] || [],
+      cell.size = { disk, vram, vramEst: guessed ? +(vram * 1.25).toFixed(1) : vram, guessed, linked: SIZE_LINKED[id] || [],
         files: (FILES[kind] || []).map(([name, share], i) =>
-          [i === 0 && pngs ? name.replace(".dds", ".png") : name, +(disk * share).toFixed(2)]) };
+          [i === 0 && guessed ? name.replace(".dds", ".png") : name, +(disk * share).toFixed(2)]) };
     };
     for (const [n, c] of Object.entries(r.players)) fill(c, "player", pad(n), 7.8, 1.6);
     for (const [k, c] of Object.entries(r.kits)) fill(c, "kit", k, k === "GK" ? 2.7 : 5.3, 0.2);
@@ -506,7 +506,7 @@ function addSizes(rows) {
 }
 // What a cell measures in the chosen unit: null while it is not measured (not
 // read yet, or VRAM inside an archive before a compile). VRAM is exact after a
-// compile, and before one counts every PNG as DXT5.
+// compile, and before one counts every picture with alpha (a PNG, a WebP) as DXT5.
 function sizeOf(r, cell, measure = S.measure) {
   if (cell === r.label) {
     if (ROOT_ONLY[r.key]) return measure === "disk" ? ROOT_ONLY[r.key] : null;
@@ -542,9 +542,9 @@ addSizes(S.rows);
 function sizesBlock(r, cell) {
   const disk = sizeOf(r, cell, "disk"), vram = sizeOf(r, cell, "vram");
   if (disk === null) return h("div", { class: "sizes weak" }, "Not measured yet");
-  const pngs = cell === r.label ? cellsOf(r).reduce((t, c) => t + (c.size ? c.size.pngs : 0), 0) : cell.size.pngs;
+  const guessed = cell === r.label ? cellsOf(r).reduce((t, c) => t + (c.size ? c.size.guessed : 0), 0) : cell.size.guessed;
   const vramText = vram === null ? "after a compile (an archive is read shallowly until then)"
-    : fmtMB(vram) + (!S.compiled && pngs ? ` (${pngs === 1 ? "a PNG" : pngs + " PNGs"} counted as DXT5 until a compile)` : "");
+    : fmtMB(vram) + (!S.compiled && guessed ? ` (${guessed === 1 ? "a texture" : guessed + " textures"} counted as DXT5 until a compile)` : "");
   const file = (name, mb) => h("div", { class: "file" }, h("span", { class: "mono" }, name), h("span", {}, fmtMB(mb)));
   const largest = cell === r.label
     ? Object.entries(r.players).map(([n, c]) => [`${pad(n)} - ${c.folder.replace(/^\d+ - /, "")}`, sizeOf(r, c, "disk")])
@@ -830,7 +830,7 @@ function legend() {
     h("span", { class: "tc-unit" + (sizes ? "" : " off"), title: sizes ? null : "The unit of the Sizes colouring" },
       selectable("Disk", S.measure === "disk", () => { S.measure = "disk"; }, "The files' size on disk"),
       selectable("VRAM", S.measure === "vram", () => { S.measure = "vram"; },
-        "The textures' and models' size in the game's video memory: exact after a compile; before one, a PNG with alpha counts as DXT5")),
+        "The textures' and models' size in the game's video memory: exact after a compile; before one, a PNG or other picture with alpha counts as DXT5")),
     h("span", { class: "sep-v" }), h("span", {}, "Sort"),
     combo(SORT_NAMES, S.sort, v => { S.sort = v; }, { title: "The order of the rows" }));
   const bar = (...kids) => h("div", { class: "tc-legend-bar top weak", "data-panel": "legend" }, ...kids, modes);

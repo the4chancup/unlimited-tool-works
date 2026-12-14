@@ -75,14 +75,15 @@ each line saying what it waits on.
   alive and a test that failed in its recheck's copy, all answered (`4258SURV`); the pipeline over them
   (`CK4258b`) passed its gates and left 7 mutants alive, answered and merged (`BB1FSURV`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1bb1fsurv`), Astra's round owed;
   the pipeline over them and the run's slices passed its gates and left 10 mutants alive (`CK6AE7`), all
-  answered (`6AE7SURV`), their SWE-2 round owed. The next checkpoint, over the slices merged since, is
-  running (`CK08aec2`).
+  answered (`6AE7SURV`), their SWE-2 round owed. The next checkpoint, over the slices merged since, passed
+  its gates and left 102 mutants alive (`CK08aec2`), to be answered once the VRAM sizes slice has merged.
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
 - The Compiler's Sizes colouring and sorting (`sizes`): mapped and cut in four slices; the first, the
   colouring on disk, is merged (`sizes1`) and its built window matches the draft (`sizes1look`); its SWE-2
-  round is briefed. The Sort control is merged too (`sizes3`), its look and SWE-2 round owed.
+  round is briefed. The Sort control is merged too (`sizes3`) and seen in the built window, its SWE-2 round
+  owed. The VRAM sizes and the Disk | VRAM pair are briefed, to launch once `runpes` has merged.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 round owed.
@@ -1243,7 +1244,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                  hand-written row walk for `export_grid::cell_places`. Merged 2026-12-14 (`6d7c58257`,
                  merge `ed0af318a`)
                - [ ] **S3runcells** the loop's third round, over `s2runcellsfix` (`6d7c58257`), once no
-                 Devin sidekick runs
+                 Devin sidekick runs. Briefed (`.tmp/s3runcells_brief.md`, one part, code and tests), to run in
+                 `4cc-studio-temp/review_runcells3` at `f18f2537c`
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time a frame first found the cell in
          flight, stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `6ae75a1e0`): SWE-2 Flash, 22
@@ -1317,9 +1319,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          06:35; captured at both default sizes (`.tmp/draft_shots/20261214-063441-…`): the four kinds and
          Not measured yet fit on one line at the smallest, the controls still at the right end
        - [ ] **sizes2** [after sizes1] Disk | VRAM: the VRAM size read from headers (a DDS's payload, a WESYS
-         file's unpacked length, a PNG as DXT1 or DXT5 from its alpha), and the compile's real sizes after.
-         It owns `check/live.rs` and `view/mod.rs` as `toolbar2` does, and the sort keys as `sizes3` does,
-         so it is briefed after `sizes3`'s merge
+         file's unpacked length, a texture in a picture format as DXT1 or DXT5 from its header's
+         alpha), and the compile's real sizes after. In two slices:
+         - [ ] **sizes2a** the VRAM sizes the check's deep pass reads from the texture bytes it already holds
+           (an FTEX's levels unpacked, a picture's DDS from its header), each cell's VRAM size, the legend's
+           Disk | VRAM pair, and the Sort in the chosen unit. Briefed (`.tmp/lead/brief_sizes2a_draft.md`);
+           it launches once `runpes` has merged, since both change `lib.rs`. Its VRAM tooltip leaves out the
+           draft's "exact after a compile" until `sizes2b`. Its look meets a difference older than it: the
+           draft counts every archive, a `.zip` too, as shallow-checked (blue cells, no VRAM size before a
+           compile), where the plan (`plans/team_compiler/pipeline.md`, "Only a `.7z` is checked shallowly
+           first") and the build
+           read a `.zip` whole at its check; a `questions.html` card with both pictures at that look
+         - [ ] **sizes2b** [after sizes2a] the compile's real sizes: once a compile has run, each
+           converted picture's VRAM size is the DDS it made, and the VRAM tooltip takes the draft's wording
        - [x] **sizes3** [after sizes1] the Sort control: folder order, errors first, largest export, largest
          player, stable. "Errors first" ranks rows by the strip's own count of rows with errors, through
          one helper. Built by a SWE-2 Flash Medium sidekick 2026-12-14 08:47 to 09:15
@@ -11828,9 +11840,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         - [ ] **S16ae7surv** its SWE-2 round (two tests and seven exclusions; shipped code's
                           tests), briefed (`.tmp/s16ae7surv_brief.md`, in `4cc-studio-temp/review_6ae7` at
                           `e3da586d7`), to run once the rounds before it end
-                    - [~] **CK08aec2** the checkpoint pipeline over main past `CK6AE7` (`just pipeline --remote`,
+                    - [x] **CK08aec2** the checkpoint pipeline over main past `CK6AE7` (`just pipeline --remote`,
                       `.tmp/pipeline_08aec257.log`), started 2026-12-14 08:50 at `08aec2571`: the slices merged
-                      since, among them `sizes1`, `postruncheckfix`, `toolbar1` and `toolbar2`
+                      since, among them `sizes1`, `postruncheckfix`, `toolbar1` and `toolbar2`. Ended 10:18:
+                      `08aec257` passed the checkpoint and the Linux gates; the mutation pass over the diff left
+                      102 survivors (`08AECSURV`)
+                      - [ ] **08AECSURV** the 102 mutants that checkpoint missed, each to be answered by a test or a
+                        ruling (listed in `.tmp/pipeline_08aec257.log` after "missed or timed out"): 84 in
+                        `export_grid`, `sizes1`'s code (the Sizes legend's layout arithmetic in `legend.rs`' `sizes`
+                        and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
+                        12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
+                        `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip. A
+                        sidekick slice once `sizes2a` has merged, since both change `cells.rs`, `check/live.rs` and
+                        `lib.rs`
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
