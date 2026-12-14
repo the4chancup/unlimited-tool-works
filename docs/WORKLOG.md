@@ -84,6 +84,8 @@ each line saying what it waits on.
   colouring on disk, is merged (`sizes1`) and its built window matches the draft (`sizes1look`); its SWE-2
   round is briefed. The Sort control is merged too (`sizes3`) and seen in the built window, its SWE-2 round
   owed. The VRAM sizes and the Disk | VRAM pair are a sidekick's (`sizes2a`).
+- The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
+  the table ending where the other screens' frames end (`sqmargin`), one sidekick's.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 round owed.
@@ -2758,23 +2760,28 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           its offset in egui's scroll state, so none is owed there (from egui's design, not tried in the build).
           The maintainer's try of 2026-12-12 in Firefox found the scroll, the right margin and the Show row's place
           all fine (the tasks card `squad-draft-retry`, now gone)
-        - [ ] **sqmargin** the build's Squad screen, its title's line, Show row and table, ends where the other
+        - [~] **sqmargin** the build's Squad screen, its title's line, Show row and table, ends where the other
           screens' frames end, 14 points before the window's right edge, as the draft now has it (the Show row's
           test measures it against the table's edge, no longer the title's) (the maintainer, 2026-12-12; DECISIONS 2026-12-12;
-          `.tmp/lead/right_margin_probe.py` measures the draft's). A slice after `sqshow`, which owns the grid's files
-        - [ ] **sqmedal** the build's Pos cell outlined in the player's medal tier's colour, as a starter's badge
+          `.tmp/lead/right_margin_probe.py` measures the draft's). In the build only the table runs 6 points
+          further; built in `sqclear`'s slice, SE-GUI-95 extended
+        - [ ] **sqmedal** [after sqclear] the build's Pos cell outlined in the player's medal tier's colour, as a starter's badge
           on the pitch is (the maintainer, 2026-12-12, after the Name cell outlined first was too large; DECISIONS
           2026-12-12; the plan's bullet "The medal tier"). Drafted in `save_editor.js` `squadTable`'s cells
           (`.tmp/lead/medalbox/names_firefox.png`: team 701's four medal players' Pos cells outlined, two gold,
           two bronze, by `.tmp/lead/squad_medal_box_probe.py`). Its build slice adds a
-          scenario clause; with `sqboxblock`, after `sqshow`
-        - [ ] **sqclear** the build: a click on the table's empty space clears the selection (the maintainer,
+          scenario clause; it also waits for `sizes2a` to merge, which owns `team_widgets`' `tactics/mod.rs`,
+          where `Medal::colour` must turn public for the table
+        - [~] **sqclear** the build: a click on the table's empty space clears the selection (the maintainer,
           2026-12-12; the plan's bullet "Clearing the selection", DECISIONS 2026-12-12). Drafted (`SQ.none`, the
           scroller's `onmousedown`, `squadKey`, `squadCopy`, `squadPaste`); `.tmp/lead/squad_empty_click_probe.py`
           in Firefox and Chromium, the draft's window maximized: a dragged block, then a press under the rows,
           leaves no cell selected or active, a digit types nothing, and Down brings back the active cell where it
           was. Not tried: a press on a classic scroll bar keeping the selection (headless browsers draw overlay
-          bars, which take no room). With `sqmedal` and `sqboxblock`, after `sqshow`
+          bars, which take no room). Built with `sqmargin` in one SWE-2 Flash slice in `4cc-studio-temp/sk_sqclear`
+          (brief `.tmp/brief_sqclear.md` there, draft `.tmp/lead/brief_sqclear_draft.md`), SE-GUI-109 extended;
+          its Ctrl+C and Ctrl+V are `cellcopy`'s; DECISIONS 2026-12-14 shows the active cell again on a selection
+          made elsewhere
         - [x] **sqboxblock** the build: a click on a selected card's box flips every selected card in a block too,
           not only in cells selected apart (the maintainer, 2026-12-12: it failed after a drag). Built by `sparse`
           already, untested: `gesture`'s `selected_box` tests the box against `selected_cells`, a block's cells
@@ -2785,7 +2792,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         - [/] **cellcopy** Ctrl+C and Ctrl+V on Squad copy a cell's value, not the player's stats (the maintainer,
           2026-12-12): the plan's "Copy and paste" bullet, DECISIONS 2026-12-12; drafted (`squadCopy`,
           `squadPaste`, the Edit menu's entries on Squad), the same probe: a shirt number copied, "PEPSI MAN's
-          Shirt number copied.", then pasted into two cells selected apart, "3 pasted into 2 cells."
+          Shirt number copied.", then pasted into two cells selected apart, "3 pasted into 2 cells." With the
+          selection cleared (`sqclear`), both do nothing
         - [x] **allteams** every player of the save shown by default, not one team (the maintainer: "let's try", and
           to push back if it complicates too much). Pushed back 2026-12-12: team rows between teams for every key,
           block and sort to step over, and a team named on its captain and Live AATF's team-wide issues, while

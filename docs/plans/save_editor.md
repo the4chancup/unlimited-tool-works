@@ -1430,7 +1430,9 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   writes what was typed and clears the selection: no cell is selected or active, and players
   selected together go back to one, the selected player staying the one whose row held the
   active cell. Until a cell is clicked, typing, Space, Enter, Ctrl+C and Ctrl+V do nothing;
-  an arrow, Tab, Page Up or Page Down brings the active cell back where it was.
+  an arrow, Tab, Page Up or Page Down brings the active cell back where it was. Switching to
+  Squad, picking another team in the Team selector or selecting a player outside the table shows
+  the active cell again, on the selected player's row.
 - **The selected player.** Without players selected together, the active cell's row is the
   selected player: switching to Squad puts the active cell on his row (with several
   selected together, on the first one's), in the column it was in, and switching back
@@ -4223,7 +4225,9 @@ SE-GUI-95  GIVEN the save open on /gd/, the official ruleset picked
                 Coverage or Stronger hand column; GIVEN a window wider and taller than the
                 default THEN the table's left and right edges each move out by half the
                 extra width and its bottom down by the extra height, while the Team selector
-                and the toggle stay where they stand at the default size
+                and the toggle stay where they stand at the default size; at either size the
+                table's right edge stands 14 points before the window's, where the other
+                screens' frames end
 SE-GUI-96  GIVEN Squad on /gd/, the official ruleset picked, player 72203 holding Heading and
                  Scissors Feint and 72207 Heading alone
            WHEN the Show row's Ability stats is unticked
@@ -4335,7 +4339,18 @@ SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
                 one to the other, THEN the Finishing cells of 72208, 72209 and 72210 are
                 selected; WHEN the Finishing heading is clicked THEN 72210's cell alone is
                 selected; WHEN PageDown is pressed THEN another player is selected and the
-                active cell is in his row
+                active cell is in his row; GIVEN 72203's Finishing clicked and 72206's and
+                72210's names Ctrl+clicked, WHEN the table's horizontal scroll bar is pressed
+                THEN the three rows stay filled; WHEN 7 is typed and the empty space below the
+                rows clicked THEN the three Finishing cells read 7, no cell is drawn selected or
+                active, no row is filled and 72210 is the selected player; WHEN 8 is typed or
+                Enter pressed THEN nothing changes; WHEN Down is pressed THEN 72210's Finishing
+                is the active cell again, alone selected; GIVEN 72203's Heading card clicked and
+                the empty space clicked, WHEN Space is pressed THEN his Heading is unchanged,
+                and WHEN Tab is pressed THEN his Heading is the active cell again; GIVEN the
+                empty space clicked, WHEN Stats and then Squad are clicked THEN the active cell
+                is drawn again; GIVEN every group hidden by the Show row's None and 72203's Pos
+                clicked, WHEN the space right of Pos is clicked THEN no cell is drawn selected
 SE-GUI-26  GIVEN two PES 21 saves and one PES 19 save under the test's Documents folder, the
                  PES 19 one the newest, no folder remembered from an earlier open, and one of
                  the three opened earlier in the session

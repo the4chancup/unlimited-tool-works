@@ -22518,3 +22518,12 @@ chooses no codec for it, but its levels are zlib-packed on disk, while the game 
 unpacked in video memory.
 Plan: `plans/team_compiler/gui.md` "Sizes and sorting", its Disk | VRAM rule and the window in
 Sizes; the draft's VRAM tooltip and the window's note.
+
+## 2026-12-14 — save_editor — a cleared Squad selection shows its active cell again on a selection from elsewhere
+Decision: once a click on the Squad table's empty space has cleared the selection, switching to
+Squad, picking another team in the Team selector or selecting a player outside the table (a
+Live AATF row's click) shows the active cell again, on the selected player's row.
+Why: the plan has a selection made outside the table take the active cell to that player's row
+and scroll it into view. Moved there but still hidden, the cell would show the member nothing,
+and the next key would act on a cell they had not seen move.
+Plan: `plans/save_editor.md` "The Squad screen", the bullet "Clearing the selection".
