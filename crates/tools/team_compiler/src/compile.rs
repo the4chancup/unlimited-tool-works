@@ -274,20 +274,22 @@ pub(crate) fn run(
 /// `--no-deploy`), would report in its preflight, for the CPKs it would install: the layout
 /// `inputs`' settings give that mode (the refs CPK only when `referees`, a refs export that is
 /// not disabled being among them), its CPK file names checked by `deploy::list_findings` in
-/// the PES folder's `download/` against the official list `data_dir`'s templates give. Empty
-/// when the settings or the templates are refused, or the list is missing or unreadable,
-/// because the Compile run reports each of those itself.
+/// the PES folder's `download/` against the official list `data_dir`'s templates give, and
+/// whether one of those CPKs cannot be written there for want of rights, probed as the
+/// preflight probes it. Empty and `false` when the settings or the templates are refused,
+/// or the list is missing or unreadable, because the Compile run reports each of those
+/// itself.
 pub(crate) fn list_findings(
     inputs: &RunInputs,
     referees: bool,
     data_dir: Option<&Path>,
-) -> Vec<Message> {
+) -> (Vec<Message>, bool) {
     let installing = OutputMode::Normal { no_deploy: false };
     let Ok((layout, refs_name)) = cli::compile_settings(&inputs.settings, &installing) else {
-        return Vec::new();
+        return (Vec::new(), false);
     };
     let Ok((templates, _)) = Templates::read(data_dir) else {
-        return Vec::new();
+        return (Vec::new(), false);
     };
     let official = templates.official_list();
     let refs = refs_name.filter(|_| referees);
@@ -297,7 +299,16 @@ pub(crate) fn list_findings(
         .map(deploy::cpk_file_name)
         .collect();
     let download = inputs.common.pes_folder().join(deploy::DOWNLOAD);
-    deploy::list_findings(&download, &names, &official).unwrap_or_default()
+    let Some(findings) = deploy::list_findings(&download, &names, &official) else {
+        return (Vec::new(), false);
+    };
+    let refused = names.iter().any(|name| {
+        matches!(
+            deploy::probe_download(&download, name),
+            Err((_, error)) if elevation::is_access_denied(&error)
+        )
+    });
+    (findings, refused)
 }
 
 /// The bins the run builds on, from the installed CPKs of the PES folder listed before

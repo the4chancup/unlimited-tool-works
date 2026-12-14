@@ -62,8 +62,8 @@ use crate::messages::TOOL_ID;
 use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
 
 /// How often `tick` re-reads the running-PES probe for the Launch PES button's
-/// disabled state: the state may lag a launch or an exit by this much, and a
-/// frame asks nothing of the system.
+/// disabled state and the Compile button's writability badge: the state may lag a
+/// launch or an exit by this much, and a frame asks nothing of the system.
 const RUNNING_PROBE_EVERY: Duration = Duration::from_secs(5);
 
 /// What starts a game's exe for the Launch PES button: `Tool::launcher`.
@@ -111,9 +111,13 @@ pub struct Tool {
     /// production, a stub reporting no game under `cargo test` (`running_probe`),
     /// the in-process command-line tests' probe through `with_running_probe`.
     running: fn() -> Vec<RunningPes>,
+    /// Whether the process runs with administrator rights, read once when the tool is built;
+    /// a test sets it, since the badge's elevation reason is `download_refused` only while
+    /// this is `false`.
+    elevated: bool,
     /// When `detail.running_versions` was last read from `running`: `tick` reads
     /// the probe at most once every `RUNNING_PROBE_EVERY`, and only while the
-    /// sideload mode is picked.
+    /// Compile or the sideload mode is picked.
     running_read: Option<Instant>,
     /// What the Launch PES button's click starts the selected version's game
     /// through: the exe spawned with the game folder as its working folder in
@@ -144,6 +148,7 @@ impl Tool {
             autorun: Autorun::Idle,
             close_when_run_ends: false,
             running,
+            elevated: elevation::is_elevated(),
             running_read: None,
             launcher: Box::new(spawn_pes),
         }
@@ -542,13 +547,13 @@ impl StudioTool for Tool {
     /// (`close_when_run_ends`) is asked on the run's end as well, its last line already
     /// in the log.
     /// While a compile runs, a frame is asked for at each whole second of its elapsed time,
-    /// which the run strip, the status bar and the window title show. While the sideload
-    /// mode is picked, the running-PES probe is read at most once every
+    /// which the run strip, the status bar and the window title show. While the Compile or
+    /// the sideload mode is picked, the running-PES probe is read at most once every
     /// `RUNNING_PROBE_EVERY`, ahead of the run-in-flight return so it goes on during a
-    /// compile, for the Launch PES button's disabled state.
+    /// compile, for the Launch PES button's disabled state and the Compile button's badge.
     fn tick(&mut self, ctx: &ToolContext) {
         let now = Instant::now();
-        if self.detail.mode == cli::Mode::Sideload
+        if matches!(self.detail.mode, cli::Mode::Normal | cli::Mode::Sideload)
             && self
                 .running_read
                 .is_none_or(|read| now.duration_since(read) >= RUNNING_PROBE_EVERY)
@@ -596,6 +601,7 @@ impl StudioTool for Tool {
             Polled::Nothing => {}
             Polled::Rows => {
                 self.detail.rows_replaced();
+                self.detail.elevation_needed = self.live_check.download_refused() && !self.elevated;
                 self.id_notes.rows_replaced(self.live_check.rows());
                 self.run_log
                     .set_check(self.live_check.rows(), self.live_check.list_findings());

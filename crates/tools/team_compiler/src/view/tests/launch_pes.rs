@@ -151,6 +151,10 @@ fn launch_pes_is_disabled_while_the_selected_version_runs() {
     let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
     let running = button(&nodes, "Launch PES");
     assert!(running.is_disabled(), "premise: PES 2021 runs");
+    assert!(
+        !shows_text(&nodes, "\u{26a0}"),
+        "the sideload mode draws no writability badge while its game runs"
+    );
     tooltip_is(
         &mut window,
         running,
@@ -188,17 +192,17 @@ fn counting_probe() -> Vec<RunningPes> {
 
 // TC-GUI-17
 #[test]
-fn the_probe_is_read_at_most_once_every_5_seconds_and_only_in_sideload() {
+fn the_probe_is_read_at_most_once_every_5_seconds_in_compile_and_test() {
     PROBE_CALLS.store(0, Ordering::Relaxed);
     let ctx = settings_only_context();
     let mut tool = Tool::with_running_probe(counting_probe);
-    tool.detail.mode = Mode::Sideload;
+    tool.detail.mode = Mode::Normal;
     tool.tick(&ctx);
     tool.tick(&ctx);
     assert_eq!(
         PROBE_CALLS.load(Ordering::Relaxed),
         1,
-        "two ticks in the sideload mode read the probe once"
+        "two ticks in the Compile mode read the probe once"
     );
     tool.running_read = Some(Instant::now() - Duration::from_secs(6));
     tool.tick(&ctx);
@@ -211,12 +215,13 @@ fn the_probe_is_read_at_most_once_every_5_seconds_and_only_in_sideload() {
     // A tool that never read the probe, so only the mode keeps it from reading.
     PROBE_CALLS.store(0, Ordering::Relaxed);
     let mut tool = Tool::with_running_probe(counting_probe);
+    tool.detail.mode = Mode::Test;
     tool.tick(&ctx);
     tool.tick(&ctx);
     assert_eq!(
         PROBE_CALLS.load(Ordering::Relaxed),
         0,
-        "the normal mode never reads the probe"
+        "the test mode never reads the probe"
     );
 }
 
