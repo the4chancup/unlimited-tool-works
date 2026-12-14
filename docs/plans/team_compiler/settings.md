@@ -20,7 +20,7 @@ What exists of this is in `spec/team_compiler/settings.md` "Compiler settings".
 
 | Setting | Old default | New default | Controls |
 |---|---|---|---|
-| `run_pes` | 0 | same | Launch PES after compiling (only after a successful deployment; a degraded run never launches) |
+| `run_pes` | 0 | same | Launch PES after a compile in the window ends with no error, in the normal or sideload mode (`pipeline.md` "Run PES") |
 
 ### Path resolution
 

@@ -22489,3 +22489,18 @@ Why: the badge warns that the run will degrade to the output folder, which only 
 `download/` does. Sideloading writes to `livecpk` while the game runs, which is what it is for,
 and the test output stays in the output folder, so a badge there would say something false.
 Plan: `plans/team_compiler/gui.md` "Toolbar", the badge's paragraph and Launch PES's.
+
+## 2026-12-14 — team_compiler — `run_pes` starts the game after a compile in the window that ends with no error
+Decision: with `run_pes` on, the window starts the selected version's game, through Launch PES's
+launcher, once a compile in the normal or sideload mode ends with exit code 0 and was not
+cancelled, unless that version is already running. A test compile never starts it, and neither
+does the command line. The settings window gets a "Launch PES after compiling" checkbox below
+"Close after quick compile".
+Why: the plan asked for a launch "only after the complete deployment transaction succeeds", but
+a run whose install fell back and one whose export failed both exit 1, and telling them apart
+would need a list of the codes that mean a fallback. Exit code 0 is the rule
+`quick_compile_close_on_success` already keeps, and it lets the member see an error before the
+game covers the window. Scripts and build boxes run the command line, where a game
+starting is not wanted.
+Plan: `plans/team_compiler/pipeline.md` "Run PES"; `plans/team_compiler/settings.md`, the
+`run_pes` row.

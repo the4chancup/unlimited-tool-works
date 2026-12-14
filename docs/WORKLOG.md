@@ -64,7 +64,7 @@ each line saying what it waits on.
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
-  per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round ruled (`S2runcells`), its fixes and a third round owed, and the
+  per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round ruled (`S2runcells`), its fixes a sidekick's (`s2runcellsfix`) and a third round owed, and the
   first test of a real compile into the cells is merged (`rundrop`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1rundrop`), Astra's round owed;
   the light bar on a cell in flight is merged (`runbar`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1runbar`), Astra's round owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
@@ -82,10 +82,10 @@ each line saying what it waits on.
   round owed.
 - The Compiler's Sizes colouring and sorting (`sizes`): mapped and cut in four slices; the first, the
   colouring on disk, is merged (`sizes1`) and its built window matches the draft (`sizes1look`); its SWE-2
-  round is briefed. The Sort control is a sidekick's (`sizes3`).
+  round is briefed. The Sort control is merged too (`sizes3`), its look and SWE-2 round owed.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
-  badge is merged too (`toolbar2`), its look and SWE-2 round owed.
+  badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 round owed.
 - A build for the maintainer to try the Compiler's and the upgrader's windows is packed and walked, its
   card on the tasks page (`testbuild`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -1234,9 +1234,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                load, the outcomes wait for the next input after the post-run check (G3). The rest are test
                gaps: label tests a check ring satisfies, invented paths where a folder's tasks share one, a
                detail-window assertion the log satisfies, and the label's and a lower ring's cases untested
-               - [ ] **s2runcellsfix** the round's accepted concerns fixed in one slice, a sidekick's, its
-                 PREVENTION rows landing with it; it changes `lib.rs`' `tick`, so it is sequenced with
-                 `sizes3`, which changes `refresh_rows` there
+               - [~] **s2runcellsfix** the round's accepted concerns fixed in one slice, a sidekick's, its
+                 PREVENTION rows landing with it: an event whose export has no layout is kept aside and
+                 placed again when the check's rows arrive, in the same frame. A SWE-2 Flash Medium
+                 sidekick in `4cc-studio-temp/sk_s2runcellsfix` (brief `.tmp/brief_s2runcellsfix.md` there),
+                 from the merge of `sizes3`
                - [ ] **S3runcells** the loop's third round, over `s2runcellsfix`
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time a frame first found the cell in
@@ -1314,10 +1316,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          file's unpacked length, a PNG as DXT1 or DXT5 from its alpha), and the compile's real sizes after.
          It owns `check/live.rs` and `view/mod.rs` as `toolbar2` does, and the sort keys as `sizes3` does,
          so it is briefed after `sizes3`'s merge
-       - [~] **sizes3** [after sizes1] the Sort control: folder order, errors first, largest export, largest
+       - [x] **sizes3** [after sizes1] the Sort control: folder order, errors first, largest export, largest
          player, stable. "Errors first" ranks rows by the strip's own count of rows with errors, through
-         one helper. A SWE-2 Flash Medium sidekick since 2026-12-14 08:47, in `4cc-studio-temp/sk_sizes3`
-         (branch `sk/sizes3` at `0ff6b9ffa`, the merge of `toolbar2`, brief `.tmp/brief_sizes3.md` there)
+         one helper. Built by a SWE-2 Flash Medium sidekick 2026-12-14 08:47 to 09:15
+         (`4cc-studio-temp/sk_sizes3`, brief `.tmp/brief_sizes3.md` there), merged 2026-12-14
+         (`e25fcff33`, merge `2137a9b90`)
+         - [ ] **sizes3look** the built window's Sort combo beside the draft's legend, a pick reordering
+           the rows
+         - [ ] **S1sizes3** its SWE-2 round (shipped code), once no Devin sidekick runs
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -1350,12 +1356,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          (`4cc-studio-temp/sk_toolbar2`, brief `.tmp/brief_toolbar2.md` there), merged 2026-12-14
          (`56d7431c7`, merge `0ff6b9ffa`). `toolbar::show` takes the view's state, since a further
          argument broke clippy's limit; the lead's review added the sideload mode's no-badge check
-         - [ ] **toolbar2look** the built window in the Compile mode beside the draft's `dest=running`
-           and `dest=elevation` shots
+         - [x] **toolbar2look** the built window in the Compile mode beside the draft's `dest=running`
+           and `dest=elevation` shots, 2026-12-14 09:05 to 09:09 (captures `.tmp/lead/toolbar2look/`,
+           the draft's `.tmp/draft_shots/20261214-090357-dest~3D`). A stand-in PES 2017 folder whose
+           `download/` held a read-only CPK drew the ⚠ left of Compile with the draft's elevation
+           tooltip; with a stand-in `PES2017.exe` running, the running tooltip took its place. In the
+           sideload mode no badge showed and Launch PES was greyed, as in the draft
          - [ ] **S1toolbar2** its SWE-2 round (shipped code), once no Devin sidekick runs
        - [ ] **runpes** [after toolbar1] the `run_pes` setting (`plans/team_compiler/settings.md`,
-         `plans/team_compiler/pipeline.md` "Run PES"): the game started after a complete deployment through Launch PES's launcher
-         (`spawn_pes`), never after a degraded run
+         `plans/team_compiler/pipeline.md` "Run PES"): the game started through Launch PES's launcher
+         once a compile in the window ends with exit code 0 in the normal or sideload mode, never from
+         the command line (DECISIONS 2026-12-14); the settings row drafted in `index.html`. Briefed
+         2026-12-14; it changes `lib.rs`' `tick` too, so it launches after `s2runcellsfix` merges
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
