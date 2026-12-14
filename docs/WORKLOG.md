@@ -76,8 +76,8 @@ each line saying what it waits on.
   (`CK4258b`) passed its gates and left 7 mutants alive, answered and merged (`BB1FSURV`), its SWE-2 round owed;
   the pipeline over them and the run's slices passed its gates and left 10 mutants alive (`CK6AE7`), all
   answered (`6AE7SURV`), their SWE-2 round owed.
-- A build for the maintainer to try the Compiler's and the upgrader's windows is being packed and walked
-  (`testbuild`).
+- A build for the maintainer to try the Compiler's and the upgrader's windows is packed and walked, its
+  card on the tasks page (`testbuild`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -1220,7 +1220,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `6ae75a1e0`): SWE-2 Flash, 22
          minutes, landed first time. The lead's fix: `with_outcomes`' second check that the cell is in
          flight dropped, the end of its last task already clearing the stamp (seen red with that clear
-         removed). Its look in the built window goes with `testbuild`'s walk
+         removed). Its look in the built window taken in `testbuild`'s walk: a short light bar at the
+         bottom-left of the cell in flight (`.tmp/lead/testbuild_walk/25_s3.png`), on the tasks card for
+         the maintainer to judge
          - [ ] **S1runbar** its SWE-2 round (shipped code), briefed (`.tmp/s1runbar_brief.md`, in
            `4cc-studio-temp/review_runbar` at `6ae75a1e0`), run once the rounds before it end
        - [x] **rundrop** [after runevents, runcells] TC-GUI-14's test through the Compiler's window: a
@@ -12494,7 +12496,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         with `An upgrade is running`, Cancel and close, Keep upgrading (draft `closeRequest`). SWE-2 Flash,
         22:50 to 23:01, in `4cc-studio-temp/sk_stripclose` (brief `.tmp/brief_stripclose.md`, my rulings
         `.tmp/lead_rulings.md` there). The crate's tests, the Compiler's close tests, clippy and fmt pass on my
-        re-run (`.tmp/lead_verify.log` there). Its look beside `d_close.png` waits for `testbuild`'s walk
+        re-run (`.tmp/lead_verify.log` there). Its look beside `d_close.png` taken in `testbuild`'s walk:
+        the prompt matches (`.tmp/lead/testbuild_walk/15_close_prompt.png`)
         - [ ] **S1stripclose** its SWE-2 loop's first round (shipped code), then Astra's
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
@@ -12503,14 +12506,29 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       Compiler, the close prompt and Browse (EU-GUI-04 to 07, 09, 10). The loose switch makes an
       unread row upgradable: it drops `unread_row`'s exclusion from `.cargo/extra_mutants.toml`
       (`bc79upgrader`) and tests that row's `ready`
-  - [~] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
+  - [x] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
     they turn on low consumption mode (asked 2026-12-13, no rush). First `stripline`, `stripcancel`, `stripclose` and
     the Compiler's `run` land, ahead of the other slices (all merged by 2026-12-14); it waits only for
     `s1runcellsfix`'s merge, whose fixes change what a tester's cells show, and not for the review rounds owed,
     which their own loops answer, nor for the Devin queue, since it uses none; then a release build with both tools out of `CLI_ONLY`,
     edited in the build's own worktree only, walked as a member would, and a `tasks.html` card on what to try
     and what is not built yet. Started 2026-12-14 04:23: worktree `4cc-studio-temp/testbuild`, branch
-    `sk/testbuild`, a hand-given build (`RUNBOOK.md` "A hand-given build") never tagged, pushed or merged
+    `sk/testbuild`, a hand-given build (`RUNBOOK.md` "A hand-given build") never tagged, pushed or merged.
+    Packed `0.1.0-test.1` from `928ed630b` (`327646922`), copied to `4cc-studio-temp/tasks_build/`; walked
+    2026-12-14 04:55 to 05:05 from a fresh unpack (`4cc-studio-temp/testbuild_walk`, a stand-in PES 2021
+    folder and a save copy; captures `.tmp/lead/testbuild_walk/`): first open on the Compiler, the
+    settings, Upgrade DpFileList, the upgrader's read and run, its close prompt mid-run beside
+    `d_close.png` (`15_close_prompt.png`, matching), Switch to the Compiler, compiles on all cores and on
+    one thread (the bar in flight, `25_s3.png`), a switch to the Save editor and back. Card
+    `test-build-compiler-upgrader` on the tasks page; P83 (keep a typed save) on the proposals page
+    - [ ] **postruncheck** the grid draws every cell Checking while the check a compile's end starts
+      runs (`export_grid` `grid.rs` `shown`, fed `live_check.is_running()` by the Compiler's view),
+      hiding the outcomes the plan keeps "until the next compile starts" (`gui.md`); seen in the walk's
+      `20_compiling_a.png`. `the_outcomes_stay_through_the_check_the_run_s_end_starts_until_the_next_compile`
+      reads the rows only after that check: the fix's test draws a frame while it runs
+    - [ ] **portraitscell** `/dbg/`'s portraits cell (23/23, its portraits in the player folders) kept
+      its check look after the walk's compile while `/kfg/`'s turned Done: read against `gui.md`'s
+      outcome rules whether a cell with no task of its own should take one
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
