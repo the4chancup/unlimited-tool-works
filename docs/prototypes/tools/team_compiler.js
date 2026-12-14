@@ -457,7 +457,7 @@ function labelOut(r) {
 // an export's green ends near the median, since 250 MB is already large, and
 // a player's thresholds stand to 32 MB as an export's to 500 MB.
 const SIZE_GUIDE = { player: [10, 20, 32], kit: [6, 10, 16], portraits: [1, 2, 4], export: [150, 300, 500] };
-const SIZE_KINDS = [["player", "Player"], ["kit", "Kit"], ["export", "Export"]];
+const SIZE_KINDS = [["player", "Player"], ["portraits", "Portraits"], ["kit", "Kit"], ["export", "Export"]];
 const SIZE_GREEN = "#3fb950", SIZE_AMBER = "#d29922", SIZE_RED = "#f85149";
 const mix = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t)
   + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");

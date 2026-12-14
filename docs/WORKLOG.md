@@ -77,9 +77,10 @@ each line saying what it waits on.
   the pipeline over them and the run's slices passed its gates and left 10 mutants alive (`CK6AE7`), all
   answered (`6AE7SURV`), their SWE-2 round owed.
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
-  its SWE-2 round running (`S1postruncheck`).
-- The Compiler's Sizes colouring and sorting (`sizes`): mapped and cut in four slices, the first, the
-  colouring on disk, a sidekick's (`sizes1`).
+  its SWE-2 round ruled (`S1postruncheck`), its fixes owed, then the loop's second
+  round.
+- The Compiler's Sizes colouring and sorting (`sizes`): mapped and cut in four slices; the first, the
+  colouring on disk, is merged (`sizes1`), its look and its SWE-2 round owed.
 - A build for the maintainer to try the Compiler's and the upgrader's windows is packed and walked, its
   card on the tasks page (`testbuild`).
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -1275,14 +1276,21 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        but no PNG alpha, and `wezlib` has no header-only length. The map also found the check reads a `.7z`
        deep as well (`validation.rs` 368-407), against the plan's "an `.7z` export, read shallowly, has no
        VRAM size until its deep check": settled in `sizes2`'s brief. In slices, each landing before the next:
-       - [~] **sizes1** the disk size of each cell measured at check time (a player with his linked shared
+       - [x] **sizes1** the disk size of each cell measured at check time (a player with his linked shared
          folders, a kit with what it takes from `all/`, the portraits, the label its export), the legend
          row's Status | Sizes toggle, the Sizes fill on the plan's thresholds with no rings or blocked look,
-         and the legend showing the thresholds in Sizes. A SWE-2 Flash Medium sidekick since 2026-12-14
-         06:26 in `4cc-studio-temp/sk_sizes1` (branch `sk/sizes1` at `7af9b1612`, brief
-         `.tmp/brief_sizes1.md` there); its unit, legend and re-check choices in DECISIONS 2026-12-14
-       - [ ] **sizesdraft** the draft's Sizes legend gains the portraits' thresholds (`SIZE_KINDS`), as the
-         plan and TC-GUI-28 have them, its capture critiqued, before `sizes1`'s look
+         and the legend showing the thresholds in Sizes. Built by a SWE-2 Flash Medium sidekick
+         2026-12-14 06:26 to 07:11 (`4cc-studio-temp/sk_sizes1`, brief `.tmp/brief_sizes1.md` there),
+         merged 2026-12-14 (`65a49a64c`, merge `9d9311f15`). The lead's review took out the brief's lint opt-out
+         (`show` takes `Painting`) and made an ID cell test sort the cells by position; its unit, legend
+         and re-check choices are in DECISIONS 2026-12-14
+         - [ ] **sizes1look** the built window in Sizes captured beside the draft, the legend open and
+           folded, at the default size
+         - [ ] **S1sizes1** its SWE-2 round (shipped code), once no Devin sidekick runs
+       - [x] **sizesdraft** the draft's Sizes legend gains the portraits' thresholds (`SIZE_KINDS`), as the
+         plan and TC-GUI-28 have them, between Player and Kit as the grid's columns stand. Done 2026-12-14
+         06:35; captured at both default sizes (`.tmp/draft_shots/20261214-063441-…`): the four kinds and
+         Not measured yet fit on one line at the smallest, the controls still at the right end
        - [ ] **sizes2** [after sizes1] Disk | VRAM: the VRAM size read from headers (a DDS's payload, a WESYS
          file's unpacked length, a PNG as DXT1 or DXT5 from its alpha), and the compile's real sizes after
        - [ ] **sizes3** [after sizes1] the Sort control: folder order, errors first, largest export, largest
@@ -12577,9 +12585,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       compile's outcomes as they are"; the upgrader's grid shares it). Tests: each outcome's fill beside
       a checked cell turning Checking, the detail window's state line, and the Compiler's frame drawn
       while that check runs, each seen red on the old rule; the three crates' 2,571 tests pass
-      - [~] **S1postruncheck** its SWE-2 round (shipped code, the lead's change with no sidekick), briefed
-        (`.tmp/s1postruncheck_brief.md`, in `4cc-studio-temp/review_postruncheck` at `e3da586d7`), running
-        since 2026-12-14 06:06
+      - [x] **S1postruncheck** its SWE-2 round (shipped code, the lead's change with no sidekick), ruled
+        2026-12-14 06:33 (`.tmp/duck_rulings.md`): 6 accepted, one of reach (a), so the loop goes on
+      - [ ] **postruncheckfix** the round's fixes: a run's Error ring on a cell the run left in its check
+        state (a failed task that dropped its folder) kept while the check after the run goes, through a
+        field on `Cell` the run sets (G8); a table test of `cells::shown` (G4, G5); a frame drawn during
+        the upgrader's read after a run (G3); TC-GUI-09's scenario and its test's cite (G2); `id_cell`'s doc
+        (G6); the PREVENTION rows. Waited for `sizes1`'s merge, since both change `Cell`
+      - [ ] **S2postruncheck** the loop's second SWE-2 round, over `postruncheckfix`
     - [/] **portraitscell** `/dbg/`'s portraits cell (23/23, its portraits in the player folders) kept
       its check look after the walk's compile while `/kfg/`'s, from its `Portraits` folder, turned Done.
       Read against `gui.md` 2026-12-14: as planned, a portrait's task lands in its player's cell, so in
