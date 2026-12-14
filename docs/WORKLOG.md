@@ -65,16 +65,16 @@ each line saying what it waits on.
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
-  per-task events that feed them (`runevents`), their SWE-2 round's first part ending, its rulings next (`S1runcells`), and the
+  per-task events that feed them (`runevents`), their SWE-2 round's first two parts ruled, its third running (`S1runcells`), and the
   first test of a real compile into the cells is merged (`rundrop`), its round owed;
-  the light bar on a cell in flight is being built (`runbar`). The thirteen mutants the last mutation run missed in
+  the light bar on a cell in flight is merged (`runbar`), its round owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
   passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
   (`F697SURV`); the pipeline after them passed its gates and left 4 mutants alive (`CK4CBD`), which are
   answered (`4CBDSURV`); the pipeline over them and the strip (`CK4258`) passed its gates and left 6 mutants
   alive and a test that failed in its recheck's copy, all answered (`4258SURV`); the pipeline over them
-  (`CK4258b`) passed its gates and left 7 mutants alive, being answered (`BB1FSURV`).
+  (`CK4258b`) passed its gates and left 7 mutants alive, answered and merged (`BB1FSURV`), its SWE-2 round owed.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -1183,13 +1183,22 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          named. Each fix seen red on its wrong version (`.tmp/lead/p84perturb/runcells_list.py`)
          - [/] **S1runcells** the SWE-2 round over `runcells` (its loop, then Astra's round), in two parts
            of at most ~650 lines, run one after another in `4cc-studio-temp/review_runcells` at `853382e35`:
-           the window's code (`.tmp/s1runcells_a_brief.md`, ran 2026-12-14 00:46 to 01:14, grouped in
-           `.tmp/s1runcells_a_brief.grouped.md`, its rulings next) and its tests
-           (`.tmp/s1runcells_b_brief.md`); `S1runevents` is the round's part C
-       - [~] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
+           the window's code (`.tmp/s1runcells_a_brief.md`, ran 2026-12-14 00:46 to 01:14, ruled 01:34:
+           6 accepted, three of reach (a), so a second round is owed once the fixes merge) and its tests
+           (`.tmp/s1runcells_b_brief.md`, ran 01:47 to 02:18, ruled 02:21: 14 accepted, all test gaps);
+           `S1runevents` is the round's part C
+           - [ ] **s1runcellsfix** part a's accepted concerns (`.tmp/duck_rulings.md`, S1runcells-a1 to
+             -a13): a compile clicked before the first check keeps its events until the rows come; a run's
+             finding raises its cell's ring; a finding the cell already holds is not added again; three
+             docs and a comment corrected; part b's test gaps (S1runcells-b1 to -b24) closed
+       - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time the cell was first drawn in flight,
-         stamped by the Compiler's view. Running on SWE-2 Flash since 2026-12-14 01:20 in
-         `4cc-studio-temp/sk_runbar` at `c517f35a2` (`.tmp/brief_runbar.md`)
+         stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `6ae75a1e0`): SWE-2 Flash, 22
+         minutes, landed first time. The lead's fix: `with_outcomes`' second check that the cell is in
+         flight dropped, the end of its last task already clearing the stamp (seen red with that clear
+         removed). Its look in the built window goes with `testbuild`'s walk
+         - [ ] **S1runbar** its SWE-2 round (shipped code), briefed (`.tmp/s1runbar_brief.md`, in
+           `4cc-studio-temp/review_runbar` at `6ae75a1e0`), run once the rounds before it end
        - [x] **rundrop** [after runevents, runcells] TC-GUI-14's test through the Compiler's window: a
          dropped export's cells stay blocked through a compile, no task of it runs, and a folder with a
          DropFile finding ends done with errors. The blocked cell's cause line is already built
@@ -1203,7 +1212,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          Its Contradiction, accepted: the brief's `readme.doc` is a DropFolder finding, not DropFile. Each test
          seen red on the outcome event deleted; the lead reworded three premises. team_compiler's 1,166
          tests, clippy and fmt (the sidekick's run; the lead reran the two tests, clippy and fmt)
-         - [ ] **S1rundrop** its SWE-2 round (shipped code's tests), owed
+         - [ ] **S1rundrop** its SWE-2 round (shipped code's tests), briefed (`.tmp/s1rundrop_brief.md`, in
+           `4cc-studio-temp/review_tests` at `f3013f0ce`), run once no Devin sidekick runs
        - [ ] **runlook** [after run] the maintainer's look at a compile run in the window, on exports
          that pass the check (the maintainer, 2026-12-12, answering the grid's first card: it looks
          fine so far, and the verdict waits for such a run). Its card goes on the tasks page once
@@ -11605,9 +11615,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       6 in `export_upgrader` (`gui_run.rs`' `append_event`, `finish_run`, `tick_reads`,
                       `pass_exports`; `lib.rs`' `close_prompt: false`) and `studio_core`'s `close_prompt` returning
                       `None` (`mutants.diff/missed_all.txt` in `4cc-studio-temp/gate`)
-                      - [~] **BB1FSURV** those 7, each answered by a test or a ruling. Running on SWE-2 Flash
-                        since 2026-12-14 01:02 in `4cc-studio-temp/sk_bb1fsurv` at `853382e35`
-                        (`.tmp/brief_bb1fsurv.md`)
+                      - [x] **BB1FSURV** those 7, each answered by a test or a ruling, merged 2026-12-14
+                        (`f3013f0ce`): five fail a new test (a cancel right after the first export, a cancelled run
+                        that wrote nothing, a run in flight drawing no close prompt, and the prompt's own module testing
+                        its buttons and Escape); `tick_reads`' `read_len` mutant runs only on a panicked read and
+                        `pass_exports`' `>=` recomputes the same rows, both excluded in `.cargo/mutants.toml`
+                        - [ ] **S1bb1fsurv** its SWE-2 round (five tests and two exclusions; shipped code's tests),
+                          briefed (`.tmp/s1bb1fsurv_brief.md`, in `4cc-studio-temp/review_tests` at `f3013f0ce`),
+                          run once no Devin sidekick runs
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
