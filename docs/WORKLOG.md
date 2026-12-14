@@ -43,8 +43,7 @@ each line saying what it waits on.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
-  round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken but for the tooltips and the focus ring,
-  which need the window in front (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
+  round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
   (`s2autorunfix`), and Astra's round is ruled, ending its reviews (`A1autorun`), its fixes made
@@ -65,7 +64,7 @@ each line saying what it waits on.
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
-  per-task events that feed them (`runevents`), their SWE-2 round's first two parts ruled (`S1runcells`), its third running (`S1runevents`), and the
+  per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round owed, and the
   first test of a real compile into the cells is merged (`rundrop`), its round owed;
   the light bar on a cell in flight is merged (`runbar`), its round owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
@@ -75,7 +74,8 @@ each line saying what it waits on.
   answered (`4CBDSURV`); the pipeline over them and the strip (`CK4258`) passed its gates and left 6 mutants
   alive and a test that failed in its recheck's copy, all answered (`4258SURV`); the pipeline over them
   (`CK4258b`) passed its gates and left 7 mutants alive, answered and merged (`BB1FSURV`), its SWE-2 round owed;
-  the pipeline over them and the run's slices is running (`CK6AE7`).
+  the pipeline over them and the run's slices passed its gates and left 10 mutants alive (`CK6AE7`), to be
+  answered next.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Astra's round over both fixes is owed next.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
@@ -1109,7 +1109,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          grid's, its gap counted twice; a test draws three messages with the grid set in from the window's
          edge, seen failing on both. Four crates' tests, clippy, fmt and the text gates pass in the worktree
          (`.tmp/lead_verify.log`, `.tmp/text_gates.log` there)
-       - [/] **idcelllook** the built ID cell beside the draft's `idCell` and `rowMessage`, at each state a member
+       - [x] **idcelllook** the built ID cell beside the draft's `idCell` and `rowMessage`, at each state a member
          reaches (unlisted, typed, each note, the question beside a row's message, Checking). Taken in part
          2026-12-13 with `closelook2` (same build, an untagged `/egg/` export; captures and `zoom.png` in
          `4cc-studio-temp/look_idcell/`, the draft's by `.tmp/lead/idcell_draft_shot.py`): unlisted `???`,
@@ -1125,7 +1125,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          `idCell` has no Checking case (`7da7b0b2a`, `S1gridids`): plan sentence and DECISIONS entry added,
          and the `ui_decisions.html` card `id-cell-checking` shows both looks
          The draft's question was taken with 714, since its sample asks only for IDs 701 to 748
-         (`COMPILE_TEAMS`)
+         (`COMPILE_TEAMS`). The rest taken 2026-12-14 02:45 with the window in front, on the same build
+         (`look_idcell/run3/`): the tooltips of a listed ID ("From teams_list.txt"), an unlisted one
+         (`team_name_unknown: …`) and a refused one ("A team ID is a number from 701 to 920") read as the
+         draft's `title`s; a clicked field draws the draft's light ring inside the red border, and loses it
+         once Enter refuses the ID, as the draft's refused state does (`run3/zoom_focus.png`). Not taken: the
+         read-only data folder's note, whose words the grid's tests hold
        - [x] **idfolderfirst** Enter on a valid ID tests the data folder with a write before the reassign
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
@@ -1172,9 +1177,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          worker as it starts, its outcome from the writer as its batch commits. Merged (`sk/runevents`,
          `c4f0bba49`): SWE-2 Flash, 21 minutes, landed first time. The lead's part: the spec's event list
          and `FolderStatus` comments, TC-CLI-11 extended to the per-task statuses its new test proves
-         - [~] **S1runevents** the SWE-2 round over `runevents` (its loop, then Astra's round): part C of
+         - [x] **S1runevents** the SWE-2 round over `runevents` (its loop, then Astra's round): part C of
            the round shared with `S1runcells`, in `4cc-studio-temp/review_runcells` at `853382e35`
-           (`.tmp/s1runevents_brief.md`), running since 2026-12-14 02:20
+           (`.tmp/s1runevents_brief.md`), ran 2026-12-14 02:20 to 02:59, ruled 03:02: 5 accepted, one of reach
+           (a): a player whose one model part fails conversion while the rest is written ends red, where the
+           plan gives it done with errors (S1runcells-c5); the others a test gap and three docs. Its fixes go
+           to `s1runcellsfix`
        - [x] **runcells** 2026-12-14, the window's cells take the run's outcomes (`plans/team_compiler/gui.md`
          "Cell states", the paragraphs after the no-op compile; DECISIONS 2026-12-13), fed by events in its
          tests. Merged (`sk/runcells`, `90f99294c`): SWE-2 Flash, 31 minutes, landed first time. The lead's
@@ -1182,16 +1190,29 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          test 5 fixture had contradicted; a reset keeps `RunCells`' version rising, so the shown rows never
          meet an old count; the scope-to-cell match shared (`scope_target`); a `_` arm over `FolderStatus`
          named. Each fix seen red on its wrong version (`.tmp/lead/p84perturb/runcells_list.py`)
-         - [/] **S1runcells** the SWE-2 round over `runcells` (its loop, then Astra's round), in two parts
+         - [x] **S1runcells** the SWE-2 round over `runcells` (its loop, then Astra's round), in two parts
            of at most ~650 lines, run one after another in `4cc-studio-temp/review_runcells` at `853382e35`:
            the window's code (`.tmp/s1runcells_a_brief.md`, ran 2026-12-14 00:46 to 01:14, ruled 01:34:
-           6 accepted, three of reach (a), so a second round is owed once the fixes merge) and its tests
-           (`.tmp/s1runcells_b_brief.md`, ran 01:47 to 02:18, ruled 02:21: 14 accepted, all test gaps);
-           `S1runevents` is the round's part C
-           - [ ] **s1runcellsfix** part a's accepted concerns (`.tmp/duck_rulings.md`, S1runcells-a1 to
-             -a13): a compile clicked before the first check keeps its events until the rows come; a run's
-             finding raises its cell's ring; a finding the cell already holds is not added again; three
-             docs and a comment corrected; part b's test gaps (S1runcells-b1 to -b24) closed
+           6 accepted, three of reach (a)) and its tests (`.tmp/s1runcells_b_brief.md`, ran 01:47 to 02:18,
+           ruled 02:21: 14 accepted, all test gaps); `S1runevents` is the round's part C. Over the three
+           parts 25 accepted, four of reach (a), so the loop's second round is owed once the fixes merge
+           - [x] **s1runcellsfix** the round's accepted concerns (`.tmp/duck_rulings.md`, S1runcells-a1 to
+             -c13): a compile clicked before the first check keeps its events until the rows come; a run's
+             finding raises its cell's ring; a finding the cell already holds is not added again; a player
+             folder whose one model failed while the rest was written ends done with errors; docs corrected;
+             the test gaps closed, among them a task's processing reported only once a worker takes it.
+             SWE-2 Flash from 2026-12-14 03:05 in `4cc-studio-temp/sk_s1runcellsfix` (branch
+             `sk/s1runcellsfix` at `cb583c2e2`, brief `.tmp/brief_s1runcellsfix.md` there), ended 04:00 with
+             the crate's tests, clippy and fmt passing and 13 wrong versions seen red. Its two contradictions
+             accepted: the check reads a `.7z`'s models (my brief's premise was wrong, caught by the premise
+             assert it ordered), and the detail window shows a finding's code twice. My review found -b21 not
+             done (the unreached export still a second `/egg/`, blocked), the label's own task left untested
+             by the label test's rewrite (my brief named no case to keep: helium M5's last question), and an
+             unasked change to which packages count as written; a rework (`brief_s1runcellsfix_r1.md`, the
+             same session) from 04:03 to 04:14 answered all seven findings, each wrong version seen red. My rerun:
+             team_compiler 1,177 lib and 708 CLI tests, studio_core 685, clippy and fmt clean
+             (`.tmp/lead_verify.log` there). Merged 2026-12-14 (`7c28ce2d7`, merge `06e7d6d8d`)
+             - [ ] **S2runcells** the loop's second round, over `s1runcellsfix`
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time the cell was first drawn in flight,
          stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `6ae75a1e0`): SWE-2 Flash, 22
@@ -3994,23 +4015,25 @@ and no phase closes with one outstanding.
   (claude-config-share `0615750`, 2026-12-13): given only the SessionStart hook's output, it flagged a
   docs-only commit made before a compaction, which `rules/scripts-and-git.md` allows. Its test seen failing
   on the global files dropped and on the project's put first; the loop restarted on the new code at 21:23
-  - [ ] **S1ovrules** its SWE-2 round (a review tool: one round)
+  - [ ] **S1ovrules** its SWE-2 round (a review tool: one round), briefed as part A of `S1notesname`'s round
 - [x] **MIDSLEEP** 2026-12-13, the overseer's firing 238: a foreground `sleep 45` in the middle of a chain
   (`context_usage.py; sleep 45; tail ...`, 21:59) ran, where the harness blocks only a chain that starts with
   `sleep`; the same wait came back at 20:17 and 20:38, costing the turn its minutes each time. Fixed
   2026-12-13 in claude-config-share `f7032c6`: `background_guard.py` refuses a foreground `sleep` of more than
   `FOREGROUND_SLEEP_MAX` (5) seconds wherever it stands, naming `run_in_background` and Monitor; its tests
   seen red on five wrong versions (`.tmp/lead/bgperturb/perturb.py`)
-  - [ ] **S1midsleep** its one SWE-2 round (a hook)
+  - [ ] **S1midsleep** its one SWE-2 round (a hook), briefed as part B of `S1notesname`'s round
 - [x] **P83** 2026-12-13, every SWE review round asks for over-engineering (accepted on the proposals page,
   DECISIONS 2026-12-13): `swe_trio.py` ends each run's copy of the brief with `profiles/reviewer.md`'s
   paragraph, claude-config-share `d940660`; its test seen red on three wrong versions
   (`.tmp/lead/trioperturb/perturb.py`)
-  - [ ] **S1p83** its one SWE-2 round (a review tool)
+  - [ ] **S1p83** its one SWE-2 round (a review tool), briefed as part C of `S1notesname`'s round
 - [x] **NOTESNAME** 2026-12-14, the overseer's firing 240: the `runevents` and `runcells` briefs named a report
   file beside the run's note naming another, the difference `stripclose`'s C1 had found. Fixed in
   claude-config-share `50f7968`: `devin_sidekick.py` refuses a brief that names a `.notes.md` file
-  - [ ] **S1notesname** its one SWE-2 round (a sidekick tool), owed (the overseer's firing 242 found it missing)
+  - [ ] **S1notesname** its one SWE-2 round (a sidekick tool), owed (the overseer's firing 242 found it missing),
+    briefed as part D of one round with `S1ovrules`, `S1midsleep` and `S1p83` (`.tmp/s1sharetools_brief.md`,
+    run in claude-config-share's clone at `b0afce0`, with `S1timeguard` as part E)
 - [x] **STAGEDIT** 2026-12-14, the overseer's firing 242: twice in one night an edit I made in a sidekick's
   worktree after its `git add -A` was left out of the worktree's commit, which `just commit --in` takes from
   the index (`rundrop`'s premise edits, a second commit; `bb1fsurv`'s `.cargo/mutants.toml`, an amend), each
@@ -4019,11 +4042,18 @@ and no phase closes with one outstanding.
   committed whole; a commit in the main tree still only names what it left. Four tests, each seen red on its
   wrong version (`.tmp/lead/stagedit_list.py`, on a copy of `scripts/`); `commit_test.py` passes on Windows and
   in WSL
-  - [ ] **S1stagedit** its one SWE-2 round (a gate)
+  - [ ] **S1stagedit** its one SWE-2 round (a gate), briefed as part A of one round with `S1p84`
+    (`.tmp/s1stagedit_brief.md`, in `4cc-studio-temp/review_stagedit` at `cb583c2e2`)
+- [x] **TIMEGUARD** 2026-12-14, the overseer's firing 243: two notes in `.tmp/duck_rulings.md` gave times six
+  minutes ahead of the edits that wrote them (fixed to 02:29 and 02:30, read from the transcript), the third time
+  in one night a time was typed ahead of the clock; the time guard read only the worklog and memory files. Fixed
+  in claude-config-share `b0afce0`: it reads a file whose name holds `duck_rulings` too, its test seen red
+  before the change. Such a note now gives its date, since the guard reads no undated time without an event word
+  - [ ] **S1timeguard** its one SWE-2 round (a hook), briefed as part E of `S1notesname`'s round
 - [x] **P84** 2026-12-13, `just driver status` ends with the rolling order: the crates the rolling job would
   run next, each with its last check, its last kept run's length and the running total (accepted with its
   estimates, DECISIONS 2026-12-13); its test seen red on six wrong versions (`.tmp/lead/p84perturb/list.py`)
-  - [ ] **S1p84** its one SWE-2 round (the mutation machinery)
+  - [ ] **S1p84** its one SWE-2 round (the mutation machinery), briefed as part B of `S1stagedit`'s round
 - [ ] **PADIDX** 2026-12-01 (a failure, cause not found yet): in words session 2,
   `game.py pad-serve`'s virtual pad landed at XInput index 1 and none of its input reached
   PES 2017; the run stopped the server and started a replacement of its own on the same
@@ -11637,9 +11667,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         - [ ] **S1bb1fsurv** its SWE-2 round (five tests and two exclusions; shipped code's tests),
                           briefed (`.tmp/s1bb1fsurv_brief.md`, in `4cc-studio-temp/review_tests` at `f3013f0ce`),
                           run once no Devin sidekick runs
-                    - [~] **CK6AE7** the checkpoint pipeline over main past `CK4258b` (`just pipeline --remote`):
+                    - [x] **CK6AE7** the checkpoint pipeline over main past `CK4258b` (`just pipeline --remote`):
                       `a1autorunfix`, `rundrop`, `bb1fsurv` and `runbar`, merged since (the overseer's firing 242
-                      found it not started)
+                      found it not started). Ran 2026-12-14 02:29 to 03:35 (`.tmp/pipeline_ck6ae7.log`): the
+                      Linux gates passed (7,784 tests), `587a4f6a` passed the checkpoint, and 10 mutants survived
+                      (the log's "missed or timed out" list, lines 2463-2473)
+                      - [ ] **6AE7SURV** the 10 survivors, each answered by a test or a ruling once `s1runcellsfix`
+                        merges, since four sit in code it changes (`run_cells.rs`' `with_outcomes` label extend,
+                        `cell_place`'s `*`, `stamp`'s `+=`; `events.rs`' three `task_outcome` arms, ruled unreachable
+                        by S1runcells-c6); the others: `grid.rs` `saw_sweep`, `check/live.rs`' `rows_version` (0,
+                        1) and `poll`'s `+=`
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -12078,7 +12115,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         ("The folder cannot be read") has no test; the brief ordered none. Tests: export_upgrader 332, its
         CLI suite 155, the golden 3; clippy and fmt clean. Brief and report in `4cc-studio-temp/sk_euviewview`
         (`.tmp/brief_euviewview.md`, `.tmp/brief_euviewview.notes.md`)
-        - [~] **S1euviewview** its SWE-2 loop's first round (shipped code), then Astra's, with `share`'s.
+        - [/] **S1euviewview** its SWE-2 loop's first round (shipped code), then Astra's, with `share`'s.
           Briefed in `4cc-studio-temp/review_s1euviewview` at `ce28a6fe1`, so it reads the window as the
           later commits left it, in three parts, each started when the round before it ends: the slice's
           code (`.tmp/s1euviewview_a.md`, run 2026-12-13 02:03 to 02:33), its tests
@@ -12453,7 +12490,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`bc79upgrader`) and tests that row's `ready`
   - [ ] **testbuild** a build for the maintainer to try the Compiler's and the upgrader's windows, after which
     they turn on low consumption mode (asked 2026-12-13, no rush). First `stripline`, `stripcancel`, `stripclose` and
-    the Compiler's `run` land, ahead of the other slices; then a release build with both tools out of `CLI_ONLY`,
+    the Compiler's `run` land, ahead of the other slices (all merged by 2026-12-14); it waits only for
+    `s1runcellsfix`'s merge, whose fixes change what a tester's cells show, and not for the review rounds owed,
+    which their own loops answer, nor for the Devin queue, since it uses none; then a release build with both tools out of `CLI_ONLY`,
     edited in the build's own worktree only, walked as a member would, and a `tasks.html` card on what to try
     and what is not built yet
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
