@@ -319,20 +319,81 @@ pub fn probe(bytes: &[u8], format: SourceFormat) -> Result<Probe, ConvertError> 
         | SourceFormat::Bmp
         | SourceFormat::WebP
         | SourceFormat::Tga
-        | SourceFormat::Tiff => Ok(raster_probe(raster::dimensions(bytes, format)?)),
-        SourceFormat::Jxl => Ok(raster_probe(jpeg_xl::dimensions(bytes)?)),
+        | SourceFormat::Tiff => Ok(raster_probe(raster::header(bytes, format)?)),
+        SourceFormat::Jxl => Ok(raster_probe(jpeg_xl::header(bytes)?)),
     }
 }
 
 /// The probe of a source that carries one level, `(width, height)`: the
 /// chain conversion generates for it is the full one.
-fn raster_probe((width, height): (u32, u32)) -> Probe {
+fn raster_probe((width, height, _): (u32, u32, bool)) -> Probe {
     Probe {
         width,
         height,
         mipmaps: mips::chain_len(width, height),
         uncompressed: false,
     }
+}
+
+/// The size in the game's video memory of a source no WESYS wrapper holds,
+/// read from its header alone: a DDS's payload (its length less its header,
+/// 148 bytes when its FourCC is `DX10`, else 128); an FTEX's levels'
+/// unpacked length; a texture in a picture format the DDS the compile makes
+/// of it — the full mip chain, each level `ceil(w/4) * ceil(h/4)` blocks of 8
+/// bytes (DXT1) when its header shows no alpha and `role` is
+/// [`TextureRole::Color`], else 16 (DXT5).
+///
+/// # Errors
+///
+/// What [`probe`] returns for a header it cannot read, and `ftex`'s errors
+/// for an FTEX whose records cannot be read.
+pub fn vram_size(
+    bytes: &[u8],
+    format: SourceFormat,
+    role: TextureRole,
+) -> Result<u64, ConvertError> {
+    match format {
+        SourceFormat::Dds => {
+            let header = if bytes.get(84..88) == Some(b"DX10") {
+                148
+            } else {
+                128
+            };
+            Ok(bytes.len().saturating_sub(header) as u64)
+        }
+        SourceFormat::Ftex => Ok(ftex::unpacked_len(bytes)?),
+        SourceFormat::Png
+        | SourceFormat::Jpeg
+        | SourceFormat::Bmp
+        | SourceFormat::WebP
+        | SourceFormat::Tga
+        | SourceFormat::Tiff => {
+            let (width, height, has_alpha) = raster::header(bytes, format)?;
+            Ok(picture_vram(width, height, has_alpha, role))
+        }
+        SourceFormat::Jxl => {
+            let (width, height, has_alpha) = jpeg_xl::header(bytes)?;
+            Ok(picture_vram(width, height, has_alpha, role))
+        }
+    }
+}
+
+/// The VRAM size of the DDS a picture-format texture compiles to: DXT1 when
+/// it carries no alpha and `role` is [`TextureRole::Color`], DXT5 otherwise,
+/// over the full mip chain `mips::chain_len` gives.
+fn picture_vram(width: u32, height: u32, has_alpha: bool, role: TextureRole) -> u64 {
+    let block_bytes: u8 = match (has_alpha, role) {
+        (false, TextureRole::Color) => 8,
+        _ => 16,
+    };
+    let mut total = 0u64;
+    let (mut width, mut height) = (width, height);
+    for _ in 0..mips::chain_len(width, height) {
+        let blocks = u64::from(width.div_ceil(4)) * u64::from(height.div_ceil(4));
+        total += blocks * u64::from(block_bytes);
+        (width, height) = mips::halved(width, height);
+    }
+    total
 }
 
 /// The `usize` length of a buffer a texture dimension declares. On a
@@ -2639,5 +2700,173 @@ mod tests {
             decode(&JXL_LOSSLESS[..20], SourceFormat::Jxl),
             Err(ConvertError::Truncated)
         ));
+    }
+
+    /// `image` encoded as `format`, `rgba` picking the alpha-carrying layout.
+    fn picture(format: SourceFormat, width: u32, height: u32, rgba: bool) -> Vec<u8> {
+        use image::{DynamicImage, ImageBuffer, Rgb, Rgba};
+        let image_format = match format {
+            SourceFormat::Png => image::ImageFormat::Png,
+            SourceFormat::Jpeg => image::ImageFormat::Jpeg,
+            SourceFormat::Tga => image::ImageFormat::Tga,
+            other => panic!("no encoder for {other:?}"),
+        };
+        let mut out = std::io::Cursor::new(Vec::new());
+        if rgba {
+            DynamicImage::ImageRgba8(ImageBuffer::from_pixel(
+                width,
+                height,
+                Rgba([200, 30, 40, 128]),
+            ))
+        } else {
+            DynamicImage::ImageRgb8(ImageBuffer::from_pixel(width, height, Rgb([200, 30, 40])))
+        }
+        .write_to(&mut out, image_format)
+        .unwrap();
+        out.into_inner()
+    }
+
+    /// A PNG's CRC-32 (the reflected IEEE polynomial).
+    fn crc32(bytes: &[u8]) -> u32 {
+        let mut crc = !0u32;
+        for &byte in bytes {
+            crc ^= u32::from(byte);
+            for _ in 0..8 {
+                crc = (crc >> 1) ^ (0xEDB8_8320 & (0u32.wrapping_sub(crc & 1)));
+            }
+        }
+        !crc
+    }
+
+    /// A zlib stream of `data` as stored (uncompressed) deflate blocks.
+    fn zlib_stored(data: &[u8]) -> Vec<u8> {
+        fn adler32(bytes: &[u8]) -> u32 {
+            let (mut a, mut b) = (1u32, 0u32);
+            for &byte in bytes {
+                a = (a + u32::from(byte)) % 65521;
+                b = (b + a) % 65521;
+            }
+            (b << 16) | a
+        }
+        let mut out = vec![0x78, 0x01];
+        let chunks: Vec<&[u8]> = data.chunks(65535).collect();
+        for (index, chunk) in chunks.iter().enumerate() {
+            out.push(u8::from(index + 1 == chunks.len()));
+            out.extend_from_slice(&(chunk.len() as u16).to_le_bytes());
+            out.extend_from_slice(&(!(chunk.len() as u16)).to_le_bytes());
+            out.extend_from_slice(chunk);
+        }
+        out.extend_from_slice(&adler32(data).to_be_bytes());
+        out
+    }
+
+    /// A `width`x`height` 8-bit RGB PNG carrying a `tRNS` chunk, which the
+    /// `image` encoder cannot write: its chunks are laid by hand, the IDAT a
+    /// stored-deflate zlib stream of one filter-0 scanline per row.
+    fn png_trns(width: u32, height: u32) -> Vec<u8> {
+        let chunk = |kind: &[u8; 4], data: &[u8]| {
+            let mut out = (data.len() as u32).to_be_bytes().to_vec();
+            out.extend_from_slice(kind);
+            out.extend_from_slice(data);
+            out.extend_from_slice(&crc32(&out[4..]).to_be_bytes());
+            out
+        };
+        let mut ihdr = Vec::new();
+        ihdr.extend_from_slice(&width.to_be_bytes());
+        ihdr.extend_from_slice(&height.to_be_bytes());
+        ihdr.extend_from_slice(&[8, 2, 0, 0, 0]);
+        let mut scanlines = Vec::with_capacity(height as usize * (width as usize * 3 + 1));
+        for _ in 0..height {
+            scanlines.push(0);
+            scanlines.extend(std::iter::repeat_n([200, 30, 40], width as usize).flatten());
+        }
+        let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+        png.extend(chunk(b"IHDR", &ihdr));
+        png.extend(chunk(b"tRNS", &[0, 0, 0, 0, 0, 0]));
+        png.extend(chunk(b"IDAT", &zlib_stored(&scanlines)));
+        png.extend(chunk(b"IEND", &[]));
+        png
+    }
+
+    /// The VRAM size of a picture-format texture: the DDS the compile makes
+    /// of it, DXT1 without alpha and `Color`, DXT5 otherwise, over the full
+    /// mip chain — 8 or 16 bytes a `ceil(w/4) * ceil(h/4)` block.
+    #[test]
+    fn vram_size_counts_a_picture_as_the_dds_the_compile_makes() {
+        // 256x256 chains to 5,463 blocks; 100x60 to 517.
+        for (bytes, format, role, expected) in [
+            (
+                picture(SourceFormat::Png, 256, 256, false),
+                SourceFormat::Png,
+                TextureRole::Color,
+                5_463 * 8,
+            ),
+            (
+                picture(SourceFormat::Png, 256, 256, true),
+                SourceFormat::Png,
+                TextureRole::Color,
+                5_463 * 16,
+            ),
+            (
+                png_trns(256, 256),
+                SourceFormat::Png,
+                TextureRole::Color,
+                5_463 * 16,
+            ),
+            (
+                picture(SourceFormat::Png, 256, 256, false),
+                SourceFormat::Png,
+                TextureRole::Normal,
+                5_463 * 16,
+            ),
+            (
+                picture(SourceFormat::Png, 100, 60, false),
+                SourceFormat::Png,
+                TextureRole::Color,
+                517 * 8,
+            ),
+            (
+                picture(SourceFormat::Jpeg, 256, 256, false),
+                SourceFormat::Jpeg,
+                TextureRole::Color,
+                5_463 * 8,
+            ),
+            (
+                picture(SourceFormat::Tga, 256, 256, true),
+                SourceFormat::Tga,
+                TextureRole::Color,
+                5_463 * 16,
+            ),
+            // The crate's grey-alpha JPEG XL fixture is 32x16: 45 blocks.
+            (
+                JXL_GREY_ALPHA.to_vec(),
+                SourceFormat::Jxl,
+                TextureRole::Color,
+                45 * 16,
+            ),
+        ] {
+            assert_eq!(
+                vram_size(&bytes, format, role).unwrap(),
+                expected,
+                "{format:?} {role:?}"
+            );
+        }
+    }
+
+    /// A DDS's VRAM size is its payload: the length less its header, 148
+    /// bytes when the FourCC is `DX10`, else 128.
+    #[test]
+    fn vram_size_of_a_dds_is_its_payload() {
+        let payload = BC1.len() - 128;
+        assert_eq!(
+            vram_size(BC1, SourceFormat::Dds, TextureRole::Color).unwrap(),
+            payload as u64
+        );
+        let mut dx10 = vec![0u8; 200];
+        dx10[84..88].copy_from_slice(b"DX10");
+        assert_eq!(
+            vram_size(&dx10, SourceFormat::Dds, TextureRole::Color).unwrap(),
+            52
+        );
     }
 }

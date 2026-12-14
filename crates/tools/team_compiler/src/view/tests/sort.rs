@@ -3,20 +3,23 @@
 
 use std::fs::File;
 
-use export_grid::{CellSize, Line, SizeKind};
+use export_grid::{CellSize, Line, SizeKind, Unit};
 use studio_core::Severity;
 
+use super::sizes::flat_png;
 use super::toolbar::colour_of;
 use super::*;
 use crate::view::sort::{Sort, order};
 
-/// A row for the sort tests: `key`'s label measuring `export` bytes on disk
-/// (`None` unmeasured), one player cell measuring `player` bytes, `label_messages`
-/// on the label and `cell_messages` on the player cell.
+/// A row for the sort tests: `key`'s label measuring `export` bytes (`export_vram`
+/// in VRAM, `None` unmeasured), one player cell measuring `player` bytes the same
+/// way, `label_messages` on the label and `cell_messages` on the player cell.
 fn sized_row(
     key: &str,
     export: Option<u64>,
     player: Option<u64>,
+    export_vram: Option<u64>,
+    player_vram: Option<u64>,
     label_messages: Vec<Message>,
     cell_messages: Vec<Message>,
 ) -> Row {
@@ -24,6 +27,7 @@ fn sized_row(
         size: export.map(|disk| CellSize {
             kind: SizeKind::Export,
             disk,
+            vram: export_vram,
         }),
         messages: label_messages,
         ..Cell::new(key, CellState::FullOk)
@@ -32,6 +36,7 @@ fn sized_row(
         size: player.map(|disk| CellSize {
             kind: SizeKind::Player,
             disk,
+            vram: player_vram,
         }),
         messages: cell_messages,
         ..Cell::new("01", CellState::FullOk)
@@ -58,11 +63,21 @@ fn order_sorts_the_rows_by_the_picked_key() {
     let mb = 1_048_576_u64;
     let rows = || {
         vec![
-            sized_row("A", Some(100 * mb), Some(40 * mb), vec![], vec![]),
+            sized_row(
+                "A",
+                Some(100 * mb),
+                Some(40 * mb),
+                None,
+                None,
+                vec![],
+                vec![],
+            ),
             sized_row(
                 "B",
                 Some(400 * mb),
                 Some(8 * mb),
+                None,
+                None,
                 vec![finding("player_unlisted", Severity::Warning)],
                 vec![],
             ),
@@ -70,10 +85,12 @@ fn order_sorts_the_rows_by_the_picked_key() {
                 "C",
                 Some(200 * mb),
                 Some(12 * mb),
+                None,
+                None,
                 vec![],
                 vec![finding("fpc_conflict", Severity::Error)],
             ),
-            sized_row("D", None, None, vec![], vec![]),
+            sized_row("D", None, None, None, None, vec![], vec![]),
         ]
     };
     for (sort, expected) in [
@@ -83,10 +100,57 @@ fn order_sorts_the_rows_by_the_picked_key() {
         (Sort::FolderOrder, ["A", "B", "C", "D"]),
     ] {
         let mut rows = rows();
-        order(&mut rows, sort);
+        order(&mut rows, sort, Unit::Disk);
         let keys: Vec<&str> = rows.iter().map(|row| row.key.as_str()).collect();
         assert_eq!(keys, expected, "{sort:?}");
     }
+}
+
+// The VRAM unit: the size sorts compare `bytes(Unit::Vram)`, whose order here
+// differs from disk's under both keys.
+#[test]
+fn order_compares_vram_sizes_in_the_vram_unit() {
+    let mb = 1_048_576_u64;
+    let make_rows = || {
+        vec![
+            sized_row(
+                "A",
+                Some(100 * mb),
+                Some(40 * mb),
+                Some(900),
+                Some(10),
+                vec![],
+                vec![],
+            ),
+            sized_row(
+                "B",
+                Some(400 * mb),
+                Some(8 * mb),
+                Some(10),
+                Some(900),
+                vec![],
+                vec![],
+            ),
+            sized_row(
+                "C",
+                Some(200 * mb),
+                Some(12 * mb),
+                Some(500),
+                Some(400),
+                vec![],
+                vec![],
+            ),
+            sized_row("D", None, None, None, None, vec![], vec![]),
+        ]
+    };
+    let mut rows = make_rows();
+    order(&mut rows, Sort::LargestExport, Unit::Vram);
+    let keys: Vec<&str> = rows.iter().map(|row| row.key.as_str()).collect();
+    assert_eq!(keys, ["A", "C", "B", "D"], "Largest export by VRAM");
+    let mut rows = make_rows();
+    order(&mut rows, Sort::LargestPlayer, Unit::Vram);
+    let keys: Vec<&str> = rows.iter().map(|row| row.key.as_str()).collect();
+    assert_eq!(keys, ["B", "C", "A", "D"], "Largest player by VRAM");
 }
 
 /// The scene of the window tests: /a/'s export first in folder order, /co/'s
@@ -201,5 +265,46 @@ fn a_second_check_keeps_the_picked_sort() {
     assert!(
         label_top(&nodes, "/co/") < label_top(&nodes, "/a/"),
         "the second check's rows keep Largest export's order"
+    );
+}
+
+/// `sort_sandbox`'s scene plus eight of the flat PNGs in /a/'s player: /co/
+/// stays the heavier export on disk (its 40 MB `big.bin`, a file the check
+/// never opens so its VRAM falls back to its disk size), /a/ the heavier in
+/// VRAM (8 x 5,592,432 bytes).
+fn vram_sort_sandbox(test: &str) -> ScratchFolder {
+    let temp = sort_sandbox(test);
+    let png = flat_png();
+    for index in 1..=8 {
+        add_file(
+            temp.path(),
+            &format!("a Midcup Sort/Players/01 - A/vram{index:02}.png"),
+            &png,
+        );
+    }
+    temp
+}
+
+// TC-GUI-30, the VRAM unit: with Sizes on and Largest export picked, /co/
+// leads on disk; a click on VRAM re-sorts the shown rows, /a/ leading.
+#[test]
+fn picking_vram_re_sorts_the_rows_by_vram_size() {
+    let temp = vram_sort_sandbox("view_sort_vram");
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    let nodes = click_labeled(&mut window, &nodes, "Sizes", &mut tool, &ctx);
+    let nodes = pick_sort(&mut window, &nodes, &mut tool, &ctx, "Largest export");
+    assert!(
+        label_top(&nodes, "/co/") < label_top(&nodes, "/a/"),
+        "premise: Largest export on disk draws /co/ first"
+    );
+
+    let nodes = click_labeled(&mut window, &nodes, "VRAM", &mut tool, &ctx);
+
+    assert!(
+        label_top(&nodes, "/a/") < label_top(&nodes, "/co/"),
+        "Largest export on VRAM draws /a/, the heavier in video memory, first"
     );
 }

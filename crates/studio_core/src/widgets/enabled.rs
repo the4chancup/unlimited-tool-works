@@ -58,6 +58,18 @@ pub fn add_enabled_ui<R>(
     scope
 }
 
+/// Draws the held choice of a disabled toggle or selector as a disabled
+/// button (the drafts' `.sel.on` inside `.off`). Called inside the
+/// disabled scope, it gives the selection the resting button's fill and
+/// text, which the scope then fades as it fades any button: left alone,
+/// the selection's blue at half still reads as a control live.
+pub fn lock_selection(ui: &mut egui::Ui) {
+    let resting = ui.visuals().widgets.inactive;
+    let selection = &mut ui.visuals_mut().selection;
+    selection.bg_fill = resting.weak_bg_fill;
+    selection.stroke.color = resting.fg_stroke.color;
+}
+
 /// Draws the resting widgets' text in `ui` in the palette's `disabled_text`
 /// and takes their edge: a disabled control draws none. Only the resting
 /// state is set, the one a disabled widget draws in.

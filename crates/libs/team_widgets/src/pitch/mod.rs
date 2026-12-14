@@ -14,12 +14,14 @@ use pes_savefile::model::formation_rule::{MOVABLE_X, MOVABLE_Y};
 use pes_savefile::model::tactics::{Formation, FormationSlot, TeamTactics};
 use pes_version::PesVersion;
 use studio_core::theme::{self, Palette};
-use studio_core::widgets::{add_enabled_ui, cycle_choice, resting_edge, wheel_steps};
+use studio_core::widgets::{
+    add_enabled_ui, cycle_choice, lock_selection, resting_edge, wheel_steps,
+};
 
 use crate::names::append_name;
 use crate::tactics::{
-    Assign, FieldedMark, OpenSlot, RosterRow, TacticsView, bar_selector_spacing, lock_selection,
-    name_at, raw_name_at, toggle_edges,
+    Assign, FieldedMark, OpenSlot, RosterRow, TacticsView, bar_selector_spacing, name_at,
+    raw_name_at, toggle_edges,
 };
 
 /// The position a marker released on the grass takes.

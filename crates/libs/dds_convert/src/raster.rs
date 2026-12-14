@@ -64,14 +64,20 @@ fn decode_image(bytes: &[u8], format: SourceFormat) -> Result<DynamicImage, Conv
     Ok(image::load_from_memory_with_format(bytes, image_format)?)
 }
 
-/// The width and height a raster buffer's header declares, read through the
-/// same decoder `decode_image` uses, without decoding a pixel.
-pub(crate) fn dimensions(bytes: &[u8], format: SourceFormat) -> Result<(u32, u32), ConvertError> {
+/// The width, height and alpha of a raster buffer's header, read through the
+/// same decoder `decode_image` uses, without decoding a pixel. For a PNG the
+/// decoder's `EXPAND` turns a `tRNS` chunk into an alpha channel, which
+/// `color_type` then reports.
+pub(crate) fn header(bytes: &[u8], format: SourceFormat) -> Result<(u32, u32, bool), ConvertError> {
     if format == SourceFormat::Tga {
-        return Ok(tga_decoder(bytes)?.dimensions());
+        let decoder = tga_decoder(bytes)?;
+        let (width, height) = decoder.dimensions();
+        return Ok((width, height, decoder.color_type().has_alpha()));
     }
     let image_format = image_format(format).ok_or(ConvertError::Unsupported("raster format"))?;
-    Ok(ImageReader::with_format(Cursor::new(bytes), image_format).into_dimensions()?)
+    let decoder = ImageReader::with_format(Cursor::new(bytes), image_format).into_decoder()?;
+    let (width, height) = decoder.dimensions();
+    Ok((width, height, decoder.color_type().has_alpha()))
 }
 
 /// Whether a TIFF's first IFD declares ExtraSamples = 1 (associated —

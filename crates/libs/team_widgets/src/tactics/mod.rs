@@ -17,7 +17,7 @@ use pes_savefile::schema::{instruction, schema_for};
 use pes_version::PesVersion;
 use studio_core::theme::{self, Palette};
 use studio_core::widgets::{
-    add_enabled, add_enabled_ui, checkbox, combo_item, cycle_choice, resting_edge,
+    add_enabled, add_enabled_ui, checkbox, combo_item, cycle_choice, lock_selection, resting_edge,
     slider as suite_slider, step_choice, wheel_steps,
 };
 
@@ -490,18 +490,6 @@ pub(crate) fn bar_selector_spacing(ui: &mut egui::Ui) {
     spacing.item_spacing.x = 2.0;
     spacing.button_padding.x = 5.0;
     spacing.interact_size.y = 17.0;
-}
-
-/// Draws the held choice of a disabled toggle or selector as a disabled
-/// button (the drafts' `.sel.on` inside `.off`). Called inside the
-/// disabled scope, it gives the selection the resting button's fill and
-/// text, which the scope then fades as it fades any button: left alone,
-/// the selection's blue at half still reads as a control live.
-pub(crate) fn lock_selection(ui: &mut egui::Ui) {
-    let resting = ui.visuals().widgets.inactive;
-    let selection = &mut ui.visuals_mut().selection;
-    selection.bg_fill = resting.weak_bg_fill;
-    selection.stroke.color = resting.fg_stroke.color;
 }
 
 /// The Fluid formation switch of the preset bar (the draft's `fluid`,

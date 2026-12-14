@@ -3,7 +3,7 @@ use std::time::Duration;
 use color_tools::icon::pattern_shapes;
 
 use super::*;
-use crate::cells::{CellSize, KitIcon, SizeKind, TextSize, look, size_fill};
+use crate::cells::{CellSize, KitIcon, SizeKind, TextSize, Unit, look, size_fill};
 use crate::testing::{
     COLUMNS, Drawn, GROUPS, Headless, dark, lines, press, release, text_shape, wheel,
 };
@@ -87,6 +87,7 @@ fn plain_with(
         Painting {
             checking,
             colouring,
+            unit: Unit::Disk,
         },
         &mut Detail::default(),
         &mut sources,
@@ -1533,11 +1534,13 @@ fn sized_row() -> Row {
     first.size = Some(CellSize {
         kind: SizeKind::Player,
         disk: 40 * 1_048_576,
+        vram: Some(5 * 1_048_576),
     });
     row.label.outline = Some(Outline::Warning);
     row.label.size = Some(CellSize {
         kind: SizeKind::Export,
         disk: 400 * 1_048_576,
+        vram: Some(6 * 1_048_576),
     });
     row
 }

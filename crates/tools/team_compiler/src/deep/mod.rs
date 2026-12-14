@@ -149,6 +149,11 @@ pub(crate) struct ContentPass {
     /// folder path: an invalid settings file holds back the player's whole look, so the
     /// patch's entries for his players hold no `[appearance]`.
     pub(crate) settings_refused: BTreeSet<ScopePath>,
+    /// Each file the pass read, by its export path, with its size in the game's video
+    /// memory in bytes (`file_outcome`): a WESYS-wrapped file's declared unpacked length,
+    /// a texture's header-read DDS size. A file whose bytes give no size is not among
+    /// them.
+    pub(crate) vram: BTreeMap<ScopePath, u64>,
 }
 
 impl ContentPass {
@@ -161,7 +166,7 @@ impl ContentPass {
     }
 
     /// `other`'s findings after this pass's, and its weighted models, metal models, material
-    /// names and hidden models with this pass's.
+    /// names, hidden models, settings and VRAM sizes with this pass's.
     fn append(&mut self, other: ContentPass) {
         self.findings.extend(other.findings);
         self.hand_weighted.extend(other.hand_weighted);
@@ -170,6 +175,7 @@ impl ContentPass {
         self.hidden_models.extend(other.hidden_models);
         self.settings.extend(other.settings);
         self.settings_refused.extend(other.settings_refused);
+        self.vram.extend(other.vram);
     }
 }
 
@@ -469,12 +475,10 @@ pub(crate) fn content_findings(
             if let Some(portrait) = &player.portrait
                 && !referees
             {
-                findings.extend(portrait_findings(
-                    content,
-                    portrait,
-                    &relative(&portrait.path, folder),
-                    engine,
-                ));
+                let found =
+                    portrait_findings(content, portrait, &relative(&portrait.path, folder), engine);
+                findings.extend(found.findings);
+                pass.vram.extend(found.vram);
             }
             // The player's settings are his `settings.toml`'s joined with his
             // `ingame_face.toml`'s keys: one file refused leaves the other's keys in
@@ -597,17 +601,21 @@ pub(crate) fn content_findings(
         .iter()
         .filter(|file| is_direct_root_folder_file(&file.path));
     for file in collars {
-        findings.extend(collar_findings(content, file, version));
+        let found = collar_findings(content, file, version);
+        findings.extend(found.findings);
+        pass.vram.extend(found.vram);
     }
     for (slot, file) in &export.portraits {
-        findings.extend(portrait_findings(content, file, file.path.name(), engine));
+        let found = portrait_findings(content, file, file.path.name(), engine);
+        findings.extend(found.findings);
+        pass.vram.extend(found.vram);
         if let Some(folder_portrait) = folder_portrait(export, *slot) {
             findings.extend(portrait_conflict(content, folder_portrait, file));
         }
     }
     // An `all/` texture is read once, however many kits inherit it, and its findings are kept
     // by its path; each inheriting kit gets them on its own scope.
-    let mut inherited: BTreeMap<&str, Vec<ContentFinding>> = BTreeMap::new();
+    let mut inherited: BTreeMap<&str, ContentPass> = BTreeMap::new();
     let fpc = EffectiveTeamKitFpc::of(export);
     for kit in export.kits.kits.values() {
         findings.extend(kit_config_findings(content, kit, version, fpc));
@@ -633,21 +641,25 @@ pub(crate) fn content_findings(
                 continue;
             };
             match texture.source {
-                KitTextureSource::Own => findings.extend(file_findings(
-                    content,
-                    &texture.file,
-                    checked,
-                    &scope,
-                    Disposition::DropFolder,
-                    &relative(&texture.file.path, &kit.path),
-                    engine,
-                )),
+                KitTextureSource::Own => {
+                    let found = file_outcome(
+                        content,
+                        &texture.file,
+                        checked,
+                        &scope,
+                        Disposition::DropFolder,
+                        &relative(&texture.file.path, &kit.path),
+                        engine,
+                    );
+                    findings.extend(found.findings);
+                    pass.vram.extend(found.vram);
+                }
                 KitTextureSource::Shared => {
                     // Named by its path in the export, so the member sees it is not in the
                     // kit's own folder.
                     let path = texture.file.path.as_str();
                     let found = inherited.entry(path).or_insert_with(|| {
-                        file_findings(
+                        file_outcome(
                             content,
                             &texture.file,
                             checked,
@@ -657,10 +669,12 @@ pub(crate) fn content_findings(
                             engine,
                         )
                     });
-                    findings.extend(found.iter().map(|finding| ContentFinding {
+                    findings.extend(found.findings.iter().map(|finding| ContentFinding {
                         scope: scope.clone(),
                         ..finding.clone()
                     }));
+                    pass.vram
+                        .extend(found.vram.iter().map(|(path, size)| (path.clone(), *size)));
                 }
             }
         }
@@ -673,7 +687,7 @@ pub(crate) fn content_findings(
         let file = &logo.file;
         let format = texture_format(file.path.name())
             .expect("a logo is classified a texture by an extension `dds_convert` accepts");
-        findings.extend(file_findings(
+        let found = file_outcome(
             content,
             file,
             Checked::Logo(format),
@@ -681,7 +695,9 @@ pub(crate) fn content_findings(
             Disposition::DropFile,
             file.path.name(),
             engine,
-        ));
+        );
+        findings.extend(found.findings);
+        pass.vram.extend(found.vram);
     }
     if let Some(colors) = &export.root.team_colors {
         findings.extend(colors_findings(content, colors, TEAM_COLORS));
@@ -1651,24 +1667,14 @@ pub(crate) fn named_on_folder(path: &ScopePath, folder: &ScopePath) -> String {
 /// and never passes through. Its conversion would leave nothing of it, and dropping it here,
 /// before any task is planned, keeps every task from naming it: the task converting a model is
 /// not always the one naming it (a Common model's linking face, a shared folder's merge).
-fn file_findings(
-    content: &ContentSource,
-    file: &FileDescriptor,
-    checked: Checked,
-    scope: &IssueScope,
-    disposition: Disposition,
-    name: &str,
-    engine: Engine,
-) -> Vec<ContentFinding> {
-    file_outcome(content, file, checked, scope, disposition, name, engine).findings
-}
-
-/// `file_findings`, with `file` among the pass's weighted models when it is a model that parses
-/// and carries hand weights (`ContentPass::hand_weighted`), among its metal models when it is an
-/// FMDL that parses and holds a metal material (`ContentPass::metal_models`), among its hidden
-/// models when it gets `model_hidden_dropped` (`ContentPass::hidden_models`), and with its
-/// material names when it is a pre-Fox model or material set that parses
-/// (`ContentPass::materials`).
+///
+/// The pass returned holds those findings, and `file` among its weighted models when it is a
+/// model that parses and carries hand weights (`ContentPass::hand_weighted`), among its metal
+/// models when it is an FMDL that parses and holds a metal material (`ContentPass::metal_models`),
+/// among its hidden models when it gets `model_hidden_dropped` (`ContentPass::hidden_models`),
+/// with its material names when it is a pre-Fox model or material set that parses
+/// (`ContentPass::materials`), and, unless it is a logo, with its VRAM size (`ContentPass::vram`)
+/// when its bytes give one.
 fn file_outcome(
     content: &ContentSource,
     file: &FileDescriptor,
@@ -1692,6 +1698,23 @@ fn file_outcome(
         Ok(bytes) => bytes,
         Err(unread) => return ContentPass::findings_only(vec![unread]),
     };
+    // The file's size in the game's video memory, read from the bytes already held: a
+    // WESYS wrapper's declared unpacked length, else a texture's header-read DDS size.
+    // A logo adds nothing, and neither does a model that is not wrapped.
+    let mut vram = BTreeMap::new();
+    if !matches!(checked, Checked::Logo(_)) {
+        if let Some(unpacked) = wezlib::unpacked_len(&bytes) {
+            vram.insert(file.path.clone(), u64::from(unpacked));
+        } else if let Checked::Texture(format, _) = checked
+            && let Ok(size) = dds_convert::vram_size(
+                &bytes,
+                format,
+                crate::processing::texture_role(file_stem(name)),
+            )
+        {
+            vram.insert(file.path.clone(), size);
+        }
+    }
     let kind = match checked {
         Checked::Model(kind) => kind,
         Checked::Texture(format, rule) => {
@@ -1719,7 +1742,11 @@ fn file_outcome(
                 })
                 .into_iter()
                 .collect();
-            return ContentPass::findings_only(found);
+            return ContentPass {
+                findings: found,
+                vram,
+                ..ContentPass::default()
+            };
         }
         Checked::Logo(format) => {
             let found = dds_convert::decode(&bytes, format)
@@ -1744,12 +1771,16 @@ fn file_outcome(
                 ModelKind::Fmdl | ModelKind::PreFoxModel => Code::ModelBroken,
                 ModelKind::Mtl => Code::MtlBroken,
             };
-            return ContentPass::findings_only(vec![finding(
-                broken.as_str(),
-                vec![("file", name.to_owned()), ("error", error)],
-                disposition,
-                false,
-            )]);
+            return ContentPass {
+                findings: vec![finding(
+                    broken.as_str(),
+                    vec![("file", name.to_owned()), ("error", error)],
+                    disposition,
+                    false,
+                )],
+                vram,
+                ..ContentPass::default()
+            };
         }
     };
     let mut findings: Vec<ContentFinding> = summed(read.fired)
@@ -1859,6 +1890,7 @@ fn file_outcome(
         hidden_models,
         settings: BTreeMap::new(),
         settings_refused: BTreeSet::new(),
+        vram,
     }
 }
 
@@ -3672,6 +3704,50 @@ mod tests {
                 "./hair.dds",
                 "card"
             )]
+        );
+    }
+
+    // Every place the pass reads a texture records the file's VRAM size, an
+    // 8x8 RGBA PNG as the DXT5 the compile makes of it (its chain's 7 blocks of
+    // 16 bytes, 112); a WESYS-wrapped model records its declared unpacked length.
+    #[test]
+    fn the_pass_records_each_read_files_vram_size() {
+        let temp = scratch("deep_vram");
+        let png = dds_convert::encode_png(&[200, 30, 40, 128].repeat(64), 8, 8).unwrap();
+        let model = pre_fox_fixture("community_empty_geometry_boots.wesys.model");
+        let model_vram = u64::from(wezlib::unpacked_len(&model).unwrap());
+        let pass = pass_for(
+            PesVersion::Pes21,
+            temp.path(),
+            &[
+                ("Players/05 - B/skin.png", png.clone()),
+                ("Players/05 - B/portrait.png", png.clone()),
+                ("Players/05 - B/Crocs.boots", Vec::new()),
+                ("Players/05 - B/boots.model", model.clone()),
+                ("Boots/Crocs/boots.png", png.clone()),
+                ("Kits/p1/kit.png", png.clone()),
+                ("Kits/all/kit_back.png", png.clone()),
+                ("Common/skin.png", png.clone()),
+                ("Portraits/05.png", png.clone()),
+            ],
+            &[],
+            &["kit_textures_inherited"],
+        );
+        for file in [
+            "Players/05 - B/skin.png",
+            "Players/05 - B/portrait.png",
+            "Boots/Crocs/boots.png",
+            "Kits/p1/kit.png",
+            "Kits/all/kit_back.png",
+            "Common/skin.png",
+            "Portraits/05.png",
+        ] {
+            assert_eq!(pass.vram.get(&path(file)), Some(&112), "{file}'s VRAM size");
+        }
+        assert_eq!(
+            pass.vram.get(&path("Players/05 - B/boots.model")),
+            Some(&model_vram),
+            "the wrapped model's unpacked length"
         );
     }
 }

@@ -42,6 +42,12 @@ pub fn is_wrapped(bytes: &[u8]) -> bool {
     bytes.len() >= HEADER_LEN && bytes[3..8] == *b"WESYS"
 }
 
+/// The uncompressed length the WESYS header of `bytes` declares, `None` when
+/// `bytes` is not wrapped ([`is_wrapped`]).
+pub fn unpacked_len(bytes: &[u8]) -> Option<u32> {
+    is_wrapped(bytes).then(|| u32::from_le_bytes([bytes[12], bytes[13], bytes[14], bytes[15]]))
+}
+
 /// Unwraps and inflates a WESYS buffer. At most one byte past the declared
 /// uncompressed length is inflated, so a stream longer than the header
 /// says is [`Error::LengthMismatch`] without being held whole. Errors when
@@ -49,10 +55,9 @@ pub fn is_wrapped(bytes: &[u8]) -> bool {
 /// corrupt ([`Error::Zlib`]), or the payload length differs from the
 /// header's uncompressed length ([`Error::LengthMismatch`]).
 pub fn decompress(bytes: &[u8]) -> Result<Vec<u8>, Error> {
-    if !is_wrapped(bytes) {
+    let Some(expected) = unpacked_len(bytes) else {
         return Err(Error::NotWrapped);
-    }
-    let expected = u32::from_le_bytes([bytes[12], bytes[13], bytes[14], bytes[15]]);
+    };
     let payload = inflate(&bytes[HEADER_LEN..], u64::from(expected) + 1)?;
     if payload.len() != expected as usize {
         return Err(Error::LengthMismatch {
@@ -139,6 +144,14 @@ mod tests {
             PAYLOAD.len() as u32
         );
         assert_eq!(decompress(&wrapped).unwrap(), PAYLOAD);
+    }
+
+    #[test]
+    fn unpacked_len_reads_the_declared_length_of_a_wrapped_buffer() {
+        let wrapped = compress(&[7u8; 1000]);
+        assert_eq!(unpacked_len(&wrapped), Some(1000));
+        assert_eq!(unpacked_len(PAYLOAD), None);
+        assert_eq!(unpacked_len(&WRAPPED[..10]), None);
     }
 
     #[test]

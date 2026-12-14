@@ -47,7 +47,7 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use export_grid::{EnteredId, Row, RowButton};
+use export_grid::{EnteredId, Row, RowButton, Unit};
 use studio_core::widgets::CloseChoice;
 use studio_core::{
     CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, RunningPes, StudioTool, Theme,
@@ -78,8 +78,9 @@ struct ShownRows {
     /// The last build's rows.
     rows: Vec<Row>,
     /// What `rows` was built from: the check's, the notes' and the run cells'
-    /// versions, and the sort they were ordered by.
-    built_from: (u64, u64, u64, Sort),
+    /// versions, the sort they were ordered by, and the unit the size orders
+    /// compared in.
+    built_from: (u64, u64, u64, Sort, Unit),
 }
 
 /// The Compiler, as registered with the `studio` binary. Its window state is
@@ -356,13 +357,14 @@ impl Tool {
             self.id_notes.version(),
             self.run_log.run_cells().version(),
             self.detail.sort,
+            self.detail.unit,
         );
         if self.shown_rows.built_from == built_from {
             return;
         }
         let noted = self.id_notes.rows(self.live_check.rows());
         let mut rows = run_cells::with_outcomes(noted, self.run_log.run_cells());
-        view::sort::order(&mut rows, self.detail.sort);
+        view::sort::order(&mut rows, self.detail.sort, self.detail.unit);
         self.shown_rows.rows = rows;
         self.shown_rows.built_from = built_from;
     }

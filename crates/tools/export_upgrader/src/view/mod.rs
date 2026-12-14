@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use export_grid::{
     Colouring, ColumnGroup, Columns, LegendContent, LegendEntry, OpenButton, Painting, StateWords,
-    Width, WindowLook,
+    Unit, Width, WindowLook,
 };
 use studio_core::widgets::{
     CloseChoice, add_enabled, close_prompt, dashed_rect, resting_edge, show_strip, text_box,
@@ -248,6 +248,7 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
                 Painting {
                     checking,
                     colouring: Colouring::Status,
+                    unit: Unit::Disk,
                 },
                 &mut tool.detail,
                 &mut sources,

@@ -5,7 +5,9 @@
 
 use image::ImageError;
 use image::error::{DecodingError, ImageFormatHint};
-use jxl::api::{AlphaMode, Event, JxlDecoder, JxlDecoderOptions, JxlOutputBuffer, JxlPixelFormat};
+use jxl::api::{
+    AlphaMode, Event, ExtraChannel, JxlDecoder, JxlDecoderOptions, JxlOutputBuffer, JxlPixelFormat,
+};
 
 use crate::{ConvertError, Decoded, alloc_len};
 
@@ -25,26 +27,34 @@ fn decode_error(error: jxl::error::Error) -> ConvertError {
 }
 
 /// Reads the file's header from `input` up to its basic info: the width and
-/// height, oriented as the file says it is shown.
-fn read_header(decoder: &mut JxlDecoder, input: &mut &[u8]) -> Result<(u32, u32), ConvertError> {
+/// height, oriented as the file says it is shown, and whether the file
+/// carries an alpha extra channel.
+fn read_header(
+    decoder: &mut JxlDecoder,
+    input: &mut &[u8],
+) -> Result<(u32, u32, bool), ConvertError> {
     // The only other event before the basic info is a request for more
     // input, which a whole file in memory meets only when it is cut short.
     if decoder.process(input, None, None).map_err(decode_error)? != Event::BasicInfo {
         return Err(ConvertError::Truncated);
     }
-    let (width, height) = decoder
+    let info = decoder
         .basic_info()
-        .expect("the basic info event leaves the basic info read")
-        .size;
+        .expect("the basic info event leaves the basic info read");
+    let (width, height) = info.size;
+    let has_alpha = info
+        .extra_channels
+        .iter()
+        .any(|channel| channel.ec_type == ExtraChannel::Alpha);
     let side = |side: usize| {
         u32::try_from(side).map_err(|_| ConvertError::Unsupported("jpeg xl side past 2^32"))
     };
-    Ok((side(width)?, side(height)?))
+    Ok((side(width)?, side(height)?, has_alpha))
 }
 
-/// The width and height a JPEG XL file's header declares, read without
+/// The width, height and alpha of a JPEG XL file's header, read without
 /// decoding a pixel.
-pub(crate) fn dimensions(bytes: &[u8]) -> Result<(u32, u32), ConvertError> {
+pub(crate) fn header(bytes: &[u8]) -> Result<(u32, u32, bool), ConvertError> {
     let mut input = bytes;
     read_header(&mut new_decoder(), &mut input)
 }
@@ -60,7 +70,7 @@ pub(crate) fn dimensions(bytes: &[u8]) -> Result<(u32, u32), ConvertError> {
 pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, ConvertError> {
     let mut input = bytes;
     let mut decoder = new_decoder();
-    let (width, height) = read_header(&mut decoder, &mut input)?;
+    let (width, height, _) = read_header(&mut decoder, &mut input)?;
     let extra_channels = decoder
         .basic_info()
         .expect("read_header leaves the basic info read")

@@ -4,7 +4,7 @@
 
 use std::cmp::Reverse;
 
-use export_grid::{Row, SizeKind, cell_places};
+use export_grid::{Row, SizeKind, Unit, cell_places};
 use studio_core::Severity;
 
 use crate::view::toolbar::worst;
@@ -18,9 +18,10 @@ pub(crate) enum Sort {
     /// A row whose worst finding is an Error or a Fatal first, then a Warning,
     /// then the rest.
     ErrorsFirst,
-    /// The export with the largest size on disk first.
+    /// The export with the largest size first, in the unit the Sizes colouring
+    /// measures.
     LargestExport,
-    /// The export with the heaviest player first.
+    /// The export with the heaviest player first, in the same unit.
     LargestPlayer,
 }
 
@@ -46,12 +47,13 @@ impl Sort {
 
 /// Sorts `rows` into `sort`'s order, a stable sort on one key a row: rows equal
 /// under it keep the order they came in, the folder's. `FolderOrder` leaves them.
-pub(crate) fn order(rows: &mut [Row], sort: Sort) {
+/// The two size orders compare each cell's size in `unit`.
+pub(crate) fn order(rows: &mut [Row], sort: Sort, unit: Unit) {
     match sort {
         Sort::FolderOrder => {}
         Sort::ErrorsFirst => rows.sort_by_key(|row| error_tier(worst(row))),
-        Sort::LargestExport => rows.sort_by_key(|row| Reverse(export_size(row))),
-        Sort::LargestPlayer => rows.sort_by_key(|row| Reverse(player_size(row))),
+        Sort::LargestExport => rows.sort_by_key(|row| Reverse(export_size(row, unit))),
+        Sort::LargestPlayer => rows.sort_by_key(|row| Reverse(player_size(row, unit))),
     }
 }
 
@@ -65,16 +67,16 @@ fn error_tier(severity: Option<Severity>) -> u8 {
     }
 }
 
-/// `row`'s export size on disk, `None` for a row never measured.
-fn export_size(row: &Row) -> Option<u64> {
-    row.label.size.map(|size| size.disk)
+/// `row`'s export size in `unit`, `None` for a row never measured in it.
+fn export_size(row: &Row, unit: Unit) -> Option<u64> {
+    row.label.size.and_then(|size| size.bytes(unit))
 }
 
-/// `row`'s largest player size on disk, `None` for a row with no measured player.
-fn player_size(row: &Row) -> Option<u64> {
+/// `row`'s largest player size in `unit`, `None` for a row with no measured player.
+fn player_size(row: &Row, unit: Unit) -> Option<u64> {
     cell_places(row)
         .filter_map(|(_, cell)| cell.size)
         .filter(|size| size.kind == SizeKind::Player)
-        .map(|size| size.disk)
+        .filter_map(|size| size.bytes(unit))
         .max()
 }

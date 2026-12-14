@@ -10,7 +10,7 @@ use egui::{
 use studio_core::theme::palette;
 
 use crate::cells::{
-    Cell, CellState, Colouring, KIT_LABEL_TOP, Outline, Painting, Position, RADIUS, TextSize,
+    Cell, CellState, Colouring, KIT_LABEL_TOP, Outline, Painting, Position, RADIUS, TextSize, Unit,
     Width, look, paint, paint_fill, paint_ring, paint_swatch, paint_sweep, shows_icon, size_look,
 };
 use crate::detail::{
@@ -81,6 +81,7 @@ pub fn show(
     let Painting {
         checking,
         colouring,
+        unit,
     } = painting;
     let id = ui.make_persistent_id(id_salt);
     let layout = Layout::new(columns);
@@ -125,6 +126,7 @@ pub fn show(
                         id: id.with(index),
                         checking,
                         colouring,
+                        unit,
                         saw_sweep: false,
                     };
                     let answer = grid.row(row, top, &mut |place, response| {
@@ -174,6 +176,7 @@ pub fn show(
                 id: id.with("titles"),
                 checking,
                 colouring,
+                unit,
                 saw_sweep: false,
             };
             titles.titles(columns, title_top + SPACING, &body_font);
@@ -382,6 +385,7 @@ struct Grid<'a> {
     id: egui::Id,
     checking: bool,
     colouring: Colouring,
+    unit: Unit,
     /// A cell drawn this row has a sweep bar: the grid asks for the next frame.
     saw_sweep: bool,
 }
@@ -602,7 +606,7 @@ impl Grid<'_> {
     ) -> crate::cells::Look {
         match self.colouring {
             Colouring::Status => look(state, outline, self.ui.visuals()),
-            Colouring::Sizes => size_look(cell, self.ui.visuals()),
+            Colouring::Sizes => size_look(cell, self.unit, self.ui.visuals()),
         }
     }
 
