@@ -81,10 +81,12 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <h3>What moves to Bonsai first</h3>
   <p class="from">From: worklog FACTORY/inv</p>
   <p>The inventory of the method is done, and the proposal is in the lead's scratch folder,
-  <code>.tmp/lead/bonsai_proposal.md</code>. In short: first the procedure documents, then
-  the commit path (<code>commit.py</code>) with the maintainer pages, then the skills and agent tools now kept in
-  claude-config-share. The mutation driver, the gate runners, the build cleaners and the
-  review tools follow when the other project needs them. Everything that reads PES files stays here.</p>
+  <code>.tmp/lead/bonsai_proposal.md</code>. In short: first Bonsai's repository, with the way
+  a project chooses its version of it, and the lead's procedure; then the runbook's method
+  sections, the commit path (<code>commit.py</code>) and the maintainer pages. The skills and
+  agent tools stay in claude-config-share. The gates, the review tools, the mutation driver
+  and the build cleaners follow when the other project needs them. Everything that reads PES files stays
+  here.</p>
   <p class="ask">Should the move go ahead as the proposal orders it?</p>
   <div class="options" data-q="order">
     <label class="opt"><input type="radio" value="as proposed"><b>Yes, in that order</b></label>
@@ -103,7 +105,7 @@ text into the chat. The answered ones then leave this page, and each answer goes
       contributor without one cannot run the checks.</div></label>
     <label class="opt"><input type="radio" value="local only"><b>CI drops them</b>
       <div class="note">They run only in the local pipeline; CI keeps the formatter, clippy,
-      the tests, the wasm check and the dependency checks.</div></label>
+      the tests, the wasm check, the dependency checks and each check that has not moved.</div></label>
   </div>
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>

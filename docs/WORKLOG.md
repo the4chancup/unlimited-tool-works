@@ -4340,13 +4340,16 @@ and no phase closes with one outstanding.
     rule of the method sorted as generic, adaptable or this project's own, with what ties
     each to this project; built by SWE-2 from the code, then the lead's proposal for the
     maintainer to rule on before anything moves. Both searches finished 2026-12-01
-    (`4cc-studio-temp/review_inventory/.tmp/swe_inv_a.findings.md`: scripts, recipes, CI;
-    `swe_inv_b.findings.md`: the procedure documents, the rules, the agent tools; their
-    briefs beside them). A sample of their rows checked against the code (the facts held,
-    line numbers a few off); the lead's proposal written 2026-12-01
-    (`.tmp/lead/bonsai_proposal.md`: what moves first, what stays, what CI keeps). Waiting
-    on the maintainer's ruling: questions page, "What moves to Bonsai first" (the order, and
-    where CI gets this repository's own checks)
+    (`4cc-studio-temp/_archive/review_inventory/.tmp/swe_inv_a.findings.md`: scripts,
+    recipes, CI; `swe_inv_b.findings.md`: the procedure documents, the rules, the agent
+    tools; their briefs beside them). A sample of their rows checked against the code (the
+    facts held, line numbers a few off); the lead's proposal written 2026-12-01
+    (`.tmp/lead/bonsai_proposal.md`: what moves first, what stays, what CI keeps) and
+    revised 2026-12-15: the skills and agent tools stay in claude-config-share, a project
+    chooses its version through a tracked version file and a checkout on the machine, and
+    the first move is cut into four slices. Waiting on the maintainer's ruling: questions
+    page, "What moves to Bonsai first" (the order, and where CI gets this repository's own
+    checks)
 - [x] **CIFAKE** 2026-12-01 CI's Linux gates have failed on every push since 2026-11-29
   (runs on `53902f18` and on 29 Nov's), at one script test,
   `RemoteCleanTarget.test_only_a_build_in_the_clone_s_tree_refuses_the_removal`
