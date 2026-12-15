@@ -78,34 +78,33 @@ text into the chat. The answered ones then leave this page, and each answer goes
 <h2>Bonsai</h2>
 
 <section class="entry" id="bonsai-first-move">
-  <h3>What moves to Bonsai first</h3>
+  <h3>What Bonsai is, and what moves to it first</h3>
   <p class="from">From: worklog FACTORY/inv</p>
-  <p>The inventory of the method is done, and the proposal is in the lead's scratch folder,
-  <code>.tmp/lead/bonsai_proposal.md</code>. In short: first Bonsai's repository, with the way
-  a project chooses its version of it, and the lead's procedure; then the runbook's method
-  sections, the commit path (<code>commit.py</code>) and the maintainer pages. The skills and
-  agent tools stay in claude-config-share. The gates, the review tools, the mutation driver
-  and the build cleaners follow when the other project needs them. Everything that reads PES files stays
-  here.</p>
-  <p class="ask">Should the move go ahead as the proposal orders it?</p>
+  <p>The proposal is in the lead's scratch folder,
+  <code>.tmp/lead/bonsai_proposal.md</code>, and opens with a definition. Bonsai is an
+  accelerator: a development cycle, kept in a repository of its own, that attaches to a
+  project and drives it, while the project stays whole without it. Someone who has never
+  heard of Bonsai can clone this project, build it, run every check CI runs, and contribute.
+  So the checks a change must pass stay here, and what moves is the machinery that drives
+  them. The cost is that the checks this project and the other project both want have no single home,
+  so the two copies can drift apart.</p>
+  <p class="ask">Is that what Bonsai is?</p>
+  <div class="options" data-q="definition">
+    <label class="opt"><input type="radio" value="yes"><b>Yes</b></label>
+    <label class="opt"><input type="radio" value="not quite, see note"><b>Not quite</b>
+      <div class="note">Say below what it is instead.</div></label>
+  </div>
+  <p>By that definition the move starts with Bonsai's repository, the way a project attaches
+  to a version of it, and the lead's procedure. Then come the runbook's method sections, the
+  commit wrapper (<code>commit.py</code>) and the maintainer pages' generators. The skills and
+  agent tools stay in claude-config-share. The pipeline, the review tools, the mutation
+  driver and the build cleaners follow when the other project needs them. Everything that reads PES files
+  stays here.</p>
+  <p class="ask">Should the move go ahead in that order?</p>
   <div class="options" data-q="order">
     <label class="opt"><input type="radio" value="as proposed"><b>Yes, in that order</b></label>
     <label class="opt"><input type="radio" value="changes, see note"><b>With changes</b>
       <div class="note">Say below what moves earlier, later, or not at all.</div></label>
-  </div>
-  <p class="ask">CI runs this repository's own checks on every push (acceptance IDs, doc
-  pointers, comment references, commit messages and the rest). Where should CI get them once
-  they live in Bonsai?</p>
-  <div class="options" data-q="ci">
-    <label class="opt"><input type="radio" value="copy stays here"><b>A copy stays in this repository</b>
-      <div class="note">Pinned to a Bonsai version and updated on purpose. The copy stays
-      public, under this repository's licence.</div></label>
-    <label class="opt"><input type="radio" value="CI fetches Bonsai"><b>CI fetches Bonsai at its pinned version</b>
-      <div class="note">CI needs a key to Bonsai in this repository's settings, and a
-      contributor without one cannot run the checks.</div></label>
-    <label class="opt"><input type="radio" value="local only"><b>CI drops them</b>
-      <div class="note">They run only in the local pipeline; CI keeps the formatter, clippy,
-      the tests, the wasm check, the dependency checks and each check that has not moved.</div></label>
   </div>
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
