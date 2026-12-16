@@ -104,6 +104,12 @@ main's commits made before it.
 | What the maintainer should read now | the turn's report (and `.tmp/report.md` in an autonomous run) |
 | What the next session does first | the handover, which copies no rule and no state that has a home |
 
+**The spec changes with its code, never ahead of it.** A decision about something already
+built, whose code is not changed yet, edits no spec section ahead of that code: its spec text
+goes into the fix slice's brief and lands in the slice's commit. The spec says what the suite
+does now, and some tests compare spec text with the code's output (`scripts/gates/doc_readers.py`
+runs them when a commit touches such a file).
+
 **A step collapses when it closes.** A closed worklog step is one line: its ID and title,
 the date, the landing commit, one clause of what it delivered, with its `manual: checked`
 lines under it. The story of how it got there (attempts, rounds, findings) is in git and in
@@ -147,7 +153,14 @@ opens a dialog, and only the maintainer saw it. Starting the built window takes 
 lead asks once before a batch of captures, and a SWE-2 sidekick, which cannot judge a look,
 never makes this check. The question never holds the queue: the next build or sidekick
 starts before it is asked, since a capture needs little CPU and the answer may take hours
-(one waited two, with nothing building).
+(one waited two, with nothing building). A build handed to the maintainer to try a screen is
+first walked in the built window as a member would use it: into the screen from each screen
+that leads there, and out of it to each, a capture each, so that a way in or out no scenario
+names is still seen once.
+
+**A draft edit that changes what a screen does starts in the decisions log.** Before a draft
+edit changes what a screen does, not only how it looks, `DECISIONS.md` is searched for that
+behaviour: an entry found is followed, or argued against with the maintainer before the edit.
 
 **Sidekicks in parallel.** Two sidekicks at once is the normal state, and a third runs whenever
 work is ready for it, on steps that own disjoint files, the release path's first. The limits

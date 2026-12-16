@@ -3464,6 +3464,16 @@ and no phase closes with one outstanding.
   whatever is about the cycle inside an entry of this project's own work. Left to do:
   `CYCLE`, split by hand, since its review of the cycle moves and its look-ahead on the road
   to 1.0.0 stays
+- [x] **ATTACH** 2026-12-16, with this line's commit: the lead's procedure is read from the
+  development cycle attached to a checkout, not from this repository (the decisions log's
+  entry of that day). `docs/LEAD.md` is gone, and `AGENTS.md` "Who reads what" has the one
+  paragraph that points at the cycle's guide; `bonsai.version` names the cycle's version
+  this project is on, and `bonsai.toml` tells it where this project keeps its documents.
+  The lead's rules about this project alone stay here: the walk of a build before the
+  maintainer tries it, the decisions log searched before a draft's behaviour changes and
+  the spec never edited ahead of its code are in `RUNBOOK.md` "How the work runs", and
+  the maintainer's yes for a new dependency or `unsafe` is in `AGENTS.md`
+  - [ ] **S1attach** its one SWE-2 round (documents), held for low-consumption mode
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
@@ -3811,7 +3821,7 @@ and no phase closes with one outstanding.
   (`REL003/converge/review/unread`); the card is removed.
   Five more answers came later that evening, applied the same way: `side-event-bins` and
   `disabled-referees-export` in `coB` (their fixes `cobfix2`), `worktree-per-fix-slice` in `NEON`'s
-  savefile review, `gate-for-a-review-catch` in `HELPGATE` (the gate removed, `LEAD.md` "Prevention"
+  savefile review, `gate-for-a-review-catch` in `HELPGATE` (the gate removed, the lead's procedure
   and the global rules saying when a gate is owed), `handover-gate-back` in `HANDOVERGATE2`.
   The build's changes, besides the Conditioning name, which is `CONDNAME`'s:
   - [x] **WINBAR** a window's title bar in the player list's colour (`core/gui.md` "Windows"), for every
@@ -8716,7 +8726,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         existing path under `docs/`), and `commit.py`, which runs those crates' tests for a commit touching one
         and refuses it on a failure (`help.js` exempt: only `just draft-help` writes it, running its test). Wrong
         versions seen red: a table row dropped, the gate never run, the gate run for every docs path. The lead's
-        rule beside it is in `docs/LEAD.md` "Decisions". Committed `1f0f72247`
+        rule beside it is in `RUNBOOK.md` "The spec changes with its code". Committed `1f0f72247`
         - [x] **S1spectest** its one SWE-2.1 round (a gate: one round, never a second), ruled 2026-12-07
           (`.tmp/lead/rulings_gamefiles.md`): 6 of 9 accepted, one on a real input (a rename of a read file skips
           the gate). Ran in `4cc-studio-temp/review_spectest`

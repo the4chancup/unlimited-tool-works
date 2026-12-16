@@ -22551,3 +22551,17 @@ here needs this project's checks and none of the cycle's, so the checks stay whe
 finds them.
 Plan: no plan edit needed: no plan section describes the cycle; `docs/CONTRIBUTING.md`
 "Commits" gains the rule on naming projects.
+
+## 2026-12-16 — development method — the lead's procedure is read from the attached cycle
+Decision: the lead's procedure (`docs/LEAD.md`) leaves this repository for the development
+cycle's own, and `AGENTS.md` keeps one paragraph that points at the cycle's guide, for a
+checkout the cycle is attached to. `bonsai.version` names the version of the cycle this
+project is on, and `bonsai.toml` tells it where the project keeps its documents; neither
+does anything for someone without the cycle. The lead's rules that are about this project
+alone (looks, drafts, spec text) stay, in `RUNBOOK.md`.
+Why: the cycle is an accelerator that attaches to the project, which stays whole without it
+(the maintainer): someone contributing needs `AGENTS.md`, `CONTRIBUTING.md` and the gates, not
+the lead's procedure. A paragraph that names the guide, and never a section of it, lets the
+cycle rearrange its documents without a change here.
+Plan: no plan edit needed: no plan section describes the cycle; `AGENTS.md` "Who reads what"
+and "Working documents" edited, `RUNBOOK.md` "How the work runs" extended.

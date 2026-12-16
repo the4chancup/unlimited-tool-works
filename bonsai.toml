@@ -1,0 +1,12 @@
+# Settings for Bonsai, the development cycle this project is run with. They say where this
+# project keeps the documents the cycle's procedure names. Nothing here is needed to build,
+# test or contribute.
+
+[docs]
+worklog = "docs/WORKLOG.md"
+plans = "docs/plans/"
+decisions = "docs/DECISIONS.md"
+contributing = "docs/CONTRIBUTING.md"
+runbook = "docs/RUNBOOK.md"
+questions = "docs/maintainer/questions.html"
+proposals = "docs/maintainer/proposals.html"

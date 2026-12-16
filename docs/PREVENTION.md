@@ -7,7 +7,7 @@
 ## Why
 
 Every accepted review concern and every snag (a tool that failed, a retry, a step done twice)
-gets a prevention line (`docs/LEAD.md` "Prevention"): a brief rule, a skill line, a gate or a
+gets a prevention line (the lead's procedure asks for one): a brief rule, a skill line, a gate or a
 review sweep, written while looking at that one incident. Nothing looks across them, so a
 cause that keeps coming back gets a new line each time, and the lines pile up: every session
 and every brief pays to read them, whether they work or not.
@@ -532,7 +532,7 @@ row is edited afterwards.
 | 2026-12-07 | A test must fail for its reason | Neon rounds | The codec's tests used a fixture whose equal fields hid a swap, checked 3 of 21 clamps and 2 of 5 derived texture names (Neon, N1gamefiles-7 to -11) | 1: tests with every field distinct, every clamp and every name (`gfixa`) | |
 | 2026-12-07 | Walk every path | Neon rounds | A fix changed the key the upgrader's collision checks compare on, and a merge loop that inserts while it compares then dropped the newer of two kit-token spellings with no finding (Neon, N2uB-1, -2) | 1: tests of both shapes (`upfix3`) | A second Neon round, before any release |
 | 2026-12-07 | Text about code read against the code | Neon rounds | The upgrader's help told members a folder name rule and a roster file name narrower than the code runs, after the code's own docs were fixed (Neon, N2uA-1, -2) | 4: the fix slice's brief has each text it touches read against its code's arms (`upfix3`) | |
-| 2026-12-07 | One home for a fact | The lead's docs commit | The lead wrote a decision's spec text ahead of the code that emits it; a docs commit runs no test, and `kit_config`'s test comparing the spec's `config.toml` block with its writer failed the next checkpoint run | 2: `scripts/commit.py` runs the tests of each crate reading a changed file under `docs/` (`scripts/gates/doc_readers.py`, its table held complete by its test); and `docs/LEAD.md` "Decisions": such spec text lands in the fix slice's commit | |
+| 2026-12-07 | One home for a fact | The lead's docs commit | The lead wrote a decision's spec text ahead of the code that emits it; a docs commit runs no test, and `kit_config`'s test comparing the spec's `config.toml` block with its writer failed the next checkpoint run | 2: `scripts/commit.py` runs the tests of each crate reading a changed file under `docs/` (`scripts/gates/doc_readers.py`, its table held complete by its test); and `RUNBOOK.md` "The spec changes with its code": such spec text lands in the fix slice's commit | |
 | 2026-12-07 | The sibling's whole contract | Neon rounds | A referee texture clash named a copy beside the file in its own location as the other claimant, once a fix let one-location members meet two-location ones (Neon, N3uB-1) | 1: a unit test of that three-file shape (`n3ubfix`) | |
 | 2026-12-07 | A test must fail for its reason | Neon rounds | Two upgrader branches no test reached: far models dropped from the old layout's folders, and `face.xml` paths into the game's own files (Neon, N3uB-2, -3) | 1: a test of each (`n3ubfix`) | |
 | 2026-12-07 | Search, don't recall | Neon rounds | Comments named source files that a module split had renamed (Neon, N3uB-4) | 4: a sweep of the crate's comments for file names that no longer exist (`n3ubfix`) | |

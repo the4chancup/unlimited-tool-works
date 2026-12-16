@@ -10,12 +10,14 @@ the codebase works, and what to do when the plan runs out. Before writing or cha
 
 ## Who reads what
 
-Every agent reads this file. A delegate (a sidekick, a reviewer) also reads what its brief's
-"Before" items name, `docs/CONTRIBUTING.md` among them for code, and does not take
-`docs/LEAD.md` as instructions for itself. The lead, the session that plans, briefs, reviews
-and commits, also reads `docs/LEAD.md` whole at the start of every session and after every
-compaction: how a step ends and is committed, how a decision is applied and logged,
-prevention, and the turn's report.
+Every agent reads this file. An agent working from a brief also reads what the brief's
+"Before" items name, `docs/CONTRIBUTING.md` among them for code.
+
+This project is run with Bonsai, a development cycle kept outside this repository. If it
+is attached to your checkout (the folder `~/.bonsai/<version>/` exists, `<version>` being
+the one line of `bonsai.version`), the lead, the session that plans, briefs, reviews and
+commits, reads its `guide.md` at the start of every session and after every compaction.
+Without it, pass over this paragraph: nothing in this repository needs it.
 
 ## Working documents
 
@@ -27,7 +29,6 @@ One job per document. Do not let content leak between them; two homes means they
 | `docs/plans/*.md` | Work not built yet, with the same layout and headings as the spec: the design of what comes next, its rationale, and the open phase's "Acceptance" sections. Written in the present tense (the folder says it is future), each file opening with a banner that says so; a section partly built keeps its heading in both trees, the plan's part pointing at the spec section it builds on |
 | `docs/CONTRIBUTING.md` | How code is structured, written and verified |
 | `docs/RUNBOOK.md` | How the lead runs the machinery: mutation runs and the VPS, the scratch folder, the agents and their harness limits, phases and releases, briefing and reviewing a sidekick, the review rounds' full rules |
-| `docs/LEAD.md` | The lead's procedure: how a step ends and is committed, decisions applied and logged, prevention, looks, the turn's report. Read whole by the lead at every session's start and after every compaction |
 | `docs/GLOSSARY.md` | One line per domain term, pointing at the spec or plan section that owns it |
 | `docs/WORKLOG.md` | *Where we are*: current status, phase/step checklist, current-state gotchas, open issues (the lead's and the sidekick's) |
 | `docs/LOG.md` | *What happened* up to 2026-11-11, frozen: since then the dated log is `git log` |
@@ -35,8 +36,8 @@ One job per document. Do not let content leak between them; two homes means they
 | `docs/maintainer/*.html` | The maintainer's pages, cards with choice buttons: `questions` (what only the maintainer can answer: in-game behavior, cup practice, a preference; answers land in the plan and `DECISIONS.md`), `proposals` (usability ideas nobody asked for, vetoed or accepted; an unruled one is not built), `tasks` (tests and looks), `ui_decisions` (the lead's UI choices, pictured, for a veto that blocks nothing), `inbox` (generated, a pointer per card; never edited by hand) |
 
 **This file stays under 16,000 bytes**: Devin injects 16 KB of it, Codex 32 KB, and a rule cut
-off is followed by nobody. New procedure goes to `RUNBOOK.md`, `CONTRIBUTING.md` or, when only
-the lead acts on it, `docs/LEAD.md`, with a line here only when every agent needs it.
+off is followed by nobody. New procedure goes to `RUNBOOK.md` or `CONTRIBUTING.md`, with a line
+here only when every agent needs it.
 
 ## Read order by task
 
@@ -158,10 +159,9 @@ oddity, or think of an improvement, do not ignore it and do not work around it s
   (a dependency the plan already names, such as `rayon`, is accounted for, not new);
 - there are two reasonable options and no plan text picks one (user preference is involved).
 
-A sidekick does not decide or log either kind of case itself: it says what it met in its
-report, never deciding it in silence, and the lead acts. A clear recommendation is applied and
-logged; only a truly open choice, or one needing information only the maintainer has, goes to
-the maintainer (`docs/LEAD.md` "Decisions").
+An agent working from a brief does not decide or log either kind of case itself: it says
+what it met in its report, never deciding it in silence, and whoever briefed it acts. A new
+dependency and `unsafe` need the maintainer's yes first, whoever recommends them.
 
 ## Conduct
 
