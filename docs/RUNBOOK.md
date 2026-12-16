@@ -511,9 +511,13 @@ a page of finished work. A review's, a release's or an in-game build's worktree 
 way once its work is done. None but the pipeline's `gate` (above) is kept for reuse: a new one
 at the commit in question is quick to add, and eight kept that way once sat untouched for
 weeks. The
-history was reworded and force-pushed on 2026-11-04 (old refs in `refs/archive/pre-reword/`):
+history was reworded and force-pushed on 2026-11-04 (old refs in `refs/archive/pre-reword/`),
+and rewritten again from 2026-12-01 on and force-pushed on 2026-12-16 (old tips in
+`refs/archive/pre-2026-12-16/`):
 a clone or worktree made before holds the old history, so it refetches and never merges
-it back. **A script likely to be run again
+it back. A whole-crate mutation run launched from a commit the second rewrite replaced names
+the old one, which `just mutants-checked` refuses as no ancestor of HEAD: the crate is
+recorded from a run launched since. **A script likely to be run again
 goes in `scripts/`, not `.tmp/`**: a one-off probe stays in
 its step's folder, but a tool the next check will reach for (the built-window harness,
 `scripts/built_window/`, had served every check for weeks from three scratch folders) gets a

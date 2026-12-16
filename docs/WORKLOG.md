@@ -71,7 +71,7 @@ each line saying what it waits on.
   the light bar on a cell in flight is merged (`runbar`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1runbar`), Astra's round owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
   its tests pass, and the seven mutants it missed are answered (`CK69SURV`, above). The pipeline after them
-  passed, moving the checkpoint to `5c4f02bc` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
+  passed, moving the checkpoint to `59791e99` (`CK5C4F`), and its survivors are answered (`5C4FSURV`). The next one (`CKF697`) passed its gates and left 10 mutants alive, which are answered
   (`F697SURV`); the pipeline after them passed its gates and left 4 mutants alive (`CK4CBD`), which are
   answered (`4CBDSURV`); the pipeline over them and the strip (`CK4258`) passed its gates and left 6 mutants
   alive and a test that failed in its recheck's copy, all answered (`4258SURV`); the pipeline over them
@@ -213,8 +213,8 @@ each line saying what it waits on.
   the widgets, the shell) run on Codex over only the code no paid round has read (the maintainer, 2026-12-12),
   once that code is counted (`REL003/converge/review/unread`).
   The last checkpoint passed at
-  `e45a2d73`, Linux gates included (`.tmp/process/pipeline_20261212_1350.log`), with no mutant missed; the
-  one before, at `ab44b48f`, missed one in the help table's code, recorded as equivalent; the two before that
+  `9b4a9691`, Linux gates included (`.tmp/process/pipeline_20261212_1350.log`), with no mutant missed; the
+  one before, at `01f13292`, missed one in the help table's code, recorded as equivalent; the two before that
   missed nineteen: the help's seventeen are now
   tested or recorded as equivalent, and the Compiler's two are settled in `a2cobfix2fix` (`MUTP0827`). The
   text pass (`REL003/text`) is done; the changelog goes to the maintainer once 0.1.0's work is in
@@ -225,7 +225,7 @@ each line saying what it waits on.
   Neon round over all the stat names' commits, `N1statnames`, is ruled (7 accepted, none on a real input), its
   fixes merged (`statnamesfix`), which ends the stat names' reviews.
 - The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
-  checked for gloves (`ef3cd1cb4` on `sk/findings`); RD-27 is checked, on PES 17 too (`RD27/look17`). SE-GUI-34 in the
+  checked for gloves (`1d1661580` on `sk/findings`); RD-27 is checked, on PES 17 too (`RD27/look17`). SE-GUI-34 in the
   patch's form is checked on PES 2019 and 2021, which ends 8.36d's game checks.
 - Counter Target never takes the keeper as its target (`cttarget`): built and committed on `sk/cttarget`, its SWE-2.1 round
   `S1cttarget` and Astra's `A1cttarget` ruled, the fixes `a1r` committed, the built window matches the draft (`look`);
@@ -251,15 +251,15 @@ each line saying what it waits on.
   files here could meet it), its fixes (`mofixa`) merged and its second Neon round (`moB2`) ruled, which ends its loop; that round's fixes
   (`moB2fix`, test gaps) are merged. The checkpoint after
   the fixes (`xcheck`) failed on a Windows-only test missing from the mutation tool's tables: fixed,
-  `commit.py` now runs that scan, and the rerun at `6b488698` passed. The maintainer paused every job on this PC for the afternoon of 2026-12-06;
+  `commit.py` now runs that scan, and the rerun at `effbda18` passed. The maintainer paused every job on this PC for the afternoon of 2026-12-06;
   since the evening `pes_model`'s fixes (`mofixb`) are merged with their SWE-2.1 round's (`S1mofixb`),
   `mofixc1` is merged with its round's (`mofixc1/r1`), and the checkpoint after the two first merges (`mcheck`)
   passed. `model_convert`'s other fixes (`mofixc2`) are merged; their SWE-2.1 round (`S1mofixc2`) found a stale
   bone box after a retarget, whose fixes (`mofixc2r1`) are merged; their SWE-2.1 round (`S2mofixc2`) ended the subloop, its small fixes
   (`mofixc2r2`) merged. Neon's second round over the core (`moF2`) is ruled (12 accepted, none on a real input),
-  which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) and the edits (`mofixc3b`) merged, their SWE-2.1 round (`S1mofixc3`) ruled, closing the models part's reviews, its small fixes (`mofixc3c`) merged, and a gate for legacy names in comments (`LEGACYREFS`) merged, its SWE-2.1 round (`S1legacyrefs`) ruled, its fixes (`legacyfix`) merged. The checkpoint after these merges and the upgrader's and updater's (`ucheck`) passed; the next (`ucheck2`) failed on a spec block the lead's docs commit put ahead of its code, mended by `gfixa`'s merge, then on the upgrader's goldens `gfixa` changed, now regenerated, and its third run at `d788bb06` passed; the next (`ucheck3`) passed at `818175840`, its mutation run's stale exclusions fixed (`stalemut`), their SWE-2.1 round (`S1stalemut`) ruled and its fixes (`s1stalemutfix`) committed, and the pinned patterns'
-  check's round (`S1pinned`) ruled, its fixes (`s1pinnedfix`) made; the one after `n2fix` and `stalemut` (`ucheck4`) passed at `1c9266e55`; the gate for the first failure (`SPECTEST`) is committed and its SWE-2.1 round (`S1spectest`) ruled, its fixes (`spectestfix`) merged. The checkpoint after
-  the merged fixes (`mcheck3`) passed, and the one after the Compiler's fix merges (`mcheck4`) passed its checkpoint, its Linux gates failing on the VPS's setup (`VPSRUSTUP`), so the next (`mcheck5`) ran them again and passed at `fbd1a3c2a`; the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts are ruled: the Export upgrader
+  which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) and the edits (`mofixc3b`) merged, their SWE-2.1 round (`S1mofixc3`) ruled, closing the models part's reviews, its small fixes (`mofixc3c`) merged, and a gate for legacy names in comments (`LEGACYREFS`) merged, its SWE-2.1 round (`S1legacyrefs`) ruled, its fixes (`legacyfix`) merged. The checkpoint after these merges and the upgrader's and updater's (`ucheck`) passed; the next (`ucheck2`) failed on a spec block the lead's docs commit put ahead of its code, mended by `gfixa`'s merge, then on the upgrader's goldens `gfixa` changed, now regenerated, and its third run at `1f0f7224` passed; the next (`ucheck3`) passed at `6790b8995`, its mutation run's stale exclusions fixed (`stalemut`), their SWE-2.1 round (`S1stalemut`) ruled and its fixes (`s1stalemutfix`) committed, and the pinned patterns'
+  check's round (`S1pinned`) ruled, its fixes (`s1pinnedfix`) made; the one after `n2fix` and `stalemut` (`ucheck4`) passed at `09248877c`; the gate for the first failure (`SPECTEST`) is committed and its SWE-2.1 round (`S1spectest`) ruled, its fixes (`spectestfix`) merged. The checkpoint after
+  the merged fixes (`mcheck3`) passed, and the one after the Compiler's fix merges (`mcheck4`) passed its checkpoint, its Linux gates failing on the VPS's setup (`VPSRUSTUP`), so the next (`mcheck5`) ran them again and passed at `be0d3bb24`; the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts are ruled: the Export upgrader
   (`upgrader`), mapped and its old exports counted, in four group rounds (`uA` to `uD`), whose fixes are under way:
   the moves their tests need (`upmove`) merged, the frame's and players' fixes (`upfixa`) and the kits' and
   materials' (`upfixb`) merged, their SWE-2.1 rounds (`S1upfixa`, `S1upfixb`) ruled, which end their loops, their fixes (`upfix2`) merged, the checks the rulings rest on made a recipe (`upchecks`, merged, its round `S1upchecks` ruled, its fixes `upchecksfix` merged), and the second rounds over the
@@ -416,7 +416,7 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a
   (160 points, built in `warnmenu`); the review that 1a and 1b never had: its SWE-2.1
   round `S1ab` ruled (22 accepted, one of reach (a)), its fixes `fixs1ab` in two slices,
   both merged (`fixs1aba` `7e0a650b`, `fixs1abb` `1912327a`), the loop's next round
-  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed (`5fb42e7e`), the next round `S3ab` ruled (13 accepted, one of reach (a)), its fixes `perfs3ab` (`9afe8f56`) and `fixs3ab` merged (`28a76240`), the next round `S4ab` ruled (15 accepted, none of reach (a)), which ends the SWE-2 loop, its fixes `fixs4ab` merged (`0b01775a`), and the paid round `P1ab` ruled (4 accepted, the loop ends), its fixes `fixp1ab` merged (`1ac213da`); `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
+  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed (`5fb42e7e`), the next round `S3ab` ruled (13 accepted, one of reach (a)), its fixes `perfs3ab` (`9afe8f56`) and `fixs3ab` merged (`28a76240`), the next round `S4ab` ruled (15 accepted, none of reach (a)), which ends the SWE-2 loop, its fixes `fixs4ab` merged (`730972b7`), and the paid round `P1ab` ruled (4 accepted, the loop ends), its fixes `fixp1ab` merged (`b5651b3a`); `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
   beside the draft, its fixes `fixs1warnmenu` merged (`0e9efa16`); the paid round `P1ab` on Astra (DECISIONS 2026-12-03); the maintainer's
   answers of 2026-12-01 go into the build as `warnmenu` and `p61`; the look beside the draft is done, its
   mixed mark's colour answered (the warning colour, built in `warnmenu`), the buttons'
@@ -432,11 +432,11 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a
   (`11a4efa5`), `s1b2` (the remaining column groups) merged (`7bbb0779`), both seen
   beside the draft and their differences fixed (`look1`, `09cd00cb`; `look2`); `s1c`,
   the upward headings, merged (`0a182559`) and seen beside the draft (`look3`); `s1d`, the
-  selection, merged (`9f8e8bfe`); `hide`, the screen kept out of release 0.0.3, merged
-  (`0340f4f1`), and the selection seen beside the draft (`look4`); sorting (`s2a`) merged
-  (`70d996a6`), the Show row (`s2b`) merged, and the first slices' review (`S1squad`)
+  selection, merged (`987bfe14`); `hide`, the screen kept out of release 0.0.3, merged
+  (`d08b70cb`), and the selection seen beside the draft (`look4`); sorting (`s2a`) merged
+  (`c290c1c9`), the Show row (`s2b`) merged, and the first slices' review (`S1squad`)
   closed; Live AATF's marks (`s2c`) and the look's fixes (`fixlook5`) merged; the
-  cell keys and the block of cells (`s3a`) merged (`552c14e1`), and the second slices'
+  cell keys and the block of cells (`s3a`) merged (`15d4cf50`), and the second slices'
   reviews closed (`S2s2`); the typed values (`s3b`), the card
   boxes and the Captain radio (`s3c`) merged and reviewed (`S1s3`), seen beside the draft (`look7`), and the pick
   lists (`s4`) merged and reviewed (`S1s4`).
@@ -609,7 +609,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
    their checkpoints (the group and its window, the locks, the mixed cards, a group's edits
    reaching every player, the help pages). Closed 2026-12-03: the review over 1a and 1b
    (SWE-2.1's loop `S1ab` to `S4ab`, then the paid round `P1ab`) ended with `fixp1ab`
-   merged `1ac213da`, and the maintainer's answers were built (`warnmenu`, `p61`).
+   merged `b5651b3a`, and the maintainer's answers were built (`warnmenu`, `p61`).
 5. [ ] **0.0.2-pes19** The PES 2019 check, and with it the readme's PES 2019 claim.
    - [x] **RD27/look17** 2026-12-05 ASP's three players whose PES 17 models the re-binding moves most (the census,
      `.tmp/lead/rd27.tsv`: up to 11 cm, `medical_staff.model` of players 01 and 06, `lilnaitch.model` of player 10) in PES
@@ -876,12 +876,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        `JoinHandle`, where DECISIONS 2026-10-19 "a run's events wake the GUI on emit" sends the verdict as the
        run channel's last message before a wake (`S1euviewshare-3`). A run that `autorun` started and the
        member cancels never closes the window, whatever its exit code (TC-GUI-18). Its code map, a SWE-2
-       Flash search, ran 2026-12-13 03:42 to 03:45 in `4cc-studio-temp/search_cancel` at `6f2350910` (brief
+       Flash search, ran 2026-12-13 03:42 to 03:45 in `4cc-studio-temp/search_cancel` at `94ca94c70` (brief
        `.tmp/cancel.md`, findings `.tmp/cancel.findings.md` there). It found that nothing but the writer's
        own failure cancels a run today, that a budget cancelled mid-run would still promote the partial
        CPK, and that no tool reports a run in flight to the close or the status bar. Sliced in three, in
        this order, the first two on Opus:
-       - [x] **stop** Cancel during a compile: merged 2026-12-13 04:41 (`b28b5a7fd`, merge `1f0ce0849`), Opus,
+       - [x] **stop** Cancel during a compile: merged 2026-12-13 04:41 (`bca545d6e`, merge `461326664`), Opus,
          landed first time. The button reads Cancel during a compile, the DpFileList upgrade keeping its
          disabled button (DECISIONS 2026-12-13); a handle the window holds cancels the compile's memory
          budget; a cancel the run honours ends it before the promote, with `Warning - The run was cancelled`
@@ -892,7 +892,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          1,130 and its CLI suite 702, export_upgrader 332, studio 98; clippy and fmt clean. Ran on Opus 03:51
          to 04:30 in `4cc-studio-temp/sk_cancelstop` (brief and report `.tmp/brief_cancelstop*.md` there)
          - [ ] **S1cancelstop** its SWE-2 loop's first round (shipped code). Briefed 2026-12-13 in
-           `4cc-studio-temp/review_s1cancelstop` at `49191c6d7`, in three parts, each started when the round
+           `4cc-studio-temp/review_s1cancelstop` at `1a2602e2e`, in three parts, each started when the round
            before it ends: the run's end and the cancel handle (`.tmp/s1cancelstop_a.md`), the compile's side
            (`.tmp/s1cancelstop_b.md`), the window and the docs (`.tmp/s1cancelstop_c.md`); queued behind the
            SWE-2 rounds before it
@@ -900,18 +900,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
          bytes (the plan's "Run strip" bullet, DECISIONS 2026-12-13), and the tool's activity for the
          status bar; the view's own 100 ms repaint during a run goes, a run's events waking the window.
-         Merged 2026-12-13 (`sk/strip`, `609f25048`): Opus, 05:03 to 05:53, landed first time (brief and
+         Merged 2026-12-13 (`sk/strip`, `7e19cc717`): Opus, 05:03 to 05:53, landed first time (brief and
          report `.tmp/brief_strip*.md` there). The lead's review (`.tmp/lead/rulings_strip.md`): `1 file
          written` for one file taken; ST-CLI-03 widened to the stages, the figures and the bytes, which the
          new CLI tests cite; a test of the two guards that keep the compile's line through a later
          DpFileList upgrade, each guard deleted seen red; the spec's event enum gains the two events. Checks
          rerun in the worktree, all passing (`.tmp/lead/strip_verify.log`: the seven crates' tests, clippy,
-         fmt and the text gates). Merge `d5cc3ba9a`: the tests of the crates it meets passed on main
+         fmt and the text gates). Merge `01aff30c6`: the tests of the crates it meets passed on main
          (`.tmp/lead/main_strip_verify.log`). The draft's ` — ` between the line and the counts, against
          CONTRIBUTING's em-dash ban, is asked on `questions.html`
          - [x] **striplook** the strip in the built window beside the draft's `toolbar()`: the live line
            ticking each second with no input, the status bar and the title while another tool is in view,
-           the run's line once it ends. Taken 2026-12-13 on a release build of `d91add7e9` (Test output,
+           the run's line once it ends. Taken 2026-12-13 on a release build of `0e2b69df7` (Test output,
            one thread, `.tmp/grid_look/app`; captures in `4cc-studio-temp/look_close/`): the live line ticks
            00:06 to 00:13 with no input (`23_ticks.png`), title and status bar read `The Compiler · 50/120 ·
            00:09` with the Save editor in view (`20_title_running.png`), and the end and cancel lines
@@ -921,8 +921,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          through `hold_close`: Cancel and close, or Keep compiling; during the DpFileList upgrade the close
          waits for its end and asks nothing (DECISIONS 2026-12-13). Drafted 2026-12-13 (`tools/team_compiler.js`
          `closeRequest`, captured by `.tmp/lead/draft_closerun_shot.py`). The Export upgrader's prompt comes
-         with its own Cancel (its `strip` item, EU-GUI-08), not here. Merged 2026-12-13 (`c972f3ad2`,
-         merge `b5c9ba42c`): SWE-2 Flash Medium, 13:01 to 13:23 in `4cc-studio-temp/sk_close` (brief
+         with its own Cancel (its `strip` item, EU-GUI-08), not here. Merged 2026-12-13 (`61bb3d2f8`,
+         merge `86ca84190`): SWE-2 Flash Medium, 13:01 to 13:23 in `4cc-studio-temp/sk_close` (brief
          `.tmp/brief_close.md` there), landed first time, its six tests each seen failing on a wrong
          version. Its one call past the brief, taken: after Cancel and close, a second close asks nothing
          again, since Keep compiling could not undo the choice. The lead folded `hold_close`'s two arms
@@ -936,7 +936,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            sentence removed as obvious (DECISIONS 2026-12-13): draft, plan and code changed, the draft
            captured again (`draft_closerun_shot.py`)
          - [x] **closelook2** the built prompt without its sentence beside the draft's, taken 2026-12-13 on a
-           release build of `5499f6bf0` (`look_grid`, one thread, `.tmp/idcell_look/app`; captures in
+           release build of `ee5d6c032` (`look_grid`, one thread, `.tmp/idcell_look/app`; captures in
            `4cc-studio-temp/look_idcell/`): a compile running, the window's close shows the title and Cancel
            and close beside Keep compiling, as the draft's (`08_close_prompt.png` beside
            `.tmp/lead/draft_closerun/prompt.png`); Keep compiling lets the run end with the window open
@@ -949,13 +949,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            not started
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
        code 0 when `quick_compile_close_on_success` is on (TC-GUI-18, ST-RUN-03), the setting's row in the
-       Compiler's settings section. Merged 2026-12-13 (`sk/autorun`, `146276c29`): Opus, landed first time;
+       Compiler's settings section. Merged 2026-12-13 (`sk/autorun`, `1daa1688c`): Opus, landed first time;
        the lead's review read the whole diff and reran the four crates' tests, clippy, fmt and the text gates
        (`just verify-slice`), and `gui_launch` passed on Linux. The branch commit moved the built autorun
        into the spec ("Launch modes", the trait's `gui_run`, the Compiler's settings and CLI). Its look
        goes with `wiring`, before which every build but the VGL organizer's refuses the launch
        - [/] **S1autorun** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in
-         `4cc-studio-temp/review_s1autorun` at `6f2350910`, in three parts, each started when the round
+         `4cc-studio-temp/review_s1autorun` at `94ca94c70`, in three parts, each started when the round
          before it ends: the shell's side and the spec texts (`.tmp/s1autorun_a.md`), the Compiler's code
          (`.tmp/s1autorun_b.md`), the tests (`.tmp/s1autorun_c.md`). Part A ran 2026-12-13 05:48 to 06:05,
          ruled 06:30 (rulings "Round S1autorun part A"): one accepted, a spec sentence listing the disabled
@@ -968,12 +968,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [x] **s1autorunfix** the round's fixes over its three parts (S1autoruna-1, S1autorunb-1, -2,
            S1autorunc-1, -12, and the nit S1autorunc-4), with `BC79SURV`'s mutant in the same `tick` (its
            `request_repaint_after` deleted), for which `ToolContext::set_wake` became public so a tool's
-           tests can record the frames it asks for. Merged 2026-12-13 (`440601466`, merge `afafa7637`): SWE-2
+           tests can record the frames it asks for. Merged 2026-12-13 (`48733a579`, merge `7b5efef40`): SWE-2
            Flash, 08:51 to 09:11 in `4cc-studio-temp/sk_autorunfix`, landed first time, each new test seen red
            on its wrong version; the lead reworded `set_wake`'s doc. team_compiler and studio_core's tests,
            clippy, fmt and the text gates passed (`.tmp/lead_autorunfix_verify.log` there)
          - [x] **S2autorun** the loop's second SWE-2 round, over `s1autorunfix`. Briefed 2026-12-13 in
-           `4cc-studio-temp/review_s2autorun` at `afafa7637` (`.tmp/s2autorun.md`, one part over the 242-line
+           `4cc-studio-temp/review_s2autorun` at `7b5efef40` (`.tmp/s2autorun.md`, one part over the 242-line
            diff); ran 10:16 to 10:47, ruled 10:51 (rulings "Round S2autorun"): five accepted, none a real
            input whose outcome changes (two tests passing on wrong versions, a scenario tag, four comments on
            the dropped autorun), so the SWE-2 loop ends
@@ -989,9 +989,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            missing a late Cancel, a lost-warnings claim and the unlisted-CPK case; a racing assertion; a
            Test-mode close untested; the production handoff untested, left to `wiring`'s look. Tier 2's one
            paid round, so `autorun`'s reviews end. Briefed 2026-12-13 in `4cc-studio-temp/review_a1autorun`
-           at `538d7ae06` (`.tmp/a1autorun.md`, one part: the slice's three diffs, both fix slices and
+           at `97676a6cd` (`.tmp/a1autorun.md`, one part: the slice's three diffs, both fix slices and
            `cbebsurvfix`'s tests of the launch; the SWE-2 rulings copied in as `.tmp/autorun_rulings.md`)
-           - [x] **a1autorunfix** the round's fixes, the lead's, on main (`56f806524`); they owe no round. The
+           - [x] **a1autorunfix** the round's fixes, the lead's, on main (`60354ba58`); they owe no round. The
              Test-mode close seen red on a Normal-only close (`.tmp/lead/a1autorunfix_red.log`); studio's
              and team_compiler's tests, clippy, fmt and the text gates (`.tmp/lead/a1autorunfix_verify.log`).
              A `--gui` launch
@@ -1003,7 +1003,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      - [x] **settings** the Compiler's settings form in its window (TC-GUI-19): the Compiler's section of
        the settings menu, its twelve rows as the draft's `TOOL_SETTINGS_SPEC` draws them, whose tips the lead
        wrote from the bundled `settings.toml`'s comments. Merged 2026-12-12 (`sk/gridsettings`,
-       `6901846e9`): Opus, landed first time. It added `text_row` beside `path_row` in `studio_core`, the two
+       `8fb0f0b38`): Opus, landed first time. It added `text_row` beside `path_row` in `studio_core`, the two
        sharing one commit, and `PathKind` for a Browse that picks a file. The lead's review: the rows match
        the draft word for word (the slice's `.tmp/compare_rows.py`, rerun); its checkboxes are drawn as the
        common rows above them are (`checkbox_row`), not bare as the Save editor's one row, the closer sibling;
@@ -1015,9 +1015,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        `4cc-studio-temp/search_gridsettings` (findings `.tmp/gridsettings.findings.md` there). `autorun`
        comes after `euview/run/share`: it needs the shell to call `gui_run` (`main` refuses `--gui` today)
        and a run's `Complete` event kept, which `gui_run.rs` drops and `share` moves
-       - [x] **S1gridsettings** its SWE-2 loop's first round (shipped code), over `6901846e9` and the fix
+       - [x] **S1gridsettings** its SWE-2 loop's first round (shipped code), over `8fb0f0b38` and the fix
          slice `settingslookfix` below (`S1settingslookfix`); briefed in
-         `4cc-studio-temp/review_s1gridsettings` at `ce28a6fe1` (`.tmp/s1gridsettings.md` there), run 01:42
+         `4cc-studio-temp/review_s1gridsettings` at `879f20aa5` (`.tmp/s1gridsettings.md` there), run 01:42
          to 02:02, ruled 2026-12-13 02:06 (the lead's rulings file, under its name): 3 of 8 accepted, one of
          reach (a), so the loop ends. A click on a checkbox that also ended an edit kept only the later row's
          change, so a member who typed a Teams CPK name and then ticked Cup DLC mode above it lost the tick
@@ -1033,7 +1033,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            the crate's mutation run does not run
        - [x] **A1gridsettings** Astra's round over the section, its width fix and `s1gridsettingsfix`, owed
          now that the SWE-2 loop has ended. Briefed 2026-12-13 in `4cc-studio-temp/review_a1gridsettings` at
-         `bedc9dcfd` (`.tmp/a1gridsettings.md`, three diffs there, 68 KB); run on Codex 09:06 to 09:20, ruled
+         `67dd1364a` (`.tmp/a1gridsettings.md`, three diffs there, 68 KB); run on Codex 09:06 to 09:20, ruled
          09:37 (the lead's rulings file, under its name): 13 of 22 accepted, none of reach (a), so Astra's loop
          ends. An ID entered while a run held the grid was judged against the teams list the check read but
          written to the file the settings named at the Enter; the settings menu could outgrow the window; three
@@ -1044,24 +1044,24 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            first, captured at 1280 × 600 and at the default size, where Browse had dropped under its box
            since the quick-compile row's longer label); the part size box takes the wheel and the arrows;
            the three tips (the draft edited); the teams list's picker filtered to `.txt`; the tests that
-           passed on wrong versions. Merged 2026-12-13 (`3e62df6d0`, merge `c3892f8ee`): SWE-2 Flash, landed
+           passed on wrong versions. Merged 2026-12-13 (`3ea351c63`, merge `13ffa53c8`): SWE-2 Flash, landed
            first time, each test seen red on its wrong version; studio_core 678, team_compiler, clippy, fmt
            and the text gates pass (`.tmp/lead/a1gridsettingsfix_verify.log`)
            - [x] **gridsettingslook** the built menu beside the draft at 1280 × 600 and at the default size:
              the body scrolls, Close in view, Browse beside its box. Seen 2026-12-13 on the `look_grid` build
-             at `379835dc1` (`.tmp/lead/gridsettingslook/`: `b_default.png`, the whole menu with Close in
+             at `904d87472` (`.tmp/lead/gridsettingslook/`: `b_default.png`, the whole menu with Close in
              view and each Browse beside its box; `b_600.png` and `b_600_end.png`, the body cut after DDS
              compression and scrolled to Save editor's header, Close in place), beside the draft's
              `.tmp/lead/settingslook/draft_scroll_end.png`: the same rows to the same last one. No difference
        - [x] **settingslook** the built menu's Compiler section beside the draft's, in a build whose version
          carries `vgl27` (every other build keeps the Compiler command-line only and leaves its section out).
-         Seen 2026-12-13 on the `look_grid` build at `ccb771b42` (its Compiler taken off `CLI_ONLY`), opened
+         Seen 2026-12-13 on the `look_grid` build at `f7b875748` (its Compiler taken off `CLI_ONLY`), opened
          from the Compiler's gear (`.tmp/lead/settingslook/`: `pair_settings.png`, the build left, the draft
          right, from `.tmp/lead/settingslook_draft.py`): the twelve rows match the draft's word for word, in
          its order, with the same kinds of widget. Two differences, for `settingslookfix`. The draft's own
          Settings window threw on opening, the File explorer draft having no `TOOL_SETTINGS_SPEC` entry; fixed
          in the draft (an empty entry)
-         - [x] **settingslookfix** merged 2026-12-13 (`sk/settingslookfix`, `db0df9de2`, merge `5dd09f365`):
+         - [x] **settingslookfix** merged 2026-12-13 (`sk/settingslookfix`, `d31b21f30`, merge `a9c302579`):
            the name fields (Output CPK name, Teams, Bins and Refs CPK names) take the path fields' width
            (`text_row` at `PATH_EDIT_WIDTH`), as the draft gives every settings field one width; the menu's
            three dropdowns (PES version, Theme, DDS compression; no ruling on a dropdown's width found in
@@ -1077,14 +1077,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              took the merge's diff
      - [ ] **rows** the row actions, the untagged export's Full and Midcup buttons among them (TC-GUI-08)
      - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
-       them). Merged 2026-12-12 (`sk/gridids`, `6041f10a0`): Opus, landed first time; the lead's review
+       them). Merged 2026-12-12 (`sk/gridids`, `fe347d5bc`): Opus, landed first time; the lead's review
        found the row's cells skipped on Enter's frame (fixed, its test seen red), the window resolving the
        teams list's path with a copy of the check's code (now `cli::teams_list_path`, shared) and RD-88
        naming a team picker. A balls export's blank cell has no tooltip, the draft's referee text not
        fitting it. Its order against the draft's was answered 2026-12-12: the draft's (`idfolderfirst`). Tests: export_grid 90, team_compiler 1,098 and its CLI suite 702,
        teams_list 27; clippy and fmt clean. Its brief's code map, a SWE-2 Flash search, ran 2026-12-12 16:33 to 16:39 in
        `4cc-studio-temp/search_gridids` (findings `.tmp/gridids.findings.md` there). Briefed for Opus in
-       `4cc-studio-temp/sk_gridids` (branch `sk/gridids` at `7769e8c5f`, `.tmp/brief_gridids.md`, launch
+       `4cc-studio-temp/sk_gridids` (branch `sk/gridids` at `b2dca9ef8`, `.tmp/brief_gridids.md`, launch
        prompt `.tmp/launch_gridids.md`): `TeamsList::assign`, the write and `teams_list_read_only`, the
        editable cell and a row message's buttons in `export_grid`, the window's verdicts as the draft's
        `confirmId` orders them. Ran on Opus from 2026-12-12 17:38 (`.tmp/sk_gridids.run.log` there)
@@ -1096,17 +1096,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          to `docs/prototypes/help.js` is `just draft-help`'s rewrite of the build's message catalog (the file
          is never edited by hand, and a `studio` test fails while it differs), not a draft edit, so it stays
        - [x] **gridids1fix** `S1gridids`' fixes, one slice: SWE-2 Flash Medium from 2026-12-12 20:57 in
-         `4cc-studio-temp/sk_gridids1fix` (branch `sk/gridids1fix` at `ad7cf47a8`, brief
+         `4cc-studio-temp/sk_gridids1fix` (branch `sk/gridids1fix` at `f2ac35c1c`, brief
          `.tmp/brief_gridids1fix.md` there), stopped at once on the free models' limit, resumed 21:02
          (`.tmp/brief_gridids1fix_cont.md`, report `_cont.notes.md`), ended 21:34. While a check runs the ID
          cell takes the Checking colours with no field; Yes reads the field (`export_grid::typed_id`); the
          failed write's texts name its three causes. The lead's review found each test red on its wrong version
          and made one change: the blank-cell test finds its node by the cell's rect, not typed figures. The
          sidekick re-exported `typed_id` in `export_grid/src/lib.rs`, outside its files, which a `pub fn` in a
-         private module needs. Merged 2026-12-12 21:57 (`7da7b0b2a`, merge `95b3df615`): export_grid 91,
+         private module needs. Merged 2026-12-12 21:57 (`f20356ae9`, merge `2697662ee`): export_grid 91,
          team_compiler 1,109 and its CLI suite 702, studio 98; clippy and fmt clean
        - [x] **S2gridids** the loop's second round, over `gridids1fix`, `idfolderfirst` and `mut60278`'s tests
-         (`651281cd8`): briefed 2026-12-12 in `4cc-studio-temp/review_s2gridids` at `651281cd8`
+         (`41b444246`): briefed 2026-12-12 in `4cc-studio-temp/review_s2gridids` at `41b444246`
          (`.tmp/s2gridids.md`, diffs `.tmp/gridids1fix.diff`, `.tmp/idfolderfirst.diff` and
          `.tmp/mut60278.diff`), run 2026-12-13 03:52 to 04:18, ruled 04:30 (`.tmp/duck_rulings.md`): 1 of 5
          accepted, none of reach (a), which ends the SWE-2 loop: `test_write`'s doc said it never leaves a file.
@@ -1117,7 +1117,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          `clear_typed_id`, seen failing on `typed_id` returning `None` (`mutccb771`'s three survivors there).
          export_grid 91; clippy and fmt clean. No round of its own
        - [x] **A1gridids** Astra's round over the ID cell (`ids`, `gridids1fix`, `idfolderfirst`, `s2grididsfix`):
-         briefed 2026-12-13 in `4cc-studio-temp/review_a1gridids` at `49191c6d7` (`.tmp/a1gridids.md`), run on
+         briefed 2026-12-13 in `4cc-studio-temp/review_a1gridids` at `1a2602e2e` (`.tmp/a1gridids.md`), run on
          Codex 14:07 to 14:20, ruled 14:39 (`.tmp/duck_rulings.md`): 14 of 25 accepted, none of reach (a), which
          ends Astra's loop. Its plan and spec texts (-23, -24) fixed by the lead with the rulings
        - [x] **a1grididsfix** `A1gridids`' fixes, no round of its own: a settings change takes the open
@@ -1125,7 +1125,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          stands after "Full or Midcup?" and "Old export format" as the draft's `rowMessage` has them, and a
          button reports its label (-7); egui's own field inside the red cell, as the draft's `idCell` (-9, -15);
          tests (-11, -13, -14, -16, -18, -19, -25); the refusal's catalog row, code doc and spec row name the
-         `teams_list_path` file (-21). Merged 2026-12-13 (`58175fb5a`): SWE-2 Flash Medium, 14:43 to 15:19 in
+         `teams_list_path` file (-21). Merged 2026-12-13 (`fca70526c`): SWE-2 Flash Medium, 14:43 to 15:19 in
          `4cc-studio-temp/sk_a1grididsfix`, each test seen failing on a wrong version but Yes on a free ID's,
          which the lead ran. The lead's fix: a second message was placed from the window's x taken as the
          grid's, its gap counted twice; a test draws three messages with the grid set in from the window's
@@ -1144,7 +1144,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          followed at once by PrintWindow captures (`.tmp/lead/idcell_yes_burst.py`) caught the check after
          the write for over a second: every label and ID cell grey, an unlisted one reading `???` with no
          field, /egg/'s just-written 797 too until the check ended. The look departs from the draft, whose
-         `idCell` has no Checking case (`7da7b0b2a`, `S1gridids`): plan sentence and DECISIONS entry added,
+         `idCell` has no Checking case (`f20356ae9`, `S1gridids`): plan sentence and DECISIONS entry added,
          and the `ui_decisions.html` card `id-cell-checking` shows both looks
          The draft's question was taken with 714, since its sample asks only for IDs 701 to 748
          (`COMPILE_TEAMS`). The rest taken 2026-12-14 02:45 with the window in front, on the same build
@@ -1157,14 +1157,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          question, as the draft's `confirmId` does (the maintainer's answer to `id-cell-read-only-order`,
          DECISIONS 2026-12-12; `plans/team_compiler/gui.md`'s ID cell paragraph, TC-GUI-07): SWE-2 Flash
          Medium from 2026-12-12 22:04 in `4cc-studio-temp/sk_idfolderfirst` (branch `sk/idfolderfirst` at
-         `88947982a`, brief `.tmp/brief_idfolderfirst.md` there): `id_cell::test_write` before the question,
+         `5d2664819`, brief `.tmp/brief_idfolderfirst.md` there): `id_cell::test_write` before the question,
          sharing `write`'s read and `replace_file`'s temporary name. Ended 22:22 (report
          `.tmp/brief_idfolderfirst.md.notes.md` there), landed first time: the lead's review found each
-         test seen red on its wrong version and changed nothing. Merged 2026-12-12 (`baf5519f6`, merge
-         `f0123d45b`): team_compiler 1,113 and its CLI suite 702; clippy and fmt clean. Its review joins
+         test seen red on its wrong version and changed nothing. Merged 2026-12-12 (`8d8027483`, merge
+         `11420a4e0`): team_compiler 1,113 and its CLI suite 702; clippy and fmt clean. Its review joins
          `S2gridids`
-       - [x] **mut60278** (the checkpoint at `ccb771b4` found none of the seven surviving) the checkpoint at
-         `60278c86`'s seven mutation survivors (`mutants.diff/missed_all.txt`):
+       - [x] **mut60278** (the checkpoint at `f7b87574` found none of the seven surviving) the checkpoint at
+         `f0e9f8a2`'s seven mutation survivors (`mutants.diff/missed_all.txt`):
          five in the ID cell's code (`id_cell.rs` `team_of`'s `&&`, `write`'s `NotFound` guard; `lib.rs`
          `tick`'s `rows_replaced` and `write_id`'s `set`; `export_grid` `grid.rs:421` `buttons`' `+`); one in
          `team_widgets` `still_pitch` (`ba9c3d441`'s pictures), each given a test or ruled equivalent.
@@ -1174,7 +1174,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          out (a written ID not drawn while another row's note stands), `write_id`'s `set` left out (the question
          still up after Yes), the buttons' `+` as `-` and, checked 2026-12-12 23:21, as `*` (a button off its text's
          line either way), `still_pitch` painting nothing
-       - [ ] **mutccb771** the checkpoint at `ccb771b4`'s 25 mutation survivors (its pipeline log
+       - [ ] **mutccb771** the checkpoint at `f7b87574`'s 25 mutation survivors (its pipeline log
          `.tmp/process/pipeline_20261212b.log`, `mutants.diff/missed_all.txt`), passed 2026-12-13 with 5,218
          tests and the Linux gates; each goes to its surface's round's fix slice, given a test or ruled
          equivalent there: the upgrader window's ten (`view/mod.rs`: the list's two guards, the refused
@@ -1189,7 +1189,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        built, is right)
      - [~] **run** a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
        naming why (TC-GUI-14). Its code map: a SWE-2 Flash search from 2026-12-13 22:54 in
-       `4cc-studio-temp/search_tcrun` at `4bb94bbf2` (brief `.tmp/tcrun_search.md` there, findings
+       `4cc-studio-temp/search_tcrun` at `80b58f71f` (brief `.tmp/tcrun_search.md` there, findings
        `.tmp/tcrun_search.md.findings.md`), ended 22:58: no compile event names a task's start or end
        (`FolderStatus` exists in `studio_core`, never sent), `export_grid` has no processing state and no
        bar, and the window keeps no cell state during a run; a dropped export's cells are already Blocked
@@ -1197,23 +1197,23 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        against `team_compiler.js` `startRun` and `sweepEl`
        - [x] **runevents** 2026-12-14, the compile sends a `FolderStatus` per task: `Processing` from its
          worker as it starts, its outcome from the writer as its batch commits. Merged (`sk/runevents`,
-         `c4f0bba49`): SWE-2 Flash, 21 minutes, landed first time. The lead's part: the spec's event list
+         `aa81479fb`): SWE-2 Flash, 21 minutes, landed first time. The lead's part: the spec's event list
          and `FolderStatus` comments, TC-CLI-11 extended to the per-task statuses its new test proves
          - [x] **S1runevents** the SWE-2 round over `runevents` (its loop, then Astra's round): part C of
-           the round shared with `S1runcells`, in `4cc-studio-temp/review_runcells` at `853382e35`
+           the round shared with `S1runcells`, in `4cc-studio-temp/review_runcells` at `9ad43ac9f`
            (`.tmp/s1runevents_brief.md`), ran 2026-12-14 02:20 to 02:59, ruled 03:02: 5 accepted, one of reach
            (a): a player whose one model part fails conversion while the rest is written ends red, where the
            plan gives it done with errors (S1runcells-c5); the others a test gap and three docs. Its fixes go
            to `s1runcellsfix`
        - [x] **runcells** 2026-12-14, the window's cells take the run's outcomes (`plans/team_compiler/gui.md`
          "Cell states", the paragraphs after the no-op compile; DECISIONS 2026-12-13), fed by events in its
-         tests. Merged (`sk/runcells`, `90f99294c`): SWE-2 Flash, 31 minutes, landed first time. The lead's
+         tests. Merged (`sk/runcells`, `e22c55a4b`): SWE-2 Flash, 31 minutes, landed first time. The lead's
          fixes: the label counts what each cell shows (its outcome raised by its ring), which the brief's
          test 5 fixture had contradicted; a reset keeps `RunCells`' version rising, so the shown rows never
          meet an old count; the scope-to-cell match shared (`scope_target`); a `_` arm over `FolderStatus`
          named. Each fix seen red on its wrong version (`.tmp/lead/p84perturb/runcells_list.py`)
          - [x] **S1runcells** the SWE-2 round over `runcells` (its loop, then Astra's round), in two parts
-           of at most ~650 lines, run one after another in `4cc-studio-temp/review_runcells` at `853382e35`:
+           of at most ~650 lines, run one after another in `4cc-studio-temp/review_runcells` at `9ad43ac9f`:
            the window's code (`.tmp/s1runcells_a_brief.md`, ran 2026-12-14 00:46 to 01:14, ruled 01:34:
            6 accepted, three of reach (a)) and its tests (`.tmp/s1runcells_b_brief.md`, ran 01:47 to 02:18,
            ruled 02:21: 14 accepted, all test gaps); `S1runevents` is the round's part C. Over the three
@@ -1224,7 +1224,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              folder whose one model failed while the rest was written ends done with errors; docs corrected;
              the test gaps closed, among them a task's processing reported only once a worker takes it.
              SWE-2 Flash from 2026-12-14 03:05 in `4cc-studio-temp/sk_s1runcellsfix` (branch
-             `sk/s1runcellsfix` at `cb583c2e2`, brief `.tmp/brief_s1runcellsfix.md` there), ended 04:00 with
+             `sk/s1runcellsfix` at `4df41d1fb`, brief `.tmp/brief_s1runcellsfix.md` there), ended 04:00 with
              the crate's tests, clippy and fmt passing and 13 wrong versions seen red. Its two contradictions
              accepted: the check reads a `.7z`'s models (my brief's premise was wrong, caught by the premise
              assert it ordered), and the detail window shows a finding's code twice. My review found -b21 not
@@ -1233,10 +1233,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              unasked change to which packages count as written; a rework (`brief_s1runcellsfix_r1.md`, the
              same session) from 04:03 to 04:14 answered all seven findings, each wrong version seen red. My rerun:
              team_compiler 1,177 lib and 708 CLI tests, studio_core 685, clippy and fmt clean
-             (`.tmp/lead_verify.log` there). Merged 2026-12-14 (`7c28ce2d7`, merge `06e7d6d8d`)
+             (`.tmp/lead_verify.log` there). Merged 2026-12-14 (`640667d20`, merge `666988eba`)
              - [x] **S2runcells** the loop's second round, over `s1runcellsfix`, in two parts
                (`.tmp/s2runcells_a_brief.md` the code, `.tmp/s2runcells_b_brief.md` the tests, in
-               `4cc-studio-temp/review_runcells2` at `e3da586d7`), run 2026-12-14 07:22 to 08:40 and ruled
+               `4cc-studio-temp/review_runcells2` at `dfcf40771`), run 2026-12-14 07:22 to 08:40 and ruled
                (the rulings file's "Round S2runcells part a" and "part b"): 10 accepted, two of reach (a).
                An export the last check never saw loses its compile's outcomes (G2). With no picture to
                load, the outcomes wait for the next input after the post-run check (G3). The rest are test
@@ -1247,14 +1247,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                  check's rows arrive, in the same frame. Built by a SWE-2 Flash Medium sidekick 2026-12-14
                  09:21 to 09:51 (`4cc-studio-temp/sk_s2runcellsfix`, brief `.tmp/brief_s2runcellsfix.md`
                  there), every test red on its ruling's wrong version; the lead's review swapped a
-                 hand-written row walk for `export_grid::cell_places`. Merged 2026-12-14 (`6d7c58257`,
-                 merge `ed0af318a`)
-               - [ ] **S3runcells** the loop's third round, over `s2runcellsfix` (`6d7c58257`), once no
+                 hand-written row walk for `export_grid::cell_places`. Merged 2026-12-14 (`a27e2877c`,
+                 merge `70496f2ca`)
+               - [ ] **S3runcells** the loop's third round, over `s2runcellsfix` (`a27e2877c`), once no
                  Devin sidekick runs. Briefed (`.tmp/s3runcells_brief.md`, one part, code and tests), to run in
-                 `4cc-studio-temp/review_runcells3` at `f18f2537c`
+                 `4cc-studio-temp/review_runcells3` at `ea6936be3`
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time a frame first found the cell in
-         flight, stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `6ae75a1e0`): SWE-2 Flash, 22
+         flight, stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `3b66d16ec`): SWE-2 Flash, 22
          minutes, landed first time. The lead's fix: `with_outcomes`' second check that the cell is in
          flight dropped, the end of its last task already clearing the stamp (seen red with that clear
          removed). Its look in the built window taken in `testbuild`'s walk: a short light bar at the
@@ -1266,7 +1266,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            the grid's test harness keeps each shape's clip, and the tests now assert the bar enters from
            outside its cell clipped to it, two cells in flight keep their own starts, and a frame with
            nothing new rebuilds no row; two docs reworded
-           - [ ] **A1runbar** Astra's round on the light bar, over `b0b73fab7` and the fixes
+           - [ ] **A1runbar** Astra's round on the light bar, over `1024d8cee` and the fixes
        - [x] **rundrop** [after runevents, runcells] TC-GUI-14's test through the Compiler's window: a
          dropped export's cells stay blocked through a compile, no task of it runs, and a folder with a
          DropFile finding ends done with errors. The blocked cell's cause line is already built
@@ -1274,14 +1274,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          `detail/tests.rs`), so this is a test slice unless the test finds a gap. Its test is the first to
          drive a real compile into the cells: `runcells` was tested on events made by hand, `runevents` on
          the command line's stream, so a path the compile sends that the layouts place elsewhere would show
-         only here. Merged 2026-12-14 01:19 (`sk/rundrop`, `c517f35a2`): SWE-2 Flash, landed first time, no
+         only here. Merged 2026-12-14 01:19 (`sk/rundrop`, `40b9bc0ae`): SWE-2 Flash, landed first time, no
          gap found. A dropped `/v/` beside the tracer keeps its blocked cell and label through a compile while
          the tracer's player ends done; an invalid `settings.toml` (DropFile) ends its player done with errors.
          Its Contradiction, accepted: the brief's `readme.doc` is a DropFolder finding, not DropFile. Each test
          seen red on the outcome event deleted; the lead reworded three premises. team_compiler's 1,166
          tests, clippy and fmt (the sidekick's run; the lead reran the two tests, clippy and fmt)
          - [x] **S1rundrop** its SWE-2 round (shipped code's tests), briefed (`.tmp/s1rundrop_brief.md`, in
-           `4cc-studio-temp/review_tests` at `f3013f0ce`), ran 2026-12-14 04:20 to 04:43, ruled 04:51
+           `4cc-studio-temp/review_tests` at `edafc03e2`), ran 2026-12-14 04:20 to 04:43, ruled 04:51
            (`.tmp/duck_rulings.md`, round "S1rundrop"): 3 accepted, none of reach (a), so the loop ends. Its
            fixes, made by the lead in `run_compile.rs`: `/egg/`'s kit cell read after the compile in both tests,
            the dropped `/v/` given a kit and its player, portraits and kit cells asserted blocked throughout,
@@ -1296,7 +1296,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          passing
      - [~] **sizes** Sizes and sorting (`plans/team_compiler/gui.md` "Sizes and sorting", TC-GUI-28 to 31;
        draft `sizeFill`, `sizeOf`, `sizeLook`, `sizesBlock`). Its code map: a SWE-2 Flash search from
-       2026-12-14 06:14 in `4cc-studio-temp/search_sizes` at `7af9b1612` (brief `.tmp/sizes_search.md` there,
+       2026-12-14 06:14 in `4cc-studio-temp/search_sizes` at `86f19d7d0` (brief `.tmp/sizes_search.md` there,
        findings `.tmp/sizes_search.md.findings.md`), ended 06:19: every listed file already carries its size
        (`FileDescriptor.size`, a zip's or 7z's from its entry table), nothing sums a cell's, `Cell` has no
        size, no colouring, sort or Disk | VRAM control exists, `dds_convert::probe` reads a texture's header
@@ -1308,18 +1308,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          row's Status | Sizes toggle, the Sizes fill on the plan's thresholds with no rings or blocked look,
          and the legend showing the thresholds in Sizes. Built by a SWE-2 Flash Medium sidekick
          2026-12-14 06:26 to 07:11 (`4cc-studio-temp/sk_sizes1`, brief `.tmp/brief_sizes1.md` there),
-         merged 2026-12-14 (`65a49a64c`, merge `9d9311f15`). The lead's review took out the brief's lint opt-out
+         merged 2026-12-14 (`ef0bbff12`, merge `cd48767c4`). The lead's review took out the brief's lint opt-out
          (`show` takes `Painting`) and made an ID cell test sort the cells by position; its unit, legend
          and re-check choices are in DECISIONS 2026-12-14
          - [x] **sizes1look** the built window in Sizes captured beside the draft, the legend open and
-           folded, at the default size. Done 2026-12-14 07:53 on a release build of `00c9250be` from
+           folded, at the default size. Done 2026-12-14 07:53 on a release build of `9a2c86dff` from
            `look_grid` (captures `.tmp/lead/sizes1look/`, the draft's `.tmp/draft_shots/20261214-063441-…`): no
            difference. The legend's four kinds and thresholds, "Not measured yet" centred over both rows, the
            toggle at the bar's right end open and folded, and `/egg/`'s blocked cells drawn with no dashed edge
            all match; the draft's Disk | VRAM and Sort controls are `sizes2` and `sizes3`
          - [ ] **S1sizes1** its SWE-2 round (shipped code), once no Devin sidekick runs: two parts, the
            grid library's painting and legend (`.tmp/s1sizes1_a_brief.md`) and the Compiler's measurement and
-           toggle (`.tmp/s1sizes1_b_brief.md`), each over `65a49a64c` in a worktree at `00c9250be`
+           toggle (`.tmp/s1sizes1_b_brief.md`), each over `ef0bbff12` in a worktree at `9a2c86dff`
        - [x] **sizesdraft** the draft's Sizes legend gains the portraits' thresholds (`SIZE_KINDS`), as the
          plan and TC-GUI-28 have them, between Player and Kit as the grid's columns stand. Done 2026-12-14
          06:35; captured at both default sizes (`.tmp/draft_shots/20261214-063441-…`): the four kinds and
@@ -1331,13 +1331,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (an FTEX's levels unpacked, a picture's DDS from its header), each cell's VRAM size, the legend's
            Disk | VRAM pair, and the Sort in the chosen unit. Built by a SWE-2 Flash Medium sidekick
            2026-12-14 10:34 to 11:29 (`4cc-studio-temp/sk_sizes2a`, brief `.tmp/brief_sizes2a.md` there),
-           merged 2026-12-14 (`e9e716cec`, merge `1ea432cbd`). Its three contradictions held: the brief's
+           merged 2026-12-14 (`e8863ba24`, merge `329ccbfbd`). Its three contradictions held: the brief's
            expected sizes dropped the chain's last two levels, its FTEX fixture was too small for the premise,
            and its disabled-look assertion could not fail. The lead's review took out a forwarding wrapper
            (`file_findings`), a hand-laid PNG where `dds_convert::encode_png` serves, and two copied test
            setups. Its VRAM tooltip leaves out the draft's "exact after a compile" until `sizes2b`
            - [x] **sizes2alook** the built legend pair beside the draft's, in Status and in Sizes with VRAM
-             picked. Done 2026-12-14 11:55 on a release build of `1ea432cbd` from `look_grid` (captures
+             picked. Done 2026-12-14 11:55 on a release build of `329ccbfbd` from `look_grid` (captures
              `.tmp/lead/sizes2alook/`, `pair_status.png` and `pair_vram.png` side by side): one difference,
              the legend row's separators, full height in the build and short in the draft, first recorded as
              none (the overseer's catch), now on the questions page (`legendseps`). The
@@ -1354,11 +1354,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          player, stable. "Errors first" ranks rows by the strip's own count of rows with errors, through
          one helper. Built by a SWE-2 Flash Medium sidekick 2026-12-14 08:47 to 09:15
          (`4cc-studio-temp/sk_sizes3`, brief `.tmp/brief_sizes3.md` there), merged 2026-12-14
-         (`e25fcff33`, merge `2137a9b90`)
+         (`8907ef7a7`, merge `167d039dc`)
          - [x] **sizes3look** the built window's Sort combo beside the draft's legend, a pick reordering
            the rows, 2026-12-14 (captures `.tmp/lead/sizes3look/`, the draft's `.tmp/vet/sizes3_sort_after.png`).
            The combo lists the draft's four names, and Largest export put the export over 500 MB first.
-           The "Sort" label was brighter than the draft's weak text: fixed by the lead (`1c449e73a`,
+           The "Sort" label was brighter than the draft's weak text: fixed by the lead (`e7bd59251`,
            its test seen red on the old label), seen built after the fix; `S1sizes3` covers it
          - [ ] **S1sizes3** its SWE-2 round (shipped code), once no Devin sidekick runs
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
@@ -1375,11 +1375,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [x] **toolbar1** Launch PES beside the split button in the sideload mode, disabled while that
          version runs (the draft gained that state 2026-12-14, its tooltip "PES 2021 is already running").
          Built by a SWE-2 Flash Medium sidekick 2026-12-14 07:44 to 08:03 (`4cc-studio-temp/sk_toolbar1`,
-         brief `.tmp/brief_toolbar1.md` there), merged 2026-12-14 (`8a647564f`, merge `45d66c327`). The
+         brief `.tmp/brief_toolbar1.md` there), merged 2026-12-14 (`92c3fe73d`, merge `bea0104c5`). The
          Compiler reads the running-PES probe itself (DECISIONS 2026-12-14); the lead's review made the
          probe-cadence test fail on a read in every mode and on a single read ever
          - [x] **toolbar1look** the built window in the sideload mode beside the draft: Launch PES
-           enabled, and disabled while PES runs. Done 2026-12-14 08:11 on a release build of `45d66c327`
+           enabled, and disabled while PES runs. Done 2026-12-14 08:11 on a release build of `bea0104c5`
            (captures `.tmp/lead/toolbar1look/`, the draft's `.tmp/draft_shots/20261214-074122-…`). The
            button shows only after the sideload pick, left of the split button, with the draft's tooltip. A
            click on a missing folder logs `cannot start <exe>: The directory name is invalid`. A stand-in
@@ -1391,7 +1391,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          verdict kept for the toolbar, the badge and its tooltip as the draft's, in the Compile mode alone
          (DECISIONS 2026-12-14). Built by a SWE-2 Flash Medium sidekick 2026-12-14 08:20 to 08:42
          (`4cc-studio-temp/sk_toolbar2`, brief `.tmp/brief_toolbar2.md` there), merged 2026-12-14
-         (`56d7431c7`, merge `0ff6b9ffa`). `toolbar::show` takes the view's state, since a further
+         (`3e4c3a521`, merge `4607d726e`). `toolbar::show` takes the view's state, since a further
          argument broke clippy's limit; the lead's review added the sideload mode's no-badge check
          - [x] **toolbar2look** the built window in the Compile mode beside the draft's `dest=running`
            and `dest=elevation` shots, 2026-12-14 09:05 to 09:09 (captures `.tmp/lead/toolbar2look/`,
@@ -1406,9 +1406,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          the command line (DECISIONS 2026-12-14), and the settings window's "Launch PES after
          compiling" row. Built by a SWE-2 Flash Medium sidekick 2026-12-14 09:58 to 10:25
          (`4cc-studio-temp/sk_runpes`, brief `.tmp/brief_runpes.md` there), landed first time, merged
-         2026-12-14 (`189f5e2ca`, merge `29a72c295`); the lead moved the row and the paragraph to the spec
+         2026-12-14 (`d8b8587f4`, merge `1d0e7af29`); the lead moved the row and the paragraph to the spec
          - [x] **runpeslook** the settings row in the built window beside the draft, 2026-12-14 on a
-           release build of `29a72c295` from `look_grid` (captures `.tmp/lead/runpeslook/`, the draft's
+           release build of `1d0e7af29` from `look_grid` (captures `.tmp/lead/runpeslook/`, the draft's
            `.tmp/vet/runpes_settings_after.png`): no difference. The row is the Compiler section's last,
            unticked, under "Close after quick compile", and its tooltip holds the draft's text, led by its
            key as every row's is
@@ -1723,7 +1723,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          each wrong version red against the fake
        - [x] **FS1obsclose** 2026-11-30 (`1c5b6fdc`, the lead) the round's three fixes and
          two nits (the README's command table, two docstring phrases)
-       - [x] **obsstart** 2026-12-04 (`a8ee0f8e`, the lead) `obs-shot` could not start OBS in its
+       - [x] **obsstart** 2026-12-04 (`04af17c8`, the lead) `obs-shot` could not start OBS in its
          first real use, the pitch check (`PITCH/writer/ingame`): it asked Windows to start OBS
          outside the caller's job, which a Devin run's shell refuses (access denied). The sidekick
          started OBS by hand, so `obs-done` put back the profile and the scenes but did not close
@@ -2304,22 +2304,22 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [x] **S1apk** 2026-12-03 the SWE-2.1 round over that draft: the slice starts from it.
         Six accepted, for the slice's brief (`.tmp/duck_rulings.md`)
       - [x] **crate** the draft finished, with no user yet, so nothing in release 0.0.3 changes. SWE-2
-        Flash, landed first time; merged 2026-12-04 (`97dcf42a`). Every PES 2014 to 2021 pack at
+        Flash, landed first time; merged 2026-12-04 (`858f61a9`). Every PES 2014 to 2021 pack at
         hand reads, its pitch at the plan's size
       - [/] **tactics** [after crate] the Tactics screen's pitch, built on the branch `sk/pitch` (worktree
         `4cc-studio-temp/sk_squad_s3b`), which merges once release 0.0.3 is cut. SE-GUI-110 is its
-        scenario; the changelog's line comes with the merge. Committed there 2026-12-04 (`4c8c0d566`): SWE-2
+        scenario; the changelog's line comes with the merge. Committed there 2026-12-04 (`6e9406c97`): SWE-2
         Flash's version worked, and the lead fixed a fault its brief had caused (the game's own
         `player-dummy.png` no longer loaded) and made it smaller. The built window draws PES 2017's texture
-        - [x] **S1pitch** the first SWE-2.1 round over it: six accepted, fixed in `a7d0f75df`
-        - [x] **S2pitch** 2026-12-04 the second, which ends the SWE loop: four accepted, fixed in `03bf0d459`
+        - [x] **S1pitch** the first SWE-2.1 round over it: six accepted, fixed in `b7fcfccb5`
+        - [x] **S2pitch** 2026-12-04 the second, which ends the SWE loop: four accepted, fixed in `ac7666dab`
           (a range of pictures opened the game's CPKs again for each one). Then one Astra round, after release
           0.0.3's
     - [x] **writer** 2026-12-04 the writer, checked in the game
       - [x] **texture** a pack written back, with a texture replaced. SWE-2 Flash, landed first time;
-        merged 2026-12-04 (`1eb0c343`). Every stock pack at hand, written unchanged, is its payload
+        merged 2026-12-04 (`147468d6`). Every stock pack at hand, written unchanged, is its payload
         byte for byte
-      - [x] **region** a region replaced (a member's pitch). SWE-2 Flash; merged 2026-12-04 (`449447b2`).
+      - [x] **region** a region replaced (a member's pitch). SWE-2 Flash; merged 2026-12-04 (`1ef79036`).
         The lead's review rewrote it on the crate's own encoder, a third of the code, and its test now
         reads PES 2014's pitch too, which ends inside a column of blocks
       - [x] **ingame** 2026-12-04 the check in the game its plan's "Tests" names, on PES 2017: the Game
@@ -2327,7 +2327,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         corner, and the rest of the screen as before (`.tmp/lead/ingame_pitch/`: `findings.md`,
         `before.png`, `after.png`)
       - [x] **S1apkcrate** [after region] 2026-12-04 the SWE-2.1 round over the whole crate: 6 accepted, none a
-        pack read or written wrong, so the loop ends (`.tmp/duck_rulings.md`); its fixes merged (`252eec6b`)
+        pack read or written wrong, so the loop ends (`.tmp/duck_rulings.md`); its fixes merged (`e46a2d00`)
       - [x] **A1apkcrate** 2026-12-04 the paid round over the whole crate, on Astra: 4 accepted, all on tests, so the
         crate's reviews are closed (`.tmp/duck_rulings.md`)
 14. [/] **EXPLORER** [after PITCH/reader/crate] The PES file explorer (`plans/core/development_plan.md` "Unscheduled tools"), medium
@@ -2368,7 +2368,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       maintainer's look at it, which calls it buildable or not (`tasks.html`), and P63 and P64 (`proposals.html`)
       - [x] **S1exdraft** its one SWE-2 round (Tier 3, a draft), on SWE-2.1 High: the draft against the plan,
         what egui can draw and the samples' truth (findings in `4cc-studio-temp/review_explorer/.tmp/`). 36
-        concerns: 35 accepted and one nit (`.tmp/lead/rulings_s1exdraft.md`), fixed in `1d29c9358` and its
+        concerns: 35 accepted and one nit (`.tmp/lead/rulings_s1exdraft.md`), fixed in `bff534bed` and its
         follow-up: the list on disk apart from the one edited, the packed CPK apart from the changes, each
         version's own folder, Add a file…, Remove, folder Extract, a wrapped sample, links keeping the file and
         the open dialog, the theme's spacing, a rename replacing the old CPK and a PNG export writing the level
@@ -2591,7 +2591,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         the PES 2017 save
       - [x] **s1d** [after s1c] the selection: the active cell, its row the selected
         player, Ctrl+click's rows filled (SE-GUI-108's selection clauses). SWE-2.1 Medium,
-        67 minutes, landed first time; merged 2026-12-03 (`9f8e8bfe`, +780/-13). The lead's
+        67 minutes, landed first time; merged 2026-12-03 (`987bfe14`, +780/-13). The lead's
         review found one gap: no test reads the active cell brought back inside a smaller
         table (another team, a ruleset with fewer columns); its test goes into `hide`
       - [x] **hide** [after s1d] the Squad segment shown only in a build whose version ends
@@ -2602,7 +2602,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         before the merge: the Squad tests failed in a release build (they now draw the segment
         themselves), and a hand-given `0.0.3-dev.1` counted as a development build (the gate
         now reads a version ending in `-dev`; DECISIONS 2026-12-03). Prevention: none, found
-        in review at no real cost. Merged 2026-12-03 (`0340f4f1`)
+        in review at no real cost. Merged 2026-12-03 (`d08b70cb`)
       - [x] **look4** [after s1d] the built window beside the draft: the selection's wash,
         edge and filled rows. Seen 2026-12-03 on the `0.0.3-dev` bundle, /tsab/ of the PES
         2017 save (captures and scripts in `.tmp/look4/`): the fills, the wash and the active
@@ -2610,80 +2610,80 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         names are not drawn
       - [x] **S1squad** 2026-12-03 the SWE-2.1 round over `s1`, with the sorting (`s2a`) merged
         by then: 2 accepted, so the loop ends (`.tmp/duck_rulings.md`)
-      - [x] **fixs1squad** 2026-12-04 its two fixes, the lead's (`8c2f9979`): each row's player
+      - [x] **fixs1squad** 2026-12-04 its two fixes, the lead's (`e325a9f4`): each row's player
         looked up once per draw, and a test of the order ratings and cards sort in
     - [x] **s2** [after s1] sorting, the Show row and Live AATF's marks, in three slices on
       SWE-2 Flash:
       - [x] **s2a** a heading's click sorts the rows (SE-GUI-97, but its Cards held clause).
-        SWE-2 Flash, 55 minutes, landed first time; merged 2026-12-03 (`70d996a6`). The
+        SWE-2 Flash, 55 minutes, landed first time; merged 2026-12-03 (`c290c1c9`). The
         sidekick found that two columns read `Heading`, the ability stat and the card, so a
         sort could not find its column by name: the lead's review tells them apart by the save
         field they read, where the sidekick had renamed one in its tooltip. The sort, the
         headings and the sort's tests have files of their own
       - [x] **s2b** the Show row and "Only the cards each player has" (SE-GUI-96, with
         SE-GUI-97's Cards held clause). SWE-2 Flash, 73 minutes, landed first time; merged
-        2026-12-04 (`222ce55c`). The lead's review took out the first frame's jump: the row was
+        2026-12-04 (`a4840a0d`). The lead's review took out the first frame's jump: the row was
         drawn at the left until its width was known
       - [x] **look5** [after s2b] the built window beside the draft: the sort's triangle and
-        lighter column, the Show row, the cards held. Seen 2026-12-04 on a build of `a0d7c538`,
+        lighter column, the Show row, the cards held. Seen 2026-12-04 on a build of `28610eae`,
         /tsab/ of the PES 2017 save (captures and scripts in `.tmp/look5/`): the Show row, the
         sort's triangle and its heading match. Two differences, for `fixlook5`
-      - [x] **fixlook5** what `look5` found, the lead's, merged 2026-12-04 (`f70923ef`): the rows' lines show
+      - [x] **fixlook5** what `look5` found, the lead's, merged 2026-12-04 (`a0636da6`): the rows' lines show
         as drafted, and end at the last column
       - [x] **s2c** Live AATF's marks (SE-GUI-101). SWE-2 Flash, 43 minutes, landed first time; merged
-        2026-12-04 (`f70923ef`). The lead's review put a held card's mark over the card's fill, took out an
+        2026-12-04 (`a0636da6`). The lead's review put a held card's mark over the card's fill, took out an
         empty tooltip and wrote SE-GUI-101's test out in full
       - [x] **look6** [after s2c] 2026-12-04 the built window beside the draft: the marks, and `fixlook5`'s
-        lines, on a build of `d8eaa4f7`, /tsab/ of the PES 2017 save with Live AATF on (captures in
+        lines, on a build of `e29bf18c`, /tsab/ of the PES 2017 save with Live AATF on (captures in
         `.tmp/look6/`). They match; the line after Pos is 1 pixel wide, where the draft draws two side by
         side
       - [x] **S1s2** [after s2c] 2026-12-04 the SWE-2.1 round over what `S1squad` has not seen of `s2`: the Show
         row, the cards held, the marks and `fixlook5`. 5 accepted, two of them wrong marks on real teams
         (`.tmp/duck_rulings.md`), so another round follows
-      - [x] **fixs1s2** [after S1s2] 2026-12-04 its fixes, the lead's, merged (`78cd4ef4`): the marks of the card
+      - [x] **fixs1s2** [after S1s2] 2026-12-04 its fixes, the lead's, merged (`2efb58e2`): the marks of the card
         rules, All and None, and two tests
       - [x] **S2s2** [after fixs1s2] 2026-12-04 the next round over the same, after its fixes, with the keys and the
         block of cells (`s3a`) new to it. 2 accepted, none a wrong result on a real save, so the loop ends
-      - [x] **fixs2s2** [after S2s2] 2026-12-04 its two fixes, the lead's, merged (`b256441b`)
+      - [x] **fixs2s2** [after S2s2] 2026-12-04 its two fixes, the lead's, merged (`c49d18b4`)
     - [x] **s3** [after s2] keys and block edits, the selected players' rows taking the
       edits, each write one `Session::edit_entries`, in three slices:
       - [x] **s3a** the keys that move the active cell and the block of cells Shift or a drag
         selects, no edit yet (SE-GUI-109). SWE-2 Flash, 93 minutes, landed first time; merged
-        2026-12-04 (`552c14e1`). The lead's review made the table a widget egui knows (its keyboard
+        2026-12-04 (`15d4cf50`). The lead's review made the table a widget egui knows (its keyboard
         was lost every other frame, and Tab went to the toolbar), gave a drag its selected player,
         and moved this code out of `grid.rs` into `block.rs`
       - [x] **s3b** 2026-12-04 typed values written into the block (SE-GUI-98, SE-GUI-108's typing), merged
-        (`0a6567b6`). SWE-2 Flash's version worked, and the lead rewrote it smaller: its field fought egui for the
+        (`effa1f66`). SWE-2 Flash's version worked, and the lead rewrote it smaller: its field fought egui for the
         keyboard, and a cell scrolled out of view took the first digit alone
       - [x] **s3c** 2026-12-04 the cards' boxes and the Captain radio take clicks and Space (SE-GUI-99, SE-GUI-108's box),
-        merged (`af9eb81e`). SWE-2 Flash's version worked. The lead made its code and tests smaller and fixed two faults
+        merged (`88646eb5`). SWE-2 Flash's version worked. The lead made its code and tests smaller and fixed two faults
         it met: a letter typed on a team with no players panicked, and a touchpad's tap selected no cell
       - [x] **S1s3** 2026-12-04 the SWE-2.1 round over `s3b` and `s3c`, with `popclick` and `APPLOCK/gap`: 4 accepted, so
         its loop ends (`.tmp/duck_rulings.md`). The fixes went in with `s4`
       - [x] **look7** 2026-12-04 the built window beside the draft: the selected block matches. Three things stood
-        wrong and are fixed and merged (`c67bf976`): a held card's blue box beside its grey one, the Captain radio's
+        wrong and are fixed and merged (`74739aba`): a held card's blue box beside its grey one, the Captain radio's
         size and place, the text typed over a cell. `gui.py drag` selects no block there, cause not found yet
         (`s5` tries the real pointer): Shift and the arrows select one
         - [x] **S1look7** its review, within `S1s4`
     - [x] **s4** 2026-12-04 the pick lists of Pos and Playing style, and a choice typed over their cells (LB over
-      Pos), merged (`b965851e`). SWE-2 Flash's version worked, and the lead rewrote it smaller. The built window
+      Pos), merged (`9fe6fe14`). SWE-2 Flash's version worked, and the lead rewrote it smaller. The built window
       matches the draft. A test of the table's marks (`another_teams_result_marks_nothing`) that failed now and then is
       fixed with it: a second pass in the same frame could already draw the check's new reply, so the
       test now draws one pass a frame
       - [x] **cell** 2026-12-04 the cell keeps its look while its list is open (the maintainer), in the draft too
       - [x] **S1s4** 2026-12-04 the SWE-2.1 round over `s4` and `look7`: none accepted, so its loop ends
-      - [x] **A1squad** 2026-12-05, merged `454f45e83`: the Squad screen's paid round (Astra): seven accepted, four of them reached by real use (a value lost on closing the window, the active cell left on another
-        player's row). The fixes are on `sk/squada1` (`2fd844c19`), with tests, clippy and format passing
-        - [x] **S1squada1** 2026-12-05 the SWE-2.1 round over the fixes: one accepted, fixed (`9a1a95003`), so its loop ends
+      - [x] **A1squad** 2026-12-05, merged `2be54921e`: the Squad screen's paid round (Astra): seven accepted, four of them reached by real use (a value lost on closing the window, the active cell left on another
+        player's row). The fixes are on `sk/squada1` (`1aab06176`), with tests, clippy and format passing
+        - [x] **S1squada1** 2026-12-05 the SWE-2.1 round over the fixes: one accepted, fixed (`eb8bb5d00`), so its loop ends
         - [x] **A2squad** 2026-12-05 Astra's second round, over the fixes alone: one accepted (a player selected again by a Live AATF
-          click did not scroll his row back), fixed (`b6938041e`), so Astra's loop ends. The draft's page keys captured beside the
+          click did not scroll his row back), fixed (`7a740465b`), so Astra's loop ends. The draft's page keys captured beside the
           build (`.tmp/lead/pagekeys/`: both move seven rows, 3 to 10 to 17 and back to 10)
     - [/] **s5** [after s4] the screen shown in every build, so in release 0.1.0: the version
       gate removed, the help's lines on it, the Show row's settings in the bundled settings file and the
       changelog's line, on main since 2026-12-04
       - [x] **drag** a block of cells dragged with the real pointer in the built window, left over from
         `look7`: seen on 2026-12-04, the block selected while held and after
-      - [x] **try** a build for the maintainer to try the screen on (`tasks_build/UTW-1d424454.exe`), with a card on
+      - [x] **try** a build for the maintainer to try the screen on (`tasks_build/UTW-cd66f0a5.exe`), with a card on
         the tasks page asking for the small changes they had in mind. Answered 2026-12-12, the card taken off the page;
         the four answers are the items below. A code map of what they touch, a SWE-2 Flash search, running since
         17:05 in `4cc-studio-temp/search_squadtry` (findings `.tmp/squadtry.findings.md` there)
@@ -2708,10 +2708,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           build followed with a hop between selected rows, Shift+Up included: the hop removed, the clause reads
           72209's, the test rewritten; and the marked-pick test's active cell moved off the marked value, so it no
           longer tested a marked pick: its clicks swapped back to that case, the hop's return seen failing the
-          rewritten test. Merged 2026-12-12 (`sk/sqsparse`, `6f6f5040e`, merge `cfc57d8ec`): Flash Medium, landed with
+          rewritten test. Merged 2026-12-12 (`sk/sqsparse`, `0d080b822`, merge `67974a977`): Flash Medium, landed with
           those two fixes. Tests: save_editor 1,358; clippy and fmt clean
           - [/] **S1sqsparse** its SWE-2 loop's first round (shipped code), then Astra's. Briefed in two parts
-            in `4cc-studio-temp/review_s1sqsparse` at `a193e1e91`: A, the selection model in `block.rs`
+            in `4cc-studio-temp/review_s1sqsparse` at `660a298bd`: A, the selection model in `block.rs`
             (`.tmp/s1sqsparse_a.md`); B, its state, write and drawing in `squad.rs` and `grid.rs`
             (`.tmp/s1sqsparse_b.md`). Part A ran 2026-12-13 06:20 to 06:48 and is ruled (rulings
             "Round S1sqsparse part A"): 6 accepted, one of reach (a) (a plain arrow at the table's edge keeps a block
@@ -2722,13 +2722,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             cell's column, parked for the maintainer (questions.html `sq-sort-apart`)
             - [x] **s1sqsparsefix** the accepted concerns of parts A and B, in one slice, with `sqboxblock`'s test:
               SWE-2 Flash 2026-12-13 07:57 to 08:26 in `4cc-studio-temp/sk_s1sqsparsefix`, branch
-              `sk/s1sqsparsefix` at `c5c126408` (brief `.tmp/brief_s1sqsparsefix.md` there, report
+              `sk/s1sqsparsefix` at `75d93a65e` (brief `.tmp/brief_s1sqsparsefix.md` there, report
               `.tmp/brief_s1sqsparsefix.notes.md`), landed first time, each test seen red on its wrong version;
               it added a press-frame assertion beyond the brief (the replaced selection still shown), kept.
-              Merged 2026-12-13 (`51f16cb5d`, merge `b7d619a48`): save_editor 1,366 and 68, clippy and fmt clean
+              Merged 2026-12-13 (`f669a46f0`, merge `77e51cf98`): save_editor 1,366 and 68, clippy and fmt clean
               (`.tmp/lead_s1sqsparsefix_verify.log` there)
             - [x] **S2sqsparse** the loop's second round, over that slice. Briefed 2026-12-13 in
-              `4cc-studio-temp/review_s2sqsparse` at `19509d7a4` (`.tmp/s2sqsparse.md`, one part over the fix's
+              `4cc-studio-temp/review_s2sqsparse` at `43410d23a` (`.tmp/s2sqsparse.md`, one part over the fix's
               580-line diff); ran 09:22 to 09:48 (`G:/scratch/4cc-studio-temp/review_s2sqsparse`, grouped in
               `.tmp/s2sqsparse.grouped.md` there). Ruled 09:57 (rulings "Round S2sqsparse"): 3 accepted, none of
               reach (a): two test gaps (the box-click test never read the selection after the click; the rewritten
@@ -2742,7 +2742,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 that version only the new test failed of the 120 Squad tests; save_editor's tests, clippy and fmt
                 pass (`.tmp/lead/s2sqsparsefix_verify.log`)
             - [x] **A1sqsparse** Astra's round over `sparse`, `flicker`, `s1sqsparsefix` and `s2sqsparsefix`, owed once
-              the SWE-2 loop had ended. Briefed 2026-12-13 in `4cc-studio-temp/review_a1sqsparse` at `538d7ae06`, in two
+              the SWE-2 loop had ended. Briefed 2026-12-13 in `4cc-studio-temp/review_a1sqsparse` at `97676a6cd`, in two
               parts: A, the code (`.tmp/a1sqsparse_a.md`, the three commits' diffs of `view/squad.rs`, `squad/block.rs`,
               `squad/grid.rs`, about 360 new lines); B, its tests (`.tmp/a1sqsparse_b.md`, about 530). Both ran 19:07
               to 19:19, ruled 19:27 (`.tmp/duck_rulings.md`, `A1sqsparse`): part a 10 of 18 accepted, four of reach
@@ -2759,7 +2759,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 after an undo on Stats kept the old cells; fixed (the flag set only while Squad shows), its test seen
                 red on the sidekick's code and on the condition inverted. save_editor's 1,378 unit and 68 CLI tests,
                 clippy, the text gates and acceptance pass (`.tmp/lead_verify.log` there), fmt after a message
-                edit. Merged 2026-12-13 (`ca83124f1`, merge `2b446a778`)
+                edit. Merged 2026-12-13 (`1f094d5e5`, merge `41b9d418a`)
               - [ ] **S1a1sqsparsefix** its SWE-2 loop, then Astra's second round (`A2sqsparse`)
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
               (questions.html `sq-sort-apart`); the build keeps each cell's column until then
@@ -2794,7 +2794,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           leaves no cell selected or active, a digit types nothing, and Down brings back the active cell where it
           was. Not tried: a press on a classic scroll bar keeping the selection (headless browsers draw overlay
           bars, which take no room). Built with `sqmargin` in one SWE-2 Flash slice, since 2026-12-14 10:54 in
-          `4cc-studio-temp/sk_sqclear` at `687810608` (brief `.tmp/brief_sqclear.md` there, draft
+          `4cc-studio-temp/sk_sqclear` at `3859bcc98` (brief `.tmp/brief_sqclear.md` there, draft
           `.tmp/lead/brief_sqclear_draft.md`), SE-GUI-109 extended; after a clear a Ctrl+click or Shift+click
           selects its cell alone (DECISIONS 2026-12-14, the draft's `pressRow`); both choices pictured on the
           `ui_decisions.html` card `squad-after-clear`, the draft's Live AATF jump and team pick now showing the
@@ -2807,8 +2807,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           fix copied egui's own scroll rule into `grid.rs`; the lead's probe showed no fault to fix: egui
           scrolls to a revealed cell at the end of a frame and asks for the next one (`scroll_area.rs`
           1212-1268), and the test read the frame of the move. The lead restored egui's reveal, the test reads
-          the next frame (seen red with the reveal taken out). Merged 2026-12-14 (`4938181ab`, merge
-          `e86e4445c`); save_editor's 1,384 and 68 tests pass, clippy and fmt clean. Its Ctrl+C and Ctrl+V are
+          the next frame (seen red with the reveal taken out). Merged 2026-12-14 (`173ba64cb`, merge
+          `f70139e01`); save_editor's 1,384 and 68 tests pass, clippy and fmt clean. Its Ctrl+C and Ctrl+V are
           `cellcopy`'s; DECISIONS 2026-12-14 shows the active cell again on a selection made elsewhere
           - [ ] **sqclearlook** its built window beside the draft, on one build with `a1sqshowlook`; held
             while low-consumption mode is on
@@ -2851,7 +2851,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           and Squad alike (`.tmp/lead/squad_width_probe.py`, the maintainer's URL in `squad_wide_probe.py`; the head
           captured in `.tmp/lead/scrolldrag/head.png`, the Show row on its own line under the selector's)
         - [x] **sqshow** the build of `cardstoggle` and `headheight`, one sidekick slice (SWE-2 Flash Medium):
-          merged 2026-12-12 (`sk/sqshow`, `98efd4a74`), landed first time. The lead's review:
+          merged 2026-12-12 (`sk/sqshow`, `17a3c8aae`), landed first time. The lead's review:
           the Cards toggle was a copy of the positions grid's layout toggle, so both now draw through one helper,
           `info_strip::word_toggle`; all 48 short names checked against the draft's `CARD_SHORT`
           (`.tmp/lead/check_card_short.py`, no mismatch). Tests: save_editor 1,355 and its CLI suite 68; clippy
@@ -2860,7 +2860,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           there. `flicker` and `sparse`, then `cellcopy`, then `smooth` follow as slices of their own, each from
           the last one's merge, since all four meet in `grid.rs`
           - [x] **sqshowlook** the built window beside the draft under All, Owned and Short, on a PES 2021 save:
-            seen 2026-12-12 on a `look_grid` build at `a193e1e91` (`.tmp/lead/sqshowlook/`: `squad_all.png`,
+            seen 2026-12-12 on a `look_grid` build at `660a298bd` (`.tmp/lead/sqshowlook/`: `squad_all.png`,
             `owned.png`, `short.png` beside `draft_all.png`, `draft_owned.png`, `draft_short.png` from
             `.tmp/lead/sqshowlook_draft.py`; the maintainer's PES 2021 save holds placeholders, so rows 01 to 05 were
             given seven cards each in the open copy, never saved). The heading row keeps one height under all three,
@@ -2873,7 +2873,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               parameter (`info_strip::HeldFill`), the blue one with the selection's edge and text colour. The new
               test reads the Cards toggle's fill, edge and word, seen failing with the grey given to it and with
               its word kept strong; the layout toggle's grey stays held by its own test. save_editor's 1,359 and
-              68 tests, clippy and fmt clean. Seen again 2026-12-12 on the `look_grid` build at `ccb771b42`
+              68 tests, clippy and fmt clean. Seen again 2026-12-12 on the `look_grid` build at `f7b875748`
               (`.tmp/lead/sqshowlook/`: `pair_owned.png` and `pair_short.png`, each the build's toggle over the
               draft's; `b2_all.png` for All): the held word's blue fill, edge and light text match the draft, the
               unheld words unchanged; the Stronger foot and positions layout toggles stay grey (`b2_opened.png`)
@@ -2892,9 +2892,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               heading row's comment loses its wrong reason. Each test seen red on its wrong versions, each
               text read against the code (the lead's rulings file, after "Round S1sqshow"). save_editor's
               1,359 and 68 tests, clippy and fmt clean
-            - [x] **A1sqshow** Astra's round over `sqshow` and `sqtoggleblue` (`ccb771b42`). Briefed 2026-12-13
-              in `4cc-studio-temp/review_a1sqshow` at `bedc9dcfd` (`.tmp/a1sqshow.md`, diff `.tmp/a1sqshow.diff`,
-              68 KB: `98efd4a74`, `ccb771b42` and `s1sqshowfix`'s `ea355f75e`), ran on Codex 04:20 to 04:32,
+            - [x] **A1sqshow** Astra's round over `sqshow` and `sqtoggleblue` (`f7b875748`). Briefed 2026-12-13
+              in `4cc-studio-temp/review_a1sqshow` at `67dd1364a` (`.tmp/a1sqshow.md`, diff `.tmp/a1sqshow.diff`,
+              68 KB: `17a3c8aae`, `f7b875748` and `s1sqshowfix`'s `865b9af6b`), ran on Codex 04:20 to 04:32,
               ruled 04:39 (the lead's rulings file): 11 of 15 accepted, two on a real input, so Astra's loop
               goes on. Cells selected apart are kept by column index, where the draft keys them by column, so
               the Cards toggle moves them to another card, and the players' group is not followed when the
@@ -2902,34 +2902,34 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               help does not say what the toggle does; six test gaps; one doc. Rejected: a settings type error
               (the framework's), a zoom rounding, an unknown word typed by hand, the chips' names built per draw
               - [x] **a1sqshowfix** those fixes, one SWE-2 Flash slice, briefed 2026-12-13 in
-                `4cc-studio-temp/sk_a1sqshowfix` (branch `sk/a1sqshowfix` at `c09f09bf7`, `.tmp/brief_a1sqshowfix.md`
+                `4cc-studio-temp/sk_a1sqshowfix` (branch `sk/a1sqshowfix` at `0a4d2d4ca`, `.tmp/brief_a1sqshowfix.md`
                 there), on SWE-2 Flash Medium from 04:49 (log `.tmp/sk_a1sqshowfix.log`). The draft came first: its
                 Squad table follows the players selected together on each draw while cells are selected apart
                 (`squadTable`, after the `SQ.follow` branch), as the plan's "Cells selected apart" says; that
                 behaviour's capture in the draft is owed with the slice's look, the draft's shot list holding no
                 Squad link. Ended 05:26, its report `.tmp/brief_a1sqshowfix.notes.md` there; the lead's review
                 moved the test lookup of the Cards toggle's `All`, written three times, into one helper, seen red
-                on its wrong version (the groups' `All`). Merged 2026-12-13 (`92722863d`, merge `4129c4539`):
+                on its wrong version (the groups' `All`). Merged 2026-12-13 (`24983a9c8`, merge `633e24b77`):
                 save_editor 1,362 and 68, clippy and fmt clean
                 - [ ] **S1a1sqshowfix** its SWE-2 round (shipped code). Briefed 2026-12-13 in
-                  `4cc-studio-temp/review_s1a1sqshowfix` at `4129c4539`, in two parts, each started when the
+                  `4cc-studio-temp/review_s1a1sqshowfix` at `633e24b77`, in two parts, each started when the
                   round before it ends: the code and the help (`.tmp/s1a1sqshowfix_a.md`), the tests
                   (`.tmp/s1a1sqshowfix_b.md`), Astra's rulings copied beside them; queued behind `S2euviewview`
                 - [ ] **a1sqshowlook** the built window beside the draft: a cell selected apart kept on its card
                   across a Show change, the players' group following it, and the empty held run as wide as its
                   heading; the draft's capture of the following first
               - [ ] **A2sqshow** Astra's second round, once `a1sqshowfix`'s SWE-2 loop has ended
-            - [x] **uniquelabel** merged 2026-12-13 (`3d5ec708c`): the tests' `node_labeled` refuses a label two widgets carry, so a slice that
+            - [x] **uniquelabel** merged 2026-12-13 (`01a66e3b2`): the tests' `node_labeled` refuses a label two widgets carry, so a slice that
               adds a second widget of one name fails the tests that look it up (prevention, S1sqshow-2).
               Ran 2026-12-13 00:14 to 00:41 on SWE-2 Flash Medium in `4cc-studio-temp/sk_uniquelabel`
               (`.tmp/uniquelabel_brief.md` there), landed first time; committed on `sk/uniquelabel`
-              (`72c68b036`). Three tests met the
+              (`906a189df`). Three tests met the
               panic and now find their widget by place (a pick list's row below its cell, each Unchanged radio
               under its group's title, the Copy/swap menu checked for presence as before); the panic itself seen
               red on the Squad test's old first-`All` lookup. save_editor 1,359 and 68, clippy, fmt (the lead's
               rerun)
               - [ ] **S1uniquelabel** its SWE-2 round (test code of shipped code); briefed in
-                `4cc-studio-temp/review_s1uniquelabel` at `ce28a6fe1` (`.tmp/s1uniquelabel.md` there), its trio for
+                `4cc-studio-temp/review_s1uniquelabel` at `879f20aa5` (`.tmp/s1uniquelabel.md` there), its trio for
                 the hour from 11:01
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
@@ -2937,17 +2937,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         the team Gameplan had selected. Fix: `squad::show` stops after the title once Squad is left, writing the
         text being typed first. Tests: each exit from Squad shows its screen and row; every segment pressed from
         every other is held (the class: a screen drawn after the toggle undoing the press); a typed value is
-        written when Squad is left. Committed `f1305eb4b`; each test seen red on the old code, the typing one
+        written when Squad is left. Committed `a0474ee51`; each test seen red on the old code, the typing one
         on the fix without its write too; the built window walked into and out of Squad from each screen
-        (`.tmp/squadgp/1*.png`); the tasks page's build is `UTW-1d424454.exe` since 2026-12-06, walked out of Squad
+        (`.tmp/squadgp/1*.png`); the tasks page's build is `UTW-cd66f0a5.exe` since 2026-12-06, walked out of Squad
         to Gameplan, Appearance and Stats again (`.tmp/a1ha/walk_*.png`). Review: a SWE-2.1 loop, then
         one Neon round (shipped code, Tier 2). Round `S1leavegp` ruled 2026-12-06 (`.tmp/lead/rulings_leavegp.md`):
         2 accepted, both tests (the typing one presses every segment; a test walks SE-GUI-94's return to Squad
-        from Gameplan; `211aeb5b8`), so the SWE loop ends. Neon's round `N1leavegp` ruled 2026-12-06 (same file):
+        from Gameplan; `d562b15bc`), so the SWE loop ends. Neon's round `N1leavegp` ruled 2026-12-06 (same file):
         3 of 5 accepted, all tests that started on the page and the player they then asserted, none of reach (a),
         so the reviews end; a pick list left open off Squad was rejected, since egui drops a popup nobody draws
-        - [x] **leavegpfix** the three test fixes, one slice on SWE-2 Flash, landed first time (`a6d9f01d6`, merge
-          `3e9e65434`): every segment pressed from every other asserts its row, red on four wrong versions. Its one
+        - [x] **leavegpfix** the three test fixes, one slice on SWE-2 Flash, landed first time (`9c8ac1e6f`, merge
+          `f36323e44`): every segment pressed from every other asserts its row, red on four wrong versions. Its one
           contradiction accepted: Squad entered from Gameplan's row keeps the active cell on the table's first row,
           as the draft does (`save_editor.js`, the `SQ.follow` block)
 21. [x] **IXNOTES** The team file dialog's import notes, each kind headed by what happened to what it lists
@@ -2962,7 +2962,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       left out and the four skins lowered; the team's strip flag and every player's base copy flag are false in
       the sample, so neither is listed). Alignment measured (`.tmp/lead/look_ix_align.py`): a team key's line and a
       player group's title start at one x. No sample file reaches `Turned off` or `Shortened`
-    - [x] **build** 2026-12-07, merge `5f8fd857c`: the built dialog's headings, tooltip, indent and spellings, and
+    - [x] **build** 2026-12-07, merge `6733dfa65`: the built dialog's headings, tooltip, indent and spellings, and
       `pes_savefile`'s `gated_flag` leaving an unset foreign edit flag unnoted. A SWE-2 Flash slice (brief
       `4cc-studio-temp/sk_ixnotes/.tmp/ixnotes.md`, report `.tmp/ixnotes.notes.md` there), landed first time; every
       red run pasted. The lead's review: the whole diff read, both crates' tests (1852), clippy and fmt rerun; one
@@ -2982,7 +2982,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       SE-TOML-05's THEN, the `import_key_not_in_version` row, its catalog text and `Code`'s doc ("a key the
       save's version does not store, in a team file of another version"), `when_and_effect`'s and
       `NoteRow::detail`'s docs. Its brief starts with the SWE-2 search for texts (RUNBOOK "Lead and sidekick")
-      and its tests run red through `perturb_check.py`. The search ran 2026-12-10 at `eeb10f6a5` and found more
+      and its tests run red through `perturb_check.py`. The search ran 2026-12-10 at `23f4ed30f` and found more
       texts stating the old rules than the round named: the spec's `import-toml` sentence, `session/mod.rs`'s
       notes doc, the help's command line page, `ImportNote::NotInThisVersion`'s doc, the plan's edit flag
       sentence and two test comments, which the brief gives the slice, and the draft's (`save_editor.js`,
@@ -2990,7 +2990,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       writes again at the merge, and `index.html`'s, which says nothing false: the plan's sentence and
       `save_editor.js`' three comments and its catalog copy, captured by `.tmp/lead/look_ixnotesfix.py` (the
       panel unchanged, the "Left out" heading's tooltip in the new words)
-    - [x] **look** the built panel beside the draft: 2026-12-07, the release build at `b3fcd4a3a`, team 718's
+    - [x] **look** the built panel beside the draft: 2026-12-07, the release build at `40c00d2ee`, team 718's
       file (`.tmp/lead/samples/718.toml`) picked in a copy of the PES 2020 save (`.tmp/lead/ixlook/`, steps
       `0_start` to `9_restored`; the copy's "Aesthetics from exports" unticked for it, as the draft's `aesexp=0`,
       and ticked again after). Side by side in `.tmp/lead/ixlook/pair.png`, colours printed by
@@ -3006,7 +3006,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       changes, so Astra's loop ends; 6 rejected and one in part. The accepted: an instruction spelled `Wing
       Back` where the picker says `Wing-Back`, the catalog's, two docs' and SE-GUI-68's wording, five tests that
       pass on a wrong version, and a group's kind read through its code string
-    - [x] **a1ixnotesfix** the round's fixes as one slice (SWE-2.1 XHigh, landed first time, `92ccc166a`), merged
+    - [x] **a1ixnotesfix** the round's fixes as one slice (SWE-2.1 XHigh, landed first time, `1d9765a35`), merged
       2026-12-10: an instruction written off named by the picker's label, the edit flag rule tested through
       `TeamToml::apply`, the wrap, catalog-text, heading-count and colour-code tests, the group's kind in place of
       its code string, the catalog text and three docs as dictated. The lead's review: the whole diff read, each
@@ -3014,9 +3014,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       `a_foreign_edit_flag_is_noted_only_when_set`, through `apply`), the three crates' 2170 tests, clippy and fmt
       rerun, the seven wrong versions red in its report. The commit gate found the draft's help copy of the catalog
       text stale; `just draft-help` regenerated it. Its contradictions: the plan's `Wing Back` was fixed on main
-      after its base (`5e8f4c9b7`); the change is in `note_row`, not `note_rows`
-      - [x] **S1a1ixnotesfix** its SWE-2 subloop, over `92ccc166a`: brief `.tmp/s1a1ixnotesfix_brief.md`, in the
-        worktree `4cc-studio-temp/review_s1a1ix` at `952547e1e`. Ruled 2026-12-11 (the rulings' "Round
+      after its base (`9580fb447`); the change is in `note_row`, not `note_rows`
+      - [x] **S1a1ixnotesfix** its SWE-2 subloop, over `1d9765a35`: brief `.tmp/s1a1ixnotesfix_brief.md`, in the
+        worktree `4cc-studio-temp/review_s1a1ix` at `15f7e92a2`. Ruled 2026-12-11 (the rulings' "Round
         S1a1ixnotesfix"): 3 accepted, none on a real input, 3 nits fixed, 2 rejected, so the loop ends and
         `IXNOTES`'s reviews with it
       - [x] **s1a1ixfix** the round's fixes, by the lead; owes no round. Merged 2026-12-11: the foreign edit flag
@@ -3046,10 +3046,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     file's two refusals, Remove an imported ruleset (an × in a dropdown is easy to hit, so it keeps its question),
     the patch panel. Left as minor, no card: the boots and gloves dialog's two groups differ in width
     - [x] **S1sedialogs** the draft's one SWE-2 round (a draft, as `S1exdraft`), brief
-      `.tmp/s1sedialogs_brief.md`, over `01398598b` (the name cut and shirt number lowered on import,
-      `panel=aatf`), `1ef55ddd3` (the panel's headings), `SERULED`'s draft commits (`77e4ddcd8`, and the Save as
-      question's), `STATWIDTH`'s (`c055f38f7`), the Applied lines ending at Save (`af7c1ce9f`) and Copy/swap
-      stats' one width (`a0e7d0c58`). Ruled 2026-12-11 (the rulings' "Round S1sedialogs"): 10 accepted, one in
+      `.tmp/s1sedialogs_brief.md`, over `6109e85d0` (the name cut and shirt number lowered on import,
+      `panel=aatf`), `0242f8896` (the panel's headings), `SERULED`'s draft commits (`9f627aa1a`, and the Save as
+      question's), `STATWIDTH`'s (`b4b527835`), the Applied lines ending at Save (`e341f2e26`) and Copy/swap
+      stats' one width (`8ea36b9ab`). Ruled 2026-12-11 (the rulings' "Round S1sedialogs"): 10 accepted, one in
       part, 5 rejected as states no sample reaches
     - [x] **s1sedialogsfix** the round's fixes, by the lead, 2026-12-11: Fix database's notice names the save's
       own repairs; the patch preview recomputed from the save, the Applied lines ending at the next change and
@@ -3076,13 +3076,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       small changes in two slices on disjoint files, run at once, then Reload and Save. The draft's Save as,
       which asked nothing while the game ran though the plan says it asks, now asks once its path is typed,
       Reload and Save writing that path (`.tmp/lead/saveas_running.py`, both states walked)
-      - [x] **s1** the dialogs, merged 2026-12-10 (`5f80dd92b`, SWE-2 Flash, landed first time): Fix database
+      - [x] **s1** the dialogs, merged 2026-12-10 (`ee107764a`, SWE-2 Flash, landed first time): Fix database
         with no question (P67), the picture's name already in the folder (P68), a rules file imported again
         (P69, with the spec's Import rules file bullet), Copy/swap stats' line (P71), Set and Add (P72). The
         texts stating the old behaviour came from a SWE-2 search (`.tmp/seruled_texts.findings.md`). The lead's
         review: the whole diff read, the crate's 1363 tests, clippy and fmt rerun, the nine wrong versions red
         in its report; one doc fix (Copy/swap stats' line no longer promised a window that never moves)
-      - [x] **s2** the panels, merged 2026-12-10 (`c68919430`, SWE-2 Flash, one rework): kit slots' column
+      - [x] **s2** the panels, merged 2026-12-10 (`98c4ddcd8`, SWE-2 Flash, one rework): kit slots' column
         heads and Close (P70), the Comparator's edit flags, refusal and width (P73, P74), the team file panel's
         Apply (P75), and `STATWIDTH`. Its contradiction accepted: the patch preview, the unsaved changes list
         and the close prompt read an edit flag as the Comparator does, since the plan words their rows in the
@@ -3090,17 +3090,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         rejected the run's relaxing of "a player's first frame takes two passes" to three. The rework measured
         why: egui's discarded first pass of a new grid measures the stats column narrow, and the column's
         floor (`THIRD_COLUMN_MIN`) sat under its new width; the lead raised the floor to it
-      - [x] **s3** Reload and Save (P66), merged 2026-12-10 (`315162e58`, SWE-2 Flash, one rework): the unsaved
+      - [x] **s3** Reload and Save (P66), merged 2026-12-10 (`bd8a596f9`, SWE-2 Flash, one rework): the unsaved
         changes (`Session::unsaved_changes`, the rows and the moves) written onto the file read again, this
         editor's value winning (DECISIONS 2026-12-10). The rework fixed two tests outside the first run's
         files that clicked the old `Save`, and kept the file read again in the repro journal, a gap the
         lead's review found. Two resumes of the rework died at once on a Devin server error ("capacity issues
         with this serving model", 2026-12-10 ~17:32, nothing changed); the third, at 18:13, ran
-      - [x] **look** 2026-12-10, a release build of `74b46b3cc` on the maintainer's PES 2017 and PES 2019 saves,
+      - [x] **look** 2026-12-10, a release build of `abcdf8a3d` on the maintainer's PES 2017 and PES 2019 saves,
         read only (captures in `.tmp/look_seruled/`, the draft's in `.tmp/draft_shots/20261210-183445-…`): Set
         and Add, Copy/swap stats' line, the picture dialog's taken name, the Comparator's 570 points and its
         refusal, the team file panel's Apply before and after, and the stats column on both versions match the
-        draft. Two differences, fixed by the lead in the next commit after `841e60e2e`: the kit slots grid's
+        draft. Two differences, fixed by the lead in the next commit after `9b41dce2d`: the kit slots grid's
         equal value columns (the draft's table shares the width by each column's widest cell), and the
         Comparator's pick prompt kept under a refusal. Not reached in the built window, their texts held by
         tests: Fix database's notice (no damaged save to hand), a rules file's import again, and Reload and
@@ -3113,10 +3113,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         saves found (`b_cmp.png`; the draft's since 2026-10-25)
       - [/] **S1seruled** the build's SWE-2 round over the three merges and the look's fixes, then its Astra round
         (`A1seruled`); `s3` writes the member's save, so its parts take Tier 1's loops (SWE-2, then Astra). The
-        citation audit's flags were ruled first (`6ce71fd00`). Five parts, each a `swe_trio.py` round in the
-        worktree `4cc-studio-temp/review_seruled` at `6ce71fd00`, one at a time (a round holds two Devin
+        citation audit's flags were ruled first (`c15ad7eb0`). Five parts, each a `swe_trio.py` round in the
+        worktree `4cc-studio-temp/review_seruled` at `c15ad7eb0`, one at a time (a round holds two Devin
         sessions): `s3`'s core (`.tmp/seruled_c1_brief.md`, started 19:35), `s3`'s window (`_c2_`, started
-        2026-12-11 02:15, its surface unchanged since `6ce71fd00`), `s2`'s kit
+        2026-12-11 02:15, its surface unchanged since `c15ad7eb0`), `s2`'s kit
         slots and stats column with the look's fixes (`_b1_`), `s2`'s Comparator, terms and Apply (`_b2_`), then
         `s1` in three (`_s1a_` Fix database and Set and Add, `_s1b_` the picture dialog and Copy/swap stats,
         `_s1c_` the rules file import); `S1xdrive`'s round ran after `_c1_` (ruled). `_c1_` ruled 2026-12-10
@@ -3132,7 +3132,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           wrong version shows only with the grouping's reverted too
         - [x] **S2seruledc1** the core's second SWE-2 round, over `c1fix`'s merge (owed: five or more accepted,
           one a real input): brief `.tmp/seruled_c1r2_brief.md`, in the worktree `4cc-studio-temp/review_seruledc2`
-          at `c03814dd2`. Ruled 2026-12-10 (the rulings' "Round S2seruledc1"): 2 accepted, 5 rejected, so the
+          at `05c8c052f`. Ruled 2026-12-10 (the rulings' "Round S2seruledc1"): 2 accepted, 5 rejected, so the
           core's SWE-2 loop ends; its paid round is `A1seruled`, whose brief's Settled list takes the three
           rejections' gaps
         - [x] **c2fix** the round's two fixes, by the lead; owes no round. Merged 2026-12-10: Put back of a trade
@@ -3147,7 +3147,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           3 rejected. The buttons were drawn Cancel first, against the draft, and the window's help said nothing
           of it. The Save as notice's wording decided (DECISIONS 2026-12-11), the plan and the draft edited
           (captured by `.tmp/lead/look_c2wfix.py`)
-        - [x] **c2wfix** the window round's fixes as one slice, merged 2026-12-11 (`95c7974f9`, merge `bea053b98`;
+        - [x] **c2wfix** the window round's fixes as one slice, merged 2026-12-11 (`6f7a4438c`, merge `21c258c38`;
           SWE-2 Flash, landed first time; brief and report in `4cc-studio-temp/sk_c2wfix/.tmp/`): the Save as
           notice naming both files, the members looked up again after a written Reload and Save, Reload and Save
           drawn before Cancel, the window help's section "Saving while the game runs", the test comment, and the
@@ -3156,7 +3156,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           `ui_decisions.html` (`saveas-reload-notice`)
         - [x] **S2seruledc2** the window's second SWE-2 round, over `c2wfix` (owed: five accepted, two on a real
           input): brief `.tmp/seruled_c2r2_brief.md`, in the worktree `4cc-studio-temp/review_seruledc2w` at
-          `bea053b98`. Ruled 2026-12-11 (the rulings' "Round S2seruledc2"): 2 accepted, both tests passing on
+          `21c258c38`. Ruled 2026-12-11 (the rulings' "Round S2seruledc2"): 2 accepted, both tests passing on
           wrong code, 2 nits, so the window's SWE-2 loop ends and `s3`'s paid round is `A1seruled`. The lead's
           fixes, which owe no round: the Save as test's target exists beforehand and its `.bak` clause is
           asserted; a case saves as the same name in another folder; two docs. Two wrong versions red
@@ -3174,7 +3174,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         - [x] **b2fix** the round's fixes, by the lead, 2026-12-11: the Applied line kept with the team applied
           onto, the width test's two premises asserted, three docs read against the code. The Applied line's
           wrong version red (`.tmp/lead/b2fix_perturb.py`); the crate's 1387 tests, clippy and fmt pass
-        - [x] **S2seruledb2** `_b2_`'s second SWE-2 round, over `b2fix` (`d8c364b5a`): brief
+        - [x] **S2seruledb2** `_b2_`'s second SWE-2 round, over `b2fix` (`6bb48e199`): brief
           `.tmp/seruled_b2r2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruledb2"): 2 accepted, one a
           real input (Apply, then Save with the panel open: the line still said the changes stay unsaved, in the
           patch panel too), 2 rejected, so `_b2_`'s loop ends; `A1seruled`'s brief names `b2r2fix`'s commit
@@ -3182,7 +3182,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           stands only while the save holds unsaved changes (plan and DECISIONS 2026-12-11), a test per panel
           saves after Apply; the width test's rows premise reads a difference row. Three wrong versions red
           (`.tmp/lead/b2r2_perturb.py`); the crate's 1388 tests, clippy and fmt pass
-        - [x] **b2r2look** 2026-12-11, a release build of `c8dbfa6d6` on a copy of the maintainer's PES 2017 save
+        - [x] **b2r2look** 2026-12-11, a release build of `02bff7282` on a copy of the maintainer's PES 2017 save
           (captures in `.tmp/look_b2r2/shots/`, 05, 06, 10 and 11): in both panels the Applied line stands after
           Apply and the "already holds" line takes its place after Save. The draft kept the Applied line after
           Save; the lead fixed it in the next commit (captures in `.tmp/look_b2r2/draft/`, by
@@ -3204,7 +3204,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             position in the Player dropdown, as built; the draft now shows the position. The build's Player combos are as wide as the longest player of every
             cup team in the open save (`measure_widths`); the draft's took their own team's names, so its
             window changed width with the team (396 to 469 points on the sample). The lead changed the draft
-            to one width (`a0e7d0c58`, 469 on every team, `.tmp/lead/look_copywidth.py`) before asking: the card
+            to one width (`8ea36b9ab`, 469 on every team, `.tmp/lead/look_copywidth.py`) before asking: the card
             asks to keep or undo it. That the rest of the gap is the save's names is inferred, never measured
             on the same names, though that commit's message states it as fact. The build's labels also carry
             the registered position, the draft's not (since `30b1109c2`)
@@ -3217,9 +3217,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           one at a time while 0.0.3's last three Astra rounds waited on the maintainer's route; once a Codex
           route is chosen, those three go first (the lead, 2026-12-11, on the overseer's firing 174; said on
           the `astra-last-rounds` card)
-          - [x] **A1seruledc1** `s3`'s core: merges `315162e58`, `c03814dd2` and `7dfe66055` (about 1,030 new
+          - [x] **A1seruledc1** `s3`'s core: merges `bd8a596f9`, `05c8c052f` and `ec632b4b5` (about 1,030 new
             lines), brief `.tmp/a1seruledc1.md` in `4cc-studio-temp/review_a1seruledc1` (a worktree at
-            `0ce6b36ff`, the diffs and the SWE rulings beside it). Ruled 2026-12-11 (the rulings' "Round
+            `64f091c7a`, the diffs and the SWE rulings beside it). Ruled 2026-12-11 (the rulings' "Round
             A1seruledc1"): 5 accepted, one a real input (a shirt number changed here and a transfer in the game's
             Edit mode on the same team: the merge writes the number by roster slot, onto the player who came),
             2 nits, 11 rejected; Astra's loop goes on
@@ -3237,7 +3237,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             merge's docstring and the DECISIONS entry read against its order. Three wrong versions red
             (`.tmp/lead/s1a1c1fix_perturb.py`); the crate's 1393 tests, clippy and fmt pass
           - [x] **A2seruledc1** Astra's second round on `s3`'s core, over `a1c1fix` and its closing fixes: brief
-            `.tmp/a2seruledc1.md` in `4cc-studio-temp/review_a2seruledc1` (a worktree at `7710145b1`), its
+            `.tmp/a2seruledc1.md` in `4cc-studio-temp/review_a2seruledc1` (a worktree at `e56cf41ca`), its
             Settled list carrying the earlier rounds' gaps (S2seruledc1's copied in before the launch, on the
             overseer's note, firing 173). Ruled 2026-12-11 (the rulings' "Round A2seruledc1"): 5 accepted, none a
             real input, 1 nit, 4 rejected, so Astra's loop on the core ends
@@ -3247,9 +3247,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             transfer test has the game renumber the moved player and numbers a second player; the merge tests'
             helper asks `compute_dirty`; a nit. Four wrong versions red (`.tmp/lead/a2c1fix_perturb.py`); the
             crate's 1393 tests, clippy and fmt pass
-          - [x] **A1seruledc2** `s3`'s window: the build's view changes (`315162e58`) and the two SWE-2 rounds'
-            fixes (`95c7974f9`, `b4dc76055`), about 420 new lines; brief `.tmp/a1seruledc2.md` in
-            `4cc-studio-temp/review_a1seruledc2` (a worktree at `a66e17a07`, the diffs and the window's rulings
+          - [x] **A1seruledc2** `s3`'s window: the build's view changes (`bd8a596f9`) and the two SWE-2 rounds'
+            fixes (`6f7a4438c`, `5761f96cb`), about 420 new lines; brief `.tmp/a1seruledc2.md` in
+            `4cc-studio-temp/review_a1seruledc2` (a worktree at `cb18c0bb2`, the diffs and the window's rulings
             beside it; the window's files unchanged since). Ruled 2026-12-11 (the rulings' "Round
             A1seruledc2"): 6 accepted, none a real input (four tests that passed on wrong code, the help's
             "the save" where a Save as copy is read, the pending look's "after a restart" against SE-GUI-21),
@@ -3260,8 +3260,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             holds the dialog's labels to its title and sentence; the pending look copies SE-GUI-21. Four
             wrong versions red (`.tmp/lead/a1c2fix_perturb.py`); the crate's tests, clippy, fmt, the text
             gates and the drafts' help pass (`.tmp/lead/a1c2fix_verify.log`)
-          - [x] **A1seruledb1** `s2`'s kit slots dialog and stats column: the build's part (`c68919430`) and the
-            fixes since, its Astra round (GPT-6.3's first) over `a66e17a07` in `4cc-studio-temp/review_a1seruledb1`,
+          - [x] **A1seruledb1** `s2`'s kit slots dialog and stats column: the build's part (`98c4ddcd8`) and the
+            fixes since, its Astra round (GPT-6.3's first) over `cb18c0bb2` in `4cc-studio-temp/review_a1seruledb1`,
             run 2026-12-11 23:46 and ruled 2026-12-12 (the rulings' "Round A1seruledb1"): 2 accepted, both tests
             passing on wrong code, 4 rejected, so the loop ends. The Codex CLI 0.177.1 warns at the start that the
             thread asks a human for approval, which `codex exec` rejects (no such line under 0.172); the run read
@@ -3270,13 +3270,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               binding edit driven on Slot 2, Slot 1's binding differing in both parts and left untouched, and the
               Number edit's box read before and after. Each seen failing on its wrong version
               (`.tmp/lead/a1b1fix_red.log`: the write to `[0]`, Slot 1's number drawn on Slot 2's row)
-          - [x] **A1seruledb2** `s2`'s Comparator, terms and Apply: the build's part (`c68919430`) and the fixes
-            since (`31ab9ed1c`, `d8c364b5a`, `b319e1abe`), about 420 new lines; brief `.tmp/a1seruledb2.md` in
+          - [x] **A1seruledb2** `s2`'s Comparator, terms and Apply: the build's part (`98c4ddcd8`) and the fixes
+            since (`bb4381116`, `6bb48e199`, `7fe20c6b7`), about 420 new lines; brief `.tmp/a1seruledb2.md` in
             `4cc-studio-temp/review_a1seruledb2`. Ran on Astra 2026-12-12 00:00 and ruled the same night (the
             rulings' "Round A1seruledb2", read against main after `CMPLIST`'s merge): 9 of 14 accepted, one
             nit fixed, 4 rejected; none is a real input shown to occur, so the loop ends
             - [x] **a1seruledb2fix** the round's fixes, one sidekick slice on SWE-2 Flash owing no round, merged
-              2026-12-12 (`1850900db`, merge `0a77757a4`): the team file panel's room for a wrapped Applied line,
+              2026-12-12 (`fd1bd1042`, merge `5bffc3678`): the team file panel's room for a wrapped Applied line,
               four tests given the assertion that tells the wrong version apart, two comments,
               `team_report_term` calling `team_diff_fields`, and the patch tests' shared helper; SE-GUI-13's
               edit-flag text is the lead's. The slice found the notes' list never reached its room (the window
@@ -3296,10 +3296,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             (`.tmp/duck_rulings.md`): 10 of 15 accepted, two of reach (a): the line named the stronger hand on PES
             2015-2019 saves, and every first opening left a blank row under it (egui's sizing pass); so Astra's loop
             goes on
-            - [x] **a1seruleds1bfix** the round's fixes, by the lead, 2026-12-12 (`3a8d72b28`): the line's sentence per version, its
+            - [x] **a1seruleds1bfix** the round's fixes, by the lead, 2026-12-12 (`b8114e02c`): the line's sentence per version, its
               kept height past the sizing pass, five test steps, the draft's write record and comment, a docstring;
               nine wrong versions seen red (`.tmp/lead/a1s1b_perturb.py`)
-            - [x] **S1a1seruleds1bfix** the SWE-2 loop over `a1seruleds1bfix` (`3a8d72b28`), one round run 07:02
+            - [x] **S1a1seruleds1bfix** the SWE-2 loop over `a1seruleds1bfix` (`b8114e02c`), one round run 07:02
               to 07:21, ruled 2026-12-12 07:26 (`.tmp/duck_rulings.md`): 3 accepted, none of reach (a), so the
               loop ends: two plan sentences and the help's field set said what the code does not. Its grouping
               missed both Flash runs' findings, written under a shortened name: `swe_trio.py` now reads such a
@@ -3319,8 +3319,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 regenerated (`just draft-help`), and `tinted`'s docstring
             - [ ] **A2seruleds1b** Astra's second round on the part, owed now that `S1a1seruleds1bfix`'s loop has
               ended; it waits for the reviewer, after the unread rounds
-          - [x] **A1seruleds1ac** `s1`'s Fix database, Set and Add, and the rules file import (`5f80dd92b`,
-            `f63505c5b`, `aeac6df7a`), ruled 2026-12-12 05:39 (the rulings' "Round A1seruleds1ac"): 10 of 14
+          - [x] **A1seruleds1ac** `s1`'s Fix database, Set and Add, and the rules file import (`ee107764a`,
+            `308551f5c`, `5467bd750`), ruled 2026-12-12 05:39 (the rulings' "Round A1seruleds1ac"): 10 of 14
             accepted, two of reach (a): with Cards held ticked, Squad lays the held cards out on stale widths
             after a corrected rules file imported under the same name moves a card between Skills and the
             aside group (the ruling first said the last column is lost; corrected 06:16, as the column count
@@ -3330,16 +3330,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               dropped on a re-import, the `Database already fixed.` notice (drafted), a help paragraph on the
               import, three import test steps (-7 to -9), three docstrings, the button test folded into the
               headings test. Ran 06:16 to 06:38 in `4cc-studio-temp/sk_a1seruleds1acfix` (branch
-              `sk/a1seruleds1acfix` at `d446190ba`, brief `.tmp/brief_a1seruleds1acfix.md` there), landing
+              `sk/a1seruleds1acfix` at `6c9c7d141`, brief `.tmp/brief_a1seruleds1acfix.md` there), landing
               every finding with its red runs. The lead's review made the widths test's premise setup
               unconditional (no fixture player held a card, so its fallback always ran) and read the replaced
               view before any other view draws in the window, seen red again with `forget_widths`'s call
               removed (`.tmp/lead_red.log` there); deleted `tests/player/number_dialog.rs`; regenerated the
-              draft help. Merged 2026-12-12 (`9c66cc561`, merge `fd4ca3a71`): the Save editor's 1419 tests,
+              draft help. Merged 2026-12-12 (`4a809bbc4`, merge `4439bf44c`): the Save editor's 1419 tests,
               clippy, fmt, acceptance and comment-refs pass (`.tmp/lead_verify.log` and
               `.tmp/lead_acceptance.log` there)
             - [x] **S1a1seruleds1acfix** the SWE-2 loop over `a1seruleds1acfix`, one round run 09:02 to 09:22
-              from `4cc-studio-temp/review_a1seruleds1acfix` at `fd4ca3a71`, ruled 2026-12-12 09:25
+              from `4cc-studio-temp/review_a1seruleds1acfix` at `4439bf44c`, ruled 2026-12-12 09:25
               (`.tmp/duck_rulings.md`): 2 accepted, none of reach (a), so the loop ends: two comments stated a
               step or a key without its other case. Its grouping missed a run's three concerns, written into
               its report (`TRIOREPORT`)
@@ -3347,7 +3347,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 on main 2026-12-12: `Session::fix_database`'s and `KeptWidths`' comments, and the headings
                 test opening the menu for each item
             - [x] **A2seruleds1ac** Astra's second round, owed now that `S1a1seruleds1acfix`'s loop has ended, run
-              on Codex 2026-12-12 12:35 to 12:40 from `4cc-studio-temp/review_a2seruleds1ac` (at `340ab35be`;
+              on Codex 2026-12-12 12:35 to 12:40 from `4cc-studio-temp/review_a2seruleds1ac` (at `1c08d244d`;
               about 34 KB of diff), ruled 12:51 (`.tmp/duck_rulings.md`): 8 of 9 accepted, one of reach (a):
               Fix database's notice named every repair the save's version has, where P67 says what it changed,
               so a save repaired before and edited since was told of repairs not made. Also two tests passing
@@ -3356,14 +3356,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               HEAD's copy by `.tmp/lead/draft_fixdb_made.py`) and SE-GUI-27, committed with this line
               - [x] **a2seruleds1acfix** the round's fixes, a sidekick slice (SWE-2 Flash Medium): the notice
                 from the repairs made, the tests and docstrings; run 2026-12-12 12:57 to 13:26 in
-                `4cc-studio-temp/sk_a2seruleds1acfix` (branch `sk/a2seruleds1acfix` at `80406b750`, brief
+                `4cc-studio-temp/sk_a2seruleds1acfix` (branch `sk/a2seruleds1acfix` at `3fcd264d6`, brief
                 `.tmp/brief_a2seruleds1acfix.md` there), reviewed and merged 2026-12-12 13:46: `fix_database`
                 returns the `Repairs` it made, the notice and its three cases, each test seen red. Beyond the
                 brief, the Import row closes the ruleset list itself, which a screen reader's pick left open.
                 The lead rewrote `reread_imports`' doc at the merge
               - [x] **S1a2seruleds1acfix** the SWE-2 loop over `a2seruleds1acfix`: its first round run
                 2026-12-12 15:02 to 15:28 in `4cc-studio-temp/review_s1a2seruleds1acfix` (a worktree at
-                `e45a2d73f`, brief `.tmp/s1a2seruleds1acfix.md`), ruled 15:31 (`.tmp/duck_rulings.md`): 1 of
+                `9b4a96913`, brief `.tmp/s1a2seruleds1acfix.md`), ruled 15:31 (`.tmp/duck_rulings.md`): 1 of
                 5 accepted, a test's name stating the notice's old rule, 2 nits fixed, 2 rejected; none on a
                 real input, so the loop ends with it
                 - [x] **s1a2seruleds1acfixfix** the round's closing fixes, by the lead, owing no round,
@@ -3379,7 +3379,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           the game's; the Save as notice names one file again; the spec texts of the command line's and the
           Compiler's refusal and the help change with it. A sidekick slice, Tier 1 (it writes the member's
           save): a SWE-2 loop, then Astra. Briefed 2026-12-11: `.tmp/gamesave.md` in `4cc-studio-temp/sk_gamesave`
-          (branch `sk/gamesave` at `9925e55d5`; the lead's copy `.tmp/lead/gamesave_brief.md`); the game's save
+          (branch `sk/gamesave` at `f584bd3a1`; the lead's copy `.tmp/lead/gamesave_brief.md`); the game's save
           recognized by its path's shape (`pes_savefile::discovery::is_game_save`), no new probe. Its sidekick
           (SWE-2 Flash) ran 2026-12-11 (report `.tmp/gamesave.notes.md` there): every deliverable and test,
           both wrong versions red. The lead's review read the whole diff and edited the texts (SE-CLI-03's
@@ -3391,23 +3391,23 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           clippy, fmt, the text gates; the acceptance gate's two citations then fixed) and
           `.tmp/lead/gamesave_verify2.log` (that gate, the drafts' help, the spec readers, four wrong
           versions, `.tmp/lead/gamesave_perturb.py`); the changelog's unreleased Reload and Save line now
-          names the game's own save. Merged 2026-12-11 (`50d7ea473`, merge `443832409`). Then its SWE-2
+          names the game's own save. Merged 2026-12-11 (`1ac950457`, merge `7c343ddab`). Then its SWE-2
           loop, then Astra
           - [x] **S1gamesave** the slice's first SWE-2.1 round (the trio), over its merge: brief
-            `.tmp/s1gamesave.md` in `4cc-studio-temp/review_gamesave` (a worktree at `443832409`, the
+            `.tmp/s1gamesave.md` in `4cc-studio-temp/review_gamesave` (a worktree at `7c343ddab`, the
             sidekick's brief beside it); its runs, cut off by the free-model limit (`FREELIMIT`) and resumed,
             ended 2026-12-11 with no grouping, so the lead grouped them by hand. Ruled 2026-12-11 (the rulings'
             "Round S1gamesave"): 8 accepted, one of them reach (a), a relative `--out` naming the game's save
             never checked; 3 rejected. So the loop goes on
           - [x] **s1gamesavefix** the round's fixes, a sidekick slice on Sonnet (`SONNETSK`), merged 2026-12-11
-            (`b15ea3e41`, merge `1dc6f707d`): `is_game_save` takes the path made absolute, `EDIT.bin` named for
+            (`ef97c4bd0`, merge `4a2c84120`): `is_game_save` takes the path made absolute, `EDIT.bin` named for
             PES 2015 in the help, the CHANGELOG and the plan, the doc comments given the game's-own-save
             condition, and five tests. The lead added the relative-`--out` test the sidekick had left out on the
             brief's stop condition (`check_aatf.rs`'s tests read the current folder, but for names neither
             folder holds), seen red on the old `is_game_save`, and reflowed three text lines. Checks:
             `.tmp/lead_verify.log` in `4cc-studio-temp/sk_s1gamesavefix` (the three crates' tests, clippy, fmt,
             the changelog, the doc readers, the draft help)
-          - [x] **S2gamesave** the loop's second SWE-2.1 round, over the merge `1dc6f707d`: brief
+          - [x] **S2gamesave** the loop's second SWE-2.1 round, over the merge `4a2c84120`: brief
             `.tmp/s2gamesave.md` in `4cc-studio-temp/review_gamesave2` (a worktree at that merge), run 2026-12-12
             from 00:01 and ruled that night (the rulings' "Round S2gamesave"): 4 accepted, none a real input, a
             nit fixed, 2 rejected, so the SWE loop ends
@@ -3421,10 +3421,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               `.tmp/lead/s2gsfix_verify.log` and `s2gsfix_verify2.log` (the Save editor's, the Export
               upgrader's and `studio`'s tests, clippy, fmt, the drafts' help written again)
           - [x] **A1gamesave** Astra's round over the game's own save rule and its fixes, run 2026-12-12 from
-            01:08 to 01:22 on Codex (`4cc-studio-temp/review_gamesave3` at `89a37a1f5`, brief
+            01:08 to 01:22 on Codex (`4cc-studio-temp/review_gamesave3` at `8c5d6dc77`, brief
             `.tmp/duck_brief.md` there, the three commits' diffs beside it), ruled 01:43 (the rulings' "Round
             A1gamesave"): 16 accepted, none a real input, 1 held, 2 nits, 11 rejected, so Astra's loop ends
-            - [x] **a1gamesavefix** merged 2026-12-12 (`81b82ba47`, merge `3070be9bb`), the round's fixes, one
+            - [x] **a1gamesavefix** merged 2026-12-12 (`4397f0c8e`, merge `7bc7e8c21`), the round's fixes, one
               Flash slice owing no round; its one contradiction, the plan's paraphrase of the refusal, fixed by
               the lead: five tests (the
               Compiler's autodetected save, the path's `KONAMI` and `save` names, the flag's unit test on the
@@ -3432,7 +3432,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               read again), the window's help on Save as from a copy, Reload and Save's refusal wording, the
               tests' citations, three texts, the Compiler spec's message and "same bytes", shared test helpers.
               Built on SWE-2 Flash from 2026-12-12 01:55 (`4cc-studio-temp/sk_a1gamesavefix`, branch
-              `sk/a1gamesavefix` at `4da67a776`, brief `.tmp/brief_a1gamesavefix.md` there). The lead's part:
+              `sk/a1gamesavefix` at `99582939c`, brief `.tmp/brief_a1gamesavefix.md` there). The lead's part:
               SE-GUI-21's and -26's text, the notice bullet and the settings plan's premise, done 2026-12-12; the
               draft (`docs/prototypes/tools/save_editor.js`, `saveFile`, `saveAs`, `dlgGameRunning`) asks only
               for a write to the game's own save, and Reload and Save's notice names the one file written, done
@@ -3445,7 +3445,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             - [x] **gamesavepre** the held concern (Save as from the game save's `.bak` while the game runs
               overwrites that backup), closed 2026-12-12 with no fix: members do not put a save back from its
               `.bak` while the game runs (the maintainer's answer, DECISIONS)
-        - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`72e54d47e`): brief
+        - [x] **S2seruleds1b** `_s1b_`'s second SWE-2 round, over `s1bfix` (`c26c4dc53`): brief
           `.tmp/seruled_s1br2_brief.md`. Ruled 2026-12-11 (the rulings' "Round S2seruleds1b"): 1 accepted, not on
           a real input, 2 nits, 1 rejected, so `_s1b_`'s loop ends, the last of `S1seruled`'s parts
         - [x] **s1br2fix** the round's fixes, by the lead, 2026-12-11; owes no round: the picture dialog's lookup
@@ -3474,10 +3474,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       205 points on both samples, where the committed draft gave 191 on PES 2017 and 205 on PES 2021. In the
       drafts' font the widest name is PES 2020's Defensive Awareness (119.1), then Offensive Awareness (116.7)
       and Unwavering Balance (114.3). The maintainer saw 2019's widen the built column on a build of
-      `1d424454`, which predates `7618a558d` (PES 2018 and 2020 saves' stats named as the game does) and so
+      `cd66f0a5`, which predates `a5fbee519` (PES 2018 and 2020 saves' stats named as the game does) and so
       shows PES 2017's names on a PES 2020 save; on main's build (`.tmp/lead/abw/w19_w20.png`) PES 2020's
       column is about 5 points wider than 2019's, as in the draft
-    - [x] **build** with `SERULED`'s slice `s2`, merged 2026-12-10 (`c68919430`), seen on PES 2017 and 2019 in
+    - [x] **build** with `SERULED`'s slice `s2`, merged 2026-12-10 (`98c4ddcd8`), seen on PES 2017 and 2019 in
       `SERULED`'s `look`; its review in `S1seruled`
 
 Most open steps below wait only on a check in the game or the built window that the lead's
@@ -3896,15 +3896,15 @@ and no phase closes with one outstanding.
     under half of a one-label window), premises the brief had read from egui's source without running
     them (M6). The lead added the CHANGELOG line. Checks: `.tmp/winbar_verify.log` and `winbar_verify2.log`
     there (2115 tests of `studio_core`, `save_editor` and `export_grid`, clippy, fmt, wasm). Merged
-    2026-12-11 (`6334fa46f`, merge `937afa49e`)
+    2026-12-11 (`4cb35c289`, merge `9a1f7f8f9`)
     - [x] **S1winbar** its first SWE-2 round (a trio) over the merge, run 2026-12-12 from 01:10
-      (`.tmp/s1winbar.md` in `4cc-studio-temp/review_winbar`, at `937afa49e`), ruled 01:45 (the rulings'
+      (`.tmp/s1winbar.md` in `4cc-studio-temp/review_winbar`, at `9a1f7f8f9`), ruled 01:45 (the rulings'
       "Round S1winbar"): 2 accepted, none a real input, a nit, 2 rejected, so the SWE loop ends
       - [x] **s1winbarfix** the round's fixes, by the lead, owing no round, 2026-12-12: the CHANGELOG line
         no longer calls the bar dark (the light theme's is white), and `show_window`'s doc says the colour
         is set as the call starts
     - [x] **A1winbar** Astra's round over `WINBAR` and `s1winbarfix` (shipped code), run on Codex 2026-12-12
-      from 01:48 (`4cc-studio-temp/review_a1winbar` at `4da67a776`, brief `.tmp/duck_brief.md` there), ruled
+      from 01:48 (`4cc-studio-temp/review_a1winbar` at `99582939c`, brief `.tmp/duck_brief.md` there), ruled
       01:53 (the rulings' "Round A1winbar"): 2 accepted, one a real input, 1 rejected, so the loop ends
       - [x] **a1winbarfix** the round's fixes, by the lead, owing no round, done 2026-12-12: with Help closed
         over another window, egui's top layer stayed Help's, so the window left kept the window's fill on its
@@ -3915,7 +3915,7 @@ and no phase closes with one outstanding.
         kept there; three wrong versions seen red. The doc says "a fully closed window"
   - [x] **CMPLIST** the Comparator's Second save list in place of `Pick…` (`save_editor.md` "Comparator";
     the draft's `secondSaveCombo` and `cmpChoices`), a sidekick slice on Sonnet (`SONNETSK`), merged
-    2026-12-12 (`fc59784f6`, merge `06f7160a6`): the dropdown as the draft has it, the list built when it
+    2026-12-12 (`739d3ee96`, merge `1990b9e48`): the dropdown as the draft has it, the list built when it
     opens, the wheel stepping it, SE-GUI-13's clause. Two departures from the brief, accepted on the
     sidekick's evidence: the closed width is at least `(pick a save)` and `Browse…` (egui's `width` is only
     a minimum, `.truncate()` keeps it in the row), and a chosen row closes the list (egui closes it on a
@@ -3923,9 +3923,9 @@ and no phase closes with one outstanding.
     `.tmp/brief_cmplist.notes.md` in `4cc-studio-temp/sk_cmplist`; the lead's checks `.tmp/lead_verify.log`
     there (the crate's tests, clippy, fmt) and its CHANGELOG line. Then its SWE-2 loop, then Astra
     - [x] **S1cmplist** its first SWE-2 round (a trio), over the merge, run 2026-12-12 from 02:22
-      (`.tmp/s1cmplist.md` in `4cc-studio-temp/review_cmplist`, at `163cb2e38`), ruled 02:47 (the rulings'
+      (`.tmp/s1cmplist.md` in `4cc-studio-temp/review_cmplist`, at `a3d6d5646`), ruled 02:47 (the rulings'
       "Round S1cmplist"): 6 accepted, none a real input, 1 held, 3 rejected, so the SWE loop ends
-      - [x] **s1cmplistfix** merged 2026-12-12 (`8663d00d2`), the round's fixes, one Flash
+      - [x] **s1cmplistfix** merged 2026-12-12 (`d122ba722`), the round's fixes, one Flash
         slice of tests owing no round: the list's file checks made once per opening, the checked row clicked to
         compare again, a wheel pick compared, a notch up from nothing picked, the separator above `Browse…`, the
         closed width with a short name picked, each seen failing on its wrong version (report
@@ -3940,7 +3940,7 @@ and no phase closes with one outstanding.
       - [x] **cmplistpre** the held concern G4 (a second wheel notch lands on Export once the first pick shows
         it), closed 2026-12-12 with no fix: members open the list and click (the maintainer's answer, DECISIONS)
     - [ ] **A1cmplist** Astra's round over `CMPLIST` and `s1cmplistfix` (shipped code), at a Codex window; brief
-      `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1cmplist` (a worktree at `37d3f09fa`, both diffs, both
+      `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1cmplist` (a worktree at `e04be0b97`, both diffs, both
       briefs and the rulings beside it)
 - [x] **commitheld** `just commit --in` refused every docs commit in a tree that predates
   `scripts/gates/doc_readers.py`: `commit.py` runs each gate from the tree being committed, and
@@ -4100,9 +4100,9 @@ and no phase closes with one outstanding.
   when the maintainer is asked to close Desktop; by an audited script with a dry run that counts the
   sessions and their size first, and a backup of the record kept until Devin opens it again
 - [ ] **WLHEADS** the lead's edits broke the worklog's item structure twice on 2026-12-11, both reaching a
-  commit: items glued onto the line before them (`c9fc334fd`, mended at 18:32), then an Edit whose old text
-  ended in the next item's head, `S2seruleds1b`, and whose new text left it out (`9925e55d5`, mended with
-  `d70ade80d`). A comparison of every `- [.] **ID**` head with `9cb90f17d` and with `c9fc334fd`'s parent
+  commit: items glued onto the line before them (`6bec9fe47`, mended at 18:32), then an Edit whose old text
+  ended in the next item's head, `S2seruleds1b`, and whose new text left it out (`f584bd3a1`, mended with
+  `33455d464`). A comparison of every `- [.] **ID**` head with `1c20cb0e1` and with `6bec9fe47`'s parent
   found nothing else lost (`.tmp/lead/worklog_heads.py`). The control owed: the commit's worklog check
   (`scripts/pages/roadmap.py`) refuses a staged worklog in which a head of HEAD no longer starts a line,
   with a way to pass a head removed on purpose (a collapse); a gate change, so one SWE-2.1 round after it
@@ -4242,7 +4242,7 @@ and no phase closes with one outstanding.
   wrong version (`.tmp/lead/stagedit_list.py`, on a copy of `scripts/`); `commit_test.py` passes on Windows and
   in WSL
   - [ ] **S1stagedit** its one SWE-2 round (a gate), briefed as part A of one round with `S1p84`
-    (`.tmp/s1stagedit_brief.md`, in `4cc-studio-temp/review_stagedit` at `cb583c2e2`)
+    (`.tmp/s1stagedit_brief.md`, in `4cc-studio-temp/review_stagedit` at `4df41d1fb`)
 - [x] **TIMEGUARD** 2026-12-14, the overseer's firing 243: two notes in `.tmp/duck_rulings.md` gave times six
   minutes ahead of the edits that wrote them (fixed to 02:29 and 02:30, read from the transcript), the third time
   in one night a time was typed ahead of the clock; the time guard read only the worklog and memory files. Fixed
@@ -4315,14 +4315,14 @@ and no phase closes with one outstanding.
   turns an item `[~]` (against HEAD's) whose code the Now block does not name, the problem naming the item's line;
   items already `[~]` at HEAD are left alone (twelve were unnamed when it was made). Written by the lead: six wrong
   versions red on a copy (`.tmp/lead/perturb_nowsync.log`); `roadmap_test.py` passes on Linux
-  (`.tmp/nowsync_wsl.log`). Committed `04cc678bd`
+  (`.tmp/nowsync_wsl.log`). Committed `1f6f0e247`
   - [x] **S1nowsync** its one SWE-2.1 round (a script: no second): ran 2026-12-07 in
-    `4cc-studio-temp/review_nowsync` at `7ee3e2010` (brief `.tmp/s1nowsync.md`, findings `.tmp/s1nowsync.findings.md`
+    `4cc-studio-temp/review_nowsync` at `3655d1d00` (brief `.tmp/s1nowsync.md`, findings `.tmp/s1nowsync.findings.md`
     there). Ruled (`.tmp/lead/rulings_nowsync.md`): 4 of 6 accepted. The check read only "Where the work stands",
     while most running items stand under "## Steps" or "## Issues"; `commit_test.py`'s merge fixtures turned steps
-    running with a Now block naming none, so that suite was red on main since `04cc678bd` (8 failures,
+    running with a Now block naming none, so that suite was red on main since `1f6f0e247` (8 failures,
     `.tmp/lead/commit_test_main.log`); no test pinned `--check`; the texts left out "in backticks"
-  - [x] **nowsyncfix** committed `a2928537b`, the round's fixes, no round of their own: `roadmap.py`'s `running` reads every checkbox item
+  - [x] **nowsyncfix** committed `4a73be7e4`, the round's fixes, no round of their own: `roadmap.py`'s `running` reads every checkbox item
     of the worklog, keyed by its heading and its path; `commit_test.py`'s fixture names `A` and `D` in its Now line;
     tests of an item under "## Steps" and "## Issues", of one path under two headings, and of `--check`; "in
     backticks" in the docstrings, the worklog header and `LEAD.md`. The lead's: three wrong versions red on a copy
@@ -4363,7 +4363,7 @@ and no phase closes with one outstanding.
   name it is run as, so a copy run as `cargo` exits at once and no build is seen. Fixed
   2026-12-01 by making the fakes bash scripts named `cargo` and `rustc` that loop on
   `sleep`, which stay alive under their own name on any Linux; WSL's run before the commit.
-  Confirmed: CI has passed on every push since, the first on `a0ea5b2a1` (2026-12-05)
+  Confirmed: CI has passed on every push since, the first on `0694f7d74` (2026-12-05)
 - [x] **IDLEGATE** The checkpoint pipeline's Linux gates build beside a running mutation
   shard instead of waiting for it. Done 2026-12-01: `32c58dfb`, its round's fixes
   `dd8b7295`. What happened: the pipeline over `7f50243a` passed its Windows
@@ -4635,12 +4635,12 @@ and no phase closes with one outstanding.
       `20261209T044741-studio_core` failed its baseline, its mutants left unreached. In a shard
       that skips the baseline, a mutant whose selected tests include this one would be
       counted caught by the failure alone, so that job's results on `image_path` are not to be
-      trusted. Fixed in `71c611f84`: the test compares both paths canonicalized, seen red from behind the
+      trusted. Fixed in `2efe07ccb`: the test compares both paths canonicalized, seen red from behind the
       junction before the fix and green after. The code is right as it is: in real use the
       resolved path is the one wanted.
       - [x] **S1imagepathj** its review, at its shipped crate's tier, with `S1apkextrarev`, done
         2026-12-10. Its SWE-2 round (the rulings' "Round TESTS2") accepted none, so the loop ended;
-        a naming nit in the `apk` test fixed (`b4d7c9eb0`). Its one Neon round ("Round TESTS2N")
+        a naming nit in the `apk` test fixed (`f4c8fed9a`). Its one Neon round ("Round TESTS2N")
         accepted two wrong facts in `apk`'s docs (`streams` is replaced by `replace_region` too;
         `write` also patches a name's offset after the chunk), fixed with no round of their own.
     - [x] **WATCHDRIVE** 2026-12-09, the maintainer's ask: the watcher checks the free space
@@ -4684,10 +4684,10 @@ and no phase closes with one outstanding.
     - [x] **SWE2TIME** 2026-12-09, the maintainer's ask: SWE-2 is free again, so time it
       against SWE-2.1 and SWE-2 Flash and route back to it if still much faster. It is not,
       so the routing stays (the `duck` skill's accounts file, "Which SWE-2 runs what").
-      Review side: round `S1n1cic1fix` rerun from `12fc0a7ec` in `4cc-studio-temp/bench_<model>`:
+      Review side: round `S1n1cic1fix` rerun from `891a031a6` in `4cc-studio-temp/bench_<model>`:
       SWE-2 High 36 minutes (three of the four accepted concerns found), SWE-2.1 High 32 (two),
       SWE-2 Flash Max 12 (two), SWE-2 Flash Medium 5 (one; implementation only, the maintainer).
-      Implementation side: slice `s2cicfixb` rerun from `58395adf0` in folders holding only the
+      Implementation side: slice `s2cicfixb` rerun from `45d3b5199` in folders holding only the
       base tree, the brief and its inputs (`.tmp/lead/impl_setup.py`): SWE-2 High 22 minutes,
       SWE-2.1 High and Flash Medium 17 each; all three met the brief first time, every wrong
       version red, the suite passing in the lead's own run, the lead's review finding nits
@@ -4729,8 +4729,8 @@ and no phase closes with one outstanding.
       passed their arguments through the recipe shell, which split the time at its space. They now hand
       each argument to the script whole, as the `cargo` recipe does: on Windows and in WSL (as its build
       user, `utwbuild`, under the gates venv) both pass a spaced argument whole, where the old `push`
-      recipe split it on both. Its first real push, 2026-12-12 after the checkpoint on `25c1b2d60`:
-      `--before "2026-12-12 15:40"` sent three commits, up to `0b928be48`, the later ones left for the next yes
+      recipe split it on both. Its first real push, 2026-12-12 after the checkpoint on `ae2a65aed`:
+      `--before "2026-12-12 15:40"` sent three commits, up to `610d45c68`, the later ones left for the next yes
       - [x] **S1justpush** the one SWE-2 round owed by both (scripts and a hook): run 2026-12-12 16:58 to 17:35
         in `4cc-studio-temp/review_s1justpush` (brief `.tmp/s1justpush.md`), its SWE-2.1 run the hour from
         16:01 UTC's. The grouping stopped on the free models' hourly limit (`FREELIMIT`), so the rest were
@@ -4769,7 +4769,7 @@ and no phase closes with one outstanding.
       Flash Medium as the fallback past SWE-2.1's 262K window, does not hold: Flash stops at
       262K too (`duck.py`, measured 2026-12-03), and SWE-2 High is the one measured past it.
       - [x] **S1pitchextra** the bench's new concerns on the held branch `sk/pitch`, fixed
-        there 2026-12-10 (`4c982b00f`): the save editor's portrait worker's docs said a send
+        there 2026-12-10 (`d33cc8968`): the save editor's portrait worker's docs said a send
         was an id batch or "the one placeholder ask", and that a repaint followed each batch,
         though the pitch is a second ask of the install's own images and every request is
         answered and repainted (`view/portraits.rs`). Comments only, made by the lead in the
@@ -4831,7 +4831,7 @@ and no phase closes with one outstanding.
       that compiles; the driver's PC lane in a slot per shard and recheck, and in one while
       held; `mutants.recheck_remote_extra` in one; `launchcheck.py` (the share) no longer
       refuses a sidekick from a project holding the gate. Every wrong version tried was red;
-      the tests pass on Windows and Linux. Commit `a0ae82a42`; the share's `9257ef0`.
+      the tests pass on Windows and Linux. Commit `bf26d4bbc`; the share's `9257ef0`.
       Round FLIGHTCTL ruled 2026-12-10 (`.tmp/duck_rulings.md`): six accepted, fixed in the
       commit that closes this item, with no round of its own: the VPS deploy ships
       `build_slot.py` (the lane would not have started), the decision under the OS's lock
@@ -7281,18 +7281,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] 8.22a the finding line's disposition phrase (`plans/core/architecture.md` "Every
       finding line says what was lost") → verify: a CLI test per phrase, the pinned lines
       updated
-      - [x] **phrase** 2026-12-04 a finding's line ends with what was left out. SWE-2 Flash, simplified by the lead: `6cb658b9e`, merged into
-        `sk/findings` (`45bb15ed8`). Both drafts' logs show it (`e8ddc03d8`). When the branch merges into main, the plan's paragraph
+      - [x] **phrase** 2026-12-04 a finding's line ends with what was left out. SWE-2 Flash, simplified by the lead: `a7fa68b84`, merged into
+        `sk/findings` (`f67b60a7e`). Both drafts' logs show it (`6100efe19`). When the branch merges into main, the plan's paragraph
         "Every finding line says what was lost" goes, since the spec has it
-        - [x] **S1phrase** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: two accepted, fixed in `cdadd78f0`. A failed face, boots or gloves package
+        - [x] **S1phrase** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: two accepted, fixed in `4dc549ffc`. A failed face, boots or gloves package
           now says `part left out`. Then the batched Astra round
     - [/] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
       "A failed name lookup names the nearest existing name") → verify: a test per code with a
       real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near.
       - [/] **closest** the field, built on the branch `sk/closest` (now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`)
-        (`384a287dc`), which merges after release 0.0.3 is cut
-        - [x] **S1closest** its first SWE-2.1 round: five accepted, fixed in `6767eedac`
-        - [x] **S2closest** the second, which ends the SWE loop: four accepted, fixed in `343d71861` and merged
+        (`4891ac973`), which merges after release 0.0.3 is cut
+        - [x] **S1closest** its first SWE-2.1 round: five accepted, fixed in `c194db56a`
+        - [x] **S2closest** the second, which ends the SWE loop: four accepted, fixed in `cfd4b8a93` and merged
           into `sk/findings`. Then one Astra round, batched with the branches' others
     - [/] 8.22c the deep check runs every check whose inputs exist before a compile
       (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal). Every slice is built on
@@ -7302,50 +7302,50 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       audit's list; a deep check reporting a missing texture with no compile, a test pair
       keeping the two callers in agreement
       - [x] **audit** 2026-12-04 the list of findings only `compile` reports, each with its reason
-        (`.tmp/deepcheck_audit.findings.md`, by `444d283c`'s line numbers, not checked line by line).
+        (`.tmp/deepcheck_audit.findings.md`, by `2054cfb9`'s line numbers, not checked line by line).
         The Errors and Warnings whose inputs exist before a compile move to the check, in the slices
         below; the Infos stay (DECISIONS 2026-12-04 "an Info that says what the compile did")
       - [x] **fmdl** 2026-12-04 a model's missing textures are reported by `check`, before any compile:
         `fmdl_texture_not_found` and `fmdl_texture_kit_path`. SWE-2 Flash, landed first time; the lead made the new module
-        smaller. `1f594ccca`, merged into `sk/findings` (`c5ab1a9f8`)
-        - [x] **S1fmdl** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: one accepted, fixed in `44564e8d5` and merged
-          (`98d997207`). Then the batched Astra round
+        smaller. `82872d440`, merged into `sk/findings` (`13421e399`)
+        - [x] **S1fmdl** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: one accepted, fixed in `87226755e` and merged
+          (`81198cbd0`). Then the batched Astra round
       - [x] **collars** 2026-12-04 two teams replacing one stock collar (`collar_id_conflict`), and a kit wearing the referees' one
         (`kit_collar_reserved`), are reported by `check`. SWE-2 Flash, landed first time; the lead trimmed its tests and
-        docstrings. `0ccfaa880`, merged into `sk/findings` (`ad127f340`)
+        docstrings. `ed0109941`, merged into `sk/findings` (`3a446f6a1`)
         - [x] **S1collars** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: six accepted, fixed on `sk/findings`
-          (`0325c52b9`, `9e1ecf8c0`). A `Full` export whose only player kit is refused for the referees' collar gets its empty
+          (`0ed696aec`, `88fa85aab`). A `Full` export whose only player kit is refused for the referees' collar gets its empty
           `p1` again. Then the batched Astra round
       - [x] **variants** 2026-12-04 a texture set with no file for one of the export's kits (`kit_variant_missing`) is
         reported by `check`. SWE-2 Flash, landed first time; the lead made its path lookup shorter and undid a change that would have
-        given an export whose folder is spelled `common/` two tasks for it. `d1ecc2b87`, merged into `sk/findings` (`705d44acb`)
-        - [x] **S1variants** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: one accepted, fixed in `e8ddc03d8`.
+        given an export whose folder is spelled `common/` two tasks for it. `e37fa2a42`, merged into `sk/findings` (`7735ffcd1`)
+        - [x] **S1variants** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: one accepted, fixed in `6100efe19`.
           Then the batched Astra round
       - [x] **conflict** 2026-12-04 two shared folders a player links, holding one texture path with different pictures
         (`shared_texture_conflict`, an Error that leaves the player out), are reported by `check`. SWE-2 Flash, whose rule also refused two
-        files inside one shared folder; the lead rebuilt it on the textures' own walk. `ad2db5171`, merged into `sk/findings` (`ac907635e`)
-        - [x] **S1conflict** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: five accepted, fixed in `8026cc9a1`, two rejected.
+        files inside one shared folder; the lead rebuilt it on the textures' own walk. `f09c5e7f8`, merged into `sk/findings` (`c7c20a4c3`)
+        - [x] **S1conflict** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: five accepted, fixed in `5613446a8`, two rejected.
           Then the batched Astra round
       - [x] **kits** 2026-12-04 a kit with neither two listed colors nor a main texture (`kit_colors_missing`), and a logo too small
         for the sizes made from it (`logo_upscaled`), are reported by `check`. The compile keeps the first for a main texture
-        whose shirt has no opaque pixel, which takes a decode to see. The lead's, `962aa1cb3`, merged into `sk/findings`
-        (`9241d2870`)
-        - [x] **S1kits** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: six accepted, fixed in `e8ddc03d8`.
+        whose shirt has no opaque pixel, which takes a decode to see. The lead's, `f248627b0`, merged into `sk/findings`
+        (`ada54ca37`)
+        - [x] **S1kits** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: six accepted, fixed in `6100efe19`.
           Then the batched Astra round
       - [x] **kitconfigs** 2026-12-04 an installed kit that the compile cannot give the FPC values or the team's collar
         (`kit_config_fpc_unpatched`, `kit_config_collar_unpatched`), or whose name position it lowers
-        (`kit_config_version_clamped`), is reported by `check`. The lead's, `d97da18cd` on `sk/findings`
-        - [x] **S1kitconfigs** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: four accepted, fixed in `4edfaf406`, one rejected.
+        (`kit_config_version_clamped`), is reported by `check`. The lead's, `e5d8a9035` on `sk/findings`
+        - [x] **S1kitconfigs** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: four accepted, fixed in `c6d705b58`, one rejected.
           Then the batched Astra round
     - [ ] 8.22d `model_name_type_misplaced` and `kits_folder_missing`
       (`plans/team_compiler/messages.md`) → verify: a test each, and the full-body team not
       warned
       - [x] **misplaced** a warning on a boots, glove or hand model that its name makes part of the
-        hair (`boots2.fmdl`), built on the branch `sk/findings` (`5803d0aab`, worktree
+        hair (`boots2.fmdl`), built on the branch `sk/findings` (`ed31a2ee1`, worktree
         `4cc-studio-temp/sk_squad_s3b`, started from `sk/closest`)
-      - [x] **nokits** a warning on a `Full` team export with no kits, on the same branch (`a83aabe31`)
+      - [x] **nokits** a warning on a `Full` team export with no kits, on the same branch (`04e01aecd`)
       - [x] **S1findings** one SWE-2.1 round over both and over `parts`, which ends the SWE loop: three accepted, fixed in
-        `c3022727c`. Then one Astra round, batched
+        `d998afb20`. Then one Astra round, batched
     - [x] 8.22e an invalid `settings.toml` keeps the player's look: built with the aesthetics patch, whose
       entry for him then holds no look (TC-SAV-21)
     - [/] 8.22f the savefile in the preflight (`plans/team_compiler/pipeline.md` "6.
@@ -7353,30 +7353,30 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [/] **saveearly** a compile refuses a bad savefile before it reads any export, built on the
         branch `sk/saveearly`, which merges after release 0.0.3 is
         cut. The live check in the window is the plan's, for later
-        - [x] **S1saveearly** its first SWE-2.1 round: eight accepted, fixed in `2fc649b32`
+        - [x] **S1saveearly** its first SWE-2.1 round: eight accepted, fixed in `8362828e1`
         - [x] **S2saveearly** 2026-12-04 the second, which ends the SWE loop: four accepted, fixed in
-          `e2fabb881`. Then one Astra round, batched with the branches' others
+          `43fb0a617`. Then one Astra round, batched with the branches' others
     - [/] **8.22g** the first run picks the PES version last played (`plans/core/distribution.md`
       "Data location") → verify: ST-RUN-14, over a fake Documents tree. Drafted (`docs/prototypes/index.html`,
-      the settings file set to none). Built on the branch `sk/firstrun` (`f9a8efd9a`,
+      the settings file set to none). Built on the branch `sk/firstrun` (`3e29bcff6`,
       now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), compared with its draft in the built window.
       P62 (a release's first start picks it too) accepted 2026-12-11, by a release with no settings file once
       the window replaces `quick_compile.bat`; the early releases keep theirs, so nothing is built for it now
-      - [x] **S1firstrun** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in `4ace121a0`.
+      - [x] **S1firstrun** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in `2a0fcffd1`.
         Then one Astra round, batched with the other branches' after 0.0.3's
     - [ ] 8.22h the context the findings' texts need (P22, accepted 2026-10-26;
       `plans/team_compiler/messages.md` "A finding carries the context its text needs"),
       before the texts that read it → verify: a test per code reading the new field
       - [/] **context** the five findings an export's files give: which cause, which other folder, which
-        format, which names. Built (`634b4c787`) and merged into `sk/findings`, in `4cc-studio-temp/sk_squad_s3b`
+        format, which names. Built (`4c34e690c`) and merged into `sk/findings`, in `4cc-studio-temp/sk_squad_s3b`
         - [x] **S1context** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in
-          `5b313fee1` and merged. Then the batched Astra round
-      - [/] **aatfplayer** a `check-aatf` line names its player, built on the branch `sk/aatfplayer` (`43f10b52c`,
+          `97f959c0f` and merged. Then the batched Astra round
+      - [/] **aatfplayer** a `check-aatf` line names its player, built on the branch `sk/aatfplayer` (`d7b0ebfe4`,
         now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), which merges after 0.0.3's cut
         - [x] **S1aatfplayer** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: four accepted, fixed in
-          `63e1cf92a`. Then the batched Astra round
+          `9418d5ab3`. Then the batched Astra round
       - [x] **parts** the three merge conflicts name the two models that disagree, and
-        `model_conversion_failed` its stage (`2a7e9427d`, merged into `sk/findings`). `S1findings` reviews it with
+        `model_conversion_failed` its stage (`b70114d38`, merged into `sk/findings`). `S1findings` reviews it with
         the others. Main has since merged a model's `.model` parts before their conversion (`n1cic1fix`), and
         `n1cic2fix` takes that merge out again: if `sk/findings` merges before it, a part that stands for such a
         group must name the group's files, not only its first part's
@@ -7697,25 +7697,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           player.rs doc comments name no versions; Marco's RE reports for PES 2021, the
           games on G: for the rest) → verify: a test per version against the gathered names.
           Look: Pending looks
-          - [x] **S1statnames** the SWE-2.1 round over PES 2015's and 2016's names (`70e8bf0be`), ruled 2026-12-06
+          - [x] **S1statnames** the SWE-2.1 round over PES 2015's and 2016's names (`7336e9d17`), ruled 2026-12-06
             (`.tmp/lead/rulings_statnames.md`): 2 accepted, none of reach (a), so the SWE loop ends: the schema
             generator's Body Control comment and the CHANGELOG line's Header; its Neon round is `NEON`'s
-          - [x] **fox** PES 2018's, 2020's and 2021's names (merged 2026-12-06, `0d0428e4d`): 2018's and 2020's read 2026-12-06 (a SWE-2.1 run,
+          - [x] **fox** PES 2018's, 2020's and 2021's names (merged 2026-12-06, `dcce6d271`): 2018's and 2020's read 2026-12-06 (a SWE-2.1 run,
             `.tmp/lead/ingame_statnames_fox.md`; crops `.tmp/ingame/statnames_fox/run/pes{18,20}_stats_*_crop.png`)
             and put in the code by the lead, its test seen red on them dropped. PES 2021's read 2026-12-06 by a
             SWE-2.1 run that created Edit Data first (`PES21REFUSE`; `.tmp/lead/ingame_statnames21.md`, crops
             `.tmp/ingame/statnames21/run/pes21_stats{1,3}_crop.png`): PES 2020's ten names, and Conditioning for
             Form, which is `CONDNAME`; the ten put in the draft by the lead
-            - [x] **names21** (merged 2026-12-06, `0d0428e4d`) the ten in the code: `stat_name` gives PES 2021 PES 2020's names, its test checks PES
+            - [x] **names21** (merged 2026-12-06, `dcce6d271`) the ten in the code: `stat_name` gives PES 2021 PES 2020's names, its test checks PES
               2021 too (Form left out, for `CONDNAME`), and the CHANGELOG line covers PES 2021: the lead's
-              `cd19e16d8` on `sk/names21` (worktree `4cc-studio-temp/sk_names21`), its test seen red with PES 2021
+              `d4696ba75` on `sk/names21` (worktree `4cc-studio-temp/sk_names21`), its test seen red with PES 2021
               back on the title case. It breaks 17 Save editor tests, which open the PES 2021 fixture and look
               stats up by their old names or pin the Ability column at the draft's PES 2017 width (the draft's PES
               2021 column measures 205.14, the build's 205.125): a SWE-2 Flash sidekick updated them, landed first
-              time, its diff reviewed and its gates rerun by the lead (`d0be728ae`, with the CHANGELOG line saying
+              time, its diff reviewed and its gates rerun by the lead (`7196e137a`, with the CHANGELOG line saying
               Form keeps its name on PES 2021). Two layout tests had measured on the first frame, before the
               columns' widths settle; they now settle first, as the others do
-              - [x] **S1names21** its SWE-2.1 round over `cd19e16d8` and `d0be728ae`, ruled 2026-12-06
+              - [x] **S1names21** its SWE-2.1 round over `d4696ba75` and `7196e137a`, ruled 2026-12-06
                 (`.tmp/lead/rulings_statnames.md`): 6 of 9 accepted, none of reach (a), so the SWE loop ends. Texts
                 still stating the old state (comments on "the game's order", stale doc sentences, a Squad comment,
                 SE-GUI-98 and SE-GUI-108 on main's plan) and the Stronger hand test's rows, fixed by the lead on the
@@ -7723,7 +7723,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 Merged; next `NEON`'s round over all the stat names
               - [x] **firstframe** whether the built window's Stats screen on a PES 2021 save draws its first frame
                 about 4 points off before the columns' widths settle, as the two layout tests measured before they
-                were made to settle first. Checked 2026-12-06 on the release build of `4c600d66d`
+                were made to settle first. Checked 2026-12-06 on the release build of `08f74130b`
                 (`.tmp/firstframe/`): it does not. The frame left on screen after opening a PES 2021 save with cup
                 teams, after picking another player, and after coming back from Appearance is pixel-identical to
                 the one after a further input (`compare.py`: 0 pixels differ each time). Why the two layout tests saw
@@ -7759,12 +7759,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               one the brief named. The lead's review read the whole diff, reworded one test comment and
               rewrote the CHANGELOG line that said Form keeps its name on PES 2021. Checks:
               `.tmp/lead/condname_verify.log` (the three crates' tests, clippy, fmt, the text gates). Merged
-              2026-12-12 (`7e3e873a4`, merge `25f4ddb23`)
+              2026-12-12 (`7a0145b33`, merge `100f6082e`)
               - [x] **S1condname** its first SWE-2 round over the merge (a trio), run 2026-12-12 from 03:01
-                (`.tmp/s1condname.md` in `4cc-studio-temp/review_condname`, at `4fa166fc9`), ruled 03:20 (the
+                (`.tmp/s1condname.md` in `4cc-studio-temp/review_condname`, at `9b380a219`), ruled 03:20 (the
                 rulings' "Round S1condname"): its one acceptance (G2) re-ruled rejected at 03:57 on the fix slice's
                 measurement, so none accepted, 3 rejected, a nit; the SWE loop ends
-                - [x] **s1condnamefix** merged 2026-12-12 (`bbf5837f5`), the round's fix, one Flash slice owing no
+                - [x] **s1condnamefix** merged 2026-12-12 (`cf7b9643f`), the round's fix, one Flash slice owing no
                   round, run from 03:22
                   (`.tmp/brief_s1condnamefix.md` in `4cc-studio-temp/sk_s1condnamefix`, report
                   `.tmp/brief_s1condnamefix.notes.md` there). Its test, General info's and Main stats' second-half
@@ -7776,20 +7776,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 (`.tmp/duck_rulings.md`): 3 of 6 accepted, none of reach (a), so Astra's loop ends and `CONDNAME`'s
                 reviews are closed: the Squad heading's hover name and a cut rule name went untested, and a test
                 comment said all four Main stats' names are looked up. Run 07:08 to 07:13 on Codex; brief `.tmp/duck_brief.md` in `4cc-studio-temp/review_a1condname`
-                - [x] **a1condnamefix** merged 2026-12-12 (`592e5be81`, merge `b00e52ac4`), the round's fixes, by
+                - [x] **a1condnamefix** merged 2026-12-12 (`e6b55f52c`, merge `5e894f2f1`), the round's fixes, by
                   the lead, owing no round: the tooltip test reads Conditioning on PES 2021, the rule column test
                   checks the name is drawn whole in both widths, the comment says only Form's name is looked up.
                   Seen red: the column's name left fixed, the narrow column at 60 points; both crates' tests,
                   clippy, fmt and the text gates pass (`.tmp/verify.log` in `4cc-studio-temp/sk_a1condnamefix`)
               - [x] **condnamelook** the built window's Stats screen on a PES 2021 and a PES 2017 save, captured
-                beside the draft's at the default size, done 2026-12-12 on a release build of `37d3f09fa`: no
+                beside the draft's at the default size, done 2026-12-12 on a release build of `e04be0b97`: no
                 difference. Conditioning on PES 2021 and Form on PES 2017; the second halves' labels and Captain at
                 one x, 20 points further right on PES 2017 in both; no Ability stats label wraps. Captures
                 `.tmp/lead/condnamelook/open{21,17}.png` beside `.tmp/lead/look_widths/look_stats{21,17}_default.png`.
                 No separate row measurement: each capture holds the whole Stats row at the 1280-point window, the
                 Ability stats card's right edge at about 1252 on both saves, and the logical pane is never narrower
                 (`width_zoom`), so no other width reaches the row
-            - [x] **S1statnamesfox** its SWE-2.1 round over `7618a558d`, ruled 2026-12-06
+            - [x] **S1statnamesfox** its SWE-2.1 round over `a5fbee519`, ruled 2026-12-06
               (`.tmp/lead/rulings_statnames.md`): 2 accepted, none of reach (a), so the SWE loop ends: the stats' doc
               comments no longer copy the games' names in brackets (they point at `stat_name`), and the plan's
               bullets name each name's id. One Neon round over all the stat names' commits is `NEON`'s
@@ -7831,37 +7831,37 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   "hand-made mip levels"), with its scenarios (TC-TEX-26 to 28).
   - [/] **mips** the code, on `sk/mips` (from `sk/findings`, merged after it):
     - [x] a: `dds_convert::with_levels` builds a texture's levels from other images or an alpha
-      list (`5a5c9639f`); its SWE-2.1 round comes with b's, then Astra's
+      list (`92c3135d4`); its SWE-2.1 round comes with b's, then Astra's
     - [/] b: the Compiler reads the override files and the alpha list (TC-TEX-26 to 28); main
-      merged in for the scenarios (`ae8227ae8`); a code map is in `sk_mips/.tmp/map_mips2.findings.md`
+      merged in for the scenarios (`980348635`); a code map is in `sk_mips/.tmp/map_mips2.findings.md`
       - [/] **b1** the `_mip` files as a texture's levels, with their three findings (TC-TEX-26, TC-TEX-27): built on
         SWE-2 Flash (brief `sk_mips/.tmp/brief_mips_b1.md`, its cargo on the VPS while PES runs). The lead's review found an
         invalid level file lost under `pass_through` and two duplicated functions (rulings `sk_mips/.tmp/rulings_mips.md`),
-        fixed in its rework `b1r1`; checks rerun on the VPS, committed `9a4fc7a57`
+        fixed in its rework `b1r1`; checks rerun on the VPS, committed `23629946c`
         - [x] **S1mips** the SWE-2.1 round over a and b1 (`sk_mips/.tmp/s1mips.md`), ruled 2026-12-05: two of six accepted,
           so the loop ends (a texture link into a `Common/` subfolder left its `_mip` files unread; the cache test kept one range)
         - [x] **b1r2** their fixes, on SWE-2 Flash (`sk_mips/.tmp/brief_mips_b1r2.md`); the loop's own, owing no round;
-          checks rerun on the VPS, committed `373eccf76`
+          checks rerun on the VPS, committed `5bc2893b4`
       - [x] **b2** the `_mips_alpha` name (TC-TEX-28), `texture_claim`'s stem in aesthetics_export, the help paragraph: on
         SWE-2 Flash, the b1 session resumed (brief `sk_mips/.tmp/brief_mips_b2.md`, from the code map `map_mips3`); ended
-        08:4x, reviewed (no concern; two wordings fixed by the lead), checks rerun, committed `1fbd3b9b6`. It found COMMONSTEM
+        08:4x, reviewed (no concern; two wordings fixed by the lead), checks rerun, committed `b048a5dcf`. It found COMMONSTEM
         (Issues)
         - [x] **S2mips** b2's SWE-2.1 round (`sk_mips/.tmp/s2mips.md`), ruled 2026-12-05: five of six accepted, so the loop
           goes on (on PES 15-17 a shared folder's alpha-named texture claimed no stem; a link to an alpha-named `Common/`
           texture left its `_mip` files unread; three texts named only the `_mip` files; a test counted with `.any`)
         - [x] **b2r1** their fixes, on SWE-2 Flash, the b2 session resumed (`sk_mips/.tmp/brief_mips_b2r1.md`); reviewed (no
-          concern; two comments reworded by the lead), checks rerun, committed `802cc0824`
+          concern; two comments reworded by the lead), checks rerun, committed `dc11e77a3`
         - [x] **S3mips** SWE-2.1 over b2 and b2r1 (`sk_mips/.tmp/s3mips.md`), ruled 2026-12-05: four of seven accepted, all
           texts (a doc comment, the help, a catalog row, the spec's crate tree), so the loop ends; fixed by the lead with
-          TC-TEX-29 and the six uncited tests' citations, committed `0c6f56881`
-      - [x] **A1mips** (2026-12-05, closed by `a2r`, `e016411a9`, its wrong versions all red) Astra's rounds, one per slice since together they pass the batching rule's 500 lines (`b1`
+          TC-TEX-29 and the six uncited tests' citations, committed `d7aaffb4a`
+      - [x] **A1mips** (2026-12-05, closed by `a2r`, `6446c59e9`, its wrong versions all red) Astra's rounds, one per slice since together they pass the batching rule's 500 lines (`b1`
         and `b2` ruled 2026-12-05, five and four accepted, in `.tmp/lead/rulings_a1mips.md`, their fixes the slice `a1r`
-        on `sk/mips`, committed `3cc5ae16e` (SWE-2 Flash; the lead replaced its tuple error by
+        on `sk/mips`, committed `59bf0cf52` (SWE-2 Flash; the lead replaced its tuple error by
         `ConvertError::LevelFile` and reworded the help), `a` ruled 2026-12-05, two accepted, which ends Astra's loop: a BC3 normal map's X lost
         once it has a level file, and a test gap on the fade's order; their fixes the slice `a2r` (SWE-2 Flash, brief
-        `sk_mips/.tmp/brief_mips_a2r.md`), committed `e016411a9`): `b1`
-        (`9a4fc7a57`, `373eccf76`) first, then `b2` (`1fbd3b9b6`, `802cc0824`, `0c6f56881`), then `a`
-        (`5a5c9639f`, `dds_convert`'s `with_levels`). Their briefs come from the first draft over all three
+        `sk_mips/.tmp/brief_mips_a2r.md`), committed `6446c59e9`): `b1`
+        (`23629946c`, `5bc2893b4`) first, then `b2` (`b048a5dcf`, `dc11e77a3`, `d7aaffb4a`), then `a`
+        (`92c3135d4`, `dds_convert`'s `with_levels`). Their briefs come from the first draft over all three
         (`sk_mips/.tmp/a1mips.{md,diff}`). From the worktree, `launchcheck.py astra && run_detached.py --in <wt>
         <wt>/.tmp/<round>.run.log python duck.py --reviewer astra <wt>/.tmp/<round>.md`, its end watched by a probe `grep -c
         ^exit` on the run log; then a SWE-2.1 loop after them, then the merge after `sk/findings`
@@ -7882,12 +7882,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   (DECISIONS 2026-12-01 "the Squad table is a grid of our own")
 - [/] **portraits** (8.50, the maintainer, 2026-11-23) the Save editor's portraits are read again when UTW's window comes back
   into focus, or the editor is shown after another tool, so one compiled meanwhile shows without a restart (SE-GUI-111). Built by
-  the lead on the branch `sk/portraits` (`92399fec2`), which merges after 0.0.3's cut. Seen in the built window on 2026-12-04:
+  the lead on the branch `sk/portraits` (`229430841`), which merges after 0.0.3's cut. Seen in the built window on 2026-12-04:
   a compile installed its CPK while the pitch showed the old portraits, and the new ones were there on coming back from another tool
-  - [x] **S1portraits** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: four accepted, fixed in `a36e59f4d`. Then the batched
+  - [x] **S1portraits** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: four accepted, fixed in `db2186ecf`. Then the batched
     Astra round
 - [x] **RULINGS** 2026-12-04 whether other rulings of the maintainer were lost the way the referees' marker's was. Of 507 worklog items cut since the start, with their text in no other
-  document, the suite went against one, the Ruleset editor's Blank button (`bd955a6ae`), and the documents needed three more corrections. `music_export`'s audit, stopped halfway, is 10.0j
+  document, the suite went against one, the Ruleset editor's Blank button (`8bdd71766`), and the documents needed three more corrections. `music_export`'s audit, stopped halfway, is 10.0j
 - [/] **collarids** (8.51, the maintainer, 2026-12-04) the suite's own collars, the referees' marker (77) and FPC's empty one (105),
   move to IDs no stock collar has, such as 255, if the games load them. The teams then get 77 and 105 back.
   - Known: PES 2021 drew a model under ID 200, and a plain neckline for 201, which had no model (2026-10-10). On PES 2015, whose stock
@@ -7897,8 +7897,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     PES 2021 drew one under 200 in October, so 200 is seen on both engines, and 255 on pre-Fox alone
   - [/] **collarids/move** the referees' marker on collar 255 instead of 77 (`plans/team_compiler/referees.md`), on a branch from
     `sk/findings`, where `kit_collar_reserved` is in the deep pass. Most of it is deletion: the 77 claim, that finding and their tests
-    - Built by SWE-2 Flash, landed first time (`15f3bde20`), and merged into `sk/findings`
-    - [x] **S1marker** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: six accepted, all texts but one test, fixed in `a6d5d7185` on `sk/findings`.
+    - Built by SWE-2 Flash, landed first time (`c67950d52`), and merged into `sk/findings`
+    - [x] **S1marker** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: six accepted, all texts but one test, fixed in `651e6471f` on `sk/findings`.
       Then the batched Astra round
     - When it merges into main, its paragraph in `plans/team_compiler/referees.md` goes, since the spec has it
   - [x] **collarids/fox** 2026-12-04 PES 2019 draws a collar model under 255 on a player and one under 200 on a keeper, so the referees'
@@ -7918,10 +7918,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       transparent corners (`.tmp/ingame/collar_refs19d/line11.png`, looked at). The game's collar materials gave filled or black squares. The kits' texture was the logo too in that
       test, so it did not show whose picture was drawn (`match` did). An October test on PES 2021 had a referee
       draw `collar_077` (worklog at `714f7088d`): its files are gone, so PES 2021 is owed a match (`pes21` below)
-    - [x] **collarids/marker/build** 2026-12-04 the change itself, `616d358f3` on `sk/findings`. Its review is the batched Astra round over the findings' branches
+    - [x] **collarids/marker/build** 2026-12-04 the change itself, `8dc15c53d` on `sk/findings`. Its review is the batched Astra round over the findings' branches
     - [x] **collarids/marker/match** 2026-12-04 the compiler's own output in a PES 2019 match (`.tmp/ingame/collar_refs19e/findings.md`, its shots looked at). The officials are there
       with no `collar_255` installed, which a PES 2017 referee needs. Under each lies a square with the referee kit's texture, not the marker's own
-    - [x] **collarids/marker/kits** 2026-12-05 the marker's picture as the five referee kits' texture, in place of the template's rainbow kit. Built 2026-12-04, `6a6e40823` on `sk/findings`; its
+    - [x] **collarids/marker/kits** 2026-12-05 the marker's picture as the five referee kits' texture, in place of the template's rainbow kit. Built 2026-12-04, `7715f74e2` on `sk/findings`; its
       review is the batched Astra round over the findings' branches. In a PES 2019 match the round logo lies under each official who can be made out, with the grass
       at its corners (`.tmp/ingame/collar_refs19f/findings.md`, two of its shots looked at)
     - [x] **collarids/marker/pes21** 2026-12-05 the same match on PES 2021, with another model under `collar_255.fmdl`: the round logo lies under the
@@ -7971,7 +7971,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       import writes the DLC bin's team name (k5g). Files made in the built window on 2026-12-04 (`.tmp/pes19ted`).
       - [x] 2026-12-05 the save with the editor's import loads, and shows every field captured as written (`.tmp/0_0_2/pes19/ted/findings.md`)
       - [x] 2026-12-05 the game refused the editor's `.ted` ("Rigging failed."): its key must be the body's SHA-256, which the editor
-        did not write. Fixed, merged `d5ea2a7b6` (S1ted, A1ted); `eyebrow_thickness` takes 0 to 2 there too. Re-keyed, the same file reached the target picker
+        did not write. Fixed, merged `6b86d7a52` (S1ted, A1ted); `eyebrow_thickness` takes 0 to 2 there too. Re-keyed, the same file reached the target picker
       - [x] 2026-12-05 the target picker did nothing on another team (701), and the game's own `.ted` does the same: PES 2019, like PES 2017,
         imports a Texport onto its own team only; onto it, our file imports (`.tmp/0_0_2/pes19/ted3/findings.md`)
       - [x] 2026-12-05 the import writes the file's player data (its goalkeeper renamed) but not its team name (`/z/` left the team `/a/`);
@@ -7986,25 +7986,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **cttarget** the Save editor offers the goalkeeper as Counter Target's target, which PES 2019's picker never offers and shows as
       OFF (`spec/pes_savefile/model.md` "What PES 2019's Edit mode shows of a written team"). UI change: draft first, plan
       `save_editor.md` "Tactics editor" (its target-player pick), then the build; Defensive and Anchoring unmeasured.
-      The draft, the plan's paragraph, SE-GUI-112 and the decision are on `sk/cttarget` (`232abe6d4`; the scenario was
-      SE-GUI-110 until `149c45a0a`, since `sk/pitch` holds that number). The build (SWE-2 Flash,
-      brief `sk_cttarget/.tmp/brief_cttarget_build.md`) is reviewed and committed, `45d47d8a4`: an armed Counter Target pick
+      The draft, the plan's paragraph, SE-GUI-112 and the decision are on `sk/cttarget` (`111ea3b6e`; the scenario was
+      SE-GUI-110 until `074ec9d5a`, since `sk/pitch` holds that number). The build (SWE-2 Flash,
+      brief `sk_cttarget/.tmp/brief_cttarget_build.md`) is reviewed and committed, `3a512438c`: an armed Counter Target pick
       leaves the keeper unmarked and his click writes nothing; a stored keeper target reads "Unassigned"
       - [x] **S1cttarget** 2026-12-05 its SWE-2.1 round, which ends the SWE loop: three accepted (the corners while the armed
         instruction takes no player, two test citations and premises), rulings `sk_cttarget/.tmp/rulings_cttarget.md`
-      - [x] **r1** 2026-12-05 the round's fixes, on SWE-2 Flash, `91c5a1ff3`: a pick whose instruction no longer takes a
+      - [x] **r1** 2026-12-05 the round's fixes, on SWE-2 Flash, `d432fcd46`: a pick whose instruction no longer takes a
         player marks no starter; the scenario cited by the tests that prove it
       - [x] **A1cttarget** [after r1] Astra's round over the branch, ruled 2026-12-05 (`sk_cttarget/.tmp/rulings_cttarget.md`):
         four of five accepted, none of reach (a), so the loop ends. Its draft fix (an armed pick whose instruction no longer
         takes a player marks and writes nothing) is the lead's, uncommitted in `sk_cttarget/docs/prototypes/`, staged
-      - [x] **a1r** 2026-12-05 `5bca54a67` the three test fixes (identity elevens, the summary's new side, the chip tested
+      - [x] **a1r** 2026-12-05 `80d651cc5` the three test fixes (identity elevens, the summary's new side, the chip tested
         in `team_widgets`), on SWE-2 Flash, and the lead's draft fix; fmt, clippy and both crates' tests passed
-      - [x] **look** 2026-12-05 the built window (`5bca54a67`) beside the draft, no difference (captures `.tmp/ctlook/`):
+      - [x] **look** 2026-12-05 the built window (`80d651cc5`) beside the draft, no difference (captures `.tmp/ctlook/`):
         armed under Counter Target the ten outfielders carry corners and the keeper none, a click on him writes nothing and
         keeps the pick armed; an outfielder picked reads his name, then made the keeper reads "Unassigned"; under Defensive
         (PES 2019's save, since PES 2017's list has no Defensive) the keeper carries corners too; both tooltips read as the
         draft's. The armed chip's outline in the draft's earlier capture was its hover; off it, the fill matches
-      - [x] **merge** 2026-12-12 merged (`87fb7cacf`) once the checkpoint on `25c1b2d60` had passed, its Fixes line
+      - [x] **merge** 2026-12-12 merged (`73401db21`) once the checkpoint on `ae2a65aed` had passed, its Fixes line
         in CHANGELOG added with the merge's next commit. The merged crates' Rust tests pass (`save_editor` 1351,
         `team_widgets` 299 and 68; `.tmp/process/merge_cttarget_cargo.log`); its script tests' failures are `DRVHEAD`'s
     - [x] 2026-12-05 PES 2019's stat names (8.29d's d3b), read off the read-back's shots
@@ -8247,11 +8247,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         scroll alone, as the draft does (proposals P59 asks otherwise). Its look beside the
         draft done (1c-iii's `look`)
         - [x] **P1ab** the one paid round over 1a and 1b (Tier 2; on Astra, as every paid
-          round until further notice, DECISIONS 2026-12-03). Ran 2026-12-03 at `006a20f1`
+          round until further notice, DECISIONS 2026-12-03). Ran 2026-12-03 at `4bdc6cfb`
           (`4cc-studio-temp/review_similar_p1ab`), ruled under "Round P1ab" in the scratch
           rulings file: all 4 accepted, none of reach (a), so Astra's loop ends and the
           review of 1a and 1b closes once its fixes merge:
-          - [x] **fixp1ab** (merged `1ac213da`) one SWE-2 Flash Medium slice that owes no round of its own: first
+          - [x] **fixp1ab** (merged `b5651b3a`) one SWE-2 Flash Medium slice that owes no round of its own: first
             `view/tests/similar.rs` (4,449 lines) split by concern as a pure move, the
             helpers left in it (`P1ab-4`); then the cards test's differences moved off index
             0, as S1abb-3 had them (`P1ab-1`), the team selector's keep read with a member on
@@ -8259,7 +8259,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             starting choices (`P1ab-3`). The split is the lead's, by
             `.tmp/lead/split_similar_tests.py` (each test moved by its `fn` line into
             `similar/{group,locks,choices,window,matching}.rs`, helpers left, the lines checked
-            the same; 63 tests listed before and after), committed `b15f7a07` on `sk/fixp1ab`
+            the same; 63 tests listed before and after), committed `ad52e88c` on `sk/fixp1ab`
             in `4cc-studio-temp/sk_fixp1ab`. The three fixes, plus `C1ha-1`'s doc line, ran
             on SWE-2 Flash Medium there, each red run seen failing
           Owed since
@@ -8340,7 +8340,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             limit during the red runs, twice more on resuming; a fresh session finishes the
             red runs, Verify and the report (`.tmp/brief_fixs4ab_r2.md` there), in 30
             minutes. The lead's review found nothing to change; merged 2026-12-03
-            (`0b01775a`)
+            (`730972b7`)
       - [x] 1c the locks: what the players do not share empty and locked, the cards' mixed
         mark, no Live AATF marks or Cards used badge, the Player menu's one-player entries
         disabled (SE-GUI-92 but its edits), in three SWE-2 slices (2026-11-29: new slices go
@@ -8660,7 +8660,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         "about 175" first written here was an eyeball reading that took in the menu's
         shadow). Left: the paid round, on Astra (DECISIONS 2026-12-03)
         - [x] **A1warnmenu** that paid round, over `warnmenu`'s merge `7f50243a` and `fixs1warnmenu`'s `0e9efa16`:
-          brief `.tmp/a1warnmenu.md` in `4cc-studio-temp/review_a1warnmenu` (a worktree at `c03814dd2`, the
+          brief `.tmp/a1warnmenu.md` in `4cc-studio-temp/review_a1warnmenu` (a worktree at `05c8c052f`, the
           diffs and the SWE rulings beside it). Ruled 2026-12-10 (the rulings' "Round A1warnmenu"): 7 accepted,
           none of reach (a): the draft's mixed rule turns grey on hover; two quick clicks on a mixed card make one
           undo step; three plan sentences name a width, a menu and a function the code lacks; the paint-order
@@ -8669,7 +8669,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **a1warnmenufix** the seven fixes; owes no round. Done by the lead: the draft's mixed card keeps
             its amber and bar hovered and pressed, and edges it at rest with the amber's own edge (`#f0b740`),
             seen in all three states (`.tmp/lead/capture_mixed_states.py`, `mixed_*.png`); `gui.md`'s row
-            and ST-COMBO-03, read against `menu_button.rs`. The code slice merged 2026-12-10 (`3ff5f9b6b`): a
+            and ST-COMBO-03, read against `menu_button.rs`. The code slice merged 2026-12-10 (`69573d363`): a
             card click closes its undo entry, its test clicking Heading twice within `RUN_PAUSE` (Heading, since
             the give's first write must land on a member the take changed); `lines_in` reads line segments;
             the width test opens the menu inside `toolbar` and alone. Three wrong versions red
@@ -8699,7 +8699,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           clause done by the lead. The lead's rerun: fmt, clippy, 1,171 tests; owes no round
         - [x] **A1p61** its paid round, on Astra since Neon was set aside (DECISIONS 2026-12-10), over `p61`'s
           merge and `fixs1p61`'s: brief `.tmp/a1p61.md` in `4cc-studio-temp/review_a1p61` (a worktree at
-          `c03814dd2`, the two diffs and the SWE rulings beside it). Its first launch ended at once: Codex
+          `05c8c052f`, the two diffs and the SWE rulings beside it). Its first launch ended at once: Codex
           refuses a path through a directory junction, and `4cc-studio-temp` is one (to G:'s scratch folder);
           `duck.py` now gives Codex the real paths (claude-config-share `773d21a`). Ruled 2026-12-10 (the
           rulings' "Round A1p61"): 3 accepted, none of reach (a): a doc's reason for the head fits one kind of
@@ -10287,7 +10287,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     export), remembered as devised but written nowhere; to be talked through with the
     maintainer when its time comes (2026-11-17)
 - [/] **pitchring** the Tactics pitch's turf meets its border in the corners, where grey showed between them (the
-  maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`889b7f226`),
+  maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`a18ac37dd`),
   which merges after 0.0.3's cut. Looked at in the built window at 100%; the look at 200% is owed. The
   batched Astra round reads it with the branch
 - [ ] after 0.0.2 (the maintainer, 2026-11-15; DECISIONS 2026-11-15 "the File menu: the
@@ -10298,7 +10298,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 - [/] **ruleslines** the Ruleset editor's window lists a refused file's problems as text
   (`Line 12, column 39: …`, `tiers[1]: …`) in place of `key=value` fields, and the command line keeps every
   tool's shared form (DECISIONS 2026-11-15 "the Ruleset editor's findings read as text in its window").
-  Built on the branch `sk/rulesundo` (`e4744bc47`)
+  Built on the branch `sk/rulesundo` (`793ed5551`)
 - [ ] after 0.0.2 (the maintainer, 2026-11-15; DECISIONS 2026-11-15 "Each screen is measured
   against its draft in the tests (P57)"): each built screen compared with its draft by a
   headless test (`plans/core/gui.md` "Prototypes before implementation", the "Measured against
@@ -10308,11 +10308,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   (dev-dependency) for the colour and weight checks
 - [/] **shirtnum** a team file import writes a shirt number past the target's range as the range's end,
   listed among its notes, in place of refusing the file (DECISIONS 2026-11-15 "A shirt number past the
-  target's range is clamped"). Built on the branch `sk/shirtnum` (`8020e2eb1`,
+  target's range is clamped"). Built on the branch `sk/shirtnum` (`23da0a24e`,
   now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), which merges after 0.0.3's cut: `gbfg_vgl27.ted` imports into a PES 2017 save,
   its 420 and 450 written as 255. At its merge, the capped-value catalog text (the "Lowered to fit" heading's
   tooltip) is checked to name shirt numbers (S1sedialogs-G10)
-  - [x] **S1shirtnum** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: three accepted, fixed in `633aef440`. Then
+  - [x] **S1shirtnum** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: three accepted, fixed in `be5866d01`. Then
     the batched Astra round
 - [ ] after 0.0.2 (the maintainer, 2026-11-15): docstrings: every doc comment of the codebase reread under the Shakespeare rule's
   docstring part (`~/.claude/rules/shakespeare.md`: readings 1 and 2, reading 3 as
@@ -10337,7 +10337,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   whether eframe's wgpu runs on one backend (`studio_core` `shell/window_size/mod.rs`
   `native_options`; about 130 ms at rest)
 - [/] **aatflist** Multi-team AATF's report draws the teams in view alone: the others' rows took about 21 ms of each frame. Built on
-  the branch `sk/aatflist` (`7c59458ea`), which merges after 0.0.3's cut
+  the branch `sk/aatflist` (`93a9d8fc3`), which merges after 0.0.3's cut
   - [x] **S1aatflist** 2026-12-04 one SWE-2.1 round over it and over `pitchring`: nothing accepted. Then the batched Astra round
 - [x] after 0.0.2 (from 0.0.1's cv23b and cv23c): a team was read again by each call into its rules file. Done 2026-11-27
   (**AATFSPEED**)
@@ -10345,10 +10345,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   pass below: `save_editor` `view/mod.rs` (1,672 lines), `view/interchange.rs` (1,484),
   `team_widgets` `pitch/mod.rs` (1,600) and `tactics/mod.rs` (1,292)
 - [/] **rulesundo** the Ruleset editor's undo merges a run of steps to one value as the Save editor's does
-  (`plans/ruleset_editor.md`, the undo paragraph). Built on the branch `sk/rulesundo` (`db2836d67`,
+  (`plans/ruleset_editor.md`, the undo paragraph). Built on the branch `sk/rulesundo` (`b50c06488`,
   now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), which merges after 0.0.3's cut
   - [x] **S1rules** 2026-12-04 one SWE-2.1 round over it and over `ruleslines`, which ends the SWE loop: two accepted, fixed in
-    `7741bb94d`, where a save also ends the run, as in the Save editor. Then the batched Astra round
+    `4bc855622`, where a save also ends the run, as in the Save editor. Then the batched Astra round
 - [x] mutfast (2026-11-19, `7feea20c`, `aa9928dd`): mutation runs test each mutant with
   cargo-nextest, which stops at its first failing test: a caught save_editor mutant's tests
   took 28-162 s against 303-771 s under `cargo test`, and the whole suite about the same
@@ -10487,30 +10487,30 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     fixes", and `0.0.2-cli`, each Neon's loop before Astra's
   - [ ] the Tier 2 rounds: `0.0.2-similar/p61`, `0.0.2-revdebt`'s other surfaces, `0.0.2-sel`'s round 2, `0.0.2-inst`,
     `0.0.2-upgall`'s round 4 (after its `--help` item), `0.0.2-wheelside`, and `0.0.2-frames`' edges part if no round
-    has read it yet; `SQUAD/s5/leavegp` (its SWE loop ended 2026-12-06: `f1305eb4b` and its tests' fix), ahead of
-    the 0.0.2 debts since it ships in 0.0.3; `CLOSEFLASH` (its SWE loop ended 2026-12-06: `1d4244546` and the
+    has read it yet; `SQUAD/s5/leavegp` (its SWE loop ended 2026-12-06: `a0474ee51` and its tests' fix), ahead of
+    the 0.0.2 debts since it ships in 0.0.3; `CLOSEFLASH` (its SWE loop ended 2026-12-06: `cd66f0a5c` and the
     plan's Wayland sentence): `N1closeflash` is ruled and fixed (the issue `CLOSEFLASH` has its counts); `N1leavegp`
     is ruled, its fixes the item's `leavegpfix`;
-    the stat names (`d3b`): one round over all their commits together (`70e8bf0be`, `17816ba55`, `7618a558d`,
-    `d1e0584a0`, and `names21`'s merge `0d0428e4d`), never one over `70e8bf0be` alone. Round `N1statnames` is
-    briefed: `.tmp/statnames_n1.md` in `4cc-studio-temp/review_statnames_n1` (at `0d0428e4d`, the diff from
-    `70e8bf0be`'s parent cut to the change's paths, the SWE rulings, `duck_rulings.md` and the games' crops beside it),
+    the stat names (`d3b`): one round over all their commits together (`7336e9d17`, `6d10fed3c`, `a5fbee519`,
+    `fe4be7192`, and `names21`'s merge `dcce6d271`), never one over `7336e9d17` alone. Round `N1statnames` is
+    briefed: `.tmp/statnames_n1.md` in `4cc-studio-temp/review_statnames_n1` (at `dcce6d271`, the diff from
+    `7336e9d17`'s parent cut to the change's paths, the SWE rulings, `duck_rulings.md` and the games' crops beside it),
     ruled 2026-12-06 (`.tmp/lead/rulings_statnames.md`): 7 of 8 accepted, three tests that skip rows of the names'
     table and four texts listing too few surfaces or the stats' order without PES 2020's two last, none of reach
     (a), so the stat names' reviews end. The plan's item and the draft's comment are fixed by the lead (uncommitted)
-    - [x] **statnamesfix** the tests and doc comments, one slice on SWE-2 Flash, landed first time (`784493c24`,
-      merge `4c600d66d`): every stat on every version asserted, each test red on its named wrong versions by
+    - [x] **statnamesfix** the tests and doc comments, one slice on SWE-2 Flash, landed first time (`d00114506`,
+      merge `08f74130b`): every stat on every version asserted, each test red on its named wrong versions by
       `perturb_check.py` (rerun by the lead); its fixes owe no round
   - [ ] **hair** the hair the game loads by name on PES 15-17 (`REL003/hair` and its `noxml`, with `SURV1205`'s removal
     of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`), so it owes Neon's loop, then Astra's,
-    each round over the six commits together (`af6d806b0`, `7c28dadb5`, `44c8dd8e0`, `c4d47fa43`, `1a398d861`, and
-    `S1surv`'s fixes `f1b25ba06`). Round `N1hair`, brief `4cc-studio-temp/review_hair/.tmp/n1hair.md` (a worktree at
-    `5bdb6bd70`, with the diff `hair.diff` and the SWE rulings `rulings_hair.md` beside it), ruled 2026-12-06
+    each round over the six commits together (`ce2fc16ee`, `7fdf3a578`, `c7a1873c2`, `22b3e5db9`, `5b2bb840c`, and
+    `S1surv`'s fixes `cf352c951`). Round `N1hair`, brief `4cc-studio-temp/review_hair/.tmp/n1hair.md` (a worktree at
+    `52865a1da`, with the diff `hair.diff` and the SWE rulings `rulings_hair.md` beside it), ruled 2026-12-06
     (`.tmp/lead/rulings_hair.md`): 6 of 9 accepted, none of reach (a), so Neon's loop ends. The by-name hair in a
     folder with no `face.xml` still had its materials compared (no real export reaches it: the 7 such folders on this
     PC are referee source models); three tests passed on wrong versions; the help, the catalog row, the spec and a
     module doc still said an own `face.xml` packs only what it names.
-    - [x] **hairfix** the six fixes, one slice on SWE-2 Flash, landed first time (`846369ffa`, merge `69306e35a`):
+    - [x] **hairfix** the six fixes, one slice on SWE-2 Flash, landed first time (`21630f75f`, merge `a86cf8085`):
       each test seen red on its named wrong version by `perturb_check.py`; the lead added TC-XML-25 for the subfolder
       test and the hair's exception to `pipeline.md`'s step 4, which the sidekick flagged
     - [ ] Astra's loop over the hair commits and `hairfix`, its brief copying the rulings' real-data counts; on
@@ -10536,7 +10536,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     In order:
     - [x] **cpk** first, as Neon's trial: `cpk` and `fpk` (about 115 KB), the archives every compile writes; its result
       (accepted concerns, usage spent) decides whether the rest goes on as planned. Round `N1cpk`, brief
-      `4cc-studio-temp/review_neon/.tmp/n1cpk.md` (a worktree at `1a2d00029`), ruled 2026-12-06
+      `4cc-studio-temp/review_neon/.tmp/n1cpk.md` (a worktree at `6e3e09e42`), ruled 2026-12-06
       (`.tmp/lead/rulings_cpk.md`): 6 of 15 accepted, five tests that pass on wrong code and one wrong doc comment,
       none of reach (a), so Neon's loop on the part ends. Three of the rejected concerns imagined CPKs storing
       tables in ways none of the 2,412 on this PC do (census `.tmp/lead/cpk_census.log`). The trial's result,
@@ -10545,13 +10545,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       surface and called the rest clean; so a part past about 300 KB is read in module groups with each round's
       reads counted (below), and `sfA` and `sfB` read their groups whole. What the rounds cost is read from the
       account, not written here
-      - [x] **cpkfix** the six fixes, one slice on SWE-2 Flash, landed first time (`ec4ae570c`, merge `ec7a43534`):
+      - [x] **cpkfix** the six fixes, one slice on SWE-2 Flash, landed first time (`98133b719`, merge `43ba32112`):
         ten wrong versions, each red by `perturb_check.py`; the CRILAYLA error tests build their streams in the test
-      - [x] **S1cpkfix** its SWE-2.1 round over `ec4ae570c` (the `extra` pass's subloop for a fix slice), ruled
+      - [x] **S1cpkfix** its SWE-2.1 round over `98133b719` (the `extra` pass's subloop for a fix slice), ruled
         2026-12-06 (`.tmp/lead/rulings_cpk.md`): 5 of 5 accepted, none of reach (a), so the subloop ends. Two tests
         still passed on likely rewrites (a sort by lower case or file name, a copy loop checking its length
-        first), two doc comments were wrong and two tests copied one stream; the lead's fixes `197dc4786`, each
-        rewrite seen red, merge `d2a94eb2c`
+        first), two doc comments were wrong and two tests copied one stream; the lead's fixes `2a19005d3`, each
+        rewrite seen red, merge `cc2338b15`
     - [/] **savefile** `pes_savefile` whole (about 1.6 MB with its tests): the save's bytes, encryption and
       checksums, every field's place per game version, the aesthetics patch and the interchange file, covering
       `0.0.2-revdebt`'s "interchange and export settings" (its commits `fb42b800`, `7b2e9ea2`, `3667be9b`, `b222d710`
@@ -10563,7 +10563,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       2015's; it refuses PES 2014's (another game) and two scratch files of an old experiment
       (`.tmp/akko7/EDIT_rt.bin`, `EDIT_smoketest.bin`, a name not UTF-8). The briefs from `sfC` on carry these
       counts. Round
-      `N1savefile` (brief `4cc-studio-temp/review_savefile/.tmp/n1savefile.md`, a worktree at `961c59a6a`), ruled
+      `N1savefile` (brief `4cc-studio-temp/review_savefile/.tmp/n1savefile.md`, a worktree at `00cff6c8c`), ruled
       2026-12-06 (`.tmp/lead/rulings_savefile.md`): 2 of 7 accepted, one of reach (a), an Aesthetics-only import
       writing names PES 2019 shows as PLACEHOLDER. But the round read about 20 of the crate's 80 files (its
       context near 231K tokens) and listed every file clean, six that do not exist among them, so the part is
@@ -10571,7 +10571,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/lead/neon_reads.py <events.json> <crate src>`), its brief naming this round's rulings:
       - [x] **savefilefix** N1savefile-1 and -5: a changed name or shirt name sets the edited-player flag (plan
         "A written player name shows", DECISIONS 2026-12-06), and `TeamToml::apply`'s doc on the roster; one slice
-        on SWE-2 Flash, landed with one lead fix (`19bb19fd4`, merge `d86614eb3`): the brief missed a journal test
+        on SWE-2 Flash, landed with one lead fix (`1e1777770`, merge `b10344783`): the brief missed a journal test
         the new flag line changes, which the lead updated (a wrong version, the flag never set, red on it). Five
         wrong versions red by `perturb_check.py`; `pes_savefile` 472, `save_editor` 1,284 and `export_upgrader`
         tests, clippy and fmt passed. The spec's `model.md` says what an import does with the flag. Owed, the
@@ -10591,14 +10591,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `/cgl/`'s first player as `UTW NAME SHOWN` in the player list and on his pages, with `Name Print` `SHOWN`,
         where the unfixed import left `PLACEHOLDER` (shots `20_cgl_selected.png` and `23_player_name_page.png` there,
         read by the lead); the live save was restored and its hash checked (the findings' cleanup outputs)
-        - [x] **S1savefilefix** its SWE-2.1 round over `19bb19fd4`, ruled 2026-12-06 (`.tmp/lead/rulings_savefile.md`):
+        - [x] **S1savefilefix** its SWE-2.1 round over `1e1777770`, ruled 2026-12-06 (`.tmp/lead/rulings_savefile.md`):
           5 of 6 accepted, none of reach (a), so the subloop ends. Its finding that SE-TOML-04 no longer stated the
           import's outcome was worse than reported: that scenario's CLI test failed on main, since the rename now
           sets slot 3's flag. The lead fixed the test (the clear start asserted, the flag expected set) and the
           scenario's text, the wrong version red. Its three test gaps in `team_toml` go to `sfefix`
       - [x] **sfA** `container/`, `codec/`, `file.rs`, `discovery.rs`, `portrait.rs`, `lib.rs`, `fixtures.rs`,
         `test_support.rs` (about 210 KB): brief `.tmp/sfA.md` in `4cc-studio-temp/review_savefile` (moved to
-        `d37072dcc`), which the later groups' briefs copy, changing the title, the group sentence and the file list.
+        `2068a856e`), which the later groups' briefs copy, changing the title, the group sentence and the file list.
         Ruled 2026-12-06 (`.tmp/lead/rulings_savefile.md`): every file of the group read; 3 of 5 accepted, none of
         reach (a), so its loop ends (a doc claiming `to_bytes` refuses a NUL, no test of the roster or PES 15/16
         appearance write-back, discovery tested on three of seven games)
@@ -10606,18 +10606,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         2026-12-06: every file read; 3 of 5 accepted, none of reach (a), so its loop ends (three untested arms of
         `TacticsSchema::has`, a doc naming the wrong field, a `pub` constant no other crate uses)
       - [x] **sfabfix** the six accepted concerns of `sfA` and `sfB`, one slice on SWE-2 Flash, landed first time
-        (`53c692e59`, merge `821bcb09a`, brief `4cc-studio-temp/sk_sfabfix/.tmp/brief_sfabfix.md`). The sidekick
+        (`91a039f01`, merge `36b493079`, brief `4cc-studio-temp/sk_sfabfix/.tmp/brief_sfabfix.md`). The sidekick
         found the brief's PES 16 test passed on its own named wrong version (records written in player order
         still decode) and added a check of where the bytes land; the lead made the record swap unconditional (the
         fixture keeps player order). Ten wrong versions red by `perturb_check.py` on the lead's tree; `pes_savefile`
         468 and `save_editor` 1,283 tests, clippy and fmt passed
-        - [x] **S1sfabfix** its SWE-2.1 round over `53c692e59` (the `extra` pass's subloop for a fix slice),
+        - [x] **S1sfabfix** its SWE-2.1 round over `91a039f01` (the `extra` pass's subloop for a fix slice),
           ruled 2026-12-06 (`.tmp/lead/rulings_savefile.md`): 3 of 3 accepted, none of reach (a), so the subloop
           ends: two tests edit the first team or player of a loop, and the discovery test has no save in the
           layout a version does not use
           - [x] **S1sfabfix/fix** the lead's three test fixes, each wrong version seen red (four by
-            `perturb_check.py`; `pes_savefile` 468 tests, clippy, fmt), landed `3f56f34b3`, merge `e526ea01e`; owes
-            no round. Its own commit `4cba0396a` drops the discovery test's comment calling its Steam ID the
+            `perturb_check.py`; `pes_savefile` 468 tests, clippy, fmt), landed `918e4a9c6`, merge `d1ed5125f`; owes
+            no round. Its own commit `38c84afe5` drops the discovery test's comment calling its Steam ID the
             maintainer's, which it is not, and no comment may say so of any account (the maintainer, 2026-12-06)
       - [x] **sfC** `model/` and `ops/` (about 300 KB), brief `.tmp/sfC.md` in `review_savefile`. Ruled 2026-12-06:
         every file read; 5 of 7 accepted, none of reach (a), so its loop ends (four tests that pass on wrong code,
@@ -10625,22 +10625,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **sfD** `settings_toml/` with its tests (about 325 KB), brief `.tmp/sfD.md` there. Ruled 2026-12-06:
         every file read; 7 of 11 accepted, none of reach (a), so its loop ends (three tests that pass on wrong
         code, three wrong doc lines, a key table copying one literal per face slider)
-      - [x] **sfcfix** `sfC`'s four test fixes, one slice on SWE-2 Flash, landed first time (`e2112c0dd`, merge
-        `fa3b7ddc7`); the brief's count of the abilities the weights read was wrong (19, not 23), which the
+      - [x] **sfcfix** `sfC`'s four test fixes, one slice on SWE-2 Flash, landed first time (`7cfaef2e1`, merge
+        `21ee00642`); the brief's count of the abilities the weights read was wrong (19, not 23), which the
         sidekick's sweep corrected. Eight wrong versions red by `perturb_check.py`; `pes_savefile` 470 and
         `save_editor` 1,283 tests, clippy and fmt passed
-        - [x] **S1sfcfix** its SWE-2.1 round over `e2112c0dd`, ruled 2026-12-06: 6 of 6 accepted, none of reach
+        - [x] **S1sfcfix** its SWE-2.1 round over `7cfaef2e1`, ruled 2026-12-06: 6 of 6 accepted, none of reach
           (a), so the subloop ends (three tests that pass on wrong code, three comments stating the code wrongly);
           the fixes go to `sfefix`
-      - [x] **sfdfix** `sfD`'s seven fixes, the same way, landed with one lead fix (`85d67d897`, merge
-        `3a7417771`): the strip flag test now compares all five flags per key, a flag read from two keys red on it.
+      - [x] **sfdfix** `sfD`'s seven fixes, the same way, landed with one lead fix (`40ad42089`, merge
+        `f2b3f30f6`): the strip flag test now compares all five flags per key, a flag read from two keys red on it.
         Eleven wrong versions red by `perturb_check.py`; `pes_savefile` 471 and `save_editor` 1,283 tests, clippy
         and fmt passed. Worktree `4cc-studio-temp/sk_sfdfix`
-        - [x] **S1sfdfix** its SWE-2.1 round over `85d67d897`, ruled 2026-12-06: 3 of 3 accepted, none of reach
+        - [x] **S1sfdfix** its SWE-2.1 round over `40ad42089`, ruled 2026-12-06: 3 of 3 accepted, none of reach
           (a), so the subloop ends (the strip flags read at one worn value each, the presets' strip tested on Hide
           alone)
           - [x] **S1sfdfix/fix** the lead's fixes in `settings_toml/tests/fpc.rs` (a `short_winter_long` and a
-            `right` row, an Unhide test), landed `90ef823cb` with `S1sffix/fix`: `pes_savefile` 483 tests and fmt
+            `right` row, an Unhide test), landed `15e4d8ee8` with `S1sffix/fix`: `pes_savefile` 483 tests and fmt
             passed, four wrong versions red by `perturb_check.py`; owes no round
       - [x] **sfE** `interchange/team_toml/` with its tests (about 330 KB), brief `.tmp/sfE.md` in `review_savefile`.
         Ruled 2026-12-06: every file read; 6 of 8 accepted, none of reach (a), so its loop ends (two wrong doc lines,
@@ -10648,19 +10648,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **sfefix** `sfE`'s accepted fixes (sfE-2 to sfE-8) and `S1savefilefix`'s three `team_toml` test gaps
           (S1savefilefix-2, S1savefilefix-3, S1savefilefix-5), and `S1sfcfix`'s six (S1sfcfix-1 to S1sfcfix-6, in
           `ops/` and `model/overall/` tests), one slice on SWE-2 Flash, then its SWE-2.1 subloop: briefed
-          (`4cc-studio-temp/sk_sfefix`, branch `sk/sfefix` at `e526ea01e`, `.tmp/brief_sfefix.md`), ran
+          (`4cc-studio-temp/sk_sfefix`, branch `sk/sfefix` at `d1ed5125f`, `.tmp/brief_sfefix.md`), ran
           2026-12-06, report `.tmp/brief_sfefix.notes.md` there. Landed first time with three comments reworded by
-          the lead (`85f2bab2c`, merge `a35c4b28f`): eleven wrong versions red by `perturb_check.py`; `pes_savefile`
+          the lead (`2eedb78e6`, merge `ee2e0a4e6`): eleven wrong versions red by `perturb_check.py`; `pes_savefile`
           485 and `save_editor` 1,284 + 62 tests, clippy and fmt passed
-          - [x] **S1sfefix** its SWE-2.1 round over `85f2bab2c`, run 2026-12-06 in `sk_sfefix` (brief
+          - [x] **S1sfefix** its SWE-2.1 round over `2eedb78e6`, run 2026-12-06 in `sk_sfefix` (brief
             `.tmp/s1sfefix.md`, findings `.tmp/s1sfefix.findings.md` there). Ruled
             (`.tmp/lead/rulings_savefile.md`): 5 of 5 accepted, none of reach (a), so the subloop ends (a doc
             stating the foreign-key note rule without the skill the source version lacks, four tests passing on a
             likely wrong version, one under a comment of the lead's that was false)
             - [x] **s1sfefix** its fixes, one slice on SWE-2 Flash, owing no round: ran 2026-12-06 in
               `4cc-studio-temp/sk_s1sfefix` (brief `.tmp/brief_s1sfefix.md`, report `.tmp/brief_s1sfefix.notes.md`
-              there). Landed with the lead's rewording of `NotInThisVersion`'s doc (`522384619`, merge
-              `db388f1ef`); its one contradiction held (the review's SS position has no jump weight, so the
+              there). Landed with the lead's rewording of `NotInThisVersion`'s doc (`87fc860cb`, merge
+              `daef93dc7`); its one contradiction held (the review's SS position has no jump weight, so the
               keeper test sets body control 50, which puts LB, RB and DMF at the rounding edge). Four wrong
               versions red by `perturb_check.py`, two shown failing on their assertion; `pes_savefile` 488 and
               `save_editor` 1,292 + 62 tests, clippy and fmt passed
@@ -10674,11 +10674,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **sfgfix** `sfG`'s accepted fixes (sfG-1 to sfG-14 but sfG-7 and sfG-12), one slice on SWE-2 Flash
           owning the Save editor's files, then its SWE-2.1 subloop: ran 2026-12-06 in `4cc-studio-temp/sk_sfgfix`
           (brief `.tmp/brief_sfgfix.md`, report `.tmp/brief_sfgfix.notes.md` there). Landed first time
-          (`ae3f27bba`, merge `cdc881dd3`): ten wrong versions red by `perturb_check.py`; `save_editor` 1,292 + 62,
+          (`c26139714`, merge `54f554af2`): ten wrong versions red by `perturb_check.py`; `save_editor` 1,292 + 62,
           `pes_savefile` 480 and `draft_help` tests, clippy, fmt and `comment-refs` passed. sfG-2's pane-fit case
           passed on the old layout, so no layout changed and no capture is owed. Its CHANGELOG line (with
           `savefilefix`'s) rides with the worklog commit
-          - [x] **S1sfgfix** its SWE-2.1 round over `ae3f27bba`, in two parts (`_a` the code and help, `_b` the
+          - [x] **S1sfgfix** its SWE-2.1 round over `c26139714`, in two parts (`_a` the code and help, `_b` the
             Appearance tests), run 2026-12-06 in `sk_sfgfix` (briefs `.tmp/s1sfgfix_a.md` and `_b.md`, findings
             `.tmp/s1sfgfix_a.findings.md` and `_b` there).
             Part a is ruled (`.tmp/lead/rulings_savefile.md`): 4 of 6 accepted, none of reach (a) (a palette doc
@@ -10690,20 +10690,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [x] **s1sfgfix** its fixes, one slice on SWE-2 Flash owing no round: ran 2026-12-06 in
               `4cc-studio-temp/sk_s1sfgfix` (brief `.tmp/brief_s1sfgfix.md`, the help sentence dictated there;
               report `.tmp/brief_s1sfgfix.notes.md`). Landed with one lead comment on the PES 2018 test's
-              selection (`bfec7d623`, merge `53dedd04f`): five wrong versions red by `perturb_check.py`
+              selection (`0db11b63a`, merge `715c34d75`): five wrong versions red by `perturb_check.py`
               (`.tmp/perturb_s1sfgfix.py` there); `save_editor` 1,292 + 62 and `draft_help` tests, clippy and fmt
               passed. Its help line corrects one v0.0.2 shipped, so it has a CHANGELOG line under Minor fixes.
               Its one contradiction held (the abilities flag is a `bool`, not an `Option`). Next: the look below,
               then `sfG2`.
             - [x] **S1sfgfix/look** the fix slice's help edit (S1sfgfixa-3) ends with a look the lead owes: the
               built Help window's Appearance and Player pages, captured and read where they stand. Done
-              2026-12-07 on the release build of `9d4f40906` (`.tmp/look_sfgfix/03_appearance.png`,
+              2026-12-07 on the release build of `26d108201` (`.tmp/look_sfgfix/03_appearance.png`,
               `04_player_menu.png`): the Player menu's sentence now says Show default body keeps a model's own boots
               ID instead of promising to show him, and both pages fit the pane. `sfgfix`'s own change to `docs/prototypes/help.js` was that file
             regenerated from the build by `just draft-help` (a `studio` test fails while it differs), the two
             help pages' text and no draft edit; a fix brief names the recipe, never a hand edit of the file
         - [x] **sfG2** a second Neon round over `sfgfix`'s diff, owed by `sfG`'s reach (a): run 2026-12-07 in
-          `4cc-studio-temp/review_savefile` at `de3ae0e74` over `ae3f27bba` and `bfec7d623` (brief `.tmp/sfG2.md`,
+          `4cc-studio-temp/review_savefile` at `4913ef563` over `c26139714` and `0db11b63a` (brief `.tmp/sfG2.md`,
           findings `.tmp/sfG2.findings.md` there). Ruled (`.tmp/lead/rulings_savefile.md`): 3 of 4 accepted, none of
           reach (a), so `sfG`'s loop ends: three Save editor tests that pass on wrong code (the rename-sets-the-flag
           import test kept the fixture's own set flag; the Appearance dropdowns and number boxes are never read
@@ -10712,11 +10712,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **sfg2fix** its fixes, one slice on SWE-2 Flash owing no round (the loop's closing fixes), tests
             only, in `crates/tools/save_editor/src/session/import_sections.rs` and
             `src/view/tests/appearance/controls.rs`: launched 2026-12-07 in `4cc-studio-temp/sk_sfg2fix`, branch
-            `sk/sfg2fix` from `37c878d6c` (brief `.tmp/sfg2fix.md`, report `.tmp/sfg2fix.notes.md` there). Ended
+            `sk/sfg2fix` from `88fe82df7` (brief `.tmp/sfg2fix.md`, report `.tmp/sfg2fix.notes.md` there). Ended
             and reviewed: the diff is the brief's, no lead fix; its red runs are in the report (the old rename test
             passed with the whole rule removed, the edited one fails on both wrong versions; each control's
             assertion fails on its wrong getter). Rerun by the lead: `save_editor` 1,292 + 62 tests, clippy and fmt
-            pass (`.tmp/sfg2fix_lead_test.log` there). Committed `11f01fb1f`, merged `3e0862927`
+            pass (`.tmp/sfg2fix_lead_test.log` there). Committed `01cfd49fc`, merged `5b46856e6`
       - [x] **sfF** `interchange/` `texport`, `legacy`, `aesthetics_patch` with their goldens and tests (about
         260 KB), brief `.tmp/sfF.md` in `review_savefile`. Ruled 2026-12-06: every file read; 5 of 8 accepted, none
         of reach (a), so its loop ends (four tests that pass on wrong code, a member-facing error naming 4ccEditor);
@@ -10724,15 +10724,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         import does) rejected 2026-12-11 on the maintainer's answer: a squad file goes back onto its own team only
         (DECISIONS that day)
       - [x] **sffix** `sfF`'s accepted fixes (sfF-2 to sfF-7), one slice on SWE-2 Flash, landed with one lead fix
-        (`8a66f4dc8`, merge `0fc9c2f47`): the round trips edit the last slot and player, so a writer stopping after
+        (`bc1063a8b`, merge `09f099497`): the round trips edit the last slot and player, so a writer stopping after
         the first fails (two wrong versions added). Fifteen wrong versions red by `perturb_check.py`; `pes_savefile`
         469 and `save_editor` 1,283 + 62 tests, clippy and fmt passed. Worktree `4cc-studio-temp/sk_sffix`
-        - [x] **S1sffix** its SWE-2.1 round over `8a66f4dc8`, ruled 2026-12-06 (`.tmp/lead/rulings_savefile.md`):
+        - [x] **S1sffix** its SWE-2.1 round over `bc1063a8b`, ruled 2026-12-06 (`.tmp/lead/rulings_savefile.md`):
           3 of 3 accepted, none of reach (a), so the subloop ends (a names-only patch never tested on a stripped
           player, a PES 16 boots edit too small to reach the field's high bits, a doc claiming a record the test
           never edits)
           - [x] **S1sffix/fix** the lead's fixes (a names-only test in `aesthetics_patch/tests/apply.rs`, the
-            boots id's 14 bits flipped and the doc in `texport_golden.rs`), landed `90ef823cb` with
+            boots id's 14 bits flipped and the doc in `texport_golden.rs`), landed `15e4d8ee8` with
             `S1sfdfix/fix`: four wrong versions red by `perturb_check.py`; owes no round
       Each fix slice keeps a worktree of its own (the maintainer, 2026-12-11: the merge only complicated
       things, and `sk/findings`' worktrees may be split back too).
@@ -10743,7 +10743,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `output/` (`writer.rs`, `deploy.rs`, `parts.rs`, `savefile.rs`, `sink.rs`, `teamnotes.rs`, `patch.rs`), `coB`
       `compile.rs` and `bins/`. Each brief's Settled names the format variants the files on hand use, from a census
       run before it: `co_map`, a SWE-2.1 search mapping the files written, the variants the code branches on and
-      which the installs hold, running since 2026-12-06 in `4cc-studio-temp/review_compile` (at `0fc9c2f47`; brief
+      which the installs hold, running since 2026-12-06 in `4cc-studio-temp/review_compile` (at `09f099497`; brief
       `.tmp/co_map.md`, findings `.tmp/co_map.findings.md` there), ended 2026-12-06. Both rounds ran 2026-12-06 in
       that folder (briefs `.tmp/coA.md` and `.tmp/coB.md`, their Settled lines carrying its install facts) and are
       ruled (`.tmp/lead/rulings_compile.md`), every file of each group read:
@@ -10773,10 +10773,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `holds_referees`'s doc comment (the held patch's, loose about what the sources decide), and added the
         two CHANGELOG lines under Fixes (both bugs shipped in 0.0.2). Checks: `.tmp/cobfix2_verify.log` there
         (the crate's 1787 tests, clippy, fmt, the acceptance report, the draft help). Merged 2026-12-11
-        (`f3dfaf3e9`, merge `d6de38982`)
+        (`2a2b691c6`, merge `2a2383a29`)
         - [x] **S1cobfix2** its first SWE-2 round (a trio), over the merge; the Compiler writes the game's
           files, so a SWE-2 loop, then Astra. Ran 2026-12-11 from 23:04 (`.tmp/s1cobfix2.md` in
-          `4cc-studio-temp/review_cobfix2r`, at `d6de38982`); its grouping stopped on the free-model limit
+          `4cc-studio-temp/review_cobfix2r`, at `2a2383a29`); its grouping stopped on the free-model limit
           (`FREELIMIT`), so the lead grouped and ruled it by hand 2026-12-12 (the rulings' "Round S1cobfix2"):
           2 accepted, one of them a real input, one held as a possible edge case (below), a nit fixed, 2
           rejected; fewer than five, so the SWE loop ends
@@ -10787,7 +10787,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             01:34 (`4cc-studio-temp/sk_cobfix2fix`, brief `.tmp/brief_cobfix2fix.md` there), landing every
             deliverable with its red runs and no contradiction; TC-OUT-21 added. Checks:
             `.tmp/lead/cobfix2fix_verify.log` (the Compiler's tests, clippy, fmt, the doc gates, acceptance).
-            Merged 2026-12-12 (`d1a309543`, merge `4da67a776`)
+            Merged 2026-12-12 (`1c9befa9d`, merge `99582939c`)
           - [x] **cobfix2pre** the held concern: on PES 18-21 a multi-CPK compile that changes no kit config drops
             `UniformParameter.bin` (the lead's S1cobfix2-L1; A1cobfix2-2 widened the case to midcup kits sent
             without `config.toml`). Closed 2026-12-12 with no fix: the maintainer answered that a cup's multi-CPK
@@ -10806,12 +10806,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               ended 06:00 with every deliverable and red run; its rework (`.tmp/brief_a1cobfix2fixr1.md`), running
               from 06:02: TC-OUT-22's second compile brings a kit config of its own, as Astra's scenario did, rather
               than asserting the held question's no-change case, plus line widths and one spec sentence. Merged
-              2026-12-12 (`064ce5b44`, merge `4d8d15e45`): the lead finished three rewraps and regenerated the
+              2026-12-12 (`bda2f1fae`, merge `7aa70408e`): the lead finished three rewraps and regenerated the
               draft help; checks `G:/scratch/4cc-studio-temp/sk_a1cobfix2fix/.tmp/lead_verify.log` (the
               Compiler's 1794 tests, clippy, fmt, acceptance)
             - [x] **S1a1cobfix2fix** the SWE-2 loop over `a1cobfix2fix`: brief
               `.tmp/lead/s1a1cobfix2fix_brief.md`, one round run 2026-12-12 08:02 to 08:21 from a worktree
-              `4cc-studio-temp/review_a1cobfix2fix` at `4d8d15e45`, ruled 08:24 (`.tmp/duck_rulings.md`): 5 of 10
+              `4cc-studio-temp/review_a1cobfix2fix` at `7aa70408e`, ruled 08:24 (`.tmp/duck_rulings.md`): 5 of 10
               accepted, none of reach (a), so the loop ends: a slot's old loose config stays carried in the
               bins CPK once a kit task writes the new one into a teams part (the teams part's copy loads),
               three docstrings or message rows, and an untested Fox branch
@@ -10821,14 +10821,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 install gains a stale copy at p4's path); three texts (`working_bins`, `loose_kit_configs`,
                 `shared_ids_unrecorded`); a test name. One slice on SWE-2 Flash, running since 2026-12-12
                 08:44 in `4cc-studio-temp/sk_s1a1cobfix2fixfix` (branch `sk/s1a1cobfix2fixfix` at
-                `76d916a29`, brief `.tmp/brief_s1a1cobfix2fixfix.md` there). Every deliverable as briefed,
+                `1f9f2a3a0`, brief `.tmp/brief_s1a1cobfix2fixfix.md` there). Every deliverable as briefed,
                 each of its five wrong versions seen failing; the lead added `sandbox.complete` to TC-OUT-24
                 and shared the tests' "nothing reported" check (`assert_not_reported`, seen failing
-                inverted). Merged 2026-12-12 (`2ccd0c51c`, merge `1d1ada740`): the Compiler's tests, clippy,
+                inverted). Merged 2026-12-12 (`9cf26271b`, merge `521d18de5`): the Compiler's tests, clippy,
                 fmt, the text gates and acceptance pass (`.tmp/lead_verify.log` there)
             - [x] **A2cobfix2** Astra's second round, over `a1cobfix2fix` and `s1a1cobfix2fixfix` (merges
-              `4d8d15e45` and `1d1ada740`), run on Codex 2026-12-12 12:24 to 12:33 from
-              `4cc-studio-temp/review_a2cobfix2` (at `340ab35be`; a 12:21 start was refused, its brief naming a git
+              `7aa70408e` and `521d18de5`), run on Codex 2026-12-12 12:24 to 12:33 from
+              `4cc-studio-temp/review_a2cobfix2` (at `1c08d244d`; a 12:21 start was refused, its brief naming a git
               command, which Codex's sandbox cannot run), ruled 12:43 (`.tmp/duck_rulings.md`): 8 of 16 accepted,
               none of reach (a), so Astra's loop on the surface ends: three tests that pass on wrong code, a
               window test citing a deploying run's scenario, and texts still stating the walk's reach and its
@@ -10842,23 +10842,23 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 the moved citation and flagged three older pairs, ruled in `citation_rulings.md`: TC-GUI-33
                 and SE-GUI-78 widened
       - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
-        SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
+        SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `15e4d8ee8`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
         as briefed, plus a guard the sidekick added so a folder at a CPK's path still fails the commit (TC-OUT-05);
         the lead reworded `promote_all`'s and `finish_team`'s docs. Its deliverable 2 (coB-7's fix) is taken out of
-        the tree and kept as `.tmp/lead/cob7_held.patch` until the maintainer's answer. Landed (`fbc0d9327`, merge
-        `8e998ec36`): seven wrong versions red by `perturb_check.py`, three of them shown failing on their
+        the tree and kept as `.tmp/lead/cob7_held.patch` until the maintainer's answer. Landed (`d0aceef30`, merge
+        `080163921`): seven wrong versions red by `perturb_check.py`, three of them shown failing on their
         assertion; `team_compiler` 1,038 + 681 and `studio` tests, clippy and fmt passed. coA-2
         is the lead's sentence in `spec/team_compiler/pipeline.md` "5. Writer" step 5 (read against
         `promote_tree`'s arms), committed on main with the worklog, and read by `cofix`'s SWE-2.1 round
-        - [x] **S1cofix** its SWE-2.1 round over `fbc0d9327` and the coA-2 sentences, run 2026-12-06 in
+        - [x] **S1cofix** its SWE-2.1 round over `d0aceef30` and the coA-2 sentences, run 2026-12-06 in
           `sk_cofix` (brief `.tmp/s1cofix.md`, findings `.tmp/s1cofix.findings.md` there). Owed in its fixes whatever it finds: `deploy.rs`'s `Installed` docs still name `download/` alone,
           though `promote_all` now installs into the output folder through it (the lead's own reading). Ruled
           (`.tmp/lead/rulings_compile.md`): 6 of 7 accepted, none of reach (a), so the subloop ends (two spec
           sentences, fixed by the lead on main; two comments; a caller test; a premise)
           - [x] **s1cofix** its fixes but the spec's, with `Installed`'s docs, one slice on SWE-2 Flash owing no
             round: ran 2026-12-06 in `4cc-studio-temp/sk_s1cofix` (brief `.tmp/brief_s1cofix.md`, report
-            `.tmp/brief_s1cofix.notes.md` there). Landed (`233d79d02`, `f152f0ae8`, merge `3b630a81e`) with two
+            `.tmp/brief_s1cofix.notes.md` there). Landed (`413d54b6b`, `8c4a5f240`, merge `cc7182f1f`) with two
             lead fixes: the new CLI test's one-caller helper inlined, and TC-OUT-05 widened to the multi-CPK
             case the test proves, which it now cites (the acceptance check had listed it as the only CLI test
             citing no scenario; the report's claim that its neighbours cite none was wrong). Its wrong version,
@@ -10868,27 +10868,27 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         made coB-7 real (5 accepted, two of reach (a)); on Astra while Neon is set aside
     - [/] **textures** `ftex` and `dds_convert` (about 290 KB, one round): its census of the DDS, FTEX and image
       files on this PC (`.tmp/lead/tex_census.py`, log `tex_census.log`) ran 2026-12-06, its facts in the brief's
-      Settled. Round `tx` ran 2026-12-06 in `4cc-studio-temp/review_textures` (at `ee759fbb7`; brief `.tmp/tx.md`,
+      Settled. Round `tx` ran 2026-12-06 in `4cc-studio-temp/review_textures` (at `3c7844e14`; brief `.tmp/tx.md`,
       report `.tmp/tx.report.md` there), every file of both crates read, and is ruled (`.tmp/lead/rulings_textures.md`,
       checked against the census and two scans of the 4cc folders): 3 of 8 accepted, none of reach (a), so the loop
       ends (a member's boots FTEX whose frame record carries an `ftexs` number no test reads, `probe`'s docs naming
       fewer reasons a probed texture fails to decode than `decode` has, a resample doc promising a colour moves by one
       where a faint one moves by up to about 128)
       - [/] **txfix** the three fixes, made by the lead (two tests, four doc comments, in `ftex` and `dds_convert`), in
-        `4cc-studio-temp/sk_txfix` (branch `sk/txfix`). Landed (`9094a1f70`, merge `0359eb284`): three wrong versions
+        `4cc-studio-temp/sk_txfix` (branch `sk/txfix`). Landed (`f348d2926`, merge `f740051cf`): three wrong versions
         red by `perturb_check.py` (`.tmp/perturb_txfix.py` there), two shown failing on their assertion; both
         crates' tests, clippy and fmt passed. The first run left one wrong version green (a floor in the divide
         back), so the test now also asserts the straight colour's bound the doc states
-        - [x] **S1txfix** its SWE-2.1 round over `9094a1f70` in `sk_txfix` (brief `.tmp/s1txfix.md`, findings
+        - [x] **S1txfix** its SWE-2.1 round over `f348d2926` in `sk_txfix` (brief `.tmp/s1txfix.md`, findings
           `.tmp/s1txfix.findings.md` there), ruled 2026-12-06 (`.tmp/lead/rulings_textures.md`): 6 of 6 accepted,
           none of reach (a), so the subloop ends (four doc wordings of the lead's, an older `ftex` doc of the
           same class, the spec's copy of the probe text, a resample test that never moved blue). The spec is
-          fixed on main (`515fa3426`); the lead's code fixes landed (`343925d11`, merge `deec8f240`), owing no
+          fixed on main (`622d9cf24`); the lead's code fixes landed (`664cc3c42`, merge `60657e0b4`), owing no
           round: four wrong versions red by `perturb_check.py`, W4 (the premultiply skipping blue) shown
           failing on the per-texel bound; both crates' tests (81 and 49), clippy and fmt passed
     - [/] **models** `fmdl`, `pes_model` and `model_convert` (about 1.2 MB, each crate about 415 KB): model
       conversion. A Flash search mapped the file-format variants the three crates branch on (`mo_map`, ran
-      2026-12-06 in `4cc-studio-temp/review_models`, a worktree at `515fa3426`; findings `.tmp/mo_map.findings.md`
+      2026-12-06 in `4cc-studio-temp/review_models`, a worktree at `622d9cf24`; findings `.tmp/mo_map.findings.md`
       there): glTF import is not built and no crate reads `materials.toml`, and no `.gltf` or `materials.toml`
       exists on this PC. Its census (`.tmp/lead/models_census.py`, log `models_census.log`) counts those variants
       over every `.fmdl`, `.skl`, `.model` and `.mtl` here, by group (ran 2026-12-06; `.skl` rerun as
@@ -10908,7 +10908,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         2026-12-06) finds 593 FMDLs here holding a split-mesh group of anti-blur copies only, 422 of them in cup
         exports, mostly boots. Fixes in `mofixa`; the round owes a second:
         - [x] **moB2** a second Neon round over `fmdl`'s `ops/`, after `mofixa` merges: ran 2026-12-07 in
-          `4cc-studio-temp/review_models` (detached at `f11006bd8`; findings `.tmp/moB2.findings.md` there).
+          `4cc-studio-temp/review_models` (detached at `33c2be87c`; findings `.tmp/moB2.findings.md` there).
           Ruled (`.tmp/lead/rulings_models.md`): 7 of 8 accepted, none of reach (a), so `moB`'s loop ends: six tests
           that pass on a wrong version (moB2-1 to moB2-6) and two unreachable index re-checks the spec rules out
           (moB2-8, the twin of `pes_model`'s moD-11); moB2-7, two needless mesh clones, fixed in passing
@@ -10918,7 +10918,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             red, `pes_model`'s encoding already held, its reorder got a test. Landed with one lead fix: the
             encoding test's string `match` with an `unreachable!` arm became a list of named setters, its four wrong
             versions red again (`.tmp/lead/moB2fix_check.log`); `fmdl` 202, `pes_model` 185 and `model_convert`
-            190 tests, clippy and fmt pass. Committed `45ee73bae`, merged `9e5b0a1b7`
+            190 tests, clippy and fmt pass. Committed `8c11c6767`, merged `a7d8c54c2`
       - [/] **moC** `pes_model`'s `format/`, `model/`, `check.rs` (about 245 KB): ruled, 5 of 13 accepted, none of
         reach (a): the loop ends; fixes in `mofixb`
       - [/] **moD** `pes_model`'s `ops/` (about 170 KB): ruled, 6 of 11 accepted, none of reach (a): the loop ends;
@@ -10933,12 +10933,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         as it says (`encode`'s validation and parent checks, `decode`'s enumerated groups, every bone keyed when
         skinned). Rerun by the lead: `pes_model` 183 and `model_convert` 182 tests, `just bindings`, clippy and
         fmt pass, and `.tmp/lead/perturb_mofixb.py`'s eleven wrong versions all red (moD-8's rests on the
-        sidekick's pasted red run). Committed `233beb259`, merged `41841bb52`. Owed: its SWE-2.1 round, and:
+        sidekick's pasted red run). Committed `e76643b55`, merged `942c5f22e`. Owed: its SWE-2.1 round, and:
         - [x] **mofixb/red** the wrong versions rerun with `perturb_check.py`, which now prints a Rust test's
           panic and its assertion: all thirteen of `.tmp/lead/perturb_mofixb.py` (the two of `S1mofixb`'s fixes
           among them) red on 2026-12-06, each on its test's assertion but moD-7's, an index panic in `combine` the
           wrong version causes (logs `.tmp/mofixb_red.log`, `mofixb_red2.log`)
-        - [x] **S1mofixb** one SWE-2.1 High round over `233beb259` (the fix slice's subloop), naming
+        - [x] **S1mofixb** one SWE-2.1 High round over `e76643b55` (the fix slice's subloop), naming
           `.tmp/lead/rulings_models.md`'s moC and moD rulings as settled; ran 2026-12-06 in
           `4cc-studio-temp/review_mofixb` (findings `.tmp/s1mofixb.findings.md` there). Ruled
           (`rulings_models.md`): 4 of 5 accepted, none of reach (a): two `expect` messages that say what fails, not
@@ -10946,11 +10946,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           tested through a collapsed loop; `split_key`'s doc overstating what `combine` matches. Under five, so the
           subloop ends and its fixes owe no round. The lead made them (about 40 lines) in `sk_mofixb`, with the stale test
           labels as a nit; `pes_model` 184 tests, clippy and fmt pass (`.tmp/s1mofixb_fix.log`), and their two
-          wrong versions are red (`mofixb/red`). Committed `9169584c1`, merged `a128dc51f`
+          wrong versions are red (`mofixb/red`). Committed `a8677f198`, merged `fae399fce`
       - [x] **mofixa** `fmdl`'s fixes (moA, moB): the three oversized test files split by a pure move, tests made
         to fail on the wrong versions named, the anti-blur decode removing the split groups it empties, `fmdl`'s
         split inverting a supplied hierarchy as `pes_model`'s does, two docs; ran on SWE-2 Flash on 2026-12-06 in
-        `4cc-studio-temp/sk_mofixa` (at `e1b29c6fd`, session `glory-knight`; report `.tmp/mofixa.md.notes.md`
+        `4cc-studio-temp/sk_mofixa` (at `9bc277cb0`, session `glory-knight`; report `.tmp/mofixa.md.notes.md`
         there). The lead's review (`.tmp/lead/mofixa_review.md`): the moves are pure but for the edits the report
         lists; one test likely passes with four of its permutes dropped, the split tests copy their new setup nine
         times, and the lead fixed `fmdl`'s two split-key docs (S1mofixb-5's class). Owed, once a cargo slot is
@@ -10959,7 +10959,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         Five stayed green (the lead's four and the brief's combine tangent order), all on inputs where every
         vertex held the same value; the rework (`.tmp/mofixa_r1.md` there) made them differ and shared the split
         tests' setup in one helper. Rerun by the lead: `fmdl`, `model_convert` and `export_upgrader` tests,
-        clippy and fmt pass, all 21 red (`.tmp/mofixa_r1_check.log`). Committed `07fb94e27`, merged `f11006bd8`
+        clippy and fmt pass, all 21 red (`.tmp/mofixa_r1_check.log`). Committed `283e49634`, merged `33c2be87c`
       - [/] **moE** `model_convert`'s `formats/` and `materials/` (about 200 KB): ruled, 4 of 10 accepted (two of
         reach (a): a hidden mesh's findings filed though it is left out, and an empty bone-matrix block reported as
         a dropped value), under five, so the loop ends; fixes in `mofixc`
@@ -10974,7 +10974,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `.tmp/lead/mofixc1.md`: a new `model_convert::convert_hand_split` splits, then conforms each part
           alone, and both pre-Fox arms of the face task call it. It first measures whether PES 18-21's body and hand
           tables part too, which would put the Fox face path (`model.rs`) in the same case, a slice of its own.
-          Ran on SWE-2 Flash in `4cc-studio-temp/sk_mofixc1` (at `6b488698d`, report `.tmp/mofixc1.notes.md`
+          Ran on SWE-2 Flash in `4cc-studio-temp/sk_mofixc1` (at `effbda18a`, report `.tmp/mofixc1.notes.md`
           there): its measurement finds only PES 15's hand tables off its body table (0.50 on the wrist chain; PES 16
           to 21 within 1.3e-5), so the Fox face path is sound. The lead's review: the diff follows the brief; one
           fix, the split reading its model inside the memory budget's charge as the conversions it replaces did (the
@@ -10987,8 +10987,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           engine ones seen failing on their assertions, the read failure's not seen (the tool printed no reason).
           `just bindings` passed on the sidekick's tree and was not rerun: the lead's edits to `model_convert` are
           one line inside `convert_hand_split`'s body and its tests, which the lib test build compiled.
-          Committed `cf877684f`, merged `d13a285cc`. Owed:
-          - [x] **S1mofixc1** one SWE-2.1 High round over `cf877684f` (its subloop), run 2026-12-06 in
+          Committed `9a521b953`, merged `44bdde973`. Owed:
+          - [x] **S1mofixc1** one SWE-2.1 High round over `9a521b953` (its subloop), run 2026-12-06 in
             `4cc-studio-temp/review_mofixc1` (findings `.tmp/s1mofixc1.findings.md` there). Ruled
             (`.tmp/lead/rulings_models.md`): 4 of 5 accepted, one of reach (a): a full-body model compiled for PES 15
             reports two `skeleton_retargeted` rows, one per part. Under five, so the subloop ends; its fixes owe no
@@ -11001,11 +11001,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               measured change to the merge test's model, and made the merge's count parse an `expect`. Rerun by the
               lead: `model_convert` 190 and `team_compiler` 1040 and 684 tests, clippy and fmt pass, the four wrong
               versions of `.tmp/lead/perturb_mofixc1r1.py` red (`.tmp/mofixc1r1_check.log`); `just bindings`
-              passed on the sidekick's tree, the lead's edit being inside a function body. Committed `b70397f23`,
-              merged `9d4f40906`
+              passed on the sidekick's tree, the lead's edit being inside a function body. Committed `8c7495f13`,
+              merged `26d108201`
         - [x] **mofixc2** the rest: moE-1, moE-2, moE-3, moE-10, moF-2 to moF-5, moF-10 to moF-12, moF-14, moF-15,
           and `SURV1207`'s surviving mutants (a test for each still alive). Ran 2026-12-07 on SWE-2 Flash in
-          `4cc-studio-temp/sk_mofixc2` at `dc1bd65cb` (brief `.tmp/mofixc2.md`, report `.tmp/mofixc2.notes.md`
+          `4cc-studio-temp/sk_mofixc2` at `5f49c0363` (brief `.tmp/mofixc2.md`, report `.tmp/mofixc2.notes.md`
           there). An FMDL's empty bone-matrix block and a hidden material no longer file findings, which takes 25
           lines out of the CLI tests' expected logs. The lead's review (`.tmp/lead/mofixc2_review.md`) kept the hand
           split's parts on the mesh's hand-set custom box, which the brief had them clear on a reviewer's aside the
@@ -11013,8 +11013,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           three wrong versions red (`.tmp/lead/perturb_mofixc2.log`). Rerun by the lead: `model_convert` 200 and
           `team_compiler` 1040 and 684 tests, clippy and fmt pass (`.tmp/mofixc2_test.log`); `just bindings`,
           which the report says passed on the sidekick's tree, was not rerun, the lead's edits being inside a
-          function body and tests. Committed `2d28031e5`, merged `de3ae0e74`. Owed:
-          - [x] **S1mofixc2** one SWE-2.1 High round over `2d28031e5` (its subloop, as `S1mofixc1`), in two halves
+          function body and tests. Committed `425b0ef7a`, merged `4913ef563`. Owed:
+          - [x] **S1mofixc2** one SWE-2.1 High round over `425b0ef7a` (its subloop, as `S1mofixc1`), in two halves
             run 2026-12-07 in `4cc-studio-temp/review_mofixc1` (briefs `.tmp/s1mofixc2a.md`, the format code, and
             `.tmp/s1mofixc2b.md`, the hand split and the retarget; findings beside each). Ruled
             (`.tmp/lead/rulings_models.md`): 7 of 8 accepted, one of reach (a): a vertex blended between a moved
@@ -11023,15 +11023,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             brief's own wording), a doc and two summaries stating old behaviour, a copied test helper. So the
             subloop runs again:
             - [x] **mofixc2r1** the fixes, one slice on SWE-2 Flash in `4cc-studio-temp/sk_mofixc2`, branch
-              `sk/mofixc2r1` from `b785e0ac3` (brief `.tmp/mofixc2r1.md`, report `.tmp/mofixc2r1.notes.md`
+              `sk/mofixc2r1` from `34bf9d913` (brief `.tmp/mofixc2r1.md`, report `.tmp/mofixc2r1.notes.md`
               there). Landed first time with one lead doc fix (`Bone::local_position`: the exporter takes the
               model-space positions, not `matrix` alone); its red runs are in the report (the box fix red both
               ways, the hidden-material test red on the two findings it adds). Rerun by the lead: `model_convert`
               201 and `team_compiler` 1040 and 684 tests, clippy and fmt pass (`.tmp/mofixc2r1_lead_test.log`
               there); `just bindings` passed on the sidekick's tree, not rerun (a doc edit since). Committed
-              `ab9de9b69`, merged `c25da1c48`
-            - [x] **S2mofixc2** the subloop's second SWE-2.1 round, over `ab9de9b69`: run 2026-12-07 in
-              `4cc-studio-temp/review_mofixc1` at `c25da1c48` (brief `.tmp/s2mofixc2.md`, findings
+              `f73572b0c`, merged `64cd13c15`
+            - [x] **S2mofixc2** the subloop's second SWE-2.1 round, over `f73572b0c`: run 2026-12-07 in
+              `4cc-studio-temp/review_mofixc1` at `64cd13c15` (brief `.tmp/s2mofixc2.md`, findings
               `.tmp/s2mofixc2.findings.md` there). Ruled (`.tmp/lead/rulings_models.md`): 3 of 3 accepted, none
               of reach (a), so the subloop ends: two comments stating more than the code does (`to_file`'s empty
               bone-matrices block; every standard bone re-bound, where one within the moved tolerance keeps its
@@ -11039,10 +11039,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               - [x] **mofixc2r2** the loop's closing fixes, the lead's own on `sk/mofixc2r2` in
                 `4cc-studio-temp/sk_mofixc2` (owing no round): the test's wrong version red
                 (`.tmp/lead/perturb_mofixc2r2.log`); `model_convert` 201 and `team_compiler` 1040 and 684 tests,
-                clippy and fmt pass (`.tmp/mofixc2r2_lead_test.log` there). Committed `e9105549d`, merged
-                `ed06539d7`
+                clippy and fmt pass (`.tmp/mofixc2r2_lead_test.log` there). Committed `da5ba9d51`, merged
+                `bbc0ec65b`
       - [x] **moF2** the second Neon round over `model_convert`'s core, after `S1mofixc2`'s loop: run 2026-12-07 in
-        `4cc-studio-temp/review_models` at `fd6d2481d` (brief `.tmp/moF2.md`, findings `.tmp/moF2.findings.md`,
+        `4cc-studio-temp/review_models` at `75942387f` (brief `.tmp/moF2.md`, findings `.tmp/moF2.findings.md`,
         the fixes' diff since `moF` `.tmp/moF2_core.diff` there), every file read whole. Ruled
         (`.tmp/lead/rulings_models.md`): 12 of 12 accepted, none of reach (a), so Neon's loop on the core ends. A
         retarget leaves an unmoved child of a moved bone its old parent-relative position (moF-4's class); eight
@@ -11051,24 +11051,24 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [/] **mofixc3** the twelve fixes, with a SWE-2.1 subloop, in `4cc-studio-temp/sk_mofixc3`, in two slices
           so the review sees the moves apart from the edits:
           - [x] **mofixc3a** the four files past the split line (the three named and `formats/pes_model/tests.rs`,
-            the same class) split as pure moves: SWE-2 Flash, ran 2026-12-07 on `sk/mofixc3a` at `fd6d2481d`
+            the same class) split as pure moves: SWE-2 Flash, ran 2026-12-07 on `sk/mofixc3a` at `75942387f`
             (brief `.tmp/mofixc3a.md`, log `.tmp/mofixc3a.run.log`, report `.tmp/mofixc3a.notes.md` there). The
             lead's review: the moves are pure (`.tmp/lead/move_check.py`: only the `mod` lines, `use super::*`, the
             fixtures' paths one folder deeper and four rustfmt joins differ); the spec's crate tree and the wrist
             fixture's script name the new paths; `model_convert` 201 tests, clippy and fmt pass
-            (`.tmp/lead/mofixc3a_verify.log`, `mofixc3a_count.log`). Committed `28676d1f4`, merged `4e8d5a348`
+            (`.tmp/lead/mofixc3a_verify.log`, `mofixc3a_count.log`). Committed `9f8706825`, merged `ae218ed65`
           - [x] **mofixc3b** the retarget's fix, the eight tests (each seen red on the wrong version the ruling
             names), the module's visibility and the texts (the three named and three more comments that name a
-            legacy converter): SWE-2 Flash, ran 2026-12-07 on `sk/mofixc3b` at `4e8d5a348` (brief
+            legacy converter): SWE-2 Flash, ran 2026-12-07 on `sk/mofixc3b` at `ae218ed65` (brief
             `.tmp/mofixc3b.md`, log `.tmp/mofixc3b.run.log`, report `.tmp/mofixc3b.notes.md` there), no suppression.
             The lead's review read the whole diff: the retarget's clear indexes the bone list after its rebuild, each
             test's red run is pasted, the shader and sampler names are the ones the crate's other tests use; the lead
             reworded one vague comment (`pes_model/export.rs`, the encoders' order, and its stale `fmdl.rs` pointer)
             and restored a test comment the slice had broken. `model_convert` 206, `team_compiler` 1040 and 684 tests,
-            clippy, fmt and `just bindings` pass (`.tmp/mofixc3b_lead_verify.log` there). Committed `ce7766dca`,
-            merged `d0bcfc67a`
+            clippy, fmt and `just bindings` pass (`.tmp/mofixc3b_lead_verify.log` there). Committed `01810b14f`,
+            merged `e8d9a9d8e`
           - [x] **S1mofixc3** the SWE-2.1 round over both slices: ran 2026-12-07 in
-            `4cc-studio-temp/review_models` at `d0bcfc67a` (brief `.tmp/s1mofixc3.md`, findings
+            `4cc-studio-temp/review_models` at `e8d9a9d8e` (brief `.tmp/s1mofixc3.md`, findings
             `.tmp/s1mofixc3.findings.md` there). Ruled (`.tmp/lead/rulings_models.md`): 4 of 5 accepted, none on a
             real input, so the subloop ends, and with it the review of `model_convert`'s core: no further round is
             owed on the models part. Two tests pass on wrong code (a distance summing its axes; a vertex key
@@ -11078,7 +11078,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             bones (it named the legacy tools' table, and called them "the first entries" of a table sorted by
             name), the pre-Fox delta comment. The lead's, 2026-12-07: the four wrong versions red
             (`.tmp/lead/perturb_mofixc3c.py`), the crate's tests, clippy and fmt pass
-            (`.tmp/lead/mofixc3c_verify.log`). Committed `7cfe34f2c`, merged `cf391f175`
+            (`.tmp/lead/mofixc3c_verify.log`). Committed `448c537b0`, merged `36dc4d358`
           - [x] **LEGACYREFS** `scripts/gates/comment_refs.py` gains a kind for the legacy tools' names
             CONTRIBUTING lists and the tables and functions the spec names of them (`missingBones`,
             `movedBones`), parity tests and fixture READMEs excepted, with its test: S1mofixc3-4's control. The
@@ -11086,38 +11086,38 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             table name), each costing a fix slice. Scripts: one SWE-2.1 round. Briefed:
             `.tmp/lead/legacyrefs.md` (the kind read for `crates/` comments only, its names measured by
             `.tmp/lead/legacy_hits.py`, `Red` and `Blue` left out as colour and ruleset words). SWE-2 Flash, ran
-            2026-12-07 in `4cc-studio-temp/sk_legacyrefs` on `sk/legacyrefs` at `a9e1fedf9` (brief
+            2026-12-07 in `4cc-studio-temp/sk_legacyrefs` on `sk/legacyrefs` at `53efd6c09` (brief
             `.tmp/legacyrefs.md`, report `.tmp/legacyrefs.notes.md` there), no suppression. The lead read the whole
             diff: the two rewritten retarget test comments claimed more than the tests check ("keeps its
             weights"), so they say their old claims without the table's name; the CONTRIBUTING clause said every
             legacy name, narrowed to the gate's list. The four wrong versions red
             (`.tmp/lead/perturb_legacyrefs.py`), the tests pass on Windows and Linux
-            (`.tmp/lead/legacyrefs_wsl.log`), the gate passes on the tree. Committed `e6705845d`, merged
-            `0338504f4`
+            (`.tmp/lead/legacyrefs_wsl.log`), the gate passes on the tree. Committed `b75ba5961`, merged
+            `8f8210808`
             - [x] **S1legacyrefs** its one SWE-2.1 round, ruled 2026-12-07 (`.tmp/lead/rulings_legacyrefs.md`):
               seven of ten accepted, one of reach (a): two crate comments named the reference editor's source
-              file and tables and passed. Ran in `4cc-studio-temp/review_legacyrefs` at `0338504f4`
+              file and tables and passed. Ran in `4cc-studio-temp/review_legacyrefs` at `8f8210808`
               - [x] **legacyfix** the round's fixes, the lead's (no round: a script's one round): the pattern
                 gains the spec's legacy file and function names and the capitalized possessive `Red's`/`Blue's`
                 (hits only in parity files and one `kit_config` comment), the parity files holding such names
                 excepted, two comments reworded, CONTRIBUTING says whole-line comments only. Five wrong versions
                 red (`.tmp/lead/perturb_legacyfix.py`), two parity files taken out of the exemption made the gate
                 fail on the tree, the tests pass on Windows and Linux (`.tmp/lead/legacyfix_wsl.log`). Committed
-                `913728824`, merged `ed9ce5706`
+                `a67c624ce`, merged `8fc1a48b7`
     - [x] **ucheck** the checkpoint after `mofixc3c`, `upfixa`, `upfixb`, `updfix` and `LEGACYREFS`, merged 2026-12-07 (the two
-      upgrader slices never ran their tests together before main): `just pipeline --remote` at `0338504f4`, passed
-      2026-12-07, the checkpoint and the Linux gates on the VPS (log `.tmp/pipeline_0338504f.log`)
+      upgrader slices never ran their tests together before main): `just pipeline --remote` at `8f8210808`, passed
+      2026-12-07, the checkpoint and the Linux gates on the VPS (log `.tmp/pipeline_8f821080.log`)
     - [x] **ucheck2** the checkpoint after `gfcensus`, `upfix2`, `updfix2`, `variants.py`'s UTF-8
       fix, `legacyfix` and `upchecksfix` (and whatever else merges before it starts): `just pipeline --remote` from
-      main. Its first run, at `d1ed339d` (log `.tmp/pipeline_d1ed339d.log`), failed on 2026-12-07: `kit_config`'s
+      main. Its first run, at `31dbecf8` (log `.tmp/pipeline_31dbecf8.log`), failed on 2026-12-07: `kit_config`'s
       `every_comment_of_the_spec_block_is_emitted` met `# 0-63` in the spec's `config.toml` block, which the lead's
-      docs commit `85ff717b0` wrote ahead of the code that emits it (`gfixa`). A failure (a checkpoint run lost);
+      docs commit `2023a8e9f` wrote ahead of the code that emits it (`gfixa`). A failure (a checkpoint run lost);
       cause found; control `SPECTEST`. `gfixa`'s merge mends main (its tree passes). The second run, at
-      `2a75bf5b9` (log `.tmp/pipeline_2a75bf5b.log`), failed too: `export_upgrader`'s `upgraded_golden` held the
+      `fb85edb26` (log `.tmp/pipeline_fb85edb2.log`), failed too: `export_upgrader`'s `upgraded_golden` held the
       tracers' `config.toml` with the comments `gfixa`'s writer changed on purpose, a dependent's failure the
       checkpoint exists to find (`CONTRIBUTING.md` "Testing and verification"); the goldens are regenerated
-      (`1ff6d9eed`, ruled in `.tmp/lead/rulings_gamefiles.md`). Third run at `d788bb065` passed 2026-12-07,
-      the checkpoint and the Linux gates on the VPS (log `.tmp/pipeline_d788bb06.log`)
+      (`9f5875a65`, ruled in `.tmp/lead/rulings_gamefiles.md`). Third run at `1f0f72247` passed 2026-12-07,
+      the checkpoint and the Linux gates on the VPS (log `.tmp/pipeline_1f0f7224.log`)
       - [x] **SPECTEST** the control for that failure: a docs commit ran no test, while some tests compare text
         under `docs/` with code (`kit_config` reads `spec/kit_config_editor.md`; `pes_savefile` reads
         `spec/pes_savefile/operations.md`; `aatf` and `ruleset_editor` the drafts' logos; `settings_toml`'s test
@@ -11126,7 +11126,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         existing path under `docs/`), and `commit.py`, which runs those crates' tests for a commit touching one
         and refuses it on a failure (`help.js` exempt: only `just draft-help` writes it, running its test). Wrong
         versions seen red: a table row dropped, the gate never run, the gate run for every docs path. The lead's
-        rule beside it is in `docs/LEAD.md` "Decisions". Committed `d788bb065`
+        rule beside it is in `docs/LEAD.md` "Decisions". Committed `1f0f72247`
         - [x] **S1spectest** its one SWE-2.1 round (a gate: one round, never a second), ruled 2026-12-07
           (`.tmp/lead/rulings_gamefiles.md`): 6 of 9 accepted, one on a real input (a rename of a read file skips
           the gate). Ran in `4cc-studio-temp/review_spectest`
@@ -11135,20 +11135,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             the docstring and the failure line. A sidekick slice (SWE-2 Flash, brief `.tmp/lead/spectestfix.md`).
             The lead's review (its section in `.tmp/lead/rulings_gamefiles.md`): every wrong version's failure
             pasted, the tests rerun green on Windows and Linux, one docstring sentence reworded. Committed
-            `de51e42e9`, merged `9c66992a1`
-    - [x] **ucheck4** the checkpoint after `n2fix` and `stalemut`: `just pipeline --remote` at `1c9266e55` (log
-      `.tmp/pipeline_1c9266e5.log`), passed 2026-12-07 with its Linux gates on the VPS
+            `6924c75ce`, merged `3373b5af7`
+    - [x] **ucheck4** the checkpoint after `n2fix` and `stalemut`: `just pipeline --remote` at `09248877c` (log
+      `.tmp/pipeline_09248877.log`), passed 2026-12-07 with its Linux gates on the VPS
     - [x] **ucheck3** the checkpoint after `n3ubfix`, `cicensus`, `gfcensusfix`, `uncitedgate`, `gfixafix` and
-      `spectestfix`: `just pipeline --remote` at `818175840` (log `.tmp/pipeline_81817584.log`), passed 2026-12-07,
+      `spectestfix`: `just pipeline --remote` at `6790b8995` (log `.tmp/pipeline_6790b899.log`), passed 2026-12-07,
       the Linux gates on the VPS included. Its diff mutation run on `export_upgrader` exited 2 on four stale
       exclusions and nothing else (no mutant survived; `kit_config` and `team_compiler` had none in the diff)
       - [x] **stalemut** that failure's cause and control, by the lead: `upmove` and the model crate's test split
         moved files whose mutation exclusions still named the old paths, which only a crate's next mutation run
         reports. Six `.cargo/extra_mutants.toml` paths and five line-pinned `.cargo/mutants.toml` regexes
         updated (each line and column read from the code); a test now fails when an `[[exclude]]` path names no
-        file (`mutants_test.py`, red on the stale file first; 170 tests green on Linux). Committed `93d2ecca1`
+        file (`mutants_test.py`, red on the stale file first; 170 tests green on Linux). Committed `e3e09f3c1`
         - [x] **S1stalemut** its one SWE-2.1 round (the mutation machinery: one round, fixes owe none), in
-          `4cc-studio-temp/review_stalemut` at `93d2ecca1`, ruled 2026-12-07 (`.tmp/lead/rulings_stalemut.md`): 2
+          `4cc-studio-temp/review_stalemut` at `e3e09f3c1`, ruled 2026-12-07 (`.tmp/lead/rulings_stalemut.md`): 2
           of 2 accepted. The new test passed an entry naming its file in another spelling (a backslash, another
           letter case, a `..`), which matches no mutant; two exclusions' reasons were stated backwards
           - [x] **s1stalemutfix** its fixes, by the lead: the test compares each entry with its file's own
@@ -11161,7 +11161,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           versions red on a copy of the tree (`.tmp/lead/perturb_pinned.py`, the copy from `pinned_copy.py`), the
           file's 171 tests green on Linux (`.tmp/lead/pinned_wsl.log`)
           - [x] **S1pinned** its one SWE-2.1 round (the mutation machinery: one round, fixes owe none), in
-            `4cc-studio-temp/review_pinned` at `9284b5f14`, ruled 2026-12-07 (`.tmp/lead/rulings_stalemut.md`): 4
+            `4cc-studio-temp/review_pinned` at `5ac19ac98`, ruled 2026-12-07 (`.tmp/lead/rulings_stalemut.md`): 4
             of 5 accepted. The test skipped the eleven `f16.rs` places written as one alternation and the
             `relaunch_elevated` line pins, ignored a trailing `in <function>` that a rename would make stale, and
             took `>` for pinned where `>=` stood
@@ -11172,26 +11172,26 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               wrong versions red (`.tmp/lead/pinned_perturb.py`); the file's tests on Linux in
               `.tmp/lead/pinned_wsl.log`
     - [x] **mcheck5** the checkpoint after `GATESFIRST`, `VPSHOLDLEFT` and `REFIELD`, and the Linux gates
-      `mcheck4` still owed: `just pipeline --remote` at `fbd1a3c2a` (log `.tmp/pipeline_fbd1a3c2.log`),
+      `mcheck4` still owed: `just pipeline --remote` at `be0d3bb24` (log `.tmp/pipeline_be0d3bb2.log`),
       2026-12-08: passed the checkpoint and the Linux gates. The first run with the Linux gates beside the
       checkpoint: they held the VPS lane from the run's start and ended before its diff jobs' results. Its
       diff's survivors ten, in pes_savefile and team_compiler (copied to
       `.tmp/lead/mcheck5_mutants.diff/missed_all.txt`), owed their triage, held with the build work
     - [x] **mcheck4** the checkpoint after `ciABfix`, `ciDfix`, `ciEfix`, `n3fix` and `ciDperf`: `just pipeline
-      --remote` at `980e37fdf` (log `.tmp/pipeline_980e37fd.log`), 2026-12-07, over the merges since
-      the last gated commit, `1c9266e55`. Its diff jobs, queued at 11:11, waited ten hours on the VPS lane's
-      stale hold (`VPSHOLDLEFT`), released by hand at 22:00. The checkpoint passed (`gated: 980e37fd`), its
+      --remote` at `3418b81fd` (log `.tmp/pipeline_3418b81f.log`), 2026-12-07, over the merges since
+      the last gated commit, `09248877c`. Its diff jobs, queued at 11:11, waited ten hours on the VPS lane's
+      stale hold (`VPSHOLDLEFT`), released by hand at 22:00. The checkpoint passed (`gated: 3418b81f`), its
       diff's survivors three (copied to `.tmp/lead/mcheck4_mutants.diff/missed_all.txt`), owed their triage,
       held with the build work. Its Linux gates failed five of `commit_test.py`'s tests on the VPS's missing
       default toolchain (`VPSRUSTUP`), not on the code; `mcheck5` runs them again
     - [x] **mcheck3** the checkpoint after `mofixc2r1`, `mofixc2r2` and `sfg2fix`: `just pipeline --remote` at
-      `fd6d2481d` (log `.tmp/pipeline_fd6d2481.log`): passed the checkpoint and the Linux gates on the VPS,
+      `75942387f` (log `.tmp/pipeline_75942387.log`): passed the checkpoint and the Linux gates on the VPS,
       2026-12-07
-    - [x] **mcheck2** the checkpoint after `moB2fix` and `mofixc2`: `just pipeline --remote` at `de3ae0e74`
-      (log `.tmp/pipeline_de3ae0e7.log`): passed the checkpoint and the Linux gates on the VPS, 2026-12-07
+    - [x] **mcheck2** the checkpoint after `moB2fix` and `mofixc2`: `just pipeline --remote` at `4913ef563`
+      (log `.tmp/pipeline_4913ef56.log`): passed the checkpoint and the Linux gates on the VPS, 2026-12-07
     - [x] **mcheck** the checkpoint after `pes_model`'s and `model_convert`'s first fix slices (`mofixb`,
-      `mofixc1`) and `commit.py`'s scan fix: `just pipeline --remote` at `d13a285c` since the evening of
-      2026-12-06 (log `.tmp/pipeline_d13a285c.log`), the first with its Linux gates on the VPS: passed the
+      `mofixc1`) and `commit.py`'s scan fix: `just pipeline --remote` at `44bdde97` since the evening of
+      2026-12-06 (log `.tmp/pipeline_44bdde97.log`), the first with its Linux gates on the VPS: passed the
       checkpoint and the Linux gates on 2026-12-07 (the log's last lines, exit 0). Its hour of waiting
       on its mutation jobs held a build slot while it built nothing here, which the maintainer ruled it should not
       (DECISIONS 2026-12-07):
@@ -11200,8 +11200,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `launchcheck.py` and its test in claude-config-share); written by the lead, five wrong versions red
         (`.tmp/lead/perturb_waiting.py`, `perturb_launchcheck_waiting.py`). The script tests pass on Linux
         (`.tmp/waitslot_wsl2.log`; a first run failed 13 HEAD-reading tests because the lead merged during it).
-        Committed `800bbfb40`, claude-config-share `be1420e`. Owed:
-        - [x] **S1waitslot** its one SWE-2.1 round over `800bbfb40` and `be1420e` (scripts: no second round):
+        Committed `51e45c015`, claude-config-share `be1420e`. Owed:
+        - [x] **S1waitslot** its one SWE-2.1 round over `51e45c015` and `be1420e` (scripts: no second round):
           ran 2026-12-07 (findings `.tmp/lead/s1waitslot.findings.md`). Ruled (`.tmp/lead/rulings_waitslot.md`): 6
           of 10 accepted, one of reach (a): the checkpoint's gates inherited the file's name, so `driver_test.py`'s
           own wait tests would have freed the slot while the gates still built. The lead's fixes, owing no round:
@@ -11209,20 +11209,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           tests hold the literal path, the launch check's test reads the pipeline's own folder, a test name and a
           comment corrected. Five wrong versions red (`.tmp/lead/perturb_s1waitslot.log`); the three script tests
           pass on Linux (`.tmp/s1waitslot_wsl.log`); claude-config-share `3992c7f`
-    - [x] **xcheck** the checkpoint after the pass's fix slices: `just pipeline` at `75bdabcd` (2026-12-06, log
-      `.tmp/pipeline_75bdabcd.log`) failed one script test, `mutants_test.py`'s Windows-only scan, since `fbc0d9327`
+    - [x] **xcheck** the checkpoint after the pass's fix slices: `just pipeline` at `a71697ff` (2026-12-06, log
+      `.tmp/pipeline_a71697ff.log`) failed one script test, `mutants_test.py`'s Windows-only scan, since `d0aceef30`
       (`compile-out`'s fixes) added a `#[cfg(windows)]` test to `deploy.rs` with no entry in that file's tables. The
       entry is added (the test drives `promote_all`'s failed-rename arm, which TC-OUT-05's folder test reaches on
       Linux), and, as the failure cost a checkpoint run, `commit.py` now runs that scan on every commit changing a
       crate's Rust file, its test beside the acceptance gate's, two wrong versions red; `commit_test.py` and
-      `mutants_test.py` pass on Windows and in WSL. The rerun at `e1b29c6f` (log `.tmp/pipeline_e1b29c6f.log`) got
+      `mutants_test.py` pass on Windows and in WSL. The rerun at `9bc277cb` (log `.tmp/pipeline_9bc277cb.log`) got
       through every gate; it was stopped in its mutation stage when the maintainer stopped all jobs on this PC
-      (2026-12-06); the rerun at `6b488698` passed the checkpoint and the Linux gates, its mutation run over
-      `ftex`, `pes_savefile` and `team_compiler` leaving no survivor (log `.tmp/pipeline_6b488698.log`).
+      (2026-12-06); the rerun at `effbda18` passed the checkpoint and the Linux gates, its mutation run over
+      `ftex`, `pes_savefile` and `team_compiler` leaving no survivor (log `.tmp/pipeline_effbda18.log`).
       WSL's VM runs at normal priority, read 2026-12-06 with the VM up (`vmmem` and `vmwp.exe` at base priority 8,
       the `wsl.exe` that started it at 6): the checkpoint's Linux gates are the one part of the work that does not
       yield to the maintainer's programs (issue `WSLPRIO`). The gate's one SWE-2 round:
-      - [x] **xcheck/S1** (fixes `ae4e32b82`) one SWE-2.1 round over the two commits (`b793e23ec`, `e1b29c6fd`; Tier 3: its fixes owe no
+      - [x] **xcheck/S1** (fixes `8cd701591`) one SWE-2.1 round over the two commits (`ca8da2447`, `9bc277cb0`; Tier 3: its fixes owe no
         round), in `4cc-studio-temp/review_xcheck` (brief `.tmp/xcheck_s1.md`, findings
         `.tmp/xcheck_s1.findings.md`, log `.tmp/xcheck_s1.run.log` there); stopped midway 2026-12-06 with the other
         jobs, its findings file partly written; its session resumed the same evening (log
@@ -11231,7 +11231,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         the commit leaves a table change out. The lead's fix: three wrong versions red (`.tmp/lead/
         perturb_xcheck_s1fix.py`), `commit_test.py` green on Windows and in WSL
     - [/] **upgrader** the Export upgrader (about 620 KB), covering `0.0.2-revdebt`'s poc fixes; read in module
-      groups, as it is past 300 KB. In `4cc-studio-temp/review_upgrader`, a worktree at `fd6d2481d`:
+      groups, as it is past 300 KB. In `4cc-studio-temp/review_upgrader`, a worktree at `75942387f`:
       - [x] **upmap** the map of which old-export variants the upgrader branches on, for the census its briefs'
         Settled sections need: a SWE-2 Flash search, 2026-12-07 (brief `.tmp/up_map.md`, findings
         `.tmp/up_map.findings.md` there: 16 input kinds, each branch with its file:line and finding code)
@@ -11249,33 +11249,33 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         found again by itself; the census index (`scripts/census/`) opens no archive and reads no Note. A
         sidekick slice (scripts: one SWE-2.1 round), after `upfixb` takes a build slot. Briefed:
         `.tmp/lead/upchecks.md`. SWE-2 Flash, ran 2026-12-07 in `4cc-studio-temp/sk_upchecks` on `sk/upchecks` at
-        `82317d801` (report `.tmp/upchecks.notes.md` there, with each question's counts beside the one-off's: the
+        `b007bdfce` (report `.tmp/upchecks.notes.md` there, with each question's counts beside the one-off's: the
         differences come from the finders' list, archives included, and are explained there). The lead read the
         whole diff: the README and docstring pointed at the scratch scripts, reworded to stand alone; the finders'
         skip named the music drive's old letter, so listing archives stalled on it (the slice's run lost time to
         it), now its current one; a test helper's dead branch removed. Two wrong versions red again
         (`.tmp/lead/perturb_upchecks.py`), tests pass on Windows and Linux (`.tmp/lead/upchecks_wsl.log`).
-        Committed `54bc58781`, merged `0da11fff3`. Its one SWE-2.1 round (`S1upchecks`) is owed. The lead's first
+        Committed `79ca6d9ac`, merged `c8377d302`. Its one SWE-2.1 round (`S1upchecks`) is owed. The lead's first
         run for `uA2`'s brief, its output sent to a file, stopped at an export name in Japanese: the script
         printed in Windows' code page. It now writes UTF-8, as the repository's other scripts that print file
-        names do (`27c1b4bbf`; the fixed run reached its end over that name, `.tmp/lead/upgrader_variants_main.log`;
+        names do (`ec863678b`; the fixed run reached its end over that name, `.tmp/lead/upgrader_variants_main.log`;
         `variants_test.py` passes on Windows and Linux, `.tmp/lead/variants_utf8_wsl.log`). Ruled with
         `S1upchecks`, the script's one round
-        - [x] **S1upchecks** its one SWE-2.1 round over `54bc58781` (scripts), ruled 2026-12-07
+        - [x] **S1upchecks** its one SWE-2.1 round over `79ca6d9ac` (scripts), ruled 2026-12-07
           (`.tmp/lead/rulings_upgrader.md`): 7 of 7 accepted, three on real exports: the census counted `Kit2` as a
           Studio token (the Compiler reads lowercase only), missed 51 empty player and item folders, and saw no
           OS files inside `.7z`/`.rar` exports (73 hold some). The UTF-8 fix is ruled with it, no round. Ran in
-          `4cc-studio-temp/review_upchecks` at `0da11fff3`
+          `4cc-studio-temp/review_upchecks` at `c8377d302`
           - [x] **upchecksfix** the round's fixes (a script's one round: none of its own): the three counts follow
             the rule each censuses, a test per census family and per boundary, the README's two sentences, and
             the UTF-8 line for the census scripts that print names. SWE-2 Flash, ran 2026-12-07 in
-            `4cc-studio-temp/sk_upchecksfix` on `sk/upchecksfix` at `ed9ce5706` (brief `.tmp/lead/upchecksfix.md`,
+            `4cc-studio-temp/sk_upchecksfix` on `sk/upchecksfix` at `8fc1a48b7` (brief `.tmp/lead/upchecksfix.md`,
             report `.tmp/upchecksfix.notes.md` there, each test's red run in it). The lead read the whole diff and the
             census before and after (`.tmp/variants_after.log` there): every count moved as the rulings said, and
             305 gloves folders the report left out now count as model-less: they hold only a `glove.fpk.xml`
             (`Isle Manlet`'s `g0300 - Blank hands`), which the upgrader's listing drops, so to it they are empty
-            folders. Tests pass on Windows and Linux (`.tmp/upchecksfix_wsl_lead.log` there). Committed `c594140e0`,
-            merged `d1ed339d4`
+            folders. Tests pass on Windows and Linux (`.tmp/upchecksfix_wsl_lead.log` there). Committed `64c4bf490`,
+            merged `31dbecf8b`
       - [/] the four group rounds, all four run 2026-12-07 on Neon (brief `.tmp/<group>.md`, findings
         `.tmp/<group>.findings.md`, log `.tmp/<group>.run.log` in the worktree; the census counts in each brief's
         Settled), each over `src/` files with their `tests/cli/` files and the spec's steps
@@ -11290,7 +11290,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **uA2** Neon's second round over the frame, ruled 2026-12-07 (`N2uA` in
             `.tmp/lead/rulings_upgrader.md`): 4 of 5 accepted, none on a real input (help text and docs that
             describe narrower rules than the code runs, an untested colour-code strip), which ends the frame's
-            loop. Fixes in `upfix3`. Ran in `4cc-studio-temp/review_upgrader2` at `dda2f4b80`
+            loop. Fixes in `upfix3`. Ran in `4cc-studio-temp/review_upgrader2` at `a8b2d7af9`
         - [/] **uB** players and referees: `players`, `referees`, `face_xml`, `far`, `model_names`; tests
           `players`, `referees` (about 280 KB); steps 3, 4, 9, 12; focus `2b028e34`'s pairing. Round `N1uB` ruled: 6 of
           9 accepted, one on a real export (uB-3), so the loop goes on
@@ -11305,7 +11305,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             the help entries and docs. A sidekick slice (SWE-2 Flash, brief `.tmp/lead/upfix3.md`), 2026-12-07.
             The lead's review (its section in `.tmp/lead/rulings_upgrader.md`): three contradictions
             answered, two wrong versions red (`.tmp/lead/upfix3_verify.log` for the gates). Committed
-            `8587f1236`, merged `adc736d6e`
+            `1c13dfc28`, merged `93811235f`
             - [x] **S1upfix3** its SWE-2.1 round, ruled 2026-12-07 (`.tmp/lead/rulings_upgrader.md`): 2 of 2
               accepted, none on a real input, which ends the SWE-2.1 loop: the three new CLI tests cited no
               scenario (now EU-MDL-44, EU-MDL-45 and EU-REF-15), and two referee comments promised a winner
@@ -11315,15 +11315,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 commit touching a crate's `.rs` runs, now fails a CLI test that cites no scenario (only converge
                 did before); a scenario named in prose counts as no citation. Two wrong versions red
                 (`.tmp/lead/perturb_uncited.py`), its tests green on Windows and Linux. It replaces proposals
-                card P66, withdrawn. Committed `3febb8658`
+                card P66, withdrawn. Committed `031e44af5`
                 - [x] **S1uncitedgate** its one SWE-2.1 round, ruled 2026-12-07 (`.tmp/lead/rulings_upgrader.md`):
                   its one concern rejected as an edge case (a `#[test]` with a trailing comment, a shape none of
-                  the 914 CLI tests has). Ran in `4cc-studio-temp/review_uncited` at `3febb8658`
+                  the 914 CLI tests has). Ran in `4cc-studio-temp/review_uncited` at `031e44af5`
             - [x] **uB3** Neon's third round over players and referees, the focus `upfix3` and its SWE-2.1
               round's fixes, ruled 2026-12-07 (`N3uB` in `.tmp/lead/rulings_upgrader.md`): 4 of 5 accepted, none
               on a real input (a referee clash naming a sibling from its own location, two untested branches, stale
               file names in comments), which ends the group's loop and with it the `extra` pass's Neon loops. Ran
-              in `4cc-studio-temp/review_upgrader3` at `6880ba6b6`
+              in `4cc-studio-temp/review_upgrader3` at `4ef0717b1`
               - [x] **n3ubfix** the round's fixes by the lead, owing no round: the clash names another location,
                 tests of `far.rs`' root and three-segment arms and of `face_xml`'s game-path guard, the doc texts.
                 Eight wrong versions red (`.tmp/lead/n3ubfix_perturb.log`), the crate's tests, clippy and fmt
@@ -11335,17 +11335,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `N1uD` ruled: 6 of 16 accepted, none on a real input: its loop ends
       - [x] **upmove** the three files the fixes add tests to, past the split line (`players.rs`, `kits.rs`,
         `materials/tests.rs`), split as pure moves first, as `mofixc3a`: SWE-2 Flash, ran 2026-12-07 in
-        `4cc-studio-temp/sk_upfix` on `sk/upmove` at `4e8d5a348` (brief `.tmp/upmove.md`, report
+        `4cc-studio-temp/sk_upfix` on `sk/upmove` at `ae218ed65` (brief `.tmp/upmove.md`, report
         `.tmp/upmove.notes.md` there). The lead's review: `scripts/review/pure_move_check.py` shows only the `mod`
         and `use` lines, the kit configs' fixture paths one folder deeper and two asserts rustfmt re-laid with the
         same tokens (`.tmp/upmove_pure.log` there); the 135 moved tests keep their names; 458 tests, clippy and fmt
         pass (`.tmp/upmove_lead_verify.log`). `players/mod.rs` stays at 1,262 lines, the code alone. Committed
-        `698cee300`, merged `7ee3e2010`
+        `e2c1e1cc4`, merged `3655d1d00`
       - [/] **upfixa** the frame's and the players' fixes (uA-3, uA-4, uA-6, uA-8, uA-9, uA-10, uB-1, uB-2, uB-3,
         uB-5, uB-8, uB-9; `test_support::data_dir` and `kind_state`'s duplicate set removed in passing), each with a
         test seen red, one slice with a SWE-2.1 subloop; owns `upgrade/`, `messages.rs`, `test_support.rs`, `help/`,
         `players/`, `referees.rs`, `far.rs` and their tests. SWE-2 Flash, ran 2026-12-07 in
-        `4cc-studio-temp/sk_upfix` on `sk/upfixa` at `7ee3e2010` (brief `.tmp/upfixa.md`, log `.tmp/upfixa.run.log`,
+        `4cc-studio-temp/sk_upfix` on `sk/upfixa` at `3655d1d00` (brief `.tmp/upfixa.md`, log `.tmp/upfixa.run.log`,
         report `.tmp/upfixa.notes.md` there), no suppression; each red run pasted. The lead's review read the whole
         diff. uA-3's test held `colors.txt` from a thread that had to win a race against the run's own rename (the
         race `staging.rs` already records losing on a loaded machine): the lead moved the run's end into
@@ -11357,8 +11357,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         sentences on the changed behaviour (uB-1's pairing, uB-3's dedupe) are the lead's, after the slice. The
         lead's fix red on its wrong version (`.tmp/lead/perturb_upfixa.py`), the crate's tests, clippy and fmt pass
         (`.tmp/lead/upfixa_verify.log`); the new Windows-only test got its row in the mutation tool's table, which
-        `commit.py` asked for. Committed `310da9c51`, merged `06d705c4f`
-        - [x] **S1upfixa** its SWE-2.1 round, ran 2026-12-07 in `4cc-studio-temp/review_upfixa` at `06d705c4f`
+        `commit.py` asked for. Committed `7217604ca`, merged `6bf69c7cd`
+        - [x] **S1upfixa** its SWE-2.1 round, ran 2026-12-07 in `4cc-studio-temp/review_upfixa` at `6bf69c7cd`
           (brief `.tmp/s1upfixa.md`, findings `.tmp/s1upfixa.findings.md` there). Ruled
           (`.tmp/lead/rulings_upgrader.md`, its S1upfixa section): 4 of 4 accepted, none on a real input, so the subloop ends;
           its fixes go to `upfix2`
@@ -11367,38 +11367,38 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         names, the repeated team's report tested with the output already there, `IdInvalid`'s doc; from
         `S1upfixb`, the referee dummy test's fixture without its local texture. One SWE-2 Flash slice when a build
         slot frees. Briefed: `.tmp/lead/upfix2.md`. SWE-2 Flash, ran 2026-12-07 in `4cc-studio-temp/sk_upfix2` on
-        `sk/upfix2` at `b03715c0d` (report `.tmp/upfix2.notes.md` there), no suppression, each red run on the
+        `sk/upfix2` at `72459b146` (report `.tmp/upfix2.notes.md` there), no suppression, each red run on the
         line its ruling names. The lead read every file of the diff; the sidekick's search for other keys on
         the old spelling found two it left (`same_files`, the referee model check), which change nothing a
         member gets, as ruled at `upfixa`. The spec's stem sentence now says stems compare as the folder will
         hold them, as the dedupe sentence beside it already did. The lead's four wrong versions red
         (`.tmp/lead/perturb_upfix2.py`, S1upfixb-1's on the link assertion); tests, clippy and fmt pass
-        (`.tmp/lead/upfix2_verify.log`). Committed `538687f47`, merged `dda2f4b80`
+        (`.tmp/lead/upfix2_verify.log`). Committed `0be6f4369`, merged `a8b2d7af9`
       - [/] **upfixb** the kits' and materials' fixes (uC-2, uC-3, uC-7, uC-8, uD-1, uD-2, uD-9, uD-12, uD-14,
         uD-15), each with a test seen red, one slice with a SWE-2.1 subloop; owns `kits/`, `kit_magic.rs`'s docs,
         `settings.rs`'s doc, `materials/`, `texture_pairs.rs`, `carried.rs` and their tests. SWE-2 Flash, ran
-        2026-12-07 in `4cc-studio-temp/sk_upfixb` on `sk/upfixb` at `7ee3e2010` (brief `.tmp/upfixb.md`, log
+        2026-12-07 in `4cc-studio-temp/sk_upfixb` on `sk/upfixb` at `3655d1d00` (brief `.tmp/upfixb.md`, log
         `.tmp/upfixb.run.log`, report `.tmp/upfixb.notes.md` there), no suppression, each red run pasted. The lead
         read every file of the diff: `texture_claim`'s doc had gained a reason that does not hold (a
         `.model.common` link is a model's), dropped; the local kit set test checked members marked but no
         non-member left alone, so it gained a texture outside the set (red when the member check goes,
         `.tmp/lead/perturb_upfixb.py`). The spec already says a `./sub/` reference resolves relative to the
         referencing file (`aesthetics_export/player_folders.md`). Tests, clippy and fmt pass
-        (`.tmp/lead/upfixb_verify.log`). Committed `9e58242c2`, merged `a9e1fedf9`
-        - [x] **S1upfixb** its SWE-2.1 round, ran 2026-12-07 in `4cc-studio-temp/review_upfixb` at `a9e1fedf9`
+        (`.tmp/lead/upfixb_verify.log`). Committed `2bf374ba9`, merged `53efd6c09`
+        - [x] **S1upfixb** its SWE-2.1 round, ran 2026-12-07 in `4cc-studio-temp/review_upfixb` at `53efd6c09`
           (brief `.tmp/s1upfixb.md`, findings `.tmp/s1upfixb.findings.md` there). Ruled
           (`.tmp/lead/rulings_upgrader.md`, its S1upfixb section): 1 of 2 accepted (a referee test whose fixture suppresses the
           link by itself), none on a real input, so the subloop ends; its fix goes to `upfix2`
     - [/] **updater** `studio_core`'s `updater` (about 100 KB with its tests): the swap that replaces the installed
       app, with `0.0.2-cli`'s notice (`6fed2e3e`) as its focus. Round `N1updater` ran 2026-12-07 in
-      `4cc-studio-temp/review_updater` at `fd6d2481d` (brief `.tmp/n1updater.md`, findings
+      `4cc-studio-temp/review_updater` at `75942387f` (brief `.tmp/n1updater.md`, findings
       `.tmp/n1updater.findings.md` there). Ruled (`.tmp/lead/rulings_updater.md`): 6 of 7 accepted, none on a real
       input, so Neon's loop ends
       - [/] **updfix** the fixes (N1updater-1 to N1updater-6; `UpdatePoll::Running`'s spelled-out alias in passing):
         the releases page read at 100, three texts, the notice's tests on a run that succeeds and through the
         binary's wiring, the unparseable skipped version; each test seen red, one slice with a SWE-2.1 subloop.
         `main.rs`'s tests move to `studio/src/tests.rs` first (the file is past the split line). SWE-2 Flash,
-        ran 2026-12-07 in `4cc-studio-temp/sk_updfix` on `sk/updfix` at `4e8d5a348` (brief `.tmp/updfix.md`,
+        ran 2026-12-07 in `4cc-studio-temp/sk_updfix` on `sk/updfix` at `ae218ed65` (brief `.tmp/updfix.md`,
         log `.tmp/updfix.run.log`, report `.tmp/updfix.notes.md` there), no suppression, each wrong version's
         red run pasted. The lead read every file of the diff; `pure_move_check.py` shows the move pure but for
         rustfmt's rewraps. The slice had replaced the refused command's notice test with the succeeding one,
@@ -11407,8 +11407,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         releases, where each release is about 7 KB besides its notes (the real page, measured): reworded to "a
         few tens of kilobytes" each. The lead's three wrong versions red (`.tmp/lead/perturb_updfix.py`), both
         crates' tests, clippy and fmt pass (`.tmp/lead/updfix_verify.log`); the moved Windows-only test's row in the
-        mutation tool's table now names `tests.rs`. Committed `71fa55ee9`, merged `6f6a3ba2b`
-        - [x] **S1updfix** its SWE-2.1 round, ran 2026-12-07 in `4cc-studio-temp/review_updfix` at `6f6a3ba2b`
+        mutation tool's table now names `tests.rs`. Committed `de8132a8e`, merged `b49c6318b`
+        - [x] **S1updfix** its SWE-2.1 round, ran 2026-12-07 in `4cc-studio-temp/review_updfix` at `b49c6318b`
           (brief `.tmp/s1updfix.md`, findings `.tmp/s1updfix.findings.md` there). Ruled
           (`.tmp/lead/rulings_updater.md`, its S1updfix section): 2 of 3 accepted, none on a real input, so the
           subloop ends; its fixes go to `updfix2`
@@ -11417,15 +11417,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `run_loaded` fails it; a checks-off run through `run_command_after_startup` asserts the fetch is never
         called; `run_command_after_startup`'s doc says `run_loaded` gets the receiver the reply arrives on. Each
         test seen red on its wrong version. Small: the lead's own, written 2026-12-07 in
-        `4cc-studio-temp/sk_updfix2` on `sk/updfix2` at `a39761c98`. No timing: the fake fetch holds its channel's
+        `4cc-studio-temp/sk_updfix2` on `sk/updfix2` at `1c24fa06f`. No timing: the fake fetch holds its channel's
         one sender, so the test tool learns either that the fetch was called during its run or that it was dropped
         uncalled, which is what checks off does; one helper runs both settings. Its two wrong versions (the check
         started after the run, a check whatever the setting says) red, each on its own assertion
         (`.tmp/lead/perturb_updfix2.py`); the crate's tests, clippy and fmt pass (`.tmp/lead/updfix2_verify.log`).
-        Committed `ef605c207`, merged `d669f8fb7`
+        Committed `8dfbbdf29`, merged `d55c44610`
     - [/] **compile-in** the Compiler's `processing` and `plan` (about 1.2 MB): how an export becomes the files packed.
       Started beside `gamefiles`' last rounds, its map first (a search: no build slot). In
-      `4cc-studio-temp/review_compilein`, a worktree at `85ff717b0`:
+      `4cc-studio-temp/review_compilein`, a worktree at `2023a8e9f`:
       - [x] **cimap** the map of which export variants the two modules branch on, for the census its briefs' Settled
         needs: a SWE-2 Flash search, 2026-12-07 (brief `.tmp/ci_map.md`, findings `.tmp/ci_map.findings.md` there):
         every non-test file of `processing/` and `plan/` read, each branch with its file:line and finding code, the
@@ -11447,17 +11447,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           accepted, two on real exports (the four referee exports counted with no coverage, which the Compiler
           reads as full; `Kits/all/`, the textures every kit shares, counted as a kit of its own), the rest keys
           disagreeing with the Rust they port and tests passing on wrong ports. Ran in
-          `4cc-studio-temp/review_cicensus` at `57d8f17d2`
+          `4cc-studio-temp/review_cicensus` at `18b8ef9e2`
           - [x] **cicensusfix** the round's fixes, owing no round, and the census run again (`ci2`) so the
             module-group rounds read a corrected tally. A sidekick slice (SWE-2 Flash, brief `.tmp/cicensusfix.md`
             in `4cc-studio-temp/sk_cicensusfix`, report `.tmp/cicensusfix.notes.md` there). The rerun counts the same
             258 of 649 exports; only the referees' coverage and the kit rows changed (tally
             `.tmp/library_parity/census/studio_variants_ci2.txt` there). The lead's review (`.tmp/lead/rulings_compilein.md`)
-            cut an unasked port of folder-name rules the upgrader's outputs never reach. Committed `cbfa7d928`,
-            merged `b636739f1`
+            cut an unasked port of folder-name rules the upgrader's outputs never reach. Committed `3adfa8551`,
+            merged `0f31ef371`
         - [/] **compile-in rounds** the module-group rounds over `processing/` and `plan/`, their Settled from the
           `ci2` tally, saying the census reads only the upgrader's outputs (the `S1cicensus` brief gap). Five Neon
-          rounds, all running since 2026-12-07 in `4cc-studio-temp/review_compilein2` at `1c9266e55`, one brief
+          rounds, all running since 2026-12-07 in `4cc-studio-temp/review_compilein2` at `09248877c`, one brief
           each (`.tmp/ci<group>.md` there, log `.tmp/ci<group>.run.log`, findings `.tmp/ci<group>.findings.md`),
           sharing `.tmp/ci_settled.md` (the census rows, the earlier rounds, how to write a concern). Each round's
           reads are counted (`.tmp/lead/neon_reads.py <the round's .events.json> <its src folder>`) before it is
@@ -11470,12 +11470,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             Midcup kit's number textures untested; stale doc comments), so the group's loop closes and its
             fixes owe no round
             - [x] **ciABfix** the fixes of `ciA` and `ciB` (planning and file roles, disjoint from `processing/`). A
-              sidekick slice (SWE-2 Flash) in `4cc-studio-temp/sk_ciabfix` at `4dddb459e` (brief `.tmp/ciABfix.md`,
+              sidekick slice (SWE-2 Flash) in `4cc-studio-temp/sk_ciabfix` at `98e3784e4` (brief `.tmp/ciABfix.md`,
               report `.tmp/ciABfix.notes.md` there), ended 2026-12-07 with every item done. The lead's review
               (`.tmp/lead/rulings_compilein.md`) made each number stem's kits distinct in the configless kit test
               (a swap of two was invisible; red with `back` and `chest` swapped) and cut a dead arm from
               `common_texture_below`. The three crates' 2479 tests, clippy and fmt green
-              (`.tmp/lead/ciabfix_verify.log`). Committed `30bda3bc6`, merged `2db21d2c8`. `face_xml::suffix`
+              (`.tmp/lead/ciabfix_verify.log`). Committed `139238a5c`, merged `a21509c41`. `face_xml::suffix`
               stays a wrapper of `model_suffix` until `ciCfix`, since its one caller is in `prefox_face.rs`,
               which `ciEfix` edits
           - [x] **ciB** file roles: `plan/roles.rs` (about 170 KB). Round `N1ciB` ruled 2026-12-07: 4 of 7 accepted,
@@ -11493,16 +11493,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               packages in subfolders (DECISIONS 2026-12-07; a referee's player folder too), no material loss from
               a moved `.model`, the hair skeleton and `materialize` tests, three doc comments, and
               `face_xml::suffix` folded into its one caller. A sidekick slice (SWE-2 Flash) in
-              `4cc-studio-temp/sk_cicfix` at `2c42fc82a` (brief `.tmp/ciCfix.md`, report `.tmp/ciCfix.notes.md`
+              `4cc-studio-temp/sk_cicfix` at `e3dc05cfd` (brief `.tmp/ciCfix.md`, report `.tmp/ciCfix.notes.md`
               there), ended 2026-12-07 with every item done. The lead's review (`.tmp/lead/rulings_compilein.md`)
               rewrote `test_package_folder`, which shadowed its own parameter (its wrong version red), and cut a
               test comment claiming a case it does not check. `team_compiler`'s 1746 tests, clippy, fmt and the doc
-              gates green (`.tmp/lead/cicfix_verify.log`). Committed `3e357635b`, merged `5fe3b8c4b`. Next for
+              gates green (`.tmp/lead/cicfix_verify.log`). Committed `5ece3b790`, merged `59a630ba4`. Next for
               the group: its SWE-2.1 round (`S1ciC`), then Neon's second round if that loop ends
             - [x] **S1ciC** the group's SWE-2.1 round over its fixed code, in eight parts: the code of `mod.rs` with
               `materialize.rs`, `model.rs` in two, `conversion.rs`; the tests of `model.rs`, `conversion.rs` and
               `materialize.rs` whole, and `mod.rs`' tests by the code they pin, as the first round read them. In
-              `4cc-studio-temp/review_cic2` at `5fe3b8c4b` (briefs `.tmp/s1cic_<a-h>.md` sharing
+              `4cc-studio-temp/review_cic2` at `59a630ba4` (briefs `.tmp/s1cic_<a-h>.md` sharing
               `.tmp/s1cic_common.md`, findings `.tmp/s1cic_<part>.findings.md` there). Ruled 2026-12-07
               (`.tmp/lead/rulings_compilein.md`): 16 of 20 accepted, one on a real input, so the loop goes on. On
               PES 18-21 a converted `.model`'s missing texture below its `.mtl`'s folder is warned about twice (one
@@ -11512,20 +11512,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 sidekick slices (SWE-2 Flash) on disjoint files, both merged 2026-12-07
                 - [x] **s1cicfix/a** the two defects (a file task's findings scoped as a file; a converted
                   `.model`'s missing texture warned about once) and the model package's and kit fallback's tests,
-                  in `4cc-studio-temp/sk_s1cicfixa` at `83da3d07e` (brief `.tmp/s1cicfixa.md` there). Every item
+                  in `4cc-studio-temp/sk_s1cicfixa` at `5fd3c5425` (brief `.tmp/s1cicfixa.md` there). Every item
                   done, each wrong version red. The lead's review (`.tmp/lead/rulings_compilein.md`): the
                   `messages.md` sentence the brief dictated said "never", while the code still warns when no
                   install could be read, so it now says so; three new CLI tests cited no scenario and one took
                   `TC-MOD-05` from its test (`just verify-slice` caught it), so they cite `TC-MOD-09` and the new
                   `TC-MOD-109`, the merged parts' order. Verified (`.tmp/lead/s1cicfixa_verify2.log`), committed
-                  `1816cc7c1`, merged `90f2ab543`
+                  `affe8ef26`, merged `377a9260d`
                 - [x] **s1cicfix/b** the conversion's and test mode's tests, in `4cc-studio-temp/sk_s1cicfixb` at
-                  `83da3d07e` (brief `.tmp/s1cicfixb.md` there). Every item done, each wrong version red; its one
+                  `5fd3c5425` (brief `.tmp/s1cicfixb.md` there). Every item done, each wrong version red; its one
                   contradiction accepted: the pre-Fox Common texture's case uses task folder `Common`, since on
                   the planner's own pairing the wrong version writes the same output. Verified
-                  (`.tmp/lead/s1cicfixb_verify.log`), committed `18e901a4a`, merged `d244dc79f`
+                  (`.tmp/lead/s1cicfixb_verify.log`), committed `208604c1d`, merged `47e72faa5`
               - [x] **S2ciC** the group's second SWE-2.1 round over the code as `s1cicfix` leaves it: eight parts in
-                `4cc-studio-temp/review_cic2` at `d244dc79f` (briefs `.tmp/s2cic_<a-h>.md` sharing
+                `4cc-studio-temp/review_cic2` at `47e72faa5` (briefs `.tmp/s2cic_<a-h>.md` sharing
                 `.tmp/s2cic_common.md`, findings `.tmp/s2cic_<part>.findings.md` there). Ruled 2026-12-07
                 (`.tmp/lead/rulings_compilein.md`): 11 of 22 accepted, one of reach (a) after its count, four reversed on
                 weighing (cases only a tools test export or no real model reaches): seven tests that pass on wrong
@@ -11549,12 +11549,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     S2ciC-g-7) and `TaskOutput::Entries`' doc (S2ciC-a-3), in `materialize.rs`: each wrong version
                     red; the brief's shared-faces case removed by the lead (the planner gives a shared face no
                     output of its own, the sidekick's contradiction). Verified (`.tmp/lead/s2cicfixa_verify.log`),
-                    committed `df9998b08`, merged `f9cf20790`
+                    committed `dc5150239`, merged `8885801f3`
                   - [x] **s2cicfixb** a missing texture warned once per package, its kit-path sibling too (S2ciC-b-1),
                     the FMDL conversion's version and memory-charge tests (S2ciC-f-1, S2ciC-f-2), the boots task's
                     hand split (S2ciC-h-2) and `TaskFailure`'s doc (S2ciC-a-2): each wrong version red, no
-                    contradiction. Verified (`.tmp/lead/s2cicfixb_verify.log`), committed `c0328650c`, merged
-                    `716fd0251`
+                    contradiction. Verified (`.tmp/lead/s2cicfixb_verify.log`), committed `e657c8f96`, merged
+                    `370a25568`
               - [ ] **S3ciC** the group's third SWE-2.1 round, over the code as `s2cicfix` leaves it, owed because
                 S2ciC-b-1 reached real exports; held for low-consumption mode, which ended 2026-12-10, it runs once
                 `n1cic2` merges, since that fix reworks code its parts read: eight trio rounds, the part briefs
@@ -11563,7 +11563,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               - [ ] **N2ciC** Neon's second round over the group, after the SWE-2.1 loop (`S3ciC`) ends
             - [x] **ciCcount** `N1ciC-1`'s count: done 2026-12-07, which ruled `N1ciC-1` accepted (a)
               (`.tmp/lead/rulings_compilein.md`). `.tmp/lead/ciccount.py`
-              upgraded the census's 423 clean inputs with the release build at `90f2ab543` and compiled each pre-Fox
+              upgraded the census's 423 clean inputs with the release build at `377a9260d` and compiled each pre-Fox
               result for PES 21, an unknown team given ID 920 in that worker's teams list (log
               `.tmp/lead/ciccount.log`, rows `.tmp/library_parity/ciccount/rows.tsv`). 129 pre-Fox exports reached
               the compile (some inputs no longer upgrade: `logo_missing` on a Full export with no logo, a rule newer
@@ -11590,12 +11590,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 `n1cicinv`'s probe, which skips the deep pass, met 1294 conversions failing on a material with no
                 `.mtl` definition; whether a real compile reaches any (the deep pass drops such a folder first,
                 `model_material_undefined`) is read from the recount's logs
-                - [x] **n1cic1fixs** the slice: merged 2026-12-07, committed `9f55c276e`, merged `8230cee0e`. Each
+                - [x] **n1cic1fixs** the slice: merged 2026-12-07, committed `677edd783`, merged `3058c66ea`. Each
                   wrong version red; the CLI test compiles the Gym Rat face of the 4CCTANGIBLES export (fixture
                   `merged_models`). The lead added its scenario, TC-MOD-110 (the sidekick's contradiction: the test
                   cited TC-MOD-10, an FMDL case), and rewrote the fixture README in LF. Verified
                   (`.tmp/lead/n1cic1fix_verify.log`: every step but line endings, then that gate rerun clean)
-                - [x] **n1ciccount2** the recount, done 2026-12-07: a release build at `12fc0a7ec` (the fix's merge
+                - [x] **n1ciccount2** the recount, done 2026-12-07: a release build at `891a031a6` (the fix's merge
                   plus docs), then `.tmp/lead/ciccount.py` over the census's clean inputs (log
                   `.tmp/lead/n1ciccount2.log`, rows `.tmp/library_parity/ciccount/rows.tsv`; the first count's
                   folder is now `.tmp/library_parity/ciccount_1/`). Tally `.tmp/lead/n1ciccount2_tally.py`: of the
@@ -11644,8 +11644,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     the 35 exports give 196 conflicts, every bone one under `3.3e-5` in world position, 140 a root
                     against a parent and none two different parents; 19 of 21 skeleton conflicts an unskinned part's
                     one-bone skeleton beside parts with none, the other 2 float noise
-                  - [x] **n1cic2fix** the fix slice (SWE-2 Flash): merged 2026-12-11, committed `4c958af20`,
-                    merged `0a650cfab`, with a changelog Fixes line; `just verify-slice` green
+                  - [x] **n1cic2fix** the fix slice (SWE-2 Flash): merged 2026-12-11, committed `6e1ef64e1`,
+                    merged `3d4851a26`, with a changelog Fixes line; `just verify-slice` green
                     (`.tmp/lead/n1cic2fix_verify.log`). The design above, `S1n1cic1fix`'s fixes that
                     still apply once the grouping goes (the three stale texts), the spec texts. Built in `4cc-studio-temp/sk_n1cic2fix` (brief
                     `.tmp/n1cic2fix.md`, the lead's copy `.tmp/lead/n1cic2fix_brief.md`; report
@@ -11699,21 +11699,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       `.tmp/s1n1cic2fixfix.md`, the lead's copy `.tmp/lead/s1n1cic2fixfix_brief.md`), stopped by
                       `FREELIMIT` before its first step; its session `cherry-beak` resumed at 18:04 once that lifted
                       (brief `.tmp/s1n1cic2fixfix_r1.md`, report `.tmp/s1n1cic2fixfix.notes.md`). Merged
-                      2026-12-11, committed `716b3e08b`, merged `2f6eb5c83`; `just verify-slice` green
+                      2026-12-11, committed `dcacad7d7`, merged `d1d7038b0`; `just verify-slice` green
                       (`.tmp/lead/s1n1cic2fixfix_verify.log`). The lead's review read the whole diff and rewrote
                       the merge's tolerance docs to the strict comparison ("less than", "or more") and TC-MOD-09's
                       wrap; the sidekick's one contradiction (`run_with` delegating to a new `run_with_for` rather
                       than taking a version itself) accepted as the shared helper the brief asked for
                       - [x] **s1n1cic2recount2** its recount, done 2026-12-11: all 35 exports compile with no
                         `skl_merge_conflict`, for PES 21 and for PES 19 (`.tmp/recount_merged.sh` in
-                        `4cc-studio-temp/sk_n1cic2fix` at `2f6eb5c83`, log `.tmp/recount_merged.run.log`, rows
+                        `4cc-studio-temp/sk_n1cic2fix` at `d1d7038b0`, log `.tmp/recount_merged.run.log`, rows
                         `.tmp/count/rows.tsv` for PES 21, `.tmp/count19/rows.tsv` for PES 19; the earlier counts
                         renamed `_fix1`). The other findings are the same on both versions; on PES 21 they are
                         unchanged from the earlier count, and on PES 19 six exports now report findings the
                         refusal had stopped before (`fmdl_texture_not_found`, `bone_slot_dropped`), as PES 21
                         reports them (`.tmp/lead/rows_cmp.py`)
-                    - [x] **S2n1cic2fix** the loop's second SWE-2.1 round (the trio), over `716b3e08b`: ruled
-                      2026-12-11 (in `4cc-studio-temp/review_n1cic2fix` at `2f6eb5c83`, brief
+                    - [x] **S2n1cic2fix** the loop's second SWE-2.1 round (the trio), over `dcacad7d7`: ruled
+                      2026-12-11 (in `4cc-studio-temp/review_n1cic2fix` at `d1d7038b0`, brief
                       `.tmp/s2n1cic2fix.md`; `FREELIMIT` cut off two of the three runs, resumed once it lifted, so
                       the three findings files were grouped by hand; rulings `.tmp/lead/rulings_compilein.md`
                       section "S2n1cic2fix"). 3 accepted, none on a real input whose outcome changes, so the
@@ -11725,24 +11725,24 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         Fox merge's rule; the tolerance's doc and spec no longer say every version difference lies
                         past it. Checks: the `team_compiler` and `fmdl` tests, clippy and the text gates pass
                         (`.tmp/lead/s2n1fix_verify.log`), fmt after one test line was wrapped
-                    - [x] **E2FBSURV** the two mutants the checkpoint at `e2fb477d` missed, both `<` made `<=` in
+                    - [x] **E2FBSURV** the two mutants the checkpoint at `6ae5a9fa` missed, both `<` made `<=` in
                       the merge's position tolerance: `fmdl`'s `within_tolerance` (`ops/merge.rs`) and
                       `team_compiler`'s `merge_skeletons` (`processing/model.rs`). Each now has a test at the
                       boundary, two bones exactly `POSITION_TOLERANCE` apart from 0 (so no rounding), which
                       conflict; both tests were seen red on the `<=` versions, by the lead, 2026-12-12. Checks:
                       `.tmp/lead/e2fb_verify.log` (both crates' tests, clippy, fmt)
                       - [x] **S1e2fbsurv** its one SWE-2 round, two tests by the lead with no sidekick; brief
-                        `.tmp/s1e2fbsurv.md` in `4cc-studio-temp/review_e2fbsurv` (at `4fa166fc9`), run 2026-12-12
+                        `.tmp/s1e2fbsurv.md` in `4cc-studio-temp/review_e2fbsurv` (at `9b380a219`), run 2026-12-12
                         from 04:01, ruled 04:24 (the rulings' "Round S1e2fbsurv"): 1 accepted, not a real input,
                         two nits fixed, so the SWE loop ends. The tests take the Compiler's tier, so a paid round
-                        is owed: `N1n1cic`, whose scope now takes `79a7903a2` and `84c0e800f`
+                        is owed: `N1n1cic`, whose scope now takes `b7011e63e` and `42ac5ec7d`
                         - [x] **s1e2fbsurvfix** the round's fixes, the lead's, owing no round: `fmdl`'s boundary
                           test moves each of the four position components alone (a version comparing x alone, or
                           x, y and z, passed every merge test), seen red on both and on `<=`
                           (`.tmp/lead/perturb_e2fbsurv.log`); the Compiler's test renamed `at_or_past` and its
                           boundary case checking the conflict's code, as its sibling does. Checks:
                           `.tmp/lead/s1e2fbsurvfix_verify.log` (both crates' tests, clippy), fmt
-                    - [x] **4FASURV** the mutant the checkpoint at `4fa166fc` missed (`.tmp/pipeline_0250.log`):
+                    - [x] **4FASURV** the mutant the checkpoint at `9b380a21` missed (`.tmp/pipeline_0250.log`):
                       `self.this.clear()` deleted in `Drawn::at` (`studio_core`'s `widgets/window.rs`). The clear
                       acts only when a pass that draws no suite window falls between two that do, as when Help is
                       closed with no other window open and the Comparator opened later. A new test draws that
@@ -11755,10 +11755,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       - [x] **S14fasurv** its SWE-2 round, the lead's change with no sidekick, in one round with
                         `S1pairingroom` (round `S1leadtests`), ruled 2026-12-12 06:54 (`.tmp/duck_rulings.md`): 0 of
                         2 accepted, so its loop ends; shipped code, so the paid round `A1leadtests` follows
-                      - [ ] **A1leadtests** Astra's round over `4FASURV` (`b237bccaf`) and `pairingroom`'s test
-                        (`764f39d01`), owed now that their SWE-2 loop has ended; it waits for the reviewer to be free,
+                      - [ ] **A1leadtests** Astra's round over `4FASURV` (`a1b359caf`) and `pairingroom`'s test
+                        (`cc1c331bc`), owed now that their SWE-2 loop has ended; it waits for the reviewer to be free,
                         after `unread`'s rounds, `A1condname` and `A1cmplist`
-                    - [x] **CBEBSURV** the checkpoint pipeline at `cbebe7f5` (2026-12-13,
+                    - [x] **CBEBSURV** the checkpoint pipeline at `1e603a37` (2026-12-13,
                       `.tmp/process/pipeline_20261213.log`): the gates passed, the mutation half did not.
                       `export_upgrader`'s 34 mutants went untested because its baseline failed on the VPS:
                       `the_save_field_takes_the_row_s_free_width` asked for a field wider than 320 points, and the
@@ -11769,10 +11769,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       losing `LaunchMode::Gui` or `GuiAutorun`; in `studio_core`, `combo_width`'s `+` made `*`,
                       `version_row`'s `version_label` argument made `true`, and `help_window`'s stale exclusion
                       of `set_max_width`; in `team_compiler`, `fire_autorun` deleted from `tick` (`lib.rs:432`).
-                      Answered 2026-12-13 by the lead (`cbebsurvfix` below, `bc799a428`). The pipeline ran
-                      again 06:46 to 08:29 (`.tmp/process/pipeline_20261213b.log`): `bc799a428` passed the
+                      Answered 2026-12-13 by the lead (`cbebsurvfix` below, `e2f1bcd9a`). The pipeline ran
+                      again 06:46 to 08:29 (`.tmp/process/pipeline_20261213b.log`): `e2f1bcd9a` passed the
                       checkpoint and the Linux gates; its mutation half missed 18, for `BC79SURV`
-                      - [x] **cbebsurvfix** 2026-12-13 (`bc799a428`), the seven answered: `gui_launch`'s launches waited on at most
+                      - [x] **cbebsurvfix** 2026-12-13 (`e2f1bcd9a`), the seven answered: `gui_launch`'s launches waited on at most
                         120 s, through `await_exit` moved from `crash_dump.rs` into the tests' shared
                         `common` module, so a launch that opens the window fails the test inside the runs'
                         150 s floor rather than timing out; the two `matches!` alternatives excluded, since only
@@ -11790,42 +11790,42 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                           `version_row`), joined to the next round on the shell
                       - [ ] **S1widthfix** its SWE-2 round over the lead's test fix, joined to the next round on
                         the upgrader's window
-                    - [x] **CK2D4B** the checkpoint pipeline at `2d4b06474` (`just pipeline --remote` from main,
+                    - [x] **CK2D4B** the checkpoint pipeline at `4ba2eb296` (`just pipeline --remote` from main,
                       detached, in the watcher), due once `s2autorunfix` and `bc79upgrader` landed; run 2026-12-13
-                      11:14 to 12:24 at `69415b03d` (`.tmp/process/pipeline_r11.log`): the tests passed here and on
+                      11:14 to 12:24 at `b55465594` (`.tmp/process/pipeline_r11.log`): the tests passed here and on
                       the VPS (7722 and 7688), but the mutation run left 7 mutants alive, so the checkpoint refs
-                      stay at `bc799a42`
-                      - [x] **CK69SURV** the 7 mutants the checkpoint at `69415b03d` missed, each answered by a
+                      stay at `e2f1bcd9`
+                      - [x] **CK69SURV** the 7 mutants the checkpoint at `b55465594` missed, each answered by a
                         test or a ruling (`mutants.diff/missed_all.txt`, listed at the end of
                         `.tmp/process/pipeline_r11.log`): `export_grid`'s `open_in_file_manager`, `show`'s `+`
                         and `span`'s guard; the upgrader's `portraits_planned`, `kit_positions`' `&&` (an area
                         `detailfix` changed since) and `export_label`'s archive words; `team_compiler`'s
                         `settings_form` `row` clamp. A sidekick slice from main, then the pipeline again. Read at
-                        `01ee975e7`: `open_in_file_manager` only calls the OS (an exclusion in `.cargo/mutants.toml`;
+                        `4e90f3196`: `open_in_file_manager` only calls the OS (an exclusion in `.cargo/mutants.toml`;
                         the tools' tests pass a recorder); `span`'s `EmptyWide` guard differs only in a group of wide
                         columns (an `export_grid` test); `show`'s `+` adds each row's gap to the scroll height; the
                         clamp differs on a negative `cpk_part_max_size`, drawn unchanged. Merged 2026-12-13
-                        (`1cd746a21`, merge `6eb78c857`): SWE-2 Flash Medium, 12:53 to 13:23 in
+                        (`779b85b20`, merge `48dec6810`): SWE-2 Flash Medium, 12:53 to 13:23 in
                         `4cc-studio-temp/sk_ck69surv`, landed first time: six tests, each seen failing on its
                         mutant, and the exclusion; the lead merged two of its test helpers into `face_cell`. The
                         three crates' checks passed in the worktree (`.tmp/lead_verify.log` there). The pipeline
                         again next
-                    - [x] **CK5C4F** the checkpoint pipeline again, run 2026-12-13 13:41 to 14:54 at `5c4f02bc`
+                    - [x] **CK5C4F** the checkpoint pipeline again, run 2026-12-13 13:41 to 14:54 at `59791e99`
                       (`.tmp/process/pipeline_r13.log`): the gates passed here and on Linux, and the checkpoint refs
-                      moved to `5c4f02bc`; the mutation run left 4 mutants alive
+                      moved to `59791e99`; the mutation run left 4 mutants alive
                       (`4cc-studio-temp/gate/mutants.diff/missed_all.txt`)
                       - [x] **5C4FSURV** those 4 survivors, each answered by a test or a ruling. The close prompt's
-                        sentence is gone since `ddd4c005a`: nothing to answer. The lead's, 2026-12-13: `match_share`'s
+                        sentence is gone since `361fbeaa7`: nothing to answer. The lead's, 2026-12-13: `match_share`'s
                         `to_lowercase` gets a test, seen failing on the mutant; `draw_topic`'s `>` at 358 a
                         line-pinned exclusion (it differs only for a paragraph exactly the pane's height);
                         `worn_destination`'s `&&` a test in the upgrader's `view/tests/detail.rs`: a boots folder
                         with no model, its wearer's face copied into his folder, shows no To (seen failing on `||`)
                         - [ ] **S1c5c4fsurv** its SWE-2 round (two tests and an exclusion, shipped code's tests),
                           joined to the next round on the help window
-                    - [x] **CKF697** the checkpoint pipeline again, run 2026-12-13 19:31 to 20:24 at `f697c5e76`
-                      (`.tmp/pipeline_f697c5e7.log`, `just pipeline --remote`), past ten commits touching code: the
+                    - [x] **CKF697** the checkpoint pipeline again, run 2026-12-13 19:31 to 20:24 at `cc0d6f22c`
+                      (`.tmp/pipeline_cc0d6f22.log`, `just pipeline --remote`), past ten commits touching code: the
                       gates passed here and on Linux (5,636 and 7,724 tests), and the mutation run left 10 mutants
-                      alive, so the checkpoint refs stay at `5c4f02bc`
+                      alive, so the checkpoint refs stay at `59791e99`
                       - [x] **F697SURV** those 10 survivors, each answered by a test or a ruling. The lead's,
                         2026-12-13: `export_grid`'s `row_log_lines` (four mutants) gets a test of its own, a row
                         whose Error two cells hold; `kit_positions`' `&&` on the hoisted inputs fails the hoist
@@ -11834,15 +11834,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         `open_in_file_manager`); `tick_reads`' stopped-read line (its `insert`, a stale
                         exclusion still naming the `push` it replaced, and its `+=`) is reached only by a read
                         whose thread panics. Each test seen failing on its mutants (`.tmp/lead/surv_red_*.log`),
-                        and the listings show the exclusions drop those mutants alone. Committed `4cbd738ea`: the
+                        and the listings show the exclusions drop those mutants alone. Committed `0fc5650dc`: the
                         two crates' tests, clippy, fmt and the text gates pass (`.tmp/lead/f697surv_verify.log`,
                         fmt after a rustfmt pass)
                         - [ ] **S1f697surv** its SWE-2 round (a test, a test widened and the exclusions; shipped
                           code's tests), joined to `S1c5c4fsurv`'s
-                    - [x] **CK4CBD** the checkpoint pipeline again, from 2026-12-13 at `4cbd738ea`
-                      (`.tmp/pipeline_4cbd738e.log`, `just pipeline --remote`), ended 21:37: the gates passed on
+                    - [x] **CK4CBD** the checkpoint pipeline again, from 2026-12-13 at `0fc5650dc`
+                      (`.tmp/pipeline_0fc5650d.log`, `just pipeline --remote`), ended 21:37: the gates passed on
                       both machines; 4 mutants missed in `export_upgrader`'s `gui_run.rs`, so the checkpoint
-                      stays at `5c4f02bc`
+                      stays at `59791e99`
                       - [x] **4CBDSURV** 2026-12-13, those 4 answered: two new tests in `view/tests/outcome.rs` kill
                         three. `a_run_shows_an_export_s_outcome_once_it_moves_past_it` kills `pass_exports(index)`
                         deleted. `a_read_that_ends_during_a_run_keeps_its_rows_from_the_run_s_later_events` (the PES
@@ -11851,12 +11851,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         deleted is equivalent with `run_keys` cleared beside it (green when planted): an exclusion
                         in `.cargo/extra_mutants.toml`. The unlocked version box is proposal P82
                         - [ ] **S14cbdsurv** its SWE-2 round (two tests and an exclusion; shipped code's tests)
-                    - [x] **CK4258** the checkpoint pipeline again, from 2026-12-13 21:57 at `4258f8211`
-                      (`.tmp/pipeline_4258f821.log`, `just pipeline --remote`): `stripline` and `4CBDSURV`.
+                    - [x] **CK4258** the checkpoint pipeline again, from 2026-12-13 21:57 at `7f3f80259`
+                      (`.tmp/pipeline_7f3f8025.log`, `just pipeline --remote`): `stripline` and `4CBDSURV`.
                       Ended 23:08: the gates passed; 6 mutants missed in `studio_core`'s `widgets/strip.rs`, and 2
                       of `export_upgrader` untested, its Windows recheck's baseline failing on
                       `the_save_field_takes_the_row_s_free_width` (the test folder's path, longer in the
-                      recheck's copy, left the field at its floor), so the checkpoint stays at `5c4f02bc`
+                      recheck's copy, left the field at its floor), so the checkpoint stays at `59791e99`
                       - [x] **4258SURV** 2026-12-13, those answered. The test's first case takes a short exports
                         path, seen red on a 120-character one. The strip's six had no test in `studio_core`,
                         only the Compiler's toolbar tests in another crate: three tests in `widgets/strip.rs`
@@ -11864,19 +11864,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         count's click opening the log on its lines) kill them, each seen red planted
                         (`.tmp/lead/p84perturb/strip_list.py`)
                         - [ ] **S14258surv** its SWE-2 round (four tests; shipped code's tests)
-                    - [x] **CK4258b** the checkpoint pipeline again over main, from 2026-12-13 23:35 at `bb1f87af2`
-                      (`.tmp/pipeline_bb1f87af.log`, `just pipeline --remote`): `4258SURV`, P84 and `s1detaillogfix`.
+                    - [x] **CK4258b** the checkpoint pipeline again over main, from 2026-12-13 23:35 at `b0362dacb`
+                      (`.tmp/pipeline_b0362dac.log`, `just pipeline --remote`): `4258SURV`, P84 and `s1detaillogfix`.
                       Ended 2026-12-14 00:54, exit 0: the checkpoint and the Linux gates passed; 7 mutants missed,
                       6 in `export_upgrader` (`gui_run.rs`' `append_event`, `finish_run`, `tick_reads`,
                       `pass_exports`; `lib.rs`' `close_prompt: false`) and `studio_core`'s `close_prompt` returning
                       `None` (`mutants.diff/missed_all.txt` in `4cc-studio-temp/gate`)
                       - [x] **BB1FSURV** those 7, each answered by a test or a ruling, merged 2026-12-14
-                        (`f3013f0ce`): five fail a new test (a cancel right after the first export, a cancelled run
+                        (`edafc03e2`): five fail a new test (a cancel right after the first export, a cancelled run
                         that wrote nothing, a run in flight drawing no close prompt, and the prompt's own module testing
                         its buttons and Escape); `tick_reads`' `read_len` mutant runs only on a panicked read and
                         `pass_exports`' `>=` recomputes the same rows, both excluded in `.cargo/mutants.toml`
                         - [x] **S1bb1fsurv** its SWE-2 round (five tests and two exclusions; shipped code's tests),
-                          brief `.tmp/s1bb1fsurv_brief.md`, in `4cc-studio-temp/review_tests` at `f3013f0ce`, ran
+                          brief `.tmp/s1bb1fsurv_brief.md`, in `4cc-studio-temp/review_tests` at `edafc03e2`, ran
                           2026-12-14 04:47 to about 05:07, ruled 05:18 (the rulings' "Round S1bb1fsurv"): 2 of 4
                           accepted, none on a real input, so the SWE loop ends. The lead's fixes, owing no round:
                           the cancel tests send an export's events in the upgrade's order (its end, then its
@@ -11887,10 +11887,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     - [x] **CK6AE7** the checkpoint pipeline over main past `CK4258b` (`just pipeline --remote`):
                       `a1autorunfix`, `rundrop`, `bb1fsurv` and `runbar`, merged since (the overseer's firing 242
                       found it not started). Ran 2026-12-14 02:29 to 03:35 (`.tmp/pipeline_ck6ae7.log`): the
-                      Linux gates passed (7,784 tests), `587a4f6a` passed the checkpoint, and 10 mutants survived
+                      Linux gates passed (7,784 tests), `bce0a854` passed the checkpoint, and 10 mutants survived
                       (the log's "missed or timed out" list, lines 2463-2473)
                       - [x] **6AE7SURV** the 10 survivors, each answered by a test or a ruling, by the lead,
-                        committed 2026-12-14 (`921a49ec6`): two fail a new test (a frame stamping a cell in flight moves the run
+                        committed 2026-12-14 (`080ba1c1f`): two fail a new test (a frame stamping a cell in flight moves the run
                         cells' version; a referee on the second line takes his task's outcome), and the label's
                         dropped run findings already fail `s1runcellsfix`'s test, each seen red on its mutant planted
                         by hand. Seven are excluded: `rows_version` at 0 or 1 and `poll`'s `*=` (the same poll moves
@@ -11900,21 +11900,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         clippy and fmt pass
                         - [ ] **S16ae7surv** its SWE-2 round (two tests and seven exclusions; shipped code's
                           tests), briefed (`.tmp/s16ae7surv_brief.md`, in `4cc-studio-temp/review_6ae7` at
-                          `e3da586d7`), to run once the rounds before it end
+                          `dfcf40771`), to run once the rounds before it end
                     - [x] **CK08aec2** the checkpoint pipeline over main past `CK6AE7` (`just pipeline --remote`,
-                      `.tmp/pipeline_08aec257.log`), started 2026-12-14 08:50 at `08aec2571`: the slices merged
+                      `.tmp/pipeline_0878cca8.log`), started 2026-12-14 08:50 at `0878cca89`: the slices merged
                       since, among them `sizes1`, `postruncheckfix`, `toolbar1` and `toolbar2`. Ended 10:18:
-                      `08aec257` passed the checkpoint and the Linux gates; the mutation pass over the diff left
+                      `0878cca8` passed the checkpoint and the Linux gates; the mutation pass over the diff left
                       102 survivors (`08AECSURV`)
                       - [ ] **08AECSURV** the 102 mutants that checkpoint missed, each to be answered by a test or a
-                        ruling (listed in `.tmp/pipeline_08aec257.log` after "missed or timed out"): 84 in
+                        ruling (listed in `.tmp/pipeline_0878cca8.log` after "missed or timed out"): 84 in
                         `export_grid`, `sizes1`'s code (the Sizes legend's layout arithmetic in `legend.rs`' `sizes`
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip. A
-                        sidekick slice from main past `1ea432cbd` (`sizes2a`'s merge, which changed `cells.rs`,
+                        sidekick slice from main past `329ccbfbd` (`sizes2a`'s merge, which changed `cells.rs`,
                         `check/live.rs` and `lib.rs` too): its line numbers are rechecked there first
-                    - [x] **BC79SURV** the 18 mutants the checkpoint at `bc799a428` missed, each answered by a test
+                    - [x] **BC79SURV** the 18 mutants the checkpoint at `e2f1bcd9a` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
                       case-blind matches; `read.rs`' kit-copy filters and an `||`; `gui_run.rs`' error lines; `view/mod.rs`'
@@ -11927,19 +11927,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         on its mutant; three excluded in `.cargo/extra_mutants.toml` with their reasons (`load_save`'s
                         `loose`, never read by the save's load; `unread_row`'s `ready`, unreadable until the loose
                         switch, `finish`; `tick_reads`' line, which needs the read's thread to panic), `--list`
-                        showing each matched. Merged 2026-12-13 (`f5d13909d`, merge `2d4b06474`): SWE-2 Flash,
+                        showing each matched. Merged 2026-12-13 (`9c362a162`, merge `4ba2eb296`): SWE-2 Flash,
                         10:26 to 10:50 in `4cc-studio-temp/sk_bc79upgrader`, landed first time; the lead reworded one
                         test comment `comment-refs` flagged. export_upgrader's tests, clippy, fmt and the text gates
                         pass (`.tmp/lead_bc79_verify.log` there)
                         - [ ] **S1bc79upgrader** its SWE-2 round (tests and the mutation table), joined to
                           `S1detailwindow`'s
                       - the Compiler's `request_repaint_after` in `tick`: answered by `s1autorunfix`'s test of the
-                        repaint (`afafa7637`)
+                        repaint (`7b5efef40`)
                     - [ ] **n1cic2look** an in-game look, on PES 21, at a face or boots of several `.model` parts
                       merged by the fix, where a shared bone took the parented part's parent (the rabilol folder of
                       MMRR's export is one): the model sits and moves right, in Edit mode. A run for SWE-2.1 High
                       (in-game driving), after the fix's last slice merges; `n1cic2` stays open until it is done
-                - [x] **S1n1cic1fix** its SWE-2.1 round over `9f55c276e`'s diff, the first of its loop: ruled
+                - [x] **S1n1cic1fix** its SWE-2.1 round over `677edd783`'s diff, the first of its loop: ruled
                   2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
                   `.tmp/lead/rulings_compilein.md` section "S1n1cic1fix"): 6 accepted (three stale texts, two test
                   gaps, a field no input varies), 2 rejected as edge cases, none on a real input, so the SWE-2.1
@@ -11947,7 +11947,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   `N1n1cic`
                 - [ ] **N1n1cic** Neon's round over `n1cic1fix` and `n1cic2` together, after `n1cic2` merges: one
                   paid round over both fixes, on Astra while Neon is set aside; it also takes `E2FBSURV`'s tests of
-                  the same tolerance (`79a7903a2`, `84c0e800f`)
+                  the same tolerance (`b7011e63e`, `42ac5ec7d`)
                 - [x] **n1cicinv** the investigation, one sidekick run (SWE-2 Flash), its report only, nothing
                   merged: done 2026-12-07 (report `.tmp/n1cicinv.notes.md` in `4cc-studio-temp/sk_n1cicinv`, a
                   throwaway probe calling the real `convert_part` on all 85 exports). Of 618 first conflicts per
@@ -11968,7 +11968,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               ten busiest stop on `team_name_unknown` or `texture_not_pow2`
           - [x] **ciD** textures, kits, logo, referee marker: `texture`, `kit`, `kit_layout`, `team_assets`,
             `referee_marker` (about 150 KB). Reviewed whole and closed 2026-12-07 with `n2cidfix`'s merge
-            (`194c06140`): Neon's round, SWE-2.1's loop of two rounds and Neon's second round, each with its fixes
+            (`65c53b6d6`): Neon's round, SWE-2.1's loop of two rounds and Neon's second round, each with its fixes
             merged. Round `N1ciD` ruled 2026-12-07 (`.tmp/lead/rulings_compilein.md`): 6
             of 13 accepted, one on real inputs (on PES 15-17 each WESYS-wrapped texture decompressed three times, a
             re-laid kit encoded whole), the rest the logo resampled on straight alpha, a stale spec sentence and doc
@@ -11976,14 +11976,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [x] **ciDfix** the round's fixes but the repeated work: every picture resample premultiplied and the
               straight one private (DECISIONS 2026-12-07, which closes the open issue of 2026-11-01), the Midcup
               colours' spec sentence, the chest and leg atlases' and the BC7 portrait's tests, `resolve_path`'s
-              doc. A sidekick slice (SWE-2 Flash) in `4cc-studio-temp/sk_cidfix` at `b031fbe18` (brief
+              doc. A sidekick slice (SWE-2 Flash) in `4cc-studio-temp/sk_cidfix` at `276fcbb48` (brief
               `.tmp/ciDfix.md`, resumed on `.tmp/ciDfix_r1.md`, report `.tmp/ciDfix.notes.md` there), ended
               2026-12-07 with every item done. The lead's review of the whole diff found nothing to change: every
               caller moved, each new test red on the straight resampler, the two logo pairs' shares 32 % and
               54 % (verdicts unchanged). The five crates' 2789 tests, clippy, fmt and the doc gates green
-              (`.tmp/lead/cidfix_verify.log`). Committed `e060b1225`, merged `5aeb0cf16`
+              (`.tmp/lead/cidfix_verify.log`). Committed `f2001d706`, merged `022cb140f`
             - [x] **ciDperf** `N1ciD-13`'s part 1: on PES 15-17 a WESYS-wrapped texture unwrapped once, not three
-              times. A sidekick slice (SWE-2 Flash) in `4cc-studio-temp/sk_cidperf` at `5aeb0cf16` (briefs
+              times. A sidekick slice (SWE-2 Flash) in `4cc-studio-temp/sk_cidperf` at `022cb140f` (briefs
               `.tmp/ciDperf.md` and `.tmp/ciDperf_r1.md`, reports `.tmp/ciDperf.notes.md` and
               `.tmp/ciDperf_r1.notes.md` there). Part 3 (a re-laid kit encoded only where it changes) was
               built, then re-ruled rejected by the lead and reverted: no real kit carries a `fox` or `pre-fox`
@@ -11991,9 +11991,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               hold one wrapped DDS each, too few to time (the lead's unchecked premise,
               `.tmp/lead/rulings_compilein.md`); the outputs are byte-identical. The portraits' decode took about
               2 ms over 21 portraits, so it stays. `team_compiler`'s 1740 tests, clippy and fmt green. Committed
-              `fbc6b8b18`, merged `980e37fdf`
+              `76547d574`, merged `3418b81fd`
             - [x] **S1ciD** the group's SWE-2.1 round over its fixed code, the five files read whole again, in six
-              parts of about 650 lines, in `4cc-studio-temp/review_cid2` at `da1fe6989` (briefs
+              parts of about 650 lines, in `4cc-studio-temp/review_cid2` at `6b0871711` (briefs
               `.tmp/s1cid_<a-f>.md` sharing `.tmp/s1cid_common.md`, findings `.tmp/s1cid_<part>.findings.md`
               there). Ruled 2026-12-07 (`.tmp/lead/rulings_compilein.md`): 6 of 28 accepted, one on real exports,
               so the loop goes on: since `ciDfix`, a re-arranged number atlas's transparent texels inside each glyph
@@ -12004,13 +12004,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               overseer caught it). Five tests that pass on wrong code also accepted; most rejections were edge cases
               the census rules out, or the sock re-layout, which no real kit reaches
               - [x] **s1cidfix** its fixes: the glyphs' transparent texels keep the source's fill colour, and the five
-                tests. A sidekick slice (SWE-2 Flash) in `4cc-studio-temp/sk_s1cidfix` at `5fe3b8c4b` (brief
+                tests. A sidekick slice (SWE-2 Flash) in `4cc-studio-temp/sk_s1cidfix` at `59a630ba4` (brief
                 `.tmp/s1cidfix.md`, report `.tmp/s1cidfix.notes.md` there), every item done. The lead's review
                 found the glyph test's clip unobservable on a Fox target (digit 2 overwrites digit 1's overflow)
                 and renamed the test to what it checks. `team_compiler`'s 1751 tests, clippy, fmt and the gates
-                green (`.tmp/lead/s1cidfix_verify.log`). Committed `8e06c8dfa`, merged `42982a83e`
+                green (`.tmp/lead/s1cidfix_verify.log`). Committed `9bedc3948`, merged `fca89fa23`
             - [x] **S2ciD** the group's second SWE-2.1 round, over the code as `s1cidfix` left it. Seven parts in
-              `4cc-studio-temp/review_cid2` at `83da3d07e` (briefs `.tmp/s2cid_<a-g>.md`, findings
+              `4cc-studio-temp/review_cid2` at `5fd3c5425` (briefs `.tmp/s2cid_<a-g>.md`, findings
               `.tmp/s2cid_<part>.findings.md` there). Ruled 2026-12-07 (`.tmp/lead/rulings_compilein.md`): 7 of 22
               accepted, none of reach (a), so the group's SWE-2.1 loop ends: five tests that pass on wrong code (one
               overridden copy fed, no PES 15-17 Midcup kit naming installed textures, the re-arranged atlas's
@@ -12020,12 +12020,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               (`.tmp/lead/portrait_mips_census.txt`), and no real DDS reaches `dds_to_ftex`'s refusals
               (`.tmp/lead/cube_census.txt`)
               - [x] **s2cidfix** its fixes, one sidekick slice (SWE-2 Flash) in `4cc-studio-temp/sk_s2cidfix` at
-                `1f0a093a4` (brief `.tmp/s2cidfix.md` there): the five tests (S2ciD-b-1, S2ciD-c-2, S2ciD-e-1,
+                `e125f1687` (brief `.tmp/s2cidfix.md` there): the five tests (S2ciD-b-1, S2ciD-c-2, S2ciD-e-1,
                 S2ciD-e-2, S2ciD-e-3) each fail on their wrong version, and the two doc comments (S2ciD-d-1,
                 S2ciD-d-3) carry their code's carve-outs; TC-KIT-35 covers PES 17 too, its test in
                 `prefox_kits.rs`. The lead removed a Fox-only bin from that test's install and saw it red again.
-                Verified (`.tmp/lead/s2cidfix_verify.log`), committed `2b0e73f28`, merged `3fa2bf977`
-            - [x] **N2ciD** Neon's second round over the group, at `3fa2bf977` in `4cc-studio-temp/review_cid2` (brief
+                Verified (`.tmp/lead/s2cidfix_verify.log`), committed `4008e6e61`, merged `23dcb8699`
+            - [x] **N2ciD** Neon's second round over the group, at `23dcb8699` in `4cc-studio-temp/review_cid2` (brief
               `.tmp/n2cid.md`, findings `.tmp/n2cid.findings.md` there). Ruled 2026-12-07
               (`.tmp/lead/rulings_compilein.md`): 4 of 5 accepted, none of reach (a), which ends the group's reviews:
               two kit tests that pass on wrong code (no `Full` kit over installed number textures; `kit_chest` and
@@ -12033,10 +12033,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               template's omission, the re-layout of the main texture alone); the unused texture hash under a
               bypassed cache is a nit fixed in passing
               - [x] **n2cidfix** its fixes, one sidekick slice (SWE-2 Flash) in `4cc-studio-temp/sk_n2cidfix` at
-                `3fa2bf977` (brief `.tmp/n2cidfix.md` there): N2ciD-1, N2ciD-2 (a `Full` kit over installed number
+                `23dcb8699` (brief `.tmp/n2cidfix.md` there): N2ciD-1, N2ciD-2 (a `Full` kit over installed number
                 textures, `kit_chest` and `kit_leg` each alone, each wrong version red), N2ciD-4, N2ciD-5 (the doc
                 comments as dictated) and the N2ciD-3 nit (no hash under a bypassed cache). Verified
-                (`.tmp/lead/n2cidfix_verify.log`), committed `810c97fb5`, merged `194c06140`; no round of its own
+                (`.tmp/lead/n2cidfix_verify.log`), committed `eddfca827`, merged `65c53b6d6`; no round of its own
           - [x] **ciE** pre-Fox outputs: `prefox_face`, `prefox_shared`, `prefox_common`, `prefox_split` (about
             190 KB). Round `N1ciE` ruled 2026-12-07: 4 of 12 accepted, none on a real input shown (a Fox model's
             team Common texture keeps its Fox path when converted for PES 15-17; the converted-material pointing
@@ -12044,15 +12044,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             as edge cases the census rules out
             - [x] **ciEfix** its fixes, owing no round: a converted FMDL's Fox Common paths pointed as their pre-Fox
               forms, the four copies of the pointing made one function, a doc and the split's tests. A sidekick
-              slice (SWE-2 Flash) in `4cc-studio-temp/sk_ciefix` at `b031fbe18` (brief `.tmp/ciEfix.md`, report
+              slice (SWE-2 Flash) in `4cc-studio-temp/sk_ciefix` at `276fcbb48` (brief `.tmp/ciEfix.md`, report
               `.tmp/ciEfix.notes.md` there), ended 2026-12-07 with every item done. Its one contradiction: the
               Fox long form is read in `point_materials`' shared fallback, so a member's `.mtl` naming one (the
               deep pass admits it as unchecked) is pointed too, where PES 15-17 could not read it as written:
               kept, and the lead reworded `point_materials`' doc and the spec sentence, which said only
               converted sets. `team_compiler`'s 1735 tests, clippy, fmt and the doc gates green
-              (`.tmp/lead/ciefix_verify.log`). Committed `8a6e265fa`, merged `f84dacc86`
+              (`.tmp/lead/ciefix_verify.log`). Committed `b6fb8a44c`, merged `38bfa120c`
     - [/] **gamefiles** `kit_config` and `fox2` (about 230 KB): the kit configs and Fox entity files the game reads.
-      In `4cc-studio-temp/review_gamefiles`, a worktree at `7ee3e2010`:
+      In `4cc-studio-temp/review_gamefiles`, a worktree at `3655d1d00`:
       - [x] **gfmap** the map of which file variants the two crates branch on, for the census its brief's Settled
         needs: a SWE-2 Flash search, 2026-12-07 (brief `.tmp/gf_map.md`, findings `.tmp/gf_map.findings.md`
         there): the kit config's WESYS wrapper and length, the sleeve bytes' named and raw values, the undecoded
@@ -12072,7 +12072,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `upchecks`. Briefed: `.tmp/lead/gfcensus.md` (recipe `kit-config-census`, the outcomes TSV of the census
         kit, a variant tally by where each config lies, the classes file `.tmp/gfcensus/kit_config_classes.tsv`
         copied to the gitignored `.census/`); a review tool, so one SWE-2.1 round. SWE-2 Flash, running since
-        2026-12-07 in `4cc-studio-temp/sk_gfcensus` on `sk/gfcensus` at `0338504f4` (brief `.tmp/gfcensus.md`,
+        2026-12-07 in `4cc-studio-temp/sk_gfcensus` on `sk/gfcensus` at `8f8210808` (brief `.tmp/gfcensus.md`,
         log `.tmp/gfcensus.run.log`, report `.tmp/gfcensus.notes.md` there); ended 2026-12-07. The lead read every
         file: a container is a `.bin` whose name contains `UniformParameter` (the fixtures' names do not start with
         it; a screenshot named after one is not one), and the docs said "starts with", reworded; a classes row with
@@ -12082,8 +12082,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`test_runner`, `extra_mutants`, `studio`'s binary). Wrong versions listed in
         `.tmp/lead/perturb_gfcensus.py`, both red; the example's 7 tests, the crate's, clippy and fmt pass, and
         nextest lists the example's tests with the crate's (`.tmp/lead/gfcensus_verify.log`). The module doc
-        cited the README's section, which the comment gate refuses: it names the recipe. Committed `278d7a64e`,
-        merged `e46585a70` (the `justfile` conflict with `upchecks`' recipe resolved by keeping both). What the
+        cited the README's section, which the comment gate refuses: it names the recipe. Committed `bf552290c`,
+        merged `4c84fe22e` (the `justfile` conflict with `upchecks`' recipe resolved by keeping both). What the
         census found, for the `kit_config` round's brief (the report's tally): 61
         real configs (29 distinct) carry a `name.y` of 40 to 63, past PES 2021's encode limit of 39, so they do not
         round-trip (the clamp); 92 distinct configs carry shirt model 255 and one 85, where `validate.rs`' doc
@@ -12091,10 +12091,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         spec's format table verifies two values; 63 distinct configs carry short-sleeve value 3, where the spec
         names Konami's 13 referee configs only; no loose config is WESYS-wrapped; one container on this PC has a
         duplicate entry name
-        - [x] **S1gfcensus** its one SWE-2.1 round over `278d7a64e` (a review tool), ruled 2026-12-07
+        - [x] **S1gfcensus** its one SWE-2.1 round over `bf552290c` (a review tool), ruled 2026-12-07
           (`.tmp/lead/rulings_gamefiles.md`): 9 of 11 accepted, none on a real input (untested arms, README
           sentences, three CONTRIBUTING rules: the test's temp file, the recipe's quoted arguments, a struct
-          lifetime). Ran in `4cc-studio-temp/review_gfcensus` at `e46585a70`
+          lifetime). Ran in `4cc-studio-temp/review_gfcensus` at `4c84fe22e`
           - [x] **gfcensusfix** the round's fixes, owing no round: a test per untested arm and a
             two-class tally, the README's search, coverage and regression-check sentences, no temp file, the
             searches in a script, `Census<W: Write>`. A sidekick slice (SWE-2 Flash, brief
@@ -12104,18 +12104,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             agreed (class `a` holds a config twice, so a count and a distinct count can differ; the fixtures
             README called the template's texture names empty, its bytes hold four, now named), and the census
             comment's allusion to an earlier editor (S1gfixa-b-2) reworded; tests, clippy, fmt green
-            (`.tmp/lead/gfcensusfix_verify.log`). Committed `c6a956db0`, merged `a2213497b`
+            (`.tmp/lead/gfcensusfix_verify.log`). Committed `f0db4de68`, merged `053cc5548`
       - [x] **N1gamefiles** Neon's round over `kit_config` read whole (`fox2` waits, as `gfmap` says), ruled
         2026-12-07 (`.tmp/lead/rulings_gamefiles.md`): 11 of 17 accepted, one on real configs: the encoder
         clamped Name Y to the old editor's ranges (39, and 33 on PES 15-20), so configs in game files and members'
         exports (up to 63; thousands at 34-37) reached the game changed where Red copied them as they were. Three
         decisions applied (DECISIONS 2026-12-07): Name Y written as read up to 63; unknown keys in `config.toml`
         refused; a zero winter collar not flagged. The loop goes on: `gfixa`, its SWE-2.1 round, then
-        `N2gamefiles`. Ran in `4cc-studio-temp/review_kitconfig` at `e46585a70`
+        `N2gamefiles`. Ran in `4cc-studio-temp/review_kitconfig` at `4c84fe22e`
         - [x] **gfixa** the round's fixes: Name Y's limit its field's 63, a zero winter collar no finding, unknown
           keys refused, two real configs as fixtures, tests that see each field and every derived texture name,
           the member's comments and docs. Briefed: `.tmp/lead/gfixa.md`. SWE-2 Flash, ran 2026-12-07 in
-          `4cc-studio-temp/sk_gfixa` on `sk/gfixa` at `85ff717b0` (log `.tmp/gfixa.run.log`, report
+          `4cc-studio-temp/sk_gfixa` on `sk/gfixa` at `2023a8e9f` (log `.tmp/gfixa.run.log`, report
           `.tmp/gfixa.notes.md` there). The lead read the whole diff: the Compiler's catalog entry for
           `kit_config_version_clamped` had lost its second case (a shirt pattern of 12 or more on PES 2015, which
           `deep/documents.rs`' `version_clamped` still reports): the lead's fix restores it, its two lines given
@@ -12123,9 +12123,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `docs/prototypes/help.js`, which a `studio` test compares and its Verify never ran. The lead's re-run
           (`.tmp/lead/gfixa_verify.sh`, log `gfixa_verify.log` beside it): that test red on the stale copy, green
           after `just draft-help`; `kit_config` and `team_compiler` 1,781 tests, clippy, fmt and the comment gate
-          pass. Committed `f4532c761`, merged `2a75bf5b9`
+          pass. Committed `0eec14814`, merged `fb85edb26`
           - [x] **S1gfixa** its SWE-2.1 round, in three parts (`kit_config`'s `lib.rs`, the rest of the crate, the
-            Compiler's side with the goldens' regeneration `1ff6d9eed`), ruled 2026-12-07
+            Compiler's side with the goldens' regeneration `9f5875a65`), ruled 2026-12-07
             (`.tmp/lead/rulings_gamefiles.md`): 10 of 12 accepted, none on a real input (two tests that pass on
             wrong code, an allusion to an earlier tool, texts calling a maximum a width, fixture READMEs and a test
             name that no longer match), which ends the SWE-2.1 loop. Ran in `4cc-studio-temp/review_gfixa`
@@ -12134,12 +12134,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               Flash, brief `.tmp/lead/gfixafix.md`); its wrong versions' failures pasted. The lead checked the
               table against the spec's bit table row by row, added the "kit config format" wording (the Compiler's
               message, the spec) with `help.js` redrawn, and renamed the test the report flagged; the two crates'
-              tests, clippy and fmt green (`.tmp/lead_verify.log` there). Committed `2d6d93e56`, merged `818175840`
-          - [x] **N2gamefiles** Neon's second round over `kit_config`, the rework since `e46585a70`, ruled
+              tests, clippy and fmt green (`.tmp/lead_verify.log` there). Committed `f198ad267`, merged `6790b8995`
+          - [x] **N2gamefiles** Neon's second round over `kit_config`, the rework since `4c84fe22e`, ruled
             2026-12-07 (`.tmp/lead/rulings_gamefiles.md`): 7 of 9 accepted, one on a real input (every upgraded
             `config.toml` says the winter collar runs from 1 while real configs carry 0), the rest tests passing
             on wrong code and texts still stating the version clamp: the loop goes on. Ran in
-            `4cc-studio-temp/review_kitconfig2` at `818175840`
+            `4cc-studio-temp/review_kitconfig2` at `6790b8995`
             - [x] **n2fix** the round's fixes: the winter collar's comment allows 0 (the upgrader's goldens with
               it), the texts about the clamp follow the field maxima, and the tests that passed on wrong code fail
               on it. A sidekick slice (SWE-2 Flash, brief `.tmp/n2fix.md` in `4cc-studio-temp/sk_n2fix`, report
@@ -12147,19 +12147,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               sentence said an installed config's value past its field's maximum is clamped, which a decoded
               config never holds; it now names the one case it can reach, a PES 15 shirt pattern of 12 or more.
               Three crates' 2,267 tests, clippy, fmt and the comment gate green (`.tmp/lead/n2fix_verify.log`).
-              Committed `6c7e9c2fa`, merged `1c9266e55`
-              - [x] **S1n2fix** its SWE-2.1 round, in `4cc-studio-temp/review_n2fix` at `1c9266e55`, ruled
+              Committed `2be9d8980`, merged `09248877c`
+              - [x] **S1n2fix** its SWE-2.1 round, in `4cc-studio-temp/review_n2fix` at `09248877c`, ruled
                 2026-12-07 (`.tmp/lead/rulings_gamefiles.md`): 4 of 5 accepted, none on a real input, which closes
                 the SWE-2.1 subloop (a catalog text, a doc comment and a test name still speaking of a version's
                 limit; a PES 15 test driving the Fox path)
                 - [x] **s1n2fixfix** its fixes, by the lead: the texts name the fields' maxima, the PES 15 test
                   goes through `loose_kit_configs` (red with that path hard-coded to PES 17); the crate's 1,731
                   tests, clippy, fmt and the comment gate green (`.tmp/lead/s1n2fixfix_verify.log`). Committed
-                  `4665bd175`, merged `ccc53a3ae`
+                  `f844df2fd`, merged `ad617919f`
               - [x] **N3gamefiles** Neon's third round over `kit_config` and the Compiler's kit config texts, in
-                `4cc-studio-temp/review_kitconfig3` at `ccc53a3ae`, ruled 2026-12-07 (`.tmp/lead/rulings_gamefiles.md`):
+                `4cc-studio-temp/review_kitconfig3` at `ad617919f`, ruled 2026-12-07 (`.tmp/lead/rulings_gamefiles.md`):
                 5 of 5 accepted, none on a real input, which closes Neon's loop over the kit configs: `help.js` not
-                regenerated after `4665bd175` changed a catalog row (`studio`'s help test failing on main), two
+                regenerated after `f844df2fd` changed a catalog row (`studio`'s help test failing on main), two
                 texts still calling a value past its maximum "out of range", the clamp row's second clause, and a
                 test wearing no collar
                 - [x] **n3fix** its fixes, by the lead, owing no round, in `4cc-studio-temp/sk_n3fix`: the texts
@@ -12168,16 +12168,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   from the installed bytes) red, the clamp reported twice. A whole-repository search for "out of
                   range", "such a value" and "one past its maximum" left no hit stating the old rule.
                   `kit_config` and `team_compiler`'s 1785 tests, clippy, fmt green (`.tmp/lead/n3fix_verify.log`).
-                  Committed `6de8f9352`, merged `2c42fc82a`
+                  Committed `53c1d37d6`, merged `e3dc05cfd`
                 - [x] **HELPGATE** the control for `N3gamefiles-1`: `commit.py` runs `scripts/gates/draft_help.py`
                   (`studio`'s help test) for a commit changing a message catalog without `help.js`, and refuses
                   when it fails. Three tests, each wrong version red (`.tmp/lead/helpgate_perturb.py`), 78 tests
-                  green on Windows and Linux. Committed `c08ce3c4d`. Removed 2026-12-11 on the maintainer's
+                  green on Windows and Linux. Committed `7693b6e58`. Removed 2026-12-11 on the maintainer's
                   answer to the overseer's question (`gate-for-a-review-catch`): a slip met once needs no
                   gate, and a failing test is not real use (DECISIONS that day); `commit.py`'s 79 tests pass on
                   Windows and Linux without it
                   - [x] **S1helpgate** its one SWE-2.1 round, with `FLASHCALL`'s, in
-                    `4cc-studio-temp/review_helpgate` at `c08ce3c4d`, ruled 2026-12-07
+                    `4cc-studio-temp/review_helpgate` at `7693b6e58`, ruled 2026-12-07
                     (`.tmp/lead/rulings_gamefiles.md`): 6 of 7 accepted, one of reach (a): three tools keep their
                     catalog rows in `messages.rs`, which the gate missed; it also passed a regenerated `help.js`
                     left out of the commit and, on Linux, a run in which no test ran. Its fixes owe nothing
@@ -12215,12 +12215,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     save). Tier 2, one Neon round each: `sk/findings`' other slices (`check`'s findings and their texts), `sk/pitch`,
     `sk/portraits`, `sk/firstrun`, `sk/rulesundo`, `sk/music` (which warcry plays, not a file the game reads) and
     `sk/aatfplayer` with `sk/aatflist`
-  - [ ] **A1findings** `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `842fdbec1` to
-    `6a6e40823` but `cdadd78f0`), `collars` (`0ccfaa880`, `0325c52b9`, `9e1ecf8c0`), `kitconfigs` (`d97da18cd`,
-    `4edfaf406`), `conflict` (`ad2db5171`, `8026cc9a1`), `fmdl` (`1f594ccca`, `44564e8d5`), `variants` (`d1ecc2b87`), `kits`
-    (`962aa1cb3`, `e8ddc03d8`), `parts` (`2a7e9427d`, `c3022727c`), `closest` (`384a287dc`, `6767eedac`, `343d71861`),
-    `warnings` (`misplaced` `5803d0aab` and `nokits` `a83aabe31`), `context` (`634b4c787`, `5b313fee1`), `phrase`
-    (`6cb658b9e`, `cdadd78f0`). Next in the Codex queue after `A2ushell1`, ahead of the shell's and the
+  - [ ] **A1findings** `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `7dbd38e31` to
+    `7715f74e2` but `4dc549ffc`), `collars` (`ed0109941`, `0ed696aec`, `88fa85aab`), `kitconfigs` (`e5d8a9035`,
+    `c6d705b58`), `conflict` (`f09c5e7f8`, `5613446a8`), `fmdl` (`82872d440`, `87226755e`), `variants` (`e37fa2a42`), `kits`
+    (`f248627b0`, `6100efe19`), `parts` (`b70114d38`, `d998afb20`), `closest` (`4891ac973`, `c194db56a`, `cfd4b8a93`),
+    `warnings` (`misplaced` `ed31a2ee1` and `nokits` `04e01aecd`), `context` (`4c34e690c`, `97f959c0f`), `phrase`
+    (`a7fa68b84`, `4dc549ffc`). Next in the Codex queue after `A2ushell1`, ahead of the shell's and the
     Save editor's other rounds: `sk/findings` merges only once they are done, and the Compiler's later
     slices for 0.1.0 wait for that merge (`REL010/scope`). `sk_squad_s3b/.tmp/a1findings.md` is the
     first draft, over the whole branch: its wording is the model, and each round's brief covers one
@@ -12235,7 +12235,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       3 nits, 7 rejected, so Astra's loop on `marker` ends; the closing fixes owe no round
       - [x] **a1markerfix** those fixes, one Flash Medium slice: the marker gets the Common textures' header
         checks; five texts, three tests and the parity script's referee rule corrected; three nits. Committed
-        2026-12-12 on `sk/findings` (`c8dc16d4f`), landed first time. The sidekick showed the brief's check
+        2026-12-12 on `sk/findings` (`09a1f2cdb`), landed first time. The sidekick showed the brief's check
         test could not hold (a BC6H file passes the header checks and only its conversion fails, as for any
         Common texture), so that test uses a signed BC5 file the probe refuses. The lead's review: the
         sidekick's three hardened tests seen red on the wrong versions the brief named (the template's kit
@@ -12245,7 +12245,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/brief_a1markerfix.md`), it ran from 18:18 with a stop on the free models' hourly limit
         (`FREELIMIT`), its report `.tmp/brief_a1markerfix_cont.md.notes.md` there
     - [x] **collars** its round: briefed in `4cc-studio-temp/sk_squad_s3b` (`.tmp/a1collars.md`, diff
-      `.tmp/a1collars.diff`, 85 KB, its three commits), the worktree at `c8dc16d4f`; run on Codex XHigh from
+      `.tmp/a1collars.diff`, 85 KB, its three commits), the worktree at `09a1f2cdb`; run on Codex XHigh from
       2026-12-12 22:28 to 22:42. Ruled
       22:47 (the lead's rulings file, "Round A1collars"): 9 accepted, none on a real input, 4 rejected, so
       Astra's loop on `collars` ends; the closing fixes owe no round
@@ -12257,15 +12257,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         bin p1, TC-CMN-12's `check` and player, `/a/` with no conflict, a passed-over file reporting nothing),
         each red run's failure pasted. For the glTF collar's test, a `DropExport` disposition left out nothing more, so
         a version that drops the player was run instead. The lead reworded the catalog row's `when` for members.
-        Committed 2026-12-12 (`cb75fe83d`): team_compiler's 1,047 and its CLI suite's 683 tests, clippy and fmt
+        Committed 2026-12-12 (`8222312e5`): team_compiler's 1,047 and its CLI suite's 683 tests, clippy and fmt
         clean
     - [x] **conflict** its round: briefed in `4cc-studio-temp/sk_squad_s3b` (`.tmp/a1conflict.md`, diff
-      `.tmp/a1conflict.diff`, 42 KB, its two commits), the worktree at `cb75fe83d`; run on Codex XHigh
+      `.tmp/a1conflict.diff`, 42 KB, its two commits), the worktree at `8222312e5`; run on Codex XHigh
       2026-12-13 04:05 to 04:16. Ruled 04:22 (the lead's rulings file, "Round A1conflict"): 8 of 16 accepted,
       none on a real input, so Astra's loop on `conflict` ends; the closing fixes owe no round
       - [x] **a1conflictfix** those fixes, one SWE-2 Flash Medium slice on `sk/findings` in `sk_squad_s3b`, ran
         2026-12-13 04:28 to 04:39 (log `.tmp/sk_a1conflictfix.log`), landed first time, the lead's review changing
-        nothing; committed on `sk/findings` (`41b2c2cb7`): team_compiler 1,047 and its CLI suite 682, clippy and
+        nothing; committed on `sk/findings` (`538b5e8da`): team_compiler 1,047 and its CLI suite 682, clippy and
         fmt clean. What it delivered:
         four tests made to fail on their wrong versions (equal-size pictures, an identical path first, the
         whole findings list, TC-TEX-18's second export checked), two orientations made rows of one test, three
@@ -12278,12 +12278,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **HELDA1/one** 2026-12-11, ruled by the maintainer (`ANSWERS1211`): the four stay merged in
     `sk/findings` and the six keep their own branches. The squad slices' five worktrees made one (the maintainer, 2026-12-06): `sk/firstrun`,
     `sk/aatfplayer`, `sk/shirtnum` and `sk/rulesundo`, built in them, are merged into `sk/findings` (merges
-    `d26954c00` to `8ecc2f3cb`; one plan-text conflict kept the held branch's wording plus main's later sentence),
+    `895713460` to `155abe822`; one plan-text conflict kept the held branch's wording plus main's later sentence),
     and the four worktrees other than `sk_squad_s3b` are removed, their branches kept (C: from 46 to 124 GB free).
     The rounds above still read each slice's own range. The workspace tests on the merged `sk/findings` passed
     2026-12-06 (`sk_squad_s3b/.tmp/one_tests.log`: 7,288 passed, none failed, 6 ignored)
   - Before the held branches merge, `.tmp/lead/held_id_clash.py` lists any scenario ID that two unrelated ones add. On
-    2026-12-05 it found none left once `sk/cttarget`'s SE-GUI-110, which `sk/pitch` also took, became 112 (`149c45a0a`)
+    2026-12-05 it found none left once `sk/cttarget`'s SE-GUI-110, which `sk/pitch` also took, became 112 (`074ec9d5a`)
 
 - [/] **REL010** Release 0.1.0, the next release (plan "Releases", "Release 0.1.0"; DECISIONS 2026-12-12
   "No 0.0.3"): cut at Phase 8's close, its first need the Compiler and the Export upgrader working in full in
@@ -12291,7 +12291,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   changelog, the manual checks) carry on toward it. Main's version is `0.1.0-dev` since 2026-12-12.
   - [x] **scope** 2026-12-12, what the Compiler's and the Export upgrader's views still lack to work in
     full, read from their plans' Acceptance sections, their drafts and Phase 8's list. A SWE-2 Flash
-    search mapped it from `c49222cdc` (`4cc-studio-temp/search_rel010scope/.tmp/rel010scope.findings.md`:
+    search mapped it from `3a300e073` (`4cc-studio-temp/search_rel010scope/.tmp/rel010scope.findings.md`:
     each TC-GUI and EU-GUI scenario with its test or none, what each view's code holds, the shared
     pieces neither has). The Compiler's window lacks the slices of `GRID/rest`; of its 35 TC-GUI
     scenarios, 16 have no test. The Export upgrader's window is a placeholder line, none of its 12
@@ -12317,7 +12317,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`RunLog`'s thread, its event drain and its closing lines) is `pub(crate)` in `team_compiler`,
       so the slice is cut in two, both on SWE-2 Flash Medium:
       - [x] **share** the run's mechanics moved into `studio_core` as `CommandRun`, the Compiler on it,
-        its tests unchanged. Merged 2026-12-12 (`sk/euviewshare`, `724a13483`): Flash Medium, landed first
+        its tests unchanged. Merged 2026-12-12 (`sk/euviewshare`, `a07fdbfa4`): Flash Medium, landed first
         time. The lead's review found one wrong fact, the comment on `poll`'s order (the end checked before
         the last drain is what matters, not the join), fixed; and one brief error, its first test's named
         wrong version, which cannot fail on that test's input (M5: the sidekick ran the one that can, no
@@ -12346,14 +12346,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         cases the plan left open, decided 2026-12-12 (DECISIONS): a run that writes no export ends with an
         error notice and leaves the button plain, kept by the maintainer on `ui_decisions.html`
         (`eu-no-export-written`) with the wording `No export upgraded: check the log` (DECISIONS 2026-12-12). Merged 2026-12-12 (`sk/euviewview`,
-        `8245595a3`): SWE-2 Flash Medium from 19:56, landed first time. The lead's review moved two tooltips
+        `33c1952a9`): SWE-2 Flash Medium from 19:56, landed first time. The lead's review moved two tooltips
         written twice into one string each and the tests' reference upgrade and Upgrade click into helpers,
         seen red through the helper on a run writing into a fixed `exports`. The window's own error state
         ("The folder cannot be read") has no test; the brief ordered none. Tests: export_upgrader 332, its
         CLI suite 155, the golden 3; clippy and fmt clean. Brief and report in `4cc-studio-temp/sk_euviewview`
         (`.tmp/brief_euviewview.md`, `.tmp/brief_euviewview.notes.md`)
         - [/] **S1euviewview** its SWE-2 loop's first round (shipped code), then Astra's, with `share`'s.
-          Briefed in `4cc-studio-temp/review_s1euviewview` at `ce28a6fe1`, so it reads the window as the
+          Briefed in `4cc-studio-temp/review_s1euviewview` at `879f20aa5`, so it reads the window as the
           later commits left it, in three parts, each started when the round before it ends: the slice's
           code (`.tmp/s1euviewview_a.md`, run 2026-12-13 02:03 to 02:33), its tests
           (`.tmp/s1euviewview_b.md`, run 02:34 to 03:26), and the fixes `euviewlookfix` and `euviewrelookfix`,
@@ -12373,15 +12373,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             Medium 2026-12-13 04:02 to 04:32 in `4cc-studio-temp/sk_euviewviewfix` (brief and report
             `.tmp/brief_euviewviewfix*.md` there), landed first time. The lead's review dropped the empty
             state's `set_min_width`, which the sidekick showed no test could fail on (the frame fills the row
-            without it). Merged 2026-12-13 04:45 (`3363a34c7`, merge `f577b6c83`): export_upgrader 333, 155 and
+            without it). Merged 2026-12-13 04:45 (`5080e3f82`, merge `7649d1240`): export_upgrader 333, 155 and
             3, studio_core 675; clippy and fmt clean
           - [ ] **S2euviewview** the loop's second round (shipped code), over `s1euviewviewfix`. Briefed
-            2026-12-13 in `4cc-studio-temp/review_s2euviewview` at `49191c6d7`, in two parts, each started when
+            2026-12-13 in `4cc-studio-temp/review_s2euviewview` at `1a2602e2e`, in two parts, each started when
             the round before it ends: the code (`.tmp/s2euviewview_a.md`), the tests (`.tmp/s2euviewview_b.md`),
             the first round's rulings copied beside them; queued behind `S1cancelstop`
         - [/] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
           each notice, walked in from the sidebar as a tester's build shows it. Seen 2026-12-12 on the
-          `look_grid` build at `ccb771b42` (`.tmp/lead/euviewlook/`: `b_empty.png` beside `draft_empty.png`,
+          `look_grid` build at `f7b875748` (`.tmp/lead/euviewlook/`: `b_empty.png` beside `draft_empty.png`,
           `b_one.png` beside `draft_few.png`, `b_run1.png`, `b_run3_1.png`; drafts from
           `.tmp/lead/euviewlook_draft.py`), `co Spring` from the upgrader's fixtures in the portable copy's
           `old_exports`. As built and ruled: the row's old name alone, the success notice "Upgraded 1 export"
@@ -12408,7 +12408,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [x] **S1euviewlookfix** its SWE-2 round (shipped code), `euviewrelookfix`'s commit with it: ran
               as `S1euviewview`'s part C, ruled 2026-12-13 03:57
             - [x] **euviewrelook** the three seen fixed in a built window beside the draft: 2026-12-13 on the
-              `look_grid` build at `3d5ec708c` (`.tmp/lead/euviewrelook/`: `b_refused.png`, a run refusing `co
+              `look_grid` build at `01a66e3b2` (`.tmp/lead/euviewrelook/`: `b_refused.png`, a run refusing `co
               Spring`, its output folder already there: `Error - co Spring - the output folder … already
               exists`, no blank lines; `b_empty.png` beside `euviewlook/draft_empty.png`, `old_exports` renamed
               aside for it: no heading, the dashed frame the list's width, both lines centred). One difference
@@ -12433,7 +12433,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         time. The lead's review dropped `ExportRead::findings`, which only the tests called, with its
         `expect(dead_code)` (the `view` slice adds it with its first caller), and corrected a moved comment
         that had the read refusing an existing output folder; the order test seen red on the write sending
-        the root findings before the heading. Merged 2026-12-13 (`8bda009bf`, merge `7382932c4`):
+        the root findings before the heading. Merged 2026-12-13 (`1a8673315`, merge `93a5c060d`):
         export_upgrader 335, 155 and 3; clippy and fmt clean
         - [ ] **S1euviewcellsread** its SWE-2 round (shipped code)
       - [/] **view** the window reading each export on a thread through that read, and its Grid look's
@@ -12443,7 +12443,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           text changes) and drawn as a grid row: its label, the Face line's player cells and portraits
           cell, the findings placed by the old folder holding them, the states Not read yet, Reading,
           Ready, Warning and Error, the legend; Upgrade enabled once an export is ready. SWE-2 Flash, in
-          `4cc-studio-temp/sk_euviewcells` from `36cd740a7` (brief `.tmp/brief_euviewcells_rows.md` there).
+          `4cc-studio-temp/sk_euviewcells` from `4aec674ff` (brief `.tmp/brief_euviewcells_rows.md` there).
           Its first run, 05:58 to 06:06, stopped on the brief's error: the crate did not depend on
           `export_grid` and the brief left `Cargo.toml` out of its files (M6, a capability the brief granted
           that the code lacked; no control beyond the stop the brief asks for, which cost a free run eight
@@ -12453,12 +12453,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           real leftover; a run test given a ready export, since Upgrade now needs one; the referee half of
           the no-save test made to fail on a refused read, seen red on the save passed to referee exports;
           a panicked read's log line has no test (no seam, as the Compiler's). Merged 2026-12-13
-          (`100ebdee9`, merge `3dcc46a38`): export_upgrader 341, 155 and 3 in the worktree, clippy and fmt
+          (`c7640fce6`, merge `0b559f37d`): export_upgrader 341, 155 and 3 in the worktree, clippy and fmt
           clean (`.tmp/lead_rows_verify.log` there); export_upgrader's and studio's tests passed on main
           (`.tmp/lead/main_rows_verify.log`)
           - [/] **rowslook** the grid in the built window beside the draft's `grid()`: the legend, a read
             export's Face line, a message row, the Reading paint while a read runs. Taken with `lineslook`
-            2026-12-13 on the `look_grid` build at `bbef45232` (`.tmp/lead/lineslook/`: `b_more.png`, the PES 2020
+            2026-12-13 on the `look_grid` build at `cfdf14ff8` (`.tmp/lead/lineslook/`: `b_more.png`, the PES 2020
             save refusing `/bag/` and `/kfg/`; `b_2021.png`, PES 2021's save reading all three; the draft's
             `draft_grid.png`). The legend and the Face line match. Differences: a label covers only its Face line,
             where the draft's spans the row's three; no gap between exports, where the draft leaves 6 points;
@@ -12468,19 +12468,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [x] **cellslookfix** the label as tall as its row's lines, a 6-point gap between exports, the worn
               IDs at 9 points and the team files' cells and the count at 10, as the draft's `id4` and `word`
               (the cells' usual 11 spills a four-digit ID past its square). SWE-2 Flash 2026-12-13 07:59 to 08:15
-              in `4cc-studio-temp/sk_euviewcells` at `c5c126408` (brief `.tmp/brief_cellslookfix.md` there,
+              in `4cc-studio-temp/sk_euviewcells` at `75d93a65e` (brief `.tmp/brief_cellslookfix.md` there,
               report `.tmp/brief_cellslookfix.notes.md`), each new test seen red on its wrong version. The brief
               took every Compiler row as one line; the Compiler's referee row has two, so its label grew and a
               Compiler test failed, which the sidekick reported. The lead made a label span its lines only in a
               grid with line names, as the Compiler's draft keeps the referee label one square high, the label
               test gaining the referee case, seen red on the label spanning in every grid (M1: the brief's
               list of the Compiler's row shapes was recalled, not searched; no control: caught by the
-              Compiler's own test before the merge). Merged 2026-12-13 (`5a122f3a2`, merge `7bf72bbf4`):
+              Compiler's own test before the merge). Merged 2026-12-13 (`a513ced24`, merge `8a43c0dcb`):
               export_grid 95, team_compiler 1138, 706, 1, 3 and 2, export_upgrader 346, 155 and 3, clippy and
               fmt clean (`.tmp/lead_cellslookfix_verify.log` there). Its review rides with
               `S1euviewcellslines`
               - [x] **cellsrelook** the four seen fixed in a built window beside the draft: 2026-12-13 on the
-                `look_grid` build at `7bf72bbf4` (`.tmp/lead/lineslook/b_relook.png`, zoomed in
+                `look_grid` build at `8a43c0dcb` (`.tmp/lead/lineslook/b_relook.png`, zoomed in
                 `b_relook_zoom.png`): each label spans its three lines, 6 points stand between exports, the
                 four-digit IDs sit inside their squares, and Note, Logo and Common are a size under the slots'
                 numbers, as the draft's `draft_grid.png`
@@ -12490,11 +12490,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           the label (one finding, one cell: DECISIONS 2026-12-13). Its code map: a SWE-2 Flash search,
           2026-12-13 06:44 to 06:47 in `4cc-studio-temp/search_euviewcells` (findings
           `.tmp/lines_search.md.findings.md` there). SWE-2 Flash, in `4cc-studio-temp/sk_euviewcells`
-          from `8730c1b30` (brief `.tmp/brief_euviewcells_lines.md` there). Its first run, 06:59 to 07:22,
+          from `14a0f0967` (brief `.tmp/brief_euviewcells_lines.md` there). Its first run, 06:59 to 07:22,
           built the slice; the lead's review (`.tmp/lead/rulings_lines.md`) sent one rework, resumed 07:26 on
           `.tmp/brief_euviewcells_lines_r1.md`: the team files in one table, the tests' copied setup shared,
           and a test of the three empty places no test reached; it ended 07:32, landed as asked, and the lead
-          corrected one test helper's doc. Merged 2026-12-13 (`65b6401b7`, merge `cfe9e4f5a`): export_upgrader
+          corrected one test helper's doc. Merged 2026-12-13 (`24c78f03f`, merge `bf3b93b1c`): export_upgrader
           345, 155 and 3, export_grid 92, aesthetics_export 262, team_compiler's all passing, clippy and fmt
           clean (`.tmp/lead_lines_verify.log` there; main's code identical to the branch's)
           - [x] **lineslook** the three lines in the built window beside the draft's `gridRows`: worn IDs, a
@@ -12515,14 +12515,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             words (one home with its legend), no top box, From and To, the Error note on every cell of an export
             with an Error, Open the old folder on the export's folder whichever cell, and a double-click on the
             cell's first old path, through a file manager both tools share (`WindowLook` on `Columns`; a cell's
-            `title`, `from`, `to`, `notes`). Merged 2026-12-13 (`19e36bd9f`, merge `59bbf3bd9`): SWE-2 Flash,
+            `title`, `from`, `to`, `notes`). Merged 2026-12-13 (`99569d704`, merge `3e0a8c045`): SWE-2 Flash,
             08:44 to 09:20 in `4cc-studio-temp/sk_euviewcells`, landed first time, each test seen red on its
             wrong version; the lead reworded two docs. export_grid 100, export_upgrader and team_compiler
             passing, clippy, fmt and the text gates clean (`.tmp/lead_detailwindow_verify.log` there). Its look
             beside the draft is owed with `paths`
             - [ ] **S1detailwindow** its SWE-2 round (shipped code), with `S1detailpaths`, `detailfix` and
-              `S1bc79upgrader`: four parts over `59bbf3bd9^1..9fd208870`, each a round of its own, briefs in
-              `4cc-studio-temp/review_detail` at `9fd208870`, five parts re-split under ~650 diff lines each (the
+              `S1bc79upgrader`: four parts over `3e0a8c045^1..ce59f5840`, each a round of its own, briefs in
+              `4cc-studio-temp/review_detail` at `ce59f5840`, five parts re-split under ~650 diff lines each (the
               overseer, firing 228, found the first split's three parts over it): `.tmp/s1detail_a.md` the frame's
               code (610), `_b` `grid_rows.rs` alone (727, one module), `_c` the frame's tests in both crates, `_e`
               the cells' paths tests and the kit pairing, `_d` the mutants' tests and exclusions (519). Under `accounts.md`, while no Devin sidekick runs, each part's
@@ -12559,11 +12559,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 `.tmp/lead/cfix_fulltest.log`). `verify_slice.py` now prints every `test result:` line
                 - [ ] **S1verifycounts** that change's SWE-2 round (a script: one round)
               - [x] **s1detailefix** part e's fixes, a Flash sidekick slice from 2026-12-13 17:54 to 18:24 in
-                `4cc-studio-temp/sk_detailefix`, branch `sk/detailefix` at `01dc63dc3` (brief `.tmp/brief_detailefix.md` there,
+                `4cc-studio-temp/sk_detailefix`, branch `sk/detailefix` at `f89ad161c` (brief `.tmp/brief_detailefix.md` there,
                 report `.tmp/brief_detailefix.notes.md`), landed first time, each test seen red on its wrong version; its
                 one contradiction held: the view test of the hoist needs three kits, a Full export's empty `g1`
                 counting. The lead reworded a comment, shared the left-out test's setup and moved a line-pinned
-                mutant exclusion the new field shifted. Merged 2026-12-13 (`b4b6a29a9`, merge `e301c86df`):
+                mutant exclusion the new field shifted. Merged 2026-12-13 (`fec4b787a`, merge `a450061c6`):
                 export_upgrader's 386 unit, 155 CLI and 3 golden tests, clippy, fmt and the text gates pass
                 (`.tmp/lead/efix_verify.log`). Its items: each kit's inputs hoisted to `Kits/all/`
                 kept by the kit step and listed in its cell's From (-12), and the tests: both wearers' windows (-1),
@@ -12572,7 +12572,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 entry and the kit From read as one ordered list (-6, -11), a gloves case (-7), two Common files
                 (-8), the nit -9. Before `outcome`'s slice, which also touches `grid_rows.rs`
               - [ ] **S2detaile** part e's second round, over `s1detailefix`: briefed 2026-12-13 in
-                `4cc-studio-temp/review_detaile2` at `124d8a830`, two parts (`.tmp/s2detaile_a.md` the code and the
+                `4cc-studio-temp/review_detaile2` at `13feaacf2`, two parts (`.tmp/s2detaile_a.md` the code and the
                 kit tests, 122 diff lines and the file's lines 864-1128; `_b` the other paths tests, about 445),
                 the first round's rulings copied in as `.tmp/s1detaile_rulings.md`; queued after `S1detaillog`
               - [x] **s1detaildfix** part d's fixes, the lead's, no round of their own: the parse-error test
@@ -12588,14 +12588,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             list, no double-click), as the draft's `oldExport` and `detailPanel` give them. A worn cell's To is
             read from the planned writes: the link in the wearer's folder, else his folder when the folder
             moved, else none (a folder with no model). The draft gained the sentence for one wearer whose
-            folder stays shared (PES 2015 to 2017, or a clash: `2f2c2c0ce`), and /egg/'s Clogs as its case
-            (`kept`). Merged 2026-12-13 (`792d4fc98`, merge `379835dc1`): SWE-2 Flash, 09:51 to 10:13 in
+            folder stays shared (PES 2015 to 2017, or a clash: `d0e9c048b`), and /egg/'s Clogs as its case
+            (`kept`). Merged 2026-12-13 (`02f21038f`, merge `904d87472`): SWE-2 Flash, 09:51 to 10:13 in
             `4cc-studio-temp/sk_detailpaths`, landed first time, each test seen red on its wrong version but the
             Note's To (its wrong version, every root file, cannot differ on a team export). export_upgrader,
             export_grid, clippy, fmt and the text gates pass (`.tmp/lead/detailpaths_verify.log`)
             - [ ] **S1detailpaths** its SWE-2 round (shipped code), with `S1detailwindow`'s
             - [x] **detaillook** both slices' windows beside the draft's: each kind of cell pinned in the built
-              window on the portable copy's three exports (`look_grid` at `379835dc1`), the draft's /egg/ beside
+              window on the portable copy's three exports (`look_grid` at `904d87472`), the draft's /egg/ beside
               it (`.tmp/lead/detaillook/`, `b_*.png` and `d_*.png`). The build draws the Compiler's window, as
               DECISIONS 2026-11-22 chose; the draft predated that and now takes the same form, with `/` in paths
               and Red's kit config names (DECISIONS 2026-12-13). One difference goes to `detailfix`, two to the
@@ -12604,9 +12604,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               rather than copying it, so the brief's "each planned Copy" rule misses it (the brief's own
               error; an FTEX texture converted to DDS is missed the same way). After `bc79upgrader` merges (it
               owns the tests), before `S1detailpaths`, which then covers it. SWE-2 Flash, from 2026-12-13
-              10:58 in `4cc-studio-temp/sk_detailfix` at `2d4b06474` (brief `.tmp/brief_detailfix.md` there),
+              10:58 in `4cc-studio-temp/sk_detailfix` at `4ba2eb296` (brief `.tmp/brief_detailfix.md` there),
               ended 11:10; reviewed: every kit write made from one input is paired, the config-first order
-              seen red; verify-slice passed; merged 2026-12-13 as `9fd208870`
+              seen red; verify-slice passed; merged 2026-12-13 as `ce59f5840`
             - [ ] **leftout-window** the left-out window's list, per file with its own reason (the draft) or a
               finding per file (the build): waits for the maintainer (`questions.html`)
             - [ ] **portraits-paths** the portraits cell's From and To, the draft's one file pattern or the
@@ -12614,13 +12614,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               for the maintainer (`questions.html`)
           - [x] **log** the read's findings as log lines (`Severity - /team/ - code at <old path>`), each acting
             for its cell (hover, click), and Copy messages on the label from those lines. Its code map: a SWE-2
-            Flash search from 2026-12-13 16:25 in `4cc-studio-temp/search_eulog` at `538d7ae06` (brief
+            Flash search from 2026-12-13 16:25 in `4cc-studio-temp/search_eulog` at `97676a6cd` (brief
             `.tmp/eulog_search.md`, findings `.tmp/eulog_search.md.findings.md` and its report there), ended
             16:30. The draft's `seedLog` now lists the read's left-out Warnings too, by the plan's "each finding
             stands on one cell, the one its log line acts for" (no commit gave a reason for keeping them to the
             run's end: `git log -S` finds them there since the second draft, `d7294c2e2`), and in the grid's
             order; a `ui_decisions.html` card (`upgrader-read-log-leftovers`) shows both looks for a veto (`.tmp/lead/eu_readlog_shot.py`, `.tmp/lead/eu_readlog/few.png`). Built
-            by SWE-2 Flash Medium from 16:37 in `4cc-studio-temp/sk_eulog`, branch `sk/eulog` at `6fcda4b38` (brief
+            by SWE-2 Flash Medium from 16:37 in `4cc-studio-temp/sk_eulog`, branch `sk/eulog` at `e479d4335` (brief
             `.tmp/brief_eulog.md` there): the Compiler's `row_log_lines` moved to `export_grid` for both tools.
             Ended 17:03 (report `.tmp/brief_eulog.notes.md` there), each new test seen red on its wrong version,
             but three old tests left failing. The lead's review: one of them, which the report called
@@ -12629,10 +12629,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             counts the run's Error lines alone, the read's refusal being an Error too; the run test draws one
             more frame while the longer log scrolls. The Copy test called `bad_note_window`'s setup by copy (now
             `bad_note_export`, shared) and checked the clipboard by one code (now the export's lines exactly,
-            seen red on the Infos dropped). Merged 2026-12-13 (`500378933`, merge `c743fc7f9`): the three crates'
+            seen red on the Infos dropped). Merged 2026-12-13 (`59d9d0b44`, merge `37eff3786`): the three crates'
             tests, clippy, fmt and the text gates pass (`.tmp/lead_verify.log` there, fmt run again after)
             - [x] **S1detaillog** its SWE-2 round (shipped code), after `S1detailwindow`'s parts: two parts over
-              `6fcda4b38..500378933`, briefs in `4cc-studio-temp/review_detaillog` at `4373a67c7`
+              `e479d4335..59d9d0b44`, briefs in `4cc-studio-temp/review_detaillog` at `43c7b4045`
               (`.tmp/s1detaillog_a.md` the code and its edits to older tests, 629 diff lines; `_b` the new
               `view/tests/log.rs`, 459). Part a's SWE-2.1 run (`flourish-foxtail`), stopped by the free-model
               limit at 19:22, resumed 2026-12-13 21:58 (`.tmp/s1detaillog_a_swe21.resume.log` there), ended 22:15.
@@ -12647,9 +12647,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 label cell also reads. Each seen red on its wrong version (`.tmp/lead/p84perturb/detaillog_list.py`)
         - [x] **outcome** after the run, each cell Upgraded, Upgraded with warnings or Not written from its
           export's verdict, an Error's outline kept (EU-GUI-03's rest). Its code map: a SWE-2 Flash search
-          from 2026-12-13 17:41 in `4cc-studio-temp/search_euoutcome` at `4373a67c7` (brief
+          from 2026-12-13 17:41 in `4cc-studio-temp/search_euoutcome` at `43c7b4045` (brief
           `.tmp/euoutcome_search.md` there). A SWE-2 Flash slice from 2026-12-13 19:05 to 20:10 in
-          `4cc-studio-temp/sk_euoutcome`, branch `sk/euoutcome` at `b92183f65` (brief `.tmp/brief_euoutcome.md`
+          `4cc-studio-temp/sk_euoutcome`, branch `sk/euoutcome` at `6aceeb004` (brief `.tmp/brief_euoutcome.md`
           there, report `.tmp/brief_euoutcome_cont.notes.md`), stopped by the free-model limit at 19:22 and
           resumed at 20:03: each envelope's `run_id` names the export (the keys listed at the click, in
           `--all`'s order), a `migration_clean` under it marks it written, and the read's cells take the
@@ -12658,15 +12658,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           an empty text deleted nothing. The lead kept the passed exports as a count over the written marks,
           walked each row's cells once, added a clean export (`co Summer`) for the plain Upgraded label, and
           made `replace_save` delete the selection before typing, in place of the test's copy of it; each
-          seen red (`.tmp/lead_red1.log` to `_red3.log` there). Merged 2026-12-13 (`b7fe7e608`, merge
-          `1288995ac`): export_upgrader's 389 unit, 155 CLI and 3 golden tests, clippy, fmt and the text
+          seen red (`.tmp/lead_red1.log` to `_red3.log` there). Merged 2026-12-13 (`6c24db0c3`, merge
+          `48473017a`): export_upgrader's 389 unit, 155 CLI and 3 golden tests, clippy, fmt and the text
           gates pass (`.tmp/lead_verify.log` there), and on main after the merge
           (`.tmp/lead/outcome_main_test.log`)
           - [ ] **S1outcome** its SWE-2 round (shipped code): briefed 2026-12-13 in
-            `4cc-studio-temp/review_outcome` at `6407ea531`, the look's fix included (`.tmp/s1outcome.md`, one part
+            `4cc-studio-temp/review_outcome` at `6f96fd828`, the look's fix included (`.tmp/s1outcome.md`, one part
             over `.tmp/outcome.diff`, 638 lines); queued behind `S1detaillog` part a, `S1detaillog` part b and `S2detaile`
           - [x] **outcomelook** the built window after a run beside the draft's `startRun`, on the portable
-            copy's exports: a release build of `1288995ac` (`look_grid`) on a copy of their three old exports
+            copy's exports: a release build of `48473017a` (`look_grid`) on a copy of their three old exports
             (`.tmp/outcome_look/app`, the PES 2021 save), the draft's `few` after its run
             (`.tmp/lead/outcomelook/`, `b_*.png` and `d_*.png`). `/bag/`, an Error on its label, is Not written:
             its label red, every cell dashed; `/co/` is written with warnings, its warned kits amber, the rest
@@ -12675,7 +12675,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             keeps the read's look (the brief's error). Fixed by the lead: the cell keeps the read's state, its
             Warning still making the label Upgraded with warnings, seen red on both wrong versions
             (`.tmp/lead/leftout_red.log`, `_red2.log`); the upgrader's checks pass (`.tmp/lead/leftout_verify.log`).
-            Committed `6407ea531`, and seen fixed on its release build (`b2_after.png`): `/co/`'s left-out cell
+            Committed `6f96fd828`, and seen fixed on its release build (`b2_after.png`): `/co/`'s left-out cell
             keeps its Ready fill and Warning ring
         - [ ] **writebar** the light bar along a cell being written (`plans/export_upgrader.md` "Cell states",
           as the Compiler's). Waits for the maintainer (`questions.html` `upgrade-sweep`): the draft sweeps
@@ -12687,15 +12687,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`plans/export_upgrader.md` "The run"); the built run upgrades them one after another
           (`upgrade/mod.rs` `run`), found 2026-12-13
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
-          the first run wrote show Not written. Checked 2026-12-13 on `6407ea531`'s release build
+          the first run wrote show Not written. Checked 2026-12-13 on `6f96fd828`'s release build
           (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...
           already exists", so Not written is true. No change
     - [x] **strip** (all three slices merged 2026-12-13) the run strip and its counts, made one widget with the Compiler's, never a copy;
       Cancel, and the close prompt during a run (EU-GUI-08, 12). Its code map: a SWE-2 Flash search from
-      2026-12-13 20:55 in `4cc-studio-temp/search_eustrip` at `3eff1fa59` (brief `.tmp/eustrip_search.md`
+      2026-12-13 20:55 in `4cc-studio-temp/search_eustrip` at `bbf5cf31b` (brief `.tmp/eustrip_search.md`
       there, findings `.tmp/eustrip_search.md.findings.md`), ended 20:59: nothing of the strip, Cancel or the
       close prompt is shared today, all of it `team_compiler`'s own. Two slices, in this order:
-      - [x] **stripline** 2026-12-13 `fbd2c3de7`, merged `4b7d93790`: the strip's text pieces and their
+      - [x] **stripline** 2026-12-13 `fbce1f319`, merged `c25eadc05`: the strip's text pieces and their
         drawing moved to `studio_core` for both tools; the upgrader's counts, its run's line until the next
         read (DECISIONS 2026-12-13), `Upgrading · mm:ss` during a run (its count waits for `upgrade-sweep`, as
         `writebar` does) and its activity in the status bar and the title. SWE-2 Flash, 21:06 to 21:42. The
@@ -12703,15 +12703,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         caught it and the sidekick took `co Junk`, a stopped read. Its strip helper reads painted text, since
         accesskit gives a scrolled log's lines unscrolled bounds
         - [ ] **S1stripline** its SWE-2 loop's first round (shipped code), then Astra's
-      - [x] **stripcancel** 2026-12-13 `47dace063`, merged `10a0789fe`: Cancel during a run: the run checked before each export
+      - [x] **stripcancel** 2026-12-13 `a1a6e4ee2`, merged `ce8f2e7b3`: Cancel during a run: the run checked before each export
         and between the files it writes, a write cut short removing its staging folder, and the window's line,
         outcomes and accent after it (DECISIONS 2026-12-13, what a cancelled run leaves; the draft's
         `cancelRun` fixed to match, captures `.tmp/lead/canceldraft/`). SWE-2 Flash, 22:09 to about 22:29, in
         `4cc-studio-temp/sk_stripcancel` (brief `.tmp/brief_stripcancel.md`, my rulings `.tmp/lead_rulings.md`
         there). The crate's tests, clippy and fmt pass on my re-run (`.tmp/lead_verify.log` there)
         - [ ] **S1stripcancel** its SWE-2 loop's first round (shipped code), then Astra's
-      - [x] **stripclose** 2026-12-13 `0669fbcc3`, merged `0df7f624c`: the close prompt during a run, the
-        Compiler's moved to `studio_core::widgets::close_prompt` by the lead (`33a392379`; the Compiler's six
+      - [x] **stripclose** 2026-12-13 `16c1d9fbf`, merged `0b756fbea`: the close prompt during a run, the
+        Compiler's moved to `studio_core::widgets::close_prompt` by the lead (`87dfd6f8e`; the Compiler's six
         close tests pass on it and three failed on its words swapped) and shared: the upgrader holds its close
         with `An upgrade is running`, Cancel and close, Keep upgrading (draft `closeRequest`). SWE-2 Flash,
         22:50 to 23:01, in `4cc-studio-temp/sk_stripclose` (brief `.tmp/brief_stripclose.md`, my rulings
@@ -12734,7 +12734,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     edited in the build's own worktree only, walked as a member would, and a `tasks.html` card on what to try
     and what is not built yet. Started 2026-12-14 04:23: worktree `4cc-studio-temp/testbuild`, branch
     `sk/testbuild`, a hand-given build (`RUNBOOK.md` "A hand-given build") never tagged, pushed or merged.
-    Packed `0.1.0-test.1` from `928ed630b` (`327646922`), copied to `4cc-studio-temp/tasks_build/`; walked
+    Packed `0.1.0-test.1` from `53a22a5ac` (`c052d04f0`), copied to `4cc-studio-temp/tasks_build/`; walked
     2026-12-14 04:55 to 05:05 from a fresh unpack (`4cc-studio-temp/testbuild_walk`, a stand-in PES 2021
     folder and a save copy; captures `.tmp/lead/testbuild_walk/`): first open on the Compiler, the
     settings, Upgrade DpFileList, the upgrader's read and run, its close prompt mid-run beside
@@ -12750,15 +12750,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       while that check runs, each seen red on the old rule; the three crates' 2,571 tests pass
       - [x] **S1postruncheck** its SWE-2 round (shipped code, the lead's change with no sidekick), ruled
         2026-12-14 06:33 (`.tmp/duck_rulings.md`): 6 accepted, one of reach (a), so the loop goes on
-      - [x] **postruncheckfix** the round's fixes, made by the lead and merged 2026-12-14 (`7b1052dbb`, merge
-        `718d49e8d`): a ring the run gave a cell (a failed task's Error ring, or one its findings raised)
+      - [x] **postruncheckfix** the round's fixes, made by the lead and merged 2026-12-14 (`e041aea64`, merge
+        `a4ea5e601`): a ring the run gave a cell (a failed task's Error ring, or one its findings raised)
         stays while the check after the run goes, through `Cell::run_ring` (G8, DECISIONS "a ring a compile
         gave a cell stays through the check after it"); a table test of `cells::shown` (G4, G5); a frame
         drawn during the upgrader's read after a run (G3); TC-GUI-09's scenario and its test's cite (G2);
         `id_cell`'s doc (G6); the PREVENTION rows. Each new test seen red on its wrong version; the three
         crates' tests, clippy and the doc gates pass
       - [ ] **S2postruncheck** the loop's second SWE-2 round, over `postruncheckfix`, briefed
-        (`.tmp/s2postruncheck_brief.md`, in `4cc-studio-temp/review_postruncheck2` at `718d49e8d`), in the queue
+        (`.tmp/s2postruncheck_brief.md`, in `4cc-studio-temp/review_postruncheck2` at `a4ea5e601`), in the queue
         of rounds
     - [/] **portraitscell** `/dbg/`'s portraits cell (23/23, its portraits in the player folders) kept
       its check look after the walk's compile while `/kfg/`'s, from its `Portraits` folder, turned Done.
@@ -12766,10 +12766,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       most exports the portraits cell takes no outcome; the plan is silent on whether it should. Waits on
       the maintainer's card `portraits-cell-outcome` (questions page)
   - [x] **testbuild2** a second build for the maintainer to try the Compiler's and the upgrader's windows,
-    asked 2026-12-14 before they tried the first: main's merges since `928ed630b` change the Compiler's
+    asked 2026-12-14 before they tried the first: main's merges since `53a22a5ac` change the Compiler's
     window (the check after a compile keeps its outcomes, Launch PES, the Compile button's warning, the
-    Sort control, the Sizes colouring). Main merged into `sk/testbuild` (`ab654a03c`), version
-    `0.1.0-test.2` (`2700e5011`), packed and copied to `4cc-studio-temp/tasks_build/`; walked
+    Sort control, the Sizes colouring). Main merged into `sk/testbuild` (`f653b19a8`), version
+    `0.1.0-test.2` (`a17cd2172`), packed and copied to `4cc-studio-temp/tasks_build/`; walked
     2026-12-14 12:12 to 12:20 from a fresh unpack (`4cc-studio-temp/testbuild_walk`, its stand-in PES 2021
     folder and save copy; captures `.tmp/lead/testbuild2_walk/`): settings with the new Launch PES
     after compiling, the upgrader's run, Switch to the Compiler, a compile of 15 exports, the sideload
@@ -12789,8 +12789,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     gone once the window opens (`A1autorun-4`)
   - [/] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
-    corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `acdc68e46`:
-    `sk/cttarget`, its reviews done, merged 2026-12-12 (`87fb7cacf`); `sk/mips` holds
+    corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:
+    `sk/cttarget`, its reviews done, merged 2026-12-12 (`73401db21`); `sk/mips` holds
     42 of `sk/findings`' commits under its own 8, so it waits for `A1findings` and merges after
     `sk/findings`. Merging `sk/findings` meets about 40 conflicting hunks in 26 files (the Compiler's
     processing and `check`, its spec, the Save editor's team TOML, the help and roadmap pages), a slice of
@@ -12808,7 +12808,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   The course, put to the maintainer 2026-12-03:
   - [x] **hide** The Squad screen's segment of the Save editor's toggle left out of the
     release build: shown only when the version ends in `-dev` (plan "The Squad screen",
-    DECISIONS 2026-12-03); built in `SQUAD/s1/hide`, merged `0340f4f1`
+    DECISIONS 2026-12-03); built in `SQUAD/s1/hide`, merged `d08b70cb`
   - [/] **squad** The finished Squad screen ships in 0.1.0 (DECISIONS 2026-12-04): `SQUAD/s5` shows it
     in every build, then its paid review `SQUAD/s4/A1squad` and a look by the maintainer, whose few
     small changes go on top
@@ -12824,16 +12824,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     (`_archive/<name>/edits.patch`; `pes14_open`'s four commits of a superseded first cut
     of 0.0.2-pes14.1 as `commits/`); 97 GiB free after. `sk_apk` stays (PITCH/reader)
   - [x] **similar** `0.0.2-similar`'s review closed: `S4ab` ruled and fixed (`fixs4ab`
-    merged `0b01775a`), then its paid round `P1ab` on Astra, ruled 2026-12-03 (4 accepted,
-    the loop ends), its fixes `fixp1ab` merged `1ac213da` (the test file split by concern
+    merged `730972b7`), then its paid round `P1ab` on Astra, ruled 2026-12-03 (4 accepted,
+    the loop ends), its fixes `fixp1ab` merged `b5651b3a` (the test file split by concern
     first)
   - [x] **hair** PES 15-17 players keep the hair their `face.xml` doesn't list. The game loads `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name: every face of PES 2017's own has
     them, and none of its 1,379 `face.xml` files lists them. The Compiler left them out of the CPK with a Warning, which 110 compiles of the library's parity run hit (RD-47).
     Merged, and reviewed in `S1hair`. The hair is paired with `hair.mtl` for its textures only: comparing its materials too would have dropped 287 of the library's 1,267 such folders.
     - [x] **look** 2026-12-05 a real player on PES 2017 with and without it: he has his hair, and is bald without the files
     - [x] **noxml** 2026-12-05 a player with no `face.xml` keeps his hair too: the Compiler packed it renamed and listed as `parts`, and the game stretched it down to his ankles (RD-48). Four real
-      exports hold such a player. Seen right on PES 2017 (`44c8dd8e0`); round `S2hair` accepted two, both on texts
-  - [x] **manager** 2026-12-05 the Save editor refuses to write a save in which two teams share a manager, or a team names one the save lacks. Merged (`bfc6bbf34`); round `S1manager` accepted four.
+      exports hold such a player. Seen right on PES 2017 (`c7a1873c2`); round `S2hair` accepted two, both on texts
+  - [x] **manager** 2026-12-05 the Save editor refuses to write a save in which two teams share a manager, or a team names one the save lacks. Merged (`b01b62191`); round `S1manager` accepted four.
     PES 2019 throws such a save out and offers to create new edit data. The check is in `EditFile::save`, not `to_bytes`, since a repro bundle holds the save as it is
   - [ ] **converge** The converge and design-health pass over what 0.0.3 was to ship, carried on toward 0.1.0 (RUNBOOK
     "Cutting a release"), the closure mutation run after the cut. Since `v0.0.2` the crates
@@ -12843,7 +12843,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       its plan section and acceptance IDs, each ID proven (`just acceptance`), each section
       read against the code it describes. Found 2026-12-03 (working notes in
       `.tmp/rel003/`):
-      - `just acceptance` at `79817b80`: 900 scenarios, 72 unproven, all in `docs/plans/`.
+      - `just acceptance` at `212d3818`: 900 scenarios, 72 unproven, all in `docs/plans/`.
         Those not manual are for work 0.0.3 does not ship: the Compiler's and the Export
         upgrader's views (CLI-only), the Squad screen (hidden by `hide`), the Ruleset
         editor's random rulesets, repro bundles' replay, the transplant panel. The manual ones
@@ -12883,7 +12883,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       editor and the libraries), after the lead's audit and its fixes. Sized by RUNBOOK
       "Review rounds" into nine parts, each a diff since `v0.0.2` and its plan sections,
       briefs `.tmp/rel003_<part>.md` in the worktree `4cc-studio-temp/review_rel003` at
-      `79817b80` (the generator `.tmp/rel003/make_briefs.py`). Round `C1` on SWE-2.1 High
+      `212d3818` (the generator `.tmp/rel003/make_briefs.py`). Round `C1` on SWE-2.1 High
       first, then one Astra round per part (a model that wrote none of the code), each part
       looping by the round rule; rulings in `.tmp/rulings_rel003.md`. Every Astra round runs
       on Codex (`--reviewer astra`): `C1b`, `C1g` and `C1h`'s two parts, put on Astra through Devin on
@@ -12892,7 +12892,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       HEAD, with the parts `shell widgets save_editor_src save_editor_tests`: `python
       .tmp/rel003/write_diffs.py <worktree> <parts>`, then `python .tmp/rel003/make_briefs.py <worktree>
       <commit> <parts> --astra`, which writes `.tmp/astra_<part>.md` there. The four are written
-      (2026-12-06, `4cc-studio-temp/review_rel003` at `3d0a6d0e1`; the last three written again at `c8e5c6737`, since
+      (2026-12-06, `4cc-studio-temp/review_rel003` at `86e73be23`; the last three written again at `906ae6cfe`, since
       the stat names moved the Save editor's tests) and run one at a time, a wrong
       result's cost first: `save_editor_src` (ruled, `A1ha`), `save_editor_tests` (round `A1hb`), then
       `widgets`, `shell`. `A1hb` failed on 2026-12-06 (cause found, recorded in the `duck` skill's
@@ -12919,14 +12919,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`unread_rounds.txt`), oldest first, at about 100 KB of per-commit diff: the shell 32 commits in 3
         rounds (203 KB), the widgets 24 in 3 (260 KB, one commit alone over 100), the tests 47 in 4 (363 KB).
         Briefed by `.tmp/lead/unread_briefs.py` over `make_briefs.py --astra`'s part briefs, in
-        `4cc-studio-temp/review_unread` (a worktree at `9429032ac`): `.tmp/astra_unread_<part>_<n>.md`, each
+        `4cc-studio-temp/review_unread` (a worktree at `cb54002fc`): `.tmp/astra_unread_<part>_<n>.md`, each
         beside its `unread_<part>_<n>.diff`. Each round, on Codex, one at a time while 15% of both windows holds:
         - [x] **A1ushell1** the shell's 9 oldest unread commits (2026-11-21 to 11-23, 94 KB), run on Codex 07:15
           to 07:27, ruled 2026-12-12 07:35 (`.tmp/duck_rulings.md`):
           14 of 20 accepted, three of reach (a), all in the Help window: its search misses a phrase across a soft
           line break or a code span and shows a heading's marks, and a highlighted code block hides its green
           under the block's own background
-          - [x] **a1ushell1fix** the round's fixes. The lead's draft edit (`3db7072ca`): `helpSearch` matches a
+          - [x] **a1ushell1fix** the round's fixes. The lead's draft edit (`8238bc0c5`): `helpSearch` matches a
             paragraph or catalog cell as it reads (marks dropped, lines joined, fence and table rule lines left
             out), a table row reading as its cells (same class as -4), captures in `.tmp/lead/draft_helpsearch/`,
             the Search bullet and a DECISIONS entry; the -2 texts. Then the build's slice on Flash Medium
@@ -12934,7 +12934,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             contradiction accepted, checked in egui 0.37's `scroll_area.rs`: a scroll's wait takes two clock
             steps, now in CONTRIBUTING's wait rule. Lead fixes: the anchored-row setup shared
             (`jump_to_row_30`, seen red again with the Effect cell left out of the mark), the theme greens one
-            constant, a comment. Merged 2026-12-12 (`3624cbc84`, merge `59996cf5b`): studio_core's 642 tests,
+            constant, a comment. Merged 2026-12-12 (`84caabf36`, merge `f895ff0c7`): studio_core's 642 tests,
             studio's 130, clippy, fmt and comment-refs pass (`.tmp/lead_verify.log` there)
           - [x] **a1ushell1look** the built Help window's search captured beside the draft's, for "Reload and
             Save", `text` and `placeholder` (-5's control), done 2026-12-12 (`.tmp/lead/built_helpsearch/`, the
@@ -12949,7 +12949,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             goes to them (`HELPORDER`). Clicking a table's hit jumps to it, highlighted green; that table is
             cut at the pane's edge (`HELPTABLE`)
           - [x] **S1a1ushell1fix** the SWE-2 loop over `a1ushell1fix`, the look's label fix and `helptablefix`,
-            one round run 10:02 to 10:42 from `4cc-studio-temp/review_a1ushell1fix` at `1b25ff941` (a Flash Max
+            one round run 10:02 to 10:42 from `4cc-studio-temp/review_a1ushell1fix` at `3fc4161ff` (a Flash Max
             run that stopped before writing a concern resumed by hand), ruled 2026-12-12 10:42
             (`.tmp/duck_rulings.md`): 4 of 14 accepted, one of reach (a), so the loop ends: a shared table
             ended one grid spacing short of the pane (the Messages table too), a header cell did not wrap, and
@@ -12961,11 +12961,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               survivor has a test seen failing on it or an equivalence entry in `.cargo/mutants.toml`; the
               sidekick found the Messages table still short after the gap fix and gave its cells the topic
               table's width scope. The lead's review folded the four copies of that scope into one helper
-              (`column_cell`), seen red without its `set_min_width`. Merged 2026-12-12 (`e44ab246d`, merge
-              `747632c2b`): studio_core's 656 tests, clippy and fmt pass
+              (`column_cell`), seen red without its `set_min_width`. Merged 2026-12-12 (`dfbda90cd`, merge
+              `017748597`): studio_core's 656 tests, clippy and fmt pass
           - [x] **A2ushell1** Astra's second round on the surface: the first round's fixes and the work after
             them in the same code (seven commits, 117 KB of diff): briefed 2026-12-12 in `4cc-studio-temp/review_a2ushell1`
-            at `ab44b48fb` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell1.diff`), run on Codex 2026-12-12 from 17:09,
+            at `01f132925` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell1.diff`), run on Codex 2026-12-12 from 17:09,
             ruled 17:47 (`.tmp/duck_rulings.md`): 22 of 29
             accepted, four of reach (a), so Astra's loop goes on: a search hit's code span stays grey on the green,
             a Messages row's mark ends with a short Effect, the draft shows a bold phrase's backticks, and a topic
@@ -12973,9 +12973,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             CONTRIBUTING's test rules
             - [x] **a2ushell1fix** the round's fixes: the lead's draft fix for -3 is made (`mdInline`'s bold arm
               renders its inside, so "The `Common` folder" shows no backticks; `.tmp/lead/draft_helpsearch/
-              d_bold_code.png`), -11 was fixed with the plan's chapter list (`10fb63e01`), and -4 became P76,
+              d_bold_code.png`), -11 was fixed with the plan's chapter list (`b8502819c`), and -4 became P76,
               accepted 2026-12-12 (`hitline`). The rest, one slice: SWE-2 Flash Medium from 2026-12-12 20:40 in
-              `4cc-studio-temp/sk_a2ushell1fix` (branch `sk/a2ushell1fix` at `6a38f6a06`, brief
+              `4cc-studio-temp/sk_a2ushell1fix` (branch `sk/a2ushell1fix` at `f41f5bd4b`, brief
               `.tmp/brief_a2ushell1fix.md` there), stopped 20:57 on the free models' limit, resumed 21:02
               (`.tmp/brief_a2ushell1fix_cont.md`, report `_cont.notes.md`), ended 21:29. Its brief's code map, a
               SWE-2 Flash search, ran 20:12 to 20:34 in `4cc-studio-temp/search_a2ushell1fix`. The lead's review
@@ -12986,10 +12986,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               two contradictions were right: the brief's wrong version for -12 sat on the topic path where the
               test jumps to a Messages row, and -14's red run fails before its top assertion. The old table-hit
               test's paint-order assertion went with -15's rewrite, unreported. Help window tests 66 in 0.20 s
-              on main before, 68 in 0.26 s after. Merged 2026-12-12 (`5dc573190`, merge `783a897eb`):
+              on main before, 68 in 0.26 s after. Merged 2026-12-12 (`6504548aa`, merge `b1d4fc4e6`):
               studio_core's 665 tests on main, clippy and fmt clean
             - [ ] **S1a2ushell1fix** the SWE-2 loop's first round over `a2ushell1fix` (shipped code), then
-              `A3ushell1`: briefed 2026-12-12 in `4cc-studio-temp/review_s1a2ushell1fix` at `95b3df615`
+              `A3ushell1`: briefed 2026-12-12 in `4cc-studio-temp/review_s1a2ushell1fix` at `2697662ee`
               (`.tmp/s1a2ushell1fix.md`, diff `.tmp/a2ushell1fix.diff`), for the SWE-2.1 hour from 2026-12-13 05:01
             - [x] **hitline** P76: a search hit in a paragraph taller than the window opens scrolled to its
               line, the paragraph still marked whole (DECISIONS 2026-12-12; `plans/core/gui.md` "Search"). The
@@ -12997,16 +12997,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               2026-12-12 22:05 to 22:09 in `4cc-studio-temp/search_hitline` (`.tmp/hitline.findings.md` there):
               the Markdown viewer draws a paragraph as many labels and returns none, so the slice reads the hit
               paragraph's painted text runs on the scroll's frame to find the line. SWE-2 Flash Medium from
-              22:22 to 22:55 in `4cc-studio-temp/sk_hitline` (branch `sk/hitline` at `860eca99e`, brief
+              22:22 to 22:55 in `4cc-studio-temp/sk_hitline` (branch `sk/hitline` at `663f8d008`, brief
               `.tmp/brief_hitline.md` there, its report `.tmp/brief_hitline.notes.md`). Its two contradictions
               were right: egui paints no label outside the clip (`Label::ui`, egui 0.37 `label.rs`), so the hit
               paragraph draws against an unbounded clip on that one frame and each shape's clip is narrowed
               back to the pane after; and a scroll stops at the content's end, so the tests' list has 120 items,
               not 80. The lead added a test that no line paints outside the pane on any frame of the jump, seen
-              failing with the narrowing deleted. Merged 2026-12-12 (`fa8859dea`, merge `4fe4a9a0a`):
+              failing with the narrowing deleted. Merged 2026-12-12 (`f9f5cf902`, merge `ce548b9a7`):
               studio_core's 669 tests, clippy and fmt clean
               - [x] **S1hitline** the SWE-2 loop's first round over `hitline` (shipped code): run 2026-12-13 10:55
-                to 12:07 in `4cc-studio-temp/review_s1hitline` at `4fe4a9a0a`, its SWE-2.1 review stopped at 11:30
+                to 12:07 in `4cc-studio-temp/review_s1hitline` at `ce548b9a7`, its SWE-2.1 review stopped at 11:30
                 by the free-model limit (`FREELIMIT`) and resumed at 12:02, grouped by hand. Ruled
                 (`.tmp/duck_rulings.md`): 4 of 9 groups accepted, none of reach (a), so the loop ends: the clip test
                 read only text shapes and had no paragraph after the list, two docs left out the fall-back to the
@@ -13032,13 +13032,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               once `S1a2ushell1fix`'s SWE-2 loop has ended; that round has not run yet, and joins the SWE-2.1
               queue after `S1detailwindow`'s parts
         - [x] **A1ushell2** the shell's next 21 (2026-11-23 to 12-10, 101 KB), run on Codex 2026-12-12 12:08
-          to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `d525de627`, so it read the code
+          to 12:19 from `4cc-studio-temp/review_a1ushell2`, a worktree at `8bf73c3e1`, so it read the code
           after `A1ushell1`'s fixes. Ruled 12:23
           (`.tmp/duck_rulings.md`): 15 of 21 accepted, one of reach (a): a PES folder setting holding the
           exe's own path is called missing. The rest: a Help scenario naming a window size the shell never
           lays out, eight test gaps, a test's waits against CONTRIBUTING's rule, and four texts
           - [x] **a1ushell2fix** the round's fixes, a sidekick slice (SWE-2 Flash Medium), run 2026-12-12
-            12:29 to 13:25 in `4cc-studio-temp/sk_a1ushell2fix` (branch `sk/a1ushell2fix` at `8fa55004a`,
+            12:29 to 13:25 in `4cc-studio-temp/sk_a1ushell2fix` (branch `sk/a1ushell2fix` at `f98ce2811`,
             brief `.tmp/brief_a1ushell2fix.md` there). The lead drew the new tooltip in the draft first
             (`pesSelectorTip`'s `not_folder`, read back in Chromium), logged it (DECISIONS "A PES folder
             setting holding a file") and rewrote ST-HELP-05 around the shell's zoom. Reviewed and merged
@@ -13048,7 +13048,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             sweep seen red alone, one drag helper for two Help tests, the tactics case's path a PES 2017
             exe, comments and docs saying what the waits do
           - [x] **S1a1ushell2fix** the SWE-2 loop over `a1ushell2fix`, one round run 2026-12-12 14:02 to
-            14:28 from `4cc-studio-temp/review_s1a1ushell2fix` at `e45a2d73f`, ruled 14:32
+            14:28 from `4cc-studio-temp/review_s1a1ushell2fix` at `9b4a96913`, ruled 14:32
             (`.tmp/duck_rulings.md`): 6 of 10 accepted, none of reach (a), so the loop ends: two tests that
             passed on wrong code (the updater's default URL, the amber tooltips' advice) and four texts
             (`frame_after`'s doc, `selector_color`'s doc, the draft's comment, the log test's printed
@@ -13057,11 +13057,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               accepted and two nits, three wrong versions seen red
           - [ ] **A2ushell2** Astra's next round on the surface, owed by five accepted with one of reach
             (a), after `S1a1ushell2fix`'s loop ends: briefed 2026-12-12 in `4cc-studio-temp/review_a2ushell2`
-            at `2167072cd` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell2.diff`, 65 KB with the waits' 91
+            at `08bef2152` (`.tmp/duck_brief.md`, diff `.tmp/a2ushell2.diff`, 65 KB with the waits' 91
             swap-only hunks left out by `.tmp/lead/filter_wait_hunks.py`), for the Codex queue after `A2ushell1`
             and `A1findings`
         - [x] **A1ushell3** the shell's last 2 (2026-12-12, 13 KB), run on Codex 2026-12-14 05:12 to 05:21
-          from `4cc-studio-temp/review_a1ushell3`, a worktree at `5ce9a616f`, so it read the code after the
+          from `4cc-studio-temp/review_a1ushell3`, a worktree at `c58b28af4`, so it read the code after the
           earlier shell rounds' fixes. Ruled 05:24
           (`.tmp/duck_rulings.md`): 6 of 9 accepted, one of reach (a): a window opened in the pass the
           window in front closes (the Comparator picked again while Apply aesthetics patch is open) stays
@@ -13075,7 +13075,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             named its notes file). The lead's addition: the tests' wait for egui's last frame made one helper;
             the new test seen red again with the fallback's new condition removed
             - [ ] **S1a1ushell3fix** its SWE-2 round (shipped code), briefed (`.tmp/s1a1ushell3fix_brief.md`,
-              in `4cc-studio-temp/review_s1ushell3fix` at `7af9b1612`), queued after the rounds briefed before it
+              in `4cc-studio-temp/review_s1ushell3fix` at `86f19d7d0`), queued after the rounds briefed before it
           - [ ] **A2ushell3** Astra's next round on the surface, owed by six accepted with one of reach (a),
             after `a1ushell3fix`'s SWE-2 loop
         - [ ] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB)
@@ -13095,7 +13095,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         draft's 420 x 200 minimum, and the three `pub` items the health pass named), then
         its Astra round
         - [x] `fixc1ab` the fix slice of `C1a` and `C1b`: SWE-2 Flash, merged 2026-12-03
-          (`c9bb2333`). The lead put the app's start back inside the crash guard and the
+          (`ac31dc31`). The lead put the app's start back inside the crash guard and the
           browser build's condition on a re-export. `C1b-1` is rejected on its red run: egui's
           bottom panels do not resize by default
       - [x] `C1c` compiler_src: the Compiler's code and help. Ruled 2026-12-03
@@ -13105,7 +13105,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         face's diff, red run first, `C1c-6` PES 2017's portrait spelling tested), then its
         Astra round
         - [x] `A1c` 2026-12-04 the Compiler's Astra round: three DpFileList findings now say that `upgrade-dpfl` installs
-          the official list only with `--yes` (`827c50efc`), and the part's reviews are closed
+          the official list only with `--yes` (`9466699ca`), and the part's reviews are closed
       - [x] `C1d` compiler_tests: the Compiler's tests. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; four concerns were
         `C1c`'s again. Its fixes (`C1d-5` the referee boots and gloves tests read the packed
@@ -13113,9 +13113,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         size; `C1d-7` the fixture README's table) join `C1c`'s fix slice, then its Astra
         round
         - [x] `fixc1c` the fix slice of `C1c` and `C1d`: SWE-2 Flash, landed first time, merged
-          2026-12-03 (`7b38368d`). `C1c-4` is rejected on its red run: on PES 2015 to 2017 a
+          2026-12-03 (`3093f613`). `C1c-4` is rejected on its red run: on PES 2015 to 2017 a
           player's boots are part of his face, now said in `pipeline.md`
-        - [x] **A1d** 2026-12-04 its Astra round: three tests did not prove the scenario they cite (`c6072904c`), and the part's reviews are closed
+        - [x] **A1d** 2026-12-04 its Astra round: three tests did not prove the scenario they cite (`3e5f68dbe`), and the part's reviews are closed
       - [x] `C1e` exports: `aesthetics_export`, `export_upgrader`, `cpk`. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1e-1` the upgrader's `boots_folder`/`gloves_folder` comments name the modelless
@@ -13123,7 +13123,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         export with a portraitless player is not warned about, and a Fox one is), then its
         Astra round
         - [x] `fixc1e` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
-          (`b3160c94`)
+          (`80a3e778`)
         - [x] `A1e` 2026-12-04 the exports' Astra round: two sentences of the Export upgrader's help
           corrected, and the part's reviews are closed. The next Codex rounds, one after another,
           each started from its folder with `launchcheck.py astra`, then `duck.py --reviewer astra
@@ -13137,9 +13137,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         import's; `C1f-3` SE-TL-06's test reads that the working list is never read), then
         its Astra round
         - [x] `fixc1f` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
-          (`580ea437`)
+          (`bf2bee80`)
         - [x] `A1f` 2026-12-04 the savefile's Astra round: one fix, a refused value named by the file's number
-          (`0e255eee`), and the part's reviews are closed
+          (`8ef405e4`), and the part's reviews are closed
       - [/] `C1g` widgets: `aatf`, `team_widgets`, `color_tools`, `ruleset_editor`. Ruled
         2026-12-03 (`.tmp/rulings_rel003.md`): 4 accepted, so its SWE-2 loop ends; next a fix
         slice (`C1g-1` the picker's hex comment names the three spellings, `C1g-2` the
@@ -13147,10 +13147,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         team once per click, `C1g-5` an R, G or B edit through grey keeps the chosen hue),
         then its Astra round on Codex
         - [x] `fixc1g` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
-          (`63f981a7`). The lead cut a help sentence its brief had dictated, which repeated
+          (`9a16d32c`). The lead cut a help sentence its brief had dictated, which repeated
           the one before, and made the test's teams alternate
       - [/] `C1h` save_editor, in two parts along the view's boundary, each running on
-        SWE-2.1 since 2026-12-03 at `006a20f1` in `4cc-studio-temp/review_rel003h` (briefs
+        SWE-2.1 since 2026-12-03 at `4bdc6cfb` in `4cc-studio-temp/review_rel003h` (briefs
         and logs `.tmp/rel003_save_editor_{src,tests}.{md,run.log}` there):
         - [/] `C1ha` the code and the help. Its first run stopped after Devin summarized its
           context, calling its review partial with most view files unread; resumed on the
@@ -13158,25 +13158,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           is not the end of the task). Ruled 2026-12-03: one nit, fixed in `fixp1ab`, none
           accepted, so its SWE-2 loop ends
           - [x] **A1ha** its Astra round on Codex (`.tmp/astra_save_editor_src.md` in
-            `4cc-studio-temp/review_rel003`, at `3d0a6d0e1`): ran 2026-12-06, 3 concerns, all accepted, ruled
+            `4cc-studio-temp/review_rel003`, at `86e73be23`): ran 2026-12-06, 3 concerns, all accepted, ruled
             2026-12-06 (`.tmp/rulings_rel003.md`), so its loop ends: Down in the open Nation list no longer ends the
             opening's undo entry; the help's Copy/swap Destination follows "a plain click" again; the range pictures'
-            result reads "written to:". Fixed in `9adb46efa`
+            result reads "written to:". Fixed in `ff8c5a0d9`
         - [/] `C1hb` the tests. Ruled 2026-12-03: 2 accepted, so its SWE-2 loop ends; next a
           fix slice (`C1hb-2` a formation picture carries the active ruleset's medal
           outlines; `C1hb-3` the floating windows open against a larger window's edges),
           then its Astra round on Codex
           - [x] `fixc1hb` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
-            (`01e8f765`)
+            (`b0eab0eb`)
   - [x] **check** The checkpoint over the fix slices and the text pass: passed 2026-12-03 at
-    `53270545`, Linux gates included
-  - [x] **check2** The checkpoint over the commits since `5bdb6bd7` (the stat names, the Squad screen's and the
-    close's fixes among them). `just pipeline` over `0cbceb6f` failed 2026-12-06 (`.tmp/pipeline_0cbceb6f.log`): the
-    drafts' `help.js` differed from the build's help, since `A1ha`'s fix `9adb46efa` changed a help page without
+    `20f91863`, Linux gates included
+  - [x] **check2** The checkpoint over the commits since `52865a1d` (the stat names, the Squad screen's and the
+    close's fixes among them). `just pipeline` over `b6e3e88f` failed 2026-12-06 (`.tmp/pipeline_b6e3e88f.log`): the
+    drafts' `help.js` differed from the build's help, since `A1ha`'s fix `ff8c5a0d9` changed a help page without
     `just draft-help`. Fixed with `help.js` regenerated, and `commit.py` now refuses a help topic committed without it
-    (tests seen red on three wrong versions; passed on Windows and Linux). Passed 2026-12-06 at `aca44fcc`, Linux
+    (tests seen red on three wrong versions; passed on Windows and Linux). Passed 2026-12-06 at `33972068`, Linux
     gates included, its mutation jobs (`pes_savefile`, `studio_core`) with no survivor
-    (`.tmp/pipeline_aca44fcc.log`). It was first reported passed from the line printed after its gates, while
+    (`.tmp/pipeline_33972068.log`). It was first reported passed from the line printed after its gates, while
     the mutation jobs and Linux gates still ran; that line no longer says "passed" (`checkpoint.py`)
     - [x] **S1ckline** one SWE-2 round over the commit changing that line (a script: one round, never a second),
       with the commit's RUNBOOK, plan, draft and PREVENTION texts, ruled 2026-12-06 (`.tmp/lead/rulings_ckline.md`):
@@ -13189,7 +13189,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     readme, the comments written into settings files. The lead makes it, tool by tool, with
     `.tmp/lead/ui_strings.py` listing a crate's strings and their copies: the work is reading,
     and a sidekick's table of edits would take as long to review. The first
-    part is committed (`887b4478`):
+    part is committed (`ff62d90b`):
     - [x] **upgrader** the Export upgrader's help and its own messages
     - [x] **compiler** the Compiler's help and messages, with the "When" texts the upgrader
       copies from them word for word
@@ -13213,7 +13213,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] `fixtext` the 7 accepted concerns' fixes, with `just draft-help` and the tests of
         `save_editor`, `ruleset_editor`, `team_compiler` and `studio`
   - [x] **manual** 2026-12-03 the manual scenarios whose behaviour 0.0.3 changes, on a bundle built
-    from main after `hide` merged (`just release 0.0.3-dev` at `0340f4f1`, in
+    from main after `hide` merged (`just release 0.0.3-dev` at `d08b70cb`, in
     `4cc-studio-temp/rel003_manual`):
     - ST-RUN-04: the crash monitor is a new child process, and no console window may open
       beside the GUI. Done on the `0.0.3-dev` bundle: started through Explorer it opened
@@ -13268,7 +13268,7 @@ The phase's steps are itemized when Phase 9 closes; its format crate was built a
 - [x] 10.0i 10.0f's part 2, Rigdio's player controls against `plans/music_player.md`. Done
   2026-10-27 (DECISIONS "The Music player's controls, ruled against Rigdio v2.2.0")
 - [x] 10.0j the other half of `music_export`'s audit, `select.rs`, `eval.rs`, `resolve.rs`, `state.rs` and `write.rs`. Done 2026-12-04
-  - [x] **S1music** the review of those five files on SWE-2.1: 3 accepted. The fix, a warcry that was skipped keeps its `once`, is on `sk/music` (`cf9b5b3f0`), which merges after 0.0.3's cut
+  - [x] **S1music** the review of those five files on SWE-2.1: 3 accepted. The fix, a warcry that was skipped keeps its `once`, is on `sk/music` (`4fe4f089e`), which merges after 0.0.3's cut
 
 ### Phase 12 — Kit config editor
 
@@ -13466,14 +13466,14 @@ points there.
   not found yet. The next time it fails, the run's whole log is read
 - [x] **REPORT1306** a tester's report the maintainer sent on 2026-12-13 (`.tmp/reports/utw-report-2026-12-13-1306.zip`,
   read unzipped in `4cc-studio-temp/report1306/`): "Stat names don't change when loading a Foxpes EDIT", on v0.0.2
-  with a PES 2021 save. Already fixed on main: v0.0.2's `stat_name` renamed no stat past PES 2017; `7618a558d`
+  with a PES 2021 save. Already fixed on main: v0.0.2's `stat_name` renamed no stat past PES 2017; `a5fbee519`
   names each version's stats as its game does (CHANGELOG `[Unreleased]`). Nothing to change
 - [x] **PICKGUARD** a mutant opened dozens of native "Select Folder" windows on the maintainer's desktop
   (2026-12-13, `delete ! in browse`, `settings_row.rs`): the settings rows' Browse was the one picker without a
   test twin. Its dialog moved to `pick`, whose `#[cfg(test)]` twin panics as the other pickers' do; the
   perturbation fails the tests at once with no window; `studio_core`'s checks pass
   (`.tmp/lead/verify_pickguard.log`). Its review joins `A3ushell1`
-- [x] **FMGUARD** (`d91add7e9`) the same risk in the file manager, found answering the maintainer's question on
+- [x] **FMGUARD** (`0e2b69df7`) the same risk in the file manager, found answering the maintainer's question on
   `PICKGUARD`: `studio_core::files::open_folder` and `show_in_folder` start Explorer without blocking, and
   four callers in other crates reach them, so a flipped click check would open a window per frame. Both
   now panic under nextest (`NEXTEST_RUN_ID`, which a probe showed nextest sets and `cargo test` does not),
@@ -13484,8 +13484,8 @@ points there.
   has: parked on the maintainer's ruling (2026-12-13, DECISIONS), each built only once a run on this PC
   fills its memory or C:
 - [x] **PINDRIFT** a line-pinned exclusion in `.cargo/mutants.toml` goes stale when a commit moves its line, and
-  only the checkpoint's script tests saw it: twice on 2026-12-13 (`20a96506b`; `kits/mod.rs:690` failed the
-  pipeline at `bc488608`, moved to 698). `scripts/commit.py` now runs that check (`PINNED`) on every commit
+  only the checkpoint's script tests saw it: twice on 2026-12-13 (`22497757a`; `kits/mod.rs:690` failed the
+  pipeline at `fb85f222`, moved to 698). `scripts/commit.py` now runs that check (`PINNED`) on every commit
   of a crate's `.rs` file or of `.cargo/mutants.toml`, with a test whose wrong version (the config's commit
   left out) was seen red; `commit_test.py` passes here and under WSL (`.tmp/lead/wsl_pindrift.log`)
   - [ ] **S1pindrift** its one SWE-2 round, as a gate's
@@ -13496,11 +13496,11 @@ points there.
   as `UTW help` does, and `sidebar::drawn_order` goes; ST-HELP-01's rail test reversed, seen red on the old
   code (Gamma last)
   - [x] **S1helporder** its SWE-2 loop's first round (shipped code), run 2026-12-12 16:16 to 16:54 in
-    `4cc-studio-temp/review_s1helporder` (a worktree at `c49222cdc`, brief `.tmp/s1helporder.md`), ruled
+    `4cc-studio-temp/review_s1helporder` (a worktree at `3a300e073`, brief `.tmp/s1helporder.md`), ruled
     (`.tmp/lead/rulings_helporder.md`): 5 accepted, one on a real input (the bundled readme's version,
-    already fixed in `90fa3f87d`); the others, wrong facts in the spec (the version line, the Chapters
+    already fixed in `8d9217607`); the others, wrong facts in the spec (the version line, the Chapters
     sentence, the registered tools) and the tasks page's 0.0.3 cards, fixed by the lead with this line
-  - [x] **S2helporder** the loop's second round, over `90fa3f87d` and the fixes' commit, run 2026-12-12 from
+  - [x] **S2helporder** the loop's second round, over `8d9217607` and the fixes' commit, run 2026-12-12 from
     18:05 in `4cc-studio-temp/review_s2helporder`; its SWE-2.1 run, stopped at 18:31 on the free models'
     hourly limit (`FREELIMIT`), resumed by hand 19:02 to 19:09. Ruled 19:13 from the three findings files
     (the lead's rulings file, "Round S2helporder"): 7 accepted, none on a real input, so the SWE-2 loop ends.
@@ -13508,14 +13508,14 @@ points there.
     "nothing from 1.0.0", the plan's registered tools and core chapters, the spec's chapter order after the
     core chapters, ST-HELP-01's rail wording, `help::chapters`' doc comment
   - [ ] **A1helporder** Astra's round over `HELPORDER`'s code and texts, for a Codex window
-- [x] **DRVSLOW** 2026-12-12 the pipeline on `0b928be4` failed: `scripts/mutation/driver_test.py` was stopped at the
+- [x] **DRVSLOW** 2026-12-12 the pipeline on `610d45c6` failed: `scripts/mutation/driver_test.py` was stopped at the
   gate's 900 s limit ("a test hangs", `.tmp/process/pipeline_20261212_1545.log`), where it took 241 s at 13:50 and
   57 s on the VPS the same run. Cause: load. The file starts many Git Bash processes, slow on Windows, and the lead's
   own cargo builds and tests ran beside the pipeline. A verbose rerun beside one build took 536 s, and its 16 failures
   were the lead's commit made during it (the test reads HEAD once at import; `.tmp/lead/driver_test_verbose.log`). A
   slip met once: no gate. The pipeline reran at 16:13 with no other build beside it, and `driver_test.py`
-  passed; the run failed on `release_test.py` instead, on Windows and Linux alike: `c49222cdc` moved the
-  workspace to `0.1.0-dev` and left the bundled readme's first line at `0.0.3-dev`. Fixed in `90fa3f87d`;
+  passed; the run failed on `release_test.py` instead, on Windows and Linux alike: `3a300e073` moved the
+  workspace to `0.1.0-dev` and left the bundled readme's first line at `0.0.3-dev`. Fixed in `8d9217607`;
   the pipeline reran at 16:33 (`.tmp/process/pipeline_20261212_1633.log`). That run failed in
   `select_tests_test.py`, a test whose assertions passed: its temporary folder could not be removed,
   Windows still holding it after the test's processes had ended (WinError 32; what held it, not found).
@@ -13529,20 +13529,20 @@ points there.
   driver makes in its tests reads `HEAD` as that commit (`pinned_git`), so a commit made while they run
   changes nothing they expect. With HEAD moved under it (its read made at `HEAD~1`), the old file failed and
   the fixed one passes (`.tmp/lead/drvhead_perturb_old.py`; the copy's other failures were its location's,
-  the same 12 tests passing in the tree); the whole file passes on Windows and in WSL. `DRVSLOW`'s cause came back: the merged `sk/cttarget`'s `just test-changed 25c1b2d60` run
+  the same 12 tests passing in the tree); the whole file passes on Windows and in WSL. `DRVSLOW`'s cause came back: the merged `sk/cttarget`'s `just test-changed ae2a65aed` run
   (2026-12-12 17:39) failed 16 `driver_test.py` tests, each comparing the HEAD the file read at import
-  (`87fb7cacf`) with the HEAD the lead's commit during the run made (`682925737`;
+  (`73401db21`) with the HEAD the lead's commit during the run made (`914a0e3c3`;
   `.tmp/process/merge_cttarget_tests.log`). Come back, so it gets the change that removes it: the test reads
   HEAD where it needs it, or runs on a repository of its own, not the live one. Then the merged crates' tests
   rerun, with no commit made while they run
-- [x] **MUTP0827** the survivors of the checkpoint pipelines that gated `1e2e1314` (11, log
-  `.tmp/process/pipeline_20261212_0827.log`), `93698003` (8, log `.tmp/process/pipeline_20261212_0926.log`) and
-  `ab44b48f` (1; the last list in `mutants.diff/missed_all.txt`), each to triage in the fix slice of the loop over its code, rechecked at
+- [x] **MUTP0827** the survivors of the checkpoint pipelines that gated `6b938822` (11, log
+  `.tmp/process/pipeline_20261212_0827.log`), `17d5f293` (8, log `.tmp/process/pipeline_20261212_0926.log`) and
+  `01f13292` (1; the last list in `mutants.diff/missed_all.txt`), each to triage in the fix slice of the loop over its code, rechecked at
   that slice's HEAD first:
   - the second run's eight, all in `help_window.rs`'s table code from `helptablefix`: `!` deleted in
     `table_cells` and `table_cell_width`, `+` to `-` in `table_column_widths`, `*` to `+` in `table_paragraph`,
     the `.trim()` in `is_table` and in `table_paragraph`, and again the `' '` and `':'` of the rule-line
-    pattern, now `is_table_rule`: `S1a1ushell1fix`'s fix slice. Triaged 2026-12-12 at `340ab35be` (the fix
+    pattern, now `is_table_rule`: `S1a1ushell1fix`'s fix slice. Triaged 2026-12-12 at `1c08d244d` (the fix
     slice's brief rules each): `table_cells`' `!`, `table_column_widths`' `+` and `table_cell_width`'s `!` are
     missing tests, and `table_paragraph`'s `*` goes with the gap fix and its right-edge test; `is_table`'s trim
     and the rule pattern's `' '` and `':'` change only lines no shipped help holds and get a unit test each;
@@ -13550,7 +13550,7 @@ points there.
     Compiler job missed none on the lines it changed
   - nine in `help_window.rs`'s `search` label lines and `plain_text` (`<`/`>` and `+` in the label's overlap,
     `&&` and `>` in `plain_text`, the `.trim()` on a fence line, the `' '` and `':'` of the rule-line pattern):
-    `S1a1ushell1fix`'s fix slice. Triaged at `93698003f`: the overlap's `<` to `<=` and `>` to `>=`, and
+    `S1a1ushell1fix`'s fix slice. Triaged at `17d5f293f`: the overlap's `<` to `<=` and `>` to `>=`, and
     `plain_text`'s `hashes > 0` to `>=`, are equivalent, since the needle and each line are trimmed; `from = end
     + 1` made `- 1` or `* 1` is a missing test (a hit on the last word of a paragraph's middle line, labelled
     with the next line); the other four change only a line no shipped help file holds (a census of every help
@@ -13562,7 +13562,7 @@ points there.
     (`S1a1cobfix2fix-7`'s, TC-OUT-22's stale file) merged after the gated commit, so the next run may find it
     killed. Both settled in `a2cobfix2fix`: the empty-name check removed, with a unit test of the folder
     names it takes; deleting the insert now fails TC-OUT-22 on a duplicate path
-  - the third run's one (gating `ab44b48f`, log `.tmp/process/pipeline_20261212_1105.log`): the header cell's
+  - the third run's one (gating `01f13292`, log `.tmp/process/pipeline_20261212_1105.log`): the header cell's
     `set_max_width` in `table_paragraph` deleted. Equivalent, read in egui 0.37's `grid.rs`: a new grid's first
     frame is an invisible sizing pass, and from the next every header cell is offered its column's width, so
     the header wraps at that width either way. Its entry is in `.cargo/extra_mutants.toml`
@@ -13590,7 +13590,7 @@ points there.
     briefed, each wrong version seen failing; the sidekick also made a jump's scroll wait for the grid's
     drawn pass and each cell report its column's width (the grid had shrunk the columns). The lead reworded
     a test docstring comment-refs refused and added the CHANGELOG line (0.0.2 shipped a help table). Merged
-    2026-12-12 (`d9de47a5b`, merge `1b25ff941`): studio_core's 647 tests, clippy, fmt and the text gates
+    2026-12-12 (`88813fdde`, merge `3fc4161ff`): studio_core's 647 tests, clippy, fmt and the text gates
     pass. The built window matches the draft (`.tmp/lead/built_helpsearch/e_table_wrapped.png`): both
     columns wrap inside the pane, the jump's green over the table. Its SWE-2 round is `S1a1ushell1fix`'s
 - [x] **FGVERIFY** a guard for the lead's long checks run in the foreground, found 2026-12-12 by the overseer
@@ -13652,25 +13652,25 @@ points there.
   needs nothing. A test presses Face twice within the pause and finds two undo steps: red on the old code and
   with a `settle` in place of the seal (`.tmp/lead/chkrun_perturb.py`); the crate's 1383 tests, clippy and fmt pass
   - [x] **S1chkrun** its SWE-2 round (shipped code the lead wrote: a SWE-2 loop, then one Astra round):
-    brief `.tmp/s1chkrun_brief.md`, in the worktree `4cc-studio-temp/review_chkrun` at `513042818`. Ruled
+    brief `.tmp/s1chkrun_brief.md`, in the worktree `4cc-studio-temp/review_chkrun` at `5e74af1ee`. Ruled
     2026-12-11 (the rulings' "Round S1chkrun"): 1 accepted, 1 rejected, so the loop ends. The accepted one,
     the seal's comment stating only a one-flag box's outcome (Base copy's two presses would undo as one), is
     fixed by the lead in the same commit as this line and owes no round
   - [x] **A1chkrun** its Astra round (Neon set aside): brief `.tmp/a1chkrun_brief.md` in the worktree
-    `4cc-studio-temp/review_chkrun` at `ec1d366fb`, the diff given as `.tmp/a1chkrun.diff` there. Ruled
+    `4cc-studio-temp/review_chkrun` at `f609f33f9`, the diff given as `.tmp/a1chkrun.diff` there. Ruled
     2026-12-11 (the rulings' "Round A1chkrun"): 3 accepted, none on a real input, so `CHKRUN`'s reviews are done.
     Fixed by the lead in the same commit as this line, owing no round: the test presses Face three times and
     checks it after each Undo (red on an unsealed press, a settled one and a seal on a tick only,
     `.tmp/lead/chkrun_perturb.py`), and the seal's comment states only what holds for every box: Undo could
     not take back the second press alone
-- [x] **PERTURBENC** 2026-12-10, fixed the same day (`0fadc4625`): `scripts/review/perturb_check.py` run with a
+- [x] **PERTURBENC** 2026-12-10, fixed the same day (`20124ca74`): `scripts/review/perturb_check.py` run with a
   label, its output redirected to a file, died with a `UnicodeEncodeError` printing the test's output: on Windows a
   redirected stdout takes the ANSI code page (cp1252), which has no box-drawing characters, and nextest prints them.
   The file it perturbed was put back (asserted), but the run was lost (`a1warnmenufix`'s first wrong version, rerun
   with `PYTHONIOENCODING=utf-8`). The script now writes UTF-8; a test runs it redirected with no UTF-8 setting,
   seen red with the fix taken out, passing on Windows and Linux
   - [x] **S1perturbenc** its one SWE-2 round (a review tool, after a wrong result in real use): brief
-    `.tmp/s1perturbenc_brief.md`, in the worktree `4cc-studio-temp/review_perturbenc` at `2cb8c868c`. Ruled
+    `.tmp/s1perturbenc_brief.md`, in the worktree `4cc-studio-temp/review_perturbenc` at `06aaa6258`. Ruled
     2026-12-11 (the rulings' "Round S1perturbenc"): 4 accepted, 1 nit, 2 rejected
   - [x] **perturbencfix** the round's fixes, by the lead; owes no round. 2026-12-11: the test forces cp1252
     (it no longer rests on the machine's Python), runs the script with and without a label (the failing
@@ -13720,19 +13720,19 @@ points there.
   test beside it; three tests seen red, six wrong versions red (`.tmp/lead/clgate_perturb.py`), `commit_test.py`
   passing on Windows and Linux. What happened: a colour written from a literal (`Color32::WHITE` in a width measurement)
   passed a slice's checks, the lead's review and the commit, and failed only the next checkpoint's colour gate
-  (`scripts/gates/colour_literals.py`), costing a pipeline rerun (fixed in `40119d2f6`). `scripts/commit.py`
+  (`scripts/gates/colour_literals.py`), costing a pipeline rerun (fixed in `1f4ad2f43`). `scripts/commit.py`
   runs the checkpoint's fast gates on a commit that changes a `.rs` file under `crates/`, but not this one: it
   joins them, with its test and a SWE-2 round. The rerun then failed on a second slip of the same kind: a
-  `driver_test.py` fake built its `CompletedProcess` by hand (`41bf7ccbc`), which `mutants_test.py`'s
+  `driver_test.py` fake built its `CompletedProcess` by hand (`c6b2da745`), which `mutants_test.py`'s
   `Isolation` class refuses, and a commit of a mutation script test does not run that class (fixed in
-  `841e60e2e`); it joins the same list.
+  `9b41dce2d`); it joins the same list.
   - [x] **S1clgate** its one SWE-2 round (a gate, `RUNBOOK.md` "Review rounds", Tier 3), ruled 2026-12-10 (the
     rulings' "Round S1clgate"): 4 accepted, 7 rejected; the real case, the isolation check scanning every
     script's ssh calls while only the fakes and the mutation tests ran it
   - [x] **clgatefix** the round's fixes, by the lead, 2026-12-10: any Python script's commit runs the isolation
     check; the texts stating the narrower trigger rewritten; two tests and a fixture's passing stub; three wrong
     versions red (`.tmp/lead/clgatefix_perturb.py`), `commit_test.py` passing on Windows and Linux
-- [x] **XDRIVE** 2026-12-10: the checkpoint on `841e60e2e` failed after its gates passed, in `mutants-diff`'s
+- [x] **XDRIVE** 2026-12-10: the checkpoint on `9b41dce2d` failed after its gates passed, in `mutants-diff`'s
   move of the driver's finished results (`C:\Users\…\AppData\Local\4cc-studio\driver\done\`) into the gate
   worktree: `Path.rename` cannot cross drives (WinError 17), and `4cc-studio-temp`, which holds the gate
   worktree, has been a link to `G:\scratch\4cc-studio-temp` since 2026-12-08. Every checkpoint since had no
@@ -13742,9 +13742,9 @@ points there.
   wrong versions red (`.tmp/lead/xdrive_perturb.py`), `mutants_test.py` passing on Windows and Linux,
   `driver_test.py` on Windows. A search of `scripts/` and the lead's tools for `rename`, `os.replace` and
   `shutil.move` (2026-12-10) found no other move whose two paths can lie on either side of the link: every other
-  one moves a file to a sibling or within one folder tree. First real use: the checkpoint on `6ce71fd00` moved
+  one moves a file to a sibling or within one folder tree. First real use: the checkpoint on `c15ad7eb0` moved
   `pes_savefile`'s and `studio_core`'s results from the driver's folder into the gate worktree on G:
-  (`.tmp/pipeline_6ce71fd0.log`, "results in mutants.diff/<crate>/", both `exit 0`)
+  (`.tmp/pipeline_c15ad7eb.log`, "results in mutants.diff/<crate>/", both `exit 0`)
   - [x] **S1xdrive** its one SWE-2 round (a vital script, `RUNBOOK.md` "Review rounds" (e)), ruled 2026-12-10
     (the rulings' "Round S1xdrive"): 2 accepted, 6 rejected, 2 nits; the round's one real case, a
     handle on a just-finished job denying the copy or the source's removal, now retried as the rename is
@@ -13753,7 +13753,7 @@ points there.
     two tests seen red, five wrong versions red (`.tmp/lead/xdrivefix_perturb.py`), `mutants_test.py` passing
     on Windows and Linux
 - [x] **SNAP13** resolved 2026-12-10: Snap 1.3, out on 2026-12-07, measured against the audit's Snap 1.2 on
-  the evaluation's sets of 2026-11-14 and on every citation at `31ab9ed1c`, each paired with the nearest scenario
+  the evaluation's sets of 2026-11-14 and on every citation at `bb4381116`, each paired with the nearest scenario
   of its family that its test does not cite. It separates them no better, so the audit stays on 1.2 (DECISIONS
   2026-12-10; the evaluation's "Round 6", outside the repository)
 - [x] **WSLPRIO** resolved 2026-12-06 — WSL's VM (`vmmem`, `vmwp.exe`) runs at normal priority whatever starts
@@ -13772,8 +13772,8 @@ points there.
     through the window). The lead's fixes, owing no round: a test of an AntiMicroX slow to close when asked, the
     texts corrected, the failure message's one look, the usage line and README worded around "it"; six wrong
     versions red on a copy (`.tmp/lead/perturb_s1amx.log`); `game_test.py` passes, skipped on Linux
-    (`.tmp/wslmark_wsl.log`). Committed `4b218866c`
-- [x] **WSLMARK** closed 2026-12-07 with its round's fixes (`1572e764f`) — the lead merged `mofixa` into main while its own `just test-wsl` run read
+    (`.tmp/wslmark_wsl.log`). Committed `bfae378d1`
+- [x] **WSLMARK** closed 2026-12-07 with its round's fixes (`50d382110`) — the lead merged `mofixa` into main while its own `just test-wsl` run read
   main's tree, and 13 tests that read HEAD failed; the rerun cost a commit's wait. The rules against changing a
   tree a run reads (RULES "Undo before the run", "Edits under running jobs") did not hold, so the control is a
   refusal: `wsl_tests.py` leaves a marker naming its pid in the tree it tests, removed when it ends, and
@@ -13783,7 +13783,7 @@ points there.
   (`.tmp/lead/perturb_wslmark.log`), the two that reach a merge seen red again once the merge test ran on a clean
   tree, where git itself had refused the merge (`perturb_wslmark2.log`). The three script tests pass on Linux
   (`.tmp/wslmark_wsl.log`), that run's mark seen naming its own `wsl_tests.py` in main's tree and gone after it.
-  Committed `b785e0ac3`. Owed:
+  Committed `34bf9d913`. Owed:
   - [x] **S1wslmark** its one SWE-2.1 round (scripts: no second round), in `4cc-studio-temp/review_waitslot`
     (findings `.tmp/lead/s1wslmark.findings.md`). Ruled (`.tmp/lead/rulings_amx.md`): 3 of 10 accepted, none of
     reach (a): no test ran the `--in` form, a subfolder or a second linked tree against a mark, and the refusal
@@ -13792,10 +13792,10 @@ points there.
     a script's reviewer brief settle it. The lead's fixes, owing no round: the refusal names the absolute path
     and says to run the command again (a merge too), a linked-worktree test, three wrong versions red on a copy
     (`.tmp/lead/perturb_wslmark3.log`); `commit_test.py` (71) and `wsl_tests_test.py` pass on Windows and on
-    Linux (`.tmp/s1wslmark_wsl.log`). Committed `1572e764f`
-- [x] **SURV1207** closed 2026-12-07 with `mofixc2` (merged `de3ae0e74`): the right glove's `!` and the import's
+    Linux (`.tmp/s1wslmark_wsl.log`). Committed `50d382110`
+- [x] **SURV1207** closed 2026-12-07 with `mofixc2` (merged `4913ef563`): the right glove's `!` and the import's
   findings each gained a test that kills it, the bone lookup's `==` and the union `.mtl`'s `push` were already
-  killed by `mofixc1/r1`'s tests, and `kept` is a `bool`. Opened as: the five mutants `mcheck`'s mutation run over `d13a285c` left alive
+  killed by `mofixc1/r1`'s tests, and `kept` is a `bool`. Opened as: the five mutants `mcheck`'s mutation run over `44bdde97` left alive
   (`4cc-studio-temp/gate/mutants.diff/missed_all.txt`), read by the lead against that commit's code:
   - `split_convert.rs:59:37`, the `!` of `glove_r`'s `!part.meshes.is_empty()` deleted: no test splits a model whose
     right glove has meshes (`glove_l`'s twin was killed);
@@ -13805,7 +13805,7 @@ points there.
   - `split_convert.rs:52`, `findings.extend(imported.findings)` deleted: no test of a cross-engine hand split
     asserts the import's own findings reach the result;
   - `split_convert.rs:166:85`, the `==` of the source bone lookup in `source_terms` made `!=`, and
-    `prefox_split.rs:69`, the union `.mtl`'s `push` deleted: `mofixc1/r1` (merged after `d13a285c`) added
+    `prefox_split.rs:69`, the union `.mtl`'s `push` deleted: `mofixc1/r1` (merged after `44bdde97`) added
     `part_bone_findings_name_the_source_model_s_bones` and the union-material test, which look aimed at both;
     unchecked.
   Given to `mofixc2`, which owns those files: each planted at HEAD, a test for each still alive, `kept` made a
@@ -13825,13 +13825,13 @@ points there.
   `game.missing_cpks` reads the install's `DpFileList.bin` and finds none missing. The cause is the save itself, by the
   game's own message: its edit data comes from another version of the game's data than this install's. Runs on
   PES 2021 that need Edit create Edit Data after the backup (the stat names' run does)
-- [x] resolved (2026-12-07, the maintainer's look on a build of `1d424454`: "The window doesn't flash anymore")
+- [x] resolved (2026-12-07, the maintainer's look on a build of `cd66f0a5`: "The window doesn't flash anymore")
   — **CLOSEFLASH** the window flashes white as it closes, on the dark theme too (the
   maintainer): it should flash black at least, the theme's background at best. Cause (eframe 0.37's
   `save_and_destroy`, winit 0.30's window class): eframe drops the wgpu surface before the window, and in
   between Windows shows the window's redirection surface, never painted (winit registers no background
   brush). Fix: a close no tool holds sends `ViewportCommand::Visible(false)` on its frame, which eframe
-  applies before it tears down, so nothing shows (plan `core/gui.md`, ST-RUN-15). Committed `1d4244546`, each
+  applies before it tears down, so nothing shows (plan `core/gui.md`, ST-RUN-15). Committed `cd66f0a5c`, each
   test seen red on its wrong version (never hiding; hiding a held close too). Its SWE loop ended with round `S1closeflash`
   (`.tmp/lead/rulings_closeflash.md`): 1 accepted, the plan now saying Wayland cannot hide a window. Neon's round
   `N1closeflash`, ruled 2026-12-06: 2 accepted, both fixed (a test that reads an ordinary frame too, seen red on
@@ -13853,18 +13853,18 @@ points there.
     `S1usagefb` (`claude-config-share-temp/review_usagefb`) ruled 2026-12-06 (`.tmp/lead/rulings_usagefb.md`):
     4 of 9 accepted, under five, so the loop ends; fixes `8e5b5ac`: numbers kept from a failed try marked
     not current and never an alarm's input, no request on a current answer with no numbers, a 10 s grace
-- [x] resolved (2026-12-05) — **PUSH1205** main's commits from `a0ea5b2a1` to `e85a735a7` (23) went up under the
-  maintainer's push yes of 2026-12-05, once the checkpoint over `e85a735a7` passed with its Linux gates
-  (`a0ea5b2a1..e85a735a7`). Commits after it wait for the next yes: main from `605530a63` on, and claude-config-share's
+- [x] resolved (2026-12-05) — **PUSH1205** main's commits from `0694f7d74` to `5a41c090a` (23) went up under the
+  maintainer's push yes of 2026-12-05, once the checkpoint over `5a41c090a` passed with its Linux gates
+  (`0694f7d74..5a41c090a`). Commits after it wait for the next yes: main from `c662d402c` on, and claude-config-share's
   commits from `0c231bb` on
-- [x] resolved (2026-12-05, `1a398d861`, `f1b25ba06`) — **SURV1205** a test for the one mutant the checkpoint over `e85a735a7` left alive: deleting the `!` of
+- [x] resolved (2026-12-05, `5b2bb840c`, `cf352c951`) — **SURV1205** a test for the one mutant the checkpoint over `5a41c090a` left alive: deleting the `!` of
   `!model.in_common` in `names_model` (`team_compiler/src/processing/prefox_face.rs`), so a player's own hair beside a
   linked shared face's `face.xml` would get an appended entry of its own. No test had that case: the hair test of
   TC-XML-23 uses the player's own xml. The new test, beside TC-XML-14 in `tests/cli/prefox_user_xml.rs`, compiles that
   case on PES 17 and asserts the hair packed under the names the game loads it by, with no entry in the xml. It passes, and it **also passes
   with the mutant planted** (rebuilt, seen compiling): the hair is never listed anyway (`listed` in the same file,
   `!loaded_by_name(&packed_path)`), and `pack_hair` packs it under those names. The test stays, for the case no test had.
-  Found 2026-12-05: the clause, from `af6d806b0`, kept the hair out of the xml until `44c8dd8e0` added `listed`'s guard;
+  Found 2026-12-05: the clause, from `ce2fc16ee`, kept the hair out of the xml until `c7a1873c2` added `listed`'s guard;
   since then its one effect was to pack that hair as it is, skipping the skeleton pre-check that
   `spec/team_compiler/pipeline.md` "Per-model-folder parallel steps (rayon)" (its format conversion) spares only a
   member's own xml's models. The mutant sent the hair the appended models' way, pre-checked
@@ -13872,7 +13872,7 @@ points there.
   removed, and the hair beside a shared xml is pre-checked like his other models (TC-MOD-108, red first: on the old
   code the stock cap as his hair, compiled for PES 15, lacked its three conversion lines); `pipeline.md` now names the
   hair beside his own xml among the models not pre-checked. Tier 1.
-  - [x] **S1surv** its SWE-2 round, on SWE-2.1 High, over `1a398d861`, ruled 2026-12-05 (`.tmp/duck_rulings.md`): no
+  - [x] **S1surv** its SWE-2 round, on SWE-2.1 High, over `5b2bb840c`, ruled 2026-12-05 (`.tmp/duck_rulings.md`): no
     wrong CPK found; four accepted, none of reach (a), so the loop ends. Fixed by the lead: TC-MOD-108 runs both ways
     round, his hair under one of the names the game loads and the shared face's under the other, the shared one packed
     byte-identical; the comment and `pipeline.md` corrected. Its paid rounds are `NEON`'s hair part
@@ -13896,7 +13896,7 @@ points there.
   a hold naming a process that no longer runs takes it over and deletes it at its end, as `just gates-wsl` already
   does with the PC lane's hold. Tests in `mutants_test.GatesRemote`, each wrong version seen red
   (`.tmp/lead/perturb_vpshold.py`); RUNBOOK's lane-hold paragraph says so. A killed run with no later remote run
-  still leaves its hold until one comes. Committed `944cc1769`.
+  still leaves its hold until one comes. Committed `f45790507`.
   - [x] **S1vpshold** its one SWE-2 round, on SWE-2.1 High, ruled 2026-12-05 (`.tmp/lead/s1vpshold_rulings.md`): six
     accepted, four rejected as states the PC and VPS do not reach. Fixed by the lead with no round of its own: the test
     pins the hold's whole shell command, the pid asked about and no write to a hand-made or live hold; the takeover goes
@@ -13952,12 +13952,12 @@ points there.
 - [x] **APPLOCK** The Save editor's locked Appearance screen ("Aesthetics from exports" on) departs from its draft in two
   places, found 2026-12-04 when the two were compared with the lock on for the first time
   - [x] **gap** 2026-12-04 the "Apply aesthetics patch" link stood 7 points lower than the draft's, with everything under
-    it: fixed and merged (`8d637971`), seen in the built window and reviewed
+    it: fixed and merged (`4a4ce404`), seen in the built window and reviewed
   - [x] **dim** 2026-12-04 the draft dims each group whole, as the build does (the maintainer), Physique's boxes included.
     The build showed a dimmed 1 for the Dribbling motion on the games without one, and now shows the `-` of every
     other missing number
 - [x] **popclick** 2026-12-04 a click on a player on the Gameplan pitch opens his popover even when its press and release
-  come in one frame, as a touchpad's tap can: before, the popover closed as it opened. Merged (`b9ae5c81`)
+  come in one frame, as a touchpad's tap can: before, the popover closed as it opened. Merged (`b468af78`)
   - [x] **S1popclick** its SWE-2.1 round, read within `SQUAD/s3/S1s3`: no concern
 - resolved (2026-12-04) — **SLOTBUSY**: `scripts/ingame/install.py install 17` failed to put the CPK in the test
   slot ("Access is denied" on the rename) while a Save editor window was left open: its portraits keep the game's
@@ -14627,7 +14627,7 @@ points there.
 - open (2026-11-20) — **RDCHECK**: the differences from Red's output still marked Not checked in `spec/team_compiler/red_divergences.md`. 51 of the 53 are settled on real exports. Two were bugs
   of ours (`REL003/hair`). Left:
   - RD-65 checked for gloves on PES 2021 (2026-12-05, `.tmp/ingame/rd65/`): a modelless official's hands are his own model's with
-    no package and with Red's empty one; the spec entry says so on `sk/findings` (`ef3cd1cb4`); its boots half is not seen;
+    no package and with Red's empty one; the spec entry says so on `sk/findings` (`1d1661580`); its boots half is not seen;
   - RD-5's pre-Fox half waits for the cup to return to a pre-Fox game
   where ours is wrong. Also owed: the parity rows' reasons, the spec's "unlike Red" sentences
   and `scripts/library_parity/classes.md`'s I-classes point at the entries, not restate them.
@@ -14825,7 +14825,7 @@ points there.
   - [x] `release.py`, `build_remapped.py`, `make_candidate.py`: SWE-2 rounds 1-2 (S-release),
     the loop ended (`82a5ca93`)
   - [ ] `scripts/census/`, `scripts/library_parity/`
-- closed 2026-12-07 (`ciDfix`, merged `5aeb0cf16`; DECISIONS 2026-12-07: every picture resample premultiplied) —
+- closed 2026-12-07 (`ciDfix`, merged `022cb140f`; DECISIONS 2026-12-07: every picture resample premultiplied) —
   two more resamples ran on straight alpha (found by the cv18-cv26 rework, `aeb8c917`): `export_upgrader`
   `carried.rs` `at_128` and `team_compiler` `kit_layout.rs` called `dds_convert::resize`, which fringes an edge
   against transparency the way the event logo did; the team logo did too. All now resample on premultiplied colour
@@ -14843,7 +14843,7 @@ points there.
   path, which tests nothing: they are left out, since `scripts/commit.py` runs them on a commit's paths. Its first
   real run (on `sk_s1cidfix`) crashed printing nextest's box-drawing characters into a log in the Windows code page;
   fixed, with a test. Seven tests, each wrong version red (`.tmp/lead/verifyrec_perturb.py`), green on Linux too
-  - [x] **S1verifyrec** its one SWE-2.1 round, in `4cc-studio-temp/review_verifyrec` at `83da3d07e` (brief
+  - [x] **S1verifyrec** its one SWE-2.1 round, in `4cc-studio-temp/review_verifyrec` at `5fd3c5425` (brief
     `.tmp/s1verifyrec.md`, findings `.tmp/s1verifyrec.findings.md` there). Ruled 2026-12-07
     (`.tmp/lead/rulings_verifyrec.md`): 11 of 13 accepted. The recipe now stages the worktree first (the text gates
     read tracked files only, and a sidekick's new files were untracked), runs tests and clippy per package with
@@ -14901,7 +14901,7 @@ points there.
   finds no filed "delete field" survivor that no shard listed. On the VPS, `install_cargo_mutants.sh`
   stopped at its `cargo install` (no default toolchain, `VPSRUSTUP`), and the install was finished by hand
   from the clone it had patched; the script has not yet run through there
-  - [x] **review** its one SWE-2 round over `fbd1a3c2a` (the patch, `install_cargo_mutants.sh`, the
+  - [x] **review** its one SWE-2 round over `be0d3bb24` (the patch, `install_cargo_mutants.sh`, the
     CONTRIBUTING and DECISIONS lines; `.tmp/refield_brief.md`), ruled 2026-12-10 (the rulings' "Round
     REFIELD"): three accepted and fixed. The config's comment on `elevation` said no name filter reaches
     the six SHELLEXECUTEINFOW field deletions, while under the patched build its `relaunch_elevated`
@@ -14944,7 +14944,7 @@ points there.
   watcher's restart probe shows it). Four tests, six wrong versions red on a copy
   (`.tmp/lead/pcreclaim_perturb.py`). Going live: this PC's driver restarts on the new code first (held,
   once its shard ends), then `just driver deploy`: a new VPS lane beside an old PC driver, which never
-  refreshes, would take back the PC's running shards. Committed `4b6b99fce`. Live since 2026-12-10: this
+  refreshes, would take back the PC's running shards. Committed `6e51a0a72`. Live since 2026-12-10: this
   PC's driver was held, restarted on it once its shard ended (the old log kept as
   `driver_pc_before_pcreclaim.log` in the scratch folder) and released, then `just driver deploy` put it on
   the VPS lane.
@@ -14963,7 +14963,7 @@ points there.
   (`.tmp/lead/driverstop_find.py`); seven wrong versions red (`.tmp/lead/driverstop_perturb.py`); the
   driver's tests pass on Windows and in WSL. Used at the restart that loaded it (2026-12-10 13:26, the
   lane held and idle): it killed the driver alone, pid 32672, and the lock was free at once.
-  - [x] **S1driverstop** its one SWE-2 round over `2f61a8815`, ruled 2026-12-10 (the rulings' "Round
+  - [x] **S1driverstop** its one SWE-2 round over `73aa99606`, ruled 2026-12-10 (the rulings' "Round
     S1driverstop"): six accepted, all tests that passed on wrong code, none a real input's defect, so
     its fixes need no round. The tests now hold a lock freed only at the wait after the kill, with
     `taskkill` answering as for a process already gone; two matching processes, one started
@@ -14982,7 +14982,7 @@ points there.
   Seen working from a worktree on G: (`4cc-studio-temp/wslcheck`), its link back after each run; four
   tests replace the two that pinned the refusal, six wrong versions red
   (`.tmp/lead/wslworktree_perturb.py`). Scripts: one SWE-2 round.
-  - [x] **S1wslworktree** its one SWE-2 round, read in the worktree `review_wslworktree` at `b4d7c9eb0`,
+  - [x] **S1wslworktree** its one SWE-2 round, read in the worktree `review_wslworktree` at `f4c8fed9a`,
     ruled 2026-12-10 (`.tmp/duck_rulings.md`): four accepted, none on a real input, fixed in the same
     commit as this line: three test gaps (the link put back after a passing run and with its own text,
     `relink`'s "nothing to put back" asserted, the cross-drive warning asserted) and the `test-wsl`
@@ -15008,7 +15008,7 @@ points there.
   the extra pass under this PC's driver (its copy of an extracted tree, `REMOTE_EXTRA_JOBS` builds at
   once). Built in a worktree, since this PC's driver runs from the main tree. Scripts: one SWE-2 round.
   Built 2026-12-10, uncommitted in the worktree `4cc-studio-temp/pcextra` (branch `sk/pcextra`, from
-  `b31e2b297`), from a SWE-2 map (`.tmp/pcextra_map.findings.md`): `claim` and `claim_remote` take every
+  `8d1063f63`), from a SWE-2 map (`.tmp/pcextra_map.findings.md`): `claim` and `claim_remote` take every
   shard; `run_shard`'s PC branch runs an extra shard through `pc_extra_shard`, which calls the new
   `mutants.extra_shard` (the `--remote-extra` body, now shared, writing its run record in the shard's own
   `extra_mutants.out/`) on the full suite, since the coverage map is Linux's and extra survivors get no
@@ -15016,7 +15016,7 @@ points there.
   A job that stays keeps its extra shards (`extra_dropped` and its finish line gone). Kept: a rolling job
   is still queued only when sent, as a whole-crate run of hours (its message says so now). RUNBOOK and
   CONTRIBUTING say either lane runs them. Tests changed and added in `driver_test.py` (a fake
-  `mutants.extra_shard` in setUp) and `mutants_test.py`. Committed on `sk/pcextra` as `831d58964`: both
+  `mutants.extra_shard` in setUp) and `mutants_test.py`. Committed on `sk/pcextra` as `126830247`: both
   test files pass on Windows and on the VPS's Linux (172 and 203; `just test-wsl` refused the worktree,
   `WSLWORKTREE`), and all eight wrong versions are red (`.tmp/lead/pcextra_perturb.py`). Merged into
   main 2026-12-10. Live since then: this PC's driver was held, restarted on it (the old log kept as
@@ -15029,12 +15029,12 @@ points there.
     mutant lists; it prints a character outside cp1252 with the console's encoding, which raises. Also
     stale texts, a RUNBOOK and CONTRIBUTING sentence that states the map's selection before its exception,
     and no test of a sent job's extra shard run here.
-    - [x] **s1pcextrafix** 2026-12-10, `f19049efe` on `sk/pcextrafix`, merged: the round's accepted
+    - [x] **s1pcextrafix** 2026-12-10, `31f821483` on `sk/pcextrafix`, merged: the round's accepted
       concerns. This PC runs an extra shard as the VPS lane's unit does: the job's own `mutants.py
       --remote-extra`, its arguments built for both lanes by `driver.extra_args`, in a child process from
       the job's source, in the build slot and under the run lock as before; the child's code is the
       shard's, and its `extra_mutants.out/` (an earlier one removed first) moves into `shard-<k>/`. Still
-      no `--selection` here. `mutants.py` is back to its shape before `831d58964` (`extra_shard` and the
+      no `--selection` here. `mutants.py` is back to its shape before `126830247` (`extra_shard` and the
       `out` parameter gone, with their test); the stale texts are fixed, and RUNBOOK and CONTRIBUTING
       name this PC's extra shards where they first say a job selects its tests. Tests: the fake is now
       of the child (`driver.run_extra_pass`), and new ones run a sent job's extra shard here, a child
@@ -15085,10 +15085,10 @@ points there.
   had no default toolchain, so rustfmt could not start and `commit.py` read that as a file rustfmt
   would change. WSL, which has a default, passes all 80. Fixed: `rustup default 1.98.1` on the VPS,
   RUNBOOK (the VPS's tools) and CONTRIBUTING "Toolchain notes" say the default follows each bump. The
-  next run's Linux gates (`mcheck5`, at `fbd1a3c2a`) passed
-- [x] built (2026-12-07, `513fcccd2`, with `GATESFIRST`) — **VPSHOLDLEFT** 2026-12-07: the VPS lane's hold (`~/studio-driver/hold-vps`) stood from 10:42 CET to
+  next run's Linux gates (`mcheck5`, at `be0d3bb24`) passed
+- [x] built (2026-12-07, `4861a5428`, with `GATESFIRST`) — **VPSHOLDLEFT** 2026-12-07: the VPS lane's hold (`~/studio-driver/hold-vps`) stood from 10:42 CET to
   22:00, naming process 4704, which no longer ran on this PC: a `remote_gates.py` run (the only writer of a
-  PID there) ended without deleting it. So the checkpoint run on `980e37fd` (`mcheck4`), whose Windows gates
+  PID there) ended without deleting it. So the checkpoint run on `3418b81f` (`mcheck4`), whose Windows gates
   passed at 12:11, waited ten hours on its two diff jobs, sent to the held lane, with its Linux gates still to
   come; found when the maintainer asked how long the Linux gates had waited. Released by hand
   (`just driver release --lane vps`). Cause not found yet: no command of the lead's session near 10:42 ran the
@@ -15105,7 +15105,7 @@ points there.
   - [x] **review** its one SWE-2 round, with `GATESFIRST`'s (`.tmp/gatesfirst_brief.md`), ruled 2026-12-10
     (the rulings' "Round GATESFIRST"): its one accepted concern, an unheld lane's status line no
     test asserted, fixed in the round's fix slice; the stale `hold-pc` left unnamed (edge case)
-- [x] built (2026-12-07, `513fcccd2`) — **GATESFIRST** 2026-12-07, the maintainer: "make sure that gates have priority over any queued shards,
+- [x] built (2026-12-07, `4861a5428`) — **GATESFIRST** 2026-12-07, the maintainer: "make sure that gates have priority over any queued shards,
   since that was a crucial aspect of the driver design". The driver claims queued jobs before the rolling one
   (`driver.claim`), and `remote_gates.py` holds the VPS lane and waits only for the running shard; but
   `scripts/gates/pipeline.py --remote` starts `just gates-remote` only after `just checkpoint` returns, its

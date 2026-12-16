@@ -21687,7 +21687,7 @@ Plan: `plans/save_editor.md` "Writing a save while its game runs"; worklog `SERU
 
 ## 2026-12-10 — review process — the citation audit stays on Snap 1.2; Snap 1.3 measured no better
 Decision: `citation_audit.py` keeps asking `subq-snap-1.2` at P 0.2; Snap 1.3 (released 2026-12-07) is not taken up.
-Why: on the 2026-10-17 set (732 citations against the same tests paired with a neighbouring scenario), 1.3 separates them no better (AUC 0.9968 against 0.9973), and flagging about as many citations (30) it catches 717 of the swapped pairs where 1.2 catches 720. On every citation at `31ab9ed1c` (1954), 1.3 reaches AUC 0.998 against its own swapped pairs, but scores sound citations lower, flagging 56 at 0.2 where 1.2 flags 28; on the 29 pairs ruled by hand it separates the sound from the wrong ones less well (0.68 against 0.79, on pairs 1.2's own flags picked). A move would also need the threshold measured again, for no gain. The service answers a request with a recent answer to the same state and question whatever model it names: a comparison asks each model a text the other was not asked that day (the evaluation's "Round 6", outside the repository: `SystemOne/jev-eval/round3/RESULTS.md`).
+Why: on the 2026-10-17 set (732 citations against the same tests paired with a neighbouring scenario), 1.3 separates them no better (AUC 0.9968 against 0.9973), and flagging about as many citations (30) it catches 717 of the swapped pairs where 1.2 catches 720. On every citation at `bb4381116` (1954), 1.3 reaches AUC 0.998 against its own swapped pairs, but scores sound citations lower, flagging 56 at 0.2 where 1.2 flags 28; on the 29 pairs ruled by hand it separates the sound from the wrong ones less well (0.68 against 0.79, on pairs 1.2's own flags picked). A move would also need the threshold measured again, for no gain. The service answers a request with a recent answer to the same state and question whatever model it names: a comparison asks each model a text the other was not asked that day (the evaluation's "Round 6", outside the repository: `SystemOne/jev-eval/round3/RESULTS.md`).
 Plan: no plan edit needed: `CONTRIBUTING.md` "Citation audit" names the model and its measurements, unchanged.
 
 ## 2026-12-10 — reviews — paid rounds run on Astra alone again, Neon set aside until further notice
@@ -21842,7 +21842,7 @@ stats".
 ## 2026-12-11 — save_editor — Copy/swap stats keeps one width, and its Player dropdown shows positions
 Decision (the maintainer): each Player dropdown of Copy/swap stats is as wide as the longest
 player of every cup team in the open save, so the window keeps one width whichever team is
-picked (the draft's change of 2026-12-11, `a0e7d0c58`, stays); and a player reads as the player
+picked (the draft's change of 2026-12-11, `8ea36b9ab`, stays); and a player reads as the player
 list reads him, place, registered position and name (`01 GK REINFORCE EINS`), as built.
 Why: a window whose width follows its state reads as unpolished (`core/gui.md` "Window widths");
 the dropdown then names a player as the list beside it does.
@@ -22369,7 +22369,7 @@ Plan: `plans/team_compiler/gui.md`, the Compile bullet's prompt paragraph.
 ## 2026-12-13 — team_compiler, export_grid — the ID cell offers no field while the grid checks
 Decision: while any check runs, every ID cell takes the Checking colours, as the other cells do, and
 none offers a field. Each shows what the last check read, so a team that was just given its ID
-reads `???` until the check after the write ends. Built in `7da7b0b2a`; recorded here late.
+reads `???` until the check after the write ends. Built in `f20356ae9`; recorded here late.
 Why: Enter is answered against the teams list the last check read. During the check after a write,
 that is the list from before the write, so an ID just given to one team would look free, and a
 second team typing it would take it without the reassign question. The draft's `idCell` has no
