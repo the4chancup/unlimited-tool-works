@@ -22538,3 +22538,16 @@ member could not see (seen in Firefox and Chromium). With nothing shown as selec
 nothing to add to or widen.
 Plan: `plans/save_editor.md` "The Squad screen", the bullet "Clearing the selection"; the draft's
 `pressRow`.
+
+## 2026-12-16 — development method — the cycle's own work is tracked outside this repository
+Decision: this repository's worklog holds work on this project alone. Work on the development
+cycle itself, past and future, is tracked in the cycle's own repository: the worklog's item
+about it and its question card are gone from here, and the past items about the cycle
+follow. The checks a change must pass stay in this repository, and only the machinery that
+drives them moves, which narrows the entry of 2026-12-01. No tracked file or commit message
+names a project that is not directly related to this one.
+Why: the cycle is a project of its own, which grows beside this one. Someone contributing
+here needs this project's checks and none of the cycle's, so the checks stay where a clone
+finds them.
+Plan: no plan edit needed: no plan section describes the cycle; `docs/CONTRIBUTING.md`
+"Commits" gains the rule on naming projects.

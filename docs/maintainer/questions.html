@@ -75,40 +75,6 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
-<h2>Bonsai</h2>
-
-<section class="entry" id="bonsai-first-move">
-  <h3>What Bonsai is, and what moves to it first</h3>
-  <p class="from">From: worklog FACTORY/inv</p>
-  <p>The proposal is in the lead's scratch folder,
-  <code>.tmp/lead/bonsai_proposal.md</code>, and opens with a definition. Bonsai is an
-  accelerator: a development cycle, kept in a repository of its own, that attaches to a
-  project and drives it, while the project stays whole without it. Someone who has never
-  heard of Bonsai can clone this project, build it, run every check CI runs, and contribute.
-  So the checks a change must pass stay here, and what moves is the machinery that drives
-  them. The cost is that the checks this project and your other one both want have no single
-  home, so the two copies can drift apart.</p>
-  <p class="ask">Is that what Bonsai is?</p>
-  <div class="options" data-q="definition">
-    <label class="opt"><input type="radio" value="yes"><b>Yes</b></label>
-    <label class="opt"><input type="radio" value="not quite, see note"><b>Not quite</b>
-      <div class="note">Say below what it is instead.</div></label>
-  </div>
-  <p>By that definition the move starts with Bonsai's repository, the way a project attaches
-  to a version of it, and the lead's procedure. Then come the runbook's method sections, the
-  commit wrapper (<code>commit.py</code>) and the maintainer pages' generators. The skills and
-  agent tools stay in claude-config-share. The pipeline, the review tools, the mutation
-  driver and the build cleaners follow when the other project needs them. Everything that
-  reads PES files stays here.</p>
-  <p class="ask">Should the move go ahead in that order?</p>
-  <div class="options" data-q="order">
-    <label class="opt"><input type="radio" value="as proposed"><b>Yes, in that order</b></label>
-    <label class="opt"><input type="radio" value="changes, see note"><b>With changes</b>
-      <div class="note">Say below what moves earlier, later, or not at all.</div></label>
-  </div>
-  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
-</section>
-
 <h2>This PC and the agents' tools</h2>
 
 

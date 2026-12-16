@@ -816,7 +816,10 @@ is not caught by the gate and is asked about all the same.
 Nothing personal about the maintainer goes into a tracked file or a commit message: where
 they are or will be, when they are away or free, their health, accounts or plans. A wait on
 the maintainer is written as what it waits for ("until the maintainer starts it"), never as
-why. A push publishes it, and the history keeps what a later commit removes.
+why. No tracked file or commit message names a project that is not directly related to
+this one: the legacy tools, the game and the tools this project is built with are related,
+and anything else the maintainer or a contributor works on is not.
+A push publishes either, and the history keeps what a later commit removes.
 
 The first line is `type(scope): summary` (Conventional Commits), scope being the crate or area
 (`fix(vtree): ...`, `feat(studio_core): ...`, `docs(plans): ...`, `chore(workspace): ...`; a

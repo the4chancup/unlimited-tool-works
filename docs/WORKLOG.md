@@ -456,9 +456,6 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a
   the collar (`kitconfigs`), reviewed. Each finding's line says what was left out (`phrase`), reviewed. The referees' marker
   becomes `referee_collar_255.fmdl` on PES 18-21, with its picture as the referee kits' texture (`collarids/marker/kits`), seen right on PES 2019 and PES 2021 (`collarids/marker/pes21`).
 - The Save editor's portraits read again when UTW comes back into view (`portraits`), reviewed, on its branch until 0.0.3 is cut.
-- The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
-  lead's proposal waits on the maintainer's ruling (questions page, "What Bonsai is, and
-  what moves to it first").
 - Report a problem's earlier sessions (`REPRO5`): Carbon's loop over slice 5c ended with
   its first round, its fixes `fixp1repro5` merged 2026-12-01 (`28888ffe`).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
@@ -4328,31 +4325,6 @@ and no phase closes with one outstanding.
     backticks" in the docstrings, the worklog header and `LEAD.md`. The lead's: three wrong versions red on a copy
     (`.tmp/lead/perturb_nowsyncfix.py`); `roadmap_test.py` (64) and `commit_test.py` (71) pass on Windows
     (`.tmp/lead/commit_test_fix.log`) and on Linux (`.tmp/lead/nowsyncfix_wsl.log`)
-- [ ] **FACTORY** a project-agnostic home for the development method (the procedure, the
-  gates, the review rounds, the maintainer pages, the mutation driver's lanes), so this
-  project and another of the maintainer's stop drifting apart. Named Bonsai; decided with
-  the maintainer 2026-12-01 (DECISIONS): its own repository outside this one, each project
-  pinning a version and upgrading on purpose, what moves there removed from this
-  repository, extracted piece by piece as the other project needs each, per-toolchain
-  adapters. Open: what Bonsai is. The proposal's definition, under discussion with the
-  maintainer, makes it an accelerator that the project stays whole without, so the gates CI
-  runs would stay here; if the definition falls, how this repository's CI keeps the gates
-  it runs once they live elsewhere is open again
-  - [/] **inv** the inventory: every script, recipe, gate, CI step, procedure document and
-    rule of the method sorted as generic, adaptable or this project's own, with what ties
-    each to this project; built by SWE-2 from the code, then the lead's proposal for the
-    maintainer to rule on before anything moves. Both searches finished 2026-12-01
-    (`4cc-studio-temp/_archive/review_inventory/.tmp/swe_inv_a.findings.md`: scripts,
-    recipes, CI; `swe_inv_b.findings.md`: the procedure documents, the rules, the agent
-    tools; their briefs beside them). A sample of their rows checked against the code (the
-    facts held, line numbers a few off); the lead's proposal written 2026-12-01
-    (`.tmp/lead/bonsai_proposal.md`: what moves first, what stays, what CI keeps) and
-    revised 2026-12-15. It opens with what Bonsai is: an accelerator that attaches to a
-    project, which stays whole without it, so the checks CI runs stay here. The skills and
-    agent tools stay in claude-config-share, a project chooses its version through a
-    tracked version file and a checkout on the machine, and the first move is cut into four
-    slices. Waiting on the maintainer's ruling: questions page, "What Bonsai is, and what
-    moves to it first" (the definition, then the order)
 - [x] **CIFAKE** 2026-12-01 CI's Linux gates have failed on every push since 2026-11-29
   (runs on `53902f18` and on 29 Nov's), at one script test,
   `RemoteCleanTarget.test_only_a_build_in_the_clone_s_tree_refuses_the_removal`
