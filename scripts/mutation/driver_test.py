@@ -23,6 +23,7 @@ import threading
 import time
 import types
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
@@ -178,6 +179,7 @@ class Driver(unittest.TestCase):
             mock.patch.object(driver, "LANE", "pc"),
             mock.patch.object(driver, "unreachable", set()),
             mock.patch.object(driver, "NO_MUTANTS", {}),
+            mock.patch.object(driver, "NOTHING_LEFT", set()),
             mock.patch.object(mutants, "remote_host", lambda: None),
             mock.patch.object(mutants, "LOCAL_TMPDIR", self.root / "local-tmp"),
             mock.patch.object(mutants, "COST_CACHE", self.root / "mutants-cost.json"),
@@ -1512,6 +1514,7 @@ class Driver(unittest.TestCase):
 
                 with (
                     mock.patch.object(driver, "NO_MUTANTS", {}),
+                    mock.patch.object(driver, "NOTHING_LEFT", set()),
                     mock.patch.object(
                         driver.extra_mutants, "workspace_crates",
                         lambda root: {name: root / name for name in ("cpk", "fpk")},
@@ -1572,6 +1575,133 @@ class Driver(unittest.TestCase):
             job = driver.queue_rolling()
         self.assertEqual(listed, [first, second])
         self.assertEqual(driver.read_job(job)["commit"], second)
+
+    def crate_repo(self) -> Callable[[str], str]:
+        """A repository `repo` of two crates, cpk and fpk, that `mutants.git`
+        then reads. Returns a function that adds a line to the `src/lib.rs` of
+        the folder it is given, and commits it and returns the commit."""
+        repo = self.root / "repo"
+        repo.mkdir()
+
+        def git(*args, **kwargs):
+            return subprocess.run(
+                ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+                 *args],
+                cwd=repo, **kwargs,
+            )
+
+        def commit(folder):
+            source = repo / folder / "src" / "lib.rs"
+            source.parent.mkdir(parents=True, exist_ok=True)
+            with open(source, "a", encoding="utf-8") as file:
+                file.write("// a line\n")
+            git("add", "-A", check=True, capture_output=True)
+            git("commit", "-m", folder, check=True, capture_output=True)
+            return git(
+                "rev-parse", "HEAD", check=True, capture_output=True, text=True
+            ).stdout.strip()
+
+        git("init", check=True, capture_output=True)
+        self.enter([
+            mock.patch.object(mutants, "git", git),
+            mock.patch.object(mutants, "remote_host", lambda: "bonfire"),
+            mock.patch.object(
+                driver.extra_mutants, "workspace_crates",
+                lambda root: {name: root / "crates" / name for name in ("cpk", "fpk")},
+            ),
+        ])
+        return commit
+
+    def ran(self, crate: str, commit: str) -> None:
+        """`crate`'s kept whole-crate run, launched from `commit`."""
+        record = mutants_diff.ROLLING / crate / "launched_from.txt"
+        record.parent.mkdir(parents=True, exist_ok=True)
+        record.write_text(commit + "\n", encoding="utf-8")
+
+    def test_queue_rolling_queues_only_a_crate_changed_since_its_last_run(self):
+        """Both crates ran at one commit. A commit of a document queues
+        nothing, and the next try at that commit extracts no tree. Once fpk
+        changes it is queued, though cpk's run is the older one, and once it
+        ran there, nothing is again."""
+        commit = self.crate_repo()
+        commit("crates/cpk")
+        both = commit("crates/fpk")
+        self.ran("cpk", both)
+        self.ran("fpk", both)
+        os.utime(mutants_diff.ROLLING / "cpk" / "launched_from.txt", (100, 100))
+        commit("docs")
+        queued, trees = [], []
+        job = self.root / "a job"
+        snapshot = contextlib.nullcontext(self.root / "head-copy")
+        with (
+            mock.patch.object(mutants, "snapshot_source",
+                              lambda tree: trees.append(tree) or snapshot),
+            mock.patch.object(
+                driver, "queue", lambda crate, **kwargs: queued.append(crate) or job
+            ),
+        ):
+            self.assertIsNone(driver.queue_rolling())
+            self.assertIsNone(driver.queue_rolling())
+            self.assertEqual(len(trees), 1, "one look at the commit")
+            self.assertEqual(queued, [])
+            changed = commit("crates/fpk")
+            self.assertEqual(driver.queue_rolling(), job)
+            self.assertEqual(queued, ["fpk"])
+            self.ran("fpk", changed)
+            self.assertIsNone(driver.queue_rolling())
+            self.assertEqual(queued, ["fpk"])
+
+    def test_a_failed_send_is_tried_again_at_the_same_commit(self):
+        """`queue` returning None for cpk, its send failed, says nothing about
+        the crates left: the next try queues it."""
+        commit = self.crate_repo()
+        commit("crates/cpk")
+        answers = [None, self.root / "a job"]
+        snapshot = contextlib.nullcontext(self.root / "head-copy")
+        with (
+            mock.patch.object(mutants, "snapshot_source", lambda tree: snapshot),
+            mock.patch.object(driver, "queue", lambda crate, **kwargs: answers.pop(0)),
+        ):
+            self.assertIsNone(driver.queue_rolling())
+            self.assertEqual(driver.queue_rolling(), self.root / "a job")
+
+    def test_unmeasured_reads_the_kept_run_s_commit_and_the_checked_one(self):
+        """cpk is measured when either commit's folder is the one at `head`.
+        With neither commit, or one git does not have, it is unmeasured."""
+        commit = self.crate_repo()
+        old = commit("crates/cpk")
+        new = commit("crates/cpk")
+        gone = "0" * 39 + "1"
+        crates = {"cpk": "crates/cpk"}
+        for launched, checked, expected in (
+            (None, None, {"cpk"}), (old, None, {"cpk"}), (new, None, set()),
+            (None, new, set()), (None, old, {"cpk"}), (old, new, set()), (new, old, set()),
+            (gone, None, {"cpk"}), (gone, new, set()),
+        ):
+            with self.subTest(launched=launched, checked=checked):
+                shutil.rmtree(mutants_diff.ROLLING, ignore_errors=True)
+                if launched:
+                    self.ran("cpk", launched)
+                record = {"cpk": checked} if checked else {}
+                self.assertEqual(driver.unmeasured(crates, record, new), expected)
+
+    def test_status_leaves_out_the_crates_unchanged_since_their_last_run(self):
+        commit = self.crate_repo()
+        commit("crates/cpk")
+        both = commit("crates/fpk")
+        self.ran("cpk", both)
+        self.ran("fpk", both)
+        with mock.patch.object(mutants_diff, "ROOT", self.root / "repo"):
+            STATUS_ROLLING()
+            self.assertEqual(
+                self.out.getvalue(),
+                "driver: rolling order: nothing to run until a crate changes\n",
+            )
+            commit("crates/fpk")
+            STATUS_ROLLING()
+        order = self.out.getvalue().splitlines()[1:]
+        self.assertEqual(order[0], "driver: rolling order, after the queued jobs:")
+        self.assertEqual([line.split()[1] for line in order[1:]], ["fpk:"])
 
     def test_queue_rolling_without_a_host_queues_nothing(self):
         with mock.patch.object(driver, "queue", lambda *a, **k: self.fail("a job was queued")):

@@ -170,9 +170,9 @@ NODES = [
     ("whole", "Whole-crate run (VPS, PC)", "mutation", 5, 2,
      "Every mutant of a crate, run as a job of the mutation driver with nobody waiting; its "
      "shards are shared between the VPS and the lead's PC when the job is sent there. "
-     "Whenever the driver's queue is empty, it queues the crate checked longest ago, and "
-     "just mutants queues one by hand. Its triage records the commit it ran from, where the "
-     "closure run starts."),
+     "Whenever the driver's queue is empty, it queues a crate changed since its last such run, "
+     "the one checked longest ago first, and just mutants queues one by hand. Its triage "
+     "records the commit it ran from, where the closure run starts."),
     ("closure", "Closure run", "mutation", 5, 3,
      "mutants-diff over what each crate changed since its last triaged whole-crate run: twice "
      "per phase, in the lead's audit and at the close. The next phase starts while it runs."),

@@ -57,8 +57,10 @@ test is filed untested, and one it timed out stays a survivor, tagged
 
 This PC's lane also runs the rolling job, which keeps whole-crate runs going
 with nobody waiting on them. Whenever the queue holds no job, `run` without
-`--once` queues the crate checked longest ago that has a mutant to run
-(`queue_rolling`), with its extra pass. A rolling job is queued only once it
+`--once` queues a crate whose folder changed since its last whole-crate run
+(`unmeasured`) and that has a mutant to run, the one checked longest ago
+first (`queue_rolling`), with its extra pass. With no such crate it queues
+nothing until a commit changes one. A rolling job is queued only once it
 is sent, so it needs a VPS host. Its finish files it under
 `mutants.rolling/<crate>/` in the tree the
 driver runs from, as it files every whole-crate job, for the triage that
@@ -220,6 +222,9 @@ unreachable: set[str] = set()
 # is that commit, and lists it again at another, which may have given it its
 # first mutant. A restarted driver finds each again at the cost of one listing.
 NO_MUTANTS: dict[str, str] = {}
+# The commits at which this process found no crate left for the rolling job: a
+# try at one of them extracts no tree to find the same answer.
+NOTHING_LEFT: set[str] = set()
 
 
 def jobs() -> list[Path]:
@@ -408,38 +413,70 @@ def mutant_args(job: Path, spec: dict) -> list[str]:
 def queue_rolling() -> Path | None:
     """The rolling job's next crate queued, as a rolling job with its extra
     pass: the workspace crate checked longest ago (`pick`), leaving out
-    `mutants.LOCAL_ONLY_CRATES`, `mutants.EXCLUDED_CRATES` and each crate
+    `mutants.LOCAL_ONLY_CRATES`, `mutants.EXCLUDED_CRATES`, each crate
+    unchanged since its last whole-crate run (`unmeasured`) and each crate
     `NO_MUTANTS` records at `HEAD`'s commit, read once here. The crates are
     listed on a copy of `HEAD`'s tree (the tree the job's runs measure), so
     an edit or a merge in the checkout cannot reach the list. A crate
     `queue` finds with no mutant to run at that commit joins `NO_MUTANTS`,
     and the next one is picked. Returns the job's folder, or None when
     nothing was queued: no VPS host is set, the job was not queued for
-    another reason (`queue`), or no crate with a mutant is left."""
+    another reason (`queue`), or no crate is left, which `NOTHING_LEFT`
+    then records for `HEAD`'s commit."""
     if mutants.remote_host() is None:
         print("driver: no rolling job: STUDIO_MUTANTS_REMOTE names no VPS host", flush=True)
         return None
     head = mutants.git(
         "rev-parse", "HEAD", check=True, capture_output=True, text=True
     ).stdout.strip()
-    with mutants.snapshot_source(f"{head}^{{tree}}") as source:
-        crates = rolling_crates(source)
+    if head in NOTHING_LEFT:
+        return None
     checked, launched = mutants_diff.read_checked(mutants_diff.CHECKED), launched_times()
+    with mutants.snapshot_source(f"{head}^{{tree}}") as source:
+        crates = unmeasured(rolling_crates(source), checked, head)
     while crates := {crate for crate in crates if NO_MUTANTS.get(crate) != head}:
         crate = pick(crates, checked, launched, commit_date)
         job = queue(crate, extra=None, rolling=True)
         if NO_MUTANTS.get(crate) != head:
             return job
+    NOTHING_LEFT.add(head)
+    print(f"driver: no rolling job: no crate is left to run at {head[:9]}", flush=True)
     return None
 
 
-def rolling_crates(root: Path) -> set[str]:
+def rolling_crates(root: Path) -> dict[str, str]:
     """The crates the rolling job may run, of the workspace at `root`: all but
-    `mutants.LOCAL_ONLY_CRATES` and `mutants.EXCLUDED_CRATES`."""
-    return (
-        set(extra_mutants.workspace_crates(root))
-        - mutants.LOCAL_ONLY_CRATES - mutants.EXCLUDED_CRATES
-    )
+    `mutants.LOCAL_ONLY_CRATES` and `mutants.EXCLUDED_CRATES`, each with its
+    folder's path from `root`."""
+    return {
+        crate: folder.resolve().relative_to(root.resolve()).as_posix()
+        for crate, folder in extra_mutants.workspace_crates(root).items()
+        if crate not in mutants.LOCAL_ONLY_CRATES | mutants.EXCLUDED_CRATES
+    }
+
+
+def unmeasured(crates: dict[str, str], checked: dict[str, str], head: str) -> set[str]:
+    """Those of `crates` (each with its folder) whose folder at commit `head`
+    differs from the one its last whole-crate run measured, at the commit
+    its kept run's `launched_from.txt` holds or the one `checked` records.
+    A crate with neither commit is one of them, and so is one whose commits
+    git no longer has: the diff fails, and says nothing about the folder.
+    The run's exit code is not read: a rerun of the same code would mostly
+    end the same way, for hours, and `just mutants <crate>` orders one."""
+
+    def measured(crate: str, folder: str) -> bool:
+        record = mutants_diff.ROLLING / crate / "launched_from.txt"
+        commits = [checked[crate]] if crate in checked else []
+        if record.exists():
+            commits.append(record.read_text(encoding="utf-8").strip())
+        return any(
+            mutants.git(
+                "diff", "--quiet", commit, head, "--", folder, capture_output=True
+            ).returncode == 0
+            for commit in commits
+        )
+
+    return {crate for crate, folder in crates.items() if not measured(crate, folder)}
 
 
 def pick(
@@ -1998,12 +2035,12 @@ def status_rolling() -> None:
     """`status`'s last part: the crates the rolling job would run once the
     queued jobs end, in the order `pick` would take them, each with its last
     check, its last run's length (`last_run_seconds`) and the total of those
-    lengths so far. A crate a queued rolling job runs is left out, since that
-    run's end moves it last. A crate with no run yet adds nothing: it may
-    have no mutant to run, and then the driver passes over it. The order is
-    a forecast: a diff's job
-    queued meanwhile runs first, and a crate found with no mutant to run is
-    passed over."""
+    lengths so far. Only crates changed since their last whole-crate run are
+    listed (`unmeasured`), and one line says so when there is none. A crate a
+    queued rolling job runs is left out. A crate with no run yet adds nothing:
+    it may have no mutant to run, and then the driver passes over it. The
+    order is a forecast: a diff's job queued meanwhile runs first, and a crate
+    found with no mutant to run is passed over."""
     running = set()
     for job in jobs():
         try:
@@ -2012,8 +2049,11 @@ def status_rolling() -> None:
             continue  # finished, and moved, since it was listed
         if spec.get("rolling"):
             running.add(spec["crate"])
-    crates = rolling_crates(mutants_diff.ROOT) - running
     checked, launched = mutants_diff.read_checked(mutants_diff.CHECKED), launched_times()
+    crates = unmeasured(rolling_crates(mutants_diff.ROOT), checked, "HEAD") - running
+    if not crates:
+        print("driver: rolling order: nothing to run until a crate changes", flush=True)
+        return
     print("driver: rolling order, after the queued jobs:", flush=True)
     total = 0
     for crate, last in by_last_check(crates, checked, launched, functools.cache(commit_date)):

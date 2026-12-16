@@ -340,9 +340,14 @@ detached, into the same log the logon start keeps
 (`python ~/.claude/tools/run_detached.py .tmp/driver_pc.log just driver run`). It is left
 running: the diff runs (`mutants-diff`,
 `mutants-closure` and so the checkpoint) queue their jobs on it, and refuse when it is not
-running. Whenever its queue holds no job, it queues
-the crate checked longest ago that has a mutant to run, with its extra pass, on `HEAD`'s
-commit (never the working tree's edits). "Checked longest ago" means the later of the crate's
+running. Whenever its queue holds no job, it queues a crate that changed since its last
+whole-crate run, with its extra pass, on `HEAD`'s commit (never the working tree's edits).
+When no crate changed, it queues nothing until a commit changes one. A crate counts as
+changed when its folder differs from the one at the commit its last run measured. A change
+outside the folder (in a crate it depends on, in `Cargo.lock`, in the mutation settings) does
+not count, and a run that left mutants untested is not repeated. Where either calls for a new
+run, queue it with `just mutants <crate>`.
+Of several changed crates, the one checked longest ago goes first, by the later of its
 `.cargo/mutants_checked.toml` commit's date and the time its last whole-crate job was filed.
 The job is queued only when it can be sent to the VPS, so `STUDIO_MUTANTS_REMOTE` must name
 the host. Both lanes, the PC's and the VPS's, take its shards, but only the VPS lane runs
@@ -399,8 +404,8 @@ going; one naming a process that no longer runs was left by a run that ended wit
 it (killed, or its deletion failed), so the run takes it over. Otherwise a lane's hold is made with `just driver hold` and deleted
 with `just driver release`, each taking `--lane pc`, `vps` or `both` (the default); `just
 driver status` shows whether each lane runs and is held, and how far each queued job has
-got, then the crates the rolling job would run next, each with how long its last run took and
-the running total. A hold a run left behind stops the VPS lane until another run takes it over, which may
+got, then the changed crates the rolling job would run next, each with how long its last run
+took and the running total. A hold a run left behind stops the VPS lane until another run takes it over, which may
 be hours away, so `just driver status` gives it a line of its own, naming the process and
 the command that deletes it, and the lead's watcher probes for that line.
 

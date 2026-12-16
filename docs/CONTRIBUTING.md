@@ -728,9 +728,10 @@ Requirements:
   and `just mutants-closure` over a phase's crates at converge: `mutants-diff` over what each
   crate changed since its last triaged whole-crate run (`.cargo/mutants_checked.toml`).
   The whole-crate runs are the mutation driver's rolling job (`just driver run`), which
-  nobody waits on: the driver on the maintainer's PC queues one crate after another, and
-  each crate's run is cut into shards, which this PC and the VPS share (the VPS is the ssh
-  host `STUDIO_MUTANTS_REMOTE` names; prerequisites in `scripts/mutation/mutants.py`).
+  nobody waits on: the driver on the maintainer's PC queues each crate that changed since its
+  last whole-crate run, one after another, and each run is cut into shards, which this PC and
+  the VPS share (the VPS is the ssh host `STUDIO_MUTANTS_REMOTE` names; prerequisites in
+  `scripts/mutation/mutants.py`).
   `just mutants <crate>` queues one by hand. Each run's survivors are triaged when it ends.
   The diff runs are driver jobs too, so the driver must be running: one per crate with a
   mutant on the changed lines, none for a crate in `EXCLUDED_CRATES`
