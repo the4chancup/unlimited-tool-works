@@ -3502,7 +3502,9 @@ and no phase closes with one outstanding.
   and `vet_drafts_test.py`, `scripts/fonts/make_icons_test.py` and `make_symbols_test.py`,
   `scripts/provenance/kit_uv/number_atlas/remap_test.py`); whether each is left out on
   purpose is not checked yet. A cause that came back after a written rule, so it gets a
-  check that refuses (`PREVENTION.md`, the log's row of 2026-11-28)
+  check that refuses (`PREVENTION.md`, the log's row of 2026-11-28). It waits for the
+  first pass of the development cycle's periodic review, which is tracked outside this
+  repository since 2026-12-16
 - [ ] **P1waitbound_rs** one paid round over the Rust tests' wait bounds changed on
   2026-11-28 (`78670b85`, and the `source.rs` marker in `32e17c76`): waits in test code that
   now give up after 120 s (`crates/studio/src/`'s `instance.rs`, `console.rs` and
