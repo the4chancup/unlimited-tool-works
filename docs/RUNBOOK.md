@@ -343,11 +343,12 @@ running: the diff runs (`mutants-diff`,
 running. Whenever its queue holds no job, it queues a crate that changed since its last
 whole-crate run, with its extra pass, on `HEAD`'s commit (never the working tree's edits).
 When no crate changed, it queues nothing until a commit changes one. A crate counts as
-changed when its folder differs from the one at the commit its last run measured. A change
-outside the folder (in a crate it depends on, in `Cargo.lock`, in the mutation settings) does
-not count, and a run that left mutants untested is not repeated. Where either calls for a new
-run, queue it with `just mutants <crate>`.
-Of several changed crates, the one checked longest ago goes first, by the later of its
+changed when its folder differs from the one at the commit its last run measured, in more than
+the comments and whitespace of its `.rs` files. Doc comments still count in a file that names
+`clap`, which prints them as a command's help. A change outside the folder (in a crate it
+depends on, in `Cargo.lock`, in the mutation settings) does not count, and a run that left
+mutants untested is not repeated. Where either calls for a new run, queue it with `just
+mutants <crate>`. Of several changed crates, the one checked longest ago goes first, by the later of its
 `.cargo/mutants_checked.toml` commit's date and the time its last whole-crate job was filed.
 The job is queued only when it can be sent to the VPS, so `STUDIO_MUTANTS_REMOTE` must name
 the host. Both lanes, the PC's and the VPS's, take its shards, but only the VPS lane runs

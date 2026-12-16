@@ -57,8 +57,8 @@ test is filed untested, and one it timed out stays a survivor, tagged
 
 This PC's lane also runs the rolling job, which keeps whole-crate runs going
 with nobody waiting on them. Whenever the queue holds no job, `run` without
-`--once` queues a crate whose folder changed since its last whole-crate run
-(`unmeasured`) and that has a mutant to run, the one checked longest ago
+`--once` queues a crate whose folder changed since its last whole-crate run,
+in more than its Rust comments and whitespace (`unmeasured`), and that has a mutant to run, the one checked longest ago
 first (`queue_rolling`), with its extra pass. With no such crate it queues
 nothing until a commit changes one. A rolling job is queued only once it
 is sent, so it needs a VPS host. Its finish files it under
@@ -157,6 +157,7 @@ import gzip
 import json
 import math
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -225,6 +226,26 @@ NO_MUTANTS: dict[str, str] = {}
 # The commits at which this process found no crate left for the rolling job: a
 # try at one of them extracts no tree to find the same answer.
 NOTHING_LEFT: set[str] = set()
+# One token of a Rust source (`code_tokens`). A block comment holding another
+# matches nothing, nor does an unclosed string: such a file is not read. A run
+# of operators is one token, so `& &` never reads as `&&`.
+RUST_TOKEN = re.compile(
+    r"""
+    (?P<space>\s+)
+  | (?P<comment>//[^\n]*|/\*(?:(?!/\*|\*/)[\s\S])*\*/)
+  | (?P<code>
+        [bc]?r(?P<hashes>\#*)"[\s\S]*?"(?P=hashes)
+      | [bc]?"(?:\\[\s\S]|[^"\\])*"
+      | b?'(?:\\(?:u\{[^}]*\}|x..|.)|[^'\\])'
+      | '\w+
+      | \w+
+      | [()\[\]{},;]
+      | [^\w\s"'()\[\]{},;/]+
+      | /(?!\*)
+    )
+    """,
+    re.VERBOSE,
+)
 
 
 def jobs() -> list[Path]:
@@ -457,8 +478,8 @@ def rolling_crates(root: Path) -> dict[str, str]:
 
 def unmeasured(crates: dict[str, str], checked: dict[str, str], head: str) -> set[str]:
     """Those of `crates` (each with its folder) whose folder at commit `head`
-    differs from the one its last whole-crate run measured, at the commit
-    its kept run's `launched_from.txt` holds or the one `checked` records.
+    holds other code (`same_code`) than its last whole-crate run measured, at
+    the commit its kept run's `launched_from.txt` holds or the one `checked` records.
     A crate with neither commit is one of them, and so is one whose commits
     git no longer has: the diff fails, and says nothing about the folder.
     The run's exit code is not read: a rerun of the same code would mostly
@@ -469,14 +490,56 @@ def unmeasured(crates: dict[str, str], checked: dict[str, str], head: str) -> se
         commits = [checked[crate]] if crate in checked else []
         if record.exists():
             commits.append(record.read_text(encoding="utf-8").strip())
-        return any(
-            mutants.git(
-                "diff", "--quiet", commit, head, "--", folder, capture_output=True
-            ).returncode == 0
-            for commit in commits
-        )
+        return any(same_code(commit, head, folder) for commit in commits)
 
     return {crate for crate, folder in crates.items() if not measured(crate, folder)}
+
+
+def same_code(old: str, new: str, folder: str) -> bool:
+    """Whether `folder` holds the same code at commits `old` and `new`: the
+    same files with the same bytes, but for `.rs` files whose `code_tokens`
+    are the same. False when git lacks a commit, or a file differs that
+    `code_tokens` cannot read."""
+    diff = mutants.git(
+        "diff", "--no-renames", "--name-status", "-z", old, new, "--", folder,
+        capture_output=True,
+    )
+    if diff.returncode != 0:
+        return False
+
+    def tokens(commit: str, path: str) -> list[str] | None:
+        shown = mutants.git("show", f"{commit}:{path}", check=True, capture_output=True)
+        return code_tokens(shown.stdout.decode("utf-8", errors="surrogateescape"))
+
+    fields = diff.stdout.decode("utf-8", errors="surrogateescape").split("\0")[:-1]
+    return all(
+        status == "M" and path.endswith(".rs")
+        and (before := tokens(old, path)) is not None and before == tokens(new, path)
+        for status, path in zip(fields[::2], fields[1::2], strict=True)
+    )
+
+
+def code_tokens(text: str) -> list[str] | None:
+    """The tokens of the Rust source `text`, comments and whitespace left
+    out, so two sources with the same list differ in those alone. A doc
+    comment is kept in a file that names `clap`, which prints it as a
+    command's help. None when `RUST_TOKEN` cannot read the text whole."""
+    tokens = []
+    at = 0
+    while at < len(text):
+        match = RUST_TOKEN.match(text, at)
+        if match is None:
+            return None
+        at = match.end()
+        token = match.group()
+        if match.lastgroup == "space":
+            continue
+        if match.lastgroup == "comment" and not (
+            "clap" in text and token.startswith(("///", "//!", "/**", "/*!"))
+        ):
+            continue
+        tokens.append(token)
+    return tokens
 
 
 def pick(

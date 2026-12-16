@@ -1578,8 +1578,9 @@ class Driver(unittest.TestCase):
 
     def crate_repo(self) -> Callable[[str], str]:
         """A repository `repo` of two crates, cpk and fpk, that `mutants.git`
-        then reads. Returns a function that adds a line to the `src/lib.rs` of
-        the folder it is given, and commits it and returns the commit."""
+        then reads. Returns a function that adds a line of code, or the text
+        it is given, to the `src/lib.rs` of the folder it is given, commits it
+        and returns the commit."""
         repo = self.root / "repo"
         repo.mkdir()
 
@@ -1590,11 +1591,11 @@ class Driver(unittest.TestCase):
                 cwd=repo, **kwargs,
             )
 
-        def commit(folder):
-            source = repo / folder / "src" / "lib.rs"
+        def commit(folder, text="const A: u8 = 1;\n", file="src/lib.rs"):
+            source = repo / folder / file
             source.parent.mkdir(parents=True, exist_ok=True)
-            with open(source, "a", encoding="utf-8") as file:
-                file.write("// a line\n")
+            with open(source, "a", encoding="utf-8", newline="\n") as handle:
+                handle.write(text)
             git("add", "-A", check=True, capture_output=True)
             git("commit", "-m", folder, check=True, capture_output=True)
             return git(
@@ -1684,6 +1685,55 @@ class Driver(unittest.TestCase):
                     self.ran("cpk", launched)
                 record = {"cpk": checked} if checked else {}
                 self.assertEqual(driver.unmeasured(crates, record, new), expected)
+
+    def test_same_code_passes_over_comments_and_whitespace_in_rust_files_alone(self):
+        commit = self.crate_repo()
+        commit("crates/cpk")
+        commit("crates/cpk", "# a\n", "Cargo.toml")
+        for text, file, same in (
+            ("\n    // a comment\n/* another */\n", "src/lib.rs", True),
+            ("const B: u8 = 2;\n", "src/lib.rs", False),
+            ("\n", "Cargo.toml", False),
+            ("// a comment\n", "src/new.rs", False),
+            # Once unreadable, the file counts as changed by any difference.
+            ("/* a /* nested */ comment */\n", "src/lib.rs", False),
+            ("// a comment\n", "src/lib.rs", False),
+        ):
+            with self.subTest(text=text, file=file):
+                before = mutants.git(
+                    "rev-parse", "HEAD", check=True, capture_output=True, text=True
+                ).stdout.strip()
+                after = commit("crates/cpk", text, file)
+                self.assertEqual(driver.same_code(before, after, "crates/cpk"), same)
+
+    def test_code_tokens_differ_where_the_code_does(self):
+        """Each pair is one source before and after an edit."""
+        for before, after, same in (
+            ("f(a,b)", "f(\n    a, // why\n    b)", True),
+            ("/// Doc.\nfn f() {}", "/// Other.\nfn f() {}", True),
+            # clap prints a doc comment as help; a plain comment it never sees.
+            ("use clap::Args;\n/// Doc.\n", "use clap::Args;\n/// Other.\n", False),
+            ("use clap::Args;\n", "use clap::Args;\n// Why.\n", True),
+            # What looks like a comment inside a string, and a quote that opens none.
+            ('"http://a"', '"http://b"', False),
+            ('r#"a" // b"#', 'r#"a" // c"#', False),
+            (r'"\" // a"', r'"\" // b"', False),
+            ("('\"', \"// a\")", "('\"', \"// b\")", False),
+            (r"('\'', '/', '/', a)", r"('\'', '/', '/', b)", False),
+            ("&'a str // x", "&'a str // y", True),
+            ('"a b"', '"a  b"', False),
+            # Whitespace that parts two tokens.
+            ("a & &b", "a && b", False),
+            ("let ab", "let a b", False),
+            ("a / b", "a /b", True),
+        ):
+            with self.subTest(before=before, after=after):
+                tokens = driver.code_tokens(before), driver.code_tokens(after)
+                self.assertNotIn(None, tokens)
+                self.assertEqual(tokens[0] == tokens[1], same)
+        for unread in ("/* a /* b */ c */", "/* a", 'f("a'):
+            with self.subTest(unread=unread):
+                self.assertIsNone(driver.code_tokens(unread))
 
     def test_status_leaves_out_the_crates_unchanged_since_their_last_run(self):
         commit = self.crate_repo()
