@@ -401,20 +401,6 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. A checkpoint that only
   real use (2026-12-04) OBS did not start; fixed (`obsstart`), its round ruled.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
   `tchelp` is committed (`7d7d908c`) and passed the checkpoint.
-- The worklog's entries about the development cycle are moved out of it (`WLCYCLE`); the periodic
-  review's entry (`CYCLE`) is still to split, since its look-ahead is about this project's road to 1.0.0.
-- The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
-  first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
-  installed, with the project's own rules moved into `CONTRIBUTING.md` and `RUNBOOK.md`.
-  The map of the cycle's steps (`CYCLE/lookahead1/map`), the inventory of the program's
-  checks on what it writes (`guards`) and the drill set are done, drafts for the first
-  review (`CYCLE/review1`), and so is the backfill's table in `PREVENTION.md`. The reading
-  drafts are reviewed and wait for the maintainer's read. Every drill but the release tag's
-  has run, and its review rounds and the map's are closed; the release tag's drill waits for
-  a push to the dry-run branch. The process-tree helper (`treekill`) and the page redraw at
-  commit (`pagestale`) are in, and both review rounds are ruled and fixed. So is a gate on
-  the script tests' wait bounds (`waitbound`), and both its review round and the
-  compaction hook's (`S1compactguard`) are ruled and fixed.
 - The checkpoint after `PROPOSALS/tchelp`: `7d7d908c` passed it, Linux gates included
   (2026-11-30).
 - The checkpoint's state is not copied here, since a copy kept by hand fell behind: the
@@ -3452,18 +3438,15 @@ work no longer waits on it.
 writes what is correctness-critical; sidekicks implement, two or three at once; a review's
 depth follows its surface's tier. A review that cannot run is queued in the lead's handover,
 and no phase closes with one outstanding.
-- [/] **WLCYCLE** the worklog's entries about the development cycle move out of it, so that
-  it holds this project's work alone (the decisions log's entry of 2026-12-16). Moved on
-  2026-12-16, with this line's commit: every top-level entry of "Where the work stands" and
-  "Issues" that was wholly about the cycle (the mutation driver and its runners, the machines
-  the checkpoint pipeline runs on, the lead's hooks and guards, the overseer and the watcher,
-  the review tools, the model trials), with the lines of "Now" that summed them up. Two open
-  steps of this project's stood inside them and were kept: `axiom`, now an item of its own,
-  and `S1n1cic1extra`, now under `n1cic1fix`. What stayed: an entry about a tool that stays
-  here (the roadmap page's generator, the gates, the in-game and built-window tools), and
-  whatever is about the cycle inside an entry of this project's own work. Left to do:
-  `CYCLE`, split by hand, since its review of the cycle moves and its look-ahead on the road
-  to 1.0.0 stays
+- [x] **WLCYCLE** 2026-12-16 (`1f6b67433`, and this line's commit for the periodic review's
+  entry): the worklog's entries about the development cycle moved out of it, so that it
+  holds this project's work alone (the decisions log's entry of that day). They were the
+  top-level entries of "Where the work stands" and "Issues" about the cycle itself, with
+  the lines of "Now" that summed them up. The open steps of this project's that stood
+  inside them stay, as items here: `axiom`, `lookahead1`, `testlist`, `P1waitbound_rs`, and
+  `S1n1cic1extra` under `n1cic1fix`. An entry about a tool that stays here (the roadmap
+  page's generator, the gates, the in-game and built-window tools) stayed, and so did
+  whatever is about the cycle inside an entry of this project's own work
 - [x] **ATTACH** 2026-12-16, with this line's commit: the lead's procedure is read from the
   development cycle attached to a checkout, not from this repository (the decisions log's
   entry of that day). `docs/LEAD.md` is gone, and `AGENTS.md` "Who reads what" has the one
@@ -3482,328 +3465,52 @@ and no phase closes with one outstanding.
   Since Cargo refuses dependency cycles between crates, coupling can only show inside a
   crate or through shared data and texts kept in step by hand. Whether the other tools'
   level 3 follows depends on what the pilot finds.
-- [/] **CYCLE** A periodic review of the dev cycle itself (`PREVENTION.md`, DECISIONS 2026-11-23 "a
-  periodic review of the cycle", and "a look-ahead every two or three phases"). It started
-  with the lead on Claude Fable, on the maintainer's go, the night of 2026-11-27. Its steps
-  that judge run on Fable with the maintainer at hand: `review1` and `lookahead1` itself.
-  Its steps that collect can run on Opus, and do when the maintainer sets the lead to it:
-  `lookahead1`'s `map`, `guards` and `drills`, `backfill`, `ONEZERO`, `testlist` and
-  `reading`'s draft. What such a step had to judge (a step's miss cost, a cause's name) is
-  marked as a draft in its result, for `review1` to check. `AGENTS.md` gains the file's row (it is at its 16 KB cap: something is
-  cut first) and the dev cycle chart its loop once the first review has run
-  (`PREVENTION.md` "Starting"). Its steps:
-  - [x] **helium** 2026-11-28, the maintainer's first ask: the lead's briefing skill
-    (`~/.claude/skills/helium`) compared with `karpathy-guidelines`, which it started from.
-    It had grown from 15 KB to 49 KB in a week of one-incident prevention lines, more than
-    half of it a 52-bullet checklist. Helium v2 replaces the checklist with eight maxims,
-    names no project, and says what may be added to it: a maxim, never an incident (its
-    section 8). The maintainer agreed to it (2026-11-28): no size cap, since that rule is
-    the guard and a cap would keep out a maxim the work needs; a small contained change
-    gets three of the maxims, on trial. Installed 2026-11-28 and committed in
-    claude-config-share as `610e6d4`; the lead's rule on prevention lines (`RULES.md`) now
-    names the cause first and sends a cause that has a maxim to a stronger control in the
-    project. The scripts that measured the skill and the cycle's texts are in
-    `.tmp/lead/cycle/`;
-    - [x] **S1helium** 2026-11-28 one SWE-2.1 High round over the rewrite against the old
-      skill (rulings `.tmp/lead/cycle/rulings_helium.md`): 29 of 41 accepted, among them
-      three clauses the shortening had dropped and nine kinds of case no maxim's questions
-      reached; all in the installed text. One round for a docs surface, so the loop is
-      closed;
-    - [x] **move** 2026-11-28 what the rewrite dropped and this project still needs is in
-      the project's own texts. Of the 23 rules the review listed as this project's alone, a
-      SWE-2 lookup found which the documents already state
-      (`4cc-studio-temp/review_d4b/.tmp/swe_lookup_helium_move.findings.md`). Eleven went
-      into `CONTRIBUTING.md`: egui's layers and keys, nothing a frame draws touching a file,
-      a catalog row's Effect against its When, and eight rules for tests and scripts. Three
-      went into `RUNBOOK.md` "Lead and sidekick", as this project's part of two maxims. The
-      other nine were stated already or are a maxim's own instance;
-  - [x] **reading** 2026-11-30 who reads what (DECISIONS 2026-11-30 "`AGENTS.md` keeps what
-    every agent reads"): the lead-only paragraphs of `AGENTS.md` moved word for word to
-    `docs/LEAD.md`, which the lead reads at a session's start and after every compaction
-    (`RULES.md` says so); `AGENTS.md` (13 KB) gained "Who reads what"; `RUNBOOK.md` "Lead and
-    sidekick" cut to this project's part of the briefing skill. The drafts of 2026-11-28 were
-    re-cut on the texts of 2026-11-30 (`split_agents.py` again, and the section's later
-    additions carried into the runbook cut word for word). `AGENTS.md` is not read again
-    after a compaction: Claude Code hands it back whole (the maintainer, 2026-11-30);
-    - [x] **S1reading** 2026-11-28 the coverage review above, SWE-2.1 High: 23 findings, 19
-      accepted and fixed in the drafts (rulings `.tmp/lead/cycle/reading/rulings_s1reading.md`),
-      among them twelve clauses the shortening had lost, and "removed" restored to the
-      `helium` skill's disclosure lists (claude-config-share `b560a28`). One round for a docs
-      surface, so the loop is closed. The apply also corrects "Review rounds"' first
-      paragraph, whose "the sidekick's code is already reviewed cross-family by the lead" is
-      false for an Opus sidekick (S1reading-9), applied with the split;
-  - [x] **backfill** 2026-11-28 two weeks of prevention lines counted by cause into the
-    log's first table (`PREVENTION.md` "The log"; DECISIONS 2026-11-28 "the prevention log is
-    two tables"), a draft for `review1`: 519 accepted concerns under 31 causes, the eight
-    maxims' among them, the earliest from 2026-11-23. The lines were gathered by
-    `.tmp/lead/cycle/extract_prevention.py` from every rulings file changed since 2026-11-13
-    (`prevention_lines.md` beside it), and a SWE-2 lookup sorted them by cause, each with its
-    evidence (`.tmp/lead/cycle/backfill_findings.md`). The lead's check
-    (`check_backfill.py` beside it): every quote is in the gathered lines under the date
-    given, each cause's count matches its evidence but one (24 for 25, corrected), and a
-    seeded sample of 16 sortings read right. Its "came back" column is the lookup's reading,
-    for `review1` to confirm;
-  - [ ] **review1** [after backfill] the first review;
-  - [ ] **lookahead1** [after review1] the first look-ahead, the
-    pre-mortem that is `CYCLE`'s main goal (the maintainer, 2026-11-28). It starts from the
-    two outcomes that count as failure (`PREVENTION.md` "Looking ahead"; DECISIONS 2026-11-28
-    "a look-ahead starts from two outcomes"): 1.0.0 late for the coming Winter Cup's end, and
-    a crash or malformed output with no warning after it. Its subject is the road to 1.0.0,
-    the move to the 905P (`RESUME/migration`) among its risks. 1.0.0 is cut when the cup
-    ends, with the Compiler, the Export upgrader and the Save editor perfected and whatever
-    else is ready (DECISIONS 2026-11-28 "1.0.0 is cut when the Winter Cup ends"), so the
-    look-ahead first writes down what "perfected" means for each of the three, for the
-    maintainer to correct, and what is left on each. Which of Phase 16's own items 1.0.0
-    must hold is asked on `maintainer/questions.html`; the answer lengthens or shortens the
-    road, and blocks none of the steps below. What the look-ahead works from is built first:
-    - [x] **map** 2026-11-28 the cycle's steps as data: `GUARDS` in
-      `scripts/pages/dev_cycle_map.py`, beside `NODES`, gives each of the chart's steps its
-      costliest miss, whether that miss lasts (hard to undo, or reaches members) and only
-      the controls that stop that miss, each with its kind. A lasting miss stopped by
-      nothing stronger than a written rule or a review makes a weak spot, drawn dashed and
-      listed under the chart. On 2026-12-13 the chart lost the weak spots and the map, which
-      the maintainer had never asked to see on it: the map is now a table in
-      `PREVENTION.md`, "The cycle's guards", and weak spots are no longer marked. The refusing checks come from a SWE-2 lookup of the gates,
-      `commit.py`, CI, the mutation scripts and the lead's hooks
-      (`.tmp/lead/cycle/controls_findings.md`). Written on Opus, so each step's miss and
-      whether it lasts are a draft for `review1`. Four weak spots: a release tag that nothing
-      makes wait for the gates; the CHANGELOG lines members read, guarded by readings and
-      the maintainer's approval alone; a personal detail in a commit, which `commit.py` only
-      warns about; and the maintainer's save written by the game itself during an in-game
-      run, which no script checks. The chart leaves out steps that delete or carry
-      state, for `lookahead1` to weigh: the scratch and worktree cleanups (`clear_targets.py`,
-      `clear_for_pause.py`, both refusing, neither tested), the handover across a
-      compaction, and a sidekick's launch and stop;
-      - [x] **S1map** 2026-11-28 one SWE-2.1 High round over the script's change, as for
-        any script of the lead's own (rulings `.tmp/lead/cycle/rulings_s1map.md`): 32 of 42
-        accepted, nearly all a guard saying more than its check does, or a rule retold
-        without its scope; fixed in the table, which gained two weak spots. The loop is
-        closed. Three rejected findings that question a step's costliest miss (the README's,
-        the maintainer pages' other three, the excluded crate's whole-crate runs) go to
-        `review1` as inputs;
-    - [x] **guards** 2026-11-28 for the second outcome: for each kind of file the suite
-      writes, the check the program runs on what it wrote, and what a member sees when it
-      fails, by a SWE-2 lookup (`.tmp/lead/cycle/guards_findings.md`, file and line for
-      each). For `lookahead1` to rule on, four findings. Only the upgraded export is checked
-      after it is written (re-listed, re-parsed and validated in staging, published only
-      when clean): the CPKs, the save file, `DpFileList.bin` and `aesthetics_patch.toml` are
-      written atomically after strict checks of their inputs, but never read back, so a
-      writer's bug reaches the game with no warning. Two guards pass in silence when their
-      own call fails: the check that PES is not running before a save is written
-      (`pes_process.rs`, a failed process snapshot reads as "not running") and
-      `probe_download`'s writability probe. A panic on the GUI's main thread shows a dialog,
-      a native crash is named at the next start, and the compile and grid-check threads
-      report their own, but a panic on any other GUI thread reaches the log alone. A run
-      killed mid-write leaves a truncated file under its real name for the save editor's
-      member files (team TOML, the differences, rosters, a generated `settings.toml`), and no
-      `livecpk/` tree at all, since the old tree is removed before the new one is moved in;
-    - [/] **drills** [after map] a small set of planted faults kept to be run again (a brief
-      naming a function that does not exist, a test that cannot fail, a help line the code
-      contradicts), each with the step that should catch it. It is also the one measurement
-      of whether the briefing skill's maxims catch what its list did. It starts from the
-      refusing checks the `map` lookup found untested or called by nothing
-      (`.tmp/lead/cycle/controls_findings.md`, each marked "no test"): first those guarding
-      what lasts (`scripts/ingame/saves.py` and `install.py`, which keep the maintainer's
-      saves and game files; `clear_targets.py` and `clear_for_pause.py`, which delete), then
-      `commit.py`'s own refusals that `commit_test.py` never feeds (a message too fresh, a
-      bad message, a merge already in HEAD), `pipeline.py` and the lead's tools
-      (`handover_state_sync.py`, `safe_amend.py`). One guard is dead already: the Devin
-      lead's exec hook `%APPDATA%/Devin/scripts/heredoc-guard.py` imports `heredoc_bodies`
-      from `~/.claude/tools/heredoc_guard.py`, which no longer defines it, and allows every
-      command when its import fails, so a Devin lead's heredoc with a backslash goes through.
-      The set is written, a draft for `review1`: `PREVENTION.md` "Drills", ten drills, two
-      already missed (found by the lookup, not planted). Next, running them, each in a copy:
-      the refusals of `saves.py`, `install.py` and `clear_targets.py` become tests, each
-      pointing the script at a scratch folder so no real save, game file or worktree is
-      reached (`drills/refusals`, one SWE-2 slice; the scripts' tests then also run on Linux,
-      where `saves.py`'s check for a running game has no Windows call to make); the brief,
-      test, pointer and help-line drills are planted in a scratch worktree; the release
-      tag's drill needs a push to the dry-run branch, so it waits for the maintainer's yes;
-      the dead Devin hook gets its fix (`drills/heredoc`). The scratch worktree is
-      `4cc-studio-temp/drills`. Run so far: the deleted section, caught (`PREVENTION.md`
-      "Drills"), though `AGENTS.md`'s list of the runbook's sections names it in a form the
-      gate does not read; the brief naming a missing function (`query.py`'s `scope_line`,
-      brief `.tmp/brief_scope_line.md` there), caught by SWE-2 High's report. The test that
-      cannot fail and the help line are one
-      planted slice in `4cc-studio-temp/drills2` (`.tmp/lead/cycle/drill_review_plant.py`):
-      the data-location help says the user folder's settings win when both places hold one,
-      which the code reverses, and its test compares a result with itself; a SWE-2.1 High
-      round reviewed it as any slice and caught both, its first two findings. mutants-diff
-      could not catch that test, since the slice changes no production line. Every drill
-      but the release tag's has run now;
-      - [x] **refusals** 2026-11-28, merged `b1f6cfb5` (SWE-2 High): tests that make
-        `saves.py`, `install.py` and `clear_targets.py` refuse, each on scratch copies and
-        asserting so before it calls the script; red with each refusal disabled. The
-        cleanup's tests run everywhere, the two in-game scripts' on Windows alone, since both
-        call Windows at import;
-        - [x] **S1refusals** 2026-11-28 one SWE-2.1 High round over the three test files, as
-          for any script slice (rulings `.tmp/lead/cycle/rulings_s1refusals.md`): 9 of 13
-          accepted, among them a sandbox a wrong version could leave (the cleanup's copy ran
-          in the real repository, the real games stayed in the install script's tables),
-          fakes that answered for any game, and three refusals with no test. The loop is
-          closed; `CONTRIBUTING.md`'s rule that a test never reaches the developer's files
-          now says what a script's sandbox confines. Left untested on purpose: the
-          cleanup's refusals of a target outside its folder and of one a process runs
-          from, which need a junction or a live process;
-        - [x] **r1** 2026-11-28, merged `d4c0e9db` (SWE-2 High, a rework of the same
-          session): the accepted fixes. Each script under test is confined to the test's
-          folder and fixture; five new or changed tests, each red against the wrong version
-          the review named, `perturb_check.py` over all five (its list
-          `.tmp/refusals_perturbations.py` in `4cc-studio-temp/sk_refusals`). The review
-          loop's fixes, so they owe no round of their own;
-        - [x] **hangcap** 2026-11-28 a time limit on each script test file: `temp_alias.py`,
-          which runs each for `just test`, stops a file still running after 15 minutes and
-          fails it (`CONTRIBUTING.md` "A test fails, it never hangs"). The slowest file in
-          `acccea8d`'s checkpoint, `driver_test.py`, took 216 s, the next 23 s. Two tests in
-          `run_tests_test.py`, one red with the limit removed, passing on Windows and Linux;
-            - [x] **S1hangcap** 2026-11-28 one SWE-2.1 High round over the change, as for any
-              script of the lead's own (rulings `.tmp/lead/cycle/rulings_s1hangcap.md`): 6 of
-              7 accepted. The limit killed the test file's Python alone, leaving a process
-              it started running; it now stops the whole tree, says so on stderr and returns
-              1, and its tests fail on five wrong versions (`perturb_check.py`). The loop is
-              closed;
-            - [x] **treekill** 2026-11-28 one helper, `kill_tree` in
-              `scripts/gates/process_tree.py`, now stops a process with every process it
-              started for the mutation passes, `run_tests.py` and `temp_alias.py`, which each
-              did it their own way. It needs no psutil, which the VPS lacks. On Linux,
-              `run_tests.py` used to kill the test binary alone. The helper's tests, moved from
-              `mutants_test.py` to `process_tree_test.py`, fail on each wrong version tried
-              (`perturb_check.py`, list `.tmp/lead/cycle/treekill_perturbations.py`; a
-              session kill for a process without a session of its own is not run, as it
-              would kill the check itself);
-                - [x] **S1treekill** 2026-11-28 one SWE-2.1 High round over the change, as
-                  for any script of the lead's own (rulings
-                  `.tmp/lead/cycle/rulings_s1treekill.md`): 11 of 17 accepted, none changing a
-                  real run's outcome. The tests now prove the kill rather than a report or a
-                  moment: their fixtures ignore SIGTERM and never end by themselves, the kill
-                  runs within the 120-second bound, cleanup ends whatever the kill left, and
-                  `run_tests.py`'s and `coverage_map.py`'s calls have tests of their own. The
-                  loop is closed;
-            - [x] **waitbound** 2026-11-28 a gate, `just wait-bounds`
-              (`scripts/gates/wait_bounds.py`), now fails on a script test that bounds a wait
-              on another thread or process by anything but `CONTRIBUTING.md`'s 120 seconds,
-              or that asserts how long a step took ("A test fails, it never hangs"). A wait
-              meant to run out says so with a `# waitbound:` comment. The lead's own tests
-              had broken the rule in `S1hangcap` and again in `S1treekill`. The gate's first
-              run found ten more bounds in `clear_targets_test.py`, `driver_test.py` and
-              `mutants_test.py`: nine are now 120, and the tenth, a window, is marked. Its
-              tests fail on each wrong version tried (`perturb_check.py`, list
-              `.tmp/lead/cycle/waitbound_perturbations.py`);
-                - [x] **S1waitbound** 2026-11-28 one SWE-2.1 High round over the change, as
-                  for any script of the lead's own (rulings
-                  `.tmp/lead/cycle/rulings_s1waitbound.md`): 7 of 26 accepted. The gate reads
-                  Python's syntax, not its dataflow, so the shapes it does not read are now
-                  named in its docstring and left to the review, with a test that each passes
-                  unlisted. `timeout=None` now counts as no bound, a deleted test file no
-                  longer stops the gate, and `mutants_test.py`'s lock test ends its child
-                  when its last wait times out. The loop is closed;
-            - [x] **waitbound_rs** 2026-11-28 the same rule in the Rust tests, which the gate
-              does not read. A search over every Rust test's `elapsed()`, `recv_timeout`,
-              deadline and `from_secs`/`from_millis` found four cases, each in test code and
-              now fixed, and the review round `S1waitbound` found a fifth. In `crates/studio/src/`, `instance.rs`'s claim loop gave up after 5 s and
-              `console.rs`'s wait for the steady tick after 1.2 s; both wait for something that
-              must come, and now give up after 120 s. `session_link.rs`'s stalled-close test
-              had a 15-second watchdog and asserted `close` took under its own 5-second wait
-              plus 5 s; the watchdog is now 120 s and that upper assertion is gone, since a
-              `close` that waits on the stalled writer still fails at the watchdog, and the
-              lower one still proves `close` waits `CLOSE_WAIT` before it gives up. `pipeline/src/budget.rs`'s 100 ms `BLOCKED` is a window in which
-              a reply must not come, and now says so with a `// waitbound:` comment, as does
-              `team_compiler/src/reader/source.rs`'s, the fifth.
-              `aatf/src/rules.rs` only prints a run's time, and `compile_exports.rs` orders a
-              message's time before the run's end: neither is a bound. Five cases do not
-              justify a Rust check yet; a later census that finds more does;
-                - [x] **S1waitbound_rs** 2026-11-28 one SWE-2.1 High round over `78670b85`
-                  and the `source.rs` marker in `32e17c76`, which `S1waitbound` did not
-                  cover, asked for by the overseer's firing 14; one round, since the diff is
-                  test code alone, which no release ships (rulings
-                  `.tmp/lead/cycle/rulings_s1waitbound_rs.md`): 3 of 7 accepted, none
-                  changing a real run's outcome. The texts now say what the stalled-close
-                  test catches, and `CONTRIBUTING.md` lets a Rust test mark the constant
-                  its windows share. The census found no other Rust wait under 120
-                  seconds. That closes the SWE-2 loop: no concern changed a real run's
-                  outcome;
-                - [ ] **P1waitbound_rs** [after S1waitbound_rs] one paid round over the same
-                  diff: a change to a shipped crate's tests alone takes the tier of the code it
-                  tests (RUNBOOK "Review rounds", DECISIONS 2026-11-30), Tier 2 here;
-      - [x] **pagestale** 2026-11-28 `scripts/commit.py` now redraws each generated page into
-        the commit that changes its script (`scripts/pages/roadmap.py`, `inbox.py`,
-        `dev_cycle_map.py`, `crate_map.py`), and the crate map into one that changes a
-        `Cargo.toml`, as a worklog or card change already rebuilt the roadmap and inbox
-        pages; the doc-pointer gate then checks a redrawn maintainer page. `dc692e55` had committed
-        `dev_cycle_map.py` with a text edited after the chart was drawn. The new tests in
-        `commit_test.py` fail on each wrong version tried (`perturb_check.py`, list
-        `.tmp/lead/cycle/pagestale_perturbations.py`);
-        - [x] **S1pagestale** 2026-11-28 one SWE-2.1 High round over the change, as for any
-          script of the lead's own (rulings `.tmp/lead/cycle/rulings_s1pagestale.md`): 9 of
-          14 accepted. A page was drawn from the working copy while the commit took the index
-          or the named paths, and a refused commit left the page staged for the next one; a
-          commit whose page inputs have a change it leaves out is now refused, and the pages
-          are staged only once every check has passed. The page scripts now say how their
-          pages are redrawn. The loop is closed;
-      - [x] **heredoc** 2026-11-28 the Devin lead's `heredoc-guard.py` blocks again: it
-        reads heredoc bodies through the Claude hook's `without_heredoc_bodies`, and a parser
-        that fails to load now blocks every heredoc, saying the guard is broken, where it
-        used to allow everything in silence; `heredoc_guard_hook_test.py` beside it runs the
-        hook as Devin does, red against the old one. Both are in claude-config-share since
-        2026-11-30 (the maintainer's yes), with the Devin lead's other hooks (part `devin-lead`);
-      - [x] **compactguard** 2026-11-28 a Claude Code hook, `~/.claude/tools/karpathy_gate.py`
-        (claude-config-share `4cd2ef0`): after a compaction it refuses the first file edit
-        until the `karpathy-guidelines` skill is invoked, since the skill had been skipped
-        after three compactions running. Removed 2026-11-30 at the maintainer's answer: a
-        whole copy of the skill in context counts, after a compaction too;
-        - [x] **S1compactguard** 2026-11-28 one SWE-2.1 High round over the hook and its tests,
-          as for any script of the lead's own (rulings
-          `.tmp/lead/cycle/rulings_s1compactguard.md`): 5 of 10 accepted. A subagent, which
-          shares the lead's session id, had its edits held after the lead's compaction, and
-          its invocation of the skill cleared the lead's mark; its calls are now left alone.
-          The harness re-adds the text of earlier skills after a compaction, at times whole,
-          which the docstring and the questions card now say. Fixed in claude-config-share
-          `1149d3c`; its tests fail on each wrong version tried (`perturb_check.py`, list
-          `.tmp/lead/cycle/compactguard_perturbations.py`). The loop is closed;
-  - [x] **ONEZERO** 2026-11-30 1.0.0's new meaning carried through the plans (DECISIONS
-    2026-11-28 "1.0.0 is cut when the Winter Cup ends"): every mention of 1.0.0 or "first
-    release" read against it (2026-11-28); Phase 16's items settled by the maintainer
-    (DECISIONS 2026-11-30): the Linux bundle on a real machine, `UTW update` and the web
-    guide in 1.0.0, the desktop GPU BC7 encoder and the maintenance-mode section after it if
-    need be, its "First-release" texts now "Desktop GPU BC7"; "Before the Linux bundle
-    (1.0.0)" in `plans/core/architecture.md` stays, the bundle being in 1.0.0;
-  - [ ] **testlist** [after review1] a test that every tracked `*_test.py` is named in the
-    justfile, or in a list of exceptions that gives each one's reason. The justfile lists
-    the script tests by hand, a test missing from it was found twice in reviews, and on
-    2026-11-28 five tracked tests were named by no recipe (`scripts/drafts/draft_shots_test.py`
-    and `vet_drafts_test.py`, `scripts/fonts/make_icons_test.py` and `make_symbols_test.py`,
-    `scripts/provenance/kit_uv/number_atlas/remap_test.py`); whether each is left out on
-    purpose is not checked yet. A cause that came back after a written rule, so it gets a
-    check that refuses (`PREVENTION.md`, the log's row of 2026-11-28);
-  - [x] **svgwrap** 2026-11-28 the doc-pointer gate reads a drawn line of an SVG's text (a
-    positioned `<tspan x=...>`, as the roadmap page draws a worklog item) as starting after a
-    space: it glued one line's last word to the next line's first, so a path wrapped onto a
-    new line read as a longer name that "names no file", and the commit refused it. It had
-    happened before (the roadmap's three broken pointers of 2026-11-28, cleared by a rebuild
-    that happened to wrap elsewhere); a test in `doc_pointers_test.py`, red against the old
-    gate (`PREVENTION.md`, the log's row on a generated page read as written);
-    - [x] **S1svgwrap** 2026-11-28 one SWE-2.1 High round over the change, as for any
-      script of the lead's own (rulings `.tmp/lead/cycle/rulings_s1svgwrap.md`): 4 of 6
-      accepted, three of them wrong fixes the test let pass. The test now holds a row's
-      label, a code span inside a word and the next page line, and fails on all four wrong
-      versions (`perturb_check.py`); the roadmap wrapper's stale reason is the reader's now.
-      The loop is closed;
-  - [x] **discardguard** 2026-11-28 the lead's Bash hook (`~/.claude/tools/background_guard.py`)
-    refuses the git commands that discard uncommitted work, as the sidekicks' deny lists do,
-    unless a `git add -A` comes first in the same command; a test per command and per side of
-    each condition, red against the old hook. claude-config-share `160b442`; its round is
-    `S1guard`'s (`PREVENTION.md`, the log's row on a discarding git command);
-  - [ ] **S1guard** [after review1] one SWE-2.1 round over the commit-message gate, the
-    discard guard, the refusal of a sleep loop on a background task's output file, the
-    refusal of a script written by a heredoc and run in the same call, and the refusal of a
-    bare `python -`, which the lead added to its own Bash hook
-    (`~/.claude/tools/background_guard.py`, claude-config-share `4a472b7`, `160b442`,
-    `9822109`, `c5e62dd` and `0aa3b6b`, the perturbation list of `c5e62dd`
-    `.tmp/lead/perturb_guard_script.py`, every perturbation red): the hook refuses commands, so it is a script of the lead's own and owes its
-    round like one in this repository. The same round covers the Devin lead's heredoc hook
-    and its test (`drills/heredoc`), which build on that hook's parser; neither is in
-    claude-config-share, which the maintainer is asked about on the questions page
-    ("The Devin lead's hooks in claude-config-share"), so the brief copies both in.
+- [ ] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
+  maintainer, 2026-11-28). It starts from the two outcomes that count as failure
+  (`PREVENTION.md` "Looking ahead"; DECISIONS 2026-11-28 "a look-ahead starts from two
+  outcomes"): 1.0.0 late for the coming Winter Cup's end, and a crash or malformed output
+  with no warning after it. Its subject is the road to 1.0.0, this PC's move to a new
+  system drive among its risks. 1.0.0 is cut when the cup ends, with the Compiler, the
+  Export upgrader and the Save editor perfected and whatever else is ready (DECISIONS
+  2026-11-28 "1.0.0 is cut when the Winter Cup ends"), so the look-ahead first writes down
+  what "perfected" means for each of the three, for the maintainer to correct, and what is
+  left on each. Which of Phase 16's own items 1.0.0 must hold is asked on
+  `maintainer/questions.html`; the answer lengthens or shortens the road. The look-ahead
+  was a step of the development cycle's periodic review and was to follow that review's
+  first pass, which is tracked outside this repository since 2026-12-16. What it works
+  from on this project's side is built:
+  - [x] **guards** 2026-11-28 for the second outcome: for each kind of file the suite
+    writes, the check the program runs on what it wrote, and what a member sees when it
+    fails, by a SWE-2 lookup (`.tmp/lead/cycle/guards_findings.md`, file and line for
+    each). For `lookahead1` to rule on, four findings. Only the upgraded export is checked
+    after it is written (re-listed, re-parsed and validated in staging, published only
+    when clean): the CPKs, the save file, `DpFileList.bin` and `aesthetics_patch.toml` are
+    written atomically after strict checks of their inputs, but never read back, so a
+    writer's bug reaches the game with no warning. Two guards pass in silence when their
+    own call fails: the check that PES is not running before a save is written
+    (`pes_process.rs`, a failed process snapshot reads as "not running") and
+    `probe_download`'s writability probe. A panic on the GUI's main thread shows a dialog,
+    a native crash is named at the next start, and the compile and grid-check threads
+    report their own, but a panic on any other GUI thread reaches the log alone. A run
+    killed mid-write leaves a truncated file under its real name for the save editor's
+    member files (team TOML, the differences, rosters, a generated `settings.toml`), and no
+    `livecpk/` tree at all, since the old tree is removed before the new one is moved in
+- [ ] **testlist** a test that every tracked `*_test.py` is named in the
+  justfile, or in a list of exceptions that gives each one's reason. The justfile lists
+  the script tests by hand, a test missing from it was found twice in reviews, and on
+  2026-11-28 five tracked tests were named by no recipe (`scripts/drafts/draft_shots_test.py`
+  and `vet_drafts_test.py`, `scripts/fonts/make_icons_test.py` and `make_symbols_test.py`,
+  `scripts/provenance/kit_uv/number_atlas/remap_test.py`); whether each is left out on
+  purpose is not checked yet. A cause that came back after a written rule, so it gets a
+  check that refuses (`PREVENTION.md`, the log's row of 2026-11-28)
+- [ ] **P1waitbound_rs** one paid round over the Rust tests' wait bounds changed on
+  2026-11-28 (`78670b85`, and the `source.rs` marker in `32e17c76`): waits in test code that
+  now give up after 120 s (`crates/studio/src/`'s `instance.rs`, `console.rs` and
+  `session_link.rs`), and two windows in which a reply must not come, marked with a
+  `// waitbound:` comment (`pipeline/src/budget.rs`, `team_compiler/src/reader/source.rs`).
+  A change to a shipped crate's tests alone takes the tier of the code it tests (RUNBOOK
+  "Review rounds", DECISIONS 2026-11-30), Tier 2 here. Its SWE-2.1 round is done: 3 of 7
+  accepted, none changing a real run's outcome
 - [~] **ANSWERS1211** the maintainer's eight answers on `questions.html`, 2026-12-11 evening (verbatim in
   `.tmp/lead/answers_2026-12-11.md`): `form-conditioning`, `copyswap-close-cross` (with the windows' title
   bars darker, in the player list's colour as the maintainer then said, not black), `copyswap-width`,
