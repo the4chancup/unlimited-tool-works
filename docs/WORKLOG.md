@@ -40,6 +40,7 @@ each line saying what it waits on.
 
 - Low-consumption mode is on since 2026-12-14 11:59 (the maintainer, after the test build `testbuild`): no
   new brief, review round or sidekick until it ends; only the driver's runs go on. Items held for it say so.
+- The worklog's past items about the development cycle are being sorted, to move out of it (`WLCYCLE`).
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
@@ -3524,6 +3525,11 @@ work no longer waits on it.
 writes what is correctness-critical; sidekicks implement, two or three at once; a review's
 depth follows its surface's tier. A review that cannot run is queued in the lead's handover,
 and no phase closes with one outstanding.
+- [~] **WLCYCLE** the worklog's past items about the development cycle move out of it, so that
+  it holds this project's work alone (the decisions log's entry of 2026-12-16). Started
+  2026-12-16: the top-level items are listed with their section and size by a scratch script
+  (`.tmp/lead/rewrite/list_items.py`, its output `items.txt` beside it). Next they are sorted,
+  then moved in one change that leaves the roadmap page's generator passing
 - [/] **CYCLE** A periodic review of the dev cycle itself (`PREVENTION.md`, DECISIONS 2026-11-23 "a
   periodic review of the cycle", and "a look-ahead every two or three phases"). It started
   with the lead on Claude Fable, on the maintainer's go, the night of 2026-11-27. Its steps
