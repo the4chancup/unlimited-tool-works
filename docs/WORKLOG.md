@@ -43,8 +43,10 @@ each line saying what it waits on.
 
 **Being worked on now**
 
-- Low-consumption mode is on since 2026-12-14 11:59 (the maintainer, after the test build `testbuild`): no
-  new brief, review round or sidekick until it ends; only the driver's runs go on. Items held for it say so.
+- The development cycle's move out of this repository (`ATTACH`) comes first (the maintainer,
+  2026-12-17): its commit wrapper has left (`WRAPPER`), and the cards' pages are next. The
+  work below starts again where it does not slow that down. Low-consumption mode ended the
+  same day.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -89,10 +91,10 @@ each line saying what it waits on.
   colouring on disk, is merged (`sizes1`) and its built window matches the draft (`sizes1look`); its SWE-2
   round is briefed. The Sort control is merged too (`sizes3`) and seen in the built window, its SWE-2 round
   owed. The VRAM sizes and the Disk | VRAM pair are merged (`sizes2a`) and seen in the built window
-  (`sizes2alook`), its SWE-2 round held for low-consumption mode.
+  (`sizes2alook`), its SWE-2 round owed.
 - The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
   the table ending where the other screens' frames end (`sqmargin`) are merged; its look and SWE-2 round
-  are held for low-consumption mode.
+  are owed.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 round owed.
@@ -1263,7 +1265,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              `the_vram_unit_recolours_the_cells` covers that through a real check
              - [/] **legendseps** the legend row's separators, full height in the build and short in the
                draft; waits on the maintainer's card `legend-separators` (questions page)
-           - [ ] **S1sizes2a** its SWE-2 round (shipped code); held while low-consumption mode is on
+           - [ ] **S1sizes2a** its SWE-2 round (shipped code), owed
          - [ ] **sizes2b** [after sizes2a] the compile's real sizes: once a compile has run, each
            converted picture's VRAM size is the DDS it made, and the VRAM tooltip takes the draft's wording
        - [x] **sizes3** [after sizes1] the Sort control: folder order, errors first, largest export, largest
@@ -2721,9 +2723,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           the next frame (seen red with the reveal taken out). Merged 2026-12-14 (`173ba64cb`, merge
           `f70139e01`); save_editor's 1,384 and 68 tests pass, clippy and fmt clean. Its Ctrl+C and Ctrl+V are
           `cellcopy`'s; DECISIONS 2026-12-14 shows the active cell again on a selection made elsewhere
-          - [ ] **sqclearlook** its built window beside the draft, on one build with `a1sqshowlook`; held
-            while low-consumption mode is on
-          - [ ] **S1sqclear** its SWE-2 round (shipped code); held while low-consumption mode is on
+          - [ ] **sqclearlook** its built window beside the draft, on one build with `a1sqshowlook`, owed
+          - [ ] **S1sqclear** its SWE-2 round (shipped code), owed
         - [x] **sqboxblock** the build: a click on a selected card's box flips every selected card in a block too,
           not only in cells selected apart (the maintainer, 2026-12-12: it failed after a drag). Built by `sparse`
           already, untested: `gesture`'s `selected_box` tests the box against `selected_cells`, a block's cells
@@ -3456,7 +3457,15 @@ and no phase closes with one outstanding.
   maintainer tries it, the decisions log searched before a draft's behaviour changes and
   the spec never edited ahead of its code are in `RUNBOOK.md` "How the work runs", and
   the maintainer's yes for a new dependency or `unsafe` is in `AGENTS.md`
-  - [ ] **S1attach** its one SWE-2 round (documents), held for low-consumption mode
+  - [ ] **S1attach** its one SWE-2 round (documents), briefed, waiting for the free models' limit
+    to reset
+  - [x] **WRAPPER** 2026-12-17, with this line's commit: the commit wrapper
+    (`scripts/commit.py`, its tests and the recipe `just commit`) left for the attached
+    cycle, whose version is now 0.2.0. The checks it ran are a table, `[commit]` in
+    `bonsai.toml`. Over main's last 1,500 commits it runs what the script ran, but for ten
+    where the docs gate also runs, and then has no test to run. `CONTRIBUTING.md` "Commits" says how to commit without the cycle
+    - [ ] **S1wrapper** its one SWE-2 round (this repository's side: the table and the
+      documents), owed
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
@@ -10774,8 +10783,7 @@ points there.
   capture and went on by hand with the G: path (the overseer's firing 253; the same class as
   `watchjunction`). The folder is now resolved with `os.path.realpath`; the copy named through the
   junction was launched, placed and read with it, where at 12:13 the same spelling failed
-  - [ ] **S1guijunction** its one SWE-2 round (a script's change after a wrong result in real use); held
-    while low-consumption mode is on
+  - [ ] **S1guijunction** its one SWE-2 round (a script's change after a wrong result in real use), owed
 - [ ] **FLAKEAUTORUN** open: `view::tests::autorun::a_compile_clicked_during_the_first_check_takes_the_autorun_s_place`
   failed once in four full `team_compiler` runs (2026-12-14, the lead's rerun of `sizes2a`'s Verify, while
   another sidekick's cargo build ran): its clean case's compile ended with exit code 1, where its premise

@@ -14,7 +14,7 @@ target folder (an inherited `CARGO_TARGET_DIR` is dropped, since a folder shared
 tree can serve its stale builds), each cargo step capped at four jobs.
 
 The doc readers (`scripts/gates/doc_readers.py`) are not a step: they test only the paths they are
-given, which `scripts/commit.py` passes them at the commit.
+given, which the commit wrapper passes them at the commit.
 """
 import argparse
 import os

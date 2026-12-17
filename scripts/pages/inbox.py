@@ -4,7 +4,7 @@ landed first, so a card that lands while its page goes unread is still seen. Eac
 pointer links to its card and carries a Noticed button that hides it in that browser
 (`maintainer.js` keeps the noticed keys in localStorage, the way the pages keep their
 picks). A pointer keeps the date it first landed and leaves the file once its card has
-left its page. `scripts/commit.py` runs the build for every commit that changes one of
+left its page. The commit wrapper (`bonsai.toml`, `[commit]`) runs the build for every commit that changes one of
 the pages, the worklog or this script (a merge only when its conflicts are generated pages
 alone, this one among them; after any other, the worklog commit that follows does);
 it also runs by hand as `python scripts/pages/inbox.py` from the
@@ -155,7 +155,7 @@ def render(cards: list[Card]) -> str:
 For the lead: one pointer per card on the maintainer's card pages (questions.html,
 proposals.html, tasks.html, ui_decisions.html), newest first, so a card that lands
 while its page goes unread is still seen. scripts/pages/inbox.py writes the page, which
-is never edited by hand: scripts/commit.py runs it on every commit that changes one of
+is never edited by hand: the commit wrapper runs it on every commit that changes one of
 the pages, the worklog or that script (a merge only when its conflicts are generated
 pages alone, this one among them), and it runs by hand as `python
 scripts/pages/inbox.py` from the repository's root. A pointer keeps the date it

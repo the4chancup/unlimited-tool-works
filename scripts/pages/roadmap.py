@@ -13,7 +13,7 @@ the summary read before the items, does not name the item's code in backticks; a
 `[~]` at HEAD is left alone. Kept in step by memory alone, that block fell behind the items.
 For the same reason it refuses a block whose "Being worked on now" paragraph names a code
 whose every item is still marked `[ ]`.
-`scripts/commit.py` runs it for every commit that changes the worklog, this script or
+The commit wrapper (`bonsai.toml`, `[commit]`) runs it for every commit that changes the worklog, this script or
 `roadmap_layout.js` (a merge only when its conflicts are generated pages alone, this one
 among them) and puts the page in that commit; `just roadmap` runs it from the repository root between such commits. The
 page itself is never edited. `--check` looks for those problems alone and writes no page."""

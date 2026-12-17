@@ -17,9 +17,9 @@ relative form: its link names the git folder by its WSL path until the run ends,
 Windows cannot use the worktree meanwhile; its Windows path is then written back.
 
 While the tests run, `.tmp/wsl_tests.running` in the tree names the run's pid, and
-`scripts/commit.py` commits and merges nothing in that tree: tests that read HEAD failed when
-a merge moved it under them. A killed run leaves the file behind, naming a pid that no
-longer runs, which `commit.py` ignores.
+the commit wrapper (`bonsai.toml`, `[commit]`) commits and merges nothing in that tree: tests
+that read HEAD failed when a merge moved it under them. A killed run leaves the file behind, naming a pid that no
+longer runs, which the wrapper ignores.
 """
 
 import os
@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
 from wsl_release import BUILD_USER, DISTRO, SETUP, wsl_path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-# Present in the tree tested while a run reads it, naming the run's pid: `commit.py` refuses a
+# Present in the tree tested while a run reads it, naming the run's pid: the commit wrapper refuses a
 # commit or merge there meanwhile, since the tests that read HEAD fail when it moves under them.
 RUNNING_NAME = Path(".tmp") / "wsl_tests.running"
 RUNNING = ROOT / RUNNING_NAME

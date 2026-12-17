@@ -1,14 +1,14 @@
 """Checks a commit message against `CONTRIBUTING.md` "Commits": what a reader of `git log`
 depends on and a machine can tell.
 
-    commit_message.py <message file>     the message about to be committed (`scripts/commit.py`)
+    commit_message.py <message file>     the message about to be committed
     commit_message.py --range <base>     every commit of <base>..HEAD (`just gates-changed`)
 
 The first line is `type(scope): summary`, its type one of TYPES, at most 120 characters, with no
 full stop at its end; a body starts after one blank line; no line credits an agent. Whether the
 summary says what changed, and in the right mood, stays the writer's job.
 
-A commit made around `scripts/commit.py` (a script's own `git commit`, a merge) is still caught
+A message nobody checked before its commit (a script's own `git commit`, a merge) is still caught
 by the range check before it is pushed: 49 commits of one night once went out as `docs: b07
 pass 2 of ...`, no scope and a scratch name for a subject, because the script that made them
 worded its own.
