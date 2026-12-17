@@ -13,8 +13,8 @@ outside this repository. Read a section before starting what it covers.
 This section holds this project's checkpoint and pipeline, and where its records and looks are
 kept; the order of the work, in any project, is the development cycle's.
 
-**The checkpoint, the pipeline and the push are the development cycle's commands** (`bonsai
-checkpoint`, `bonsai pipeline`, `bonsai push`), and `bonsai.toml` says what they run here. A
+**The checkpoint, the pipeline and the push are the development cycle's commands** (`tend
+checkpoint`, `tend pipeline`, `tend push`), and `bonsai.toml` says what they run here. A
 checkpoint is `just gates-changed` and the diff's mutation run, each since the last commit that
 passed it. Without the cycle, the same checks are `just gates-changed <commit>` and `just
 mutants-diff <commit>`.
@@ -23,15 +23,15 @@ mutants-diff <commit>`.
   driver must be running on this PC.
 - **The gates of a checkpoint run on Windows**, and the Linux gates on one of two routes. `main`
   can be pushed only once both have passed.
-- **The VPS is the default route** (`bonsai pipeline`): `just gates-remote`, started beside the
+- **The VPS is the default route** (`tend pipeline`): `just gates-remote`, started beside the
   checkpoint.
-- **WSL is the other** (`bonsai pipeline --on wsl`): `just gates-wsl`, after the checkpoint. The
+- **WSL is the other** (`tend pipeline --on wsl`): `just gates-wsl`, after the checkpoint. The
   lead takes it only when a deadline is tight and the VPS is busy. WSL's VM runs at normal
   priority whatever starts it, so its gates are the one job on this PC that does not yield to
   the maintainer's programs. It would be quicker: its clone keeps its build between runs, so
   its gates take about six minutes, where the VPS's take eight, built cold; and its setup
   installs CI's Python packages itself, where the VPS's are installed by hand.
-- **`bonsai pipeline --local`** skips the Linux gates, for when neither machine can take them. Its
+- **`tend pipeline --local`** skips the Linux gates, for when neither machine can take them. Its
   mutation jobs still go to the VPS, and a job that cannot be sent runs on this PC, its extra
   shards included. When the VPS cannot take those either, `--local --no-mutants` leaves them to
   the next checkpoint.
@@ -49,7 +49,7 @@ from starting any queued shard until they end, the checkpoint's own among them, 
 lane still takes them. Started after the checkpoint, they had to wait for each of those shards.
 
 A pipeline runs in the gate worktree, `../4cc-studio-temp/gate`, which has its own `target/`.
-The handover's sync stamps what `bonsai checkpoint status` prints into the handover, and ends
+The handover's sync stamps what `tend checkpoint status` prints into the handover, and ends
 with an error once more than ten code commits are past the gate.
 
 **One home per event.** What happened is written once:
@@ -867,7 +867,7 @@ corner-radius wait-bounds draft-save-layout acceptance` (`acceptance` last, sinc
 detached with its output logged. It stages the worktree's files first, since the text gates read
 only tracked files, and every step runs even after one fails.
 
-`bonsai review_sweep` searches a diff for the patterns in `bonsai.toml`'s `[sweep]` table. The
+`tend review_sweep` searches a diff for the patterns in `bonsai.toml`'s `[sweep]` table. The
 lists below also name what no pattern finds.
 
 - The **honesty sweep** searches the diff for `#[allow`, `#[expect`, `#[ignore`, `.ok();`,
@@ -879,7 +879,7 @@ lists below also name what no pattern finds.
   that draws the window (a frame, a click): a test that only builds the view's model is a
   unit test, so it loses the citation or gains the drive, and no gate can tell the two apart.
 - The **design sweep**, over the tests as over the production code, searches for: a test
-  that repeats another's scene or checks instead of sharing a helper (`bonsai clones
+  that repeats another's scene or checks instead of sharing a helper (`tend clones
   --diff <base>` lists each copy the diff makes); `impl .* for` (does
   the trait have two real implementors?); `dyn `; `_ =>` on one of our enums; `== Engine::`
   or `!= Engine::` (a test against one engine, which a third would pass silently);
@@ -890,7 +890,7 @@ lists below also name what no pattern finds.
   `texconv`, `always`); a comment that does not stand on its own (`CONTRIBUTING.md` "A
   comment stands on its own"; `just comment-refs` reads the pointer forms; a citation in other
   words is this sweep's to find).
-- The **wrong versions** of each new test run through `bonsai perturb_check` (`COMMAND` `just
+- The **wrong versions** of each new test run through `tend perturb_check` (`COMMAND` `just
   cargo test -p <crate> ...`), every entry red, before the merge.
 - The **mutation run**, `just mutants-diff <the parent of the first slice's merge>`, once per
   review loop as it starts, beside its first review round, is the one check that measures
@@ -921,7 +921,7 @@ catches because the gates run through them: the mutation runs' `mutants.py`,
 `remote_gates.py`; `scripts/census/` and `scripts/library_parity/`; the release build's
 `release.py`, `build_remapped.py` and `make_candidate.py`. Each change to one is reviewed.
 Unreviewed, `mutants_diff.py` once deleted the previous run's results whenever two runs
-followed each other. A test a change adds to one is shown to fail by `bonsai perturb_check`, on
+followed each other. A test a change adds to one is shown to fail by `tend perturb_check`, on
 a list that holds the few wrong versions the change's main path needs.
 
 **The citation audit before every review round over code.** `just

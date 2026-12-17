@@ -406,7 +406,7 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. A checkpoint that only
 - The checkpoint after `PROPOSALS/tchelp`: `7d7d908c` passed it, Linux gates included
   (2026-11-30).
 - The checkpoint's state is not copied here, since a copy kept by hand fell behind: the
-  last commit to pass the checkpoint is `refs/checkpoints/gated` (`bonsai checkpoint status`
+  last commit to pass the checkpoint is `refs/checkpoints/gated` (`tend checkpoint status`
   prints it, with how far HEAD is past it), and each pipeline run's log ends with its verdict,
   the Linux gates' included.
 
@@ -3486,9 +3486,9 @@ and no phase closes with one outstanding.
   - [x] **CHECKPOINT** 2026-12-17, with this line's commit: the checkpoint, the pipeline, the push
     and the review tools left for the attached cycle, now at version 0.5.0 (the decisions log's
     entry of that day). `bonsai.toml` says what they run here. A worklog line that names an old
-    recipe means the new command: `just pipeline --remote` is `bonsai pipeline`, `just pipeline`
-    is `bonsai pipeline --on wsl`, `just checkpoint-status` is `bonsai checkpoint status`, and
-    `just checkpoint` and `just push` keep their names after `bonsai`.
+    recipe means the new command: `just pipeline --remote` is `tend pipeline`, `just pipeline`
+    is `tend pipeline --on wsl`, `just checkpoint-status` is `tend checkpoint status`, and
+    `just checkpoint` and `just push` keep their names after `tend`.
     `scripts/review/verify_slice.py` stays, since all it runs is this project's own checks
     - [x] **S1checkpoint** its one review round (scripts), with the cycle's side. Closed
       2026-12-17: the one concern accepted here, the runbook on what the WSL gates wait for, is
