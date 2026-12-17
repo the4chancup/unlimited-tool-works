@@ -1326,7 +1326,8 @@ mod tests {
 
     /// The sizes tests' export and its teams list, the export checked with the deep pass's
     /// VRAM map `vram`: two players linking one Boots folder, the second through two link
-    /// files, a portrait, and a kit taking the `all/` textures.
+    /// files and with a portrait of his own, the first's portrait in `Portraits/`, and a kit
+    /// taking the `all/` textures.
     fn sizes_checked(vram: Option<BTreeMap<ScopePath, u64>>) -> (CheckedSource, TeamsList) {
         let mb = 1_048_576;
         let export = TestExport::new("a Midcup Sizes", PesVersion::Pes21)
@@ -1336,6 +1337,7 @@ mod tests {
             .sized("Players/01 - A/Crocs.boots", 10)
             .sized("Boots/Crocs/boots.dds", 15 * mb)
             .sized("Players/02 - B/face.dds", 5 * mb)
+            .sized("Players/02 - B/portrait.png", 500)
             .sized("Players/02 - B/Crocs.boots", 10)
             .sized("Players/02 - B/inner/Crocs.boots", 10)
             .sized("Kits/p1/kit.dds", 2 * mb)
@@ -1403,7 +1405,7 @@ mod tests {
         // Two link files naming Boots/Crocs still add it once: 5 MB own plus 15 MB.
         assert_eq!(
             cell_of(lines, "02").size.map(|size| size.disk),
-            Some(20 * mb + 20)
+            Some(20 * mb + 520)
         );
         // The kit's own files plus the all/ textures it takes as Shared.
         assert_eq!(
@@ -1413,9 +1415,10 @@ mod tests {
         let Position::Cell(portraits) = &lines[0].groups[1][0] else {
             panic!("the row has a portraits cell")
         };
-        assert_eq!(portraits.size.map(|size| size.disk), Some(1000));
+        // The file in `Portraits/` plus 02's own.
+        assert_eq!(portraits.size.map(|size| size.disk), Some(1500));
         // The label measures every file the listing holds.
-        assert_eq!(row.label.size.map(|size| size.disk), Some(39 * mb + 1130));
+        assert_eq!(row.label.size.map(|size| size.disk), Some(39 * mb + 1630));
     }
 
     // An export the structure pass refused has no resolved links: each cell still has the size
@@ -1431,7 +1434,7 @@ mod tests {
         };
         for (text, size) in [
             ("01", 10 * mb + 10),
-            ("02", 5 * mb + 20),
+            ("02", 5 * mb + 520),
             ("K1", 2 * mb + 100),
         ] {
             let cell = cell_of(lines, text);
@@ -1449,6 +1452,7 @@ mod tests {
         vram.insert(ScopePath::new("Players/01 - A/face.dds").unwrap(), 100);
         vram.insert(ScopePath::new("Boots/Crocs/boots.dds").unwrap(), 200);
         vram.insert(ScopePath::new("Kits/all/kit_mask.dds").unwrap(), 50);
+        vram.insert(ScopePath::new("Portraits/01.png").unwrap(), 300);
         let row = sizes_row(Some(vram));
         let RowBody::Lines(lines) = &row.body else {
             panic!("the row has cells")
@@ -1462,15 +1466,25 @@ mod tests {
         assert_eq!(vram_of(lines, "01"), Some(310));
         // 02's own files on disk; the shared Boots folder his link names adds
         // its texture at the map's 200 once, the two link files on disk.
-        assert_eq!(vram_of(lines, "02"), Some(5 * mb + 220));
+        assert_eq!(vram_of(lines, "02"), Some(5 * mb + 720));
         // The kit's own files on disk plus the measured all/ texture.
         assert_eq!(vram_of(lines, "K1"), Some(6 * mb + 150));
+        let Position::Cell(portraits) = &lines[0].groups[1][0] else {
+            panic!("the row has a portraits cell")
+        };
+        // The measured file in `Portraits/` plus 02's own on disk.
+        assert_eq!(
+            portraits
+                .size
+                .and_then(|size| size.bytes(export_grid::Unit::Vram)),
+            Some(800)
+        );
         // The label sums the map's sizes where it has them, disk for the rest.
         assert_eq!(
             row.label
                 .size
                 .and_then(|size| size.bytes(export_grid::Unit::Vram)),
-            Some(11 * mb + 1480)
+            Some(11 * mb + 1280)
         );
 
         // The deep pass did not run: no cell and not the label has a VRAM size.

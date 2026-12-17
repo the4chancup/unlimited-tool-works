@@ -10812,11 +10812,11 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to the maintainer's questions page, and an issue that waits on one
 points there.
 
-- [ ] **MUT21DA** open (2026-12-17): the checkpoint pipeline on `21da4fd17` passed every gate on
+- [x] **MUT21DA** resolved 2026-12-17: the checkpoint pipeline on `21da4fd17` passed every gate on
   Linux, then failed on its mutation run (log `.tmp/pipeline_21da4fd1.log`), so nothing newer
   than `0878cca8` counted as gated. It passed on `5f5ae7d4c` with `recheckpath`'s fix, on both systems,
-  and its ten open mutants were those `survivors` answers (log `.tmp/pipeline_5f5ae7d4.log`). The
-  round below is what is left.
+  and its ten open mutants were those `survivors` answers (log `.tmp/pipeline_5f5ae7d4.log`). On
+  `59a46fca2` it passed with no mutant left.
   - [x] **recheckpath** 2026-12-17, with this line's commit: this PC's last four rechecks of
     `team_compiler`'s missed mutants ended before their first mutant, which left the mutants
     untested, because one test, written 2026-12-14, failed in the unchanged code:
@@ -10828,12 +10828,14 @@ points there.
     the crate's other unit tests pass from a path of 110
   - [x] **survivors** 2026-12-17, with this line's commit: its eight mutants no test caught, and
     the two left untested. Three showed code that did nothing, now gone: the sum of the logos'
-    VRAM (a logo has no such size), the test that a kit's shared textures weigh more than
+    VRAM (the deep pass measures none for a logo), the test that a kit's shared textures weigh more than
     nothing before adding them, and the events still queued when `place_unplaced` runs (there
     are none). Seven got a test, each seen to fail on its mutant: a collar's VRAM, that of a
     model that does not parse, a refused export's player sizes, the portraits cell's size, the
     two separators between the legend's controls, and `lock_selection`
-  - [ ] **S1mut21da** its one SWE-2 round, over `recheckpath` and `survivors`, owed
+  - [x] **S1mut21da** its one review round, over `recheckpath` and `survivors`. Closed 2026-12-17:
+    four concerns accepted, fixed with this line's commit. The size tests now have a player with a
+    portrait of his own, and check the portraits cell's VRAM
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
   against the exe's path, which Windows gives with junctions followed, so `testbuild2`'s walk, naming its
   copy through `4cc-studio-temp`'s C: junction, met "the portable copy is not running" at its first
