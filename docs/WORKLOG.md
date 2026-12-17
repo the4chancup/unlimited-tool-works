@@ -47,8 +47,8 @@ each line saying what it waits on.
   2026-12-17): all but the mutation runs and the cleanup of builds has left, and the mutation runs
   are being moved now (`MUTATION`). The work below starts again where it does not slow that down.
   Low-consumption mode ended the same day.
-- The survivors of `studio_core`'s whole-crate mutation run are being sorted (`MUTCORE`, its
-  `sort`).
+- The survivors of `studio_core`'s whole-crate mutation run are sorted, and their tests are
+  being written (`MUTCORE`, its `tests`: `mutcore1` on SWE-2 Flash Medium).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -3509,9 +3509,35 @@ and no phase closes with one outstanding.
   (`CONTRIBUTING.md` "Mutation runs"). Most are in the widgets (the slider's 18) and the shell
   (the help window's 17, the sidebar's 15, the status bar's 11). Some repeat survivors that
   `mutccb771` already gave to a review round's fix slice
-  - [~] **sort** each survivor's bucket with its evidence, by a search on a free model, then
-    ruled by the lead
-  - [ ] **tests** [after sort] the missing tests, in slices by file group
+  - [x] **sort** 2026-12-18: each survivor's bucket with its evidence, by two searches on a free
+    model, then ruled by the lead, who read each exclusion's reason in the code
+    (`.tmp/lead/mutcore_rulings.md`). 90 get a test and 24 an exclusion. 3 are settled by a run
+    in their slice. 2 timeouts are caught already, since each makes a loop that never ends. 6 are
+    no gap in the tests: code of another system than the one their shard ran on
+  - [~] **tests** the missing tests, in slices by file group
+    - [~] **mutcore1** the settings menu's seven: SWE-2 Flash Medium from 2026-12-18 in
+      `4cc-studio-temp/sk_mutcore1` (branch `sk/mutcore1`, brief `.tmp/brief_mutcore1.md` there)
+    - [ ] **mutcore2** the slider's eighteen: no test reads the handle it paints
+    - [ ] **mutcore3** the other widgets, `tool.rs`, `theme.rs`, the session's journal, the
+      settings' save and the updater's cleanup
+    - [ ] **mutcore4** the help window's fourteen, and two to settle; its tests move to a file of
+      their own first
+    - [ ] **mutcore5** the sidebar's twelve, and one to settle
+    - [ ] **mutcore6** the status bar's nine, with `shell/mod.rs`, the report and the window's size
+  - [ ] **exclude** the 24 exclusions, written by the lead in `.cargo/mutants.toml` and
+    `.cargo/extra_mutants.toml`, each with its reason
+- [ ] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
+  `clippy::too_many_lines` at that threshold. Outside the tests 35 functions pass it today
+  (`.tmp/lead/clippy60/out.json`, the lint run at 60); the tests' own are still to count. Each
+  is split or carries an `#[expect]` with its reason
+- [ ] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
+  DECISIONS that day). Shipped code indexes a slice without a check in 1,886 places
+  (`clippy::indexing_slicing`, in `.tmp/lead/clippy60/out.json`), most in `fmdl`, `pes_savefile`, `model_convert`,
+  `pes_model` and `apk`. Not all of them: first a search for those whose index or length comes
+  from a file's bytes with no check before it, then a fix slice for what it finds
+- [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
+  checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
+  have left
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
