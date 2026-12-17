@@ -3480,7 +3480,9 @@ and no phase closes with one outstanding.
     of the old text, some 370, was looked up in the new ones: 34 had been lost and are back,
     six were dropped with a reason. The checkpoint's paragraphs stay until the checkpoint
     itself leaves
-    - [ ] **S1runbook** its one SWE-2 round (documents), with the cycle's side; owed
+    - [x] **S1runbook** its one review round (documents), with the cycle's side. Closed
+      2026-12-17: the two concerns accepted here, where the overseer's folder is made and that a
+      review's papers are copied before its worktree goes, are fixed with this line's commit
   - [x] **CHECKPOINT** 2026-12-17, with this line's commit: the checkpoint, the pipeline, the push
     and the review tools left for the attached cycle, now at version 0.5.0 (the decisions log's
     entry of that day). `bonsai.toml` says what they run here. A worklog line that names an old

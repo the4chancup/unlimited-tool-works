@@ -453,9 +453,9 @@ Everything index. A file found by name goes through that index too, never a recu
 `.tmp/` holds tens of gigabytes, saves and CPKs among them.
 
 **Temporary folders outside the repository** (a git worktree for a review, a side-lead, a
-release or in-game build) go under `../4cc-studio-temp/<name>`. A slice's worktree has its
-`.tmp/` copied to main's `.tmp/worktrees/<folder>/` before it goes, and a release's or an
-in-game build's worktree goes, as a review's does, once its work is done. None but the
+release or in-game build) go under `../4cc-studio-temp/<name>`. A slice's worktree, or a
+review's, has its `.tmp/` copied to main's `.tmp/worktrees/<folder>/` before it goes, and a
+release's or an in-game build's worktree goes once its work is done. None but the
 pipeline's `gate` ("How the work runs") is kept for reuse: a new one at the commit in question
 is quick to add.
 
@@ -649,7 +649,7 @@ timeout of up to 600000 ms, splitting the packages over several calls when one w
 longer: what it starts in the background dies with its session.
 
 **The overseer**, which reads the lead's work once an hour, runs detached on the lead's
-session: `~/.claude/tools/overseer_live.py <session> --work 4cc-studio-temp/overseer_live
+session: `~/.claude/tools/overseer_live.py <session> --work ../4cc-studio-temp/overseer_live
 --worklog docs/WORKLOG.md --at-minute 2`, its log `.tmp/overseer_live.log`. While one of its
 notes waits, the watcher's probe `.tmp/lead/note_probe.py` wakes an idle lead.
 
@@ -830,8 +830,8 @@ A red run's perturbation never calls what opens on the maintainer's desktop (the
 a dialog, a browser): it drops what that call would be handed, a failure the test's recorder
 sees as well.
 
-**This project's part of the skill's maxims.** The development cycle's briefing method states
-its maxims for any project; the three paragraphs below say what three of them mean here.
+**Three maxims of the `helium` skill, in this project.** The skill states them for any project;
+the three paragraphs below say what each means here.
 
 **Where a behaviour is stated.** A search for the texts a change makes false covers the spec
 and plan sections, the help topics, the message catalog's
