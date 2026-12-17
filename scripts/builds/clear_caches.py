@@ -7,8 +7,9 @@ worktree), whose next build would otherwise start from nothing.
     python scripts/builds/clear_caches.py [--dry-run] [--over GB] NAME...
     NAME = `main` (this repository) or a folder under 4cc-studio-temp
 
-`--over GB` leaves a tree whose `target/` holds less than GB, counted on disk (`just
-pipeline` runs this for main and the gate with `--over`, so a long-lived tree's `target/`
+`--over GB` leaves a tree whose `target/` holds less than GB, counted on disk (a pipeline's
+`before`, in `bonsai.toml`, runs this for main and the gate with `--over`, so a long-lived
+tree's `target/`
 stops growing without a cold build). A NAME is refused, with one line saying why and exit
 code 1, while a build or test runs in its folder or into its `target/`, which would lose
 files it is writing; that guard is why the older builds go whatever their age. After a

@@ -4376,6 +4376,52 @@ class GatesRemote(unittest.TestCase):
         self.assertEqual(tags[-1], "release")
 
 
+class GatesRemoteCheck(unittest.TestCase):
+    """`remote_gates.py --check`, asked before the gates are started on the
+    remote beside a checkpoint: the refusal they would meet, asked under the
+    remote lock, with the VPS lane's running shard left out, since the gates
+    wait for that shard themselves."""
+
+    def check(self, host="bonfire", refusal=None):
+        """`remote_gates.main(["--check"])` with `host` as the remote and
+        `remote_refusal` answering `refusal`: its exit code and what it
+        printed. Each refusal asked lands in `self.asked` as its host and
+        `lane_shard`, and the locks then held in `self.probe.calls`."""
+        self.asked, out = [], io.StringIO()
+
+        def remote_refusal(asked_host, lane_shard=True):
+            self.asked.append((asked_host, lane_shard))
+            self.probe("refusal")
+            return refusal
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            lock_probes(Path(tmp)) as self.probe,
+            mock.patch.object(mutants, "remote_host", lambda: host),
+            mock.patch.object(mutants, "remote_refusal", remote_refusal),
+            mock.patch.object(mutants, "ssh", lambda *args, **kwargs: no_ssh()),
+            contextlib.redirect_stdout(out),
+        ):
+            code = remote_gates.main(["--check"])
+        return code, out.getvalue()
+
+    def test_a_remote_that_can_take_the_gates_passes(self):
+        self.assertEqual(self.check(), (0, ""))
+        self.assertEqual(self.asked, [("bonfire", False)])
+        self.assertEqual(self.probe.calls, [("refusal", {"remote"})])
+
+    def test_a_refusal_is_printed_and_fails(self):
+        code, printed = self.check(refusal="cannot reach bonfire")
+        self.assertEqual(code, 1)
+        self.assertIn("cannot reach bonfire", printed)
+
+    def test_an_unset_remote_is_a_refusal(self):
+        code, printed = self.check(host=None)
+        self.assertEqual(code, 1)
+        self.assertIn("STUDIO_MUTANTS_REMOTE is not set", printed)
+        self.assertEqual(self.asked, [])
+
+
 @unittest.skipUnless(sys.platform == "linux", "the script reads /proc")
 class RemoteCleanTarget(unittest.TestCase):
     """`remote_clean_target.sh`, run against a temporary home: it refuses to

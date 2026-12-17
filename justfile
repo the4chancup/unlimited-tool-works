@@ -77,21 +77,15 @@ clippy:
 test:
     {{script_test}} scripts/gates/run_tests_test.py
     {{script_test}} scripts/gates/process_tree_test.py
-    {{script_test}} scripts/gates/checkpoint_test.py
     {{script_test}} scripts/gates/low_priority_test.py
     {{script_test}} scripts/gates/build_slot_test.py
     {{script_test}} scripts/gates/wsl_tests_test.py
     {{script_test}} scripts/gates/wsl_gates_test.py
-    {{script_test}} scripts/gates/pipeline_test.py
-    {{script_test}} scripts/gates/push_test.py
     {{script_test}} scripts/mutation/mutants_test.py
     {{script_test}} scripts/mutation/windows_only_census_test.py
     {{script_test}} scripts/mutation/select_tests_test.py
     {{script_test}} scripts/mutation/coverage_map_test.py
     {{script_test}} scripts/mutation/driver_test.py
-    {{script_test}} scripts/review/perturb_check_test.py
-    {{script_test}} scripts/review/clones_test.py
-    {{script_test}} scripts/review/removed_asserts_test.py
     {{script_test}} scripts/review/verify_slice_test.py
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py
@@ -119,54 +113,19 @@ commit-messages base="HEAD":
     {{script_test}} scripts/gates/commit_message_test.py
     {{python}} scripts/gates/commit_message.py --range {{base}}
 
-# A checkpoint, in one command: `gates-changed` and `mutants-diff` since the last gated commit, which it then
-# moves to HEAD (scripts/gates/checkpoint.py; `--no-mutants` skips the mutation run)
-checkpoint *args:
-    {{python}} scripts/gates/checkpoint.py run {{args}}
-
-# The checkpoint and the Linux gates (after it in WSL, beside it with `--remote`) on HEAD's commit in the gate
-# worktree, so this tree stays free meanwhile (scripts/gates/pipeline.py; start it detached and logged)
-pipeline *args:
-    {{python}} scripts/gates/pipeline.py {{args}}
-
-# How far HEAD is past the last gated commit, what is not pushed, and CI's verdict on the pushed head
-checkpoint-status *args:
-    {{python}} scripts/gates/checkpoint.py status {{args}}
-
-# Main pushed up to the last commit a `just pipeline` run passed whole, or with `--before TIME` the
-# newest of main's commits before then (scripts/gates/push.py). The time keeps its space
-# (`--before "2026-12-12 15:40"`), as `cargo`'s arguments do above.
-[windows]
-[positional-arguments]
-[script("python")]
-push *args:
-    import subprocess, sys
-    sys.exit(subprocess.run([sys.executable, "scripts/gates/low_priority.py", sys.executable, "scripts/gates/push.py", *sys.argv[1:]]).returncode)
-
-[unix]
-[positional-arguments]
-push *args:
-    {{python}} scripts/gates/push.py "$@"
-
 # Gate 3 over the packages the working tree changes since `base` and the packages depending on them
 test-changed base="HEAD":
     {{script_test}} scripts/gates/run_tests_test.py
     {{script_test}} scripts/gates/process_tree_test.py
-    {{script_test}} scripts/gates/checkpoint_test.py
     {{script_test}} scripts/gates/low_priority_test.py
     {{script_test}} scripts/gates/build_slot_test.py
     {{script_test}} scripts/gates/wsl_tests_test.py
     {{script_test}} scripts/gates/wsl_gates_test.py
-    {{script_test}} scripts/gates/pipeline_test.py
-    {{script_test}} scripts/gates/push_test.py
     {{script_test}} scripts/mutation/mutants_test.py
     {{script_test}} scripts/mutation/windows_only_census_test.py
     {{script_test}} scripts/mutation/select_tests_test.py
     {{script_test}} scripts/mutation/coverage_map_test.py
     {{script_test}} scripts/mutation/driver_test.py
-    {{script_test}} scripts/review/perturb_check_test.py
-    {{script_test}} scripts/review/clones_test.py
-    {{script_test}} scripts/review/removed_asserts_test.py
     {{script_test}} scripts/review/verify_slice_test.py
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py

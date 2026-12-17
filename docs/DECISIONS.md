@@ -22601,3 +22601,16 @@ Why: another project that takes the same cycle would otherwise copy these rules,
 would drift apart. Someone contributing without the cycle needs none of them.
 Plan: no plan edit needed: no plan section describes the cycle; `AGENTS.md` "Working documents"
 edited.
+
+## 2026-12-17 — development method — the checkpoint and the review tools are the attached cycle's
+Decision: the scripts of the checkpoint, the pipeline and the push (`scripts/gates/`), their
+recipes, and the review tools (`scripts/review/` but `verify_slice.py`) leave this repository for
+the development cycle's own. `bonsai.toml` says what they run for this project: the mutation run,
+the two ways to run the Linux gates (the VPS, now the default, and WSL), and the patterns the
+review's sweeps search for. The gates, the mutation tools and the scripts that run the Linux gates
+stay here.
+Why: they serve whoever runs the cycle. Someone contributing without it needs none of them, since
+`just gates-changed` and `just mutants-diff` are the same checks. The scripts named this project's
+machines and tools; with those in the settings, another project can use the same commands.
+Plan: no plan edit needed: no plan section describes the cycle; `RUNBOOK.md` "How the work runs"
+and "Lead and sidekick", and `CONTRIBUTING.md` "Testing and verification", edited.

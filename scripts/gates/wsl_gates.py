@@ -5,7 +5,7 @@ It gates a commit, so uncommitted edits are not in it; it says so when the tree 
 commit must be on a branch of this repository or at one of its `refs/checkpoints/`, which the
 clone fetches. The first run needs
 `scripts/release/wsl/setup.sh`, as `just release-wsl` does, and builds from cold; the clone's
-`target/` is trimmed past `just pipeline`'s `TRIM_GB`. A run while another holds the clone is
+`target/` is trimmed past `TRIM_GB`. A run while another holds the clone is
 refused, as is one with the setup's Rust, venv or `just` missing, each with exit code 2 and one
 line saying why. Before the setup ever ran, WSL itself refuses the build user, which the setup
 creates.
@@ -35,9 +35,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mutation"))
 from wsl_release import BUILD_USER, DISTRO, git, wsl_path  # noqa: E402
 
 import driver  # noqa: E402
-from pipeline import TRIM_GB  # noqa: E402
 
 SCRIPT = Path(__file__).with_name("wsl_gates.sh")
+# Past this, a long-lived tree's `target/` is mostly caches and older builds. The pipeline's
+# `before` (`bonsai.toml`) trims main and the gate past the same figure.
+TRIM_GB = 30
 
 
 def take_hold(hold: Path) -> bool:

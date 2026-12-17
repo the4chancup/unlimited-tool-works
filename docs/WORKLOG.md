@@ -407,9 +407,9 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. A checkpoint that only
 - The checkpoint after `PROPOSALS/tchelp`: `7d7d908c` passed it, Linux gates included
   (2026-11-30).
 - The checkpoint's state is not copied here, since a copy kept by hand fell behind: the
-  last commit to pass the checkpoint is `refs/checkpoints/gated` (`python
-  scripts/gates/checkpoint.py status` prints it, with how far HEAD is past it), and each
-  `just pipeline` run's log ends with its verdict, the Linux gates' included.
+  last commit to pass the checkpoint is `refs/checkpoints/gated` (`bonsai checkpoint status`
+  prints it, with how far HEAD is past it), and each pipeline run's log ends with its verdict,
+  the Linux gates' included.
 
 ### Where the work stands
 
@@ -3481,6 +3481,14 @@ and no phase closes with one outstanding.
     six were dropped with a reason. The checkpoint's paragraphs stay until the checkpoint
     itself leaves
     - [ ] **S1runbook** its one SWE-2 round (documents), with the cycle's side; owed
+  - [x] **CHECKPOINT** 2026-12-17, with this line's commit: the checkpoint, the pipeline, the push
+    and the review tools left for the attached cycle, now at version 0.5.0 (the decisions log's
+    entry of that day). `bonsai.toml` says what they run here. A worklog line that names an old
+    recipe means the new command: `just pipeline --remote` is `bonsai pipeline`, `just pipeline`
+    is `bonsai pipeline --on wsl`, `just checkpoint-status` is `bonsai checkpoint status`, and
+    `just checkpoint` and `just push` keep their names after `bonsai`.
+    `scripts/review/verify_slice.py` stays, since all it runs is this project's own checks
+    - [ ] **S1checkpoint** its one SWE-2 round (scripts), with the cycle's side; owed
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
@@ -5371,7 +5379,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     text, the web pages and the comments of the TOML files a member edits; plans and specs
     later). Branch `text/shakespeare` (worktree `4cc-studio-temp/shakespeare`), merged only
     on the maintainer's word; briefs and reports in its `.tmp/shakespeare/` -> verify: each
-    crate's tests and `just changelog` on the branch, then `just pipeline` after the merge
+    crate's tests and `just changelog` on the branch, then a pipeline run after the merge
     - [x] wave 1 2026-11-13 (`08cc737e` and the two commits after it, on the branch): the
       readmes, the Save editor and core help, three web pages; the changelog cleaned of
       entries for tools no release had presented, 0.0.2 presenting the Team compiler and
@@ -5532,7 +5540,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     on geometry read from an earlier frame (`CONTRIBUTING.md` "Testing and verification"):
     a SWE-2 census of the tests that do, then one slice making them deterministic (a test
     controls when a background reply lands) -> verify: the census's tests pass under
-    `just pipeline`'s load, two clean pipelines retire the watch entries
+    a pipeline's load, two clean pipelines retire the watch entries
     Census done 2026-11-14 (SWE-2, `.tmp/determ/census.findings.md`): 1 certain race (the copy
     test), 3 clicks on a dialog a reply can move, 4 suspects, and 5-10 s hang bounds; the
     slice merged 2026-11-14 (`c4eee271`): a held-run seam (`Pending::held`), the copy test's

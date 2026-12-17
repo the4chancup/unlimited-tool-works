@@ -87,7 +87,7 @@ class Main(unittest.TestCase):
         self.assertIn(("rev-parse", "--verify", "HEAD^{commit}"), self.verified)
         self.assertNotIn("uncommitted", printed)
 
-    def test_the_trim_threshold_is_pipeline_s_figure(self) -> None:
+    def test_the_trim_threshold_reaches_the_script(self) -> None:
         with mock.patch.object(wsl_gates, "TRIM_GB", 12.5):
             _, run, _ = self.run_main([])
         self.assertEqual(run.call_args.args[0][-1], "12.5")

@@ -7,7 +7,7 @@ one that fills every logical processor slows the desktop even at below-normal pr
 settings are made on this process, before it starts the shell, because every process started
 from it inherits them: PowerShell, then cargo, rustc, the linker and the test binaries. So a
 recipe needs no wrapper of its own, and a run that should take the whole machine asks for it:
-`$env:UTW_PRIORITY = 'normal'; just checkpoint`. A recipe line started from a process already
+`$env:UTW_PRIORITY = 'normal'; just gates`. A recipe line started from a process already
 at Idle stays at Idle, and one started on fewer processors stays within them, the first two
 taken away there too. Exits with the shell's exit code."""
 

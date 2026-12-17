@@ -267,8 +267,8 @@ COST_CACHE = (
 RUN_LOCK = COST_CACHE.with_name("mutants.lock")
 # The VPS's clone (`REMOTE_BASE`), the gates unit and `REMOTE_REF`, the
 # snapshot ref the gates' launch moves: `just gates-remote` holds it from its
-# refusal through its unit's run, and the checkpoint's pipeline for its own
-# refusal (`remote_refusal`).
+# refusal through its unit's run, and `remote_gates.py --check`, a pipeline's
+# question before it starts them, for its own refusal (`remote_refusal`).
 REMOTE_LOCK = COST_CACHE.with_name("mutants.remote.lock")
 # `COST_CACHE`'s read, merge and write in `update_cost_cache`, innermost and
 # nowhere else: two runs' folds interleaving would lose one. Its other
@@ -895,7 +895,8 @@ def remote_refusal(host: str, lane_shard: bool = True) -> str | None:
       there (`SHARD_UNIT`), since both would build on the host at once;
     - below the disk's free floor (`disk_refusal`).
 
-    The pipeline's pre-check passes `lane_shard` False: `just gates-remote`,
+    The pipeline's pre-check, `remote_gates.py --check`, passes `lane_shard`
+    False: `just gates-remote`,
     which starts beside the checkpoint, holds the lane and waits for its shard."""
     try:
         gates = ssh(

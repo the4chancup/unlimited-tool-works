@@ -2077,7 +2077,7 @@ class Driver(unittest.TestCase):
 
     def test_a_wait_leaves_the_file_a_pipeline_names_and_none_otherwise(self):
         """A pipeline that builds nothing more here names a file in
-        `STUDIO_PIPELINE_WAITING`; the wait creates it, and without the name
+        `BONSAI_PIPELINE_WAITING`; the wait creates it, and without the name
         creates nothing."""
         self.diff_run_setup()
         done = self.driver / "done"
@@ -2099,8 +2099,8 @@ class Driver(unittest.TestCase):
                 mutants_diff.wait_for({"cpk": job.name}, done, driver.POLL_SECONDS)
             return seen
 
-        others = {k: v for k, v in os.environ.items() if k != "STUDIO_PIPELINE_WAITING"}
-        self.assertEqual(wait({**others, "STUDIO_PIPELINE_WAITING": str(marker)}), [True])
+        others = {k: v for k, v in os.environ.items() if k != "BONSAI_PIPELINE_WAITING"}
+        self.assertEqual(wait({**others, "BONSAI_PIPELINE_WAITING": str(marker)}), [True])
         marker.unlink()
         shutil.rmtree(mutants_diff.RESULTS)
         self.assertEqual(wait(others), [False])
