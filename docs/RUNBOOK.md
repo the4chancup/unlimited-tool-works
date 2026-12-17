@@ -36,9 +36,9 @@ mutants-diff <commit>`.
   shards included. When the VPS cannot take those either, `--local --no-mutants` leaves them to
   the next checkpoint.
 
-Wherever the Linux gates run, they first hold that machine's mutation lane and wait for the
-shard it is running to end. On the VPS they also wait for another remote gates run from this PC
-to end (the remote lock).
+Wherever the Linux gates run, they first hold that machine's mutation lane, so that it starts no
+new shard. On the VPS they then wait for the shard it is running to end, and for any other remote
+gates run from this PC (the remote lock). In WSL they build beside the shard.
 
 A pipeline is refused before it starts when its route cannot take the gates: WSL's VM will not
 start, or the VPS cannot be reached, is running its gates unit or is short of disk. A shard

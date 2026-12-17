@@ -45,7 +45,7 @@ name = "the drafts bundler's test"
 changed = ["docs/prototypes/**"]
 run = ["python", "scripts/drafts/bundle_drafts_test.py"]
 
-# It checks the links of the pages drawn for the commit too.
+# It checks the links of the roadmap drawn for the commit too.
 [[commit.check]]
 name = "the doc-pointer gate"
 changed = ["**/*.md", "**/*.html", "**/*.rs", "**/*.py", "**/*.toml", "**/*.yml", "justfile"]

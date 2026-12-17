@@ -3464,15 +3464,16 @@ and no phase closes with one outstanding.
     cycle, whose version is now 0.2.0. The checks it ran are a table, `[commit]` in
     `bonsai.toml`. Over main's last 1,500 commits it runs what the script ran, but for ten
     where the docs gate also runs, and then has no test to run. `CONTRIBUTING.md` "Commits" says how to commit without the cycle
-    - [ ] **S1wrapper** its one SWE-2 round (this repository's side: the table and the
-      documents), owed
+    - [x] **S1wrapper** its one review round (this repository's side: the table and the
+      documents), with `S1pages`. Closed 2026-12-17: the concerns accepted here are fixed with
+      this line's commit, but for the line-pinned exclusions' check, which goes with `MUTATION`
   - [x] **PAGES** 2026-12-17, with this line's commit: the maintainer's card pages (questions,
     proposals, tasks, UI decisions and their inbox), the inbox's script and the chart of the
     development cycle left for the attached cycle, now at version 0.3.0 (the decisions log's
     entry of that day). A worklog line that names `questions.html` or another of these pages
     means the page that left. `docs/maintainer/` keeps the roadmap page alone, with the part
     of the style sheet it uses
-    - [ ] **S1pages** its one SWE-2 round (scripts and documents), owed
+    - [x] **S1pages** its one review round (scripts and documents), 2026-12-17, with `S1wrapper`
   - [x] **RUNBOOK** 2026-12-17, with this line's commit: `docs/RUNBOOK.md` keeps what is true of
     this project alone, a third shorter, and what holds in any project is in the attached
     cycle's documents, now at version 0.4.0 (the decisions log's entry of that day). Each rule
@@ -3487,7 +3488,9 @@ and no phase closes with one outstanding.
     is `bonsai pipeline --on wsl`, `just checkpoint-status` is `bonsai checkpoint status`, and
     `just checkpoint` and `just push` keep their names after `bonsai`.
     `scripts/review/verify_slice.py` stays, since all it runs is this project's own checks
-    - [ ] **S1checkpoint** its one SWE-2 round (scripts), with the cycle's side; owed
+    - [x] **S1checkpoint** its one review round (scripts), with the cycle's side. Closed
+      2026-12-17: the one concern accepted here, the runbook on what the WSL gates wait for, is
+      fixed with this line's commit
   - [x] **PREVENTION** 2026-12-17, with this line's commit: `docs/PREVENTION.md`, the table of what
     went wrong in the development cycle, left for the attached cycle (the decisions log's entry of
     that day). A closed line or a decision that names it means the page that left
