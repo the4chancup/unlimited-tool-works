@@ -47,6 +47,8 @@ each line saying what it waits on.
   2026-12-17): all but the mutation runs and the cleanup of builds has left, and the mutation runs
   are being moved now (`MUTATION`). The work below starts again where it does not slow that down.
   Low-consumption mode ended the same day.
+- The survivors of `studio_core`'s whole-crate mutation run are being sorted (`MUTCORE`, its
+  `sort`).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -3501,6 +3503,15 @@ and no phase closes with one outstanding.
     that runs here, and goes in one commit once the other is ready. A change made to it before then
     is made in the other too. The exclusion files in `.cargo/`, `crates/dev/extra_mutants`, the build
     slots and `just gates-wsl` stay. The cycle's own worklog holds the steps
+- [~] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
+  `59a46fca2` (`mutants.rolling/studio_core/result.json`): 124 missed or timed out, 1 untested.
+  Each gets a test, an exclusion naming its equivalence, or a design finding
+  (`CONTRIBUTING.md` "Mutation runs"). Most are in the widgets (the slider's 18) and the shell
+  (the help window's 17, the sidebar's 15, the status bar's 11). Some repeat survivors that
+  `mutccb771` already gave to a review round's fix slice
+  - [~] **sort** each survivor's bucket with its evidence, by a search on a free model, then
+    ruled by the lead
+  - [ ] **tests** [after sort] the missing tests, in slices by file group
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
