@@ -22577,3 +22577,15 @@ gates-changed` runs every check on their work. A table lets another project use 
 wrapper with checks of its own.
 Plan: no plan edit needed: no plan section describes the cycle; `docs/CONTRIBUTING.md`
 "Commits" and "Testing and verification" edited.
+
+## 2026-12-17 — development method — the maintainer's card pages leave this repository
+Decision: the card pages (questions, proposals, tasks, UI decisions) with their inbox, and the
+chart of the development cycle, leave `docs/` for the attached cycle (the maintainer,
+2026-12-16). They are kept in `.bonsai/`, a private repository this one ignores. The roadmap
+page stays, since it is drawn from the worklog alone, and it loses its menu, whose pages no
+clone has.
+Why: the pages are the working state of whoever runs the cycle, not the project's, and this
+repository is public, so each push published whatever a card said. Nobody contributing needs
+them: an open question that holds up a step is named by the step.
+Plan: `plans/core/development_plan.md`, `plans/core/gui.md` and `plans/video_encoder.md` no
+longer name the pages' files; `RUNBOOK.md` "How the work runs" says they are kept elsewhere.

@@ -53,11 +53,6 @@ Placement:
   that changes a `Cargo.toml` or the map's script (a merge only when its conflicts are
   generated pages alone, the map among them); `just crate-map` redraws it by hand. The map shows each crate's Cargo.toml `description` on one line above the chart, and
   the script refuses one too long for it, naming the manifest.
-  `docs/web/dev_cycle.html` draws the development cycle the same way (who does what, from a
-  plan to a release); its steps and arrows are the tables in `scripts/pages/dev_cycle_map.py`,
-  edited when `AGENTS.md` or `RUNBOOK.md` changes the process, and the commit wrapper redraws
-  the chart into every commit that changes those tables (a merge only when its conflicts are
-  generated pages alone, the chart among them).
 - Directory name = package name, with underscores (`pes_savefile`). Hyphens only in CLI subcommands
   and tool ids (`compiler`).
 - No `utils.rs`, `helpers.rs`, or `misc.rs`. A helper belongs to the module that uses it; one used

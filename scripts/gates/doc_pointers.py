@@ -60,15 +60,10 @@ phase, whose sections stay in the plans until it closes although its code is bei
 A relative Markdown link to a `.md` file (`[core plan](core/README.md)`) must name a file that
 exists beside the linking one; its `#anchor` is not checked.
 
-The maintainer's pages (every `docs/maintainer/*.html`, the generated inbox included) are read too,
-with their tags removed, so `<code>plans/x.md</code> "Section"` is a pointer like any other.
-A pointer may also name one of these pages (`` `maintainer/questions.html` "After the release" ``),
-whose places are its group and entry headings: a question that leaves its page once answered
-then fails every pointer still citing it.
-Each relative `href` or `src` on them must name a file, except a capture under `img/`, which
-git ignores and so only the machine that took it has. And each entry (`<section
-class="entry" id="…">`) has a heading and an id no other entry on its page uses, since the page
-keeps the maintainer's answers by that id.
+The roadmap page (`docs/maintainer/*.html`) is read too, with its tags removed, since it
+repeats the worklog's pointers. A pointer may also name it (`` `maintainer/roadmap.html`
+"Timeline" ``), its places being its headings. Each relative `href` or `src` on it must name a
+file.
 """
 
 import html
@@ -125,7 +120,6 @@ TAG = re.compile(r"<[^>\n]*>")
 # A relative target only: a scheme's `:` (`https:`) or a bare `#anchor` never matches.
 REF = re.compile(r'\b(?:href|src)="(?P<target>[^"#?:]+)(?:[#?][^"]*)?"')
 HEADING_TAG = re.compile(r"<h[23][^>]*>(.*?)</h[23]>", re.S)
-ENTRY = re.compile(r'<section class="entry" id="(?P<id>[^"]*)">(?P<body>.*?)</section>', re.S)
 # The plans code may still point at: each holds sections already built whose phase is still
 # open, and they move to the spec when it closes.
 OPEN_PHASE_PLANS = {
@@ -282,7 +276,7 @@ def broken_links(root: Path, source: str, text: str) -> list[str]:
 
 
 def page_text(page: str) -> str:
-    """A maintainer page as the pointer search reads it: tags removed, comments kept as text,
+    """The page as the pointer search reads it: tags removed, comments kept as text,
     entities decoded, every line where it was. In the roadmap's SVG, a `<tspan x=...>` starts
     each drawn line, so it reads as a space. Without the space, removing the tag glued one
     line's last word to the next line's first, and a path there read as a longer name."""
@@ -291,7 +285,7 @@ def page_text(page: str) -> str:
 
 
 def page_anchors(page: str) -> set[str]:
-    """A maintainer page's places: its group and entry headings."""
+    """The page's places: its headings."""
     return {clean(page_text(heading)) for heading in HEADING_TAG.findall(page)}
 
 
@@ -300,16 +294,8 @@ def page_problems(root: Path, source: str, page: str) -> list[str]:
     for number, line in enumerate(page.splitlines(), start=1):
         for match in REF.finditer(line):
             target = match["target"]
-            if not target.startswith("img/") and not ((root / source).parent / target).resolve().is_file():
+            if not ((root / source).parent / target).resolve().is_file():
                 out.append(f"{source}:{number}: `{target}` names no file")
-    seen = set()
-    for entry in ENTRY.finditer(page):
-        where = f"{source}:{page.count(chr(10), 0, entry.start()) + 1}"
-        if entry["id"] in seen or not entry["id"]:
-            out.append(f'{where}: entry id "{entry["id"]}" is empty or used twice')
-        seen.add(entry["id"])
-        if "<h3>" not in entry["body"]:
-            out.append(f'{where}: entry "{entry["id"]}" has no <h3> heading')
     return out
 
 

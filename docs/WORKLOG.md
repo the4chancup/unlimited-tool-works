@@ -44,7 +44,8 @@ each line saying what it waits on.
 **Being worked on now**
 
 - The development cycle's move out of this repository (`ATTACH`) comes first (the maintainer,
-  2026-12-17): its commit wrapper has left (`WRAPPER`), and the cards' pages are next. The
+  2026-12-17): its commit wrapper and the maintainer's card pages have left (`WRAPPER`, `PAGES`),
+  and the runbook's sections about the cycle are next. The
   work below starts again where it does not slow that down. Low-consumption mode ended the
   same day.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
@@ -3466,6 +3467,13 @@ and no phase closes with one outstanding.
     where the docs gate also runs, and then has no test to run. `CONTRIBUTING.md` "Commits" says how to commit without the cycle
     - [ ] **S1wrapper** its one SWE-2 round (this repository's side: the table and the
       documents), owed
+  - [x] **PAGES** 2026-12-17, with this line's commit: the maintainer's card pages (questions,
+    proposals, tasks, UI decisions and their inbox), the inbox's script and the chart of the
+    development cycle left for the attached cycle, now at version 0.3.0 (the decisions log's
+    entry of that day). A worklog line that names `questions.html` or another of these pages
+    means the page that left. `docs/maintainer/` keeps the roadmap page alone, with the part
+    of the style sheet it uses
+    - [ ] **S1pages** its one SWE-2 round (scripts and documents), owed
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
@@ -6153,7 +6161,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     2026-11-15); `just doc-pointers` reads the pages
     - [x] 2026-11-15 the three pages: every entry of the two files, and the maintainer's lines
       of "Pending looks" as cards; every pointer moved, the two files removed
-    - [ ] the lead checks each look of `maintainer/tasks.html`'s "Coming once the lead has checked them"
+    - [ ] the lead checks each look of the tasks page's "Coming once the lead has checked them"
       beside its draft (`scripts/built_window/`), each then a card with its capture pair
     - [x] a Linux bundle built from main for the Reset window card 2026-11-17: 0.0.2-rc.3 of
       `333ec0cb` (branch `linux-rc3` at `7febf590`, never merged), built on the VPS, in
@@ -10740,7 +10748,7 @@ Checks only the game or the built window can make, which the lead's in-game or w
 harness makes, one line each: what to look at, the PES version, the step or decision it
 belongs to. Ordered by the cost of a wrong result, game-facing writes first. A look leaves this
 list when its finding or `manual:` line lands in its step. Those only the maintainer can make
-are cards in `docs/maintainer/tasks.html` (since 2026-11-15; a step line's "Pending looks" for
+are cards on the maintainer's tasks page (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
 - Reload and Save (P66): a save opened in the built window while PES 2017 runs on it, a field
@@ -10774,7 +10782,7 @@ one of them means that page).
 
 Bugs, unexpected behavior, things to revisit. `open` / `resolved (date)`. Resolved issues are
 pruned when their phase closes; they stay in git history. A question only the maintainer
-can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
+can answer is not an issue: it goes to the maintainer's questions page, and an issue that waits on one
 points there.
 
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed

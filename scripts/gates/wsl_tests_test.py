@@ -136,14 +136,14 @@ class Main(unittest.TestCase):
         script = run.call_args.kwargs["input"].decode("utf-8")
         self.assertIn("cd /mnt/x/tree", script)
         self.assertIn("temp_alias.py scripts/gates/wsl_tests_test.py < /dev/null", script)
-        self.assertNotIn("inbox_test.py", script)
+        self.assertNotIn("roadmap_test.py", script)
 
     def test_no_test_named_runs_the_test_recipe_s_list(self) -> None:
         with mock.patch.object(wsl_tests.subprocess, "run",
                                return_value=subprocess.CompletedProcess([], 0)) as run:
             self.assertEqual(wsl_tests.main([]), 0)
         script = run.call_args.kwargs["input"].decode("utf-8")
-        self.assertIn("temp_alias.py scripts/pages/inbox_test.py < /dev/null", script)
+        self.assertIn("temp_alias.py scripts/pages/roadmap_test.py < /dev/null", script)
 
     def test_a_windows_spelled_path_reaches_wsl_with_slashes(self) -> None:
         with mock.patch.object(wsl_tests.subprocess, "run",

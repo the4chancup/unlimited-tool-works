@@ -19,7 +19,7 @@ A test scoped to the crate that changed misses a numbered radius written in anot
 runs over every crate whichever crate changed.
 
 The project's pages share the radius (`docs/spec/core/design.md` "Corners"): the
-maintainer's pages, the web pages and the scripts that generate some of them are read for
+roadmap page, the web pages and the scripts that generate some of them are read for
 a CSS `border-radius` other than 0, 2px or 50% and an SVG `rx` other than 0 or 2.
 """
 
@@ -64,10 +64,10 @@ def product_files() -> list[str]:
     return sorted(path for path in set(listed) if path != THEME and not is_test_file(path))
 
 
-# The project's pages take the same radius: the maintainer's pages, the web pages, and the
+# The project's pages take the same radius: the roadmap page, the web pages, and the
 # scripts that generate some of them (`docs/spec/core/design.md` "Corners").
 PAGE_GLOBS = ("docs/maintainer/*.css", "docs/maintainer/*.html", "docs/web/*.html")
-GENERATORS = ("scripts/pages/roadmap.py", "scripts/pages/dev_cycle_map.py", "scripts/pages/crate_map.py")
+GENERATORS = ("scripts/pages/roadmap.py", "scripts/pages/crate_map.py")
 BORDER_RADIUS = re.compile(r"border-radius:\s*([^;\"}]+)")
 RECT_RX = re.compile(r'\brx="([^"]*)"')
 # 0 is a square corner, 50% a round dot; neither is a rounded rectangle.

@@ -17,7 +17,7 @@ lists, tooltips, buttons and fields in every state, and the shapes the suite pai
 a rounded shape. Shapes round by nature keep their own: a radio button, a dot, the bottom
 dock's grip. The captain's mark on the pitch keeps the game's radii.
 
-The project's pages take the same radius: the maintainer's pages (`docs/maintainer/`), the
+The project's pages take the same radius: the roadmap page (`docs/maintainer/`), the
 web pages (`docs/web/`) and the scripts that generate some of them, as CSS
 `border-radius: 2px` and SVG `rx="2"`.
 

@@ -723,17 +723,6 @@ def step_dates(top: list[Step]) -> dict[str, str]:
     return dates
 
 
-NAV = """\
-<nav class="pages">
-  <a href="inbox.html">Inbox</a>
-  <a class="here" href="roadmap.html">Roadmap</a>
-  <a href="questions.html">Questions</a>
-  <a href="proposals.html">Proposals</a>
-  <a href="tasks.html">Tasks</a>
-  <a href="ui_decisions.html">UI decisions</a>
-</nav>"""
-
-
 def render(roadmap: Roadmap, merges: list[tuple[str, str]],
            dates: dict[str, str], today: str) -> str:
     """The page: a button that brings the timeline's "now" line to the middle of the
@@ -831,9 +820,7 @@ placeTimeline();
 <link rel="stylesheet" href="maintainer.css">
 <style>body {{ max-width: {ROADMAP_WIDTH}px; }}</style>
 </head>
-<body data-page="roadmap">
-{NAV}
-
+<body>
 <h1>Roadmap</h1>
 <p class="intro">Made from the worklog and git's merges; regenerated with
 <code>just roadmap</code>.</p>

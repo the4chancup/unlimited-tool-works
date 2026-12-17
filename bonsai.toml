@@ -9,8 +9,8 @@ plans = "docs/plans/"
 decisions = "docs/DECISIONS.md"
 contributing = "docs/CONTRIBUTING.md"
 runbook = "docs/RUNBOOK.md"
-questions = "docs/maintainer/questions.html"
-proposals = "docs/maintainer/proposals.html"
+questions = ".bonsai/questions.html"
+proposals = ".bonsai/proposals.html"
 
 [commit]
 message = ["python", "scripts/gates/commit_message.py"]
@@ -24,25 +24,6 @@ running = ".tmp/wsl_tests.running"
 page = "docs/maintainer/roadmap.html"
 run = ["python", "scripts/pages/roadmap.py"]
 inputs = ["docs/WORKLOG.md", "scripts/pages/roadmap.py", "scripts/pages/roadmap_layout.js"]
-
-[[commit.page]]
-page = "docs/maintainer/inbox.html"
-run = ["python", "scripts/pages/inbox.py"]
-# The first input is no card page: a merge rebuilds no page, and the commit that closes the
-# merged step there brings the merged cards into the inbox.
-inputs = [
-    "docs/WORKLOG.md",
-    "docs/maintainer/questions.html",
-    "docs/maintainer/proposals.html",
-    "docs/maintainer/tasks.html",
-    "docs/maintainer/ui_decisions.html",
-    "scripts/pages/inbox.py",
-]
-
-[[commit.page]]
-page = "docs/web/dev_cycle.html"
-run = ["python", "scripts/pages/dev_cycle_map.py"]
-inputs = ["scripts/pages/dev_cycle_map.py"]
 
 [[commit.page]]
 page = "docs/web/crate_map.html"

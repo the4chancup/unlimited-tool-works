@@ -121,7 +121,8 @@ and "where we are" could only be searched.
 make, and that is still owed, is written down once. Those the in-game harness can make
 (`scripts/ingame/`, with OBS when the maintainer has not set it off-limits) are lines of the
 worklog's "Pending looks" section, ordered by what a wrong result would cost; those only the
-maintainer can make are cards in `docs/maintainer/tasks.html`. A step or a decision that says
+maintainer can make are cards on the maintainer's tasks page, which like their other card
+pages (questions, proposals, UI decisions) is kept outside this repository. A step or a decision that says
 "not checked in game" adds its line or card in the same edit. The lead
 sends what the harness can do to a SWE-2 in-game run whenever the list holds a
 game-facing write, and hands the maintainer the rest as one batch per game session. The
@@ -144,7 +145,7 @@ rendered at the same state, the two read side by side, and every difference fixe
 down as one the maintainer is asked about. A difference traced to a draft's CSS rule is searched
 for in that rule's other selectors too (`.sel` in the help's tree and in its search results), since
 the slice that missed one usually missed its siblings. The look's card shows its capture pair,
-copied into `docs/maintainer/img/`, so a look without one is not ready to hand over. The maintainer's look
+copied beside the page, so a look without one is not ready to hand over. The maintainer's look
 is a second pair of eyes on what was already checked, never the first: a checklist once went
 out with the Appearance screen's Physique group laid out unlike its draft, which one capture
 would have shown. The states captured include each tool's first open, from a fresh start,
@@ -788,8 +789,8 @@ several calls if one would take longer").
 its open issues are items of their own. Once an hour it reads what the lead did since its
 last firing (the maintainer's messages and the lead's words, the last paragraph of each thinking
 block, the tool calls with their results cut short) against the worklog, the rules and a ledger
-of its own. It answers with nothing to say, a note for the lead, or a card on `questions.html`
-or `proposals.html`. It judges the process, never the diffs, which the reviewers own, and writes
+of its own. It answers with nothing to say, a note for the lead, or a card on the questions
+or the proposals page. It judges the process, never the diffs, which the reviewers own, and writes
 only its ledgers and notes.
 
 - Each firing runs Claude Opus and SWE-2.1 XHigh on the same window, each with its own ledger,
@@ -1068,7 +1069,7 @@ alone is not a draft.
 **Every UI decision is seen by the maintainer, in the draft or in a picture.** A choice about
 what a member sees, made in a plan edit, a ruling on a review or a brief, is either shown by
 the draft, with a sample that reaches the case (a draft rule its samples never meet is not
-shown), or shown on `maintainer/ui_decisions.html`: a card with a capture or a rendered mock
+shown), or shown on the UI decisions page: a card with a capture or a rendered mock
 of the chosen look beside the one passed over, for the maintainer to veto when they like. The
 card goes up when the decision is made; vetting blocks nothing, so the work goes on, and a
 veto lands as any change does (plan, DECISIONS, the work). A report line alone is not shown.

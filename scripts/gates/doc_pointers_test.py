@@ -127,7 +127,7 @@ class Pointers(unittest.TestCase):
         self.assertEqual(pointers("crates/x/src/lib.rs", '// see `a.md` "One\nlet s = "two";'), [])
 
     def test_a_title_blank_once_cleaned_is_no_pointer(self) -> None:
-        # The shape of scripts/pages/dev_cycle_map.py:33: two adjacent string literals, the
+        # The shape of a page script's table of texts: two adjacent string literals, the
         # first ending `RUNBOOK.md "`, read as a pointer whose title is the space between.
         text = 'x = "the rules land in AGENTS.md or RUNBOOK.md "\n    "and DECISIONS.md"\n'
         self.assertEqual(pointers("scripts/tool.py", text), [])
@@ -398,7 +398,7 @@ class Problems(unittest.TestCase):
 
 
 class Pages(unittest.TestCase):
-    SOURCE = "docs/maintainer/questions.html"
+    SOURCE = "docs/maintainer/roadmap.html"
 
     def setUp(self) -> None:
         self.dir = tempfile.TemporaryDirectory()
@@ -428,36 +428,24 @@ class Pages(unittest.TestCase):
                          [(1, "AGENTS.md", "Conduct"), (1, "RUNBOOK.md", "Lead and sidekick"),
                           (1, "prefix.md", "Sec"), (2, "plans/x.md", "Gaps")])
 
-    def test_a_relative_target_must_exist_but_a_capture_or_a_url_need_not(self) -> None:
+    def test_a_relative_target_must_exist_but_a_url_need_not(self) -> None:
         page = (
-            '<link href="maintainer.css"><img src="img/pair.png"><a href="#q1">'
+            '<link href="maintainer.css"><a href="#q1">'
             '<a href="https://example.org/a">\n<a href="../prototypes/index.html#save_editor?a=1">'
         )
         self.assertEqual(
             page_problems(self.root, self.SOURCE, page),
-            ["docs/maintainer/questions.html:2: `../prototypes/index.html` names no file"],
+            ["docs/maintainer/roadmap.html:2: `../prototypes/index.html` names no file"],
         )
 
     def test_a_pointer_names_a_page_by_its_headings(self) -> None:
-        page = '<h2>After the release</h2>\n<section class="entry" id="t">\n<h3>title.log and <code>chants</code></h3>\n</section>\n'
+        page = '<h2>Timeline</h2>\n<h3>title.log and <code>chants</code></h3>\n'
         (self.root / self.SOURCE).write_text(page, encoding="utf-8")
-        plan = 'waits on `docs/maintainer/questions.html` "title.log and chants", "After the release"'
+        plan = 'see `docs/maintainer/roadmap.html` "title.log and chants", "Timeline"'
         self.assertEqual(problems(self.root, pointers("docs/plans/music_player.md", plan)), [])
         self.assertEqual(
-            problems(self.root, pointers("docs/WORKLOG.md", '`maintainer/questions.html` "Chaoshorn"')),
-            ['docs/WORKLOG.md:1: docs/maintainer/questions.html has no "Chaoshorn"'],
-        )
-
-    def test_an_entry_needs_a_heading_and_its_own_id(self) -> None:
-        good = '<section class="entry" id="a">\n<h3>A</h3>\n</section>\n'
-        self.assertEqual(page_problems(self.root, self.SOURCE, good), [])
-        page = good + good + '<section class="entry" id="b">\n<p>no heading</p>\n</section>\n'
-        self.assertEqual(
-            page_problems(self.root, self.SOURCE, page),
-            [
-                'docs/maintainer/questions.html:4: entry id "a" is empty or used twice',
-                'docs/maintainer/questions.html:7: entry "b" has no <h3> heading',
-            ],
+            problems(self.root, pointers("docs/WORKLOG.md", '`maintainer/roadmap.html` "Chaoshorn"')),
+            ['docs/WORKLOG.md:1: docs/maintainer/roadmap.html has no "Chaoshorn"'],
         )
 
 

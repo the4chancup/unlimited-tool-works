@@ -15,8 +15,8 @@ offers it and whether it plays videos are settled against that definition.
 - **A PNG image sequence**, in every version of the tool: anyone with an image editor can make
   a simple swipe for their own event, with no video editor, and a PNG carries the transparency
   every swipe and wipe needs. The executable already decodes PNG.
-- **The video files the cup's swipe makers export**, once their format is known (asked:
-  `docs/maintainer/questions.html`, `swipe-source-files`). Its decoder is weighed against the
+- **The video files the cup's swipe makers export**, once their format is known (the
+  maintainer has been asked). Its decoder is weighed against the
   size limits below before it is planned.
 
 ## What it writes

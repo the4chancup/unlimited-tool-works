@@ -1,6 +1,9 @@
 # Cargo build output (a moved target dir is the developer's business; the default is here)
 /target/
 
+# The development cycle's private papers, a repository of their own (AGENTS.md "Who reads what")
+/.bonsai/
+
 # Session scratch: analysis scripts and probes that are not part of the repository
 /.tmp/
 

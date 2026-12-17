@@ -33,7 +33,7 @@ One job per document. Do not let content leak between them; two homes means they
 | `docs/WORKLOG.md` | *Where we are*: current status, phase/step checklist, current-state gotchas, open issues (the lead's and the sidekick's) |
 | `docs/LOG.md` | *What happened* up to 2026-11-11, frozen: since then the dated log is `git log` |
 | `docs/DECISIONS.md` | Choices made where the plan was silent (append-only) |
-| `docs/maintainer/*.html` | The maintainer's pages, cards with choice buttons: `questions` (what only the maintainer can answer: in-game behavior, cup practice, a preference; answers land in the plan and `DECISIONS.md`), `proposals` (usability ideas nobody asked for, vetoed or accepted; an unruled one is not built), `tasks` (tests and looks), `ui_decisions` (the lead's UI choices, pictured, for a veto that blocks nothing), `inbox` (generated, a pointer per card; never edited by hand) |
+| `docs/maintainer/roadmap.html` | The roadmap, drawn from the worklog by `scripts/pages/roadmap.py`; never edited by hand |
 
 **This file stays under 16,000 bytes**: Devin injects 16 KB of it, Codex 32 KB, and a rule cut
 off is followed by nobody. New procedure goes to `RUNBOOK.md` or `CONTRIBUTING.md`, with a line
