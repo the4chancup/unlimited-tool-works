@@ -97,8 +97,8 @@ editor once opened on a full page where its draft opens a dialog. A difference t
 draft's CSS rule is searched for in that rule's other selectors too (`.sel` in the help's tree
 and in its search results), since a slice that missed one usually missed its siblings. A build
 handed to the maintainer to try a screen is first walked in the built window as a member would
-use it: into the screen from each screen that leads there, and out of it to each, a capture
-each, so that a way in or out no scenario names is still seen once.
+use it: into the screen from each screen that leads there, and out of it by each way out, a
+capture each, so that a way in or out no scenario names is still seen once.
 
 **A draft edit that changes what a screen does starts in the decisions log.** Before a draft
 edit changes what a screen does, not only how it looks, `DECISIONS.md` is searched for that

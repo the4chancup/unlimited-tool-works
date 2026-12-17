@@ -2,8 +2,8 @@
 
 Where the implementation is and what comes next. The plan (`docs/plans/`) holds the *why*;
 `DECISIONS.md` holds choices made where the plan was silent; this file holds *where we are*.
-Never duplicate rationale here — link to the plan section instead. Procedure for using this file
-is in `AGENTS.md` ("Working documents").
+Never duplicate rationale here — link to the plan section instead. How its items are written is
+below.
 
 Every item and sub-step under "Where the work stands" opens with its checkbox and its ID in
 bold (`- [ ] **RX**`, `6. [ ] **GRID**`): the code its briefs, branches and merge subjects use,
@@ -3457,8 +3457,8 @@ and no phase closes with one outstanding.
   maintainer tries it, the decisions log searched before a draft's behaviour changes and
   the spec never edited ahead of its code are in `RUNBOOK.md` "How the work runs", and
   the maintainer's yes for a new dependency or `unsafe` is in `AGENTS.md`
-  - [ ] **S1attach** its one SWE-2 round (documents), briefed, waiting for the free models' limit
-    to reset
+  - [x] **S1attach** its one review round (documents), with the cycle's side. Closed 2026-12-17:
+    the four concerns accepted here are fixed with this line's commit
   - [x] **WRAPPER** 2026-12-17, with this line's commit: the commit wrapper
     (`scripts/commit.py`, its tests and the recipe `just commit`) left for the attached
     cycle, whose version is now 0.2.0. The checks it ran are a table, `[commit]` in

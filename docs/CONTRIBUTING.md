@@ -788,7 +788,8 @@ Requirements:
 
 ## Dependencies
 
-Only crates listed in `spec/core/README.md` "External Dependencies" are pre-approved. Anything else,
+Only crates listed under "External Dependencies" in `spec/core/README.md`, or in
+`plans/core/README.md` for what is not built yet, are pre-approved. Anything else,
 including "just a small helper crate", is a question for the user, with the reason and the
 alternative considered. Prefer versions published at least a week ago; no floating ranges.
 

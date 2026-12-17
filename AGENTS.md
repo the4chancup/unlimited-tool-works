@@ -135,7 +135,7 @@ rest (`just cargo test -p save_editor`), never a bare `cargo`. On Windows each b
 there for one of the machine's three build slots (`docs/RUNBOOK.md` "At most three cargo
 builds"), so a bare build runs past the limit.
 
-**Operations** are in `docs/RUNBOOK.md` (the table at the top names its subjects): read each
+**Operations** are in `docs/RUNBOOK.md` (its headings name its subjects): read each
 section before starting what it covers.
 
 ## When the plan has gaps
