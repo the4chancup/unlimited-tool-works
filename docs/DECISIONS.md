@@ -22614,3 +22614,9 @@ Why: they serve whoever runs the cycle. Someone contributing without it needs no
 machines and tools; with those in the settings, another project can use the same commands.
 Plan: no plan edit needed: no plan section describes the cycle; `RUNBOOK.md` "How the work runs"
 and "Lead and sidekick", and `CONTRIBUTING.md` "Testing and verification", edited.
+
+## 2026-12-17 — development method — the prevention table is the attached cycle's
+Decision (the maintainer): `docs/PREVENTION.md` leaves this repository for the development cycle's
+own. Entries here that name it mean the page as it was.
+Why: the mistakes it lists are the workflow's, not the suite's.
+Plan: no plan edit needed: no plan section describes the cycle.

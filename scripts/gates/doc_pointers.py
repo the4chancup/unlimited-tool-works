@@ -82,7 +82,6 @@ BARE = {
     "CONTRIBUTING": "docs/CONTRIBUTING.md",
     "DECISIONS": "docs/DECISIONS.md",
     "GLOSSARY": "docs/GLOSSARY.md",
-    "PREVENTION": "docs/PREVENTION.md",
     "RUNBOOK": "docs/RUNBOOK.md",
     "WORKLOG": "docs/WORKLOG.md",
 }

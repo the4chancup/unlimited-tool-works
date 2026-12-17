@@ -36,7 +36,6 @@ ROOT_DOCS = {
     "CONTRIBUTING": "docs/CONTRIBUTING.md",
     "DECISIONS": "docs/DECISIONS.md",
     "GLOSSARY": "docs/GLOSSARY.md",
-    "PREVENTION": "docs/PREVENTION.md",
     "RUNBOOK": "docs/RUNBOOK.md",
     "WORKLOG": "docs/WORKLOG.md",
 }
@@ -382,7 +381,7 @@ class Problems(unittest.TestCase):
             ".cargo/a.toml", ".config/a.toml", ".github/workflows/a.yml",
             "scripts/tool.py", "scripts/nested/tool.py", ".config/nested/a.toml",
             "docs/CONTRIBUTING.md", "docs/GLOSSARY.md",
-            "docs/PREVENTION.md", "docs/RUNBOOK.md", "docs/WORKLOG.md",
+            "docs/RUNBOOK.md", "docs/WORKLOG.md",
             "docs/plans/core/gui.md", "docs/spec/core/gui.md",
         }
         found = {f.relative_to(self.root).as_posix() for f in sources(self.root)}

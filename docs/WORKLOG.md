@@ -3489,6 +3489,9 @@ and no phase closes with one outstanding.
     `just checkpoint` and `just push` keep their names after `bonsai`.
     `scripts/review/verify_slice.py` stays, since all it runs is this project's own checks
     - [ ] **S1checkpoint** its one SWE-2 round (scripts), with the cycle's side; owed
+  - [x] **PREVENTION** 2026-12-17, with this line's commit: `docs/PREVENTION.md`, the table of what
+    went wrong in the development cycle, left for the attached cycle (the decisions log's entry of
+    that day). A closed line or a decision that names it means the page that left
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
@@ -3499,7 +3502,7 @@ and no phase closes with one outstanding.
   level 3 follows depends on what the pilot finds.
 - [ ] **lookahead1** the first look-ahead, a pre-mortem on the road to 1.0.0 (the
   maintainer, 2026-11-28). It starts from the two outcomes that count as failure
-  (`PREVENTION.md` "Looking ahead"; DECISIONS 2026-11-28 "a look-ahead starts from two
+  (DECISIONS 2026-11-28 "a look-ahead starts from two
   outcomes"): 1.0.0 late for the coming Winter Cup's end, and a crash or malformed output
   with no warning after it. Its subject is the road to 1.0.0, this PC's move to a new
   system drive among its risks. 1.0.0 is cut when the cup ends, with the Compiler, the
@@ -3534,7 +3537,7 @@ and no phase closes with one outstanding.
   and `vet_drafts_test.py`, `scripts/fonts/make_icons_test.py` and `make_symbols_test.py`,
   `scripts/provenance/kit_uv/number_atlas/remap_test.py`); whether each is left out on
   purpose is not checked yet. A cause that came back after a written rule, so it gets a
-  check that refuses (`PREVENTION.md`, the log's row of 2026-11-28). It waits for the
+  check that refuses. It waits for the
   first pass of the development cycle's periodic review, which is tracked outside this
   repository since 2026-12-16
 - [ ] **P1waitbound_rs** one paid round over the Rust tests' wait bounds changed on
@@ -10802,8 +10805,9 @@ points there.
 
 - [ ] **MUT21DA** open (2026-12-17): the checkpoint pipeline on `21da4fd17` passed every gate on
   Linux, then failed on its mutation run (log `.tmp/pipeline_21da4fd1.log`), so nothing newer
-  than `0878cca8` counts as gated. It runs again on `5f5ae7d4c`, with `recheckpath`'s fix and without
-  `survivors`' (log `.tmp/pipeline_5f5ae7d4.log`).
+  than `0878cca8` counted as gated. It passed on `5f5ae7d4c` with `recheckpath`'s fix, on both systems,
+  and its ten open mutants were those `survivors` answers (log `.tmp/pipeline_5f5ae7d4.log`). The
+  round below is what is left.
   - [x] **recheckpath** 2026-12-17, with this line's commit: this PC's last four rechecks of
     `team_compiler`'s missed mutants ended before their first mutant, which left the mutants
     untested, because one test, written 2026-12-14, failed in the unchanged code:
@@ -10926,8 +10930,7 @@ points there.
   each press is its own step. The press settles its gesture but keeps the undo run (`view/mod.rs`, `edit_settled`'s
   `Settled`), so the second press under the same widget key merges into the first and the entry, back where it
   started, is removed (`session/undo.rs`, `push`). Found while fixing `a1warnmenufix`, whose group card click now
-  closes its entry; `PREVENTION.md`'s row of 2026-12-10 on that click ("where every other checkbox press makes its
-  own") states the same wrong premise. The fix: the Appearance view's checkboxes (the edit flags and the strip's,
+  closes its entry. The fix: the Appearance view's checkboxes (the edit flags and the strip's,
   through `appearance::checkbox`: besides the cards, the only checkboxes that write to the save) close their entry as the
   card click does, while a run of steps to one value keeps merging. A radio pressed twice writes one value, so it
   needs nothing. A test presses Face twice within the pause and finds two undo steps: red on the old code and
