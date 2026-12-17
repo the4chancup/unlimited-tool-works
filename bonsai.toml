@@ -66,25 +66,19 @@ name = "the colour gate"
 changed = ["crates/**/*.rs"]
 run = ["python", "scripts/gates/colour_literals.py"]
 
-# The census of `#[cfg(windows)]` tests against the mutation tool's tables, and the test that
-# holds those tables against each other.
+# The scan of the crates' Windows-only code and tests against `.cargo/mutants_windows.toml`.
 [[commit.check]]
 name = "the Windows-only scan"
-changed = ["crates/**/*.rs", "scripts/mutation/mutants_test.py", "scripts/mutation/mutants.py"]
-reads = ["scripts/mutation/mutants_test.py", "scripts/mutation/mutants.py"]
-run = [
-    "python", "scripts/mutation/mutants_test.py", "WindowsOnly",
-    "RecheckWindows.test_windows_only_extra_matches_its_files_untagged_lines_alone",
-]
+changed = ["crates/**/*.rs", ".cargo/mutants_windows.toml"]
+reads = [".cargo/mutants_windows.toml"]
+run = ["tend", "mutants_check", "--windows"]
 
 [[commit.check]]
 name = "the check of the line-pinned exclusions"
-changed = ["crates/**/*.rs", ".cargo/mutants.toml"]
-run = [
-    "python", "scripts/mutation/mutants_test.py",
-    "TestCommand.test_every_line_pinned_exclusion_names_what_stands_at_its_place",
-]
-fix = "move each one named to its line's new place in .cargo/mutants.toml"
+changed = ["crates/**/*.rs", ".cargo/mutants.toml", ".cargo/extra_mutants.toml"]
+reads = [".cargo/mutants.toml", ".cargo/extra_mutants.toml"]
+run = ["tend", "mutants_check", "--pinned"]
+fix = "correct each entry named, in .cargo/mutants.toml or .cargo/extra_mutants.toml"
 
 # It reads the mutation tests' fakes, and scans every other script's ssh calls.
 [[commit.check]]
@@ -122,6 +116,17 @@ mutants = ["python", "scripts/mutation/mutants_diff.py"]
 mutants_ran = [0, 2, 3]
 survivors = "mutants.diff/missed_all.txt"
 ci = "CI"
+
+# The mutation runs, which the mutation driver shares out between this PC and the VPS.
+[mutation]
+# What the runs' folders and services on both machines are named after.
+name = "studio"
+extra_lister = ["cargo", "run", "-q", "--release", "-p", "extra_mutants", "--", "list"]
+slots = "scripts/gates/build_slot.py"
+# save_editor's whole run takes hours, which held up the work on the runs themselves; it comes
+# back once they and its tests are optimized.
+excluded = ["save_editor"]
+local_only = []
 
 [pipeline]
 gate = "../4cc-studio-temp/gate"

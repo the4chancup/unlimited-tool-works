@@ -1,0 +1,464 @@
+# The Windows-only code and tests, for the mutation runs: a mutant in that code that survives a
+# run on Linux is tested again on Windows. Plain `cargo mutants` does not read this file. The
+# attached development cycle does: its `tend mutants_check --windows` checks it against the
+# crates' code, and after a change to a `[[code]]` row, `tend mutants_check --census` lists the
+# mutants each row matches.
+
+# Code whose mutants only a Windows test catches, by file and function. `whole = true` counts
+# every line of the file. `replaced` names the functions whose own `replace <function>` mutant
+# only Windows reaches: a `#[cfg(windows)]` function, or one only a `cfg!(windows)` arm calls,
+# as `redact_any_spelling`.
+[[code]]
+file = "crates/libs/elevation/src/windows.rs"
+functions = ["relaunch_elevated", "is_elevated", "wide_parameters"]
+whole = true
+
+[[code]]
+file = "crates/libs/elevation/src/lib.rs"
+functions = ["is_elevated"]
+replaced = ["is_elevated"]
+
+[[code]]
+file = "crates/tools/team_compiler/src/output/deploy.rs"
+functions = ["sweep_run", "probe_download", "promote_tree"]
+
+[[code]]
+file = "crates/studio_core/src/pes_process.rs"
+functions = ["processes", "image_path", "probe"]
+replaced = ["processes", "image_path", "probe"]
+
+[[code]]
+file = "crates/tools/export_upgrader/src/staging.rs"
+functions = ["retry_while_locked"]
+
+[[code]]
+file = "crates/studio_core/src/updater/install.rs"
+functions = ["remove_temp_folder"]
+
+[[code]]
+file = "crates/studio_core/src/redact.rs"
+functions = ["redact_any_spelling", "redact_home"]
+replaced = ["redact_any_spelling"]
+
+[[code]]
+file = "crates/studio_core/src/shell/taskbar.rs"
+functions = ["set_relaunch", "set_relaunch_values"]
+replaced = ["set_relaunch", "set_relaunch_values"]
+
+[[code]]
+file = "crates/studio_core/src/files.rs"
+functions = ["select_command"]
+
+[[code]]
+file = "crates/dev/test_runner/src/job.rs"
+functions = ["create_port", "create_job", "assign_self_to_job", "hit_memory_limit", "failed"]
+whole = true
+
+[[code]]
+file = "crates/dev/test_runner/src/main.rs"
+functions = ["run", "run_inner"]
+replaced = ["run", "run_inner"]
+
+[[code]]
+file = "crates/dev/test_runner/src/bin/probe.rs"
+functions = ["main", "parse"]
+whole = true
+
+[[code]]
+file = "crates/libs/pipeline/src/memory.rs"
+functions = ["available_memory"]
+replaced = ["available_memory"]
+
+# Windows-only code that needs no `[[code]]` row, and why. An entry with no `function` is a
+# whole module.
+[[exempt]]
+file = "crates/libs/elevation/src/lib.rs"
+function = "relaunch_elevated"
+why = """\
+    cargo-mutants' `replace relaunch_elevated` line for it is excluded by .cargo/mutants.toml; \
+    its one-line body has no other mutant\
+"""
+
+[[exempt]]
+file = "crates/studio_core/src/shell/mod.rs"
+function = "run_gui"
+why = """\
+    its `#[cfg(windows)]` lines are free-function calls, which the extra kinds do not mutate, and \
+    its `replace` line is excluded by .cargo/mutants.toml\
+"""
+
+[[exempt]]
+file = "crates/studio_core/src/shell/window_size/mod.rs"
+function = "window_icon"
+why = """\
+    its `cfg!(windows)` picks between two constants; the tests decode the PNG each arm names, on \
+    every platform\
+"""
+
+[[exempt]]
+file = "crates/studio_core/src/shell/window_size/mod.rs"
+function = "wgpu_options"
+why = """\
+    its `cfg!(windows)` is an argument to `window_backends`, whose arms the tests assert on every \
+    platform\
+"""
+
+[[exempt]]
+file = "crates/studio_core/src/shell/window_size/mod.rs"
+function = "hide_title_bar_icon"
+why = """\
+    its `replace hide_title_bar_icon with ()` line is excluded by .cargo/mutants.toml; its body \
+    holds no other mutant\
+"""
+
+[[exempt]]
+file = "crates/dev/test_runner/src/main.rs"
+function = "main"
+why = """\
+    its `replace main with ()` line is excluded by .cargo/mutants.toml; its one-line body holds \
+    no other mutant\
+"""
+
+[[exempt]]
+file = "crates/studio/src/main.rs"
+function = "attach_parent_console"
+why = """\
+    its `replace attach_parent_console with ()` line is excluded by .cargo/mutants.toml; its body \
+    holds no other mutant\
+"""
+
+[[exempt]]
+file = "crates/studio_core/src/files.rs"
+function = "folder_command"
+why = """\
+    its `cfg` picks the program's name; its one extra mutant, `command.arg(folder);`, is killed \
+    on Linux by `open_folder_runs_the_system_s_file_manager_on_the_folder`, which asserts the \
+    arguments\
+"""
+
+# A test only Windows runs, and either the code only it reaches (`catches`) or why it catches
+# nothing a Linux test does not (`why`). Each `catches` item is `<file>: <function>`, and needs
+# a `[[code]]` row. An entry with no `name` is a whole `#![cfg(windows)]` file, or a
+# `#[cfg(windows)]` outside every test function.
+[[test]]
+file = "crates/libs/elevation/src/lib.rs"
+name = "is_elevated_matches_the_os_answer"
+catches = ["crates/libs/elevation/src/lib.rs: is_elevated"]
+
+[[test]]
+file = "crates/libs/elevation/src/lib.rs"
+name = "quoting_round_trips_through_the_os"
+why = """\
+    drives only `command_line`'s quoting, which `quote_argument_cases` and \
+    `join_arguments_quotes_each_and_separates_with_one_space` reach on Linux too\
+"""
+
+[[test]]
+file = "crates/libs/music_export/src/resolve.rs"
+name = "a_drive_qualified_path_resolves_nowhere"
+why = """\
+    its `#[cfg(windows)]` blocks feed `resolve_song` the drive-letter refusal the `C:` literals \
+    reach on Linux; the absolute spelling changes nothing a mutant can take\
+"""
+
+[[test]]
+file = "crates/studio/src/tests.rs"
+name = "the_draft_help_file_is_the_builds_help"
+why = """\
+    compares the committed draft with `draft_script`'s output, which `the_draft_script_*` tests \
+    cover on Linux; only its Windows arm differs, the `exe_name!` literal, which has no mutant\
+"""
+
+[[test]]
+file = "crates/studio/src/gui_log.rs"
+name = "the_panic_hook_writes_the_panic_and_its_backtrace_to_the_log"
+why = """\
+    its Windows arm asserts frame 0's module offset, which `backtrace_lines` takes from \
+    `module_base_address`, an argument holding no mutant; `frame_line`'s two arms have a test on \
+    every platform\
+"""
+
+[[test]]
+file = "crates/studio_core/src/repro.rs"
+name = "a_utf8_extra_is_written_with_the_home_folder_as_a_tilde"
+why = """\
+    its `cfg!(windows)` picks the spelling of the home folder the platform writes, and the same \
+    redaction is asserted on Linux; `redact_home`'s Windows arm is mapped by `redact.rs`'s own \
+    tests\
+"""
+
+[[test]]
+file = "crates/studio_core/src/shell/window_size/tests.rs"
+name = "both_openings_carry_the_platform_icon"
+why = """\
+    its `cfg!(windows)` picks the PNG `window_icon` picks, and the same comparison runs on Linux \
+    with the other PNG\
+"""
+
+[[test]]
+file = "crates/studio_core/src/shell/window_size/tests.rs"
+name = "both_openings_carry_the_picked_backends"
+why = """\
+    its Windows arms check the test's premise, no Vulkan, and the `cfg!(windows)` that \
+    `wgpu_options` passes `window_backends`, whose arms have their own tests on every platform\
+"""
+
+[[test]]
+file = "crates/studio/tests/crash_dump.rs"
+name = "check_dump"
+why = """\
+    only the expected exception code differs per OS; the monitor and dump code its tests drive is \
+    exercised on Linux too\
+"""
+
+[[test]]
+file = "crates/studio/tests/help_cli.rs"
+name = "no_member_visible_text_names_4cc_studio"
+why = """\
+    its `cfg!(windows)` picks the executable name the usage line spells, and the same assertion \
+    runs on Linux with the other name\
+"""
+
+[[test]]
+file = "crates/studio/tests/launchers.rs"
+why = """\
+    drives the bundle's `.bat` launchers end to end; the code under them (`--log-file`, \
+    `export-upgrader upgrade --all`, `compiler compile`) has its own CLI tests on Linux\
+"""
+
+[[test]]
+file = "crates/studio/tests/subsystem.rs"
+why = "reads the built exe's PE subsystem field; drives no function a mutant lives in"
+
+[[test]]
+file = "crates/dev/test_runner/tests/runner.rs"
+catches = [
+    "crates/dev/test_runner/src/bin/probe.rs: main",
+    "crates/dev/test_runner/src/bin/probe.rs: parse",
+    "crates/dev/test_runner/src/main.rs: run",
+    "crates/dev/test_runner/src/main.rs: run_inner",
+    "crates/dev/test_runner/src/job.rs: create_port",
+    "crates/dev/test_runner/src/job.rs: create_job",
+    "crates/dev/test_runner/src/job.rs: assign_self_to_job",
+    "crates/dev/test_runner/src/job.rs: hit_memory_limit",
+    "crates/dev/test_runner/src/job.rs: failed",
+]
+
+[[test]]
+file = "crates/studio_core/src/pes_process.rs"
+name = "processes_lists_this_test_process"
+catches = ["crates/studio_core/src/pes_process.rs: processes"]
+
+[[test]]
+file = "crates/studio_core/src/pes_process.rs"
+name = "image_path_is_this_test_binary"
+catches = ["crates/studio_core/src/pes_process.rs: image_path"]
+
+[[test]]
+file = "crates/studio_core/src/pes_process.rs"
+name = "running_pes_lists_a_running_game_with_its_exe"
+catches = ["crates/studio_core/src/pes_process.rs: probe"]
+
+[[test]]
+file = "crates/studio_core/src/redact.rs"
+name = "redact_home_matches_any_spelling_of_the_home_folder_on_windows"
+catches = [
+    "crates/studio_core/src/redact.rs: redact_home",
+    "crates/studio_core/src/redact.rs: redact_any_spelling",
+]
+
+[[test]]
+file = "crates/studio_core/src/redact.rs"
+name = "redact_home_matches_the_escaped_separator_of_a_quoted_string"
+catches = [
+    "crates/studio_core/src/redact.rs: redact_home",
+    "crates/studio_core/src/redact.rs: redact_any_spelling",
+]
+
+[[test]]
+file = "crates/studio_core/src/files.rs"
+name = "open_folder_runs_the_system_s_file_manager_on_the_folder"
+why = """\
+    its `#[cfg(windows)] let` only picks the program name the same test asserts on Linux, and \
+    `folder_command`'s `#[cfg(windows)]` line holds no mutant; the function's one extra mutant is \
+    killed by the same test's argument assertion\
+"""
+
+[[test]]
+file = "crates/studio_core/src/files.rs"
+name = "show_in_folder_runs_the_file_manager_on_the_file_s_folder_selecting_the_file"
+catches = ["crates/studio_core/src/files.rs: select_command"]
+
+[[test]]
+file = "crates/studio_core/src/settings/common.rs"
+name = "the_default_pes_folder_names_the_default_version"
+why = """\
+    asserts the `#[cfg(windows)]` `DEFAULT_PES_FOLDER` const through `default`/`pes_folder`; the \
+    const has no mutant and `default`'s are caught by `the_defaults_match_the_settings_tables` on \
+    Linux too\
+"""
+
+[[test]]
+file = "crates/studio_core/src/settings/common.rs"
+name = "pes_folder_pattern_rewrites_only_the_folders_own_year"
+why = """\
+    its `#[cfg(not(windows))]` twin drives `pes_folder_pattern` with `/` paths; only the \
+    separator spelling differs, and no mutant picks between them\
+"""
+
+[[test]]
+file = "crates/studio_core/src/settings/common.rs"
+name = "the_defaults_match_the_settings_tables"
+why = """\
+    its `#[cfg(windows)] let` only picks the default the same test compares on Linux; the \
+    `DEFAULT_PES_FOLDER` const has no mutant\
+"""
+
+[[test]]
+file = "crates/studio_core/src/shell/settings_menu/tests.rs"
+name = "a_picked_pes_folder_stores_the_year_as_the_pattern"
+why = "drives `pes_folder_pattern` and `pes_folder`, reached on Linux by `common.rs`'s own tests"
+
+[[test]]
+file = "crates/studio_core/src/shell/taskbar.rs"
+why = """\
+    `#[cfg(windows)] mod window` is the helper module the Windows-only tests share; no test \
+    itself\
+"""
+
+[[test]]
+file = "crates/studio_core/src/shell/taskbar.rs"
+name = "a_window_is_given_the_running_programs_relaunch_values"
+catches = [
+    "crates/studio_core/src/shell/taskbar.rs: set_relaunch",
+    "crates/studio_core/src/shell/taskbar.rs: set_relaunch_values",
+]
+
+[[test]]
+file = "crates/studio_core/src/updater/install/tests.rs"
+name = "the_running_platform_downloads_its_own_archive"
+why = """\
+    its `cfg!(windows)` picks the archive `ArchiveKind::RUNNING` names, and the same assertion \
+    runs on Linux with the other archive\
+"""
+
+[[test]]
+file = "crates/studio_core/src/updater/install/tests.rs"
+name = "the_bundles_program_is_utw"
+why = """\
+    its `cfg!(windows)` picks the name `exe_file_name` returns, and the same assertion runs on \
+    Linux with the other name\
+"""
+
+[[test]]
+file = "crates/studio_core/src/updater/install/tests.rs"
+name = "the_succeeded_mark_stays_beside_a_backup_that_cannot_be_removed"
+catches = ["crates/studio_core/src/updater/install.rs: remove_temp_folder"]
+
+[[test]]
+file = "crates/tools/export_upgrader/src/staging.rs"
+name = "held_without_delete"
+why = "a `#[cfg(windows)]` helper the two lock tests share; no test itself"
+
+[[test]]
+file = "crates/tools/export_upgrader/src/staging.rs"
+name = "a_locked_rename_is_retried_until_the_lock_clears"
+catches = ["crates/tools/export_upgrader/src/staging.rs: retry_while_locked"]
+
+[[test]]
+file = "crates/tools/export_upgrader/src/staging.rs"
+name = "finish_staging_aborts_when_the_lock_stays"
+catches = ["crates/tools/export_upgrader/src/staging.rs: retry_while_locked"]
+
+[[test]]
+file = "crates/tools/export_upgrader/tests/cli/cli.rs"
+name = "a_staging_folder_whose_removal_fails_aborts_the_run"
+catches = ["crates/tools/export_upgrader/src/staging.rs: retry_while_locked"]
+
+[[test]]
+file = "crates/tools/export_upgrader/src/upgrade/tests.rs"
+name = "a_publish_whose_rename_fails_reports_no_verdict_line"
+catches = ["crates/tools/export_upgrader/src/staging.rs: retry_while_locked"]
+
+[[test]]
+file = "crates/tools/team_compiler/src/bins/installed.rs"
+name = "the_check_walk_is_unknown_wherever_compile_s_would_report_or_stop"
+why = """\
+    its `#[cfg(windows)]` only makes the unopenable CPK a folder where Unix uses a self-symlink; \
+    the cannot-open arm is the same on Linux\
+"""
+
+[[test]]
+file = "crates/tools/team_compiler/src/bins/installed.rs"
+name = "a_listed_cpk_that_exists_but_cannot_be_opened_is_the_error"
+why = """\
+    its `#[cfg(windows)]` only makes the unopenable CPK a folder where Unix uses a self-symlink; \
+    the cannot-open arm is the same on Linux\
+"""
+
+[[test]]
+file = "crates/tools/team_compiler/src/output/deploy.rs"
+name = "a_staging_whose_lock_cannot_be_opened_is_left"
+catches = ["crates/tools/team_compiler/src/output/deploy.rs: sweep_run"]
+
+[[test]]
+file = "crates/tools/team_compiler/src/output/deploy.rs"
+name = "a_staged_tree_that_cannot_be_renamed_is_copied_into_place"
+catches = ["crates/tools/team_compiler/src/output/deploy.rs: promote_tree"]
+
+[[test]]
+file = "crates/tools/team_compiler/src/output/deploy.rs"
+name = "a_previous_tree_that_cannot_be_removed_fails_the_promotion_and_is_not_overlaid"
+catches = ["crates/tools/team_compiler/src/output/deploy.rs: promote_tree"]
+
+[[test]]
+file = "crates/tools/team_compiler/src/output/deploy.rs"
+name = "a_previous_cpk_held_open_fails_the_promotion_and_every_cpk_keeps_its_old_bytes"
+why = """\
+    drives `promote_all`'s failed-rename arm, which \
+    `a_folder_where_a_later_cpk_goes_fails_the_run_and_every_cpk_keeps_its_old_bytes` reaches on \
+    Linux through a folder; `promote_all`'s mutants die in \
+    `every_staged_cpk_is_promoted_and_no_old_is_left`\
+"""
+
+[[test]]
+file = "crates/tools/team_compiler/src/upgrade.rs"
+name = "a_ticked_cpk_whose_delete_fails_is_reported_dropped_with_the_error"
+why = "drives `run`'s failed-delete arm, which holds no mutant in either tool"
+
+[[test]]
+file = "crates/tools/team_compiler/tests/cli/compile.rs"
+name = "a_previous_cpk_held_open_without_delete_sharing_fails_the_commit_and_is_kept"
+why = """\
+    drives `promote`'s rename-over-held failure, whose line has no mutant; `promote`'s mutants \
+    die in every successful promote on Linux\
+"""
+
+[[test]]
+file = "crates/tools/team_compiler/tests/cli/deploy.rs"
+name = "an_old_cpk_held_open_is_old_cpk_locked_and_the_cpk_is_promoted"
+catches = ["crates/tools/team_compiler/src/output/deploy.rs: probe_download"]
+
+[[test]]
+file = "crates/tools/team_compiler/tests/cli/multicpk.rs"
+name = "a_locked_teams_part_is_old_cpk_locked_and_no_cpk_of_the_run_is_installed"
+catches = ["crates/tools/team_compiler/src/output/deploy.rs: probe_download"]
+
+[[test]]
+file = "crates/tools/team_compiler/tests/cli/savefile.rs"
+name = "a_degraded_run_leaves_the_savefile_alone"
+why = """\
+    holds the old CPK open for `probe_download`'s in-use arm, but with the arm's guard made \
+    `true` the run goes on without deploying, exits 1 and leaves the save, which is all it \
+    asserts; the arm's catchers are \
+    `an_old_cpk_held_open_is_old_cpk_locked_and_the_cpk_is_promoted` and \
+    `a_locked_teams_part_is_old_cpk_locked_and_no_cpk_of_the_run_is_installed`\
+"""
+
+[[test]]
+file = "crates/tools/team_compiler/tests/cli/upgrade.rs"
+name = "a_cpk_held_open_stops_the_upgrade_naming_it_and_a_second_run_finishes"
+why = """\
+    drives `rename`'s failure line, which holds no mutant a Linux test does not also reach \
+    (`a_target_held_...` forces the same refusal)\
+"""
