@@ -10785,6 +10785,27 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to the maintainer's questions page, and an issue that waits on one
 points there.
 
+- [ ] **MUT21DA** open (2026-12-17): the checkpoint pipeline on `21da4fd17` passed every gate on
+  Linux, then failed on its mutation run (log `.tmp/pipeline_21da4fd1.log`), so nothing newer
+  than `0878cca8` counts as gated. It is started again on main once `recheckpath`'s fix is in.
+  - [x] **recheckpath** 2026-12-17, with this line's commit: this PC's last four rechecks of
+    `team_compiler`'s missed mutants ended before their first mutant, which left the mutants
+    untested, because one test, written 2026-12-14, failed in the unchanged code:
+    `view::tests::run_compile::a_folder_with_a_drop_file_finding_ends_done_with_errors_through_a_compile`.
+    A recheck's temporary folder has a longer name than a shard's. That wrapped one more line
+    of the test's log, which scrolled the line it counts out of view between its count and its
+    click. The window itself was right. The test now counts once the log has scrolled to its
+    end. It failed from every folder path of 99 to 125 characters, and passes from 60 to 160;
+    the crate's other unit tests pass from a path of 110
+  - [ ] **survivors** [after `ATTACH`'s next versions] its eight mutants no test caught, each to be
+    answered by a test or a ruling (the list is kept in `.tmp/lead/missed_21da4fd1.txt`):
+    `lock_selection` emptied, in `studio_core`'s `widgets/enabled.rs`; and in `team_compiler`, two in
+    `sizes` (`check/live.rs`: a shared size's `>` as `>=`, a player's entry not added), the
+    collars' and the logos' VRAM not added in `content_findings` (`deep/mod.rs`), the queued
+    events dropped in `place_unplaced` (`run_cells.rs`), and the two separators of the legend's
+    controls (`view/mod.rs`). Two more were not tested, for `recheckpath`'s reason, and the next
+    run tests them: the fields `vram` (`deep/mod.rs`, `file_outcome`) and `size`
+    (`check/live.rs`, `lines`)
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
   against the exe's path, which Windows gives with junctions followed, so `testbuild2`'s walk, naming its
   copy through `4cc-studio-temp`'s C: junction, met "the portable copy is not running" at its first
