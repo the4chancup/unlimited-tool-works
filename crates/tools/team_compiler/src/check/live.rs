@@ -1062,12 +1062,10 @@ fn sizes(
                     .map(|texture| &texture.file),
                 vram,
             );
-            if shared.disk > 0 {
-                let entry = kits
-                    .entry(kit.path.clone())
-                    .or_insert_with(|| Measures::zero(vram));
-                *entry = entry.plus(shared);
-            }
+            let entry = kits
+                .entry(kit.path.clone())
+                .or_insert_with(|| Measures::zero(vram));
+            *entry = entry.plus(shared);
         }
     }
     Sizes {
@@ -1320,13 +1318,20 @@ mod tests {
             .unwrap_or_else(|| panic!("no cell {text:?}"))
     }
 
-    /// The row of the sizes tests' export, checked with the deep pass's VRAM map `vram`:
-    /// two players linking one Boots folder, the second through two link files, and a kit
-    /// taking the `all/` textures.
+    /// The row of the sizes tests' export, checked with the deep pass's VRAM map `vram`.
     fn sizes_row(vram: Option<BTreeMap<ScopePath, u64>>) -> Row {
+        let (checked, teams) = sizes_checked(vram);
+        export_row(checked, &teams).0
+    }
+
+    /// The sizes tests' export and its teams list, the export checked with the deep pass's
+    /// VRAM map `vram`: two players linking one Boots folder, the second through two link
+    /// files, a portrait, and a kit taking the `all/` textures.
+    fn sizes_checked(vram: Option<BTreeMap<ScopePath, u64>>) -> (CheckedSource, TeamsList) {
         let mb = 1_048_576;
         let export = TestExport::new("a Midcup Sizes", PesVersion::Pes21)
             .without(Requirement::Portraits)
+            .sized("Portraits/01.png", 1000)
             .sized("Players/01 - A/face.dds", 10 * mb)
             .sized("Players/01 - A/Crocs.boots", 10)
             .sized("Boots/Crocs/boots.dds", 15 * mb)
@@ -1377,7 +1382,7 @@ mod tests {
             revision: None,
             content: None,
         };
-        export_row(checked, &teams).0
+        (checked, teams)
     }
 
     // The sizes the check measures: a player's own folder files plus the shared folders
@@ -1405,8 +1410,33 @@ mod tests {
             cell_of(lines, "K1").size.map(|size| size.disk),
             Some(9 * mb + 100)
         );
+        let Position::Cell(portraits) = &lines[0].groups[1][0] else {
+            panic!("the row has a portraits cell")
+        };
+        assert_eq!(portraits.size.map(|size| size.disk), Some(1000));
         // The label measures every file the listing holds.
-        assert_eq!(row.label.size.map(|size| size.disk), Some(39 * mb + 130));
+        assert_eq!(row.label.size.map(|size| size.disk), Some(39 * mb + 1130));
+    }
+
+    // An export the structure pass refused has no resolved links: each cell still has the size
+    // of its own folder's files.
+    #[test]
+    fn a_refused_exports_cells_carry_their_own_folders_sizes() {
+        let mb = 1_048_576;
+        let (mut checked, teams) = sizes_checked(None);
+        checked.resolved = None;
+        let row = export_row(checked, &teams).0;
+        let RowBody::Lines(lines) = &row.body else {
+            panic!("the row has cells")
+        };
+        for (text, size) in [
+            ("01", 10 * mb + 10),
+            ("02", 5 * mb + 20),
+            ("K1", 2 * mb + 100),
+        ] {
+            let cell = cell_of(lines, text);
+            assert_eq!(cell.size.map(|size| size.disk), Some(size), "{text}");
+        }
     }
 
     // Each cell's VRAM size sums the same files its disk size sums: a file the
@@ -1440,7 +1470,7 @@ mod tests {
             row.label
                 .size
                 .and_then(|size| size.bytes(export_grid::Unit::Vram)),
-            Some(11 * mb + 480)
+            Some(11 * mb + 1480)
         );
 
         // The deep pass did not run: no cell and not the label has a VRAM size.

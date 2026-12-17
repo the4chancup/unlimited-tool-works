@@ -10787,7 +10787,8 @@ points there.
 
 - [ ] **MUT21DA** open (2026-12-17): the checkpoint pipeline on `21da4fd17` passed every gate on
   Linux, then failed on its mutation run (log `.tmp/pipeline_21da4fd1.log`), so nothing newer
-  than `0878cca8` counts as gated. It is started again on main once `recheckpath`'s fix is in.
+  than `0878cca8` counts as gated. It runs again on `5f5ae7d4c`, with `recheckpath`'s fix and without
+  `survivors`' (log `.tmp/pipeline_5f5ae7d4.log`).
   - [x] **recheckpath** 2026-12-17, with this line's commit: this PC's last four rechecks of
     `team_compiler`'s missed mutants ended before their first mutant, which left the mutants
     untested, because one test, written 2026-12-14, failed in the unchanged code:
@@ -10797,15 +10798,14 @@ points there.
     click. The window itself was right. The test now counts once the log has scrolled to its
     end. It failed from every folder path of 99 to 125 characters, and passes from 60 to 160;
     the crate's other unit tests pass from a path of 110
-  - [ ] **survivors** [after `ATTACH`'s next versions] its eight mutants no test caught, each to be
-    answered by a test or a ruling (the list is kept in `.tmp/lead/missed_21da4fd1.txt`):
-    `lock_selection` emptied, in `studio_core`'s `widgets/enabled.rs`; and in `team_compiler`, two in
-    `sizes` (`check/live.rs`: a shared size's `>` as `>=`, a player's entry not added), the
-    collars' and the logos' VRAM not added in `content_findings` (`deep/mod.rs`), the queued
-    events dropped in `place_unplaced` (`run_cells.rs`), and the two separators of the legend's
-    controls (`view/mod.rs`). Two more were not tested, for `recheckpath`'s reason, and the next
-    run tests them: the fields `vram` (`deep/mod.rs`, `file_outcome`) and `size`
-    (`check/live.rs`, `lines`)
+  - [x] **survivors** 2026-12-17, with this line's commit: its eight mutants no test caught, and
+    the two left untested. Three showed code that did nothing, now gone: the sum of the logos'
+    VRAM (a logo has no such size), the test that a kit's shared textures weigh more than
+    nothing before adding them, and the events still queued when `place_unplaced` runs (there
+    are none). Seven got a test, each seen to fail on its mutant: a collar's VRAM, that of a
+    model that does not parse, a refused export's player sizes, the portraits cell's size, the
+    two separators between the legend's controls, and `lock_selection`
+  - [ ] **S1mut21da** its one SWE-2 round, over `recheckpath` and `survivors`, owed
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
   against the exe's path, which Windows gives with junctions followed, so `testbuild2`'s walk, naming its
   copy through `4cc-studio-temp`'s C: junction, met "the portable copy is not running" at its first
