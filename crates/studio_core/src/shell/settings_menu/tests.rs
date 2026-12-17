@@ -12,6 +12,8 @@ use crate::shell::test_harness::*;
 use crate::status::{ActionEffect, Notice, NoticeAction, NoticeKind};
 use crate::tool::{AppPaths, CliError, StudioTool, ToolContext};
 
+mod common_rows;
+
 /// The `Role::TextRun` node on `label`'s row whose value is `text`: a text
 /// edit's run is the whole galley line, unclipped; the row's label carries a
 /// `TextRun` of its own text too, hence the value filter.
