@@ -1,6 +1,5 @@
 """Tests of scripts/gates/wsl_gates.py and wsl_gates.sh; `just test` runs them."""
 
-import contextlib
 import os
 import subprocess
 import sys
@@ -11,9 +10,6 @@ from unittest import mock
 
 import wsl_gates
 
-# On the path `wsl_gates` puts first, so imported after it.
-import mutants  # noqa: E402
-
 
 def git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True,
@@ -21,20 +17,9 @@ def git(repo: Path, *args: str) -> str:
 
 
 class Main(unittest.TestCase):
-    def setUp(self) -> None:
-        self.dir = tempfile.TemporaryDirectory()
-        self.addCleanup(self.dir.cleanup)
-        self.driver = Path(self.dir.name) / "driver"
-        self.hold = self.driver / f"hold-{wsl_gates.driver.LANE}"
-
-    def run_main(self, args: list[str], status: str = "", code: int = 0,
-                 held: str | None = None, raises: Exception | None = None):
+    def run_main(self, args: list[str], status: str = "", code: int = 0):
         """`main(args)` with git answering `status` for the tree's state and `<hash of X>`
-        for revision X, the driver's folder a scratch one (holding the PC lane's hold first,
-        reading `held`, when `held` is given) and the mutation run lock a recording lock, so a run
-        that took it shows; the wsl.exe call, which raises `raises` when given. What the run
-        saw when it started goes to `self.seen`: whether the hold existed and the locks held;
-        the hold's text goes to `self.seen_text`."""
+        for revision X, and the wsl.exe call exiting `code`."""
 
         def fake_git(*git_args: str) -> str:
             if git_args[:2] == ("rev-parse", "--path-format=absolute"):
@@ -44,32 +29,13 @@ class Main(unittest.TestCase):
                 return status
             return f"<hash of {git_args[-1].removesuffix('^{commit}')}>"
 
-        locks: list[tuple] = []
-
-        @contextlib.contextmanager
-        def run_lock(*lock_args):
-            locks.append(lock_args)
-            try:
-                yield
-            finally:
-                locks.remove(lock_args)
-
         def fake_run(command, **kwargs):
-            self.seen = {"hold": self.hold.exists(), "locks": list(locks)}
-            self.seen_text = self.hold.read_text(encoding="utf-8") if self.hold.exists() else None
-            if raises is not None:
-                raise raises
             return subprocess.CompletedProcess(command, code)
 
-        if held is not None:
-            self.driver.mkdir()
-            self.hold.write_text(held, encoding="utf-8")
-        self.verified, self.seen, self.seen_text = [], None, None
+        self.verified = []
         with (
             mock.patch.object(wsl_gates, "git", fake_git),
             mock.patch.object(wsl_gates, "wsl_path", lambda path: f"<wsl {Path(path).name}>"),
-            mock.patch.object(wsl_gates.driver, "DRIVER", self.driver),
-            mock.patch.object(mutants, "run_lock", run_lock),
             mock.patch.object(wsl_gates.subprocess, "run", side_effect=fake_run) as run,
             mock.patch("sys.stdout") as out, mock.patch("sys.stderr") as err,
         ):
@@ -111,53 +77,17 @@ class Main(unittest.TestCase):
         code, run, _ = self.run_main(["a", "b"])
         self.assertEqual(code, 2)
         run.assert_not_called()
-        self.assertFalse(self.hold.exists(), "no hold made")
 
-    def test_the_run_holds_the_pc_lane_and_frees_it_after_without_waiting_for_its_shard(
-            self) -> None:
-        code, _, _ = self.run_main([])
-        self.assertEqual(code, 0)
-        # No run_lock(): this machine's mutation run lock, which a PC shard holds for hours, is not
-        # waited for.
-        self.assertEqual(self.seen, {"hold": True, "locks": []})
-        self.assertFalse(self.hold.exists(), "the hold it made is deleted")
-
-    def test_a_failed_run_deletes_the_hold_it_made(self) -> None:
-        self.run_main([], code=4)
-        self.assertTrue(self.seen["hold"])
-        self.assertFalse(self.hold.exists())
-
-    def test_a_launch_that_raises_leaves_its_error_and_no_hold(self) -> None:
-        with self.assertRaises(KeyboardInterrupt):
-            self.run_main([], raises=KeyboardInterrupt())
-        self.assertTrue(self.seen["hold"])
-        self.assertFalse(self.hold.exists())
-
-    def test_the_hold_made_names_the_run_s_process(self) -> None:
-        self.run_main([])
-        self.assertEqual(self.seen_text, str(os.getpid()))
-
-    def test_a_hold_that_was_there_before_stays(self) -> None:
-        # Made by hand (empty), or by a run still going.
-        for held in ("", str(os.getpid())):
-            with self.subTest(held=held):
-                code, _, printed = self.run_main([], held=held)
-                self.assertEqual(code, 0)
-                self.assertEqual(self.seen, {"hold": True, "locks": []})
-                self.assertEqual(self.hold.read_text(encoding="utf-8"), held,
-                                 "a hold made before is not the run's to delete")
-                self.assertEqual(printed, "")
-                self.hold.unlink()
-                self.driver.rmdir()
-
-    def test_a_killed_run_s_hold_is_taken_over_and_deleted(self) -> None:
-        gone = subprocess.Popen([sys.executable, "-c", ""])
-        gone.wait()
-        code, _, printed = self.run_main([], held=str(gone.pid))
-        self.assertEqual(code, 0)
-        self.assertEqual(self.seen_text, str(os.getpid()), "the run holds the lane itself")
-        self.assertFalse(self.hold.exists(), "deleted when the run ends")
-        self.assertIn(f"process {gone.pid}, which no longer runs", printed)
+    def test_it_runs_with_neither_the_mutation_driver_nor_psutil_importable(self) -> None:
+        """The pipeline's `wsl` route holds the mutation lane, so the script needs neither."""
+        blocked = ("import runpy, sys\n"
+                   "sys.modules['driver'] = sys.modules['psutil'] = None\n"
+                   "sys.argv = [sys.argv[1], 'a', 'b']\n"
+                   "runpy.run_path(sys.argv[0], run_name='__main__')\n")
+        ran = subprocess.run([sys.executable, "-c", blocked, wsl_gates.__file__],
+                             capture_output=True, text=True, timeout=120)
+        self.assertEqual(ran.returncode, 2, ran.stderr)
+        self.assertEqual(ran.stderr, "usage: wsl_gates.py [commit]\n")
 
 
 @unittest.skipIf(sys.platform == "win32", "bash here may be WSL's; CI's Linux job runs it")
