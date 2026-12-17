@@ -6,8 +6,8 @@ jobs with the diff command that queues them and waits (`mutants_diff.diff_run`).
 Every test runs on a temporary `driver.DRIVER` and cost table, with
 cargo-mutants, the tree's extraction, the mutant listing, the cost fold and
 the mutation run lock stubbed. The VPS lane's systemd and sudo are stubbed too.
-Every ssh call reaches a fake VPS: bash run in a temporary home. Only `git
-rev-parse` and `git archive` reach the repository. Run by `just test`
+Every ssh call reaches a fake VPS: bash run in a temporary home. Only git
+commands that read reach the repository, some with commits it does not have. Run by `just test`
 (`python scripts/mutation/driver_test.py`)."""
 
 import contextlib
@@ -1293,6 +1293,21 @@ class Driver(unittest.TestCase):
         self.assertEqual([shard_of(args) for args in self.calls], ["0/2", "1/2"])
         self.assertTrue(self.filed(queued[0]).exists())
 
+    def test_a_hold_made_while_the_rolling_job_is_queued_keeps_its_first_shard(self):
+        def queue():
+            job = driver.queue("cpk", 2, 0)
+            (self.driver / "hold-pc").touch()
+            return job
+
+        self.rolling_turns(queue)
+        with (
+            mock.patch.object(driver.time, "sleep", self.unexpected_sleep),
+            self.assertRaises(Stop),
+        ):
+            driver.run()
+        self.assertEqual(self.calls, [])
+        self.assertIn("held by", self.out.getvalue())
+
     def test_with_once_the_lane_never_queues_the_rolling_job(self):
         turns = self.rolling_turns()
         self.assertEqual(driver.run(once=True), 0)
@@ -1393,8 +1408,9 @@ class Driver(unittest.TestCase):
     def test_status_lists_the_rolling_order_with_each_crate_s_last_run_and_the_total(self):
         """fpk, never checked, comes first and adds nothing; cpk's last check
         is its kept run's end (1600, past its commit's 700), fmdl's too
-        (3900); fpc is left out, a rolling job of it being queued. Each run
-        lasts from its `queued` to its `launched_from.txt`'s time."""
+        (3900); fpc is left out, a whole-crate job of it being queued, while a
+        diff job leaves cpk in. Each run lasts from its `queued` to its
+        `launched_from.txt`'s time."""
         mutants_diff.write_checked("cpk", "c" * 40, mutants_diff.CHECKED)
         for crate, queued, ended in (("cpk", 100, 1600), ("fmdl", 0, 3900)):
             kept = mutants_diff.ROLLING / crate
@@ -1404,10 +1420,10 @@ class Driver(unittest.TestCase):
                                            encoding="utf-8")
             (kept / "launched_from.txt").write_text("d" * 40 + "\n", encoding="utf-8")
             os.utime(kept / "launched_from.txt", (ended, ended))
-        running = self.driver / "queue" / "20261213T000000-fpc"
-        running.mkdir(parents=True)
-        (running / "job.json").write_text(json.dumps({"crate": "fpc", "rolling": True}),
-                                          encoding="utf-8")
+        for spec in ({"crate": "fpc"}, {"crate": "cpk", "diff": True}):
+            job = self.driver / "queue" / f"20261213T000000-{spec['crate']}"
+            job.mkdir(parents=True)
+            (job / "job.json").write_text(json.dumps(spec), encoding="utf-8")
         with (
             mock.patch.object(
                 driver.extra_mutants, "workspace_crates",
@@ -1621,9 +1637,10 @@ class Driver(unittest.TestCase):
 
     def test_queue_rolling_queues_only_a_crate_changed_since_its_last_run(self):
         """Both crates ran at one commit. A commit of a document queues
-        nothing, and the next try at that commit extracts no tree. Once fpk
-        changes it is queued, though cpk's run is the older one, and once it
-        ran there, nothing is again."""
+        nothing, with cpk's file deleted but not committed, and the next try at
+        that commit extracts no tree. Once fpk changes it is queued, though cpk's
+        run is the older one, and once it ran there, nothing is again. With
+        both changed at one commit, each is queued in turn."""
         commit = self.crate_repo()
         commit("crates/cpk")
         both = commit("crates/fpk")
@@ -1631,6 +1648,9 @@ class Driver(unittest.TestCase):
         self.ran("fpk", both)
         os.utime(mutants_diff.ROLLING / "cpk" / "launched_from.txt", (100, 100))
         commit("docs")
+        source = self.root / "repo" / "crates" / "cpk" / "src" / "lib.rs"
+        committed = source.read_bytes()
+        source.unlink()
         queued, trees = [], []
         job = self.root / "a job"
         snapshot = contextlib.nullcontext(self.root / "head-copy")
@@ -1645,12 +1665,20 @@ class Driver(unittest.TestCase):
             self.assertIsNone(driver.queue_rolling())
             self.assertEqual(len(trees), 1, "one look at the commit")
             self.assertEqual(queued, [])
+            source.write_bytes(committed)
             changed = commit("crates/fpk")
             self.assertEqual(driver.queue_rolling(), job)
             self.assertEqual(queued, ["fpk"])
             self.ran("fpk", changed)
             self.assertIsNone(driver.queue_rolling())
             self.assertEqual(queued, ["fpk"])
+            commit("crates/cpk")
+            changed = commit("crates/fpk")
+            for crate in ("cpk", "fpk"):
+                self.assertEqual(driver.queue_rolling(), job)
+                self.ran(crate, changed)
+            self.assertIsNone(driver.queue_rolling())
+            self.assertEqual(queued, ["fpk", "cpk", "fpk"])
 
     def test_a_failed_send_is_tried_again_at_the_same_commit(self):
         """`queue` returning None for cpk, its send failed, says nothing about
@@ -1658,13 +1686,17 @@ class Driver(unittest.TestCase):
         commit = self.crate_repo()
         commit("crates/cpk")
         answers = [None, self.root / "a job"]
+        tried = []
         snapshot = contextlib.nullcontext(self.root / "head-copy")
         with (
             mock.patch.object(mutants, "snapshot_source", lambda tree: snapshot),
-            mock.patch.object(driver, "queue", lambda crate, **kwargs: answers.pop(0)),
+            mock.patch.object(
+                driver, "queue", lambda crate, **kwargs: tried.append(crate) or answers.pop(0)
+            ),
         ):
             self.assertIsNone(driver.queue_rolling())
             self.assertEqual(driver.queue_rolling(), self.root / "a job")
+        self.assertEqual(tried, ["cpk", "cpk"])
 
     def test_unmeasured_reads_the_kept_run_s_commit_and_the_checked_one(self):
         """cpk is measured when either commit's folder is the one at `head`.
@@ -1706,6 +1738,14 @@ class Driver(unittest.TestCase):
                 after = commit("crates/cpk", text, file)
                 self.assertEqual(driver.same_code(before, after, "crates/cpk"), same)
 
+    def test_same_code_reads_every_file_a_commit_changed(self):
+        commit = self.crate_repo()
+        commit("crates/cpk", file="src/a.rs")
+        before = commit("crates/cpk", file="src/b.rs")
+        commit("crates/cpk", "// a comment\n", "src/a.rs")
+        after = commit("crates/cpk", file="src/b.rs")
+        self.assertFalse(driver.same_code(before, after, "crates/cpk"))
+
     def test_code_tokens_differ_where_the_code_does(self):
         """Each pair is one source before and after an edit."""
         for before, after, same in (
@@ -1726,6 +1766,7 @@ class Driver(unittest.TestCase):
             ("a & &b", "a && b", False),
             ("let ab", "let a b", False),
             ("a / b", "a /b", True),
+            ("entry?.path()", "entry?\n    .path()", True),
         ):
             with self.subTest(before=before, after=after):
                 tokens = driver.code_tokens(before), driver.code_tokens(after)

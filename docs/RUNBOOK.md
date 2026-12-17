@@ -281,8 +281,8 @@ mutants untested is not repeated. Where either calls for a new run, queue it wit
 mutants <crate>`. Of several changed crates, the one checked longest ago goes first, by the later of its
 `.cargo/mutants_checked.toml` commit's date and the time its last whole-crate job was filed.
 The job is queued only when it can be sent to the VPS, so `STUDIO_MUTANTS_REMOTE` must name
-the host. Both lanes, the PC's and the VPS's, take its shards, but only the VPS lane runs
-those of the extra pass, and both take any other job's shards first. A finished whole-crate
+the host. Both lanes, the PC's and the VPS's, take its shards, those of the extra pass
+included, and both take any other job's shards first. A finished whole-crate
 job, the rolling job's or one `just mutants` queued, lands in `mutants.rolling/<crate>/` of
 the tree the driver runs from, the crate's earlier one set aside as `<crate>.old`:
 

@@ -58,7 +58,8 @@ test is filed untested, and one it timed out stays a survivor, tagged
 This PC's lane also runs the rolling job, which keeps whole-crate runs going
 with nobody waiting on them. Whenever the queue holds no job, `run` without
 `--once` queues a crate whose folder changed since its last whole-crate run,
-in more than its Rust comments and whitespace (`unmeasured`), and that has a mutant to run, the one checked longest ago
+in more than the comments and whitespace `code_tokens` leaves out
+(`unmeasured`), and that has a mutant to run, the one checked longest ago
 first (`queue_rolling`), with its extra pass. With no such crate it queues
 nothing until a commit changes one. A rolling job is queued only once it
 is sent, so it needs a VPS host. Its finish files it under
@@ -195,7 +196,8 @@ SHARD_SECONDS = 1800
 TWO_SHARD_SECONDS = 240
 POLL_SECONDS = 60
 # How long this PC's lane waits, after its rolling job queued nothing, before
-# it tries again: each try extracts the whole tree, too much for every poll.
+# it tries again: a try extracts the whole tree unless `NOTHING_LEFT` holds the
+# commit, too much for every poll.
 ROLLING_RETRY_SECONDS = 30 * 60
 # How old a job is when a lane's start takes it for one nothing will finish
 # and removes it: a `.tmp` job in the lane's queue (on the VPS, a send stopped
@@ -228,7 +230,8 @@ NO_MUTANTS: dict[str, str] = {}
 NOTHING_LEFT: set[str] = set()
 # One token of a Rust source (`code_tokens`). A block comment holding another
 # matches nothing, nor does an unclosed string: such a file is not read. A run
-# of operators is one token, so `& &` never reads as `&&`.
+# of operators is one token, so `& &` never reads as `&&`; a `?` is always one
+# of its own, so a call moved to the line after it changes nothing.
 RUST_TOKEN = re.compile(
     r"""
     (?P<space>\s+)
@@ -239,8 +242,8 @@ RUST_TOKEN = re.compile(
       | b?'(?:\\(?:u\{[^}]*\}|x..|.)|[^'\\])'
       | '\w+
       | \w+
-      | [()\[\]{},;]
-      | [^\w\s"'()\[\]{},;/]+
+      | [()\[\]{},;?]
+      | [^\w\s"'()\[\]{},;?/]+
       | /(?!\*)
     )
     """,
@@ -1856,8 +1859,9 @@ def take_shards(once: bool) -> int:
     settle, not right after its last shard: a hold made while the shard ran
     applies to its finish too. Without `once`, and while no hold is up, this
     PC's lane queues the rolling job (`queue_rolling`) when the
-    queue holds no job, and claims its first shard at once; when nothing was
-    queued it tries again `ROLLING_RETRY_SECONDS` later. This PC's lane keeps
+    queue holds no job, and takes its next turn at once: queuing takes minutes,
+    and a hold made meanwhile applies to the job's first shard too. When nothing
+    was queued it tries again `ROLLING_RETRY_SECONDS` later. This PC's lane keeps
     one of the machine's build slots while it is held, so that the hold, made
     to keep the PC light, frees no room for another build."""
     recover()
@@ -1882,10 +1886,9 @@ def take_shards(once: bool) -> int:
             claimed = claim()
             if claimed is None and LANE == "pc" and not once and not jobs():
                 if rolling_after is None or time.monotonic() >= rolling_after:
-                    if queue_rolling() is None:
-                        rolling_after = time.monotonic() + ROLLING_RETRY_SECONDS
-                    else:
-                        claimed = claim()
+                    if queue_rolling() is not None:
+                        continue
+                    rolling_after = time.monotonic() + ROLLING_RETRY_SECONDS
             if claimed is None:
                 if once:
                     return 0
@@ -2100,17 +2103,18 @@ def status_rolling() -> None:
     check, its last run's length (`last_run_seconds`) and the total of those
     lengths so far. Only crates changed since their last whole-crate run are
     listed (`unmeasured`), and one line says so when there is none. A crate a
-    queued rolling job runs is left out. A crate with no run yet adds nothing:
-    it may have no mutant to run, and then the driver passes over it. The
-    order is a forecast: a diff's job queued meanwhile runs first, and a crate
-    found with no mutant to run is passed over."""
+    queued whole-crate job runs, the rolling job's or not, is left out. A crate
+    with no run yet adds nothing: it may have no mutant to run, and then the
+    driver passes over it. The order is a forecast: a diff's job queued
+    meanwhile runs first, and a crate found with no mutant to run is passed
+    over."""
     running = set()
     for job in jobs():
         try:
             spec = read_job(job)
         except FileNotFoundError:
             continue  # finished, and moved, since it was listed
-        if spec.get("rolling"):
+        if not spec.get("diff"):
             running.add(spec["crate"])
     checked, launched = mutants_diff.read_checked(mutants_diff.CHECKED), launched_times()
     crates = unmeasured(rolling_crates(mutants_diff.ROOT), checked, "HEAD") - running
