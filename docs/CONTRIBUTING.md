@@ -49,13 +49,13 @@ Placement:
   have opens the tool at its first section.
   `docs/web/crate_map.html` draws every crate and the
   workspace crates each one uses, in layers from the binary down to the libs, each lib as high
-  as it can go (hover a crate to see its arrows). `scripts/commit.py` redraws it into every commit
+  as it can go (hover a crate to see its arrows). The commit wrapper ("Commits") redraws it into every commit
   that changes a `Cargo.toml` or the map's script (a merge only when its conflicts are
   generated pages alone, the map among them); `just crate-map` redraws it by hand. The map shows each crate's Cargo.toml `description` on one line above the chart, and
   the script refuses one too long for it, naming the manifest.
   `docs/web/dev_cycle.html` draws the development cycle the same way (who does what, from a
   plan to a release); its steps and arrows are the tables in `scripts/pages/dev_cycle_map.py`,
-  edited when `AGENTS.md` or `RUNBOOK.md` changes the process, and `scripts/commit.py` redraws
+  edited when `AGENTS.md` or `RUNBOOK.md` changes the process, and the commit wrapper redraws
   the chart into every commit that changes those tables (a merge only when its conflicts are
   generated pages alone, the chart among them).
 - Directory name = package name, with underscores (`pes_savefile`). Hyphens only in CLI subcommands
@@ -337,24 +337,17 @@ the toolchain, `Cargo.lock`, `.cargo/` and `resources/` reach them all.
 
 How often each runs. A commit that touches only `docs/` or the root's `*.md` runs `just
 doc-pointers` and `just acceptance`; one that touches a draft (`docs/prototypes/`) also gets
-the drafts bundler's test. `scripts/commit.py` runs the bundler's test itself, the
-pointer gate on any commit changing a file it may read (a `.md`, `.html`, `.rs`, `.py`,
-`.toml` or `.yml` file or the `justfile`), the comment gate on any
-changing a `.rs`, `.toml` or `.py` file, the acceptance gate and the colour gate on any changing
-a `.rs` file under `crates/`, the mutation tool's Windows-only scan on any changing such a file
-or the tables it checks (`scripts/mutation/mutants_test.py`, `mutants.py`), its isolation check on
-any changing a Python script under `scripts/` (the check reads the tool's fakes and tests, and
-every other script's ssh calls),
-and the wait-bound gate on any changing a script
-test (a `*_test.py` under `scripts/`), because a draft is often pushed for the maintainer
-before a checkpoint, and a broken pointer otherwise fails the next checkpoint long after.
-A merge runs none of them, since each commit it brings in was made through the script. A code commit reruns, in the real workspace, the changed
+the drafts bundler's test. The commit wrapper ("Commits" below) runs the quick ones of the
+gates by itself, each on a commit that changes a file it reads, as the `[commit]` table of
+`bonsai.toml` lists them: a draft is often pushed for the maintainer before a checkpoint, and
+a broken pointer otherwise fails the next checkpoint long after. A merge runs none of them,
+since the commits it brings in each passed them. A code commit reruns, in the real workspace, the changed
 packages' own tests (`cargo test -p <each>`), `cargo clippy -p <each> --all-targets -- -D
 warnings` and `cargo fmt --all --check`: the sidekick's pasted runs are a claim, and these are
 the checks a slice's own change fails first. A commit that changes a help topic or a catalog
 row also runs `just draft-help` and commits `docs/prototypes/help.js` with it: the drafts
 read that file, and a test in `studio`, which a tool crate's own tests never run, fails until
-it matches the build. `commit.py` refuses a commit changing a help topic without that file. A commit that adds or changes a test of printed
+it matches the build. A commit that adds or changes a test of printed
 text (a log file's lines, a command's output) also runs that test on Linux before it merges
 (`just remote cargo test -p <crate> <filter>`): the checkpoint's gates run on Windows only, and
 printed text differs between the two (the program is `UTW` on Windows and `utw` on Linux, which
@@ -444,8 +437,8 @@ file, its link to the git folder, with a relative path: git on Windows writes a 
 there, which WSL's git cannot follow. A worktree on another drive than its git folder (one
 behind a junction to another drive) has no relative path to it, so its link names the git
 folder by its WSL path until the run ends, and git on Windows cannot use that worktree
-meanwhile. While `just test-wsl` runs, `scripts/commit.py`
-commits and merges nothing in the tree it tests: its tests that read HEAD fail when HEAD
+meanwhile. While `just test-wsl` runs, nothing
+is committed or merged in the tree it tests: its tests that read HEAD fail when HEAD
 moves. A script that starts processes is run on Linux
 before its commit as well: Windows never forks, so a `preexec_fn` called from a worker
 thread, which can deadlock on Linux, shows nothing there.
@@ -851,15 +844,20 @@ list of those not presented yet. There is one `fix` type for both:
 `git log --grep '^fix(' -- CHANGELOG.md` lists the fixes a release note owes its readers. Do
 not include agent co-authoring lines.
 
-Write the message to a file and commit with `just commit <message file> [git commit arguments]`;
-a merge is `just commit --merge <branch> <message file>`. The recipe runs `scripts/commit.py`, which
-checks the message first (`scripts/gates/commit_message.py`: the first line's shape, its type,
-its 120 characters, the blank line before the body, no agent credit) and commits nothing when
-it fails. Nobody commits or merges another way, a lead, a sidekick or a script alike: a script
-that worded its own subjects once made 49 commits reading `docs: b07 pass 2 of ...`, a scratch
-name where the change should be, and they were pushed before anyone read the log. `just
-commit-messages <base>`, part of `just gates-changed`, checks every commit since the last gated
-one, so a commit made around the script fails the checkpoint instead of reaching a push. What
+Write the message to a file, check it with `python scripts/gates/commit_message.py <file>`
+(the first line's shape, its type, its 120 characters, the blank line before the body, no agent
+credit), then commit with `git commit -F <file>`; a merge is `git merge --no-ff <branch> -F
+<file>`. A commit that changes the worklog, a `Cargo.toml` or the script of a page a script
+draws also carries that page drawn again (`just roadmap`, `just crate-map`).
+
+The development cycle this project is run with has a commit wrapper that does all of this in
+one command, with the checks `bonsai.toml` lists, and commits nothing when one fails. Where the
+cycle is attached (`AGENTS.md` "Who reads what"), nobody commits or merges another way, a lead,
+a sidekick or a script alike: a script that worded its own subjects once made 49 commits
+reading `docs: b07 pass 2 of ...`, a scratch name where the change should be, and they were
+pushed before anyone read the log. `just commit-messages <base>`, part of `just
+gates-changed`, checks every commit since the last gated one, so one that skipped the check
+fails there instead of reaching a push. What
 no script can tell stays the writer's: that the summary says what changed, in the mood above.
 
 ## Toolchain notes

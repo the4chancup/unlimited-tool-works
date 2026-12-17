@@ -22565,3 +22565,15 @@ the lead's procedure. A paragraph that names the guide, and never a section of i
 cycle rearrange its documents without a change here.
 Plan: no plan edit needed: no plan section describes the cycle; `AGENTS.md` "Who reads what"
 and "Working documents" edited, `RUNBOOK.md` "How the work runs" extended.
+
+## 2026-12-17 — development method — the commit wrapper is the attached cycle's
+Decision: `scripts/commit.py`, its tests and the recipe `just commit` leave this repository for
+the development cycle's own. What the wrapper runs for this project is the `[commit]` table of
+`bonsai.toml`: the message's check, the pages a script draws, and the quick gates, each with
+the files whose change calls for it. The checks themselves stay here.
+Why: the wrapper makes a commit stricter and quicker for whoever runs the cycle, and nobody
+else needs it: someone contributing without the cycle commits with git, and `just
+gates-changed` runs every check on their work. A table lets another project use the same
+wrapper with checks of its own.
+Plan: no plan edit needed: no plan section describes the cycle; `docs/CONTRIBUTING.md`
+"Commits" and "Testing and verification" edited.

@@ -1,6 +1,7 @@
 # Settings for Bonsai, the development cycle this project is run with. They say where this
-# project keeps the documents the cycle's procedure names. Nothing here is needed to build,
-# test or contribute.
+# project keeps the documents the cycle's procedure names, and what a commit made by its
+# wrapper checks. Nothing here is needed to build, test or contribute: `just gates` runs every
+# check a change must pass.
 
 [docs]
 worklog = "docs/WORKLOG.md"
@@ -10,3 +11,123 @@ contributing = "docs/CONTRIBUTING.md"
 runbook = "docs/RUNBOOK.md"
 questions = "docs/maintainer/questions.html"
 proposals = "docs/maintainer/proposals.html"
+
+[commit]
+message = ["python", "scripts/gates/commit_message.py"]
+# `just test-wsl` runs tests that read HEAD, which a commit would move under them.
+running = ".tmp/wsl_tests.running"
+
+# The pages a script writes: each script is among its own inputs, so that a page is never
+# committed beside a newer script than the one that drew it.
+
+[[commit.page]]
+page = "docs/maintainer/roadmap.html"
+run = ["python", "scripts/pages/roadmap.py"]
+inputs = ["docs/WORKLOG.md", "scripts/pages/roadmap.py", "scripts/pages/roadmap_layout.js"]
+
+[[commit.page]]
+page = "docs/maintainer/inbox.html"
+run = ["python", "scripts/pages/inbox.py"]
+# The first input is no card page: a merge rebuilds no page, and the commit that closes the
+# merged step there brings the merged cards into the inbox.
+inputs = [
+    "docs/WORKLOG.md",
+    "docs/maintainer/questions.html",
+    "docs/maintainer/proposals.html",
+    "docs/maintainer/tasks.html",
+    "docs/maintainer/ui_decisions.html",
+    "scripts/pages/inbox.py",
+]
+
+[[commit.page]]
+page = "docs/web/dev_cycle.html"
+run = ["python", "scripts/pages/dev_cycle_map.py"]
+inputs = ["scripts/pages/dev_cycle_map.py"]
+
+[[commit.page]]
+page = "docs/web/crate_map.html"
+run = ["python", "scripts/pages/crate_map.py"]
+inputs = ["scripts/pages/crate_map.py", "**/Cargo.toml"]
+
+# Every help topic's text is in the drafts' copy of the help too, which only a cargo build
+# writes. A test in `studio`, which a tool's own tests never run, holds the two equal.
+[[commit.together]]
+changed = ["crates/**/help/*.md"]
+with = "docs/prototypes/help.js"
+fix = "run `just draft-help`, then commit both"
+
+# The checks, the quick ones first. Each would otherwise fail only at the next checkpoint,
+# long after the commit it is about.
+
+[[commit.check]]
+name = "the drafts bundler's test"
+changed = ["docs/prototypes/**"]
+run = ["python", "scripts/drafts/bundle_drafts_test.py"]
+
+# It checks the links of the pages drawn for the commit too.
+[[commit.check]]
+name = "the doc-pointer gate"
+changed = ["**/*.md", "**/*.html", "**/*.rs", "**/*.py", "**/*.toml", "**/*.yml", "justfile"]
+run = ["python", "scripts/gates/doc_pointers.py"]
+
+[[commit.check]]
+name = "the comment gate"
+changed = ["**/*.rs", "**/*.toml", "**/*.py"]
+run = ["python", "scripts/gates/comment_refs.py"]
+
+[[commit.check]]
+name = "the acceptance gate"
+changed = ["crates/**/*.rs"]
+run = ["python", "scripts/gates/acceptance.py", "report"]
+
+[[commit.check]]
+name = "the colour gate"
+changed = ["crates/**/*.rs"]
+run = ["python", "scripts/gates/colour_literals.py"]
+
+# The census of `#[cfg(windows)]` tests against the mutation tool's tables, and the test that
+# holds those tables against each other.
+[[commit.check]]
+name = "the Windows-only scan"
+changed = ["crates/**/*.rs", "scripts/mutation/mutants_test.py", "scripts/mutation/mutants.py"]
+reads = ["scripts/mutation/mutants_test.py", "scripts/mutation/mutants.py"]
+run = [
+    "python", "scripts/mutation/mutants_test.py", "WindowsOnly",
+    "RecheckWindows.test_windows_only_extra_matches_its_files_untagged_lines_alone",
+]
+
+[[commit.check]]
+name = "the check of the line-pinned exclusions"
+changed = ["crates/**/*.rs", ".cargo/mutants.toml"]
+run = [
+    "python", "scripts/mutation/mutants_test.py",
+    "TestCommand.test_every_line_pinned_exclusion_names_what_stands_at_its_place",
+]
+fix = "move each one named to its line's new place in .cargo/mutants.toml"
+
+# It reads the mutation tests' fakes, and scans every other script's ssh calls.
+[[commit.check]]
+name = "the mutation tests' isolation check"
+changed = ["scripts/**/*.py"]
+run = ["python", "scripts/mutation/mutants_test.py", "Isolation"]
+
+[[commit.check]]
+name = "the wait-bound gate"
+changed = ["scripts/**/*_test.py"]
+run = ["python", "scripts/gates/wait_bounds.py"]
+
+# rustfmt run on a file alone cannot read the workspace's edition (`Cargo.toml`,
+# `[workspace.package]`), and without it parses as Rust 2015.
+[[commit.check]]
+name = "rustfmt"
+changed = ["**/*.rs"]
+give = "present"
+run = ["rustfmt", "--check", "--edition", "2024", "--"]
+fix = "run `just cargo fmt`, then commit"
+
+# Last, as the slowest: it builds and tests each crate that reads one of these files.
+[[commit.check]]
+name = "a test reading the changed docs"
+changed = ["docs/**"]
+give = "changed"
+run = ["python", "scripts/gates/doc_readers.py"]

@@ -6,8 +6,8 @@ A few crates' tests read a file under `docs/` as their expected value: `kit_conf
 the spec's `config.toml` block with what its writer emits, `pes_savefile` the spec's
 operations block, `aatf` and `ruleset_editor` the drafts' event logos. A commit of such a file
 alone (a spec edit) runs no test, so a spec sentence written ahead of its code once reached
-main and failed the next checkpoint. `scripts/commit.py` runs this script on the changed paths
-that `READERS` names: each crate reading one is tested whole (`just cargo test -p <crate>`), and
+main and failed the next checkpoint. The commit wrapper (`bonsai.toml`, `[commit]`) runs this
+script on a commit's changed paths under `docs/`. For those `READERS` names, each crate reading one is tested whole (`just cargo test -p <crate>`), and
 a failure refuses the commit.
 
 `READERS` is kept complete by its test, which searches the crates for a string naming a path

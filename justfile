@@ -109,14 +109,13 @@ test:
     {{script_test}} scripts/ingame/saves_test.py
     {{script_test}} scripts/ingame/install_test.py
     {{script_test}} scripts/ingame/game_test.py
-    {{script_test}} scripts/commit_test.py
     {{script_test}} scripts/gates/doc_readers_test.py
     {{build}} {{python}} scripts/gates/run_tests.py
 
 # The gates with gate 3 over the packages the working tree changes since `base` and the packages depending on them (CONTRIBUTING.md "Testing and verification")
 gates-changed base="HEAD": line-endings fmt-check acceptance doc-pointers changelog comment-refs colour-literals corner-radius wait-bounds draft-save-layout (commit-messages base) clippy (test-changed base) wasm-check
 
-# Every commit since `base` has a message of the project's shape (CONTRIBUTING.md "Commits"); `scripts/commit.py` checks one before it commits it
+# Every commit since `base` has a message of the project's shape (CONTRIBUTING.md "Commits")
 commit-messages base="HEAD":
     {{script_test}} scripts/gates/commit_message_test.py
     {{python}} scripts/gates/commit_message.py --range {{base}}
@@ -134,21 +133,6 @@ pipeline *args:
 # How far HEAD is past the last gated commit, what is not pushed, and CI's verdict on the pushed head
 checkpoint-status *args:
     {{python}} scripts/gates/checkpoint.py status {{args}}
-
-# The one way to commit or merge: the message checked and, for a commit, the commit-time gates
-# (scripts/commit.py; `--merge <branch>`, `--in <worktree>`). Each argument reaches the script whole, as
-# `cargo`'s do above.
-[windows]
-[positional-arguments]
-[script("python")]
-commit *args:
-    import subprocess, sys
-    sys.exit(subprocess.run([sys.executable, "scripts/gates/low_priority.py", sys.executable, "scripts/commit.py", *sys.argv[1:]]).returncode)
-
-[unix]
-[positional-arguments]
-commit *args:
-    {{python}} scripts/commit.py "$@"
 
 # Main pushed up to the last commit a `just pipeline` run passed whole, or with `--before TIME` the
 # newest of main's commits before then (scripts/gates/push.py). The time keeps its space
@@ -201,7 +185,6 @@ test-changed base="HEAD":
     {{script_test}} scripts/ingame/saves_test.py
     {{script_test}} scripts/ingame/install_test.py
     {{script_test}} scripts/ingame/game_test.py
-    {{script_test}} scripts/commit_test.py
     {{script_test}} scripts/gates/doc_readers_test.py
     {{build}} {{python}} scripts/gates/run_tests.py --changed {{base}}
 

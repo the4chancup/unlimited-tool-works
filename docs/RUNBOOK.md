@@ -427,9 +427,7 @@ memory-capped and CPU-idle, runs them synchronously). The VPS's `just` is instal
 `~/.cargo/bin` at this machine's version, as cargo-mutants is (through
 `scripts/mutation/install_cargo_mutants.sh`, CONTRIBUTING "Mutation runs"). Its rustup's default
 toolchain is the one `rust-toolchain.toml` pins, set again with each bump (`rustup default
-<version>`): outside the clone nothing else picks one, and rustfmt run there by `commit.py`'s tests,
-which build a repository of their own under the temp folder, failed to start, so five of them
-failed in the gates. `cargo-about` 0.9.2 is in `~/.cargo/bin` too
+<version>`): outside the clone nothing else picks one. `cargo-about` 0.9.2 is in `~/.cargo/bin` too
 (the release workflow's version, `--features cli`), so `just remote just release <version>`
 packs a Linux bundle there, into the clone's `target/dist`. A bundle built on the host
 asks for a newer C library than the release workflow's (glibc 2.39 where the workflow
@@ -944,13 +942,13 @@ sets `TAG_PREFIX` to `vgl27-v`, as a side line's does, and no such tag is ever p
 the update check
 never offers it main's release: a pre-release ranks under its release (`0.0.3-vgl27.1` under
 `0.0.3`), and taking that release would lock the two tools again. A new VGL build merges main
-into `vgl27` (`commit.py --in <worktree> --merge main`), raises `<n>`, and is packed and handed
+into `vgl27` (the commit wrapper's `--in <worktree> --merge main`), raises `<n>`, and is packed and handed
 over as above.
 
 VGL27's legacy mode (the upgrader's `--legacy-ids`, the Compiler's `legacy_ids.toml`, the
 launcher passing the flag) lives on `vgl27` alone. Main removed it in one merge, and `vgl27`
 merged main and then reverted that merge (`git revert --no-commit -m 1 <merge>`, then
-`commit.py --in` with a `chore(vgl27):` message, as `revert` is no commit type), so git
+the wrapper's `--in` with a `chore(vgl27):` message, as `revert` is no commit type), so git
 counts the removal as merged: later merges of
 main leave legacy mode in place. A change on main to code legacy mode touches can still
 conflict there, and is resolved keeping both.
