@@ -44,10 +44,9 @@ each line saying what it waits on.
 **Being worked on now**
 
 - The development cycle's move out of this repository (`ATTACH`) comes first (the maintainer,
-  2026-12-17): its commit wrapper, the maintainer's card pages and the runbook's sections about
-  the cycle have left (`WRAPPER`, `PAGES`, `RUNBOOK`), and the checkpoint, the pipeline and the
-  push are next. The work below starts again where it does not slow that down. Low-consumption mode ended the
-  same day.
+  2026-12-17): all but the mutation runs and the cleanup of builds has left, and the mutation runs
+  are being moved now (`MUTATION`). The work below starts again where it does not slow that down.
+  Low-consumption mode ended the same day.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -3492,6 +3491,11 @@ and no phase closes with one outstanding.
   - [x] **PREVENTION** 2026-12-17, with this line's commit: `docs/PREVENTION.md`, the table of what
     went wrong in the development cycle, left for the attached cycle (the decisions log's entry of
     that day). A closed line or a decision that names it means the page that left
+  - [~] **MUTATION** the mutation driver and the run of the gates on the VPS leave for the attached
+    cycle, where they are being made to work for any project. `scripts/mutation/` is still the copy
+    that runs here, and goes in one commit once the other is ready. A change made to it before then
+    is made in the other too. The exclusion files in `.cargo/`, `crates/dev/extra_mutants`, the build
+    slots and `just gates-wsl` stay. The cycle's own worklog holds the steps
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
