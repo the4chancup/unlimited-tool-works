@@ -138,7 +138,8 @@ exclude_re = [
     # `cmdlines_hold_this_test_process` and `running_pes_lists_a_running_game_with_its_exe`
     # (checked by reading). Its Windows arm, missed in the VPS's shards, is rerun here when
     # the job finishes (`WINDOWS_ONLY_TESTS` in `scripts/mutation/mutants.py`).
-    # Its other-platform `probe` compiles on no tested OS.
+    # Its other-platform `probe` compiles on no tested OS; its mutants are excluded at this
+    # list's end, pinned to its line.
     # pes_model equivalences, each checked by reasoning rather than a
     # distinguishing input existing:
     # `locate`'s `relative < section.bytes.len()` -> `<=` is equivalent. The
@@ -599,4 +600,37 @@ exclude_re = [
     # for a paragraph whose height equals the pane's to the last bit of an f32, which no window
     # size a person drags to gives.
     "studio_core/src/shell/help_window\\.rs:358:55: replace > with >= in HelpWindow::draw_topic",
+    # studio_core: the `probe` of `pes_process.rs` for a system that is neither Windows nor
+    # Linux is compiled on no tested OS, and one of its two mutants, `vec![]`, is the
+    # `Vec::new()` it returns. Pinned to that arm: the other two stay measured.
+    "studio_core/src/pes_process\\.rs:229:5: replace probe ->",
+    # studio_core: `StudioTool::repro_state`'s default is `Vec::new()`, which `vec![]` is.
+    "studio_core/src/tool\\.rs:\\d+:\\d+: replace StudioTool::repro_state -> Vec<\\(String, Vec<u8>\\)> with vec!\\[\\]",
+    # studio_core: `paint_selected_radio`'s radius `frame.width() / 2.0 + visuals.expansion` ->
+    # `-`: the theme sets `expansion` to 0 for every widget state. Its only `+`; `*` stays
+    # measured.
+    "studio_core/src/widgets/choice\\.rs:\\d+:\\d+: replace \\+ with - in paint_selected_radio",
+    # studio_core: `dialog_page`'s `Sense::CLICK | Sense::DRAG` joins two flags with no bit in
+    # common, so `^` gives the same set. Its only `|`.
+    "studio_core/src/widgets/modal\\.rs:\\d+:\\d+: replace \\| with \\^ in dialog_page",
+    # studio_core: the browser build's `browse` (`settings_row.rs`, under
+    # `cfg(target_arch = "wasm32")`) is compiled on no tested OS. Pinned to it: the native
+    # `browse` stays measured.
+    "studio_core/src/widgets/settings_row\\.rs:190:5: replace browse ->",
+    # studio_core: the wheel's three `> 0` -> `>=`, each its function's only `>`. In
+    # `Gesture::steps`, `pending` is never 0 there: a turn under one notch returned above. In
+    # `step_choice`, `steps` is never 0 there: the function returned on it. In `cycle_choice`,
+    # 0 steps is a distance of 0, and both arms then give the place the choice is at.
+    "studio_core/src/widgets/wheel\\.rs:\\d+:\\d+: replace > with >= in (Gesture::steps|step_choice|cycle_choice)",
+    # studio_core: `size_text`'s `size < MEGABYTE / 10.0` -> `<=`: the threshold is 104857.6,
+    # and a size is a whole number of bytes.
+    "studio_core/src/shell/report\\.rs:\\d+:\\d+: replace < with <= in size_text",
+    # studio_core: `StatusBar::show`'s first `right_width > 0.0` -> `>=`: the width is 0 only
+    # with no text, and the scope then draws an empty label in no width. Pinned to it: the
+    # second, which places the middle slot, stays measured.
+    "studio_core/src/shell/status_bar\\.rs:130:24: replace > with >=",
+    # studio_core: `left_slot`'s `viewport.maximized == Some(true)` -> `!=`, in the pair the
+    # Reset button remembers a tried window by. The pair is only ever compared with another
+    # made the same way, and both forms tell the same windows apart. Its only `==`.
+    "studio_core/src/shell/status_bar\\.rs:\\d+:\\d+: replace == with != in StatusBar::left_slot",
 ]

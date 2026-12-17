@@ -454,3 +454,75 @@ path = "crates/libs/export_grid/src/grid.rs"
 kind = "bool"
 description = "in show: saw_sweep: false becomes true | removed: false"
 why = "the title row's Grid: titles() takes &self and draws no cell, and nothing reads its saw_sweep"
+
+[[exclude]]
+path = "crates/studio_core/src/files.rs"
+kind = "call"
+description = "in select_command: the arg() statement is deleted | removed: command.arg(\"-R\").arg(file);"
+why = "the macOS arm, under cfg(target_os = \"macos\"): it compiles on no tested OS"
+
+[[exclude]]
+path = "crates/studio_core/src/repro/session.rs"
+kind = "call"
+description = "in toml_block: the push() statement is deleted | removed: text.push('\\n');"
+why = "every journal block has fields, and the serializer ends such a block with a newline, so the guard above this line never lets it run"
+
+[[exclude]]
+path = "crates/studio_core/src/settings/mod.rs"
+kind = "call"
+description = "in save: the push() statement is deleted | removed: temp_name.push(format!(\".{}-{sequence}.tmp\", std::process::id()));"
+why = "without the suffix the temporary file is the settings file itself, written in place and renamed onto itself; only a write cut short (a crash, a full disk) leaves a different file, which no test makes: the one failing save the tests make fails the same way with both"
+
+[[exclude]]
+path = "crates/studio_core/src/widgets/log_panel.rs"
+kind = "bool"
+description = "in new: snap: false becomes true | removed: false"
+why = "the first body shown sticks to the bottom whatever snap says, and clears the flag"
+
+[[exclude]]
+path = "crates/studio_core/src/shell/help_window.rs"
+kind = "bool"
+description = "in new: scroll_pending: false becomes true | removed: false"
+why = "open sets scroll_pending before any read of it, and every read is behind open"
+
+[[exclude]]
+path = "crates/studio_core/src/shell/mod.rs"
+kind = "bool"
+description = "in new: was_focused: false becomes true | removed: false"
+why = "its one reader, on a change of focus, clears a map nothing has filled before the first frame's ui"
+
+[[exclude]]
+path = "crates/studio_core/src/shell/mod.rs"
+kind = "call"
+description = "in show_update_dialog: the close() statement is deleted | removed: self.update_dialog.close();"
+why = "the release is dropped in one place, after the dialog has closed itself, so this close finds it closed; it is kept for a second place that would drop the release"
+
+[[exclude]]
+path = "crates/studio_core/src/shell/mod.rs"
+kind = "call"
+description = "in run_gui: the set_wake() statement is deleted | removed: app.ctx .set_wake(move |delay| egui_ctx.request_repaint_after(delay));"
+why = "run_gui opens a native window, which no test does, and only that window's event loop sees the wake; the manual TC-GUI-01 run covers it"
+
+[[exclude]]
+path = "crates/studio_core/src/shell/report.rs"
+kind = "bool"
+description = "in new: include_earlier: false becomes true | removed: false"
+why = "Report::open resets it before any read"
+
+[[exclude]]
+path = "crates/studio_core/src/shell/settings_menu/mod.rs"
+kind = "call"
+description = "in common_grid: the clone_from() statement is deleted | removed: self.pes_folder.clone_from(&common.pes_folder_path);"
+why = "it runs only on PathCommit::Picked, which only the system's folder dialog gives: under test the picker's stand-in panics, so no test reaches it"
+
+[[exclude]]
+path = "crates/studio_core/src/shell/sidebar/mod.rs"
+kind = "bool"
+description = "in default: was_focused: false becomes true | removed: false"
+why = "the first call lists the folder whatever it says"
+
+[[exclude]]
+path = "crates/studio_core/src/shell/sidebar/mod.rs"
+kind = "bool"
+description = "in show_overlay: interactable: true becomes false | removed: true"
+why = "egui's Area::begin overwrites the seeded state's interactable with the area's own (egui 0.37, area.rs)"
