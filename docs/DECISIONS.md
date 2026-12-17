@@ -22589,3 +22589,15 @@ repository is public, so each push published whatever a card said. Nobody contri
 them: an open question that holds up a step is named by the step.
 Plan: `plans/core/development_plan.md`, `plans/core/gui.md` and `plans/video_encoder.md` no
 longer name the pages' files; `RUNBOOK.md` "How the work runs" says they are kept elsewhere.
+
+## 2026-12-17 — development method — the runbook keeps what is true of this project alone
+Decision: the runbook's rules that hold in any project (the order of the work, what a brief
+holds, how a sidekick is run, when and how deep a review goes, the order of a phase's close)
+leave `docs/RUNBOOK.md` for the attached cycle's documents. The runbook keeps this project's
+half under the same headings: its checkpoint, mutation runs, folders and tools, what each step
+of a close means here, what a brief names here, and its surfaces' review tiers. Where the two
+differ, the runbook wins.
+Why: another project that takes the same cycle would otherwise copy these rules, and the copies
+would drift apart. Someone contributing without the cycle needs none of them.
+Plan: no plan edit needed: no plan section describes the cycle; `AGENTS.md` "Working documents"
+edited.

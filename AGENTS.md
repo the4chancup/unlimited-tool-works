@@ -28,7 +28,7 @@ One job per document. Do not let content leak between them; two homes means they
 | `docs/spec/*.md` | What the suite does now, and why: architecture, formats, rationale, resolved decisions, and each delivered tool's "Acceptance" section. A phase's sections move here from the plans when it closes |
 | `docs/plans/*.md` | Work not built yet, with the same layout and headings as the spec: the design of what comes next, its rationale, and the open phase's "Acceptance" sections. Written in the present tense (the folder says it is future), each file opening with a banner that says so; a section partly built keeps its heading in both trees, the plan's part pointing at the spec section it builds on |
 | `docs/CONTRIBUTING.md` | How code is structured, written and verified |
-| `docs/RUNBOOK.md` | How the lead runs the machinery: mutation runs and the VPS, the scratch folder, the agents and their harness limits, phases and releases, briefing and reviewing a sidekick, the review rounds' full rules |
+| `docs/RUNBOOK.md` | What is true of this project alone about how its work runs: the checkpoint, mutation runs and the VPS, the scratch folder and the tools, builds and in-game checks, phases and releases, what a brief names, which surface is in which review tier |
 | `docs/GLOSSARY.md` | One line per domain term, pointing at the spec or plan section that owns it |
 | `docs/WORKLOG.md` | *Where we are*: current status, phase/step checklist, current-state gotchas, open issues (the lead's and the sidekick's) |
 | `docs/LOG.md` | *What happened* up to 2026-11-11, frozen: since then the dated log is `git log` |
@@ -135,7 +135,7 @@ rest (`just cargo test -p save_editor`), never a bare `cargo`. On Windows each b
 there for one of the machine's three build slots (`docs/RUNBOOK.md` "At most three cargo
 builds"), so a bare build runs past the limit.
 
-**Operations** are in `docs/RUNBOOK.md` (its sections are in the table at the top): read each
+**Operations** are in `docs/RUNBOOK.md` (the table at the top names its subjects): read each
 section before starting what it covers.
 
 ## When the plan has gaps

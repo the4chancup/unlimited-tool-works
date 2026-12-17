@@ -176,6 +176,30 @@ mod tests {
         );
     }
 
+    // A held choice left in the selection's blue would read as a live control.
+    #[test]
+    fn a_locked_selection_draws_as_the_resting_button() {
+        let mut seen = Vec::new();
+        frame(&context(egui::Theme::Dark), Vec::new(), |ui| {
+            add_enabled_ui(ui, false, |ui| {
+                let resting = ui.visuals().widgets.inactive;
+                let button = (resting.weak_bg_fill, resting.fg_stroke.color);
+                let selection = |ui: &egui::Ui| {
+                    let selection = ui.visuals().selection;
+                    (selection.bg_fill, selection.stroke.color)
+                };
+                let live = selection(ui);
+                assert!(
+                    live.0 != button.0 && live.1 != button.1,
+                    "premise: a selection has its own fill and text"
+                );
+                lock_selection(ui);
+                seen.push((selection(ui), button));
+            });
+        });
+        assert_eq!(seen[0].0, seen[0].1, "(fill, text)");
+    }
+
     /// Whether an "Undo" button added through `add_enabled` with `enabled`
     /// reports itself enabled, and whether a click on it is reported.
     fn click_undo(enabled: bool) -> (bool, bool) {

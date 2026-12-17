@@ -251,6 +251,9 @@ fn a_folder_with_a_drop_file_finding_ends_done_with_errors_through_a_compile() {
             })
             .count()
     };
+    // The log reaches its end on the frame after its lines arrive, and a line scrolled out of
+    // view has no node: counted on the first frame, the finding's line may be gone by the click.
+    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
     let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
     let before_click = occurrences(&nodes);
     let cell_node = nodes

@@ -203,9 +203,7 @@ impl RunCells {
         if self.unplaced.is_empty() {
             return;
         }
-        let mut pending = std::mem::take(&mut self.unplaced);
-        pending.append(&mut self.pending);
-        self.pending = pending;
+        self.pending.splice(0..0, self.unplaced.drain(..));
         self.place(layouts);
     }
 

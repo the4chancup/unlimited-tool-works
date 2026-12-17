@@ -44,9 +44,9 @@ each line saying what it waits on.
 **Being worked on now**
 
 - The development cycle's move out of this repository (`ATTACH`) comes first (the maintainer,
-  2026-12-17): its commit wrapper and the maintainer's card pages have left (`WRAPPER`, `PAGES`),
-  and the runbook's sections about the cycle are next. The
-  work below starts again where it does not slow that down. Low-consumption mode ended the
+  2026-12-17): its commit wrapper, the maintainer's card pages and the runbook's sections about
+  the cycle have left (`WRAPPER`, `PAGES`, `RUNBOOK`), and the checkpoint, the pipeline and the
+  push are next. The work below starts again where it does not slow that down. Low-consumption mode ended the
   same day.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
@@ -3436,9 +3436,9 @@ The Compiler also builds Fox per-kit models then, a face package per kit number
 (`plans/model_format.md` "Per-kit models"): FoxDen has loaded them since 2026-10-20, so the
 work no longer waits on it.
 
-**Working mode.** `RUNBOOK.md` "How the work runs": the lead plans, briefs, reviews and
-writes what is correctness-critical; sidekicks implement, two or three at once; a review's
-depth follows its surface's tier. A review that cannot run is queued in the lead's handover,
+**Working mode.** The lead plans, briefs, reviews and writes what is correctness-critical;
+sidekicks implement, two or three at once; a review's depth follows its surface's tier
+(`RUNBOOK.md` "Review rounds"). A review that cannot run is queued in the lead's handover,
 and no phase closes with one outstanding.
 - [x] **WLCYCLE** 2026-12-16 (`1f6b67433`, and this line's commit for the periodic review's
   entry): the worklog's entries about the development cycle moved out of it, so that it
@@ -3474,6 +3474,13 @@ and no phase closes with one outstanding.
     means the page that left. `docs/maintainer/` keeps the roadmap page alone, with the part
     of the style sheet it uses
     - [ ] **S1pages** its one SWE-2 round (scripts and documents), owed
+  - [x] **RUNBOOK** 2026-12-17, with this line's commit: `docs/RUNBOOK.md` keeps what is true of
+    this project alone, a third shorter, and what holds in any project is in the attached
+    cycle's documents, now at version 0.4.0 (the decisions log's entry of that day). Each rule
+    of the old text, some 370, was looked up in the new ones: 34 had been lost and are back,
+    six were dropped with a reason. The checkpoint's paragraphs stay until the checkpoint
+    itself leaves
+    - [ ] **S1runbook** its one SWE-2 round (documents), with the cycle's side; owed
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
@@ -10785,6 +10792,27 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to the maintainer's questions page, and an issue that waits on one
 points there.
 
+- [ ] **MUT21DA** open (2026-12-17): the checkpoint pipeline on `21da4fd17` passed every gate on
+  Linux, then failed on its mutation run (log `.tmp/pipeline_21da4fd1.log`), so nothing newer
+  than `0878cca8` counts as gated. It runs again on `5f5ae7d4c`, with `recheckpath`'s fix and without
+  `survivors`' (log `.tmp/pipeline_5f5ae7d4.log`).
+  - [x] **recheckpath** 2026-12-17, with this line's commit: this PC's last four rechecks of
+    `team_compiler`'s missed mutants ended before their first mutant, which left the mutants
+    untested, because one test, written 2026-12-14, failed in the unchanged code:
+    `view::tests::run_compile::a_folder_with_a_drop_file_finding_ends_done_with_errors_through_a_compile`.
+    A recheck's temporary folder has a longer name than a shard's. That wrapped one more line
+    of the test's log, which scrolled the line it counts out of view between its count and its
+    click. The window itself was right. The test now counts once the log has scrolled to its
+    end. It failed from every folder path of 99 to 125 characters, and passes from 60 to 160;
+    the crate's other unit tests pass from a path of 110
+  - [x] **survivors** 2026-12-17, with this line's commit: its eight mutants no test caught, and
+    the two left untested. Three showed code that did nothing, now gone: the sum of the logos'
+    VRAM (a logo has no such size), the test that a kit's shared textures weigh more than
+    nothing before adding them, and the events still queued when `place_unplaced` runs (there
+    are none). Seven got a test, each seen to fail on its mutant: a collar's VRAM, that of a
+    model that does not parse, a refused export's player sizes, the portraits cell's size, the
+    two separators between the legend's controls, and `lock_selection`
+  - [ ] **S1mut21da** its one SWE-2 round, over `recheckpath` and `survivors`, owed
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
   against the exe's path, which Windows gives with junctions followed, so `testbuild2`'s walk, naming its
   copy through `4cc-studio-temp`'s C: junction, met "the portable copy is not running" at its first

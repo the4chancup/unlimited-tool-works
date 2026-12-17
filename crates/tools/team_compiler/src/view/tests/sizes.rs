@@ -156,3 +156,59 @@ fn the_held_unit_draws_disabled_outside_sizes() {
         "the held Disk button's fill {fill:?} is neutral grey, the disabled look"
     );
 }
+
+// The legend's controls stand in three groups, a separator between each two: Status and Sizes,
+// Disk and VRAM, Sort.
+#[test]
+fn a_separator_parts_the_legends_control_groups() {
+    let temp = sandbox("view_grid_legend_separators");
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    let rect = |label: &str| node_rect(button(&nodes, label)).expect("drawn");
+    let (status, sizes) = (rect("Status"), rect("Sizes"));
+    let (disk, vram) = (rect("Disk"), rect("VRAM"));
+    let sort = nodes
+        .iter()
+        .find(|node| node.value() == Some("Sort"))
+        .and_then(node_rect)
+        .expect("the Sort label is drawn");
+    let stroke = window
+        .ctx
+        .global_style()
+        .visuals
+        .widgets
+        .noninteractive
+        .bg_stroke;
+    let lines: Vec<f32> = window
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::LineSegment { points, stroke: s }
+                if *s == stroke
+                    && points[0].x == points[1].x
+                    && status.y_range().contains(points[0].lerp(points[1], 0.5).y) =>
+            {
+                Some(points[0].x)
+            }
+            _ => None,
+        })
+        .collect();
+    let between = |left: egui::Rect, right: egui::Rect| {
+        lines
+            .iter()
+            .filter(|x| left.right() < **x && **x < right.left())
+            .count()
+    };
+    assert_eq!(
+        [
+            between(status, sizes),
+            between(sizes, disk),
+            between(disk, vram),
+            between(vram, sort),
+        ],
+        [0, 1, 0, 1],
+        "the separators at {lines:?}"
+    );
+}

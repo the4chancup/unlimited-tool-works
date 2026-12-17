@@ -697,7 +697,6 @@ pub(crate) fn content_findings(
             engine,
         );
         findings.extend(found.findings);
-        pass.vram.extend(found.vram);
     }
     if let Some(colors) = &export.root.team_colors {
         findings.extend(colors_findings(content, colors, TEAM_COLORS));
@@ -3729,6 +3728,8 @@ mod tests {
                 ("Kits/all/kit_back.png", png.clone()),
                 ("Common/skin.png", png.clone()),
                 ("Portraits/05.png", png.clone()),
+                ("Collars/collar_12.model", model.clone()),
+                ("Players/05 - B/legs.model", wezlib::compress(&[0; 40])),
             ],
             &[],
             &["kit_textures_inherited"],
@@ -3744,10 +3745,24 @@ mod tests {
         ] {
             assert_eq!(pass.vram.get(&path(file)), Some(&112), "{file}'s VRAM size");
         }
+        for file in ["Players/05 - B/boots.model", "Collars/collar_12.model"] {
+            assert_eq!(
+                pass.vram.get(&path(file)),
+                Some(&model_vram),
+                "{file}: the wrapped model's unpacked length"
+            );
+        }
+        let legs = path("Players/05 - B/legs.model");
+        assert!(
+            pass.findings
+                .iter()
+                .any(|finding| finding.code == Code::ModelBroken.as_str()),
+            "premise: legs.model does not parse"
+        );
         assert_eq!(
-            pass.vram.get(&path("Players/05 - B/boots.model")),
-            Some(&model_vram),
-            "the wrapped model's unpacked length"
+            pass.vram.get(&legs),
+            Some(&40),
+            "a model that does not parse is measured all the same"
         );
     }
 }
