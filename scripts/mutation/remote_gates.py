@@ -39,6 +39,12 @@ whole gates, the same way (`just remote cargo test -p save_editor`), for
 crate-scoped runs while this machine should not carry them. Only those two
 programs: the clone is a build tree, and anything else is a typo or belongs on
 this machine.
+
+`remote_gates.py --check` only asks whether the gates could start now, and
+prints why not: the refusal above, with the lane's running shard left out,
+since the gates wait for it. A pipeline asks before it starts them beside its
+checkpoint (`bonsai.toml`, `[[pipeline.route]]`), so a remote that cannot take
+them refuses the run before anything starts.
 """
 
 import os
@@ -61,6 +67,8 @@ CHANGED_RECIPES = ("gates-changed", "test-changed", "commit-messages")
 
 
 def main(command: list[str]) -> int:
+    if command == ["--check"]:
+        return check()
     if command and command[0] not in ("cargo", "just"):
         print(f"runs a cargo or just command, not {command[0]!r}")
         return 1
@@ -113,6 +121,25 @@ def main(command: list[str]) -> int:
                     f"could not delete {mutants.VPS_HOLD} on {host}: the VPS lane takes "
                     "no new shard until it is deleted"
                 )
+
+
+def check() -> int:
+    """`--check`: prints why the remote cannot take the gates now and returns 1, or returns
+    0. An unset `STUDIO_MUTANTS_REMOTE` is such a refusal."""
+    host = mutants.remote_host()
+    if host is None:
+        print("STUDIO_MUTANTS_REMOTE is not set")
+        return 1
+    # `remote_refusal` empties the host's tmp folder, so it runs under the remote lock, which
+    # keeps the gates from placing work there meanwhile. A running shard of the driver's VPS
+    # lane is no reason to refuse here: the gates hold the lane and wait for the shard, and
+    # refusing would stop nearly every run made while the driver works.
+    with mutants.run_lock(mutants.REMOTE_LOCK):
+        refusal = mutants.remote_refusal(host, lane_shard=False)
+    if refusal:
+        print(f"the remote cannot take the gates now: {refusal}")
+        return 1
+    return 0
 
 
 def take_hold(host: str, answer: str) -> bool:

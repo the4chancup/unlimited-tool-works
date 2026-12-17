@@ -342,8 +342,8 @@ def wait_for(jobs: dict[str, str], done: Path, poll_seconds: float) -> dict[str,
 
     print(f"mutants_diff: waiting for the driver's jobs: {', '.join(jobs.values())}", flush=True)
     # A pipeline that builds nothing more on this PC names a file here: once it exists, the
-    # launch check no longer counts that pipeline as a cargo job (`scripts/gates/pipeline.py`).
-    if waiting := os.environ.get("STUDIO_PIPELINE_WAITING"):
+    # launch check no longer counts that pipeline as a cargo job (`bonsai.toml`'s `[pipeline]`).
+    if waiting := os.environ.get("BONSAI_PIPELINE_WAITING"):
         Path(waiting).touch()
     results = {}
     stopped = False
