@@ -416,7 +416,7 @@ impl SettingsMenu {
                     common.check_for_updates = on;
                     changed = true;
                 }
-                ui.end_row();
+                // No `end_row` after the grid's last row: nothing follows it to place.
             });
         if changed {
             ctx.settings().lock().unwrap().common = common;
