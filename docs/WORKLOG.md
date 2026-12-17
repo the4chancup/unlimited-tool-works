@@ -44,9 +44,9 @@ each line saying what it waits on.
 **Being worked on now**
 
 - The development cycle's move out of this repository (`ATTACH`) comes first (the maintainer,
-  2026-12-17): its commit wrapper and the maintainer's card pages have left (`WRAPPER`, `PAGES`),
-  and the runbook's sections about the cycle are next. The
-  work below starts again where it does not slow that down. Low-consumption mode ended the
+  2026-12-17): its commit wrapper, the maintainer's card pages and the runbook's sections about
+  the cycle have left (`WRAPPER`, `PAGES`, `RUNBOOK`), and the checkpoint, the pipeline and the
+  push are next. The work below starts again where it does not slow that down. Low-consumption mode ended the
   same day.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
@@ -3436,9 +3436,9 @@ The Compiler also builds Fox per-kit models then, a face package per kit number
 (`plans/model_format.md` "Per-kit models"): FoxDen has loaded them since 2026-10-20, so the
 work no longer waits on it.
 
-**Working mode.** `RUNBOOK.md` "How the work runs": the lead plans, briefs, reviews and
-writes what is correctness-critical; sidekicks implement, two or three at once; a review's
-depth follows its surface's tier. A review that cannot run is queued in the lead's handover,
+**Working mode.** The lead plans, briefs, reviews and writes what is correctness-critical;
+sidekicks implement, two or three at once; a review's depth follows its surface's tier
+(`RUNBOOK.md` "Review rounds"). A review that cannot run is queued in the lead's handover,
 and no phase closes with one outstanding.
 - [x] **WLCYCLE** 2026-12-16 (`1f6b67433`, and this line's commit for the periodic review's
   entry): the worklog's entries about the development cycle moved out of it, so that it
@@ -3474,6 +3474,13 @@ and no phase closes with one outstanding.
     means the page that left. `docs/maintainer/` keeps the roadmap page alone, with the part
     of the style sheet it uses
     - [ ] **S1pages** its one SWE-2 round (scripts and documents), owed
+  - [x] **RUNBOOK** 2026-12-17, with this line's commit: `docs/RUNBOOK.md` keeps what is true of
+    this project alone, a third shorter, and what holds in any project is in the attached
+    cycle's documents, now at version 0.4.0 (the decisions log's entry of that day). Each rule
+    of the old text, some 370, was looked up in the new ones: 34 had been lost and are back,
+    six were dropped with a reason. The checkpoint's paragraphs stay until the checkpoint
+    itself leaves
+    - [ ] **S1runbook** its one SWE-2 round (documents), with the cycle's side; owed
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
