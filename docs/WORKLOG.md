@@ -2,8 +2,8 @@
 
 Where the implementation is and what comes next. The plan (`docs/plans/`) holds the *why*;
 `DECISIONS.md` holds choices made where the plan was silent; this file holds *where we are*.
-Never duplicate rationale here — link to the plan section instead. Procedure for using this file
-is in `AGENTS.md` ("Working documents").
+Never duplicate rationale here — link to the plan section instead. How its items are written is
+below.
 
 Every item and sub-step under "Where the work stands" opens with its checkbox and its ID in
 bold (`- [ ] **RX**`, `6. [ ] **GRID**`): the code its briefs, branches and merge subjects use,
@@ -406,7 +406,7 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. A checkpoint that only
 - The checkpoint after `PROPOSALS/tchelp`: `7d7d908c` passed it, Linux gates included
   (2026-11-30).
 - The checkpoint's state is not copied here, since a copy kept by hand fell behind: the
-  last commit to pass the checkpoint is `refs/checkpoints/gated` (`bonsai checkpoint status`
+  last commit to pass the checkpoint is `refs/checkpoints/gated` (`tend checkpoint status`
   prints it, with how far HEAD is past it), and each pipeline run's log ends with its verdict,
   the Linux gates' included.
 
@@ -3457,37 +3457,42 @@ and no phase closes with one outstanding.
   maintainer tries it, the decisions log searched before a draft's behaviour changes and
   the spec never edited ahead of its code are in `RUNBOOK.md` "How the work runs", and
   the maintainer's yes for a new dependency or `unsafe` is in `AGENTS.md`
-  - [ ] **S1attach** its one SWE-2 round (documents), briefed, waiting for the free models' limit
-    to reset
+  - [x] **S1attach** its one review round (documents), with the cycle's side. Closed 2026-12-17:
+    the four concerns accepted here are fixed with this line's commit
   - [x] **WRAPPER** 2026-12-17, with this line's commit: the commit wrapper
     (`scripts/commit.py`, its tests and the recipe `just commit`) left for the attached
     cycle, whose version is now 0.2.0. The checks it ran are a table, `[commit]` in
     `bonsai.toml`. Over main's last 1,500 commits it runs what the script ran, but for ten
     where the docs gate also runs, and then has no test to run. `CONTRIBUTING.md` "Commits" says how to commit without the cycle
-    - [ ] **S1wrapper** its one SWE-2 round (this repository's side: the table and the
-      documents), owed
+    - [x] **S1wrapper** its one review round (this repository's side: the table and the
+      documents), with `S1pages`. Closed 2026-12-17: the concerns accepted here are fixed with
+      this line's commit, but for the line-pinned exclusions' check, which goes with `MUTATION`
   - [x] **PAGES** 2026-12-17, with this line's commit: the maintainer's card pages (questions,
     proposals, tasks, UI decisions and their inbox), the inbox's script and the chart of the
     development cycle left for the attached cycle, now at version 0.3.0 (the decisions log's
     entry of that day). A worklog line that names `questions.html` or another of these pages
     means the page that left. `docs/maintainer/` keeps the roadmap page alone, with the part
     of the style sheet it uses
-    - [ ] **S1pages** its one SWE-2 round (scripts and documents), owed
+    - [x] **S1pages** its one review round (scripts and documents), 2026-12-17, with `S1wrapper`
   - [x] **RUNBOOK** 2026-12-17, with this line's commit: `docs/RUNBOOK.md` keeps what is true of
     this project alone, a third shorter, and what holds in any project is in the attached
     cycle's documents, now at version 0.4.0 (the decisions log's entry of that day). Each rule
     of the old text, some 370, was looked up in the new ones: 34 had been lost and are back,
     six were dropped with a reason. The checkpoint's paragraphs stay until the checkpoint
     itself leaves
-    - [ ] **S1runbook** its one SWE-2 round (documents), with the cycle's side; owed
+    - [x] **S1runbook** its one review round (documents), with the cycle's side. Closed
+      2026-12-17: the two concerns accepted here, where the overseer's folder is made and that a
+      review's papers are copied before its worktree goes, are fixed with this line's commit
   - [x] **CHECKPOINT** 2026-12-17, with this line's commit: the checkpoint, the pipeline, the push
     and the review tools left for the attached cycle, now at version 0.5.0 (the decisions log's
     entry of that day). `bonsai.toml` says what they run here. A worklog line that names an old
-    recipe means the new command: `just pipeline --remote` is `bonsai pipeline`, `just pipeline`
-    is `bonsai pipeline --on wsl`, `just checkpoint-status` is `bonsai checkpoint status`, and
-    `just checkpoint` and `just push` keep their names after `bonsai`.
+    recipe means the new command: `just pipeline --remote` is `tend pipeline`, `just pipeline`
+    is `tend pipeline --on wsl`, `just checkpoint-status` is `tend checkpoint status`, and
+    `just checkpoint` and `just push` keep their names after `tend`.
     `scripts/review/verify_slice.py` stays, since all it runs is this project's own checks
-    - [ ] **S1checkpoint** its one SWE-2 round (scripts), with the cycle's side; owed
+    - [x] **S1checkpoint** its one review round (scripts), with the cycle's side. Closed
+      2026-12-17: the one concern accepted here, the runbook on what the WSL gates wait for, is
+      fixed with this line's commit
   - [x] **PREVENTION** 2026-12-17, with this line's commit: `docs/PREVENTION.md`, the table of what
     went wrong in the development cycle, left for the attached cycle (the decisions log's entry of
     that day). A closed line or a decision that names it means the page that left
@@ -10807,11 +10812,11 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to the maintainer's questions page, and an issue that waits on one
 points there.
 
-- [ ] **MUT21DA** open (2026-12-17): the checkpoint pipeline on `21da4fd17` passed every gate on
+- [x] **MUT21DA** resolved 2026-12-17: the checkpoint pipeline on `21da4fd17` passed every gate on
   Linux, then failed on its mutation run (log `.tmp/pipeline_21da4fd1.log`), so nothing newer
   than `0878cca8` counted as gated. It passed on `5f5ae7d4c` with `recheckpath`'s fix, on both systems,
-  and its ten open mutants were those `survivors` answers (log `.tmp/pipeline_5f5ae7d4.log`). The
-  round below is what is left.
+  and its ten open mutants were those `survivors` answers (log `.tmp/pipeline_5f5ae7d4.log`). On
+  `59a46fca2` it passed with no mutant left.
   - [x] **recheckpath** 2026-12-17, with this line's commit: this PC's last four rechecks of
     `team_compiler`'s missed mutants ended before their first mutant, which left the mutants
     untested, because one test, written 2026-12-14, failed in the unchanged code:
@@ -10823,12 +10828,14 @@ points there.
     the crate's other unit tests pass from a path of 110
   - [x] **survivors** 2026-12-17, with this line's commit: its eight mutants no test caught, and
     the two left untested. Three showed code that did nothing, now gone: the sum of the logos'
-    VRAM (a logo has no such size), the test that a kit's shared textures weigh more than
+    VRAM (the deep pass measures none for a logo), the test that a kit's shared textures weigh more than
     nothing before adding them, and the events still queued when `place_unplaced` runs (there
     are none). Seven got a test, each seen to fail on its mutant: a collar's VRAM, that of a
     model that does not parse, a refused export's player sizes, the portraits cell's size, the
     two separators between the legend's controls, and `lock_selection`
-  - [ ] **S1mut21da** its one SWE-2 round, over `recheckpath` and `survivors`, owed
+  - [x] **S1mut21da** its one review round, over `recheckpath` and `survivors`. Closed 2026-12-17:
+    four concerns accepted, fixed with this line's commit. The size tests now have a player with a
+    portrait of his own, and check the portraits cell's VRAM
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
   against the exe's path, which Windows gives with junctions followed, so `testbuild2`'s walk, naming its
   copy through `4cc-studio-temp`'s C: junction, met "the portable copy is not running" at its first

@@ -331,7 +331,8 @@ scripts' own `*_test.py` the gates list run whatever changed) runs every package
 the toolchain, `Cargo.lock`, `.cargo/` and `resources/` reach them all.
 
 How often each runs. A commit that touches only `docs/` or the root's `*.md` runs `just
-doc-pointers` and `just acceptance`; one that touches a draft (`docs/prototypes/`) also gets
+doc-pointers`, `just acceptance` and `python scripts/gates/doc_readers.py <changed path>...`,
+which tests the crates that read one of those files; one that touches a draft (`docs/prototypes/`) also gets
 the drafts bundler's test. The commit wrapper ("Commits" below) runs the quick ones of the
 gates by itself, each on a commit that changes a file it reads, as the `[commit]` table of
 `bonsai.toml` lists them: a draft is often pushed for the maintainer before a checkpoint, and
@@ -787,7 +788,8 @@ Requirements:
 
 ## Dependencies
 
-Only crates listed in `spec/core/README.md` "External Dependencies" are pre-approved. Anything else,
+Only crates listed under "External Dependencies" in `spec/core/README.md`, or in
+`plans/core/README.md` for what is not built yet, are pre-approved. Anything else,
 including "just a small helper crate", is a question for the user, with the reason and the
 alternative considered. Prefer versions published at least a week ago; no floating ranges.
 
@@ -839,21 +841,22 @@ list of those not presented yet. There is one `fix` type for both:
 `git log --grep '^fix(' -- CHANGELOG.md` lists the fixes a release note owes its readers. Do
 not include agent co-authoring lines.
 
-Write the message to a file, check it with `python scripts/gates/commit_message.py <file>`
-(the first line's shape, its type, its 120 characters, the blank line before the body, no agent
-credit), then commit with `git commit -F <file>`; a merge is `git merge --no-ff <branch> -F
-<file>`. A commit that changes the worklog, a `Cargo.toml` or the script of a page a script
-draws also carries that page drawn again (`just roadmap`, `just crate-map`).
+To commit:
+
+1. If you changed something a page is drawn from, draw the page again and stage it with the change:
+   `just roadmap` for the worklog, `just crate-map` for a `Cargo.toml`, and either one for its own
+   script in `scripts/pages/`.
+2. Write the message to a file and check it with `python scripts/gates/commit_message.py <file>`.
+3. Commit with `git commit -F <file>`. A merge is `git merge --no-ff <branch> -F <file>`.
 
 The development cycle this project is run with has a commit wrapper that does all of this in
 one command, with the checks `bonsai.toml` lists, and commits nothing when one fails. Where the
 cycle is attached (`AGENTS.md` "Who reads what"), nobody commits or merges another way, a lead,
-a sidekick or a script alike: a script that worded its own subjects once made 49 commits
-reading `docs: b07 pass 2 of ...`, a scratch name where the change should be, and they were
-pushed before anyone read the log. `just commit-messages <base>`, part of `just
-gates-changed`, checks every commit since the last gated one, so one that skipped the check
-fails there instead of reaching a push. What
-no script can tell stays the writer's: that the summary says what changed, in the mood above.
+a sidekick or a script alike.
+
+`just commit-messages <base>`, part of `just gates-changed`, checks every commit since the last
+gated one, so one that skipped the check fails there instead of reaching a push. What no script
+can tell stays the writer's: that the summary says what changed, in the mood above.
 
 ## Toolchain notes
 

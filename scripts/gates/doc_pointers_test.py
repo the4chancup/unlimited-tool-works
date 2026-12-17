@@ -431,10 +431,12 @@ class Pages(unittest.TestCase):
         page = (
             '<link href="maintainer.css"><a href="#q1">'
             '<a href="https://example.org/a">\n<a href="../prototypes/index.html#save_editor?a=1">'
+            '\n<img src="gone.png">'
         )
         self.assertEqual(
             page_problems(self.root, self.SOURCE, page),
-            ["docs/maintainer/roadmap.html:2: `../prototypes/index.html` names no file"],
+            ["docs/maintainer/roadmap.html:2: `../prototypes/index.html` names no file",
+             "docs/maintainer/roadmap.html:3: `gone.png` names no file"],
         )
 
     def test_a_pointer_names_a_page_by_its_headings(self) -> None:
