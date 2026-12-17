@@ -13,65 +13,44 @@ outside this repository. Read a section before starting what it covers.
 This section holds this project's checkpoint and pipeline, and where its records and looks are
 kept; the order of the work, in any project, is the development cycle's.
 
-**A checkpoint is one command.** `just checkpoint` runs `gates-changed` and `mutants-diff`
-since the last gated commit and then moves that commit, the git ref
-`refs/checkpoints/gated`, to the commit it started on (`scripts/gates/checkpoint.py`; a
-clone seeds the ref once, as the script says). Its mutants run as jobs of the mutation driver
-(below), so the driver must be running on this PC. The mutation run starts from a ref of its own,
-`refs/checkpoints/mutated`, which only a run whose mutants all ran moves: a checkpoint with
-`--no-mutants` leaves it behind, so the next run's mutants cover what it skipped (one ref
-serving both once left 166 commits out of every mutation run). The gates read the working tree, so a commit
-or an edit made while they run leaves the ref where it was, and the checkpoint is run again.
-It runs at the end of a review loop, at a worklog step's close, after a merge, and before a
-push is asked for. `just checkpoint-status` says how far HEAD is past the gate, what is not
-pushed, and what CI made of the pushed head: the lead runs it after every push the
-maintainer makes, and a red run is looked at before other work. The handover's sync stamps
-the same lines into the handover and ends with an error once more than ten code commits are
-past the gate. We do not keep the last gated commit as a typed note, nor the two runs as
-separate steps to remember: three loops once closed with neither run, and a push went red on
-a broken pointer.
+**The checkpoint, the pipeline and the push are the development cycle's commands** (`bonsai
+checkpoint`, `bonsai pipeline`, `bonsai push`), and `bonsai.toml` says what they run here. A
+checkpoint is `just gates-changed` and the diff's mutation run, each since the last commit that
+passed it. Without the cycle, the same checks are `just gates-changed <commit>` and `just
+mutants-diff <commit>`.
 
-**The checkpoint runs beside the work, not in front of it.** `just pipeline` runs the
-checkpoint and then the Linux gates in WSL (`just gates-wsl`) on the commit main's HEAD was
-on when it started, from the gate worktree (`../4cc-studio-temp/gate`, with its own `target/`), so main's
-tree stays free: the lead commits, merges and briefs the next slice while it runs, and reads
-its log when it ends (`scripts/gates/pipeline.py`; started detached and logged, one run at a
-time). It refuses at once when WSL's VM will not start, rather than after the checkpoint's
-tests. **The lead runs `just pipeline --remote`, which runs the Linux gates on the VPS**, and
-plain `just pipeline`, in WSL, only when a deadline is tight and the VPS is busy. WSL's VM runs at
-normal priority whatever starts it, so its gates are the one job on this PC that does not yield
-to the maintainer's programs. WSL would be quicker: the clone `just gates-wsl` builds in keeps
-its build between runs, so its gates take about six minutes, where the VPS's take eight, built
-cold; and WSL's setup installs CI's Python packages itself, where the VPS's are installed by
-hand. Wherever they run, they first hold that machine's mutation lane
-and wait for the shard it is running to end. `just pipeline --remote` runs them on the
-VPS (`just gates-remote`): it first waits for another remote gates run from this PC to end
-(the remote lock), then refuses at once when the remote cannot be reached, the host's gates
-unit is running or it is short of disk. A shard the VPS lane is running is no reason for the
-pipeline's check to refuse: `just gates-remote` holds the lane and waits for the shard to end,
-its own refusal still covering one the lane starts after the wait's last poll. The remote
-gates start beside the checkpoint, not after it: their hold keeps the VPS lane from starting
-any queued shard until they end, the checkpoint's own mutation jobs among them, while this
-PC's lane still takes them. Started after the checkpoint, the gates had to wait for each of
-those shards. Their lines come in among the checkpoint's, each after
-`linux gates | `; the run waits for both, and fails when either does.
-When neither WSL nor the VPS can take the Linux gates, `just pipeline --local` runs the
-checkpoint alone; the Linux gates it leaves owed go on the handover until a full `just
-pipeline` runs them. Its checkpoint still sends its mutation jobs to the VPS, and a job that
-cannot be sent runs on this PC, its extra shards included. When the VPS cannot take the mutation jobs either, `just pipeline
---local --no-mutants` skips the checkpoint's mutation run, and the next checkpoint whose mutation run is not
-skipped covers these commits too. A pass
-moves the same ref, `refs/checkpoints/gated`. A failure is fixed by a commit on top and the next run gates it, as a
-red CI run is handled. We do not run `just checkpoint` in main's own tree while there is
-other work to do: it froze the tree for the gates' length after every slice, with the
-Linux gates' wait behind it, and the next slice stood still for both. What still waits for
-a green run is the sentence "main can be pushed": the last run must have gated the latest
-commit that touches code, on both systems. A run whose checkpoint and Linux gates both pass
-moves a second ref, `refs/checkpoints/pipeline`, and `just push` sends main up to that commit
-and no further: `refs/checkpoints/gated` cannot be pushed from, because the checkpoint moves it
-without waiting for the Linux gates or what they find. A push yes covers the commits that exist when
-the maintainer gives it, so `just push --before "<the yes's time>"` stops at the newest of
-main's commits made before it.
+- **The mutation run's jobs go to the mutation driver** ("Mutation runs and the VPS"), so the
+  driver must be running on this PC.
+- **The gates of a checkpoint run on Windows**, and the Linux gates on one of two routes. `main`
+  can be pushed only once both have passed.
+- **The VPS is the default route** (`bonsai pipeline`): `just gates-remote`, started beside the
+  checkpoint.
+- **WSL is the other** (`bonsai pipeline --on wsl`): `just gates-wsl`, after the checkpoint. The
+  lead takes it only when a deadline is tight and the VPS is busy. WSL's VM runs at normal
+  priority whatever starts it, so its gates are the one job on this PC that does not yield to
+  the maintainer's programs. It would be quicker: its clone keeps its build between runs, so
+  its gates take about six minutes, where the VPS's take eight, built cold; and its setup
+  installs CI's Python packages itself, where the VPS's are installed by hand.
+- **`bonsai pipeline --local`** skips the Linux gates, for when neither machine can take them. Its
+  mutation jobs still go to the VPS, and a job that cannot be sent runs on this PC, its extra
+  shards included. When the VPS cannot take those either, `--local --no-mutants` leaves them to
+  the next checkpoint.
+
+Wherever the Linux gates run, they first hold that machine's mutation lane and wait for the
+shard it is running to end. On the VPS they also wait for another remote gates run from this PC
+to end (the remote lock).
+
+A pipeline is refused before it starts when its route cannot take the gates: WSL's VM will not
+start, or the VPS cannot be reached, is running its gates unit or is short of disk. A shard
+running in the VPS lane is no reason to refuse, since the gates wait for it.
+
+The VPS's gates start beside the checkpoint, not after it, because their hold keeps the VPS lane
+from starting any queued shard until they end, the checkpoint's own among them, while this PC's
+lane still takes them. Started after the checkpoint, they had to wait for each of those shards.
+
+A pipeline runs in the gate worktree, `../4cc-studio-temp/gate`, which has its own `target/`.
+The handover's sync stamps what `bonsai checkpoint status` prints into the handover, and ends
+with an error once more than ten code commits are past the gate.
 
 **One home per event.** What happened is written once:
 
@@ -502,12 +481,8 @@ repository from the directory it runs in. The project's own are under `scripts/`
   release`'s flags and checks it leaks no local path, and `scripts/release/make_candidate.py
   <commit>` stages the unpacked bundle from it in `../4cc-studio-temp/candidate-<version>`;
 - a draft: `scripts/drafts/sgrep.py <file> <regex>` greps it past its embedded data rows;
-- a review: `review_sweep.py <diff>` (the honesty and design sweeps' patterns over the added
-  lines), `pure_move_check.py <base> <dir>` (a move changed no code line), `removed_asserts.py
-  <base> [<tree>]` (each removed line that reads as an assertion), `clones.py` (repeated code
-  shapes, for the design-health pass; with `--diff <base>`, the copies a diff makes, for the
-  design sweep) and `acceptance_ids.py <ID or prefix>...` (a scenario's definition, citations
-  and manual checks);
+- a review: `acceptance_ids.py <ID or prefix>...` (a scenario's definition, citations and
+  manual checks);
 - a release: `win7_imports.py <exe>` (imports Windows 7 lacks) and `bloat_compare.py <old>
   <new>` (two `cargo bloat --crates` tables);
 - the bundled fonts: `cut_flex.py` and `symbols_used.py` (`resources/fonts/README.md`);
@@ -559,8 +534,9 @@ A tree whose next build should stay quick (main's, the gate's) loses only what i
 does not need: `python scripts/builds/clear_caches.py [--dry-run] [--over GB] <name>...` (`main`
 or a folder under `4cc-studio-temp`) removes its incremental caches, the tests' scratch and the
 older builds `scripts/builds/stale_deps.py` finds, refusing a tree a build or test runs in.
-Before each run, `just pipeline` runs it on main and the gate; a tree is cleared only when its
-`target/` holds more than `pipeline.py`'s `TRIM_GB`, so neither needs it by hand.
+A pipeline runs it on main and the gate before it starts, as `bonsai.toml`'s `[pipeline]`
+says, and clears a tree only when its `target/` holds more than the size given there, so
+neither needs it by hand.
 
 Before a pause of days, when only mutation runs will build, the gate's and main's `target/`
 can go whole: `python scripts/builds/clear_for_pause.py main gate` lists what it would remove,
@@ -571,7 +547,7 @@ and `--apply` removes it. It keeps the test timings
 **On the VPS the project leaves the host 2 GiB of free disk** and may hold the rest: the
 host's production service runs but is used by nobody, so the 40 GB the project's folder was
 once held to no longer applies, and nothing bounds the folder itself. The remote gates, and
-`just pipeline --remote` before them, pass a guard first (`remote_refusal`):
+a pipeline before it starts them, pass a guard first (`remote_refusal`):
 it empties `~/studio-mutants/tmp` (`REMOTE_TMPDIR`, the remote gates' temp dir), where a test
 that removes its folder at its end leaves it when it fails, then refuses when the disk has
 under 48 GiB free (`REMOTE_FREE_FLOOR`: a `save_editor` half that started with 35.4 GiB free
@@ -639,9 +615,9 @@ compiles starts with `{{build}}`, which on Windows waits for a free slot and hol
 line ends; builds that wait start in the order they asked, and a build started inside a slot
 (a script's own `just` calls) takes none. This PC's mutation driver lane takes a slot for each
 shard and each recheck it runs here, and keeps one while it is held, since the hold is there to
-keep the PC light. A pipeline holds slots only through its recipe lines: a `--remote` or
-`--local` one holds none while its checkpoint waits on the driver, and a plain one's Linux
-gates hold one while they build in WSL. A sidekick compiles for under a third of its run, so it
+keep the PC light. A pipeline holds slots only through its recipe lines: one on the VPS, or
+with `--local`, holds none while its checkpoint waits on the driver, and one on WSL holds one
+while its Linux gates build there. A sidekick compiles for under a third of its run, so it
 is launched whenever work is ready for it, and its builds queue for the slots. A time-sensitive build, such as a test build the maintainer asked for,
 starts at once past the limit with `UTW_BUILD_NOW="<why>"` in its environment, `<why>` a
 sentence saying why it cannot wait; it still counts while it runs. `python
@@ -891,6 +867,9 @@ corner-radius wait-bounds draft-save-layout acceptance` (`acceptance` last, sinc
 detached with its output logged. It stages the worktree's files first, since the text gates read
 only tracked files, and every step runs even after one fails.
 
+`bonsai review_sweep` searches a diff for the patterns in `bonsai.toml`'s `[sweep]` table. The
+lists below also name what no pattern finds.
+
 - The **honesty sweep** searches the diff for `#[allow`, `#[expect`, `#[ignore`, `.ok();`,
   `let _ =`, `drop(` on a `Result`, `unwrap_or_default`, `unwrap_or(`, and a `while` or
   `loop` in a test with no bound (`CONTRIBUTING.md`: a test fails, it never hangs), an
@@ -900,8 +879,8 @@ only tracked files, and every step runs even after one fails.
   that draws the window (a frame, a click): a test that only builds the view's model is a
   unit test, so it loses the citation or gains the drive, and no gate can tell the two apart.
 - The **design sweep**, over the tests as over the production code, searches for: a test
-  that repeats another's scene or checks instead of sharing a helper (`clones.py --diff
-  <base>` lists each copy the diff makes); `impl .* for` (does
+  that repeats another's scene or checks instead of sharing a helper (`bonsai clones
+  --diff <base>` lists each copy the diff makes); `impl .* for` (does
   the trait have two real implementors?); `dyn `; `_ =>` on one of our enums; `== Engine::`
   or `!= Engine::` (a test against one engine, which a third would pass silently);
   `.clone()` or `.to_vec()` on bulk data; `as ` casts; two functions differing in a name and
@@ -911,11 +890,8 @@ only tracked files, and every step runs even after one fails.
   `texconv`, `always`); a comment that does not stand on its own (`CONTRIBUTING.md` "A
   comment stands on its own"; `just comment-refs` reads the pointer forms; a citation in other
   words is this sweep's to find).
-- The **removed assertions** are listed by `scripts/review/removed_asserts.py <base>
-  <worktree>`; an assertion spanning several lines is found by its first line
-  that reads as one, so one whose later lines alone went away is not listed.
-- The **wrong versions** of each new test run through `scripts/review/perturb_check.py`
-  (`COMMAND` `just cargo test -p <crate> ...`), every entry red, before the merge.
+- The **wrong versions** of each new test run through `bonsai perturb_check` (`COMMAND` `just
+  cargo test -p <crate> ...`), every entry red, before the merge.
 - The **mutation run**, `just mutants-diff <the parent of the first slice's merge>`, once per
   review loop as it starts, beside its first review round, is the one check that measures
   rather than reads: each survivor is an assertion never written. Every survivor is triaged
@@ -923,7 +899,7 @@ only tracked files, and every step runs even after one fails.
   into the first round's fix slice.
 
 When a review finds slop neither list names, the fix is a new entry here or in
-`CONTRIBUTING.md`.
+`CONTRIBUTING.md`, and a pattern in `[sweep]` where one can find it.
 
 ## Review rounds
 
@@ -945,9 +921,8 @@ catches because the gates run through them: the mutation runs' `mutants.py`,
 `remote_gates.py`; `scripts/census/` and `scripts/library_parity/`; the release build's
 `release.py`, `build_remapped.py` and `make_candidate.py`. Each change to one is reviewed.
 Unreviewed, `mutants_diff.py` once deleted the previous run's results whenever two runs
-followed each other. A test a change adds to one is shown to fail by
-`scripts/review/perturb_check.py` (a list of perturbations, each with its test, applied and
-undone one at a time), holding the few wrong versions the change's main path needs.
+followed each other. A test a change adds to one is shown to fail by `bonsai perturb_check`, on
+a list that holds the few wrong versions the change's main path needs.
 
 **The citation audit before every review round over code.** `just
 citation-audit` (`CONTRIBUTING.md` "Citation audit": cached, so a run pays for changed pairs

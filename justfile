@@ -86,9 +86,6 @@ test:
     {{script_test}} scripts/mutation/select_tests_test.py
     {{script_test}} scripts/mutation/coverage_map_test.py
     {{script_test}} scripts/mutation/driver_test.py
-    {{script_test}} scripts/review/perturb_check_test.py
-    {{script_test}} scripts/review/clones_test.py
-    {{script_test}} scripts/review/removed_asserts_test.py
     {{script_test}} scripts/review/verify_slice_test.py
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py
@@ -129,9 +126,6 @@ test-changed base="HEAD":
     {{script_test}} scripts/mutation/select_tests_test.py
     {{script_test}} scripts/mutation/coverage_map_test.py
     {{script_test}} scripts/mutation/driver_test.py
-    {{script_test}} scripts/review/perturb_check_test.py
-    {{script_test}} scripts/review/clones_test.py
-    {{script_test}} scripts/review/removed_asserts_test.py
     {{script_test}} scripts/review/verify_slice_test.py
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py
