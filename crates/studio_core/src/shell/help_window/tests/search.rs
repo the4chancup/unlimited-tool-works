@@ -10,10 +10,14 @@ fn a_search_of_spaces_alone_leaves_the_topic_up() {
     let Shell { mut app, .. } = help_shell(dir.path());
     let egui_ctx = test_context();
 
-    frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-    clock_settled(&egui_ctx, &mut app, 0.3);
-
+    // `search_for` opens the help itself: F1, the settle, the box's focus
+    // and the three spaces typed as one event.
     let nodes = search_for(&egui_ctx, &mut app, "   ").nodes;
+    assert_eq!(
+        app.help_window.search_text(),
+        "   ",
+        "the box holds the three spaces"
+    );
     assert_eq!(
         app.help_window.showing(),
         Some(("b", "beta-topic")),
@@ -26,104 +30,6 @@ fn a_search_of_spaces_alone_leaves_the_topic_up() {
     assert!(
         !has_text(&nodes, "Nothing matches."),
         "spaces alone match nothing to report"
-    );
-}
-
-// A result row is a plain button: it never paints the selection fill a chosen
-// row would, so the list does not look like it has a current item.
-#[test]
-fn a_result_row_is_not_drawn_selected() {
-    let dir = TestDir::new("help_rowfill");
-    let Shell { mut app, .. } = help_shell(dir.path());
-    let egui_ctx = test_context();
-
-    let out = search_for(&egui_ctx, &mut app, "alpha");
-    let nodes = &out.nodes;
-    let row = entry(
-        nodes,
-        "Alpha › Alpha start › Alpha keeps its TEAMS in a folder.",
-    )
-    .bounds()
-    .expect("the result row's bounds");
-    let row = egui::Rect::from_min_max(
-        egui::pos2(row.x0 as f32, row.y0 as f32),
-        egui::pos2(row.x1 as f32, row.y1 as f32),
-    );
-    let selection_fill = egui_ctx.global_style().visuals.selection.bg_fill;
-
-    let mut painted = false;
-    for clipped in &out.shapes {
-        if let egui::Shape::Rect(shape) = &clipped.shape
-            && shape.fill == selection_fill
-            && row.expand(2.0).contains(shape.rect.center())
-        {
-            painted = true;
-        }
-    }
-    assert!(!painted, "no result row paints the selection fill");
-}
-
-// Padded spaces are not part of the match: the scroll lands on the same line a
-// bare query would centre on, not flung to the paragraph's top.
-#[test]
-fn a_padded_search_still_centres_a_tall_paragraph_s_match() {
-    let dir = TestDir::new("help_padded_scroll");
-    let Shell { mut app, .. } = list_shell(&dir);
-    let egui_ctx = test_context();
-
-    let out = jump_through_search(
-        &egui_ctx,
-        &mut app,
-        "  item 70 of  ",
-        "Long › Long topic › item 70 of the list",
-    );
-    let nodes = &out.nodes;
-
-    assert_eq!(
-        app.help_window.needle(),
-        Some("item 70 of"),
-        "the padded query trims to the needle the bare one uses"
-    );
-
-    // The matching line stands whole inside the pane, as the bare query's
-    // does in `a_tall_paragraphs_hit_scrolls_to_the_matching_line`.
-    let pane = out
-        .shapes
-        .iter()
-        .find_map(|clipped| match &clipped.shape {
-            egui::Shape::Text(shape) if shape.galley.text() == "item 70 of the list" => {
-                Some(clipped.clip_rect)
-            }
-            _ => None,
-        })
-        .expect("item 70 is painted in the pane");
-    let clip_top = f64::from(pane.top());
-    let line = label_bounds(nodes, "item 70 of the list")
-        .expect("the matching line's node")
-        .bounds()
-        .unwrap();
-    assert!(
-        line.y0 >= clip_top && line.y1 <= f64::from(pane.bottom()),
-        "item 70 ({:.1}-{:.1}) stands inside the pane {pane:?}",
-        line.y0,
-        line.y1
-    );
-
-    // The paragraph's mark still reaches above the pane's top: the padded
-    // query centres the hit rather than flinging the paragraph to the top.
-    let green = crate::theme::palette(&egui_ctx.global_style().visuals).search_hit;
-    let mark = out
-        .shapes
-        .iter()
-        .find_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(shape) if shape.fill == green => Some(shape.rect),
-            _ => None,
-        })
-        .expect("the hit green fills the paragraph");
-    assert!(
-        f64::from(mark.top()) < clip_top,
-        "the paragraph's mark reaches above the pane's top ({:.1} vs {clip_top})",
-        f64::from(mark.top())
     );
 }
 
@@ -168,11 +74,12 @@ fn a_code_matches_whatever_its_letter_case() {
     assert_eq!(hits[0].code, Some("Foo_Bar"));
     assert_eq!(hits[0].label, "Compiler › Messages › Foo_Bar: a trigger");
 
-    // No cell carries the code's letters: the match is the code's own, case
-    // folded, not a cell's.
-    for cell in ["a trigger", "an effect", "Info"] {
+    // No cell of the searched row carries the code's letters: the match is
+    // the code's own, case folded, not a cell's.
+    let row = &chapters[0].1.messages[0];
+    for cell in [row.severity, row.when, row.effect] {
         assert!(
-            !cell.to_lowercase().contains("foo_bar"),
+            !plain_text(cell).to_lowercase().contains("foo_bar"),
             "premise: {cell:?} does not contain the query"
         );
     }

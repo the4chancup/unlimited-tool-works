@@ -2,23 +2,14 @@
 
 use super::*;
 
-/// A chapter whose first topic links `[the messages](a#messages)` to its own
+/// Alpha's chapter with its first topic's body replaced by one whose second
+/// paragraph links `[the messages](a#messages)` to the chapter's own
 /// Messages topic, which exists because the chapter has catalog rows.
 fn messages_link_section() -> HelpSection {
-    HelpSection {
-        title: "Alpha",
-        topics: vec![HelpTopic {
-            slug: "alpha-start",
-            title: "Alpha start",
-            body: "Alpha writes TEAMS.\n\nSee [the messages](a#messages) for the catalog.\n",
-        }],
-        messages: vec![CatalogRow {
-            code: "alpha_info",
-            severity: "Info",
-            when: "alpha informs",
-            effect: "alpha notes",
-        }],
-    }
+    let mut section = alpha_section();
+    section.topics[0].body =
+        "Alpha writes TEAMS.\n\nSee [the messages](a#messages) for the catalog.\n";
+    section
 }
 
 // A topic body may link to its chapter's Messages topic the way it links to
