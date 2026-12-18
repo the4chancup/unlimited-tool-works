@@ -131,13 +131,18 @@ fn shifted(from: accesskit::Rect, at: accesskit::Rect, down: f64) -> bool {
 /// one line. `screen` gives each node's own drop (`drop`).
 fn misfits(default: &Pairs, wide: &Pairs, screen: Screen) -> Vec<String> {
     // A document screen's bottom-bar ids: its bottom pane's subtree,
-    // found over its **Save** button. The start page has none.
+    // found over its **Save** button — required, a missing pane failing
+    // the test rather than skipping every bottom-bar check. The start
+    // page has none.
     let bottom = match screen {
         Screen::Document => subtree(
             default,
-            pane_over(default, |node| {
-                node.role() == Role::Button && node.label() == Some("Save")
-            }),
+            Some(
+                pane_over(default, |node| {
+                    node.role() == Role::Button && node.label() == Some("Save")
+                })
+                .expect("the bottom bar's pane over its Save button"),
+            ),
         ),
         Screen::Start => HashSet::new(),
     };
@@ -270,30 +275,8 @@ fn section_rect(frame: &Frame, ectx: &egui::Context, pane_right: f32) -> egui::R
 /// separator stands a point inside the frame's left edge, so the frame
 /// is a point wider than the fill.
 fn preview_rect(frame: &Frame, ectx: &egui::Context, pane: egui::Vec2) -> egui::Rect {
-    let fill = panel_rect(frame, ectx, |rect| {
-        rect.right() == pane.x && rect.top() > 0.0 && rect.bottom() < pane.y
-    });
+    let fill = preview_fill(frame, ectx, pane);
     egui::Rect::from_min_max(egui::pos2(fill.left() - 1.0, fill.top()), fill.max)
-}
-
-/// The start page card's centre and the centre of the room it centres
-/// on — the pane below the toolbar's band — measured off the
-/// `ruleset_start` area's rect in the context that drew `frame` (a
-/// painted fill could be the harness's own panel's, painted first).
-fn card_centres(frame: &Frame, ectx: &egui::Context, pane: egui::Vec2) -> (egui::Pos2, egui::Pos2) {
-    let band_bottom = panel_fill_at(frame, ectx, |rect| {
-        rect.min.y <= 1.0 && rect.height() < 60.0 && rect.width() > 500.0
-    })
-    .into_iter()
-    .map(|rect| rect.max.y)
-    .fold(0.0_f32, f32::max);
-    let card = ectx
-        .memory(|memory| memory.area_rect(egui::Id::unique("ruleset_start")))
-        .expect("the start page's area rect");
-    (
-        card.center(),
-        egui::pos2(pane.x / 2.0, (pane.y + band_bottom) / 2.0),
-    )
 }
 
 /// The preview's expected width: 100 columns of the drawn block — the
@@ -301,18 +284,12 @@ fn card_centres(frame: &Frame, ectx: &egui::Context, pane: egui::Vec2) -> (egui:
 /// column and short enough not to wrap) — beside the scroll bar's strip
 /// and inside the panel's margins and its separator line's width.
 fn preview_width(frame: &Frame, ectx: &egui::Context) -> f64 {
-    let (chars, ink) = frame
-        .nodes
-        .iter()
-        .filter(|node| node.role() == Role::Label)
-        .find_map(|node| {
-            let value = node.value()?;
-            if !value.starts_with("    page:") {
-                return None;
-            }
-            node.bounds().map(|b| (value.chars().count(), b.x1 - b.x0))
-        })
-        .expect("the block's page: line");
+    let line = drawn_line(&frame.nodes, "    page:").expect("the block's page: line");
+    let bounds = line.bounds().expect("the line's bounds");
+    let (chars, ink) = (
+        line.value().expect("a value").chars().count(),
+        bounds.x1 - bounds.x0,
+    );
     let column = ink / chars as f64;
     f64::from(
         egui::Frame::side_top_panel(&ectx.global_style())
@@ -476,10 +453,7 @@ fn a_hundred_column_line_stands_on_one_row() {
     edit_ruleset(&mut view, |ruleset| ruleset.name = "x".repeat(87));
     view.show_preview = true;
     let (_, frame, _) = draw_at(&mut view, &ctx, DEFAULT_PANE);
-    let name = frame
-        .nodes
-        .iter()
-        .find(|node| node.value().is_some_and(|v| v.starts_with("    name:")))
+    let name = drawn_line(&frame.nodes, "    name:")
         .expect("the name: line")
         .bounds()
         .expect("the name: line's bounds");
@@ -565,9 +539,26 @@ fn the_preview_keeps_its_scroll_strip_when_the_block_fits() {
     // The preview's own vertical bar keeps its strip right of the
     // text area — the block's widest line and the area's right edge —
     // whether the block scrolls or fits. A floating bar sits over the
-    // text instead, its left edge left of the area's.
-    for (frame, ectx) in [(&autumn_frame, &autumn_ctx), (&small_frame, &small_ctx)] {
-        let bar = preview_bar(frame, ectx, DEFAULT_PANE);
+    // text instead, its left edge left of the area's. And the strip
+    // stands at the same spot in both frames: each frame's own check
+    // cannot see it move between them.
+    let autumn_bar = preview_bar(&autumn_frame, &autumn_ctx, DEFAULT_PANE);
+    let small_bar = preview_bar(&small_frame, &small_ctx, DEFAULT_PANE);
+    for (a, b) in [
+        (autumn_bar.x0, small_bar.x0),
+        (autumn_bar.y0, small_bar.y0),
+        (autumn_bar.x1, small_bar.x1),
+        (autumn_bar.y1, small_bar.y1),
+    ] {
+        assert!(
+            (a - b).abs() <= SLACK,
+            "the strip stands at the same spot whether the block fits ({autumn_bar:?} vs {small_bar:?})"
+        );
+    }
+    for (frame, ectx, bar) in [
+        (&autumn_frame, &autumn_ctx, autumn_bar),
+        (&small_frame, &small_ctx, small_bar),
+    ] {
         let text_right = preview_text_right(frame, ectx, DEFAULT_PANE);
         let area_right = preview_area_right(frame, ectx, DEFAULT_PANE);
         assert!(

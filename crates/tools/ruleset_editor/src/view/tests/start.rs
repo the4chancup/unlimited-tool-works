@@ -357,25 +357,13 @@ fn the_first_start_page_is_the_dialogs_frame_not_a_modal() {
         "the page is no modal"
     );
 
-    let rect = window
-        .ctx
-        .memory(|memory| memory.area_rect(egui::Id::unique("ruleset_start")))
-        .expect("the start page's area rect");
-    // The toolbar's band (the panel-coloured fill across the top) leaves
-    // the rest of the window for the page to centre on.
-    let band_bottom = panel_fill_at(&frame, &window.ctx, |rect| {
-        rect.min.y <= 1.0 && rect.height() < 60.0 && rect.width() >= window.screen.x
-    })
-    .into_iter()
-    .map(|rect| f64::from(rect.max.y))
-    .fold(0.0_f64, f64::max);
-    let centre = egui::pos2(
-        window.screen.x / 2.0,
-        ((f64::from(window.screen.y) + band_bottom) / 2.0) as f32,
-    );
+    // The toolbar's band leaves the rest of the window for the page to
+    // centre on; `card_centres` measures both centres off the drawn
+    // frame (it fails when the band is not found).
+    let (card, room) = card_centres(&frame, &window.ctx, window.screen);
     assert!(
-        (rect.center().x - centre.x).abs() <= 1.0 && (rect.center().y - centre.y).abs() <= 1.0,
-        "the entries centred under the band: {rect:?} vs {centre:?}"
+        f64::from(card.x - room.x).abs() <= 1.0 && f64::from(card.y - room.y).abs() <= 1.0,
+        "the entries centred under the band: {card:?} vs {room:?}"
     );
 }
 
@@ -472,6 +460,79 @@ fn a_recent_file_deleted_while_the_page_shows_stays_listed_until_a_restart() {
         "a restarted tool looks the list up again"
     );
     assert!(drawn(&frame.nodes, "keep.4ccrules"));
+}
+
+// The settings' recent list changed between two consecutive draws of
+// the page (a save elsewhere rewrote it): the lookup runs again on the
+// change alone, the new entry heading the list and the rest keeping
+// their order.
+#[test]
+fn a_recent_list_changed_while_the_page_shows_is_read_again() {
+    let dir = crate::test_support::scratch("recent_changed_live");
+    let first = write_file(&dir, "first.4ccrules", &valid_file())
+        .to_string_lossy()
+        .into_owned();
+    let second = write_file(&dir, "second.4ccrules", &valid_file())
+        .to_string_lossy()
+        .into_owned();
+    let (ctx, _events) = crate::test_support::context();
+    seed_settings(&ctx, &dir, vec![first.clone(), second.clone()]);
+    let mut window = Headless::new();
+    let mut view = RulesetView::new();
+    let frame = settled(&mut window, &mut view, &ctx);
+    assert_order(
+        &labels(&frame.nodes),
+        &["first.4ccrules", "second.4ccrules"],
+    );
+
+    // A third file remembered meanwhile heads the list.
+    let third = write_file(&dir, "third.4ccrules", &valid_file())
+        .to_string_lossy()
+        .into_owned();
+    seed_settings(&ctx, &dir, vec![third, first, second]);
+    let frame = window.draw(&mut view, &ctx);
+    assert_order(
+        &labels(&frame.nodes),
+        &["third.4ccrules", "first.4ccrules", "second.4ccrules"],
+    );
+}
+
+// A file created while the page went undrawn — a document open over
+// it — joins the list on its return: the lookup runs again on the gap
+// between draws, the settings' list itself unchanged.
+#[test]
+fn a_file_created_while_the_page_was_undrawn_joins_the_recent_list() {
+    let dir = crate::test_support::scratch("recent_created_gap");
+    let keep = write_file(&dir, "keep.4ccrules", &valid_file())
+        .to_string_lossy()
+        .into_owned();
+    let pending = dir.join("pending.4ccrules");
+    let (ctx, _events) = crate::test_support::context();
+    seed_settings(
+        &ctx,
+        &dir,
+        vec![pending.to_string_lossy().into_owned(), keep],
+    );
+    let mut window = Headless::new();
+    let mut view = RulesetView::new();
+    let frame = settled(&mut window, &mut view, &ctx);
+    assert!(drawn(&frame.nodes, "keep.4ccrules"));
+    assert!(
+        !drawn(&frame.nodes, "pending.4ccrules"),
+        "premise: the file does not exist yet"
+    );
+
+    // A document opens over the page: frames pass without it drawn.
+    open_document(&mut view, crate::document::blank());
+    window.draw(&mut view, &ctx);
+    write_file(&dir, "pending.4ccrules", &valid_file());
+
+    view.document = None;
+    let frame = window.draw(&mut view, &ctx);
+    assert_order(
+        &labels(&frame.nodes),
+        &["pending.4ccrules", "keep.4ccrules"],
+    );
 }
 
 // A member who deletes a recent file while a document is open and then
