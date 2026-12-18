@@ -51,9 +51,8 @@ each line saying what it waits on.
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
   tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
   the other widgets, the help window, the sidebar and the status bar. Astra's round over them all
-  is ruled (`A1mutcore`), and its fixes come in four slices (`a1mutcorefix`): the widgets' and the
-  status bar's and settings' and the sidebar's are merged (`fixwidgets`, `fixshell`, `fixsidebar`),
-  and the help window's is being made (`fixhelp`).
+  is ruled (`A1mutcore`), and its fixes are merged (`a1mutcorefix`). Astra's second round over
+  them is being briefed (`A2mutcore`).
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its review owed.
@@ -3624,7 +3623,7 @@ and no phase closes with one outstanding.
     column can stay too wide after the pane narrows. The rest are tests that pass on wrong code, copied
     test setup, exclusion texts and comments that state what the code does not, and two exclusions
     with no manual scenario named. The moves are rustfmt alone
-  - [~] **a1mutcorefix** [after A1mutcore] the accepted concerns, in four slices on SWE-2 Flash Medium
+  - [x] **a1mutcorefix** 2026-12-18, with `fixhelp`'s merge: the accepted concerns, in four slices on SWE-2 Flash Medium
     split by the files they touch, so two can run side by side. The exclusions in `.cargo/` are the
     lead's, edited in each slice's worktree before its commit: `-1`, `-2`, `-3`, `-4` and `-8` go, `-32`'s
     text is corrected, and `-5` and `-6` are only that (each names its manual check, ST-TTL-03 given the
@@ -3654,11 +3653,17 @@ and no phase closes with one outstanding.
       The lead added that wrong version (the listed one panics in the code before the test's assertion).
       The lead's rerun: each of the six wrong versions failed its test, the shell's 350 and `repro`'s 42
       tests pass, clippy and fmt clean (`4cc-studio-temp/sk_fixsidebar/.tmp/lead_verify.log`)
-    - [~] **fixhelp** the help window (`-3`, `-10`, `-15` to `-18`, `-20`, `-21`, `-31`, `-32`), its
-      tests' click and wheel input on `fixwidgets`' helpers, and `sidebar/tests/short_window.rs`' wheel
-      notch too, on SWE-2 Flash Medium in `4cc-studio-temp/sk_fixhelp`; `-3`'s exclusions and `-32`'s
-      texts are the lead's, at its merge
-  - [ ] **A2mutcore** [after a1mutcorefix] Astra's second round, owed by the first's two real inputs
+    - [x] **fixhelp** 2026-12-18 (`c1a61af9d`, the slice `d64528523`): the help window (`-3`, `-10`,
+      `-15` to `-18`, `-20`, `-21`, `-31`, `-32`). Tables are drawn wide, then narrow, so a column that
+      kept its wide width fails, and `-3`'s two width-cap exclusions went; a revisited Messages row must
+      stand inside the pane's visible rect; the results pane passes the query as typed, and the search
+      alone trims it. Its clicks and the sidebar's wheel notch use `fixwidgets`' helpers. The lead folded
+      one more copied lookup (`pane_clip`) and corrected `-32`'s texts: a scroll asked on a grid's sizing
+      pass is kept by the scroll area, and the jump stays pending until the rows are drawn. The lead's
+      rerun: each of the eleven wrong versions failed its test, the help window's 82 and the sidebar's 67
+      tests pass, clippy and fmt clean (`4cc-studio-temp/sk_fixhelp/.tmp/lead_verify.log`)
+  - [~] **A2mutcore** Astra's second round, owed by the first's two real inputs, over the four fix
+    slices' commits; being briefed
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
@@ -3705,13 +3710,14 @@ and no phase closes with one outstanding.
     Common materials' `retain` the sidekick of `tcsurv5` found. The lead's fix measures the Upgrade
     DpFileList dialog's renames box as drawn, which was 3.34 points too tall (`tcsurv1`)
   - [ ] **A1tcsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
-    against the code, the lead's fix in `tcsurv1` included
+    against the code, the lead's fix in `tcsurv1` and the lead's `tcsurvdup` fold (`a4aa47620`) included
   - [x] **tcsurvdup** 2026-12-18, with this line's commit, by the lead: the copied test setup of two
     slices, each scene now built by one helper. The two letter-case picture tests share the renamed
     file's scene (`view/tests/pictures.rs`), the two FTEX portrait tests one compile taking the level
     count (`tests/cli/textures.rs`), and four face tests one `XmlFace` of the player's own files
     (`processing/prefox_face.rs`). The eight tests pass, clippy and fmt clean, and `tend clones` finds
-    no copy. `tcsurv5`'s CLI tests repeat setup in `tests/cli/common_links.rs` too, which `A1tcsurv`'s
+    no copy. Each of the eight wrong versions of `tcsurv2` and `tcsurv6` those tests caught still
+    fails them (`4cc-studio-temp/sk_tcsurv6/.tmp/perturb_tcsurvdup.log`). `tcsurv5`'s CLI tests repeat setup in `tests/cli/common_links.rs` too, which `A1tcsurv`'s
     brief asks Astra to report
   - [x] **fmdlmtl** 2026-12-18, nothing changes: a face folder holding `<stem>.fmdl` and a `.mtl` of the
     same stem, compiled for PES 15-17. `face_contents` converts the FMDL, packs its material set as
