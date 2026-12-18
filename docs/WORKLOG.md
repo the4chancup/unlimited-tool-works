@@ -51,8 +51,6 @@ each line saying what it waits on.
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its first review round
   is ruled (`S1panicfix`) and its fixes are merged (`s1panicfixfix`).
-- The recipe that moves a long file's inline tests to a file of their own has its review round
-  running (`S1movetool`).
 - Astra's round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A1egsurv`), and its fixes are being made (`egsurvfix`); a second Astra round is owed after them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
@@ -3571,7 +3569,8 @@ and no phase closes with one outstanding.
         frame with input. Each wrong version was planted by the sidekick and again by the lead,
         and failed its test (`4cc-studio-temp/sk_mutcore3e/.tmp/lead_verify.log`)
     - [/] **mutcore4** the help window's fourteen, and two to settle; its tests move to a file of
-      their own first. Merged; `S1movetool` owed, and `split` waits for a change to the old tests
+      their own first. Merged, and its recipe's round ruled and fixed (`s1movetoolfix`); `split`
+      waits for a change to the old tests
       - [x] **move** 2026-12-18 (`597a69a69`): its 69 tests moved to `help_window/tests.rs`. The
         file outside the tests is HEAD's but for `mod tests;`, and the tests are the same with
         whitespace set aside, but for two closures whose braces rustfmt dropped
@@ -3579,10 +3578,15 @@ and no phase closes with one outstanding.
         move of a file's inline tests to a `tests.rs` of their own, which the lead had made by a
         scratch script for `mutcore3b`. Each of seven wrong versions of the script failed its
         tests (`.tmp/lead/perturb_movetests.py`), which pass on Windows and Linux
-        - [~] **S1movetool** its one SWE-2 round (a script), running since 2026-12-18 15:56:
-          `4cc-studio-temp/review_s1movetool/.tmp/s1movetool_brief.md`, after `S1panicfix`'s round: review
-          rounds run one after another, each starting as the one before ends (`accounts.md`, the free
-          models' hourly limit)
+        - [x] **S1movetool** 2026-12-18: its one SWE-2 round (a script), ruled
+          (`4cc-studio-temp/review_s1movetool/.tmp/duck_rulings.md`): 6 of 16 groups accepted, 10 rejected
+        - [x] **s1movetoolfix** 2026-12-18, with this line's commit: the round's fixes, by the lead.
+          A `lib.rs` or `main.rs` keeps its tests beside it, as Rust looks for them there, and a file in
+          `src/bin/` or a package's `examples/`, `tests/` or `benches/` is refused. A `}` opening a
+          longer line inside a string no longer reads as the module's end (`ruleset_editor`'s
+          `document.rs` moves). Tests that include a file by a relative path are refused when they
+          would move a folder down (`save_editor`'s `portraits.rs`). Each of nine wrong versions failed
+          its test (`.tmp/lead/perturb_movetoolfix.py`); the tests pass on Windows and Linux
       - [x] **gaps** 2026-12-18 (`a90703a14`, the slice `0f15f1d6d`), on SWE-2 Flash Medium:
         fourteen tests in three new files of `help_window/tests/` by concern. B15 needed a test of its
         own, a second visit to the Messages table. B16 and B17 change nothing a member sees and are
@@ -3847,8 +3851,9 @@ and no phase closes with one outstanding.
       and fmt clean
     - [/] **S2panicfix** [after s1panicfixfix] the second SWE-2 round, owed by the first's five accepted
       with real inputs; then Astra's round (shipped code). Briefed
-      (`4cc-studio-temp/review_panicfix2/.tmp/s2panicfix_brief.md`); it starts when `S1movetool`'s
-      round ends, before `S1fncap`'s, since it reviews shipped code
+      (`4cc-studio-temp/review_panicfix2/.tmp/s2panicfix_brief.md`); it starts when `egsurvfix`'s
+      sidekick ends (no SWE-2.1 round runs beside a Devin sidekick, `accounts.md`), before
+      `S1fncap`'s, since it reviews shipped code
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
