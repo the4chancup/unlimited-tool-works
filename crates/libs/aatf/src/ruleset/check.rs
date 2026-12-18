@@ -26,6 +26,7 @@ impl Ruleset {
     /// medal systems' tiers come after `medal_systems`. The Ruleset
     /// editor calls it on a ruleset being edited, so the rail can mark
     /// the sections its errors sit in.
+    #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
     pub fn check(&self) -> Vec<RuleError> {
         let mut out = Vec::new();
 

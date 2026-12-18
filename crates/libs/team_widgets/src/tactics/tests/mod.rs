@@ -669,6 +669,7 @@ enum Control {
 // own field: one interaction on a fresh fixture, then the record is
 // the fixture with that field alone set.
 #[test]
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn each_settings_control_writes_its_own_field() {
     let mut window = Headless::sized(1400.0, 1100.0);
     // The numbers stay editable on PES 21 only under a ruleset allowing

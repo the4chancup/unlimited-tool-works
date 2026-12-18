@@ -145,6 +145,7 @@ fn bounds(node: &accesskit::Node) -> accesskit::Rect {
 
 // ST-SIDE-10
 #[test]
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn in_a_short_window_the_entries_scroll_between_the_head_and_the_tail() {
     let Shell { mut app, _dir, .. } = shell14();
     let egui_ctx = test_context();

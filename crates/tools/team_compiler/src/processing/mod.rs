@@ -193,6 +193,7 @@ impl TaskBatch {
 /// Runs `task`, the manifest's task number `index`, over `files`, the bytes of every file it
 /// reads. A task that fails commits nothing: its batch has no entries and reports its
 /// `TaskFailure` on its scope (`task_scope`), which is left out of the CPK.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(crate) fn process_task(
     index: usize,
     task: BuildTask,

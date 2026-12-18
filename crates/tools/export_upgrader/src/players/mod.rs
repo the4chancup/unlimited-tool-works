@@ -975,6 +975,7 @@ struct Wearers<'a> {
 /// each is merged into its one wearer's folder (Fox only), or kept shared
 /// with a link. `roster` is the save's wearer map, `None` in loose mode,
 /// where the wearer is the ID's position in the kind's block (step 11).
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn item_folders(
     folders: BTreeMap<String, Vec<&String>>,
     kind: ItemKind,

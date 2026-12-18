@@ -333,6 +333,7 @@ fn a_group_locks_only_the_fields_the_players_do_not_share() {
 // keeps only the last adjacent pair's leaves the field unlocked. Every
 // other field stays the clone teams' shared one.
 #[test]
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn group_locks_compare_every_row_with_the_first() {
     // /gd/'s and 701's players are clones: the B rows' values are written
     // into the save — 17 and 19 at Height 185 and Weight 90, Weak Foot

@@ -155,6 +155,7 @@ impl ParsedAestheticsExport {
     /// `validate`'s body, with the consumer's content findings as issues of
     /// its own: after every folder's own findings and `Common/`'s, before the
     /// cascade, so a dropped target takes its linking players down.
+    #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
     fn validate_with(
         self,
         context: &ValidationContext,

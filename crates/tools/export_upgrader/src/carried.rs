@@ -150,6 +150,7 @@ fn share_text(differing: usize, total: usize) -> String {
 /// What step 7 makes of `files`' `Portraits/`, `Collars/`, `Common/` and
 /// `Logo/` for a team export whose face folders' portraits are
 /// `face_portraits` (slot → input path).
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(crate) fn carried_files(
     files: &[String],
     face_portraits: &BTreeMap<u8, String>,

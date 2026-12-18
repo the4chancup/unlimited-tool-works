@@ -23,6 +23,7 @@ use super::items::{
 };
 use super::labels;
 
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(super) fn emit_tactics(
     out: &mut String,
     tactics: &TacticsSection,
@@ -656,6 +657,7 @@ pub(super) fn instruction_entries(
     Ok(entries)
 }
 
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(super) fn apply_tactics(
     section: &TacticsSection,
     schema: &TacticsSchema,

@@ -65,6 +65,7 @@ fn mtl_text(text: &str) -> Result<(), ConvertError> {
 /// A mesh whose material is hidden (the Fox `invisible` flag) is left out, with no
 /// finding; every mesh hidden is `ConvertError::EveryMeshHidden`. Findings name a mesh by
 /// its IR index, which is not its `.model` index once a hidden mesh before it is left out.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub fn ir_to_model(ir: &CanonicalModel) -> Result<ExportedPreFox, ConvertError> {
     validate(ir)?;
     let mut findings = Vec::new();

@@ -36,6 +36,7 @@ fn check_records(
 // `revision` and the journal's step count together, and a no-change
 // edit moves neither (a change cannot reach the model unrecorded).
 #[test]
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn every_model_change_records_its_steps() {
     let dir = crate::test_support::scratch("journal_changes");
     let path = dir.join("EDIT00000000");

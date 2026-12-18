@@ -191,8 +191,8 @@ exclude_re = [
     # so the accumulated point/direction is unchanged either way. (The gate
     # that indexes the bone group is not equivalent: without a fold remap,
     # an out-of-range unweighted entry panics there.)
-    "retarget/mod\\.rs:247:37: replace > with >=",
-    "retarget/mod\\.rs:264:37: replace > with >=",
+    "retarget/mod\\.rs:248:37: replace > with >=",
+    "retarget/mod\\.rs:265:37: replace > with >=",
     # More model_convert equivalences:
     # `fox_has_hand_weights` in every form. The helper feeds only
     # `needs_conversion`'s Fox branch, which runs for Fox targets (18/19/21)
@@ -203,16 +203,16 @@ exclude_re = [
     # `prefox_has_hand_weights`, is not covered by this argument and its tests
     # kill it, hence the `replace`/` in` prefix keeping `prefox_` out.
     "(replace| in) fox_has_hand_weights",
-    # `blend_direction`'s `sum` guard and `/=` division (retarget/mod.rs:271,
-    # :273) are equivalent in any form: the caller passes the closure's
+    # `blend_direction`'s `sum` guard and `/=` division (retarget/mod.rs:272,
+    # :274) are equivalent in any form: the caller passes the closure's
     # output through `normalized()`, which absorbs any positive scalar —
     # the division changes only the length `normalized()` rewrites. And
-    # `blend`'s `sum > 0.0` -> `>=` (retarget/mod.rs:254) is equivalent: a
+    # `blend`'s `sum > 0.0` -> `>=` (retarget/mod.rs:255) is equivalent: a
     # vertex reaches the blend only when `any_moved`, which requires a
     # positive weight, so `sum` is always positive there.
-    "retarget/mod\\.rs:271:28: replace > with",
-    "retarget/mod\\.rs:273:40: replace /= with \\*=",
-    "retarget/mod\\.rs:254:28: replace > with >=",
+    "retarget/mod\\.rs:272:28: replace > with",
+    "retarget/mod\\.rs:274:40: replace /= with \\*=",
+    "retarget/mod\\.rs:255:28: replace > with >=",
     # pes_savefile equivalences:
     # `fresh_salt`'s `n > 0` -> `n >= 0` is equivalent. It only rehashes
     # chunk 0 as well, so every chunk is still a distinct link of the
@@ -244,7 +244,7 @@ exclude_re = [
     # `!=` -> `==`, is equivalent: the slot set feeds only the `all/` hoist, and an inserted
     # slot has no copies, so wherever the two forms differ ({g1} alone, or no g1) an empty kit
     # already blocks every hoist or there are fewer than two kits.
-    "export_upgrader/src/kits/mod\\.rs:703:42: replace != with ==",
+    "export_upgrader/src/kits/mod\\.rs:704:42: replace != with ==",
     # Every tool's `icon()`: `studio`'s `every_registered_tool_has_a_matching_planned_entry`
     # pins each registered tool's glyph to its `PLANNED` entry, and a run of the tool's own crate
     # does not execute `studio`'s tests (as for `fixtures.rs` above); a mutated glyph fails there.

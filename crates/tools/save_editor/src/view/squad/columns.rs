@@ -473,6 +473,7 @@ pub(super) struct Shown<'a> {
 /// not), and the COM playing styles — a field the schema says the
 /// version does not store left out entirely, as the Stats screen's
 /// gating reads it.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> Vec<Column> {
     let stored = schema_for(version).player_field_set();
     let text =

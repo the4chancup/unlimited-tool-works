@@ -188,6 +188,9 @@ each line saying what it waits on.
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
+- The 200-line limit on a function (`FNCAP`) is on in clippy, each function already past it
+  marked to be split when a change next touches it (`lint`); its SWE-2 round waits for a free
+  Devin session (`S1fncap`).
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
   merged (`a1warnmenufix`); the next waits for the reviewer to be free.
@@ -3576,11 +3579,20 @@ and no phase closes with one outstanding.
   - [ ] **A1mutcore** [after tests] Astra's one round over the slices' tests, the removed
     `end_row()` and the 23 exclusions, each reason read against the code: a wrong one hides a
     mutant the runs should measure
-- [ ] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
+- [/] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
   `clippy::too_many_lines` at that threshold. 50 functions pass it today: 35 outside the tests,
   14 in them, most in the Save editor's, and one example
   (`.tmp/lead/clippy200/out.json`, the lint run over every target). Each is split or carries an
   `#[expect]` with its reason
+  - [x] **lint** 2026-12-18, with this line's commit: the lint on at 200 lines, and each of the
+    50 functions past it carrying an `#[expect]` (CONTRIBUTING "Code style"): each is split, or
+    given the reason it cannot be, when a change next touches it, as the help window's older
+    tests are. Splitting them all now would refactor most tools at once, each owing its review,
+    for code nobody is changing. By the lead, the attributes put in by a script from clippy's
+    own list. `just clippy` passes; with one attribute taken out, and with the limit at 700,
+    clippy failed on `fmdl`
+  - [ ] **S1fncap** [after lint] its one SWE-2 round (the lints' settings, the attributes and the
+    CONTRIBUTING line)
 - [~] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
   DECISIONS that day). Shipped code indexes a slice without a check in 1,886 places
   (`clippy::indexing_slicing`, in `.tmp/lead/clippy60/out.json`), most in `fmdl`, `pes_savefile`, `model_convert`,

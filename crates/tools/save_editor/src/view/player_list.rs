@@ -105,6 +105,7 @@ fn end_layout(
 /// The selector, the filter box, the rows and the quick actions, top to
 /// bottom of the side panel: the list's scroll area takes the height left
 /// above the actions.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     // egui's solid scroll bar stands outside the rows' frame, in a strip
     // (its 4-point gap and 6-point bar) kept at the column's right whether

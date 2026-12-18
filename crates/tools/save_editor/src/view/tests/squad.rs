@@ -830,6 +830,7 @@ fn the_squad_tables_headings() {
 // Captain radio is on in the team's captain's row alone.
 // SE-GUI-95
 #[test]
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn a_row_reads_the_players_values() {
     let path = gd_named("squad_cells");
     let mut file = EditFile::load(&path).unwrap();

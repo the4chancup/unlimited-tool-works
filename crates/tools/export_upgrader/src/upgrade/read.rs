@@ -98,6 +98,7 @@ pub(crate) struct ExportRead {
 /// resolved, planned, its findings collected for the write to send. Writes
 /// nothing and sends no event; a refusal before the write's claim is the
 /// `Err`, an export that cannot be upgraded the `Stopped` finding.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(crate) fn read_export(
     invocation: &Invocation,
     args: &UpgradeArgs,

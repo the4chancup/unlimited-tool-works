@@ -175,6 +175,7 @@ fn refuse_unknown_keys(
 
 /// Builds a config from TOML text: missing sections and keys take the
 /// template's values.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub fn from_toml(text: &str) -> Result<KitConfig, KitConfigError> {
     let root: toml::Table = text.parse().map_err(KitConfigError::Toml)?;
     let mut config = template();

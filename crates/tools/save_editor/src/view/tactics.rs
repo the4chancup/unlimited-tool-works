@@ -196,6 +196,7 @@ pub(super) fn roster_slot(player: Option<&PlayerEntry>) -> RosterSlot {
 
 /// The editor for the selected row's team (a player row's or a team
 /// row's own), under the team view's fields.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     let Some((team_id, version, team)) = selected_team(view) else {
         return;

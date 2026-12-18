@@ -112,6 +112,10 @@ exist yet (every Phase 2 crate), the plan's data-shape rules stand in for one.
 - Iterator chains are fine as long as they read as one sentence; when one stops doing so, name the
   intermediates. A readability guideline, not a `for`-loop rule: never rewrite a `rayon` `par_iter`
   chain into a sequential loop.
+- A function is at most 200 lines, a limit clippy keeps (`too_many_lines`). A function that was
+  already longer when the limit came carries an `#[expect]` saying so. When a change next touches
+  it, it is split, or the `#[expect]` gets the reason it cannot be (a match with one arm per kind,
+  a table of test cases).
 - Early returns over nesting. Small functions with one job. Full-word names; the only abbreviations
   are domain terms (`cpk`, `fmdl`, `fpk`, `ftex`, `mtl`), conventional math/loop names (`i`, `n`,
   `x`/`y`/`z`, `u`/`v`) and the ones std itself uses (`len`, `buf`, `iter`, `ptr`).

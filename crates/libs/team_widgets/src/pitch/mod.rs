@@ -414,6 +414,7 @@ fn lock_to_fielded(tactics: &TeamTactics, view: &mut TacticsView) -> bool {
 /// darkening are as with it off.
 ///
 /// Answers `true` only when `tactics` changed this frame.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub fn pitch(
     ui: &mut egui::Ui,
     id_salt: impl egui::AsIdSalt,

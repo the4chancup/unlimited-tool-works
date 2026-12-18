@@ -96,6 +96,7 @@ pub(super) fn live_result_held(
 /// `marked_field` maps each kind to the field it is about, `None` for the
 /// row- and team-only kinds, one arm per kind.
 #[test]
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn marked_field_maps_every_kind() {
     use aatf::ViolationKind as K;
     use live_marks::MarkedField as F;

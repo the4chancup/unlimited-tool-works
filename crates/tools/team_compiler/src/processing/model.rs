@@ -100,6 +100,7 @@ enum PartTextures {
 /// the game's kit texture folder is left as written and noted once per path as
 /// `fmdl_texture_kit_path` instead: the modded exe swaps the kit textures per match, so a
 /// fixed file there is not the kit the player wears.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(super) fn package(
     folder: &ModelFolder,
     package: ModelPackage,
