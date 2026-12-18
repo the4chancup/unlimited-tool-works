@@ -1436,7 +1436,11 @@ TC-MOD-103 GIVEN slot 05's boots.fmdl naming team_kit in
            THEN both times fmdl_common_path_invalid names slot 05's and slot 06's directories,
                 each text naming team_folder, the upgrader and a Midcup export, and drops their folders, names
                 Common/legs.fmdl's, which is dropped, slot 08's folder following it with
-                link_target_dropped, and no finding names slot 07's model
+                link_target_dropped, and no finding names slot 07's model; GIVEN instead
+                Common/legs.fmdl naming skin in
+                /Assets/pes16/model/character/common/XXX/sourceimages/, WHEN the export is
+                compiled for PES 21 with pass_through on, THEN fmdl_common_path_invalid names
+                its directory and the file is dropped
 TC-MOD-104 GIVEN slot 05's face_high.fmdl naming hair in team_common_folder/, skin in
            Team_Common_Folder/jessie/ and zero in common_folder/, with Common/hair.dds and
            Common/jessie/skin.dds, and a twin export, of the same name, whose model names them
@@ -1465,7 +1469,10 @@ TC-MOD-106 GIVEN slot 05's face_high.fmdl naming dummy_kit in team_common_folder
            WHEN the export is checked for PES 21, then for PES 17
            THEN both times dummy_kit_name_old names slot 05's, 06's and 07's textures, each
                 text naming team_kit and export-upgrader, and drops their folders, and no
-                finding names slot 08's model
+                finding names slot 08's model; GIVEN instead Common/dummy.fmdl naming team_kit
+                in team_common_folder/, WHEN the export is compiled for PES 21 with
+                pass_through on, THEN dummy_kit_name_old names
+                team_common_folder/dummy_kit.dds and the file is dropped
 TC-MOD-107 GIVEN slot 05's face_high.fmdl naming u0XXXp1.dds in team_common_folder/ and the
            game-supplied ./dummy_u0XXXp1.dds and team_common_folder/u0XXXp1/team_kit_srm.dds,
            slot 06's face_high.model whose face_high.mtl names ./u0714g1.dds twice,
@@ -1479,7 +1486,13 @@ TC-MOD-107 GIVEN slot 05's face_high.fmdl naming u0XXXp1.dds in team_common_fold
                 ./u0714g1.dds (once) and ./dummy_u0714p1.dds, each text naming
                 export-upgrader, and drops both folders; no kit_token_old names a
                 game-supplied path in an FMDL or into the team's Common in a .mtl, slot 07's
-                model, Faces/Round or the collar
+                model, Faces/Round or the collar; GIVEN instead a Common .mtl naming
+                u0714g1.dds and an FMDL naming u0XXXp1.dds in team_common_folder/, WHEN the
+                export is compiled for PES 21 with pass_through on, THEN kit_token_old names
+                both references and drops both folders; GIVEN instead common/parts.fmdl,
+                the export's Common folder spelled in lower case, naming u0XXXp1.dds in
+                team_common_folder/, WHEN the export is compiled for PES 21, THEN
+                kit_token_old names its reference and drops the file
 TC-MOD-108 GIVEN slot 05 linking the shared face folder Faces/Round, whose face.xml lists its
            face_high.model alone, slot 05 holding the stock PES 17 cap model as its own
            hair_high_win32.model, with the cap's .mtl as hair.mtl, and Faces/Round the cap
@@ -1592,7 +1605,11 @@ TC-TEX-11  GIVEN slot 06 holding a face model naming hair and hair.dds.common, n
            THEN the first reports no texture or link finding and the model's hair path names
                 /Assets/pes16/model/character/common/714/sourceimages/; the second reports
                 common_link_missing and drops the folder; so does the third, the link naming
-                Common/jessie/hair.dds, which no installed CPK holds
+                Common/jessie/hair.dds, which no installed CPK holds; GIVEN instead a linked
+                shared face folder's jessie/ holding a texture link standing for a
+                Common/jessie/hair.dds an earlier installed CPK holds, WHEN the export is
+                compiled for PES 21, THEN no texture finding is reported and no link finding
+                names the texture link
 TC-TEX-12  GIVEN slot 05's face model naming hair, with hair.png.common, and Common/hair.png of
            3x3 pixels; and another export whose slot 05 links hair.dds.common to a
            Common/hair.dds whose header reads but whose pixel data is cut short (or a BC6H
@@ -1762,7 +1779,10 @@ TC-XML-07  GIVEN a .mtl whose mesh-used material names a missing texture, and an
                 PES 21)
            THEN mtl_texture_not_found is a Warning on the first and mtl_texture_unused_missing
                 an Info on the second, both folders kept (on PES 21 the converted model
-                written)
+                written); GIVEN instead a Common model the run drops whose .mtl names a
+                missing texture, WHEN the export is compiled for PES 17, THEN
+                mtl_texture_unused_missing is reported for the .mtl and no
+                model_material_undefined names the model
 TC-XML-08  GIVEN slot 05 holding face_high.model binding material "skin" and no readable .mtl
            defining that name (a Common one the check drops counts as none)
            WHEN the export is checked or compiled for PES 17
@@ -2194,7 +2214,12 @@ TC-CMN-22  GIVEN Common/jessie/hair.dds, and slot 05 holding face_high.fmdl, jes
                 jessie/boots.fmdl naming skin, jessie/skin.dds.common and a skin.dds of its own,
                 with Common/jessie/skin.dds, compiled for PES 17, THEN the boots' .mtl names
                 model/character/uniform/common/<team>/jessie/skin.dds: the subfolder's link
-                comes before the slot's own texture, as a texture in jessie/ itself would
+                comes before the slot's own texture, as a texture in jessie/ itself would;
+                GIVEN instead a texture link whose Common target the run drops, slot 05's
+                own jessie/skin.dds.common on PES 17 or a linked shared face folder's on
+                PES 21, and a .mtl naming the texture's path, WHEN the export is compiled,
+                THEN the target's finding and link_target_dropped are reported and no
+                mtl_texture finding names the path
 TC-CMN-23  GIVEN Common/jessie/hair_high.model with Common/jessie/hair_high.mtl naming
            ./sub/hair.dds, Common/jessie/sub/hair.dds and Common/jessie/hair.dds of other
            bytes, and slot 05 holding face_high.model and jessie/hair_high.model.common

@@ -27,7 +27,7 @@ use crate::deploy::templates_folder;
 use crate::models::face_package;
 use crate::prefox_faces::{
     CLEAN, card_materials, card_model, compile_pes17, face_cpk, face_folder, materials_naming,
-    nested_entries, sampler_paths, small_dds,
+    materials_with_texture, nested_entries, sampler_paths, small_dds,
 };
 use crate::{
     CLEAN_PLAYER, clean_model, command_args, findings_of, uncompressed_dds, uncompressed_dds_at,
@@ -1905,17 +1905,6 @@ fn a_common_subfolder_texture_an_earlier_installed_cpk_holds_is_found() {
     assert!(packed_hair.is_empty(), "{packed_hair:?}");
 }
 
-/// The card-head material set with its one texture path, `./texture.dds`, replaced by
-/// `path`.
-fn mtl_naming(path: &str) -> Vec<u8> {
-    let text = String::from_utf8(crate::prefox_faces::pre_fox_fixture(
-        "cardhead_materials.mtl",
-    ))
-    .unwrap();
-    assert!(text.contains("./texture.dds"), "{text}");
-    text.replace("./texture.dds", path).into_bytes()
-}
-
 // TC-TEX-11
 #[test]
 fn a_common_mtl_s_stem_a_player_s_link_supplies_from_an_installed_cpk_reports_nothing() {
@@ -1930,7 +1919,7 @@ fn a_common_mtl_s_stem_a_player_s_link_supplies_from_an_installed_cpk_reports_no
     sandbox.write(&format!("{export}/Common/jessie/body.model"), &card_model());
     sandbox.write(
         &format!("{export}/Common/jessie/body.mtl"),
-        &mtl_naming("hair.dds"),
+        &materials_with_texture("hair.dds"),
     );
     sandbox.complete(export);
     install_names(
@@ -2825,17 +2814,28 @@ fn a_dds_of_a_kind_the_decoder_refuses_in_common_drops_that_file_alone() {
     assert_eq!(common, ["#windx11/hair.ftex"], "hair kept, bumps left out");
 }
 
+/// A BC3 block of one opaque colour: the alpha block first, both its endpoints 255, then
+/// the colour block with both endpoints `rgb565`, so every texel decodes to it.
+fn bc3_solid_block(rgb565: u16) -> [u8; 16] {
+    let [lo, hi] = rgb565.to_le_bytes();
+    [255, 255, 0, 0, 0, 0, 0, 0, lo, hi, lo, hi, 0, 0, 0, 0]
+}
+
 /// Compiles a PES 2021 export whose one portrait is a 128x128 BC3 FTEX of `levels` levels,
-/// zero blocks, and asserts it goes out as a BC3 DDS with the full mip chain it
-/// regenerates, not the levels the source carries. A portrait's sides must be powers of
-/// two whatever its level count (`texture_not_pow2`), so not `small_dds()`'s 12x12.
+/// the base level red and each authored level blue, and asserts it goes out as a BC3 DDS
+/// with the full mip chain it regenerates, not the levels the source carries. A portrait's
+/// sides must be powers of two whatever its level count (`texture_not_pow2`), so not
+/// `small_dds()`'s 12x12.
 fn an_ftex_portrait_goes_out_with_the_full_mip_chain(sandbox_name: &str, levels: u32) {
     let sandbox = Sandbox::new(sandbox_name);
     let export = "co Midcup Portrait";
     let mut dds = ftex::dds::header_bytes(PixelFormat::Bc3, 128, 128, levels);
-    let mut side = 128;
-    for _ in 0..levels {
-        dds.extend_from_slice(&vec![0; side * side]);
+    let mut side = 128usize;
+    for level in 0..levels {
+        let block = bc3_solid_block(if level == 0 { 0xF800 } else { 0x001F });
+        for _ in 0..side * side / 16 {
+            dds.extend_from_slice(&block);
+        }
         side /= 2;
     }
     // The color space does not change the pixels; the encoder gives every Fox texture this one.
@@ -2881,6 +2881,20 @@ fn an_ftex_portrait_goes_out_with_the_full_mip_chain(sandbox_name: &str, levels:
     assert_eq!((decoded.width, decoded.height), (width, height));
     let full_chain = width.max(height).ilog2() + 1;
     assert_eq!(decoded.mips.len(), usize::try_from(full_chain).unwrap());
+    // The second mip is regenerated from the base level: the authored second level's
+    // blue never reaches the output, whose every mip is the base level's red.
+    let base: [u8; 4] = decoded.mips[0][..4].try_into().unwrap();
+    assert!(
+        decoded
+            .mips
+            .get(1)
+            .unwrap()
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .all(|pixel| *pixel == base),
+        "the second mip is not the base level's colour"
+    );
 }
 
 // TC-TEX-15

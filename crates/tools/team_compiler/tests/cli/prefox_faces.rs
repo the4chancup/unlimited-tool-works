@@ -53,10 +53,15 @@ pub(crate) fn card_materials() -> Vec<u8> {
 /// The card-head template's material set, its one texture path `./texture.dds` renamed to
 /// `./<stem>.dds`.
 pub(crate) fn materials_naming(stem: &str) -> Vec<u8> {
+    materials_with_texture(&format!("./{stem}.dds"))
+}
+
+/// The card-head template's material set, its one texture path `./texture.dds` replaced by
+/// `path` as written.
+pub(crate) fn materials_with_texture(path: &str) -> Vec<u8> {
     let text = String::from_utf8(pre_fox_fixture("cardhead_materials.mtl")).unwrap();
     assert!(text.contains("./texture.dds"), "{text}");
-    text.replace("./texture.dds", &format!("./{stem}.dds"))
-        .into_bytes()
+    text.replace("./texture.dds", path).into_bytes()
 }
 
 /// The texture paths of the `.mtl` `bytes`, each its directory then its file name.

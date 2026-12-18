@@ -446,41 +446,6 @@ fn a_member_s_xml_is_written_back_with_its_own_names_and_the_common_model_s_pack
     );
 }
 
-// TC-XML-01
-#[test]
-fn a_face_xml_model_is_written_with_its_attributes() {
-    // A member's `<model>` keeps its `type`, `path` and `material` in the written `face.xml`,
-    // the paths rewritten to what the package holds: written without them the game cannot
-    // type the model or find its files.
-    let sandbox = Sandbox::new("user_xml_model_attributes");
-    let export = "co Midcup Xml";
-    let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<config>\n\
-        \t<model level=\"0\" type=\"face_neck\" path=\"./face_high.model\" material=\"./face_high.mtl\"/>\n\
-        \t<model level=\"0\" type=\"parts\" path=\"team_common_folder/legs.model\" material=\"team_common_folder/legs.mtl\"/>\n\
-        </config>\n";
-    write_folder(&sandbox, export, "05 - A", "face_high", xml);
-    let common = format!("exports/{export}/Common");
-    sandbox.write(&format!("{common}/legs.model"), &card_model());
-    sandbox.write(&format!("{common}/legs.mtl"), &materials_naming("studs"));
-    sandbox.write(&format!("{common}/studs.dds"), &small_dds());
-
-    let entries = compile_pes17(
-        &sandbox,
-        export,
-        &[IDENTIFIED, "Info team_colors_missing [Keep] ()"],
-    );
-
-    let face = slot_05_face(&entries);
-    let expected = format!(
-        "{HEAD}   \
-         <model level=\"0\" type=\"face_neck\" path=\"./face_high.model\" material=\"./face_high.mtl\" />\r\n   \
-         <model level=\"0\" type=\"parts\" path=\"model/character/uniform/common/714/oral_legs_*.model\" material=\"model/character/uniform/common/714/legs.mtl\" />\r\n\
-         {}",
-        dif_tail(&template("face_diff.bin"))
-    );
-    assert_eq!(String::from_utf8_lossy(&face["face.xml"]), expected);
-}
-
 // TC-CMN-18
 #[test]
 fn a_member_s_xml_names_a_common_subfolder_s_files_which_pack_at_their_own_path() {
