@@ -310,6 +310,70 @@ mod tests {
         (inner, outer, title_rect(&nodes, title))
     }
 
+    /// The button centred on the dialog page's middle, the page drawn over
+    /// it when `page`: the button's response and the page's rect. The
+    /// button is wider than the page so the hit test's covering rule,
+    /// which hides a widget another layer's rect fully contains, leaves it
+    /// in.
+    fn under_page(ui: &mut egui::Ui, page: bool) -> (egui::Response, Option<egui::Rect>) {
+        let centre = egui::pos2(480.0, 360.0);
+        let under = ui
+            .scope_builder(
+                egui::UiBuilder::new().max_rect(egui::Rect::from_center_size(
+                    centre,
+                    egui::vec2(800.0, 30.0),
+                )),
+                |ui| ui.add(egui::Button::new("Under").min_size(egui::vec2(800.0, 30.0))),
+            )
+            .inner;
+        let page_rect = page.then(|| {
+            dialog_page(ui, egui::Id::unique(PAGE_ID), "The page", |ui| {
+                ui.add_space(80.0);
+            })
+            .response
+            .rect
+        });
+        (under, page_rect)
+    }
+
+    /// A click over the button `under_page` draws — at its centre, or, when
+    /// `page`, just inside the page's left edge where the page's own sense,
+    /// not the hit test's covering rule, is what keeps the click: whether
+    /// the button's response reports it.
+    fn click_reaches(ctx: &egui::Context, page: bool) -> bool {
+        let screen = egui::vec2(960.0, 720.0);
+        let mut last = None;
+        let mut run = |inputs: &[Vec<egui::Event>]| {
+            for events in inputs {
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen)),
+                    events: events.clone(),
+                    ..Default::default()
+                };
+                let output = ctx.run_ui(input, |ui| last = Some(under_page(ui, page)));
+                output.drop_without_applying_deltas();
+            }
+            last.take().expect("contents ran")
+        };
+        let (button, page_rect) = run(&[Vec::new(), Vec::new()]);
+        let pos = page_rect.map_or_else(
+            || button.rect.center(),
+            |rect| egui::pos2(rect.left() + 2.0, rect.center().y),
+        );
+        let at = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        run(&[
+            vec![egui::Event::PointerMoved(pos), at(true)],
+            vec![at(false)],
+        ])
+        .0
+        .clicked()
+    }
+
     /// Asserts `actual` is `expected` within half a point, naming the edge.
     fn assert_near(actual: f32, expected: f32, edge: &str) {
         assert!(
@@ -486,5 +550,20 @@ mod tests {
             ui.label("PES 2021");
         });
         assert_near(outer.width(), 360.0, "the page's width");
+    }
+
+    // A click inside a dialog page's frame is the page's own, as a modal's
+    // would be: what the page covers does not see it. Without the page's
+    // click sense the click falls through to the button beneath.
+    #[test]
+    fn a_click_inside_a_dialog_page_does_not_reach_what_lies_under_it() {
+        assert!(
+            click_reaches(&context(), false),
+            "premise: with no page drawn the click reaches the button"
+        );
+        assert!(
+            !click_reaches(&context(), true),
+            "the page keeps the click from the button beneath"
+        );
     }
 }

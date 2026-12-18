@@ -47,6 +47,9 @@ mod tests {
     fn the_ink_lies_inside_the_box_and_a_leading_space_shifts_it_by_its_advance() {
         let [bare, spaced, blank] = galleys(["H", " H", "  "]);
         let ink = ink_span(&bare);
+        // The ink has a width of its own: measured backwards it would be
+        // empty, and text placed by it would collapse onto its left edge.
+        assert!(ink.max > ink.min, "an H's ink has width: {ink:?}");
         // Its left bearing puts the ink in from the box; the bitmap's
         // rounding can end it on the box's right edge.
         assert!(
