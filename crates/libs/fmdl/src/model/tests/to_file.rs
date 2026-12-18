@@ -52,6 +52,26 @@ fn shared_uv_maps_write_their_data_once() {
 }
 
 #[test]
+fn a_string_used_twice_is_written_once() {
+    // The string table de-duplicates: two groups with the same name store
+    // it in one string record, not one per use.
+    let mut model = grouped_model(
+        vec![mesh_with(plain_vertices()), mesh_with(plain_vertices())],
+        vec![vec![0], vec![1]],
+    );
+    model.mesh_groups[1].name = model.mesh_groups[0].name.clone();
+    let file = model.to_file().unwrap();
+    let name = &model.mesh_groups[0].name;
+    let records = file
+        .strings
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| file.string(*index).unwrap() == name.as_str())
+        .count();
+    assert_eq!(records, 1);
+}
+
+#[test]
 fn written_layout_facts() {
     let highneck = model(HIGHNECK);
     let written = highneck.to_file().unwrap();
@@ -271,32 +291,36 @@ fn vertex_and_bone_group_limits() {
     assert!(matches!(model.to_file(), Err(FmdlError::TooManyBones(33))));
 }
 
+/// The file written for one three-vertex mesh carrying these UV maps at these precisions.
+fn write_uv_maps(uvs: Vec<Vec<[f32; 2]>>, precision: Vec<bool>) -> FmdlFile {
+    grouped_model(
+        vec![mesh_with(MeshVertices {
+            positions: vec![[0.0, 0.0, 0.0]; 3],
+            uvs,
+            uv_high_precision: precision,
+            ..MeshVertices::default()
+        })],
+        vec![vec![0]],
+    )
+    .to_file()
+    .unwrap()
+}
+
+/// The vertex-format offsets of the file's UV maps (datum types 8 to 11), in map order.
+fn uv_offsets(file: &FmdlFile) -> Vec<u16> {
+    file.vertex_formats
+        .iter()
+        .filter(|record| (8..=11).contains(&record.datum_type))
+        .map(|record| record.offset)
+        .collect()
+}
+
 #[test]
 fn identical_uv_maps_share_one_offset() {
     let map = vec![[0.5, 0.5]; 3];
-    let write = |uvs: Vec<Vec<[f32; 2]>>, precision: Vec<bool>| {
-        grouped_model(
-            vec![mesh_with(MeshVertices {
-                positions: vec![[0.0, 0.0, 0.0]; 3],
-                uvs,
-                uv_high_precision: precision,
-                ..MeshVertices::default()
-            })],
-            vec![vec![0]],
-        )
-        .to_file()
-        .unwrap()
-    };
-    let uv_offsets = |file: &FmdlFile| {
-        file.vertex_formats
-            .iter()
-            .filter(|record| record.datum_type == 8 || record.datum_type == 9)
-            .map(|record| record.offset)
-            .collect::<Vec<_>>()
-    };
 
     // Two identical maps at the same precision share one entry in the buffer.
-    let shared = write(vec![map.clone(), map.clone()], vec![false, false]);
+    let shared = write_uv_maps(vec![map.clone(), map.clone()], vec![false, false]);
     assert_eq!(uv_offsets(&shared), &[0, 0]);
     let data = shared
         .mesh_formats
@@ -306,7 +330,7 @@ fn identical_uv_maps_share_one_offset() {
     assert_eq!(data.buffer_offset_increment, 4);
 
     // Identical values at different precisions are two entries.
-    let mixed = write(vec![map.clone(), map.clone()], vec![true, false]);
+    let mixed = write_uv_maps(vec![map.clone(), map.clone()], vec![true, false]);
     assert_eq!(uv_offsets(&mixed), &[0, 8]);
     let data = mixed
         .mesh_formats
@@ -317,7 +341,7 @@ fn identical_uv_maps_share_one_offset() {
 
     // Different values at the same precision are two entries.
     let other = vec![[0.25, 0.25]; 3];
-    let distinct = write(vec![map, other], vec![false, false]);
+    let distinct = write_uv_maps(vec![map, other], vec![false, false]);
     assert_eq!(uv_offsets(&distinct), &[0, 4]);
     let data = distinct
         .mesh_formats
@@ -328,29 +352,31 @@ fn identical_uv_maps_share_one_offset() {
 }
 
 #[test]
+fn four_uv_maps_sharing_in_pairs_write_each_pair_once() {
+    // A map identical to an earlier one points at the earlier map's bytes;
+    // with two distinct pairs the file holds each pair's data once.
+    let first = vec![[0.5, 0.5]; 3];
+    let second = vec![[0.25, 0.25]; 3];
+    let file = write_uv_maps(
+        vec![first.clone(), first, second.clone(), second],
+        vec![false; 4],
+    );
+    let offsets = uv_offsets(&file);
+    assert_eq!(offsets.len(), 4);
+    assert_eq!(offsets[0], offsets[1]);
+    assert_eq!(offsets[2], offsets[3]);
+    assert_ne!(offsets[0], offsets[2]);
+}
+
+#[test]
 fn a_minus_zero_uv_does_not_alias_plus_zero() {
     // == would call the maps equal; their bytes are not.
     let mut map = vec![[0.5, 0.5]; 3];
     map[1] = [0.0, 0.0];
     let mut negated = map.clone();
     negated[1] = [-0.0, 0.0];
-    let file = grouped_model(
-        vec![mesh_with(MeshVertices {
-            positions: vec![[0.0, 0.0, 0.0]; 3],
-            uvs: vec![map, negated],
-            uv_high_precision: vec![true, true],
-            ..MeshVertices::default()
-        })],
-        vec![vec![0]],
-    )
-    .to_file()
-    .unwrap();
-    let offsets: Vec<_> = file
-        .vertex_formats
-        .iter()
-        .filter(|record| record.datum_type == 8 || record.datum_type == 9)
-        .map(|record| record.offset)
-        .collect();
+    let file = write_uv_maps(vec![map, negated], vec![true, true]);
+    let offsets = uv_offsets(&file);
     assert_eq!(offsets.len(), 2);
     assert_ne!(offsets[0], offsets[1]);
     let back = Model::from_file(&file).unwrap();
@@ -516,6 +542,18 @@ fn written_record_details() {
         assert_eq!(record.unknown_0x06, -1);
     }
     assert_eq!(&file.block_20[0].bytes[28..32], &(-1i32).to_le_bytes());
+    assert_eq!(file.levels_of_detail.len(), 1);
+    assert_eq!(file.levels_of_detail[0].lod_count, 1);
+    assert_eq!(file.block_18.len(), 1);
+    assert_eq!(file.block_18[0].bytes, [0; 8]);
+    assert_eq!(file.block_20.len(), 1);
+    let ones = [
+        1.0f32.to_le_bytes(),
+        1.0f32.to_le_bytes(),
+        1.0f32.to_le_bytes(),
+    ]
+    .concat();
+    assert_eq!(&file.block_20[0].bytes[4..16], ones.as_slice());
 }
 
 #[test]
@@ -554,6 +592,29 @@ fn the_extension_tail_tracks_the_headers() {
     model.meshes[0].has_antiblur_meshes = true;
     let file = model.to_file().unwrap();
     assert!(file.extension_tail().starts_with(b"X-FMDL-Extensions: \n"));
+}
+
+#[test]
+fn the_extension_text_ends_with_a_nul() {
+    // The header text is one NUL-terminated string after the last string
+    // table entry; without the terminator a reader runs the text on into
+    // whatever follows the table.
+    let mut model = plain_model();
+    model.meshes[0].has_antiblur_meshes = true;
+    let file = model.to_file().unwrap();
+    assert!(file.extension_tail().starts_with(b"X-FMDL-Extensions: \n"));
+    assert_eq!(file.string_table.as_deref().unwrap().last(), Some(&0));
+}
+
+#[test]
+fn unknown_extension_flags_survive_a_write() {
+    // A flag the reader does not know is kept verbatim, so a rewrite does
+    // not silently drop it from the file's extension header.
+    let mut model = plain_model();
+    model.extensions.other = vec!["custom".to_owned()];
+    let file = model.to_file().unwrap();
+    let again = Model::from_file(&file).unwrap();
+    assert_eq!(again.extensions.other, ["custom"]);
 }
 
 #[test]

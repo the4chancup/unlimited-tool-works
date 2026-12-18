@@ -107,7 +107,6 @@ impl Model {
         // The constant blocks a written file carries.
         file.block_18.push(Block18Record { bytes: [0; 8] });
         let mut block_20 = [0u8; 128];
-        block_20[0..4].copy_from_slice(&0.0f32.to_le_bytes());
         block_20[4..8].copy_from_slice(&1.0f32.to_le_bytes());
         block_20[8..12].copy_from_slice(&1.0f32.to_le_bytes());
         block_20[12..16].copy_from_slice(&1.0f32.to_le_bytes());

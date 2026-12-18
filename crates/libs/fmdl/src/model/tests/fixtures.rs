@@ -366,6 +366,24 @@ fn a_second_extensions_line_is_not_flags() {
 }
 
 #[test]
+fn a_header_key_padded_with_spaces_still_reads() {
+    // A writer that pads the key before its colon still means the header:
+    // the padded `Custom-Bounding-Box-Meshes` marks mesh 0 exactly as the
+    // unpadded key would.
+    let mut file = plain_model().to_file().unwrap();
+    file.string_table
+        .as_mut()
+        .unwrap()
+        .extend_from_slice(b"X-FMDL-Extensions: \nCustom-Bounding-Box-Meshes : 0\n\0");
+    let model = Model::from_file(&file).unwrap();
+    assert_eq!(
+        model.meshes[0].custom_bounding_box,
+        model.mesh_groups[0].bounding_box
+    );
+    assert!(model.meshes[0].custom_bounding_box.is_some());
+}
+
+#[test]
 fn over_flagged_split_mesh_groups_read_as_ordinary() {
     // Writers also list roots and empty groups in `Split-Mesh-Groups`:
     // a listed group is a container only with a parent and a mesh.
