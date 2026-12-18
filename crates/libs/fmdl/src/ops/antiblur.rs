@@ -208,7 +208,7 @@ fn antiblur_material(source: &MaterialInstance) -> MaterialInstance {
 mod tests {
     use super::*;
     use crate::format::{FmdlFile, MeshVertices};
-    use crate::model::{Bone, BoundingBox, Extensions, Mesh, MeshGroup};
+    use crate::model::{Bone, BoundingBox, Extensions, Mesh, MeshGroup, Texture};
 
     const ORAL: &[u8] = include_bytes!("../../tests/fixtures/addon_oral.fmdl");
     const AU_LOW: &[u8] = include_bytes!("../../tests/fixtures/konami_au_Low_parts.fmdl");
@@ -627,6 +627,43 @@ mod tests {
         assert_eq!(model.mesh_groups[1].name, "child");
         assert_eq!(model.mesh_groups[1].parent, Some(0));
         assert_eq!(model.mesh_groups[1].meshes, vec![1]);
+    }
+
+    // A material whose base texture sampler is not the canonical name
+    // still lends it to the fuzzblock material: the case-insensitive
+    // "base" match finds BASE_TEX behind an unrelated first texture,
+    // where a case-sensitive match would fall back to that first one.
+    #[test]
+    fn a_base_texture_named_in_capitals_is_the_fuzz_material_s_base() {
+        let texture = |file_name: &str| Texture {
+            file_name: file_name.to_owned(),
+            directory: "/Assets/pes16/model/character/".to_owned(),
+        };
+        let mut model = Model {
+            bones: Vec::new(),
+            materials: vec![MaterialInstance {
+                name: "Material".to_owned(),
+                shader: "fox3ddf_blin".to_owned(),
+                technique: "fox3DDF_Blin".to_owned(),
+                textures: vec![
+                    ("Other".to_owned(), texture("other.ftex")),
+                    ("BASE_TEX".to_owned(), texture("base.ftex")),
+                ],
+                parameters: Vec::new(),
+            }],
+            meshes: vec![bare_mesh(0, false)],
+            mesh_groups: vec![group("group", None, vec![0], false)],
+            extensions: Extensions::default(),
+            bone_matrices: None,
+        };
+        model.meshes[0].has_antiblur_meshes = true;
+        encode(&mut model).unwrap();
+
+        assert_eq!(model.materials.len(), 2);
+        assert_eq!(
+            model.materials[1].textures[0],
+            ("Base_Tex_SRGB".to_owned(), texture("base.ftex"))
+        );
     }
 
     // When the emptied split-mesh group was the last one, no

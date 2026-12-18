@@ -706,3 +706,226 @@ fn coincident_vertices_share_the_mapping_key() {
     assert_eq!(model.meshes[0].vertices.positions.len(), count_before);
     assert_eq!(face_tuples(&model.meshes[0]), faces_before);
 }
+
+/// A mesh whose bone group is over the hard limit splits along the bone
+/// chain, each face or loose vertex climbing to every ancestor's bucket:
+/// the first component is the highest ancestor's whole bucket, so it
+/// holds items weighted to bones under the preferred base bone, items
+/// that reach that bucket only by the climb. Without it each bone keeps
+/// only its own items, and the first component shrinks to one bone's.
+///
+/// 33 chain bones, bone 16 named sk_hand_l, one item per bone on bones
+/// 0..=14 and 17..=32: 31 bones used, over the 30-bone soft limit. The
+/// cluster under bone 16 fits alone; each ancestor adds its own bone's
+/// item until bone 1 reaches 30 bones and bone 0 would make 31. An item
+/// is a face when `with_faces`, else a loose vertex, its first corner at
+/// `[bone, 0, 0]`.
+fn an_ancestor_bucket_holds_its_descendants(with_faces: bool) {
+    let bones_used: Vec<usize> = (0..=14).chain(17..=32).collect();
+    let corners: u16 = if with_faces { 3 } else { 1 };
+    let mut vertices = MeshVertices {
+        positions: Vec::new(),
+        normals: Some(Vec::new()),
+        tangents: Some(Vec::new()),
+        colors: Some(Vec::new()),
+        uvs: vec![Vec::new()],
+        uv_high_precision: vec![false],
+        bone_weights: Some(Vec::new()),
+        bone_indices: Some(Vec::new()),
+    };
+    let mut faces = Vec::new();
+    for &bone in &bones_used {
+        let base = vertices.positions.len() as u16;
+        for corner in 0..corners {
+            let position = [bone as f32, f32::from(corner), 0.0];
+            vertices.positions.push(position);
+            push_attrs(&mut vertices, position, [0.0, 0.0]);
+            vertices.bone_weights.as_mut().unwrap().push([255, 0, 0, 0]);
+            vertices
+                .bone_indices
+                .as_mut()
+                .unwrap()
+                .push([bone as u8, 0, 0, 0]);
+        }
+        if with_faces {
+            faces.push([base, base + 1, base + 2]);
+        }
+    }
+    let mesh = Mesh {
+        vertices,
+        faces,
+        bone_group: (0..33).collect(),
+        material: 0,
+        alpha_flags: 0,
+        shadow_flags: 0,
+        has_antiblur_meshes: false,
+        is_antiblur_mesh: false,
+        custom_bounding_box: None,
+    };
+    let mut model = grid_model(mesh, 33);
+    model.bones[16].name = "sk_hand_l".to_owned();
+    assert!(encode(&mut model, None).unwrap());
+
+    assert_eq!(model.meshes.len(), 2);
+    components_under_limits(&model);
+    // The climbed bucket: an item on bone 14 (an ancestor of the base
+    // bone, never under it) and one on bone 20 (inside its subtree).
+    let first = &model.meshes[0].vertices.positions;
+    assert!(first.contains(&[14.0, 0.0, 0.0]));
+    assert!(first.contains(&[20.0, 0.0, 0.0]));
+    // Only bone 0's item is left for the second component.
+    assert!(
+        model.meshes[1]
+            .vertices
+            .positions
+            .contains(&[0.0, 0.0, 0.0])
+    );
+}
+
+#[test]
+fn an_ancestor_bucket_holds_its_descendants_faces() {
+    an_ancestor_bucket_holds_its_descendants(true);
+}
+
+#[test]
+fn an_ancestor_bucket_holds_its_descendants_loose_vertices() {
+    an_ancestor_bucket_holds_its_descendants(false);
+}
+
+/// Two coincident vertices at `[0, 0, 0]` — `a` weighted fully to bone 0,
+/// `b` carrying `b_weights`/`b_indices` — each referenced by a face at
+/// the opposite end of a face list one past the soft face limit, so the
+/// two faces land in different components. Asserts the position is held
+/// by exactly two components, one vertex each: a split key that ignores
+/// part of the bone mapping welds the pair into one equipresent set,
+/// and every component taking either face then emits both copies.
+fn coincident_vertices_split_apart(b_weights: [u8; 4], b_indices: [u8; 4]) {
+    const FILLER_FACES: usize = FACE_LIMIT_SOFT + 2;
+    let mut vertices = MeshVertices {
+        positions: vec![
+            [0.0; 3],
+            [0.0; 3],
+            [1000.0, 0.0, 0.0],
+            [-1000.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 2.0, 0.0],
+            [0.0, 3.0, 0.0],
+        ],
+        normals: Some(Vec::new()),
+        tangents: Some(Vec::new()),
+        colors: Some(Vec::new()),
+        uvs: vec![Vec::new()],
+        uv_high_precision: vec![false],
+        bone_weights: Some(Vec::new()),
+        bone_indices: Some(Vec::new()),
+    };
+    let lane_zero = [255, 0, 0, 0];
+    let zero_lane = [0, 0, 0, 0];
+    for index in 0..vertices.positions.len() {
+        let position = vertices.positions[index];
+        push_attrs(&mut vertices, position, [0.0, 0.0]);
+        vertices.bone_weights.as_mut().unwrap().push(if index == 1 {
+            b_weights
+        } else {
+            lane_zero
+        });
+        vertices.bone_indices.as_mut().unwrap().push(if index == 1 {
+            b_indices
+        } else {
+            zero_lane
+        });
+    }
+    // Face 0 holds vertex `a` at the high-projection end, the last face
+    // holds `b` at the low end, and the filler faces between them share
+    // three middle vertices — past the face limit the two ends cannot
+    // share a component.
+    let mut faces = vec![[0, 2, 4]];
+    faces.extend(std::iter::repeat_n([4, 5, 6], FILLER_FACES));
+    faces.push([1, 3, 6]);
+    let mesh = Mesh {
+        vertices,
+        faces,
+        bone_group: (0..40).collect(),
+        material: 0,
+        alpha_flags: 0,
+        shadow_flags: 0,
+        has_antiblur_meshes: false,
+        is_antiblur_mesh: false,
+        custom_bounding_box: None,
+    };
+    let mut model = grid_model(mesh, 40);
+    assert!(encode(&mut model, None).unwrap());
+
+    let holders: Vec<usize> = model
+        .meshes
+        .iter()
+        .enumerate()
+        .filter(|(_, mesh)| mesh.vertices.positions.contains(&[0.0; 3]))
+        .map(|(index, _)| index)
+        .collect();
+    assert_eq!(holders.len(), 2);
+    for &holder in &holders {
+        assert_eq!(
+            model.meshes[holder]
+                .vertices
+                .positions
+                .iter()
+                .filter(|position| **position == [0.0; 3])
+                .count(),
+            1
+        );
+    }
+}
+
+// Coincident vertices weighted to different bones are different
+// equipresent sets even at the same position: their faces sort to
+// opposite ends of the fragment order, so each component holds one copy.
+#[test]
+fn coincident_vertices_on_different_bones_split_apart() {
+    coincident_vertices_split_apart([255, 0, 0, 0], [1, 0, 0, 0]);
+}
+
+// Coincident vertices whose lanes name the same bone but carry different
+// weights are still different equipresent sets: the weight is part of
+// the split key, so each component again holds one copy.
+#[test]
+fn coincident_vertices_with_different_weights_split_apart() {
+    coincident_vertices_split_apart([128, 0, 0, 0], [0, 0, 0, 0]);
+}
+
+// One position copied past the soft vertex limit is a single
+// equipresent set no fragment can hold: encode refuses the mesh rather
+// than emit an over-limit component.
+#[test]
+fn a_vertex_copied_past_the_soft_limit_is_refused() {
+    let mut vertices = MeshVertices {
+        positions: Vec::new(),
+        normals: Some(Vec::new()),
+        tangents: Some(Vec::new()),
+        colors: Some(Vec::new()),
+        uvs: vec![Vec::new()],
+        uv_high_precision: vec![false],
+        bone_weights: None,
+        bone_indices: None,
+    };
+    for _ in 0..65536 {
+        vertices.positions.push([0.0; 3]);
+        push_attrs(&mut vertices, [0.0; 3], [0.0, 0.0]);
+    }
+    let mesh = Mesh {
+        vertices,
+        faces: vec![[0, 1, 2]],
+        bone_group: Vec::new(),
+        material: 0,
+        alpha_flags: 0,
+        shadow_flags: 0,
+        has_antiblur_meshes: false,
+        is_antiblur_mesh: false,
+        custom_bounding_box: None,
+    };
+    let mut model = grid_model(mesh, 0);
+    assert_eq!(
+        encode(&mut model, None),
+        Err(FmdlError::TooManyVertices(65536))
+    );
+}
