@@ -91,7 +91,9 @@ each line saying what it waits on.
   (`CK4258b`) passed its gates and left 7 mutants alive, answered and merged (`BB1FSURV`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1bb1fsurv`), Astra's round owed;
   the pipeline over them and the run's slices passed its gates and left 10 mutants alive (`CK6AE7`), all
   answered (`6AE7SURV`), their SWE-2 round owed. The next checkpoint, over the slices merged since, passed
-  its gates and left 102 mutants alive (`CK08aec2`), to be answered once the VRAM sizes slice has merged.
+  its gates and left 102 mutants alive (`CK08aec2`). Whole-crate runs of both crates have run over the
+  same code since, so their survivors are answered instead: `export_grid`'s are being sorted (`EGSURV`, `sort`),
+  and `team_compiler`'s come once its run under way ends.
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -3607,6 +3609,18 @@ and no phase closes with one outstanding.
     code: a wrong one hides a mutant the runs should measure. It also asks about the comments on
     `help_window.rs`'s pending scroll (in `messages` and where it is cleared): they say a scroll
     asked on a table's sizing pass never reaches the member, while B16's run showed it does
+- [~] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
+  `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
+  crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
+  finding (`CONTRIBUTING.md` "Mutation runs"). It replaces `08AECSURV`, whose list came from a
+  diff run over older code
+  - [~] **sort** each survivor's bucket with its evidence, by two searches on SWE-2 Flash Medium
+    started 2026-12-18 06:06, in `4cc-studio-temp/egsurv` (`.tmp/egsurv_{a,b}.findings.md`: the
+    legend's, then the cells', the detail's and the grid's), then ruled by the lead
+  - [ ] **tests** [after sort] the missing tests, in slices by file group
+- [ ] **TCSURV** the survivors of `team_compiler`'s next whole-crate mutation run, the one the driver
+  has under way on 2026-12-18, sorted and answered as `EGSURV`'s once it ends. It replaces
+  `08AECSURV`'s part in this crate. The run before it, of 2026-12-16, left 86 missed and 21 untested
 - [/] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
   `clippy::too_many_lines` at that threshold. 50 functions pass it today: 35 outside the tests,
   14 in them, most in the Save editor's, and one example
@@ -9408,14 +9422,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       since, among them `sizes1`, `postruncheckfix`, `toolbar1` and `toolbar2`. Ended 10:18:
                       `0878cca8` passed the checkpoint and the Linux gates; the mutation pass over the diff left
                       102 survivors (`08AECSURV`)
-                      - [ ] **08AECSURV** the 102 mutants that checkpoint missed, each to be answered by a test or a
-                        ruling (listed in `.tmp/pipeline_0878cca8.log` after "missed or timed out"): 84 in
+                      - [x] **08AECSURV** closed 2026-12-18 without a slice: whole-crate runs of `export_grid`
+                        and `team_compiler` on 2026-12-16 measured the same code since, so their survivors are
+                        answered instead (`EGSURV`, `TCSURV`), and this list's log is gone. The list was the
+                        102 mutants that checkpoint missed (`.tmp/pipeline_0878cca8.log`): 84 in
                         `export_grid`, `sizes1`'s code (the Sizes legend's layout arithmetic in `legend.rs`' `sizes`
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
-                        `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip. A
-                        sidekick slice from main past `329ccbfbd` (`sizes2a`'s merge, which changed `cells.rs`,
-                        `check/live.rs` and `lib.rs` too): its line numbers are rechecked there first
+                        `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `e2f1bcd9a` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
