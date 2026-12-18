@@ -531,17 +531,18 @@ fn resolved_layout(resolved: &ResolvedAestheticsExport) -> Layout {
     let export = &resolved.export;
     let mut slots: BTreeMap<usize, Vec<u8>> = BTreeMap::new();
     let referee = matches!(export.roster, ValidatedRoster::Referees(_));
-    match &export.roster {
-        ValidatedRoster::Team(roster) => {
-            for (slot, index) in roster {
-                slots.entry(index.0).or_default().push(slot.get());
-            }
-        }
-        ValidatedRoster::Referees(roster) => {
-            for (slot, index) in roster {
-                slots.entry(index.0).or_default().push(slot.get());
-            }
-        }
+    let pairs: Vec<(u8, usize)> = match &export.roster {
+        ValidatedRoster::Team(roster) => roster
+            .iter()
+            .map(|(slot, index)| (slot.get(), index.0))
+            .collect(),
+        ValidatedRoster::Referees(roster) => roster
+            .iter()
+            .map(|(slot, index)| (slot.get(), index.0))
+            .collect(),
+    };
+    for (slot, index) in pairs {
+        slots.entry(index).or_default().push(slot);
     }
     let mut portrait_files = BTreeMap::new();
     if !referee {
@@ -1267,7 +1268,7 @@ mod tests {
     use crossbeam_channel::unbounded;
     use export_grid::{Cell, CellState, RowBody};
     use pes_version::PesVersion;
-    use studio_core::ExportId;
+    use studio_core::{ExportId, MessageCode};
 
     use super::*;
     use crate::reader::ExportSource;
@@ -1347,6 +1348,16 @@ mod tests {
             .sized("Kits/all/kit_spec.dds", mb)
             .sized("Kits/all/kit_srm.dds", mb)
             .sized("Kits/all/kit_back.dds", mb);
+        checked_source(&export, vram)
+    }
+
+    /// `export` checked as the sizes tests' export is, the deep pass's VRAM map `vram`:
+    /// parsed, validated against Pes 21 and resolved against the tests' teams list, as far
+    /// as it gets — an export the grammar or the list refuses resolves to `None`.
+    fn checked_source(
+        export: &TestExport,
+        vram: Option<BTreeMap<ScopePath, u64>>,
+    ) -> (CheckedSource, TeamsList) {
         let (listing, metadata) = export.listing();
         let parsed = parse_listing(listing, metadata).unwrap();
         let (listing, metadata) = export.listing();
@@ -1360,18 +1371,20 @@ mod tests {
                 installed_portrait_slots: None,
             });
         let teams = TeamsList::parse("ID\tName\n702\t/a/\n").unwrap();
-        let resolved = report.validated.unwrap().resolve_identity(&teams).unwrap();
+        let resolved = report
+            .validated
+            .and_then(|validated| validated.resolve_identity(&teams).ok());
         let checked = CheckedSource {
             source: ExportSource {
                 export_id: ExportId(0),
-                path: "a Midcup Sizes".into(),
+                path: export.name().into(),
                 kind: SourceKind::Folder,
-                file_name: "a Midcup Sizes".to_owned(),
-                display_name: "a Midcup Sizes".to_owned(),
-                team_name: team_name("a Midcup Sizes"),
+                file_name: export.name().to_owned(),
+                display_name: export.name().to_owned(),
+                team_name: team_name(export.name()),
             },
             messages: Vec::new(),
-            resolved: Some(resolved),
+            resolved,
             parsed: Some(parsed),
             team_colors: None,
             kit_menus: BTreeMap::new(),
@@ -1501,5 +1514,66 @@ mod tests {
             }
         }
         assert_eq!(row.label.size.and_then(|size| size.vram), None);
+    }
+
+    // A kit folder the export lists but leaves empty — a placeholder kit — still draws its
+    // cell, and the cell opens that folder: a member double-clicking K1 lands in
+    // `Kits/p1`, not back at the export's root.
+    #[test]
+    fn an_empty_kit_folder_s_cell_opens_that_folder() {
+        let export = TestExport::new("a Midcup Empty Kit", PesVersion::Pes21)
+            .folder("Kits/p1")
+            .sized("Players/03 - A/face.dds", 100);
+        let (checked, teams) = checked_source(&export, None);
+        let row = export_row(checked, &teams).0;
+        let RowBody::Lines(lines) = &row.body else {
+            panic!("the row has cells")
+        };
+        let cell = cell_of(lines, "K1");
+        assert_eq!(
+            cell.open,
+            Some(Open::Folder(
+                Path::new("a Midcup Empty Kit").join("Kits").join("p1")
+            )),
+            "K1 opens its own folder"
+        );
+    }
+
+    // A finding about a file under `PORTRAITS/` — the folder named in capitals — lands on
+    // the portraits cell, as one under `Portraits/` does: a member reading the cell sees
+    // it either way.
+    #[test]
+    fn a_finding_in_a_portraits_folder_named_in_capitals_lands_on_the_portraits_cell() {
+        let export = TestExport::new("a Midcup Portraits", PesVersion::Pes21)
+            .sized("PORTRAITS/05.dds", 100)
+            .sized("Players/05 - A/face.dds", 100);
+        let (mut checked, teams) = checked_source(&export, None);
+        checked.messages.push(Message {
+            code: MessageCode {
+                tool_id: crate::messages::TOOL_ID,
+                code: std::borrow::Cow::Borrowed("portraits_capital_finding"),
+            },
+            severity: Severity::Warning,
+            disposition: Disposition::Keep,
+            scope: Scope::File {
+                export_id: ExportId(0),
+                path: ScopePath::new("PORTRAITS/05.dds").unwrap(),
+            },
+            context: Vec::new(),
+        });
+        let row = export_row(checked, &teams).0;
+        let RowBody::Lines(lines) = &row.body else {
+            panic!("the row has cells")
+        };
+        let Position::Cell(portraits) = &lines[0].groups[1][0] else {
+            panic!("the row has a portraits cell")
+        };
+        let landed = |messages: &[Message]| {
+            messages
+                .iter()
+                .any(|message| message.code.code == "portraits_capital_finding")
+        };
+        assert!(landed(&portraits.messages), "the portraits cell holds it");
+        assert!(!landed(&row.label.messages), "the label does not");
     }
 }

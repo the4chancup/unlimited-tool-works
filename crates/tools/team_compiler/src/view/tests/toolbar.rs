@@ -495,3 +495,96 @@ fn a_later_check_adding_rows_leaves_the_log_open() {
     draw_frames(&mut window, &mut panel, &mut detail, &listed_rows(30), 2);
     assert!(panel.is_expanded());
 }
+
+/// The corner radii of the painted rect drawn exactly over `node`'s bounds (within half a
+/// point): the button's own frame, first in paint order.
+fn painted_corners(window: &Headless, node: &accesskit::Node) -> egui::CornerRadius {
+    let bounds = node.bounds().expect("a widget has bounds");
+    window
+        .shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(shape)
+                if (f64::from(shape.rect.min.x) - bounds.x0).abs() <= 0.5
+                    && (f64::from(shape.rect.min.y) - bounds.y0).abs() <= 0.5
+                    && (f64::from(shape.rect.max.x) - bounds.x1).abs() <= 0.5
+                    && (f64::from(shape.rect.max.y) - bounds.y1).abs() <= 0.5 =>
+            {
+                Some(shape.corner_radius)
+            }
+            _ => None,
+        })
+        .expect("the button's painted rect")
+}
+
+// The split button's shared edge is square — the arrow's left corners and the main
+// part's right ones — so the two read as one control; rounding them would open a notch
+// in the seam a member sees between the arrow and Compile.
+// TC-GUI-11
+#[test]
+fn the_split_button_s_shared_corners_are_square() {
+    let ctx = settings_only_context();
+    let log = RunLog::default();
+    let mut panel = LogPanel::new(TOOL_ID);
+    let mut detail = GridDetail::new();
+    let mut window = Headless::new();
+    // A widget is styled from its state on the frame before, so a second frame paints it.
+    window.frame(Vec::new(), |ui| {
+        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+    });
+    let (_, nodes) = window.frame(Vec::new(), |ui| {
+        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+    });
+    let radius = window
+        .ctx
+        .style_of(window.ctx.theme())
+        .visuals
+        .widgets
+        .inactive
+        .corner_radius;
+    assert!(radius.nw > 0, "premise: the theme rounds its widgets");
+    let arrow = painted_corners(&window, button(&nodes, "\u{23f7}"));
+    assert_eq!((arrow.nw, arrow.sw), (0, 0), "the arrow's shared corners");
+    assert_eq!((arrow.ne, arrow.se), (radius.ne, radius.se));
+    let compile = painted_corners(&window, button(&nodes, "Compile"));
+    assert_eq!(
+        (compile.ne, compile.se),
+        (0, 0),
+        "the main part's shared corners"
+    );
+    assert_eq!((compile.nw, compile.sw), (radius.nw, radius.sw));
+}
+
+// The toolbar's panel does not resize: a press on its top edge, a drag upward and a
+// release leave the Compile button where it was — a member brushing the edge while
+// reaching for the grid would otherwise grow the strip and shift its controls.
+#[test]
+fn the_toolbar_keeps_its_height_when_its_top_edge_is_dragged() {
+    let ctx = settings_only_context();
+    let log = RunLog::default();
+    let mut panel = LogPanel::new(TOOL_ID);
+    let mut detail = GridDetail::new();
+    let mut window = Headless::new();
+    let mut frame = |window: &mut Headless, events| {
+        window
+            .frame(events, |ui| {
+                show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+            })
+            .1
+    };
+    frame(&mut window, Vec::new());
+    let nodes = frame(&mut window, Vec::new());
+    let compile = node_rect(button(&nodes, "Compile")).expect("the Compile button");
+    // The panel's top edge runs just above the button's top, inside the frame's margin.
+    let edge = egui::pos2(640.0, compile.min.y - 2.0);
+    let dragged = egui::pos2(640.0, compile.min.y - 62.0);
+    frame(&mut window, press(edge));
+    frame(&mut window, vec![egui::Event::PointerMoved(dragged)]);
+    frame(&mut window, release(dragged));
+    let nodes = frame(&mut window, Vec::new());
+    assert_eq!(
+        node_rect(button(&nodes, "Compile")),
+        Some(compile),
+        "the drag left the Compile button where it was"
+    );
+}
