@@ -407,14 +407,54 @@ fn the_recent_files_list_the_later_open_first_and_skip_a_deleted_file() {
     let frame = settled(&mut window, &mut restarted, &ctx);
     assert_order(&labels(&frame.nodes), &["saved.4ccrules", "first.4ccrules"]);
 
-    // A listed file deleted is no longer listed.
+    // A listed file deleted is no longer listed once the tool restarts:
+    // a fresh view looks the list up again.
     std::fs::remove_file(&saved).unwrap();
+    let mut restarted = RulesetView::new();
     let frame = settled(&mut window, &mut restarted, &ctx);
     assert!(
         !drawn(&frame.nodes, "saved.4ccrules"),
         "the deleted file is filtered"
     );
     assert!(drawn(&frame.nodes, "first.4ccrules"));
+}
+
+// A member who deletes a recent file while the start page shows it still
+// sees it listed, the page not asking the disk on every frame; a restart
+// looks the list up again and drops it.
+#[test]
+fn a_recent_file_deleted_while_the_page_shows_stays_listed_until_a_restart() {
+    let dir = crate::test_support::scratch("recent_deleted_live");
+    let keep = write_file(&dir, "keep.4ccrules", &valid_file());
+    let gone = write_file(&dir, "gone.4ccrules", &valid_file());
+    let (ctx, _events, mut window, mut view) = fresh();
+    seed_settings(
+        &ctx,
+        &dir,
+        vec![
+            gone.to_string_lossy().into_owned(),
+            keep.to_string_lossy().into_owned(),
+        ],
+    );
+    let frame = settled(&mut window, &mut view, &ctx);
+    assert!(drawn(&frame.nodes, "gone.4ccrules"));
+    assert!(drawn(&frame.nodes, "keep.4ccrules"));
+
+    std::fs::remove_file(&gone).unwrap();
+    let frame = settled(&mut window, &mut view, &ctx);
+    assert!(
+        drawn(&frame.nodes, "gone.4ccrules"),
+        "a file deleted while the page shows stays listed"
+    );
+    assert!(drawn(&frame.nodes, "keep.4ccrules"));
+
+    let mut restarted = RulesetView::new();
+    let frame = settled(&mut window, &mut restarted, &ctx);
+    assert!(
+        !drawn(&frame.nodes, "gone.4ccrules"),
+        "a restarted tool looks the list up again"
+    );
+    assert!(drawn(&frame.nodes, "keep.4ccrules"));
 }
 
 /// The rail's labels in the order the rail shows them, `Custom checks`
@@ -640,12 +680,13 @@ fn a_template_pick_clears_the_refused_open_lines() {
     );
 }
 
-// `window_size`'s smallest default is 1037 × 648; the start page as a
-// modal with ten recent files is ~615 points tall — inside it, but
-// over a window the member resized shorter (the shell sets no
-// minimum). A vertical scroll over the modal then brings its Close
-// back in reach. The window here is the smallest default's width,
-// resized shorter.
+// The start page as a modal with ten recent files is ~615 points tall.
+// The shell keeps a window at 960 × 600 points or more, and under the
+// 1280-point design width the UI zooms down, so the shortest screen a
+// member can meet is 600 points — still under the modal. The harness's
+// 1037 × 500-point screen stands for that with margin, its width giving
+// the modal its room: a vertical scroll over the modal then brings its
+// Close back in reach.
 #[test]
 fn the_start_modal_scrolls_when_it_outgrows_the_screen() {
     let dir = crate::test_support::scratch("start_modal_scroll");
@@ -713,7 +754,8 @@ fn the_start_modal_scrolls_when_it_outgrows_the_screen() {
 }
 
 // The modal's height cap is for a window shrunk under an open modal
-// (the shell sets no minimum): egui bounds a new modal's first frame
+// (the shell's 960 × 600-point minimum still leaves a screen shorter
+// than the modal): egui bounds a new modal's first frame
 // itself (a new `Area` opens at `spacing.default_area_size`, at most
 // the screen), so only then does the cap bind. Scrolled to its end,
 // the modal's last row is back on the screen.

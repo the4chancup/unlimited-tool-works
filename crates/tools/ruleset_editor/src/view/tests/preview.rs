@@ -213,11 +213,44 @@ fn a_replaced_logo_of_the_same_size_marks_its_line() {
         "the replacement marks the whole new line: {:.120?}",
         view.changed
     );
+
+    // The painted line carries the highlight's background, an unchanged
+    // neighbour none: the blue is in the text shape's galley sections.
+    let blue = window.ctx.global_style().visuals.selection.bg_fill;
+    let text_shape = |prefix: &str| {
+        frame
+            .shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(shape) => Some(shape),
+                _ => None,
+            })
+            .find(|shape| shape.galley.job.text.starts_with(prefix))
+            .unwrap_or_else(|| panic!("the painted {prefix:?} line"))
+    };
+    assert!(
+        text_shape("    logo: ")
+            .galley
+            .job
+            .sections
+            .iter()
+            .any(|section| section.format.background == blue),
+        "the replaced logo's line is painted highlighted"
+    );
+    assert!(
+        text_shape("    name: ")
+            .galley
+            .job
+            .sections
+            .iter()
+            .all(|section| section.format.background != blue),
+        "an unchanged line carries no highlight"
+    );
 }
 
 // The panel reserves the separator line's own width at its resizable edge:
-// `width` adds the theme's non-interactive stroke width rounded, so a whole
-// stroke counts and a sub-point one rounds down to nothing.
+// `width` adds the theme's non-interactive stroke width rounded to the
+// nearest point, so a 0.7 stroke counts one point and a 0.3 one none.
 #[test]
 fn the_panels_width_reserves_the_separator_lines_own_width() {
     let mut window = Headless::new();
@@ -231,6 +264,37 @@ fn the_panels_width_reserves_the_separator_lines_own_width() {
         });
         panel
     };
-    // A 2-point stroke stands over a 0.3 one, which rounds down to nothing.
+    // A 2-point stroke stands over a 0.3 one, which rounds to nothing.
     assert_eq!(panel_width(2.0) - panel_width(0.3), 2.0);
+    // A 0.7 stroke rounds up to one point where truncation would drop it.
+    assert_eq!(panel_width(0.7) - panel_width(0.3), 1.0);
+}
+
+/// The bounds of the drawn data-block line starting `prefix`.
+fn block_line_bounds(frame: &Frame, prefix: &str) -> accesskit::Rect {
+    frame
+        .nodes
+        .iter()
+        .find(|node| node.value().is_some_and(|text| text.starts_with(prefix)))
+        .unwrap_or_else(|| panic!("the {prefix:?} line is drawn"))
+        .bounds()
+        .expect("the line's bounds")
+}
+
+// A ruleset whose `name:` line is wider than the preview's 100 columns
+// reads broken onto a second row where the member should scroll sideways.
+#[test]
+fn a_line_wider_than_the_preview_stays_on_one_row() {
+    let (ctx, _events, mut window, mut view) = fresh_blank();
+    // `    name: "` and `",` make the line 13 characters longer than the
+    // name: 150 of them is a 163-column line.
+    edit_ruleset(&mut view, |ruleset| ruleset.name = "x".repeat(150));
+    view.show_preview = true;
+    let frame = settled(&mut window, &mut view, &ctx);
+    let name = block_line_bounds(&frame, "    name:");
+    // One row is ~15 high; a wrap doubles it.
+    assert!(
+        name.y1 - name.y0 < 24.0,
+        "the 163-column line is one row high ({name:?})"
+    );
 }
