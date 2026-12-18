@@ -600,6 +600,12 @@ exclude_re = [
     # for a paragraph whose height equals the pane's to the last bit of an f32, which no window
     # size a person drags to gives.
     "studio_core/src/shell/help_window\\.rs:358:55: replace > with >= in HelpWindow::draw_topic",
+    # studio_core: `messages`' `scroll && !ui.is_sizing_pass()` -> `||` differs only when no scroll
+    # is pending, where clearing it changes nothing, and on a jump's sizing pass. There the table is
+    # laid out at the widths fixed before the grid, as the drawn pass lays it out, and the scroll
+    # area keeps the offset it reached for the drawn pass of the same frame, so the row lands where
+    # it would have.
+    "studio_core/src/shell/help_window\\.rs:678:23: replace && with \\|\\|",
     # studio_core: the `probe` of `pes_process.rs` for a system that is neither Windows nor
     # Linux is compiled on no tested OS, and one of its two mutants, `vec![]`, is the
     # `Vec::new()` it returns. Pinned to that arm: the other two stay measured.

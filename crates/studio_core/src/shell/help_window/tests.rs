@@ -13,6 +13,10 @@ use crate::status::{ActionEffect, Notice, NoticeAction, NoticeKind};
 use crate::tool::{AppPaths, PlannedTool};
 use crate::widgets::LogLine;
 
+mod layout;
+mod navigation;
+mod search;
+
 /// Two chapters with a topic and a catalog row each, as a tool's `help()` yields.
 fn sections() -> Vec<(&'static str, HelpSection)> {
     vec![
