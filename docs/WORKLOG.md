@@ -3775,9 +3775,16 @@ and no phase closes with one outstanding.
     what no run does, B44 among them, now ruled equivalent. Its fixes owe no round. The triage rule in
     CONTRIBUTING's "Mutation runs" now asks for the caller real runs take and the wrong version a
     person would write
-  - [ ] **a1tcsurvfix** [after A1tcsurv] the accepted concerns' fixes, one slice on SWE-2 Flash Medium
-    in its own worktree, each from its ruling's "weighed:" line; with them, the citation audit's flags
-    on `team_compiler`'s tests (`CITFLAGS`)
+  - [ ] **a1tcsurvfix** [after A1tcsurv] the accepted concerns' fixes, each from its ruling's
+    "weighed:" line, in three slices on SWE-2 Flash Medium on disjoint files, each with a
+    `tend perturb_check` list that takes the survivor slices' wrong versions by label and adds the
+    ones each ruling names:
+    - [ ] **a1fixcli** the fixes in `tests/cli/` and the scenarios: -2 to -5, -10, -19, -22 to -27,
+      -31, -37, -38
+    - [ ] **a1fixview** the fixes in the view tests: -1, -6, -8, -9, -14, -16, -17, -28, -29, -34 to
+      -36, -40, -41, -43
+    - [ ] **a1fixrest** the other fixes: -7, -11 to -13, -15, -18, -21, -32, -33, -39, -42, -44, -45,
+      and B44's exclusion
   - [x] **tcsurvdup** 2026-12-18, with this line's commit, by the lead: the copied test setup of two
     slices, each scene now built by one helper. The two letter-case picture tests share the renamed
     file's scene (`view/tests/pictures.rs`), the two FTEX portrait tests one compile taking the level
@@ -3903,10 +3910,8 @@ and no phase closes with one outstanding.
       rather than at the next hour: the second Flash Max review before its first concern, the other two
       with findings written. Each is to be resumed on its session then (`.tmp/resume_{swe21,flashmax1,flashmax2}.sh`;
       sessions `little-painter`, `eastern-estimate`, `unleashed-mask`), all on Flash Max: SWE-2.1 is no
-      longer used, so its session goes on as a Flash Max review. One is resumed at 23:02 and the next as
-      each free-model run ends, so no more than three go at once with Bonsai's two resumed then
-      too: at 21:02 about six such runs went at once, and all of this round's stopped within eight
-      minutes
+      longer used, so its session goes on as a Flash Max review. All three are resumed at 23:02: the
+      limit is a cap on use, not on runs at once, so starting them one by one spends no less of it
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
@@ -11290,7 +11295,12 @@ points there.
   2026-12-12 although the runbook asks for it before every review round over code, lists 80 new
   flags (`snap.out/citations.md`): most in `team_compiler`'s and `export_upgrader`'s tests, the
   rest in `save_editor`, `studio_core` and `export_grid`. Each is ruled into
-  `scripts/gates/citation_rulings.md`; `team_compiler`'s go with `a1tcsurvfix`, the rest crate by crate
+  `scripts/gates/citation_rulings.md`, crate by crate. `a1tcsurvfix` answers the eight Astra named;
+  `team_compiler`'s others are not folded into it, which would double its slices
+  - [ ] **citfixtc** [after a1fixcli, a1fixview] `team_compiler`'s 34 other flags, ruled 2026-12-18 (33
+    accepted, 1 rejected; `.tmp/lead/citflags_tc_rulings.md`): eight GUI scenarios and TC-MOD-29 widened
+    with the cases their tests check, a new scenario for the Launch PES button, ten citations of tests
+    that observe nothing the window shows dropped, and the rows written
 - [ ] **INDEXW** open: on 2026-12-18 at 12:08, `tend commit --merge sk/tcsurv7` failed with git's
   "fatal: unable to write .git/index" after writing the branch's five files into main's working tree,
   with no merge left in progress. The lead put the five back at HEAD (each equal to the branch's) and
