@@ -52,9 +52,9 @@ each line saying what it waits on.
   tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
   the other widgets, the help window, the sidebar and the status bar. Astra's round over them all
   is next.
-- The places most likely to panic on a member's file (`PANICS`): each format's reader is
-  being run over its sample files cut short and with bytes changed, to list where it panics
-  (`census`).
+- The places most likely to panic on a member's file (`PANICS`): each format's reader has run
+  over its sample files cut short and with bytes changed, and none panicked; two places abort the
+  process on a size field read unchecked, and their fix is next.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -138,7 +138,7 @@ each line saying what it waits on.
   joins Astra's third round.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's. The widgets' first round (`A1uwidgets1`) is ruled, 16 of 21 accepted, one on a real
-  input, and its fixes are being made, the decoder's merged (`a1uwidgets1fix`: `a1uw1fix2`, `a1uw1fix3`).
+  input, and its fixes are merged (`a1uwidgets1fix`), their SWE-2 round next.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - The one SWE-2 round on the review round's grouping (`S1swetrio`) ruled, none of its 7 accepted on a
@@ -3665,15 +3665,26 @@ and no phase closes with one outstanding.
     real sample files the tests have (`4cc-studio-temp/panics/.tmp/panics_map.findings.md`).
     Every reader's signature returns a `Result`, and all but `aesthetics_export`'s have sample files. `fpc`
     reads no file, and `model_convert` reads through `fmdl` and `pes_model`
-  - [~] **census** a throwaway test per reader, on SWE-2 Flash Medium
+  - [x] **census** 2026-12-18, a throwaway test per reader, on SWE-2 Flash Medium
     (`4cc-studio-temp/panics/.tmp/brief_census.md`): every sample cut at each length of its
     first 4 KB and at steps beyond, and with single bytes changed; the TOML files members edit
-    by hand lose lines and get values swapped. Each read is caught, and the result is the list
-    of panics by place. A failure: the brief gives a reader about 3 minutes of test time, and
-    `pes_savefile` ran from 03:17 to 07:07, each game version's save 15 to 71 minutes (its progress files' times). Cause
-    not found yet: looked into when the run ends, from its report and step choices
-  - [ ] **fix** [after census] a slice per crate for what the census finds, the cut file that
-    showed each panic kept as a test
+    by hand lose lines and get values swapped. About 1.8 million damaged inputs over fourteen
+    crates: no read panicked, and no cut file did anything but read or fail. Two places abort the
+    process on a changed byte, each asking 8.5 GB for a size field read unchecked: `fmdl`'s
+    `decode_faces` (its face count) and `ftex`'s `ftex_to_dds` (a frame padded to the mip size the
+    header's dimensions give). The results: `brief_census.notes.md` and `census/*.md` beside the
+    brief. A failure: the brief gave a reader about 3 minutes of test time, and `pes_savefile` ran
+    from 03:17 to 07:07, each game version's save 15 to 71 minutes (its progress files' times).
+    Its cause: the brief asked for every cut of the first 4 KB and the byte changes on every
+    sample, whatever its size, and a 10 MB save costs 30 to 60 ms a read in a test build, so each
+    version's 46,000 to 74,000 inputs could not fit the budget; the brief's premise was never run
+    on its largest sample (M6). No control: the census is a one-off, and nothing waited on it but
+    this item
+  - [ ] **fix** [after census] the two places that abort, in one slice: `decode_faces` checks the
+    buffer holds the faces before it sizes their list; `ftex_to_dds` waits for a measurement of
+    whether a real texture ever has a frame shorter than its mip size, which decides between
+    refusing such a frame and bounding the padding. The changed byte that showed each is kept as
+    a test
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
@@ -10622,16 +10633,31 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           every line wider than its 100 columns, where the draft scrolls sideways. The rest: PES 2015-16's 32-bit lineup slots narrowed unchecked at decode, against the decisions log; the
           start page's recent files looked up on disk on every frame; ten tests that pass on wrong code or
           copy their setup; three comments
-          - [~] **a1uwidgets1fix** the round's fixes and one nit, in three slices on disjoint files:
+          - [x] **a1uwidgets1fix** the round's fixes and one nit, in three slices on disjoint files:
             - [x] **a1uw1fix1** 2026-12-18, with this line's commit, by the lead: PES 2015 and 2016's
               32-bit lineup slots are refused at decode when they do not fit the model's byte, no longer
               cut to it (`pes_savefile`), and the tactics wording's target is one closure (`team_widgets`).
               A test of a stored 257 failed on the old code; each of three wrong versions of the fix
               failed it; the two crates' tests pass, clippy and fmt clean. The review sweep now lists
               each added `.exists()` and `metadata(` (`bonsai.toml`), the round's prevention control
-            - [~] **a1uw1fix2** the Ruleset editor's preview and start page, with their tests
-            - [~] **a1uw1fix3** the Ruleset editor's other tests
-          - [ ] **A2uwidgets1** [after a1uwidgets1fix] Astra's next round on the surface, after the fixes'
+            - [x] **a1uw1fix2** 2026-12-18 (`605b16228`, the slice `0f7039caa`), on SWE-2 Flash Medium:
+              the preview draws each line whole, so one wider than its 100 columns scrolls sideways
+              (red on the old code; the templates hold none, the logo's being shortened), and the start
+              page looks the recent files up when their list changes, not every frame. Two tests that
+              passed on wrong code, two comments. The fractional-scale wrap did not reproduce at 15
+              scales, so its test went. The lead's rerun: each of four wrong versions failed its test,
+              the crate's 188 tests pass. No changelog line: few members write a line that wide
+            - [x] **a1uw1fix3** 2026-12-18 (`3c4262add`, the slice `08888c76a`), on SWE-2 Flash Medium: the
+              Ruleset editor's tests that passed on wrong code now read what the member sees (the start
+              page's card, the expander's checkbox, the preview's bar beside its text area), and two new
+              tests hold the preview's fixed edge and its share of a taller pane. The wheel scroll's wait
+              now fails when the scroll never rests, where it fell back to plain draws on every call.
+              The lead made two searches fail when they find nothing, where they returned 0. The lead's
+              rerun: each of five wrong versions failed its test, the crate's 188 tests pass, clippy and
+              fmt clean (`4cc-studio-temp/sk_a1uw1fix3/.tmp/lead_verify.log`)
+          - [ ] **S1a1uwidgets1fix** the fixes' SWE-2 round (shipped code), over `a1uw1fix1` to `a1uw1fix3`;
+            it starts once no Devin sidekick runs
+          - [ ] **A2uwidgets1** [after S1a1uwidgets1fix] Astra's next round on the surface, after the fixes'
             SWE-2 loop
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
