@@ -574,6 +574,18 @@ fn edit_ruleset(view: &mut RulesetView, edit: impl FnOnce(&mut aatf::Ruleset)) {
     edit(&mut view.document.as_mut().expect("a document").ruleset);
 }
 
+/// The start page's embedded template `name`'s ruleset: `start`'s
+/// `templates` parses the seven once, where `aatf::templates` would
+/// compile them again on every call.
+fn template(name: &str) -> aatf::Ruleset {
+    super::start::templates()
+        .iter()
+        .find(|template| template.ruleset.name == name)
+        .unwrap_or_else(|| panic!("a template named {name}"))
+        .ruleset
+        .clone()
+}
+
 /// A fresh context, headless window and view.
 fn fresh() -> (
     ToolContext,
