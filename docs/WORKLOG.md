@@ -54,7 +54,8 @@ each line saying what it waits on.
   is next.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
-  process on a size field read unchecked, and their fix is next.
+  process on a size field read unchecked. Their fix (`fix`) is under way: `fmdl`'s in a slice that
+  also measures how short a real texture's frames get, which decides `ftex`'s.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -93,7 +94,7 @@ each line saying what it waits on.
   answered (`6AE7SURV`), their SWE-2 round owed. The next checkpoint, over the slices merged since, passed
   its gates and left 102 mutants alive (`CK08aec2`). Whole-crate runs of both crates have run over the
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
-  and `team_compiler`'s come once its run under way ends.
+  and `team_compiler`'s run has ended, its 97 survivors being sorted (`TCSURV`, `sort`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -138,7 +139,7 @@ each line saying what it waits on.
   joins Astra's third round.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's. The widgets' first round (`A1uwidgets1`) is ruled, 16 of 21 accepted, one on a real
-  input, and its fixes are merged (`a1uwidgets1fix`), their SWE-2 round next.
+  input, and its fixes are merged (`a1uwidgets1fix`), their SWE-2 round under way (`S1a1uwidgets1fix`).
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - The one SWE-2 round on the review round's grouping (`S1swetrio`) ruled, none of its 7 accepted on a
@@ -3638,9 +3639,12 @@ and no phase closes with one outstanding.
       the crate's 125 tests pass, clippy and fmt clean
   - [ ] **A1egsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
     against the code
-- [ ] **TCSURV** the survivors of `team_compiler`'s next whole-crate mutation run, the one the driver
-  has under way on 2026-12-18, sorted and answered as `EGSURV`'s once it ends. It replaces
-  `08AECSURV`'s part in this crate. The run before it, of 2026-12-16, left 86 missed and 21 untested
+- [~] **TCSURV** the survivors of `team_compiler`'s whole-crate mutation run of 2026-12-17 to 12-18, at
+  `a57457089` (`mutants.rolling/team_compiler/result.json`, ended 08:05): 97 missed, one of them a timeout.
+  Sorted and answered as `EGSURV`'s. It replaces `08AECSURV`'s part in this crate. The run before it, of
+  2026-12-16, left 86 missed and 21 untested
+  - [~] **sort** two searches on SWE-2 Flash Medium, from `4cc-studio-temp/tcsurv` at the run's commit:
+    half A the view, the live check and `lib.rs` (49), half B the rest (48)
 - [/] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
   `clippy::too_many_lines` at that threshold. 50 functions pass it today: 35 outside the tests,
   14 in them, most in the Save editor's, and one example
@@ -3680,11 +3684,13 @@ and no phase closes with one outstanding.
     version's 46,000 to 74,000 inputs could not fit the budget; the brief's premise was never run
     on its largest sample (M6). No control: the census is a one-off, and nothing waited on it but
     this item
-  - [ ] **fix** [after census] the two places that abort, in one slice: `decode_faces` checks the
-    buffer holds the faces before it sizes their list; `ftex_to_dds` waits for a measurement of
-    whether a real texture ever has a frame shorter than its mip size, which decides between
-    refusing such a frame and bounding the padding. The changed byte that showed each is kept as
-    a test
+  - [~] **fix** [after census] the two places that abort: `decode_faces` sizes its face list by
+    what its buffer can hold; `ftex_to_dds` waits for a measurement of whether a real texture ever
+    has a frame shorter than its mip size, which decides between refusing such a frame and
+    bounding the padding. The changed byte that showed each is kept as a test, red on Windows
+    without `unsafe`: the test runner caps each test process at 6 GB, below the 8.5 GB each asks.
+    A SWE-2 Flash Medium slice in `4cc-studio-temp/sk_panicfix` does `fmdl` and the measurement
+    over the 6,594 indexed `.ftex` still on this PC, then stops for the lead's ruling on `ftex`
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
@@ -10639,7 +10645,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               cut to it (`pes_savefile`), and the tactics wording's target is one closure (`team_widgets`).
               A test of a stored 257 failed on the old code; each of three wrong versions of the fix
               failed it; the two crates' tests pass, clippy and fmt clean. The review sweep now lists
-              each added `.exists()` and `metadata(` (`bonsai.toml`), the round's prevention control
+              each added `.exists()` and `metadata(` (`bonsai.toml`), the round's prevention control.
+              The settings files' own read of a player's values (`settings_toml/mod.rs`, `read`) was read
+              for the same narrowing: it refuses a value past a byte, and the nose angle's `expect` holds
+              -1 to 1 by construction, so it is not a finding
             - [x] **a1uw1fix2** 2026-12-18 (`605b16228`, the slice `0f7039caa`), on SWE-2 Flash Medium:
               the preview draws each line whole, so one wider than its 100 columns scrolls sideways
               (red on the old code; the templates hold none, the logo's being shortened), and the start
@@ -10655,8 +10664,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               The lead made two searches fail when they find nothing, where they returned 0. The lead's
               rerun: each of five wrong versions failed its test, the crate's 188 tests pass, clippy and
               fmt clean (`4cc-studio-temp/sk_a1uw1fix3/.tmp/lead_verify.log`)
-          - [ ] **S1a1uwidgets1fix** the fixes' SWE-2 round (shipped code), over `a1uw1fix1` to `a1uw1fix3`;
-            it starts once no Devin sidekick runs
+          - [~] **S1a1uwidgets1fix** the fixes' SWE-2 round (shipped code), over `a1uw1fix1` to `a1uw1fix3`:
+            started 2026-12-18 from `4cc-studio-temp/review_s1uw1fix` at `3c4262add`
           - [ ] **A2uwidgets1** [after S1a1uwidgets1fix] Astra's next round on the surface, after the fixes'
             SWE-2 loop
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
