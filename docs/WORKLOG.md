@@ -52,7 +52,7 @@ each line saying what it waits on.
   tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
   the other widgets, the help window, the sidebar and the status bar. Astra's round over them all
   is ruled (`A1mutcore`), and its fixes are being made in four slices (`a1mutcorefix`), the widgets'
-  first (`fixwidgets`).
+  and the status bar's and settings' first (`fixwidgets`, `fixshell`).
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its review owed.
@@ -3624,15 +3624,19 @@ and no phase closes with one outstanding.
     test setup, exclusion texts and comments that state what the code does not, and two exclusions
     with no manual scenario named. The moves are rustfmt alone
   - [~] **a1mutcorefix** [after A1mutcore] the accepted concerns, in four slices on SWE-2 Flash Medium
-    split by the files they touch, so two can run side by side. The exclusions' texts in `.cargo/` are
-    the lead's, edited in each slice's worktree before its commit (`-5` and `-6` are only that)
+    split by the files they touch, so two can run side by side. The exclusions in `.cargo/` are the
+    lead's, edited in each slice's worktree before its commit: `-1`, `-2`, `-3`, `-4` and `-8` go, `-32`'s
+    text is corrected, and `-5` and `-6` are only that (each names its manual check, ST-TTL-03 given the
+    idle one if it lacks it)
     - [~] **fixwidgets** the widgets and the window's monitor (`-9`, `-11` to `-14`, `-29`, `-30`,
       `-33`, `-34`), with the widget tests' click and wheel input made shared helpers
-    - [ ] **fixshell** the settings' save, the status bar and the settings menu (`-1`, `-2`, `-4`, `-19`,
+    - [~] **fixshell** the settings' save, the status bar and the settings menu (`-1`, `-2`, `-4`, `-19`,
       `-26`, `-28`, `-35`)
     - [ ] **fixsidebar** the sidebar, the report and the session journal (`-8`, `-22` to `-25`, `-27`)
-    - [ ] **fixhelp** [after fixwidgets] the help window (`-3`, `-10`, `-15` to `-18`, `-20`, `-21`,
-      `-31`, `-32`), its tests' click and wheel input on `fixwidgets`' helpers
+    - [ ] **fixhelp** [after fixwidgets, fixsidebar] the help window (`-3`, `-10`, `-15` to `-18`, `-20`,
+      `-21`, `-31`, `-32`), its tests' click and wheel input on `fixwidgets`' helpers, and
+      `sidebar/tests/short_window.rs`' wheel notch too. Its brief is still to write, from
+      `4cc-studio-temp/review_a1mutcore/.tmp/` (the rulings and Astra's report)
   - [ ] **A2mutcore** [after a1mutcorefix] Astra's second round, owed by the first's two real inputs
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
