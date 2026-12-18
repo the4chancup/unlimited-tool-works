@@ -141,7 +141,8 @@ each line saying what it waits on.
   joining that loop's. The widgets' first round (`A1uwidgets1`) is ruled, 16 of 21 accepted, one on a real
   input, and its fixes are merged (`a1uwidgets1fix`). Their SWE-2 round (`S1a1uwidgets1fix`) is ruled, 8 of 10
   accepted, none on a real input, which ends that loop; its fixes are merged (`s1uw1fixfix`), and Astra's
-  second round has run, its rulings next (`A2uwidgets1`).
+  second round is ruled (`A2uwidgets1`), 17 of 21 accepted, one on a real input, so its fixes, their
+  SWE-2 round and a third Astra round are owed.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - The one SWE-2 round on the review round's grouping (`S1swetrio`) ruled, none of its 7 accepted on a
@@ -3902,8 +3903,10 @@ and no phase closes with one outstanding.
       rather than at the next hour: the second Flash Max review before its first concern, the other two
       with findings written. Each is to be resumed on its session then (`.tmp/resume_{swe21,flashmax1,flashmax2}.sh`;
       sessions `little-painter`, `eastern-estimate`, `unleashed-mask`), all on Flash Max: SWE-2.1 is no
-      longer used, so its session goes on as a Flash Max review. Two are resumed at 23:02 and the third
-      once one ends, the trio's own shape: the three at once of 21:02 all stopped within eight minutes
+      longer used, so its session goes on as a Flash Max review. One is resumed at 23:02 and the next as
+      each free-model run ends, so no more than three go at once with Bonsai's two resumed then
+      too: at 21:02 about six such runs went at once, and all of this round's stopped within eight
+      minutes
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
@@ -10902,9 +10905,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             into helpers. The lead's rerun: each of the seven wrong versions failed its test, the editor's
             195 and `pes_savefile`'s 500 tests pass, clippy and fmt clean
             (`4cc-studio-temp/sk_s1uw1fixfix/.tmp/perturb_lead_final.out`). Its sidekick found `NOSEANGLE`
-          - [~] **A2uwidgets1** [after s1uw1fixfix] Astra's next round on the surface, after the fixes'
-            SWE-2 loop: briefed in `4cc-studio-temp/review_a2uwidgets1` at `327f7f660` (`.tmp/duck_brief.md`,
-            the four fix commits' diff), ran 2026-12-18 21:54 to 22:05, its rulings next
+          - [x] **A2uwidgets1** 2026-12-18, ruled 22:10: Astra's second round on the surface, over the
+            four fix commits, run 21:54 to 22:05 in `4cc-studio-temp/review_a2uwidgets1` (report
+            `.tmp/duck_brief.report.md` there, rulings in main's `.tmp/duck_rulings.md` and
+            `.tmp/lead/a1uwidgets1_rulings.md`). 17 of 21 accepted, one on a real input: a name typed after
+            a checkbox edit is not highlighted, and the checkbox's line still is, until the field loses the
+            keyboard. The others: seven tests that pass on a wrong version, four copied test helpers, a test
+            compiling a template again for each case, four comments. Another round is owed
+          - [ ] **a2uwidgets1fix** [after A2uwidgets1] its fixes, one slice on SWE-2 Flash Medium, each from
+            its ruling's "weighed:" line, then their SWE-2 round
+          - [ ] **A3uwidgets1** [after a2uwidgets1fix] Astra's third round on the surface, after that SWE-2 loop
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
         - [ ] **A1utests1** the Save editor's tests, 12 oldest (2026-11-21 to 11-23, 99 KB)
