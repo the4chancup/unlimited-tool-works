@@ -17,11 +17,23 @@ pub(super) fn frame<R>(
     events: Vec<egui::Event>,
     contents: &mut impl FnMut(&mut egui::Ui) -> R,
 ) -> (Vec<egui::epaint::Shape>, R) {
+    frame_at(ctx, None, events, contents)
+}
+
+/// `frame` with `time` on egui's clock: the wheel's delayed step reads the
+/// input time, so a test stepping it needs frames at known times.
+pub(super) fn frame_at<R>(
+    ctx: &egui::Context,
+    time: Option<f64>,
+    events: Vec<egui::Event>,
+    contents: &mut impl FnMut(&mut egui::Ui) -> R,
+) -> (Vec<egui::epaint::Shape>, R) {
     let input = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
             egui::Pos2::ZERO,
             egui::vec2(400.0, 200.0),
         )),
+        time,
         events,
         ..Default::default()
     };

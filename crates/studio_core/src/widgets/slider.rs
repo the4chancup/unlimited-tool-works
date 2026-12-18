@@ -101,7 +101,7 @@ pub fn slider<N: Numeric>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::widgets::test_support::{context, frame};
+    use crate::widgets::test_support::{context, frame, frame_at};
 
     /// The value box's and the rail's frames among `shapes` for the row at
     /// `rect`: the rect shape reaching the row's right edge, and the
@@ -137,14 +137,61 @@ mod tests {
     /// A resting `slider`'s painted frames in `ctx`: its value box's frame
     /// and its rail.
     fn resting_frames(ctx: &egui::Context) -> (egui::epaint::RectShape, egui::epaint::RectShape) {
-        let mut value = 4u8;
-        let mut draw =
-            |ui: &mut egui::Ui| slider(ui, &mut value, 0..=10u8, 100.0, ui.scope_id().with("s"));
-        // egui styles a widget from its state on the frame before.
-        frame(ctx, Vec::new(), &mut draw);
-        let (shapes, response) = frame(ctx, Vec::new(), &mut draw);
+        let (shapes, response) = resting(ctx, 4, 0..=10);
         let rail_height = ctx.global_style().spacing.slider_rail_height;
         row_frames(&shapes, response.rect, rail_height)
+    }
+
+    /// A resting `slider` on `value` inside `range`, its rail 100 long, in
+    /// `ctx`: the shapes of its second frame and its response there.
+    fn resting(
+        ctx: &egui::Context,
+        mut value: u8,
+        range: RangeInclusive<u8>,
+    ) -> (Vec<egui::epaint::Shape>, egui::Response) {
+        let mut draw = |ui: &mut egui::Ui| {
+            slider(
+                ui,
+                &mut value,
+                range.clone(),
+                100.0,
+                ui.scope_id().with("s"),
+            )
+        };
+        // egui styles a widget from its state on the frame before.
+        frame(ctx, Vec::new(), &mut draw);
+        frame(ctx, Vec::new(), &mut draw)
+    }
+
+    /// The suite's handle in a frame's `shapes`: the last rect painted in
+    /// the selection blue. egui paints the rail's fill in that blue first
+    /// and its own handle in the widget grey, and the suite's handle,
+    /// painted over both in the same blue, comes last.
+    fn handle(shapes: &[egui::epaint::Shape], ctx: &egui::Context) -> egui::epaint::RectShape {
+        let fill = ctx.global_style().visuals.selection.bg_fill;
+        shapes
+            .iter()
+            .filter_map(|shape| match shape {
+                egui::epaint::Shape::Rect(shape) if shape.fill == fill => Some(shape),
+                _ => None,
+            })
+            .next_back()
+            .cloned()
+            .expect("the slider's handle")
+    }
+
+    /// A wheel notch (`up` or down) with the pointer moved to `at` first.
+    fn wheel_at(at: egui::Pos2, up: bool) -> Vec<egui::Event> {
+        vec![
+            egui::Event::PointerMoved(at),
+            egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Line,
+                delta: egui::vec2(0.0, if up { 1.0 } else { -1.0 }),
+                phase: egui::TouchPhase::Move,
+                source: egui::MouseWheelSource::Wheel,
+                modifiers: egui::Modifiers::default(),
+            },
+        ]
     }
 
     // On the light theme the value box draws as a number box: the text
@@ -314,5 +361,139 @@ mod tests {
             rail.fill, visuals.widgets.inactive.bg_fill,
             "the rail's fill"
         );
+    }
+
+    // The blue handle is the mark a member reads the value from: painted
+    // at another place or size, or not over the rail's fill at all, the
+    // slider shows a number it does not hold.
+    #[test]
+    fn the_handle_is_painted_blue_where_the_value_stands() {
+        let ctx = context(egui::Theme::Light);
+        let (shapes, response) = resting(&ctx, 4, 0..=10);
+        let row = response.rect;
+        let rail_height = ctx.global_style().spacing.slider_rail_height;
+        assert!(
+            row.height() > rail_height,
+            "premise: the row stands taller than the rail is thick"
+        );
+        let handle = handle(&shapes, &ctx);
+        let radius = row.height() / 2.5;
+        let centre = egui::pos2(
+            row.min.x + radius * 0.75 + 0.4 * (100.0 - radius * 1.5),
+            row.center().y,
+        );
+        assert!(
+            (handle.rect.width() - radius * 1.5).abs() < 0.01,
+            "the handle's width"
+        );
+        assert!(
+            (handle.rect.height() - radius * 2.0).abs() < 0.01,
+            "the handle's height"
+        );
+        let at = handle.rect.center();
+        assert!(
+            (at.x - centre.x).abs() < 0.01,
+            "the handle's centre across the rail"
+        );
+        assert!(
+            (at.y - centre.y).abs() < 0.01,
+            "the handle's centre down the row"
+        );
+    }
+
+    // Mid-range is mid-rail wherever the range starts: a handle standing
+    // off centre on a range from 5 to 15 shows a value the slider does not
+    // hold, where a range from 0 could not tell the two formulas apart.
+    #[test]
+    fn the_handle_stands_mid_rail_at_the_middle_of_a_range_that_starts_above_zero() {
+        let ctx = context(egui::Theme::Light);
+        let (shapes, response) = resting(&ctx, 10, 5..=15);
+        let handle = handle(&shapes, &ctx);
+        let centre = handle.rect.center();
+        assert!(
+            (centre.x - (response.rect.min.x + 50.0)).abs() < 0.01,
+            "the handle stands mid-rail"
+        );
+    }
+
+    // The blue fill reaching the handle is the "how far" a member reads:
+    // gone, the rail shows no value; running past the handle, a value
+    // further than the one held.
+    #[test]
+    fn the_rail_is_filled_blue_up_to_the_handle() {
+        let ctx = context(egui::Theme::Light);
+        let (shapes, response) = resting(&ctx, 4, 0..=10);
+        let row = response.rect;
+        let rail_height = ctx.global_style().spacing.slider_rail_height;
+        let fill = ctx.global_style().visuals.selection.bg_fill;
+        let rail_fill = shapes
+            .iter()
+            .filter_map(|shape| match shape {
+                egui::epaint::Shape::Rect(shape)
+                    if shape.fill == fill && (shape.rect.height() - rail_height).abs() < 0.01 =>
+                {
+                    Some(shape)
+                }
+                _ => None,
+            })
+            .next()
+            .expect("the rail's blue fill");
+        assert!(
+            (rail_fill.rect.min.x - row.min.x).abs() < 0.01,
+            "the fill starts at the rail's left end"
+        );
+        assert!(
+            rail_fill.rect.max.x > row.min.x,
+            "the fill reaches past the rail's left end"
+        );
+        let handle = handle(&shapes, &ctx);
+        assert!(
+            rail_fill.rect.max.x <= handle.rect.max.x + 0.01,
+            "the fill stops at the handle, not past it"
+        );
+    }
+
+    // A wheel notch over the rail moves the value one step as a sideways
+    // control reads it, wheel down one more, and the frame that steps
+    // marks the change so the edit reaches the member's undo.
+    #[test]
+    fn a_wheel_notch_over_the_rail_steps_the_value_and_marks_the_change() {
+        const FRAME: f64 = 1.0 / 60.0;
+        let ctx = context(egui::Theme::Light);
+        let mut value = 4u8;
+        let mut time = 0.0;
+        let mut draw = |ui: &mut egui::Ui| {
+            let response = slider(ui, &mut value, 0..=10u8, 100.0, ui.scope_id().with("s"));
+            (response, value)
+        };
+        let mut step = |events: Vec<egui::Event>, dt: f64| {
+            time += dt;
+            frame_at(&ctx, Some(time), events, &mut draw)
+        };
+        // egui styles a widget from its state on the frame before.
+        step(Vec::new(), FRAME);
+        let (_, (response, _)) = step(Vec::new(), FRAME);
+        assert!(
+            !response.changed(),
+            "premise: a frame with no input changes nothing"
+        );
+        let row = response.rect;
+        let at = egui::pos2(row.min.x + 80.0, row.center().y);
+        let (_, (response, mut held)) = step(wheel_at(at, false), FRAME);
+        let mut changed = response.changed();
+        // The wheel's smoothing is spent on frames of 0.1 s, as a pane's
+        // scroll plays out.
+        for _ in 0..3 {
+            let (_, (response, stepped)) = step(Vec::new(), 0.1);
+            changed |= response.changed();
+            held = stepped;
+        }
+        assert_eq!(held, 5, "a notch down over the rail takes one more");
+        assert!(changed, "the stepping frame marks the change");
+        (_, (_, held)) = step(wheel_at(at, true), FRAME);
+        for _ in 0..3 {
+            (_, (_, held)) = step(Vec::new(), 0.1);
+        }
+        assert_eq!(held, 4, "a notch up over the rail takes one less");
     }
 }
