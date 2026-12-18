@@ -51,7 +51,7 @@ each line saying what it waits on.
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
   tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
   the other widgets, the help window, the sidebar and the status bar. Astra's round over them all
-  is next.
+  is under way (`A1mutcore`).
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its review owed.
@@ -96,7 +96,7 @@ each line saying what it waits on.
   its gates and left 102 mutants alive (`CK08aec2`). Whole-crate runs of both crates have run over the
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests under way
-  (`tests`, `tcsurv2`, `tcsurv5`).
+  (`tests`, `tcsurv6`, `tcsurv7`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -3614,7 +3614,7 @@ and no phase closes with one outstanding.
     instead: the `end_row()` after the last row of the settings menu's grid, which has no row
     after it to start. An exclusion names no line, so it would also have dropped the
     `end_row()` of each of the seven rows before it, mutants the tests catch
-  - [ ] **A1mutcore** [after tests] Astra's one round over the slices' tests, the removed
+  - [~] **A1mutcore** [after tests] Astra's one round over the slices' tests, the removed
     `end_row()` and the 23 exclusions with those the slices add, each reason read against the
     code: a wrong one hides a mutant the runs should measure. It also reads the lead's move of the
     status bar's and the shell's inline tests to files of their own (`37ad6e6c4`), and asks about the comments on
@@ -3669,14 +3669,20 @@ and no phase closes with one outstanding.
       layout, in four tests. The sidekick found the renames list's box 3.34 points taller than its
       120: its header row was counted as a line of text. The lead's fix measures it as drawn. The
       lead's rerun: each of the 17 wrong versions, the old estimate among them, failed its test
-    - [~] **tcsurv2** the toolbar's menus, the pictures and the live check
+    - [x] **tcsurv2** 2026-12-18 (`ad0cf73cf`, the slice `22fbce935`): the toolbar's menus, the pictures
+      and the live check, in thirteen tests, and one loop for both kinds of roster's slots. A menu entry
+      picked with the keyboard is the test's way to click it without the pointer. The lead's rerun:
+      each of the 21 wrong versions failed its test, clippy and fmt clean
     - [x] **tcsurv3** 2026-12-18 (`945fa9906`, the slice `60ddd4f12`): `lib.rs`'s settings that start no
       check, its settings view, Launch PES's missing exe, and the probe in the sideload mode, which
       the lead moved into the probe's existing test: two tests resetting one counter can run side by
       side. The lead's rerun: each of the 8 wrong versions failed its test, clippy and fmt clean
-    - [~] **tcsurv5** the deep pass and validation
-    - [ ] **tcsurv6** planning and processing
-    - [ ] **tcsurv7** the reader, the check, the shared IDs record, the test files, the upgrade and the
+    - [x] **tcsurv5** 2026-12-18 (`eb2311205`, the slice `17f994acd`): the deep pass and validation, in
+      ten tests, and three statements that wrote what nothing read. The sidekick showed a fourth, the Common materials'
+      `retain` (B43), read by no output, and the lead removed it (`.tmp/lead/tcsurv_rulings.md`). The
+      lead's rerun: each of the 12 other wrong versions failed its test, clippy and fmt clean
+    - [~] **tcsurv6** planning and processing
+    - [~] **tcsurv7** the reader, the check, the shared IDs record, the test files, the upgrade and the
       command line
   - [ ] **A1tcsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
     against the code, the lead's fix in `tcsurv1` included
@@ -3695,6 +3701,9 @@ and no phase closes with one outstanding.
     - [ ] **fmdlsurv1** the reading and writing of the file (`format/`, `model/`)
     - [ ] **fmdlsurv2** the mesh split, the vertex encoding and the anti-blur pass (`ops/`)
   - [ ] **A1fmdlsurv** [after tests] Astra's round over the slices and the code that goes
+  - [ ] **pesfallback** [after tests] `pes_model`'s split has the same fallback for when nothing fits a
+    component: it becomes the same error when that crate's survivors are answered, so that the two
+    splits refuse alike
 - [/] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
   `clippy::too_many_lines` at that threshold. 50 functions pass it today: 35 outside the tests,
   14 in them, most in the Save editor's, and one example
