@@ -465,19 +465,13 @@ why = "the title row's Grid: titles() takes &self and draws no cell, and nothing
 path = "crates/studio_core/src/files.rs"
 kind = "call"
 description = "in select_command: the arg() statement is deleted | removed: command.arg(\"-R\").arg(file);"
-why = "the macOS arm, under cfg(target_os = \"macos\"): it compiles on no tested OS"
+why = "the macOS arm, under cfg(target_os = \"macos\"): it compiles on no tested OS, and no manual scenario covers it either, since no build is made for macOS"
 
 [[exclude]]
 path = "crates/studio_core/src/repro/session.rs"
 kind = "call"
 description = "in toml_block: the push() statement is deleted | removed: text.push('\\n');"
 why = "every journal block has fields, and the serializer ends such a block with a newline, so the guard above this line never lets it run"
-
-[[exclude]]
-path = "crates/studio_core/src/settings/mod.rs"
-kind = "call"
-description = "in save: the push() statement is deleted | removed: temp_name.push(format!(\".{}-{sequence}.tmp\", std::process::id()));"
-why = "without the suffix the temporary file is the settings file itself, written in place and renamed onto itself; only a write cut short (a crash, a full disk) leaves a different file, which no test makes: the one failing save the tests make fails the same way with both"
 
 [[exclude]]
 path = "crates/studio_core/src/widgets/log_panel.rs"
@@ -525,7 +519,7 @@ why = "the release is dropped in one place, after the dialog has closed itself, 
 path = "crates/studio_core/src/shell/mod.rs"
 kind = "call"
 description = "in run_gui: the set_wake() statement is deleted | removed: app.ctx .set_wake(move |delay| egui_ctx.request_repaint_after(delay));"
-why = "run_gui opens a native window, which no test does, and only that window's event loop sees the wake; the manual TC-GUI-01 run covers it"
+why = "run_gui opens a native window, which no test does, and only that window's event loop sees the wake; the manual ST-TTL-04 covers it"
 
 [[exclude]]
 path = "crates/studio_core/src/shell/mod.rs"
@@ -561,7 +555,7 @@ why = "Report::open resets it before any read"
 path = "crates/studio_core/src/shell/settings_menu/mod.rs"
 kind = "call"
 description = "in common_grid: the clone_from() statement is deleted | removed: self.pes_folder.clone_from(&common.pes_folder_path);"
-why = "it runs only on PathCommit::Picked, which only the system's folder dialog gives: under test the picker's stand-in panics, so no test reaches it"
+why = "it runs only on PathCommit::Picked, which only the system's folder dialog gives: under test the picker's stand-in panics, so no test reaches it; the manual ST-SET-06 covers it"
 
 [[exclude]]
 path = "crates/studio_core/src/shell/sidebar/mod.rs"

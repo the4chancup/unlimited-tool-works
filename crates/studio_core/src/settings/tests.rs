@@ -46,6 +46,34 @@ fn save_then_load_round_trips() {
     );
 }
 
+// A save replaces the file whole — a sibling temporary renamed over it — so a
+// reader that opened the file before a second save still reads the first
+// save's text to its end, while the path already holds the second's. A save
+// that wrote in place would leave the old handle reading the new text.
+#[test]
+fn a_save_replaces_the_file_whole() {
+    let dir = test_dir("settings_replace_whole");
+    let path = dir.join("settings.toml");
+    let mut settings = Settings::default();
+    settings.common.thread_count = 4;
+    settings.save(&path).unwrap();
+    let first = fs::read_to_string(&path).unwrap();
+
+    let mut held = fs::File::open(&path).unwrap();
+    settings.common.thread_count = 8;
+    settings.save(&path).unwrap();
+
+    let mut text = String::new();
+    std::io::Read::read_to_string(&mut held, &mut text).unwrap();
+    assert_eq!(
+        text, first,
+        "the handle opened before the second save reads the first save's whole text"
+    );
+    let fresh = fs::read_to_string(&path).unwrap();
+    assert_ne!(fresh, first, "the path holds the second save's text");
+    assert_eq!(Settings::parse(&fresh).unwrap().common.thread_count, 8);
+}
+
 #[test]
 fn concurrent_saves_leave_a_complete_file() {
     let dir = test_dir("settings_concurrent");

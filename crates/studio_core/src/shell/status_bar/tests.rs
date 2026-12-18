@@ -8,7 +8,6 @@ use crate::shell::StudioApp;
 use crate::shell::test_harness::*;
 use crate::status::{ActionEffect, Notice, NoticeAction, NoticeKind, ShellCondition};
 
-mod access;
 mod left_slot;
 
 /// The `Label` nodes' texts drawn inside the bottom 24 px of the 800x600 screen (a
@@ -167,6 +166,15 @@ fn an_empty_bar_on_a_maximized_window_shows_the_version_and_reset_window() {
         [version.as_str()],
         "the bar's only text is the version"
     );
+    // `texts_below` keeps only nodes carrying a value, so an empty label the
+    // right slot might add would slip past it: count the `Label` nodes
+    // themselves, valueless ones included.
+    let labels = nodes
+        .iter()
+        .filter(|node| node.role() == Role::Label)
+        .filter(|node| node.bounds().is_some_and(|bounds| bounds.y0 >= 1017.0))
+        .count();
+    assert_eq!(labels, 1, "the bar's only label is the version's");
     assert_eq!(
         buttons_below(&nodes, 1017.0),
         ["Reset window"],
@@ -339,8 +347,17 @@ fn the_reset_button_goes_after_a_click_the_window_did_not_follow() {
         input.events = events;
         input
     };
-    let nodes = run_frame(&egui_ctx, &mut app, held(Vec::new())).nodes;
-    let button = entry(&nodes, "Reset window");
+    let out = run_frame(&egui_ctx, &mut app, held(Vec::new()));
+    let nodes = &out.nodes;
+    // At rest the Reset window button paints no frame of its own, so the bar
+    // shows only its text: a framed button would paint the theme's resting
+    // fill over its bounds.
+    let button = entry(nodes, "Reset window");
+    let bounds = button.bounds().expect("the button is drawn");
+    assert!(
+        !filled_at(&out, bounds),
+        "the resting Reset window button paints no filled frame: {bounds:?}"
+    );
     run_frame(&egui_ctx, &mut app, held(pointer(button, true)));
     let out = run_frame(&egui_ctx, &mut app, held(pointer(button, false)));
     assert!(
@@ -360,6 +377,72 @@ fn the_reset_button_goes_after_a_click_the_window_did_not_follow() {
             "Reset window"
         ),
         "resized by hand: the button is back"
+    );
+}
+
+// The tried window is remembered in pixels, not in the points the rects are
+// reported in: an unmaximized 1024 x 640 pixel window at the width zoom 0.8
+// and a 1600 x 1000 one at zoom 1 are different windows, though a reading that
+// skipped the zoom would key both as (1600, 1000) and hide the button after
+// the second as if the click had been tried there.
+// ST-BAR-06
+#[test]
+fn the_reset_button_returns_after_a_resize_that_changes_the_zoom() {
+    let Shell { mut app, _dir, .. } = shell();
+    let egui_ctx = test_context();
+    let monitor = egui::vec2(1920.0, 1080.0);
+    // Held at 1024 x 640 pixels, where the width zoom is 0.8.
+    land_zoom(
+        &egui_ctx,
+        &mut app,
+        egui::vec2(1024.0, 640.0),
+        monitor,
+        false,
+    );
+    let zoom = 1024.0 / crate::shell::window_size::DEFAULT_SIZE.x;
+    let held = |events: Vec<egui::Event>| {
+        let mut input = placed_input_zoomed(
+            egui::Pos2::ZERO,
+            egui::vec2(1024.0, 640.0),
+            monitor,
+            false,
+            zoom,
+        );
+        input.events = events;
+        input
+    };
+    let nodes = run_frame(&egui_ctx, &mut app, held(Vec::new())).nodes;
+    let button = entry(&nodes, "Reset window");
+    run_frame(&egui_ctx, &mut app, held(pointer(button, true)));
+    let out = run_frame(&egui_ctx, &mut app, held(pointer(button, false)));
+    assert!(
+        !place_commands(&out).is_empty(),
+        "premise: the click asked for the fit"
+    );
+
+    let nodes = run_frame(&egui_ctx, &mut app, held(Vec::new())).nodes;
+    assert!(
+        !has_label(&nodes, "Reset window"),
+        "the window stayed as it was: another click would change nothing"
+    );
+
+    // Resized to 1600 x 1000 pixels at zoom 1: the zoom lands over the next
+    // frames, the last of which draws the button again.
+    let resized = || placed_input(egui::Pos2::ZERO, egui::vec2(1600.0, 1000.0), monitor, false);
+    let mut nodes = Vec::new();
+    for _ in 0..10 {
+        nodes = run_frame(&egui_ctx, &mut app, resized()).nodes;
+        if egui_ctx.zoom_factor() == 1.0 {
+            break;
+        }
+    }
+    assert_eq!(egui_ctx.zoom_factor(), 1.0, "premise: the zoom landed at 1");
+    for _ in 0..2 {
+        nodes = run_frame(&egui_ctx, &mut app, resized()).nodes;
+    }
+    assert!(
+        has_label(&nodes, "Reset window"),
+        "resized under a new zoom: the button is back"
     );
 }
 
@@ -939,6 +1022,12 @@ fn the_notice_row_centres_in_the_bars_height() {
             "{what} centred in the bar: {bounds:?}"
         );
     }
+    // A screen reader must not announce the notice's dismiss button as
+    // disabled: it is a live control a member can press to close the notice.
+    assert!(
+        !entry(&nodes, "Dismiss").is_disabled(),
+        "the dismiss button reads as enabled"
+    );
 }
 
 // ST-BAR-04

@@ -655,16 +655,8 @@ exclude_re = [
     # studio_core: `size_text`'s `size < MEGABYTE / 10.0` -> `<=`: the threshold is 104857.6,
     # and a size is a whole number of bytes.
     "studio_core/src/shell/report\\.rs:\\d+:\\d+: replace < with <= in size_text",
-    # studio_core: `StatusBar::show`'s first `right_width > 0.0` -> `>=`: the width is 0 only
-    # with no text, and the scope then draws an empty label in no width. Pinned to it: the
-    # second, which places the middle slot, stays measured.
-    "studio_core/src/shell/status_bar\\.rs:130:24: replace > with >=",
     # studio_core: `left_slot`'s `viewport.maximized == Some(true)` -> `!=`, in the pair the
     # Reset button remembers a tried window by. The pair is only ever compared with another
     # made the same way, and both forms tell the same windows apart. Its only `==`.
     "studio_core/src/shell/status_bar\\.rs:\\d+:\\d+: replace == with != in StatusBar::left_slot",
-    # studio_core: `left_slot`'s `rect.size() * zoom` -> `/`, in the same pair. Keyboard zoom is
-    # off, so the zoom moves only with the window's width, and both forms tell the same windows
-    # apart but on the one frame a zoom lands. Its only `*`.
-    "studio_core/src/shell/status_bar\\.rs:\\d+:\\d+: replace \\* with / in StatusBar::left_slot",
 ]
