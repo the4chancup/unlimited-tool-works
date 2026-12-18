@@ -49,8 +49,11 @@ each line saying what it waits on.
   own lead, and the work here goes on meanwhile.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
-  process on a size field read unchecked. Their fix is merged (`fix`), and its first review
-  round runs (`S1panicfix`).
+  process on a size field read unchecked. Their fix is merged (`fix`), its first review round
+  is ruled (`S1panicfix`) and its fixes are merged (`s1panicfixfix`); the second round is being
+  briefed (`S2panicfix`).
+- The recipe that moves a long file's inline tests to a file of their own has its review round
+  running (`S1movetool`).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -3575,7 +3578,7 @@ and no phase closes with one outstanding.
         move of a file's inline tests to a `tests.rs` of their own, which the lead had made by a
         scratch script for `mutcore3b`. Each of seven wrong versions of the script failed its
         tests (`.tmp/lead/perturb_movetests.py`), which pass on Windows and Linux
-        - [ ] **S1movetool** its one SWE-2 round (a script): briefed,
+        - [~] **S1movetool** its one SWE-2 round (a script), running since 2026-12-18 15:56:
           `4cc-studio-temp/review_s1movetool/.tmp/s1movetool_brief.md`, after `S1panicfix`'s round: review
           rounds run one after another, each starting as the one before ends (`accounts.md`, the free
           models' hourly limit)
@@ -3816,9 +3819,23 @@ and no phase closes with one outstanding.
     largest real ones are 8192 and a depth of 33. The lead added the width's case to the boundary
     test; each of five wrong versions of the check fails a test (`sk_panicfix/.tmp/perturb_panicfix.log`),
     and both crates' tests, clippy and fmt pass (`lead_verify.log` beside it)
-    - [~] **S1panicfix** [after fix] its SWE-2 loop, then Astra's round (shipped code). The first
-      round runs (`4cc-studio-temp/review_panicfix/.tmp/s1panicfix_brief.md`, started 2026-12-18
-      14:55)
+    - [x] **S1panicfix** 2026-12-18, the first SWE-2 round, ruled
+      (`4cc-studio-temp/review_panicfix/.tmp/duck_rulings.md`): 5 accepted, 3 rejected. The limits
+      bound each of the width, height and depth, while the frame is sized by their product: one damaged
+      depth byte of a real 2048x2048 texture still asks 7.5 GB, and a damaged side can write a cut or
+      padded texture with no error. Each frame's record states its size, and in 6,594 real textures
+      none states more than its mip size or falls more than 64 bytes short (rerun by the lead), so a
+      record and header that disagree past that are refused. The CHANGELOG line moves to Fixes, as a
+      crash's line does, and no longer calls the model's face count a header field
+    - [x] **s1panicfixfix** 2026-12-18 (`0e261d431`, the slice `f12e3b2e8`), on SWE-2 Flash Medium:
+      that check, the lead's code, and a test that tries every value of each byte of a real texture's
+      width, height and depth: each is refused or converts to the same frames (at HEAD, width 1025
+      converted 512 bytes longer). A raw frame's read no longer caps a record declaring more, now
+      refused. The CHANGELOG lines moved to Fixes. The lead's rerun: each of six wrong versions of
+      the check failed its test (`.tmp/lead/perturb_panicfixfix.py`), `ftex`'s 54 tests pass, clippy
+      and fmt clean
+    - [~] **S2panicfix** [after s1panicfixfix] the second SWE-2 round, owed by the first's five accepted
+      with real inputs; then Astra's round (shipped code)
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
