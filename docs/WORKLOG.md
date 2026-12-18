@@ -54,8 +54,7 @@ each line saying what it waits on.
   is next.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
-  process on a size field read unchecked. Their fix (`fix`) is under way: `fmdl`'s in a slice that
-  also measures how short a real texture's frames get, which decides `ftex`'s.
+  process on a size field read unchecked. Their fix is merged (`fix`), its review owed.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -94,7 +93,8 @@ each line saying what it waits on.
   answered (`6AE7SURV`), their SWE-2 round owed. The next checkpoint, over the slices merged since, passed
   its gates and left 102 mutants alive (`CK08aec2`). Whole-crate runs of both crates have run over the
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
-  and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests next.
+  and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests under way
+  (`tests`, `tcsurv4`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -3651,8 +3651,15 @@ and no phase closes with one outstanding.
     and nothing reads, a referee arm that repeats the team arm, and a number atlas's fallback conversion. Six
     removals of `ui.close()`, which the search called equivalent, are not: a menu entry picked with
     Enter or Space, or by an accessibility client, closes its menu only through that call
-  - [ ] **tests** [after sort] the missing tests and the code that goes, in six slices on SWE-2 Flash
+  - [~] **tests** [after sort] the missing tests and the code that goes, in six slices on SWE-2 Flash
     Medium, two at a time, as the rulings file lists them
+    - [~] **tcsurv4** how the run's cells merge a run's findings and draw its ring (`run_cells.rs`),
+      in `4cc-studio-temp/sk_tcsurv4`
+    - [ ] **tcsurv1** the Upgrade DpFileList dialog's layout
+    - [ ] **tcsurv2** the toolbar's menus, the pictures and the live check
+    - [ ] **tcsurv3** `lib.rs`: the settings that start no check, the settings view, Launch PES
+    - [ ] **tcsurv5** the deep pass and validation
+    - [ ] **tcsurv6** planning, processing and the rest
   - [ ] **A1tcsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
     against the code
 - [/] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
@@ -3669,7 +3676,7 @@ and no phase closes with one outstanding.
     clippy failed on `fmdl`
   - [ ] **S1fncap** [after lint] its one SWE-2 round (the lints' settings, the attributes and the
     CONTRIBUTING line)
-- [~] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
+- [/] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
   DECISIONS that day). Shipped code indexes a slice without a check in 1,886 places
   (`clippy::indexing_slicing`, in `.tmp/lead/clippy60/out.json`), most in `fmdl`, `pes_savefile`, `model_convert`,
   `pes_model` and `apk`. The lint cannot tell a checked index from an unchecked one, so the
@@ -3694,13 +3701,17 @@ and no phase closes with one outstanding.
     version's 46,000 to 74,000 inputs could not fit the budget; the brief's premise was never run
     on its largest sample (M6). No control: the census is a one-off, and nothing waited on it but
     this item
-  - [~] **fix** [after census] the two places that abort: `decode_faces` sizes its face list by
-    what its buffer can hold; `ftex_to_dds` waits for a measurement of whether a real texture ever
-    has a frame shorter than its mip size, which decides between refusing such a frame and
-    bounding the padding. The changed byte that showed each is kept as a test, red on Windows
-    without `unsafe`: the test runner caps each test process at 6 GB, below the 8.5 GB each asks.
-    A SWE-2 Flash Medium slice in `4cc-studio-temp/sk_panicfix` does `fmdl` and the measurement
-    over the 6,594 indexed `.ftex` still on this PC, then stops for the lead's ruling on `ftex`
+  - [x] **fix** [after census] 2026-12-18 (the slice `786408dc8`, merged after this line's commit), on
+    SWE-2 Flash Medium: the two places that abort, each changed byte kept as a test, red on Windows
+    without `unsafe` (the test runner caps each test process at 6 GB, below the 8.5 GB each asked).
+    `decode_faces` sizes its face list by what its buffer can hold. Real textures need `ftex`'s
+    padding: 301 frames in 73 of the 6,594 `.ftex` on this PC are shorter than their mip size, by 64
+    bytes at most (`sk_panicfix/.tmp/ftex_frames.md`). The changed byte was the header's depth, so
+    `read_header` refuses a header past Direct3D 11's sizes (16384 a side, 2048 for a volume); the
+    largest real ones are 8192 and a depth of 33. The lead added the width's case to the boundary
+    test; each of five wrong versions of the check fails a test (`sk_panicfix/.tmp/perturb_panicfix.log`),
+    and both crates' tests, clippy and fmt pass (`lead_verify.log` beside it)
+    - [ ] **S1panicfix** [after fix] its SWE-2 loop, then Astra's round (shipped code)
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
