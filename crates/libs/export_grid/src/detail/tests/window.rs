@@ -1,6 +1,107 @@
 use super::title_row::cover;
 use super::*;
 
+// TC-GUI-24
+#[test]
+fn the_pinned_window_s_title_bar_drags_it_and_it_reopens_where_it_was_left() {
+    let mut scene = Scene::new();
+    let at = spots(&scene.idle());
+    scene.click(at.three);
+    scene.wait(APART);
+    let drawn = scene.idle();
+    let title = drawn.one("/co/ 03");
+    let from = title.center();
+    let to = from + vec2(-100.0, 50.0);
+    scene.frame(press(from));
+    scene.hover(from + vec2(-50.0, 25.0));
+    scene.hover(to);
+    scene.frame(release(to));
+    let moved = scene.idle().one("/co/ 03");
+    assert_eq!(moved.min, title.min + vec2(-100.0, 50.0));
+    scene.click(at.three);
+    let (_, drawn) = scene.click(at.one);
+    assert_eq!(drawn.one("/co/ 01").min, moved.min);
+}
+
+#[test]
+fn a_line_runs_across_the_window_under_its_title_bar() {
+    let mut scene = Scene::new();
+    let at = spots(&scene.idle());
+    let (_, drawn) = scene.click(at.three);
+    let window = window_rect(&drawn);
+    let stroke = dark().widgets.noninteractive.bg_stroke;
+    // The bar's bottom: the window's 1 stroke, then its 22.
+    let at_y = window.top() + 1.0 + BAR_HEIGHT;
+    let lines: Vec<[Pos2; 2]> = crate::testing::lines(&drawn, stroke)
+        .into_iter()
+        .filter(|[from, to]| from.y == at_y && to.y == at_y)
+        .collect();
+    assert_eq!(lines.len(), 1, "one line at the bar's bottom: {lines:?}");
+    let [from, to] = lines[0];
+    assert_eq!(
+        (from.x, to.x),
+        (window.left() + 1.0, window.right() - 1.0),
+        "across the window's width"
+    );
+}
+
+/// The text the frame put on the clipboard, if any.
+fn clipboard(drawn: &Drawn) -> Option<&str> {
+    drawn.commands.iter().find_map(|command| match command {
+        egui::OutputCommand::CopyText(text) => Some(text.as_str()),
+        _ => None,
+    })
+}
+
+// TC-GUI-25
+#[test]
+fn copy_messages_puts_the_export_s_log_lines_on_the_clipboard() {
+    let mut scene = Scene::new();
+    let at = spots(&scene.idle());
+    scene.click(at.label);
+    scene.wait(APART);
+    let button = scene.idle().one("Copy messages").center();
+    scene.frame(press(button));
+    let (_, drawn) = scene.frame(release(button));
+    assert_eq!(
+        clipboard(&drawn),
+        Some(
+            "Warning - /co/ - shared_folder_orphaned at Boots/Solo\n\
+             Info - /co/ - fmdl_weights_not_normalized at Players/03 - B \
+             (file=boots.fmdl, count=1662)\n\
+             Error - /co/ - fpc_conflict at Players/03 - B"
+        )
+    );
+    scene.idle().one("Copied");
+    // egui paints the frame after an input at once: the ask for "Copied" to end shows on
+    // the next.
+    let drawn = scene.idle();
+    assert!(
+        drawn.repaint_delay > Duration::ZERO
+            && drawn.repaint_delay <= Duration::from_secs_f64(COPIED_FOR),
+        "a repaint when Copied ends: {:?}",
+        drawn.repaint_delay
+    );
+    scene.wait(COPIED_FOR);
+    scene.idle().one("Copy messages");
+}
+
+// TC-GUI-25
+#[test]
+fn copy_messages_is_on_a_label_with_log_lines_alone() {
+    let mut scene = Scene::new();
+    let at = spots(&scene.idle());
+    for (spot, title) in [(at.three, "/co/ 03"), (at.portraits, "/co/ portraits")] {
+        let (_, drawn) = scene.click(spot);
+        assert!(shows(&drawn, title));
+        assert!(drawn.all("Copy messages").is_empty(), "{title}");
+    }
+    let a = scene.idle().one("/a/").center();
+    let (_, drawn) = scene.click(a);
+    drawn.one("a Midcup Grid");
+    assert!(drawn.all("Copy messages").is_empty(), "/a/");
+}
+
 // A member clicking a cell sees its window open at the grid's top right corner, its
 // top INSET below the grid's top and its contents WIDTH wide, ending INSET left of
 // the grid's right edge.

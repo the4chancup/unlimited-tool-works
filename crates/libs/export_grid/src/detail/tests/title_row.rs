@@ -1,5 +1,72 @@
 use super::*;
 
+// The title row covers the badge of a pinned cell scrolled under it, as it covers the cell.
+// TC-GUI-24
+#[test]
+fn a_pinned_cell_scrolled_under_the_title_row_shows_no_badge() {
+    let mut scene = Scene::new();
+    scene.window.ctx.global_style_mut(|style| {
+        style.scroll_animation = egui::style::ScrollAnimation::none();
+    });
+    scene.rows.extend(vec![a_row(); 30]);
+    let at = spots(&scene.idle());
+    scene.click(at.three);
+    let first_row = scene.idle().one("03").top();
+    // The rows scrolled up by 10 more than the title row's height: 03 stands whole under
+    // it, its row still in view and drawn.
+    scene.frame(wheel(at.empty, vec2(0.0, -first_row - 10.0)));
+    // egui spreads a wheel's delta over the frames that follow: a second has passed it all.
+    scene.wait(1.0);
+    scene.idle();
+    let drawn = scene.idle();
+    let three = drawn.one("03");
+    assert!(
+        three.bottom() > 0.0 && three.bottom() <= first_row,
+        "premise: 03 under the title row, at {three:?}"
+    );
+    assert!(shows(&drawn, "/co/ 03"), "premise: still pinned");
+    assert_eq!(badge(&drawn), None);
+}
+
+// TC-GUI-24
+#[test]
+fn the_title_row_takes_the_pointer_for_a_cell_scrolled_under_it() {
+    let mut scene = Scene::new();
+    scene.window.ctx.global_style_mut(|style| {
+        style.scroll_animation = egui::style::ScrollAnimation::none();
+    });
+    scene.rows.extend(vec![a_row(); 30]);
+    let first_row = scene.idle().one("03").top();
+    // The rows scrolled up by one row: /co/'s row stands under the title row, still in
+    // view and drawn, with the first /a/ row just below it.
+    scene.frame(wheel(pos2(600.0, 300.0), vec2(0.0, -28.0)));
+    scene.wait(1.0);
+    scene.idle();
+    let drawn = scene.idle();
+    let three = drawn.one("03");
+    assert!(
+        three.center().y < first_row,
+        "premise: 03 under the title row: {three:?}"
+    );
+
+    // Resting the pointer on the title row over it opens nothing, and a click pins
+    // nothing.
+    scene.hover(three.center());
+    scene.wait(HOVER_DELAY);
+    assert!(!any_window(&scene.settled()), "hover on the title row");
+    let (_, drawn) = scene.click(three.center());
+    assert!(!any_window(&drawn), "click on the title row");
+
+    // A cell just below the title row opens its window as usual.
+    let below = drawn.all("/a/")[0];
+    scene.hover(below.center());
+    scene.wait(HOVER_DELAY);
+    assert!(
+        shows(&scene.settled(), "a Midcup Grid"),
+        "below the title row"
+    );
+}
+
 /// The title row's cover: the panel-fill rectangle the grid paints over the rows
 /// scrolled under it, as wide as the rows' view and as tall as the title row.
 pub(super) fn cover(drawn: &Drawn) -> Rect {
