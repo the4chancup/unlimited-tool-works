@@ -51,6 +51,16 @@ pub(crate) struct RulesetView {
     /// The widget holding the keyboard at the last frame's end (the
     /// Save editor's `focused`): its loss seals the widget's gesture.
     focused: Option<egui::Id>,
+    /// The preview's data-block lines as last refreshed, the whole
+    /// lines `preview::show` draws: kept on the view so a frame never
+    /// serializes the block.
+    preview_lines: Vec<String>,
+    /// The preview's kept short logo line, and the `ruleset.logo` it
+    /// was made from: `refresh_preview` remakes it only when the logo
+    /// changes, the PNG's decode being the costly part.
+    preview_logo: Option<String>,
+    /// The `ruleset.logo` `preview_logo` was last made from.
+    preview_logo_source: Option<String>,
     /// The data block's whole lines at the last recorded edit (the opened
     /// document's before the first).
     previous_lines: Vec<String>,
@@ -70,10 +80,15 @@ pub(crate) struct RulesetView {
     open_refusal: Option<(String, Vec<String>)>,
     /// The settings' `recent_files` as the start page last saw them, and
     /// the entries that existed then. Checking a path is a disk read, so
-    /// it runs once per list, not on every frame: a file deleted while
-    /// the page shows stays listed until the list changes or the tool
-    /// restarts (a new `RulesetView`).
+    /// it runs once per list and once per page opening, not on every
+    /// frame: a file deleted while the page shows stays listed until the
+    /// list changes, the page reopens after frames it was not drawn, or
+    /// the tool restarts (a new `RulesetView`).
     recent_seen: Vec<String>,
+    /// The last frame the start page's body was drawn on
+    /// (`cumulative_frame_nr`): a gap means the page was not drawn on
+    /// the frame before, so the lookup runs again.
+    recent_page_frame: Option<u64>,
     /// The recent entries that existed at the last lookup.
     recent_existing: Vec<PathBuf>,
     /// The file dialogs (`rfd`); stubbed in tests, a native dialog
@@ -143,6 +158,9 @@ impl RulesetView {
             show_preview: false,
             pending: None,
             focused: None,
+            preview_lines: Vec::new(),
+            preview_logo: None,
+            preview_logo_source: None,
             previous_lines: Vec::new(),
             changed: BTreeSet::new(),
             start_open: false,
@@ -150,6 +168,7 @@ impl RulesetView {
             dialog: None,
             open_refusal: None,
             recent_seen: Vec::new(),
+            recent_page_frame: None,
             recent_existing: Vec::new(),
             open_dialog: default_open_dialog(),
             save_as_dialog: default_save_dialog(),
@@ -190,6 +209,7 @@ impl RulesetView {
         self.tier_id_edit = None;
         self.document = Some(document);
         self.generation += 1;
+        refresh_preview(self);
     }
 }
 
@@ -342,11 +362,17 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut RulesetView, ctx: &ToolContext)
                         &mut view.logo,
                         &mut view.tier_id_edit,
                     );
-                    if view.pending.is_none() && document.ruleset != before {
+                    let ruleset_changed = document.ruleset != before;
+                    if view.pending.is_none() && ruleset_changed {
                         view.pending = Some(Snapshot {
                             ruleset: before,
                             logic: document.logic.clone(),
                         });
+                    }
+                    // The preview's kept lines follow the ruleset on
+                    // every change, a gesture still in flight included.
+                    if ruleset_changed {
+                        refresh_preview(view);
                     }
                 });
             });
@@ -772,7 +798,8 @@ pub(crate) fn modal(
         // modal's first frame itself — a new `Area` opens at
         // `spacing.default_area_size`, at most the screen — so the cap
         // binds only once the window shrinks under an open modal (the
-        // shell sets no minimum). The frame's margins and stroke, and
+        // native window's 960 × 600 minimum is still shorter than a
+        // tall modal). The frame's margins and stroke, and
         // the title above the area, are the rest of the modal's height.
         let frame = modal_frame(ui.style()).total_margin().sum().y;
         let title = ui.cursor().top() - ui.min_rect().top();
@@ -981,20 +1008,37 @@ fn seal_gesture(ui: &mut egui::Ui, view: &mut RulesetView) {
     view.focused = focused;
 }
 
-/// `changed` recomputed after a recorded edit or an undo/redo: the data
-/// block's lines the block before did not hold (the draft's `refresh`).
-fn remember_changed(view: &mut RulesetView) {
+/// The preview's kept lines and short logo line brought up to the
+/// document's ruleset: the lines are the data block's whole lines, the
+/// logo line shortened. The short line is remade only when the logo
+/// changed, its PNG decode being the costly part. `preview::show`
+/// draws what this keeps, so a frame never serializes the block.
+fn refresh_preview(view: &mut RulesetView) {
     let Some(document) = view.document.as_ref() else {
         return;
     };
-    let lines = block_lines(&document.ruleset);
+    view.preview_lines = block_lines(&document.ruleset);
+    if view.preview_logo_source != document.ruleset.logo {
+        view.preview_logo = preview::short_logo_line(&document.ruleset);
+        view.preview_logo_source = document.ruleset.logo.clone();
+    }
+}
+
+/// `changed` recomputed after a recorded edit or an undo/redo: the data
+/// block's lines the block before did not hold (the draft's `refresh`).
+fn remember_changed(view: &mut RulesetView) {
+    if view.document.is_none() {
+        return;
+    }
+    refresh_preview(view);
     let before: BTreeSet<&str> = view.previous_lines.iter().map(String::as_str).collect();
-    view.changed = lines
+    view.changed = view
+        .preview_lines
         .iter()
         .filter(|line| !before.contains(line.as_str()))
         .cloned()
         .collect();
-    view.previous_lines = lines;
+    view.previous_lines = view.preview_lines.clone();
 }
 
 /// `ruleset`'s data block, one string per whole line.

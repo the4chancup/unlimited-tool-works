@@ -419,15 +419,22 @@ fn the_recent_files_list_the_later_open_first_and_skip_a_deleted_file() {
     assert!(drawn(&frame.nodes, "first.4ccrules"));
 }
 
-// A member who deletes a recent file while the start page shows it still
-// sees it listed, the page not asking the disk on every frame; a restart
-// looks the list up again and drops it.
-#[test]
-fn a_recent_file_deleted_while_the_page_shows_stays_listed_until_a_restart() {
-    let dir = crate::test_support::scratch("recent_deleted_live");
+/// A fresh view's start page, settled, listing two recent files that exist
+/// in the scratch folder `name`: `gone.4ccrules`, whose path comes last in
+/// the tuple, then `keep.4ccrules`.
+fn page_listing_gone_and_keep(
+    name: &str,
+) -> (
+    ToolContext,
+    Receiver<PipelineEventEnvelope>,
+    Headless,
+    RulesetView,
+    PathBuf,
+) {
+    let dir = crate::test_support::scratch(name);
     let keep = write_file(&dir, "keep.4ccrules", &valid_file());
     let gone = write_file(&dir, "gone.4ccrules", &valid_file());
-    let (ctx, _events, mut window, mut view) = fresh();
+    let (ctx, events, mut window, mut view) = fresh();
     seed_settings(
         &ctx,
         &dir,
@@ -439,6 +446,16 @@ fn a_recent_file_deleted_while_the_page_shows_stays_listed_until_a_restart() {
     let frame = settled(&mut window, &mut view, &ctx);
     assert!(drawn(&frame.nodes, "gone.4ccrules"));
     assert!(drawn(&frame.nodes, "keep.4ccrules"));
+    (ctx, events, window, view, gone)
+}
+
+// A member who deletes a recent file while the start page shows it still
+// sees it listed, the page not asking the disk on every frame; a restart
+// looks the list up again and drops it.
+#[test]
+fn a_recent_file_deleted_while_the_page_shows_stays_listed_until_a_restart() {
+    let (ctx, _events, mut window, mut view, gone) =
+        page_listing_gone_and_keep("recent_deleted_live");
 
     std::fs::remove_file(&gone).unwrap();
     let frame = settled(&mut window, &mut view, &ctx);
@@ -453,6 +470,29 @@ fn a_recent_file_deleted_while_the_page_shows_stays_listed_until_a_restart() {
     assert!(
         !drawn(&frame.nodes, "gone.4ccrules"),
         "a restarted tool looks the list up again"
+    );
+    assert!(drawn(&frame.nodes, "keep.4ccrules"));
+}
+
+// A member who deletes a recent file while a document is open and then
+// reopens the start page sees the lookup run again: the page was not
+// drawn on the frames between, so the deleted file drops out while the
+// kept one stays.
+#[test]
+fn a_recent_file_deleted_while_a_document_is_open_drops_out_on_reopen() {
+    // The page draws once with both files listed, then a document opens
+    // over it: the page is not drawn while the file is deleted.
+    let (ctx, _events, mut window, mut view, gone) =
+        page_listing_gone_and_keep("recent_deleted_reopen");
+    open_document(&mut view, crate::document::blank());
+    window.draw(&mut view, &ctx);
+    std::fs::remove_file(&gone).unwrap();
+
+    open_start_modal(&mut window, &mut view, &ctx);
+    let frame = window.draw(&mut view, &ctx);
+    assert!(
+        !drawn(&frame.nodes, "gone.4ccrules"),
+        "the deleted file is gone from the reopened page"
     );
     assert!(drawn(&frame.nodes, "keep.4ccrules"));
 }

@@ -356,12 +356,13 @@ fn the_start_page_keeps_its_card_centred_in_a_wider_pane() {
 fn the_general_section_keeps_its_layout_centred_in_a_wider_pane() {
     let (ctx, _events) = crate::test_support::context();
     let mut view = autumn_view(Section::General);
-    let (_, _, default_frame, wide_frame, _, ectx) =
+    let (_, _, default_frame, wide_frame, default_ctx, wide_ctx) =
         drawn_pair(&mut view, &ctx, "the General section", Screen::Document);
-    // The rail's frame takes the pane's whole extra height.
+    // The rail's frame takes the pane's whole extra height, each frame
+    // measured in the context that drew it.
     let (from, at) = (
-        rail_rect(&default_frame, &ectx),
-        rail_rect(&wide_frame, &ectx),
+        rail_rect(&default_frame, &default_ctx),
+        rail_rect(&wide_frame, &wide_ctx),
     );
     assert!(
         (f64::from(at.height() - from.height()) - DOWN).abs() <= SLACK,
@@ -518,7 +519,8 @@ fn preview_bar(frame: &Frame, ectx: &egui::Context, pane: egui::Vec2) -> accessk
 }
 
 /// The preview text area's right edge in `frame`: the horizontal
-/// scroll bar's right edge, since its bounds span the content's width.
+/// scroll bar's right edge — its bounds are the bar's track, which
+/// spans the text area (the scroll viewport), not the content.
 fn preview_area_right(frame: &Frame, ectx: &egui::Context, pane: egui::Vec2) -> f64 {
     preview_bars(frame, ectx, pane)
         .into_iter()
@@ -578,7 +580,12 @@ fn the_preview_keeps_its_scroll_strip_when_the_block_fits() {
 #[test]
 fn the_preview_takes_the_panes_extra_height() {
     let (ctx, _events) = crate::test_support::context();
-    let mut view = autumn_view(Section::General);
+    // `blank`'s block fits the taller pane's viewport, so an auto-shrinking
+    // scroll area would be its content's height at both sizes; Autumn
+    // 26's block is taller than the viewport, keeping the tall size
+    // either way and passing the check without `auto_shrink(false)`.
+    let mut view = RulesetView::new();
+    open_document(&mut view, crate::document::blank());
     view.show_preview = true;
     let (_, default_frame, default_ctx) = draw_at(&mut view, &ctx, DEFAULT_PANE);
     let (_, wide_frame, wide_ctx) = draw_at(&mut view, &ctx, WIDE_PANE);
