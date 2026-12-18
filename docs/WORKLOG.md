@@ -47,15 +47,10 @@ each line saying what it waits on.
   the cleanup of builds, which stays. The mutation runs left last (`MUTATION`), and the first
   pipeline on them has passed. A change this project needs from the cycle now goes to the cycle's
   own lead, and the work here goes on meanwhile.
-- The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
-  written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
-  tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
-  the other widgets, the help window, the sidebar and the status bar. Astra's round over them all
-  is ruled (`A1mutcore`), and its fixes are merged (`a1mutcorefix`). Astra's second round over
-  them is being briefed (`A2mutcore`).
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
-  process on a size field read unchecked. Their fix is merged (`fix`), its review owed.
+  process on a size field read unchecked. Their fix is merged (`fix`), and its first review
+  round runs (`S1panicfix`).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -194,6 +189,11 @@ each line saying what it waits on.
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
+- The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
+  written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
+  ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
+  briefed and waits its turn (`A2mutcore`), and the built window's check of a run's end shown
+  with no input is mine to make (`ttl04`).
 - The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), and
   their tests are merged (`tests`); Astra's round over them is briefed and waits its turn
   (`A1fmdlsurv`).
@@ -3526,7 +3526,7 @@ and no phase closes with one outstanding.
     mutants_diff`, `just extra-mutants` is `tend extra_mutants`, and `just gates-remote` and `just
     remote` are `tend remote_gates`. The exclusion files in `.cargo/`, `crates/dev/extra_mutants`, the
     build slots and `just gates-wsl` stay. The cycle's own worklog holds the steps
-- [~] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
+- [/] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
   `59a46fca2` (`mutants.rolling/studio_core/result.json`): 124 missed or timed out, 1 untested.
   Each gets a test, an exclusion naming its equivalence, or a design finding
   (`CONTRIBUTING.md` "Mutation runs"). Most are in the widgets (the slider's 18) and the shell
@@ -3576,7 +3576,10 @@ and no phase closes with one outstanding.
         move of a file's inline tests to a `tests.rs` of their own, which the lead had made by a
         scratch script for `mutcore3b`. Each of seven wrong versions of the script failed its
         tests (`.tmp/lead/perturb_movetests.py`), which pass on Windows and Linux
-        - [ ] **S1movetool** its one SWE-2 round (a script)
+        - [ ] **S1movetool** its one SWE-2 round (a script): briefed,
+          `4cc-studio-temp/review_s1movetool/.tmp/s1movetool_brief.md`, after `S1panicfix`'s round: review
+          rounds run one after another, each starting as the one before ends (`accounts.md`, the free
+          models' hourly limit)
       - [x] **gaps** 2026-12-18 (`a90703a14`, the slice `0f15f1d6d`), on SWE-2 Flash Medium:
         fourteen tests in three new files of `help_window/tests/` by concern. B15 needed a test of its
         own, a second visit to the Messages table. B16 and B17 change nothing a member sees and are
@@ -3642,8 +3645,8 @@ and no phase closes with one outstanding.
       code now fail on it, the settings menu's tests open it through `open_menu`, and the status bar's
       copied scenes became assertions on the scenes they copied. The lead removed `-1`'s, `-2`'s and
       `-4`'s exclusions, and named what covers `-5`'s and `-6`'s: two new manual scenarios, ST-TTL-04
-      (the window's idle wake) and ST-SET-06 (a folder picked in the system's dialog), both owed a
-      manual check, and no build for macOS. The lead's rerun: each of the nine wrong versions failed its
+      (the window's idle wake), whose check is the lead's (`ttl04`), and ST-SET-06 (a folder picked in
+      the system's dialog), whose check is the maintainer's card, and no build for macOS. The lead's rerun: each of the nine wrong versions failed its
       test, the settings' 69 and the shell's 350 tests pass, clippy and fmt clean
       (`4cc-studio-temp/sk_fixshell/.tmp/lead_verify.log`)
     - [x] **fixsidebar** 2026-12-18 (`c9f3856de`, the slice `7817652ed`): the sidebar, the report and the
@@ -3662,8 +3665,11 @@ and no phase closes with one outstanding.
       pass is kept by the scroll area, and the jump stays pending until the rows are drawn. The lead's
       rerun: each of the eleven wrong versions failed its test, the help window's 82 and the sidebar's 67
       tests pass, clippy and fmt clean (`4cc-studio-temp/sk_fixhelp/.tmp/lead_verify.log`)
-  - [~] **A2mutcore** Astra's second round, owed by the first's two real inputs, over the four fix
-    slices' commits; being briefed
+  - [ ] **ttl04** [after a1mutcorefix] ST-TTL-04's check on the built window, the lead's: a compile
+    started in the Compiler's view, nothing touched until it ends, its end shown with no input
+  - [/] **A2mutcore** Astra's second round, owed by the first's two real inputs, over the four fix
+    slices' commits: briefed in `4cc-studio-temp/review_a2mutcore` at `dbaf9ccab`, waiting its turn
+    in Astra's queue
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
@@ -3769,8 +3775,9 @@ and no phase closes with one outstanding.
     own list. `just clippy` passes; with one attribute taken out, and with the limit at 700,
     clippy failed on `fmdl`
   - [ ] **S1fncap** [after lint] its one SWE-2 round (the lints' settings, the attributes and the
-    CONTRIBUTING line)
-- [/] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
+    CONTRIBUTING line): briefed, `4cc-studio-temp/review_s1fncap/.tmp/s1fncap_brief.md`, after
+    `S1movetool`'s round (rounds run one after another: `accounts.md`, the free models' hourly limit)
+- [~] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
   DECISIONS that day). Shipped code indexes a slice without a check in 1,886 places
   (`clippy::indexing_slicing`, in `.tmp/lead/clippy60/out.json`), most in `fmdl`, `pes_savefile`, `model_convert`,
   `pes_model` and `apk`. The lint cannot tell a checked index from an unchecked one, so the
@@ -3805,9 +3812,9 @@ and no phase closes with one outstanding.
     largest real ones are 8192 and a depth of 33. The lead added the width's case to the boundary
     test; each of five wrong versions of the check fails a test (`sk_panicfix/.tmp/perturb_panicfix.log`),
     and both crates' tests, clippy and fmt pass (`lead_verify.log` beside it)
-    - [ ] **S1panicfix** [after fix] its SWE-2 loop, then Astra's round (shipped code). The first
-      round's brief is ready, `4cc-studio-temp/review_panicfix/.tmp/s1panicfix_brief.md`; it starts
-      once no sidekick runs
+    - [~] **S1panicfix** [after fix] its SWE-2 loop, then Astra's round (shipped code). The first
+      round runs (`4cc-studio-temp/review_panicfix/.tmp/s1panicfix_brief.md`, started 2026-12-18
+      14:55)
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
