@@ -574,7 +574,7 @@ impl Detail {
                     .fill(visuals.panel_fill)
                     .inner_margin(0)
                     .show(ui, |ui| {
-                        ui.set_width(WIDTH);
+                        ui.set_width(WIDTH - 2.0 * visuals.window_stroke().width);
                         let title = title(columns, row, cell, key.place);
                         let bar = title_bar(ui, &title, pinned);
                         unpin = bar.unpin;
@@ -686,7 +686,7 @@ fn title_bar(ui: &mut egui::Ui, title: &str, pinned: bool) -> Bar {
     } else {
         Sense::hover()
     };
-    let (bar, drag) = ui.allocate_exact_size(vec2(WIDTH, BAR_HEIGHT), sense);
+    let (bar, drag) = ui.allocate_exact_size(vec2(ui.available_width(), BAR_HEIGHT), sense);
     let pin_width = if pinned { BAR_HEIGHT } else { 0.0 };
     let title_rect = Rect::from_min_max(
         bar.min + vec2(f32::from(BODY_MARGIN), 0.0),
@@ -710,7 +710,8 @@ fn title_bar(ui: &mut egui::Ui, title: &str, pinned: bool) -> Bar {
             pos2(bar.right() - pin_width - 4.0, bar.top()),
             vec2(pin_width, BAR_HEIGHT),
         );
-        let button = egui::Button::new(RichText::new(PIN).size(BAR_GLYPH)).frame(false);
+        let button =
+            egui::Button::new(RichText::new(PIN).size(BAR_GLYPH)).frame_when_inactive(false);
         unpin = ui.put(pin, button).on_hover_text("Unpin").clicked();
     }
     let stroke = ui.visuals().widgets.noninteractive.bg_stroke;

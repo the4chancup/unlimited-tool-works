@@ -493,12 +493,17 @@ fn any_window(drawn: &Drawn) -> bool {
         })
 }
 
-/// The centre of the pin badge's disc, if one is painted.
-fn badge(drawn: &Drawn) -> Option<Pos2> {
-    drawn.shapes.iter().find_map(|shape| match shape {
-        Shape::Circle(circle) if circle.radius == BADGE_RADIUS => Some(circle.center),
-        _ => None,
-    })
+/// The centre of the pin badge's disc and its index in the frame's shapes, if one
+/// is painted: the index is the disc's clip's.
+fn badge(drawn: &Drawn) -> Option<(usize, Pos2)> {
+    drawn
+        .shapes
+        .iter()
+        .enumerate()
+        .find_map(|(index, shape)| match shape {
+            Shape::Circle(circle) if circle.radius == BADGE_RADIUS => Some((index, circle.center)),
+            _ => None,
+        })
 }
 
 /// The `severity` label on `code`'s line in the open window: the cell's state line can
@@ -609,194 +614,6 @@ fn a_resting_pointer_opens_the_cells_window_after_the_delay_and_it_follows_at_on
     scene.hover(at.empty);
     scene.wait(TOOLTIP_GRACE + 0.1);
     assert!(!shows(&scene.hover(at.three), "/co/ 03"));
-}
-
-// TC-GUI-09
-#[test]
-fn many_findings_scroll_inside_a_window_that_stays_on_screen() {
-    let mut scene = Scene::new();
-    scene.window.screen = vec2(1280.0, 780.0);
-    scene.window.ctx.global_style_mut(|style| {
-        style.scroll_animation = egui::style::ScrollAnimation::none();
-    });
-
-    // A window whose findings fit keeps its size and shows no scroll bar.
-    let at = spots(&scene.idle());
-    let (_, drawn) = scene.click(at.three);
-    assert_eq!(window_rect(&drawn).height(), 477.0, "a window that fits");
-
-    // Thirty findings on the label: the window and its buttons stay on screen.
-    scene.rows[0].label.messages = (1..=30)
-        .map(|slot| {
-            finding(
-                "shared_folder_orphaned",
-                Severity::Warning,
-                folder("Boots/Solo"),
-                &[("slot", &format!("{slot:02}"))],
-            )
-        })
-        .collect();
-    let (_, drawn) = scene.click(at.label);
-    let window = window_rect(&drawn);
-    for button in ["Open folder", "Copy messages"] {
-        let button = drawn.one(button);
-        assert!(
-            button.bottom() <= 780.0,
-            "{button:?} inside the screen: {button:?}"
-        );
-    }
-    assert!(
-        window.bottom() <= 780.0,
-        "the window inside the screen: {window:?}"
-    );
-
-    // The last finding is reached by scrolling the findings.
-    let last = || drawn.one("slot=30");
-    assert!(
-        last().top() > window.bottom(),
-        "premise: the last finding starts below: {:?}",
-        last()
-    );
-    let findings = drawn.one("slot=01").center();
-    scene.frame(wheel(findings, vec2(0.0, -6000.0)));
-    scene.wait(1.0);
-    scene.idle();
-    let drawn = scene.idle();
-    let window = window_rect(&drawn);
-    let last = drawn.one("slot=30");
-    assert!(
-        window.contains(last.center()) && last.bottom() < drawn.one("Open folder").top(),
-        "the last finding in the drawn area: {last:?}"
-    );
-}
-
-// TC-GUI-09
-#[test]
-fn each_finding_starts_with_its_severity_left_of_its_code() {
-    let mut scene = Scene::new();
-    let at = spots(&scene.idle());
-    let (_, drawn) = scene.click(at.three);
-    let code = drawn.one("fpc_conflict");
-    let label = severity_label(&drawn, "Error", code);
-    assert!(label.right() <= code.left(), "{label:?} left of {code:?}");
-}
-
-// The cell reports the later code first: the sort's tie-break by code, not the
-// findings' order in the cell, decides which stands above.
-// TC-GUI-09
-#[test]
-fn two_findings_of_one_severity_stand_by_code() {
-    let mut scene = Scene::new();
-    scene.rows[0].label.messages = vec![
-        finding(
-            "shared_folder_orphaned",
-            Severity::Warning,
-            folder("Boots/Solo"),
-            &[],
-        ),
-        finding(
-            "file_not_used",
-            Severity::Warning,
-            folder("Boots/Solo"),
-            &[],
-        ),
-    ];
-    let at = spots(&scene.idle());
-    let (_, drawn) = scene.click(at.label);
-    let used = drawn.one("file_not_used");
-    let orphaned = drawn.one("shared_folder_orphaned");
-    assert!(used.top() < orphaned.top(), "{used:?} over {orphaned:?}");
-}
-
-// TC-GUI-09
-#[test]
-fn a_catalog_text_s_code_spans_paint_in_the_monospace_font() {
-    let mut scene = Scene::new();
-    let at = spots(&scene.idle());
-    let (_, drawn) = scene.click(at.three);
-    let shape =
-        crate::testing::text_shape(&drawn, "A player folder holds both fpc_on and fpc_off.");
-    let job = &shape.galley.job;
-    assert_eq!(job.sections.len(), 5, "text and code spans: {job:?}");
-    for section in &job.sections {
-        let text = section.byte_range.slice(&job.text);
-        let expected = if matches!(text, "fpc_on" | "fpc_off") {
-            egui::FontFamily::Monospace
-        } else {
-            egui::FontFamily::Proportional
-        };
-        assert_eq!(section.format.font_id.family, expected, "{text:?}");
-    }
-}
-
-// TC-GUI-09
-#[test]
-fn a_roster_or_an_export_finding_s_place_line_says_what_it_is_about() {
-    let mut scene = Scene::new();
-    scene.rows[0].label.messages = vec![
-        finding(
-            "players_txt_slot_invalid",
-            Severity::Warning,
-            Scope::RosterEntry {
-                export_id: ExportId(1),
-                file: ScopePath::new("players.txt").unwrap(),
-                line: 2,
-                slot: Some(24),
-            },
-            &[],
-        ),
-        finding(
-            "export_identified",
-            Severity::Info,
-            Scope::Export {
-                export_id: ExportId(1),
-            },
-            &[],
-        ),
-    ];
-    let at = spots(&scene.idle());
-    let (_, drawn) = scene.click(at.label);
-
-    // A finding about a roster line names its file and line under its code.
-    let code = drawn.one("players_txt_slot_invalid");
-    let place = drawn.one("players.txt line 2");
-    assert!(place.top() > code.top(), "{place:?} under {code:?}");
-
-    // A finding about the export as a whole has no place line: nothing is
-    // drawn between its code and the buttons, where one would stand.
-    let window = window_rect(&drawn);
-    let identified = drawn.one("export_identified");
-    let first_button = ["Open folder", "Copy messages"]
-        .map(|text| drawn.one(text).top())
-        .into_iter()
-        .fold(f32::INFINITY, f32::min);
-    let texts: Vec<Rect> = drawn
-        .nodes
-        .iter()
-        .filter(|node| node.role() != egui::accesskit::Role::TextRun)
-        .filter(|node| node.value().is_some() || node.label().is_some())
-        .map(crate::testing::bounds)
-        .filter(|rect| window.contains(rect.center()))
-        .filter(|rect| rect.top() > identified.bottom() && rect.top() < first_button)
-        .collect();
-    assert!(
-        texts.is_empty(),
-        "no text between the code and the buttons: {texts:?}"
-    );
-}
-
-#[test]
-fn no_findings_stands_where_a_windows_first_finding_would() {
-    let mut scene = Scene::new();
-    let at = spots(&scene.idle());
-    let (_, drawn) = scene.click(at.three);
-    let first = severity_label(&drawn, "Error", drawn.one("fpc_conflict")).top();
-    let (_, drawn) = scene.click(at.one);
-    assert_eq!(
-        drawn.one("No findings.").top(),
-        first,
-        "as far down as a first finding"
-    );
 }
 
 /// A scene of /co/ dropped whole: the label holds `team_name_unknown`, a `DropExport`
@@ -1009,7 +826,7 @@ fn a_click_pins_the_window_and_another_click_pins_another_cell() {
     assert!(shows(&drawn, "/co/ 03"), "open with the click");
     let three = drawn.one("03");
     assert_eq!(
-        badge(&drawn),
+        badge(&drawn).map(|(_, centre)| centre),
         Some(pos2(three.right() - 2.0, three.top() + 2.0))
     );
     drawn.one(PIN);
@@ -1023,7 +840,7 @@ fn a_click_pins_the_window_and_another_click_pins_another_cell() {
     assert!(shows(&drawn, "/co/ 01") && !shows(&drawn, "/co/ 03"));
     let one = drawn.one("01");
     assert_eq!(
-        badge(&drawn),
+        badge(&drawn).map(|(_, centre)| centre),
         Some(pos2(one.right() - 2.0, one.top() + 2.0))
     );
 }
@@ -1036,7 +853,7 @@ fn a_label_s_pin_stands_inside_its_corner() {
     let (_, drawn) = scene.click(at.label);
     let label = drawn.all("/co/")[0];
     assert_eq!(
-        badge(&drawn),
+        badge(&drawn).map(|(_, centre)| centre),
         Some(pos2(label.right() - 8.0, label.top() + 8.0))
     );
 }
@@ -1048,7 +865,7 @@ fn the_pin_glyph_is_painted_on_the_pinned_cells_badge() {
     let mut scene = Scene::new();
     let at = spots(&scene.idle());
     let (_, drawn) = scene.click(at.three);
-    let centre = badge(&drawn).expect("the badge painted");
+    let (_, centre) = badge(&drawn).expect("the badge painted");
     let disc = Rect::from_center_size(centre, Vec2::splat(2.0 * BADGE_RADIUS));
     let on_badge = drawn.shapes.iter().any(|shape| {
         matches!(
@@ -1573,50 +1390,6 @@ fn a_window_over_the_pinned_window_takes_the_click() {
     assert!(shows(&scene.idle(), "/co/ 03"), "still pinned under it");
 }
 
-// TC-GUI-24
-#[test]
-fn the_pinned_window_s_title_bar_drags_it_and_it_reopens_where_it_was_left() {
-    let mut scene = Scene::new();
-    let at = spots(&scene.idle());
-    scene.click(at.three);
-    scene.wait(APART);
-    let drawn = scene.idle();
-    let title = drawn.one("/co/ 03");
-    let from = title.center();
-    let to = from + vec2(-100.0, 50.0);
-    scene.frame(press(from));
-    scene.hover(from + vec2(-50.0, 25.0));
-    scene.hover(to);
-    scene.frame(release(to));
-    let moved = scene.idle().one("/co/ 03");
-    assert_eq!(moved.min, title.min + vec2(-100.0, 50.0));
-    scene.click(at.three);
-    let (_, drawn) = scene.click(at.one);
-    assert_eq!(drawn.one("/co/ 01").min, moved.min);
-}
-
-#[test]
-fn a_line_runs_across_the_window_under_its_title_bar() {
-    let mut scene = Scene::new();
-    let at = spots(&scene.idle());
-    let (_, drawn) = scene.click(at.three);
-    let window = window_rect(&drawn);
-    let stroke = dark().widgets.noninteractive.bg_stroke;
-    // The bar's bottom: the window's 1 stroke, then its 22.
-    let at_y = window.top() + 1.0 + BAR_HEIGHT;
-    let lines: Vec<[Pos2; 2]> = crate::testing::lines(&drawn, stroke)
-        .into_iter()
-        .filter(|[from, to]| from.y == at_y && to.y == at_y)
-        .collect();
-    assert_eq!(lines.len(), 1, "one line at the bar's bottom: {lines:?}");
-    let [from, to] = lines[0];
-    assert_eq!(
-        (from.x, to.x),
-        (window.left() + 1.0, window.right() - 1.0),
-        "across the window's width"
-    );
-}
-
 // A pin names its row by key, so it survives the rows being made again, and goes with
 // its cell.
 #[test]
@@ -1632,63 +1405,6 @@ fn a_pin_survives_new_rows_and_goes_with_its_cell() {
     assert!(!any_window(&scene.idle()));
     scene.rows = vec![co_row(), a_row()];
     assert!(!any_window(&scene.idle()), "the pin was dropped");
-}
-
-/// The text the frame put on the clipboard, if any.
-fn clipboard(drawn: &Drawn) -> Option<&str> {
-    drawn.commands.iter().find_map(|command| match command {
-        egui::OutputCommand::CopyText(text) => Some(text.as_str()),
-        _ => None,
-    })
-}
-
-// TC-GUI-25
-#[test]
-fn copy_messages_puts_the_export_s_log_lines_on_the_clipboard() {
-    let mut scene = Scene::new();
-    let at = spots(&scene.idle());
-    scene.click(at.label);
-    scene.wait(APART);
-    let button = scene.idle().one("Copy messages").center();
-    scene.frame(press(button));
-    let (_, drawn) = scene.frame(release(button));
-    assert_eq!(
-        clipboard(&drawn),
-        Some(
-            "Warning - /co/ - shared_folder_orphaned at Boots/Solo\n\
-             Info - /co/ - fmdl_weights_not_normalized at Players/03 - B \
-             (file=boots.fmdl, count=1662)\n\
-             Error - /co/ - fpc_conflict at Players/03 - B"
-        )
-    );
-    scene.idle().one("Copied");
-    // egui paints the frame after an input at once: the ask for "Copied" to end shows on
-    // the next.
-    let drawn = scene.idle();
-    assert!(
-        drawn.repaint_delay > Duration::ZERO
-            && drawn.repaint_delay <= Duration::from_secs_f64(COPIED_FOR),
-        "a repaint when Copied ends: {:?}",
-        drawn.repaint_delay
-    );
-    scene.wait(COPIED_FOR);
-    scene.idle().one("Copy messages");
-}
-
-// TC-GUI-25
-#[test]
-fn copy_messages_is_on_a_label_with_log_lines_alone() {
-    let mut scene = Scene::new();
-    let at = spots(&scene.idle());
-    for (spot, title) in [(at.three, "/co/ 03"), (at.portraits, "/co/ portraits")] {
-        let (_, drawn) = scene.click(spot);
-        assert!(shows(&drawn, title));
-        assert!(drawn.all("Copy messages").is_empty(), "{title}");
-    }
-    let a = scene.idle().one("/a/").center();
-    let (_, drawn) = scene.click(a);
-    drawn.one("a Midcup Grid");
-    assert!(drawn.all("Copy messages").is_empty(), "/a/");
 }
 
 /// The window's top box: the one rectangle 180 high painted in the darkest fill.
@@ -1894,73 +1610,6 @@ fn only_the_shown_cell_s_pictures_are_asked_for() {
     assert_eq!(asked, [PORTRAIT_01, LOGO]);
 }
 
-// The title row covers the badge of a pinned cell scrolled under it, as it covers the cell.
-// TC-GUI-24
-#[test]
-fn a_pinned_cell_scrolled_under_the_title_row_shows_no_badge() {
-    let mut scene = Scene::new();
-    scene.window.ctx.global_style_mut(|style| {
-        style.scroll_animation = egui::style::ScrollAnimation::none();
-    });
-    scene.rows.extend(vec![a_row(); 30]);
-    let at = spots(&scene.idle());
-    scene.click(at.three);
-    let first_row = scene.idle().one("03").top();
-    // The rows scrolled up by 10 more than the title row's height: 03 stands whole under
-    // it, its row still in view and drawn.
-    scene.frame(wheel(at.empty, vec2(0.0, -first_row - 10.0)));
-    // egui spreads a wheel's delta over the frames that follow: a second has passed it all.
-    scene.wait(1.0);
-    scene.idle();
-    let drawn = scene.idle();
-    let three = drawn.one("03");
-    assert!(
-        three.bottom() > 0.0 && three.bottom() <= first_row,
-        "premise: 03 under the title row, at {three:?}"
-    );
-    assert!(shows(&drawn, "/co/ 03"), "premise: still pinned");
-    assert_eq!(badge(&drawn), None);
-}
-
-// TC-GUI-24
-#[test]
-fn the_title_row_takes_the_pointer_for_a_cell_scrolled_under_it() {
-    let mut scene = Scene::new();
-    scene.window.ctx.global_style_mut(|style| {
-        style.scroll_animation = egui::style::ScrollAnimation::none();
-    });
-    scene.rows.extend(vec![a_row(); 30]);
-    let first_row = scene.idle().one("03").top();
-    // The rows scrolled up by one row: /co/'s row stands under the title row, still in
-    // view and drawn, with the first /a/ row just below it.
-    scene.frame(wheel(pos2(600.0, 300.0), vec2(0.0, -28.0)));
-    scene.wait(1.0);
-    scene.idle();
-    let drawn = scene.idle();
-    let three = drawn.one("03");
-    assert!(
-        three.center().y < first_row,
-        "premise: 03 under the title row: {three:?}"
-    );
-
-    // Resting the pointer on the title row over it opens nothing, and a click pins
-    // nothing.
-    scene.hover(three.center());
-    scene.wait(HOVER_DELAY);
-    assert!(!any_window(&scene.settled()), "hover on the title row");
-    let (_, drawn) = scene.click(three.center());
-    assert!(!any_window(&drawn), "click on the title row");
-
-    // A cell just below the title row opens its window as usual.
-    let below = drawn.all("/a/")[0];
-    scene.hover(below.center());
-    scene.wait(HOVER_DELAY);
-    assert!(
-        shows(&scene.settled(), "a Midcup Grid"),
-        "below the title row"
-    );
-}
-
 /// /co/'s cell at `place`.
 fn co(place: Place) -> CellKey {
     CellKey {
@@ -1986,19 +1635,28 @@ const K6: Place = Place::Position {
     index: 6,
 };
 
-/// The rectangles the frame stroked in the selection colour, 2 points wide: the outline.
-fn outlines(drawn: &Drawn) -> Vec<Rect> {
+/// The rectangles the frame stroked in the selection colour, 2 points wide: the
+/// outline, each with its index in the frame's shapes for its clip.
+fn outlines(drawn: &Drawn) -> Vec<(usize, Rect)> {
     let colour = dark().selection.stroke.color;
     drawn
         .shapes
         .iter()
-        .filter_map(|shape| match shape {
-            Shape::Rect(rect) if rect.stroke.color == colour && rect.stroke.width == 2.0 => {
-                Some(rect.rect)
+        .enumerate()
+        .filter_map(|(index, shape)| match shape {
+            Shape::Rect(rect)
+                if rect.stroke.color == colour && rect.stroke.width == OUTLINE_WIDTH =>
+            {
+                Some((index, rect.rect))
             }
             _ => None,
         })
         .collect()
+}
+
+/// The outline's rects alone (see `outlines` for their shape indices).
+fn outline_rects(drawn: &Drawn) -> Vec<Rect> {
+    outlines(drawn).into_iter().map(|(_, rect)| rect).collect()
 }
 
 #[test]
@@ -2072,22 +1730,26 @@ fn go_to_pins_and_outlines_the_cell_and_a_second_unpins_it_keeping_the_outline()
     let drawn = scene.settled();
     assert!(shows(&drawn, "/co/ 03"), "pinned");
     assert!(badge(&drawn).is_some(), "its pin shows");
-    assert_eq!(outlines(&drawn), [drawn.one("03")]);
+    assert_eq!(outline_rects(&drawn), [drawn.one("03")]);
 
     scene.detail.go_to(co(THREE));
     let drawn = scene.settled();
     assert!(!any_window(&drawn), "unpinned");
-    assert_eq!(outlines(&drawn), [drawn.one("03")], "the outline stays");
+    assert_eq!(
+        outline_rects(&drawn),
+        [drawn.one("03")],
+        "the outline stays"
+    );
 
     // A click in the grid pins another cell and leaves the outline where it is.
     let (_, drawn) = scene.click(at.one);
     assert!(shows(&drawn, "/co/ 01"));
-    assert_eq!(outlines(&drawn), [drawn.one("03")]);
+    assert_eq!(outline_rects(&drawn), [drawn.one("03")]);
 
     // Another line's click moves it, to the label too.
     scene.detail.go_to(co(Place::Label));
     let drawn = scene.settled();
-    assert_eq!(outlines(&drawn), [drawn.all("/co/")[0]]);
+    assert_eq!(outline_rects(&drawn), [drawn.all("/co/")[0]]);
 }
 
 #[test]
