@@ -168,7 +168,7 @@ pub fn show(
             // Interacted after the rows are drawn: a later widget wins the hit test, so a
             // cell scrolled under the title row neither opens its window on hover nor
             // takes the click through it.
-            ui.interact(cover, id.with("cover"), Sense::click() | Sense::hover());
+            ui.interact(cover, id.with("cover"), Sense::click());
             let titles = Grid {
                 ui,
                 layout: &layout,

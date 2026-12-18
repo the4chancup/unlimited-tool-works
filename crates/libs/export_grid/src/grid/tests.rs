@@ -8,6 +8,9 @@ use crate::testing::{
     COLUMNS, Drawn, GROUPS, Headless, dark, lines, press, release, text_shape, wheel,
 };
 
+mod access;
+mod scroll;
+
 /// A checked cell showing `text`.
 fn checked(text: &str) -> Position {
     Position::Cell(Box::new(Cell::new(text, CellState::FullOk)))
