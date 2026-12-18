@@ -50,7 +50,7 @@ each line saying what it waits on.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its first review round
-  is ruled (`S1panicfix`) and its fixes are merged (`s1panicfixfix`).
+  is ruled (`S1panicfix`) and its fixes are merged (`s1panicfixfix`); the second round runs (`S2panicfix`).
 - Astra's round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A1egsurv`) and its fixes are merged (`egsurvfix`); a second Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
@@ -103,8 +103,8 @@ each line saying what it waits on.
   (`sizes2alook`), its SWE-2 round owed.
 - The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
   the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
-  draft (`sqclearlook`); their SWE-2 round is owed. The Pos cell outlined in a medal tier's colour
-  (`sqmedal`) is being built.
+  draft (`sqclearlook`); their SWE-2 round is owed. The Pos cell outlined in a medal tier's colour is
+  merged (`sqmedal`), its SWE-2 round owed.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 round owed.
@@ -2715,15 +2715,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           test measures it against the table's edge, no longer the title's) (the maintainer, 2026-12-12; DECISIONS 2026-12-12;
           `.tmp/lead/right_margin_probe.py` measures the draft's). In the build only the table runs 6 points
           further; built in `sqclear`'s slice, SE-GUI-95 extended, merged with it
-        - [~] **sqmedal** the build's Pos cell outlined in the player's medal tier's colour, as a starter's badge
-          on the pitch is (the maintainer, 2026-12-12, after the Name cell outlined first was too large; DECISIONS
-          2026-12-12; the plan's bullet "The medal tier", scenario SE-GUI-113). Drafted in `save_editor.js` `squadTable`'s cells
-          (`.tmp/lead/medalbox/names_firefox.png`: team 701's four medal players' Pos cells outlined, two gold,
-          two bronze, by `.tmp/lead/squad_medal_box_probe.py`). One SWE-2 Flash slice, briefed in
-          `4cc-studio-temp/sk_sqmedal` (`.tmp/brief_sqmedal.md` there): the Gameplan screen's held medals
-          shared with Squad through one helper, `Medal::colour` made public, the outline, its test and a help line.
-          Started 18:52, stopped on its first request by the free models' hourly limit; it starts again after the
-          reset at 19:01
+        - [x] **sqmedal** merged 2026-12-18 (`734d52a5f`, merge `5350d2a14`): the build's Pos cell outlined in the
+          player's medal tier's colour, as a starter's badge on the pitch is (the maintainer, 2026-12-12; DECISIONS
+          2026-12-12; the plan's bullet "The medal tier", SE-GUI-113). Both screens read the tiers through one
+          helper, `held_medals`. One SWE-2 Flash slice in `4cc-studio-temp/sk_sqmedal` (briefs
+          `.tmp/brief_sqmedal.md` and `_cont.md`, report `.tmp/brief_sqmedal_cont.notes.md` there), stopped twice
+          by the free models' hourly limit and resumed; its red runs failed as named. The lead's review shared
+          the Gameplan test's outline search and colour table with the new test instead of a copy, and saw the
+          test fail on medals looked up by the row's place. save_editor 1,385 and 68, clippy and fmt clean
+          - [ ] **S1sqmedal** its SWE-2 loop (shipped code), then Astra's round
         - [x] **sqclear** the build: a click on the table's empty space clears the selection (the maintainer,
           2026-12-12; the plan's bullet "Clearing the selection", DECISIONS 2026-12-12). Drafted (`SQ.none`, the
           scroller's `onmousedown`, `squadKey`, `squadCopy`, `squadPaste`); `.tmp/lead/squad_empty_click_probe.py`
@@ -3874,13 +3874,13 @@ and no phase closes with one outstanding.
       refused. The CHANGELOG lines moved to Fixes. The lead's rerun: each of six wrong versions of
       the check failed its test (`.tmp/lead/perturb_panicfixfix.py`), `ftex`'s 54 tests pass, clippy
       and fmt clean
-    - [/] **S2panicfix** [after s1panicfixfix] the second SWE-2 round, owed by the first's five accepted
+    - [~] **S2panicfix** [after s1panicfixfix] the second SWE-2 round, owed by the first's five accepted
       with real inputs; then Astra's round (shipped code). Briefed
       (`4cc-studio-temp/review_panicfix2/.tmp/s2panicfix_brief.md`), before `S1fncap`'s, since it
       reviews shipped code. Refused at 17:54 while another project's Devin sidekick ran (its log
       written until 18:02; no SWE-2.1 round runs beside one, `accounts.md`). Started 18:21, its
       three runs stopped on their first request by the free models' hourly limit (`FREELIMIT`);
-      it starts once `sqmedal`'s sidekick, which goes first after the reset at 19:01, has ended
+      started again 20:11, once `sqmedal`'s sidekick had ended (log `.tmp/s2panicfix_brief.md.trio2.log`)
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
