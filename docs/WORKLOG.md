@@ -51,14 +51,12 @@ each line saying what it waits on.
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
   tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
   the other widgets, the help window, the sidebar and the status bar. Astra's round over them all
-  is ruled (`A1mutcore`), and its fixes are being made in four slices (`a1mutcorefix`), the widgets'
-  and the status bar's and settings' first (`fixwidgets`, `fixshell`).
+  is ruled (`A1mutcore`), and its fixes come in four slices (`a1mutcorefix`): the widgets' are merged
+  (`fixwidgets`), and the status bar's and settings' and the sidebar's are being made (`fixshell`,
+  `fixsidebar`).
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its review owed.
-- The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`): the
-  reader's and writer's tests are merged (`fmdlsurv1`), and the split's and the encoder's are being
-  written (`fmdlsurv2`).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -197,6 +195,9 @@ each line saying what it waits on.
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
+- The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), and
+  their tests are merged (`tests`); Astra's round over them is briefed and waits its turn
+  (`A1fmdlsurv`).
 - The 200-line limit on a function (`FNCAP`) is on in clippy, each function already past it
   marked to be split when a change next touches it (`lint`); its SWE-2 round waits for a free
   Devin session (`S1fncap`).
@@ -3628,11 +3629,18 @@ and no phase closes with one outstanding.
     lead's, edited in each slice's worktree before its commit: `-1`, `-2`, `-3`, `-4` and `-8` go, `-32`'s
     text is corrected, and `-5` and `-6` are only that (each names its manual check, ST-TTL-03 given the
     idle one if it lacks it)
-    - [~] **fixwidgets** the widgets and the window's monitor (`-9`, `-11` to `-14`, `-29`, `-30`,
-      `-33`, `-34`), with the widget tests' click and wheel input made shared helpers
+    - [x] **fixwidgets** 2026-12-18 (`0c5daa136`, the slice `05736c818`): the widgets and the window's
+      monitor (`-9`, `-11` to `-14`, `-29`, `-30`, `-33`, `-34`). Five tests that passed on wrong code now
+      fail on it, the wheel's delayed-step repaint check joined the test whose scene it copied, and the
+      widget tests' clicks and wheel notches are built by `widgets/test_support.rs`' `click_at` and
+      `wheel_notch_at`. The log panel's wheel input stays its own: it sends point deltas, not notches.
+      The lead folded the dialog page test's two frame loops into one helper and added a wrong version
+      only the rail fill's new bound catches (a handle drawn from the wrong end). The lead's rerun: each
+      of the nine wrong versions failed its test, the widgets' 138 and the shell's 353 tests pass,
+      clippy and fmt clean (`4cc-studio-temp/sk_fixwidgets/.tmp/lead_verify.log`)
     - [~] **fixshell** the settings' save, the status bar and the settings menu (`-1`, `-2`, `-4`, `-19`,
       `-26`, `-28`, `-35`)
-    - [ ] **fixsidebar** the sidebar, the report and the session journal (`-8`, `-22` to `-25`, `-27`)
+    - [~] **fixsidebar** the sidebar, the report and the session journal (`-8`, `-22` to `-25`, `-27`)
     - [ ] **fixhelp** [after fixwidgets, fixsidebar] the help window (`-3`, `-10`, `-15` to `-18`, `-20`,
       `-21`, `-31`, `-32`), its tests' click and wheel input on `fixwidgets`' helpers, and
       `sidebar/tests/short_window.rs`' wheel notch too. Its brief is still to write, from
@@ -3685,17 +3693,20 @@ and no phase closes with one outstanding.
     DpFileList dialog's renames box as drawn, which was 3.34 points too tall (`tcsurv1`)
   - [ ] **A1tcsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
     against the code, the lead's fix in `tcsurv1` included
-  - [ ] **tcsurvdup** the copied test setup `tend clones --diff` found after two of the slices merged, each
-    made into one helper or one test with a row per case: `tcsurv2`'s two letter-case picture tests
-    (`view/tests/pictures.rs`), and `tcsurv6`'s two FTEX portrait tests (`tests/cli/textures.rs`) and
-    its kit-set test's `XmlFace` scene, which repeats an existing test's (`processing/prefox_face.rs`)
+  - [x] **tcsurvdup** 2026-12-18, with this line's commit, by the lead: the copied test setup of two
+    slices, each scene now built by one helper. The two letter-case picture tests share the renamed
+    file's scene (`view/tests/pictures.rs`), the two FTEX portrait tests one compile taking the level
+    count (`tests/cli/textures.rs`), and four face tests one `XmlFace` of the player's own files
+    (`processing/prefox_face.rs`). The eight tests pass, clippy and fmt clean, and `tend clones` finds
+    no copy. `tcsurv5`'s CLI tests repeat setup in `tests/cli/common_links.rs` too, which `A1tcsurv`'s
+    brief asks Astra to report
   - [x] **fmdlmtl** 2026-12-18, nothing changes: a face folder holding `<stem>.fmdl` and a `.mtl` of the
     same stem, compiled for PES 15-17. `face_contents` converts the FMDL, packs its material set as
     `<stem>.mtl`, and checks the folder's own `.mtl` only against earlier folders. So, by `tcsurv6`'s
     reading (not run), the two collide and the face fails to compile. No real export holds the pair:
     of the 7950 `.fmdl` files the file index knows outside this repository's trees, the one beside a
     `.mtl` of its stem with no `.model` is a ball experiment (`.tmp/lead/fmdl_mtl_census.py`)
-- [~] **FMDLSURV** the survivors of `fmdl`'s whole-crate mutation run, ended 2026-12-18 08:44 at
+- [/] **FMDLSURV** the survivors of `fmdl`'s whole-crate mutation run, ended 2026-12-18 08:44 at
   `605b16228` (`mutants.rolling/fmdl/result.json`): 40 missed, nine of them timeouts. Sorted and
   answered as `TCSURV`'s. The crate had no survivor left at its convergence of 2026-09-27; 36 of these
   are the extra kinds added since (`normalize` and `order`, then `call`), which no earlier run of it made
@@ -3705,7 +3716,7 @@ and no phase closes with one outstanding.
     each hangs its test. Six leave with their code: a write of zeros over zeros, and the split's
     fallback for when nothing fits a component. Only a position copied over 63000 times with one bone
     mapping reaches that fallback, which becomes an error
-  - [~] **tests** [after sort] the tests and the code that goes, in two slices on SWE-2 Flash Medium,
+  - [x] **tests** [after sort] the tests and the code that goes, in two slices on SWE-2 Flash Medium,
     each brief in its worktree under `4cc-studio-temp/sk_<slice>/.tmp/`
     - [x] **fmdlsurv1** 2026-12-18 (`764ac43e9`, the slice `0946a6265`): the reading and writing of the
       file (`format/`, `model/`), fourteen wrong versions answered by nine tests and three more checks
@@ -3713,8 +3724,16 @@ and no phase closes with one outstanding.
       container tests' copied setup and the UV-map tests' into helpers. The lead's rerun: each of the
       fourteen wrong versions failed its test, `fmdl`'s 218 tests pass, clippy and fmt clean
       (`4cc-studio-temp/sk_fmdlsurv1/.tmp/perturb_lead.out`)
-    - [~] **fmdlsurv2** the mesh split, the vertex encoding and the anti-blur pass (`ops/`)
-  - [ ] **A1fmdlsurv** [after tests] Astra's round over the slices and the code that goes
+    - [x] **fmdlsurv2** 2026-12-18 (`ea70ae4ed`, the slice `7e5031920`): the mesh split, the vertex
+      encoding and the anti-blur pass (`ops/`), fourteen wrong versions answered by sixteen tests. The
+      split's fallback for a component nothing fits went: the split now refuses that mesh with
+      `TooManyVertices`. The sidekick corrected three of the brief's inputs, each of which could not fail
+      on its wrong version. The lead folded the split's x and y fragment tests, the two climb tests and
+      the decode tests' coincident pair into helpers. The lead's rerun: each of the fourteen wrong
+      versions failed its test, `fmdl`'s 223 tests pass, clippy and fmt clean
+      (`4cc-studio-temp/sk_fmdlsurv2/.tmp/perturb_lead.out`)
+  - [/] **A1fmdlsurv** [after tests] Astra's round over the slices and the code that goes: briefed in
+    `4cc-studio-temp/review_a1fmdlsurv` at `ea70ae4ed` (`.tmp/a1fmdlsurv.md`), queued after `A2uwidgets1`
   - [ ] **pesfallback** [after tests] `pes_model`'s split has the same fallback for when nothing fits a
     component: it becomes the same error when that crate's survivors are answered, so that the two
     splits refuse alike
@@ -10754,7 +10773,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             195 and `pes_savefile`'s 500 tests pass, clippy and fmt clean
             (`4cc-studio-temp/sk_s1uw1fixfix/.tmp/perturb_lead_final.out`). Its sidekick found `NOSEANGLE`
           - [ ] **A2uwidgets1** [after s1uw1fixfix] Astra's next round on the surface, after the fixes'
-            SWE-2 loop
+            SWE-2 loop: briefed in `4cc-studio-temp/review_a2uwidgets1` at `327f7f660` (`.tmp/duck_brief.md`,
+            the four fix commits' diff), queued after `A1tcsurv`
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
         - [ ] **A1utests1** the Save editor's tests, 12 oldest (2026-11-21 to 11-23, 99 KB)

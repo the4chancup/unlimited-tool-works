@@ -2825,19 +2825,27 @@ fn a_dds_of_a_kind_the_decoder_refuses_in_common_drops_that_file_alone() {
     assert_eq!(common, ["#windx11/hair.ftex"], "hair kept, bumps left out");
 }
 
-// TC-TEX-15
-#[test]
-fn a_single_level_ftex_portrait_is_a_bc3_dds_with_the_full_mip_chain() {
-    let sandbox = Sandbox::new("tex_ftex_portrait");
+/// Compiles a PES 2021 export whose one portrait is a 128x128 BC3 FTEX of `levels` levels,
+/// zero blocks, and asserts it goes out as a BC3 DDS with the full mip chain it
+/// regenerates, not the levels the source carries. A portrait's sides must be powers of
+/// two whatever its level count (`texture_not_pow2`), so not `small_dds()`'s 12x12.
+fn an_ftex_portrait_goes_out_with_the_full_mip_chain(sandbox_name: &str, levels: u32) {
+    let sandbox = Sandbox::new(sandbox_name);
     let export = "co Midcup Portrait";
-    // A 128x128 BC3 DDS with one level, zero blocks: a portrait's sides must be powers of two
-    // whatever its level count (`texture_not_pow2`), so not `small_dds()`'s 12x12.
-    let mut dds = ftex::dds::header_bytes(PixelFormat::Bc3, 128, 128, 1);
-    dds.extend_from_slice(&[0; 128 * 128]);
+    let mut dds = ftex::dds::header_bytes(PixelFormat::Bc3, 128, 128, levels);
+    let mut side = 128;
+    for _ in 0..levels {
+        dds.extend_from_slice(&vec![0; side * side]);
+        side /= 2;
+    }
     // The color space does not change the pixels; the encoder gives every Fox texture this one.
     let source = ftex::dds_to_ftex(&dds, ftex::ColorSpace::Normal).unwrap();
     let source_info = ftex::info(&source).unwrap();
-    assert_eq!(source_info.mipmaps, 1, "a single-level source");
+    assert_eq!(
+        u32::from(source_info.mipmaps),
+        levels,
+        "the source's levels"
+    );
     sandbox.write(
         &format!("exports/{export}/Players/05 - A/portrait.ftex"),
         &source,
@@ -2877,52 +2885,14 @@ fn a_single_level_ftex_portrait_is_a_bc3_dds_with_the_full_mip_chain() {
 
 // TC-TEX-15
 #[test]
+fn a_single_level_ftex_portrait_is_a_bc3_dds_with_the_full_mip_chain() {
+    an_ftex_portrait_goes_out_with_the_full_mip_chain("tex_ftex_portrait", 1);
+}
+
+// TC-TEX-15
+#[test]
 fn a_two_level_ftex_portrait_is_a_bc3_dds_with_the_full_mip_chain() {
-    let sandbox = Sandbox::new("tex_ftex_portrait_two_level");
-    let export = "co Midcup Portrait";
-    // A 128x128 BC3 DDS with two levels: the second is 64x64. The portrait still goes out
-    // with the full chain it regenerates, not the two levels the source carries.
-    let mut dds = ftex::dds::header_bytes(PixelFormat::Bc3, 128, 128, 2);
-    dds.extend_from_slice(&[0; 128 * 128]);
-    dds.extend_from_slice(&[0; 64 * 64]);
-    let source = ftex::dds_to_ftex(&dds, ftex::ColorSpace::Normal).unwrap();
-    let source_info = ftex::info(&source).unwrap();
-    assert_eq!(source_info.mipmaps, 2, "a two-level source");
-    sandbox.write(
-        &format!("exports/{export}/Players/05 - A/portrait.ftex"),
-        &source,
-    );
-    sandbox.complete(&format!("exports/{export}"));
-
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
-
-    let lines = run.messages();
-    assert_eq!(
-        findings_of(&lines, export),
-        [
-            "Info export_identified [Keep] (team=/co/, id=714)",
-            "Info team_colors_missing [Keep] ()",
-        ],
-        "{lines:#?}"
-    );
-    assert_eq!(run.exit_code(), 0);
-    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
-    let portrait = &entries["common/render/symbol/player/71405.dds"];
-    let decoded = decode(portrait, SourceFormat::Dds).unwrap();
-    assert!(
-        matches!(
-            decoded.blocks,
-            Some(Blocks {
-                codec: BlockCodec::Bc3,
-                ..
-            })
-        ),
-        "BC3 blocks"
-    );
-    let (width, height) = (u32::from(source_info.width), u32::from(source_info.height));
-    assert_eq!((decoded.width, decoded.height), (width, height));
-    let full_chain = width.max(height).ilog2() + 1;
-    assert_eq!(decoded.mips.len(), usize::try_from(full_chain).unwrap());
+    an_ftex_portrait_goes_out_with_the_full_mip_chain("tex_ftex_portrait_two_level", 2);
 }
 
 // TC-PRT-04

@@ -2698,33 +2698,50 @@ mod tests {
         assert_eq!(respelled_material("a_kit2.mtl", 1), "a_kit2.mtl");
     }
 
-    #[test]
-    fn a_mtl_two_entries_name_under_two_spellings_is_packed_once_under_the_first() {
-        let folder = ScopePath::new("Players/05 - A").unwrap();
-        let path = ScopePath::new("Players/05 - A/face.mtl").unwrap();
-        let own = [FileDescriptor {
+    /// Player 05's own file `name` of `kind`, as the export's listing gives it.
+    fn own_file(name: &str, kind: FileKind) -> FileDescriptor {
+        let path = ScopePath::new(&format!("Players/05 - A/{name}")).unwrap();
+        FileDescriptor {
             size: 1,
-            kind: FileKind::Mtl,
+            kind,
             source: path.clone(),
-            path: path.clone(),
-        }];
-        let places = face_places(&["Skin"]);
-        let mut face = XmlFace {
+            path,
+        }
+    }
+
+    /// A face of `folder` whose references may name its `own` files alone, completed
+    /// against the export's `kits`, with nothing packed yet.
+    fn own_face<'a>(
+        own: &'a [FileDescriptor],
+        kits: &'a [u8],
+        folder: &'a ScopePath,
+        places: &'a FolderPlaces<'a>,
+    ) -> XmlFace<'a> {
+        XmlFace {
             named: FaceFiles {
-                own: &own,
+                own,
                 linked_face: None,
                 common: &[],
                 template_common: &[],
-                folder: &folder,
+                folder,
             },
-            kits: &[],
+            kits,
             common_directory: "common/",
-            places: &places,
+            places,
             contents: PackageFiles::new(),
             packed: BTreeSet::new(),
             own_entries: false,
-        };
-        let mut files = TaskFiles::from([(path, card_set_naming("skin.dds").write())]);
+        }
+    }
+
+    #[test]
+    fn a_mtl_two_entries_name_under_two_spellings_is_packed_once_under_the_first() {
+        let folder = ScopePath::new("Players/05 - A").unwrap();
+        let own = [own_file("face.mtl", FileKind::Mtl)];
+        let places = face_places(&["Skin"]);
+        let mut face = own_face(&own, &[], &folder, &places);
+        let mut files =
+            TaskFiles::from([(own[0].path.clone(), card_set_naming("skin.dds").write())]);
 
         for value in ["./Face.mtl", "./face.mtl"] {
             let Ok(written) = face.written_material(value, &mut files, &mut Vec::new()) else {
@@ -2742,38 +2759,15 @@ mod tests {
     #[test]
     fn a_kit_model_reference_packs_the_set_s_models_and_no_mtl_variant_beside_them() {
         let folder = ScopePath::new("Players/05 - A").unwrap();
-        let descriptor = |name: &str, kind: FileKind| {
-            let path = ScopePath::new(&format!("Players/05 - A/{name}")).unwrap();
-            FileDescriptor {
-                size: 1,
-                kind,
-                source: path.clone(),
-                path,
-            }
-        };
         let model = FileKind::Model(ModelFormat::PesModel);
         // A `.mtl` variant sits beside the models: a `.model` reference packs the models only.
         let own = [
-            descriptor("pants_kit1.model", model),
-            descriptor("pants_kit1.mtl", FileKind::Mtl),
-            descriptor("pants_kit2.model", model),
+            own_file("pants_kit1.model", model),
+            own_file("pants_kit1.mtl", FileKind::Mtl),
+            own_file("pants_kit2.model", model),
         ];
         let places = face_places(&[]);
-        let mut face = XmlFace {
-            named: FaceFiles {
-                own: &own,
-                linked_face: None,
-                common: &[],
-                template_common: &[],
-                folder: &folder,
-            },
-            kits: &[],
-            common_directory: "common/",
-            places: &places,
-            contents: PackageFiles::new(),
-            packed: BTreeSet::new(),
-            own_entries: false,
-        };
+        let mut face = own_face(&own, &[], &folder, &places);
         let mut files = TaskFiles::from([
             (own[0].path.clone(), b"kit1".to_vec()),
             (own[1].path.clone(), card_set_naming("skin.dds").write()),
@@ -2793,36 +2787,13 @@ mod tests {
     #[test]
     fn a_kit_model_reference_completes_the_set_from_its_fallback_which_stays_packed() {
         let folder = ScopePath::new("Players/05 - A").unwrap();
-        let descriptor = |name: &str, kind: FileKind| {
-            let path = ScopePath::new(&format!("Players/05 - A/{name}")).unwrap();
-            FileDescriptor {
-                size: 1,
-                kind,
-                source: path.clone(),
-                path,
-            }
-        };
         let model = FileKind::Model(ModelFormat::PesModel);
         let own = [
-            descriptor("pants_kit1.model", model),
-            descriptor("pants_kitF.model", model),
+            own_file("pants_kit1.model", model),
+            own_file("pants_kitF.model", model),
         ];
         let places = face_places(&[]);
-        let mut face = XmlFace {
-            named: FaceFiles {
-                own: &own,
-                linked_face: None,
-                common: &[],
-                template_common: &[],
-                folder: &folder,
-            },
-            kits: &[1, 2, 3],
-            common_directory: "common/",
-            places: &places,
-            contents: PackageFiles::new(),
-            packed: BTreeSet::new(),
-            own_entries: false,
-        };
+        let mut face = own_face(&own, &[1, 2, 3], &folder, &places);
         let mut files = TaskFiles::from([
             (own[0].path.clone(), b"kit1".to_vec()),
             (own[1].path.clone(), b"fallback".to_vec()),
@@ -2859,37 +2830,14 @@ mod tests {
         // then holds: the member's own `PANTS_KIT2.MODEL`, the same name in another letter
         // case, is written but not packed beside it — two files of one name fail the face.
         let folder = ScopePath::new("Players/05 - A").unwrap();
-        let descriptor = |name: &str, kind: FileKind| {
-            let path = ScopePath::new(&format!("Players/05 - A/{name}")).unwrap();
-            FileDescriptor {
-                size: 1,
-                kind,
-                source: path.clone(),
-                path,
-            }
-        };
         let model = FileKind::Model(ModelFormat::PesModel);
         let own = [
-            descriptor("pants_kit1.model", model),
-            descriptor("pants_kit3.model", model),
-            descriptor("PANTS_KIT2.MODEL", model),
+            own_file("pants_kit1.model", model),
+            own_file("pants_kit3.model", model),
+            own_file("PANTS_KIT2.MODEL", model),
         ];
         let places = face_places(&[]);
-        let mut face = XmlFace {
-            named: FaceFiles {
-                own: &own,
-                linked_face: None,
-                common: &[],
-                template_common: &[],
-                folder: &folder,
-            },
-            kits: &[1, 2, 3],
-            common_directory: "common/",
-            places: &places,
-            contents: PackageFiles::new(),
-            packed: BTreeSet::new(),
-            own_entries: false,
-        };
+        let mut face = own_face(&own, &[1, 2, 3], &folder, &places);
         let mut files = TaskFiles::from([
             (own[0].path.clone(), b"kit1".to_vec()),
             (own[1].path.clone(), b"kit3".to_vec()),

@@ -296,23 +296,36 @@ fn a_dropped_export_s_boxes_name_the_pictures_of_its_listing() {
     }
 }
 
+/// The checked rows of a sandbox named `sandbox_name` whose `/v/` export, "v Midcup
+/// Caps", is made by `add` and then has its file `from` renamed `to`, both paths under
+/// the export's folder.
+fn rows_with_a_file_renamed(
+    sandbox_name: &str,
+    add: impl FnOnce(&Path, &str),
+    from: &str,
+    to: &str,
+) -> Vec<Row> {
+    let temp = sandbox(sandbox_name);
+    let root = temp.path();
+    list_teams(root);
+    let name = "v Midcup Caps";
+    add(root, name);
+    let folder = root.join("exports").join(name);
+    fs::rename(folder.join(from), folder.join(to)).unwrap();
+    checked_rows(root)
+}
+
 // The grammar takes the kit texture's name in either case: `KIT.dds` is the kit's main
 // texture as `kit.dds` is, so a dropped export's kit box pictures it.
 // TC-GUI-31
 #[test]
 fn a_dropped_export_s_kit_texture_named_in_capitals_is_its_picture() {
-    let temp = sandbox("view_grid_dropped_kit_capitals");
-    let root = temp.path();
-    list_teams(root);
-    let name = "v Midcup Caps";
-    add_kit(root, name, "g1");
-    let folder = root.join("exports").join(name);
-    fs::rename(
-        folder.join("Kits/g1/kit.dds"),
-        folder.join("Kits/g1/KIT.dds"),
-    )
-    .unwrap();
-    let rows = checked_rows(root);
+    let rows = rows_with_a_file_renamed(
+        "view_grid_dropped_kit_capitals",
+        |root, name| add_kit(root, name, "g1"),
+        "Kits/g1/kit.dds",
+        "Kits/g1/KIT.dds",
+    );
     let team = row(&rows, "/v/");
     assert_eq!(
         kit(team, 0).unwrap().state,
@@ -331,18 +344,12 @@ fn a_dropped_export_s_kit_texture_named_in_capitals_is_its_picture() {
 // TC-GUI-31
 #[test]
 fn a_dropped_export_s_portrait_named_in_capitals_is_its_picture() {
-    let temp = sandbox("view_grid_dropped_portrait_capitals");
-    let root = temp.path();
-    list_teams(root);
-    let name = "v Midcup Caps";
-    add_player(root, name, "03 - B");
-    let folder = root.join("exports").join(name);
-    fs::rename(
-        folder.join("Players/03 - B/portrait.dds"),
-        folder.join("Players/03 - B/Portrait.dds"),
-    )
-    .unwrap();
-    let rows = checked_rows(root);
+    let rows = rows_with_a_file_renamed(
+        "view_grid_dropped_portrait_capitals",
+        |root, name| add_player(root, name, "03 - B"),
+        "Players/03 - B/portrait.dds",
+        "Players/03 - B/Portrait.dds",
+    );
     let team = row(&rows, "/v/");
     assert_eq!(
         player(team, 3).unwrap().state,
