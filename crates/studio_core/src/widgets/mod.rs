@@ -42,7 +42,7 @@ mod settings_row;
 mod slider;
 mod strip;
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 mod text_box;
 mod toolbar;
 mod wheel;

@@ -330,6 +330,7 @@ pub fn number_arrows<N: Numeric>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::widgets::test_support::{click_at, wheel_notch_at};
     use crate::widgets::{add_enabled, combo_item, number_box};
 
     /// The controls' scroll area: this tall, inside a taller content.
@@ -462,10 +463,7 @@ mod tests {
         /// then frames until egui's smoothing of it is spent.
         fn notch(&mut self, at: egui::Pos2, up: bool) {
             self.pointer = at;
-            self.frame(vec![
-                egui::Event::PointerMoved(at),
-                wheel(egui::MouseWheelUnit::Line, if up { 1.0 } else { -1.0 }),
-            ]);
+            self.frame(wheel_notch_at(at, up));
             self.settle();
         }
 
@@ -495,20 +493,6 @@ mod tests {
             source: egui::MouseWheelSource::Wheel,
             modifiers: egui::Modifiers::default(),
         }
-    }
-
-    /// The press and release of the primary button at `at`.
-    fn click(at: egui::Pos2) -> [Vec<egui::Event>; 2] {
-        let button = |pressed| egui::Event::PointerButton {
-            pos: at,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: egui::Modifiers::default(),
-        };
-        [
-            vec![egui::Event::PointerMoved(at), button(true)],
-            vec![button(false)],
-        ]
     }
 
     // ST-WHEEL-01
@@ -562,10 +546,7 @@ mod tests {
             wheel(egui::MouseWheelUnit::Line, -3.0),
         ]);
         assert_eq!(window.value, 179, "premise: the first notch stepped");
-        window.frame(vec![
-            egui::Event::PointerMoved(window.combo_rect.center()),
-            wheel(egui::MouseWheelUnit::Line, -1.0),
-        ]);
+        window.frame(wheel_notch_at(window.combo_rect.center(), false));
         window.settle();
         assert_eq!(window.selected, 2, "the combo steps once, one item down");
         assert_eq!(
@@ -611,7 +592,7 @@ mod tests {
         window.notch(window.drag_rect.center(), true);
         assert_eq!(window.value, 180, "the disabled drag value stays");
         window.rest(0.5);
-        for events in click(window.combo_rect.center()) {
+        for events in click_at(window.combo_rect.center()) {
             window.frame(events);
         }
         assert!(
@@ -622,11 +603,18 @@ mod tests {
         assert_eq!(window.selected, 1, "the open combo's selection stays");
     }
 
+    // A delayed step has to ask for the frame it waits on, as a step's
+    // rest does (`a_step_asks_for_another_frame`): egui asks for repaints
+    // while it smooths the notch's scroll delta, the same on every frame,
+    // so the frame inside the delay is held against the resting frame
+    // after the step — only the wheel code's ask makes it ask for more.
     // ST-WHEEL-04
     #[test]
     fn a_notch_takes_the_keyboard_from_a_field_and_steps_two_frames_later() {
         let mut window = Window::new();
-        for events in click(window.field_rect.center()) {
+        let repaints = count_repaint_requests(&window.ctx);
+        assert_no_repaint_without_wheel(&mut window);
+        for events in click_at(window.field_rect.center()) {
             window.frame(events);
         }
         let field_focused = |window: &Window| window.ctx.memory(|m| m.has_focus(window.field_id));
@@ -635,16 +623,22 @@ mod tests {
             "premise: the field holds the keyboard"
         );
         let at = window.drag_rect.center();
-        window.frame(vec![
-            egui::Event::PointerMoved(at),
-            wheel(egui::MouseWheelUnit::Line, 1.0),
-        ]);
+        window.frame(wheel_notch_at(at, true));
         assert!(!field_focused(&window), "the notch took the keyboard");
         assert_eq!(window.value, 180, "no step on the notch's frame");
+        let before = repaints.load(std::sync::atomic::Ordering::Relaxed);
         window.frame(Vec::new());
         assert_eq!(window.value, 180, "nor on the next");
+        let delay_asked = repaints.load(std::sync::atomic::Ordering::Relaxed) - before;
         window.frame(Vec::new());
         assert_eq!(window.value, 181, "the step comes on the frame after");
+        let before = repaints.load(std::sync::atomic::Ordering::Relaxed);
+        window.frame(Vec::new());
+        let rest_asked = repaints.load(std::sync::atomic::Ordering::Relaxed) - before;
+        assert!(
+            delay_asked > rest_asked,
+            "the frame inside the delay asks for the one the step comes on"
+        );
         window.settle();
         assert_eq!(window.value, 181, "one notch, one step");
         assert_eq!(window.offset, 0.0);
@@ -658,7 +652,7 @@ mod tests {
     fn a_notch_over_a_drag_value_being_typed_in_ends_typing_then_steps() {
         let mut window = Window::new();
         let at = window.drag_rect.center();
-        for events in click(at) {
+        for events in click_at(at) {
             window.frame(events);
         }
         // The field was never clicked: whatever holds the keyboard is the
@@ -667,10 +661,7 @@ mod tests {
         assert!(typing(&window), "premise: the click started typing");
         window.frame(vec![egui::Event::Text("200".to_owned())]);
         assert_eq!(window.value, 200, "premise: the typed value took");
-        window.frame(vec![
-            egui::Event::PointerMoved(at),
-            wheel(egui::MouseWheelUnit::Line, 1.0),
-        ]);
+        window.frame(wheel_notch_at(at, true));
         assert!(!typing(&window), "the notch ended typing");
         assert_eq!(window.value, 200, "no step on the notch's frame");
         window.frame(Vec::new());
@@ -723,7 +714,7 @@ mod tests {
     #[test]
     fn an_arrow_press_steps_the_drag_value_being_typed_by_one() {
         let mut window = Window::new();
-        for events in click(window.drag_rect.center()) {
+        for events in click_at(window.drag_rect.center()) {
             window.frame(events);
         }
         // The settle frame lets the field's edit install its key filter,
@@ -875,44 +866,6 @@ mod tests {
         assert!(
             step_asked > rest_asked,
             "a frame that steps asks for another"
-        );
-        window.settle();
-    }
-
-    // The same ask on a delayed step: a notch that takes the keyboard steps
-    // two frames later, and each frame inside the delay has to ask for the
-    // next or the step never comes. On a frame with no input egui asks for
-    // no repaint itself, so every request the observer counts there is the
-    // wheel code's.
-    #[test]
-    fn a_delayed_step_asks_for_the_frame_it_waits_for() {
-        let mut window = Window::new();
-        let repaints = count_repaint_requests(&window.ctx);
-        assert_no_repaint_without_wheel(&mut window);
-        for events in click(window.field_rect.center()) {
-            window.frame(events);
-        }
-        assert!(
-            window.ctx.memory(|m| m.has_focus(window.field_id)),
-            "premise: the field holds the keyboard"
-        );
-        let at = window.drag_rect.center();
-        window.frame(vec![
-            egui::Event::PointerMoved(at),
-            wheel(egui::MouseWheelUnit::Line, 1.0),
-        ]);
-        let before = repaints.load(std::sync::atomic::Ordering::Relaxed);
-        window.frame(Vec::new());
-        assert_eq!(window.value, 180, "premise: the step is still to come");
-        let delay_asked = repaints.load(std::sync::atomic::Ordering::Relaxed) - before;
-        window.frame(Vec::new());
-        assert_eq!(window.value, 181, "premise: the step lands two frames on");
-        let before = repaints.load(std::sync::atomic::Ordering::Relaxed);
-        window.frame(Vec::new());
-        let rest_asked = repaints.load(std::sync::atomic::Ordering::Relaxed) - before;
-        assert!(
-            delay_asked > rest_asked,
-            "the frame inside the delay asks for the one the step comes on"
         );
         window.settle();
     }

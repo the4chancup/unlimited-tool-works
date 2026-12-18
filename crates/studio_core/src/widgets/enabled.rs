@@ -83,7 +83,7 @@ fn dim_resting(ui: &mut egui::Ui) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::widgets::test_support::context;
+    use crate::widgets::test_support::{click_at, context};
 
     /// One 800 by 600 frame drawing `contents` with `events` as its input;
     /// the frame's shapes.
@@ -213,18 +213,9 @@ mod tests {
         };
         frame(&ctx, Vec::new(), &mut undo);
         let pos = rect.get().center();
-        let button = |pressed| egui::Event::PointerButton {
-            pos,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: egui::Modifiers::default(),
-        };
-        frame(
-            &ctx,
-            vec![egui::Event::PointerMoved(pos), button(true)],
-            &mut undo,
-        );
-        frame(&ctx, vec![button(false)], &mut undo);
+        for events in click_at(pos) {
+            frame(&ctx, events, &mut undo);
+        }
         frame(&ctx, Vec::new(), &mut undo);
         seen.get()
     }

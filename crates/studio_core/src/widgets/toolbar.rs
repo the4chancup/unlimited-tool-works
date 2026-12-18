@@ -81,6 +81,7 @@ mod tests {
 
     use super::*;
     use crate::widgets::menu_button;
+    use crate::widgets::test_support::click_at;
 
     /// One frame of a toolbar holding the "Player" and "Team" menus, a
     /// separator between them, then a "Framed" button in the framed scope,
@@ -148,20 +149,6 @@ mod tests {
             ((bounds.x0 + bounds.x1) / 2.0) as f32,
             ((bounds.y0 + bounds.y1) / 2.0) as f32,
         )
-    }
-
-    /// The primary button pressed (or released) at `pos`, the pointer moved
-    /// there first.
-    fn pointer_at(pos: egui::Pos2, pressed: bool) -> Vec<egui::Event> {
-        vec![
-            egui::Event::PointerMoved(pos),
-            egui::Event::PointerButton {
-                pos,
-                button: egui::PointerButton::Primary,
-                pressed,
-                modifiers: egui::Modifiers::default(),
-            },
-        ]
     }
 
     /// Whether a filled or stroked rectangle the size of `node`'s bounds
@@ -245,8 +232,9 @@ mod tests {
         let (nodes, _, _) = frame(&ctx, Vec::new());
         let player = centre(button(&nodes, "Player \u{23f7}").expect("the Player menu button"));
         let team = centre(button(&nodes, "Team \u{23f7}").expect("the Team menu button"));
-        frame(&ctx, pointer_at(player, true));
-        frame(&ctx, pointer_at(player, false));
+        for events in click_at(player) {
+            frame(&ctx, events);
+        }
         let (nodes, _, _) = frame(&ctx, Vec::new());
         assert!(
             button(&nodes, "Set all stats").is_some(),

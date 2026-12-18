@@ -190,6 +190,7 @@ mod tests {
     use egui::accesskit;
 
     use super::*;
+    use crate::widgets::test_support::click_at;
 
     /// The id the test modals and their areas go by.
     const ID: &str = "modal_test";
@@ -336,42 +337,42 @@ mod tests {
         (under, page_rect)
     }
 
-    /// A click over the button `under_page` draws — at its centre, or, when
-    /// `page`, just inside the page's left edge where the page's own sense,
-    /// not the hit test's covering rule, is what keeps the click: whether
-    /// the button's response reports it.
-    fn click_reaches(ctx: &egui::Context, page: bool) -> bool {
+    /// The point two points inside the dialog page's left edge, mid-height,
+    /// read from frames with the page drawn: the spot where a click is kept
+    /// from what lies under only by the page's own sense.
+    fn page_edge_point(ctx: &egui::Context) -> egui::Pos2 {
+        let (_, page_rect) = run_under_page(ctx, true, vec![Vec::new(), Vec::new()]);
+        let rect = page_rect.expect("the page drew");
+        egui::pos2(rect.left() + 2.0, rect.center().y)
+    }
+
+    /// A click at `pos` over the button `under_page` draws — the page
+    /// drawn or not: whether the button's response reports it.
+    fn click_reaches(ctx: &egui::Context, page: bool, pos: egui::Pos2) -> bool {
+        let mut inputs = vec![Vec::new(), Vec::new()];
+        inputs.extend(click_at(pos));
+        run_under_page(ctx, page, inputs).0.clicked()
+    }
+
+    /// One 960 by 720 frame of `under_page` per entry of `inputs`, with
+    /// that entry's events; the last frame's button and page rectangle.
+    fn run_under_page(
+        ctx: &egui::Context,
+        page: bool,
+        inputs: Vec<Vec<egui::Event>>,
+    ) -> (egui::Response, Option<egui::Rect>) {
         let screen = egui::vec2(960.0, 720.0);
         let mut last = None;
-        let mut run = |inputs: &[Vec<egui::Event>]| {
-            for events in inputs {
-                let input = egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen)),
-                    events: events.clone(),
-                    ..Default::default()
-                };
-                let output = ctx.run_ui(input, |ui| last = Some(under_page(ui, page)));
-                output.drop_without_applying_deltas();
-            }
-            last.take().expect("contents ran")
-        };
-        let (button, page_rect) = run(&[Vec::new(), Vec::new()]);
-        let pos = page_rect.map_or_else(
-            || button.rect.center(),
-            |rect| egui::pos2(rect.left() + 2.0, rect.center().y),
-        );
-        let at = |pressed| egui::Event::PointerButton {
-            pos,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: egui::Modifiers::NONE,
-        };
-        run(&[
-            vec![egui::Event::PointerMoved(pos), at(true)],
-            vec![at(false)],
-        ])
-        .0
-        .clicked()
+        for events in inputs {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen)),
+                events,
+                ..Default::default()
+            };
+            let output = ctx.run_ui(input, |ui| last = Some(under_page(ui, page)));
+            output.drop_without_applying_deltas();
+        }
+        last.expect("contents ran")
     }
 
     /// Asserts `actual` is `expected` within half a point, naming the edge.
@@ -557,12 +558,13 @@ mod tests {
     // click sense the click falls through to the button beneath.
     #[test]
     fn a_click_inside_a_dialog_page_does_not_reach_what_lies_under_it() {
+        let pos = page_edge_point(&context());
         assert!(
-            click_reaches(&context(), false),
+            click_reaches(&context(), false, pos),
             "premise: with no page drawn the click reaches the button"
         );
         assert!(
-            !click_reaches(&context(), true),
+            !click_reaches(&context(), true, pos),
             "the page keeps the click from the button beneath"
         );
     }

@@ -117,6 +117,7 @@ mod tests {
     use egui::accesskit::{self, Role};
 
     use super::*;
+    use crate::widgets::test_support::click_at;
 
     /// The widget a `frame`'s toolbar holds: `menu_button`, alone or inside
     /// a `toolbar` (whose `MenuBar` brings its own menu configuration), or
@@ -237,12 +238,6 @@ mod tests {
         ]
     }
 
-    /// The primary button pressed (or released) at `pos`, the pointer moved
-    /// there first.
-    fn pointer_at(pos: egui::Pos2, pressed: bool) -> Vec<egui::Event> {
-        button_at(pos, egui::PointerButton::Primary, pressed)
-    }
-
     /// A context with AccessKit on and the suite's theme.
     fn themed() -> egui::Context {
         let ctx = egui::Context::default();
@@ -262,8 +257,9 @@ mod tests {
             "the menu starts closed"
         );
         let pos = centre(team);
-        frame(&ctx, pointer_at(pos, true), Widget::MenuButton, item);
-        frame(&ctx, pointer_at(pos, false), Widget::MenuButton, item);
+        for events in click_at(pos) {
+            frame(&ctx, events, Widget::MenuButton, item);
+        }
         let nodes = frame(&ctx, Vec::new(), Widget::MenuButton, item).nodes;
         assert!(
             button(&nodes, "Set edited flag").is_some(),
@@ -307,8 +303,9 @@ mod tests {
         /// A press and a release at `pos`, one frame each, then a frame
         /// with no input, so `rects` shows whether the menu is still open.
         fn click(&mut self, pos: egui::Pos2) {
-            self.frame(pointer_at(pos, true));
-            self.frame(pointer_at(pos, false));
+            for events in click_at(pos) {
+                self.frame(events);
+            }
             self.frame(Vec::new());
         }
 
@@ -400,14 +397,11 @@ mod tests {
     ) -> Drawn<R> {
         let first = frame(ctx, Vec::new(), widget, &mut contents);
         let pos = centre(button(&first.nodes, label).expect("the menu's button"));
-        for events in [
-            pointer_at(pos, true),
-            pointer_at(pos, false),
-            // A popup's first pass only measures; the next frame holds its place.
-            Vec::new(),
-        ] {
+        for events in click_at(pos) {
             frame(ctx, events, widget, &mut contents);
         }
+        // A popup's first pass only measures; the next frame holds its place.
+        frame(ctx, Vec::new(), widget, &mut contents);
         let drawn = frame(ctx, Vec::new(), widget, &mut contents);
         assert!(drawn.returned.is_some(), "premise: the menu is open");
         drawn
@@ -536,8 +530,9 @@ mod tests {
         let ctx = themed();
         let drawn = open_above(&ctx, entry);
         let pos = centre(button(&drawn.nodes, "Set edited flag").expect("the entry"));
-        frame(&ctx, pointer_at(pos, true), Widget::MenuAbove, entry);
-        let picked = frame(&ctx, pointer_at(pos, false), Widget::MenuAbove, entry);
+        let [press, release] = click_at(pos);
+        frame(&ctx, press, Widget::MenuAbove, entry);
+        let picked = frame(&ctx, release, Widget::MenuAbove, entry);
         assert_eq!(picked.returned, Some(true), "the entry's click returned");
         let after = frame(&ctx, Vec::new(), Widget::MenuAbove, entry);
         assert!(
@@ -551,8 +546,9 @@ mod tests {
         let ctx = themed();
         let drawn = open_above(&ctx, entry);
         let pos = centre(button(&drawn.nodes, "Team").expect("the Team button"));
-        frame(&ctx, pointer_at(pos, true), Widget::MenuAbove, entry);
-        frame(&ctx, pointer_at(pos, false), Widget::MenuAbove, entry);
+        for events in click_at(pos) {
+            frame(&ctx, events, Widget::MenuAbove, entry);
+        }
         let after = frame(&ctx, Vec::new(), Widget::MenuAbove, entry);
         assert!(
             button(&after.nodes, "Set edited flag").is_none(),

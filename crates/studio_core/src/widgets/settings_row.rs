@@ -193,7 +193,7 @@ fn browse(_ui: &mut egui::Ui, _kind: PathKind) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::widgets::test_support::{context, frame};
+    use crate::widgets::test_support::{click_at, context, frame};
 
     // A text row's edit starts with the setting, takes typing without storing it,
     // and stores it on Enter, reporting the commit on that frame alone.
@@ -217,18 +217,9 @@ mod tests {
         assert_eq!(shown, "4cc_99_test", "the edit follows the setting");
         // The edit is the grid's right-hand cell.
         let at = egui::pos2(rect.right() - 4.0, rect.center().y);
-        let button = |pressed| egui::Event::PointerButton {
-            pos: at,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: egui::Modifiers::NONE,
-        };
-        frame(
-            &ctx,
-            vec![egui::Event::PointerMoved(at), button(true)],
-            &mut draw,
-        );
-        frame(&ctx, vec![button(false)], &mut draw);
+        for events in click_at(at) {
+            frame(&ctx, events, &mut draw);
+        }
         let key = |key, modifiers| egui::Event::Key {
             key,
             physical_key: None,

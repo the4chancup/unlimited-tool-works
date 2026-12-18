@@ -18,6 +18,7 @@ use crate::help::{HelpSection, HelpTarget};
 use crate::settings::Settings;
 use crate::status::ToolActivity;
 use crate::tool::{AppPaths, CliError, PlannedTool, StudioTool, ToolContext};
+use crate::widgets::test_support::wheel_notch_at;
 use crate::widgets::{LogLine, LogPanel, PathKind, checkbox_without_text, path_row};
 
 /// What `activity()` reports while a stub works: `(tool_label, progress, elapsed)`.
@@ -785,16 +786,7 @@ pub(super) fn hover(node: &accesskit::Node) -> Vec<egui::Event> {
 /// The pointer moved to the centre of `node` and one notch of a mouse wheel,
 /// up or down.
 pub(super) fn wheel_notch(node: &accesskit::Node, up: bool) -> Vec<egui::Event> {
-    vec![
-        egui::Event::PointerMoved(centre(node)),
-        egui::Event::MouseWheel {
-            unit: egui::MouseWheelUnit::Line,
-            delta: egui::vec2(0.0, if up { 1.0 } else { -1.0 }),
-            phase: egui::TouchPhase::Move,
-            source: egui::MouseWheelSource::Wheel,
-            modifiers: egui::Modifiers::default(),
-        },
-    ]
+    wheel_notch_at(centre(node), up)
 }
 
 /// A click (press frame, release frame) on `node`, returning the release frame: the one

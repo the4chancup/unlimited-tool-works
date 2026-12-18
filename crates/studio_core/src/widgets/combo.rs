@@ -99,6 +99,7 @@ mod tests {
     use egui::accesskit::{self, Role, Toggled};
 
     use super::*;
+    use crate::widgets::test_support::click_at;
 
     /// The five items of the test combo.
     const ITEMS: [&str; 5] = ["First", "Second", "Third", "Fourth", "Fifth"];
@@ -210,21 +211,9 @@ mod tests {
 
         /// A press and a release at `pos`, one frame each.
         fn click(&mut self, pos: egui::Pos2) {
-            self.frame(vec![
-                egui::Event::PointerMoved(pos),
-                egui::Event::PointerButton {
-                    pos,
-                    button: egui::PointerButton::Primary,
-                    pressed: true,
-                    modifiers: egui::Modifiers::NONE,
-                },
-            ]);
-            self.frame(vec![egui::Event::PointerButton {
-                pos,
-                button: egui::PointerButton::Primary,
-                pressed: false,
-                modifiers: egui::Modifiers::NONE,
-            }]);
+            for events in click_at(pos) {
+                self.frame(events);
+            }
         }
     }
 
@@ -395,6 +384,21 @@ mod tests {
             window.changed,
             [false, false, false, true, false],
             "the clicked row's response marks the change"
+        );
+
+        // Opened again, a click on the row that is now current picks
+        // nothing and marks no change: a combo that marked every click
+        // would keep the pick out of the member's undo the other way.
+        window.frame(Vec::new());
+        window.click(window.button.center());
+        window.frame(Vec::new());
+        assert_eq!(window.rows.len(), ITEMS.len(), "premise: the list reopened");
+        window.click(window.rows[3].center());
+        assert_eq!(window.selected, 3, "the current row's click keeps the pick");
+        assert_eq!(
+            window.changed,
+            [false, false, false, false, false],
+            "no row's response marks a change"
         );
     }
 }
