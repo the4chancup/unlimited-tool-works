@@ -18,6 +18,8 @@ use crate::shell::sidebar::REPORT_LABEL;
 use crate::shell::test_harness::*;
 use crate::tool::ToolContext;
 
+mod sessions;
+
 /// Records `tool`'s three steps, one kept input and one kept output through
 /// `ctx`'s shared journal, as the stub tools' session work would.
 fn record(ctx: &ToolContext, tool: &'static str, dir: &Path) {

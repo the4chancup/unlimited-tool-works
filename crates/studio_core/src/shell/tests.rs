@@ -11,6 +11,8 @@ use crate::settings::Settings;
 use crate::shell::sidebar::SETTINGS_LABEL;
 use crate::status::{Notice, NoticeKind};
 
+mod version;
+
 /// A hang bound on a worker's reply, never a speed bound: a passing
 /// wait returns as soon as the reply lands, and a tighter one fails a
 /// starved worker.

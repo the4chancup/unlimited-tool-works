@@ -8,6 +8,9 @@ use crate::shell::StudioApp;
 use crate::shell::test_harness::*;
 use crate::status::{ActionEffect, Notice, NoticeAction, NoticeKind, ShellCondition};
 
+mod access;
+mod left_slot;
+
 /// The `Label` nodes' texts drawn inside the bottom 24 px of the 800x600 screen (a
 /// `RichText` label also leaves a `TextRun` child, so `Label` alone is counted).
 fn bottom_texts(nodes: &[egui::accesskit::Node]) -> Vec<&str> {

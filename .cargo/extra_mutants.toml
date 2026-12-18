@@ -528,6 +528,30 @@ description = "in run_gui: the set_wake() statement is deleted | removed: app.ct
 why = "run_gui opens a native window, which no test does, and only that window's event loop sees the wake; the manual TC-GUI-01 run covers it"
 
 [[exclude]]
+path = "crates/studio_core/src/shell/mod.rs"
+kind = "bool"
+description = "in new: window_maximized: false becomes true | removed: false"
+why = "every frame of a window not minimized sets it; a minimized one reports no rectangles (egui-winit 0.37, update_viewport_info), so a window minimized from its first frame records no place, and the close writes nothing"
+
+[[exclude]]
+path = "crates/studio_core/src/shell/status_bar.rs"
+kind = "bool"
+description = "in left_slot: Some arg 1: true becomes false | removed: true"
+why = "the window always reports whether it is maximized (egui-winit 0.37, update_viewport_info), so the pair the Reset button remembers tells maximized windows from the others either way"
+
+[[exclude]]
+path = "crates/studio_core/src/shell/status_bar.rs"
+kind = "bool"
+description = "in left_slot: egui::Label::new(text.color(ui.visuals().hyperlink_color)) .truncate().show_tooltip_when_elided arg 1: false becomes true | removed: false"
+why = "it acts only on text cut short, and no condition's is: each text is short, and the bar is never under the design width of 1280 points, since the UI scales down below it (width_zoom)"
+
+[[exclude]]
+path = "crates/studio_core/src/shell/status_bar.rs"
+kind = "bool"
+description = "in left_slot: egui::Label::new(text) .truncate().show_tooltip_when_elided arg 1: false becomes true | removed: false"
+why = "it acts only on text cut short, and no condition's is: each text is short, and the bar is never under the design width of 1280 points, since the UI scales down below it (width_zoom)"
+
+[[exclude]]
 path = "crates/studio_core/src/shell/report.rs"
 kind = "bool"
 description = "in new: include_earlier: false becomes true | removed: false"

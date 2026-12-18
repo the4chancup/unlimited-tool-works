@@ -6,6 +6,8 @@ use crate::settings::{SETTINGS_FILE_NAME, Settings, WindowPlace};
 use crate::shell::StudioApp;
 use crate::shell::test_harness::*;
 
+mod monitor;
+
 /// The borders and title bar `monitor_frame`'s outer rect adds over the
 /// inner one: the scenario's 16 points wide and 39 tall.
 const DECORATIONS: egui::Vec2 = egui::vec2(16.0, 39.0);
