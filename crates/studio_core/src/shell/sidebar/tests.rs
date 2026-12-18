@@ -1928,6 +1928,16 @@ fn the_planned_tools_follow_the_registered_ones_grayed_and_inert() {
         planned("Planned one").is_disabled(),
         "the planned entry is grayed"
     );
+    // A planned entry does nothing when pressed, so assistive tech must
+    // not offer it a click or a focus: its node supports neither action.
+    assert!(
+        !planned("Planned one").supports_action(accesskit::Action::Click),
+        "the planned entry offers no click"
+    );
+    assert!(
+        !planned("Planned one").supports_action(accesskit::Action::Focus),
+        "the planned entry offers no focus"
+    );
 
     // Not clickable: a click changes nothing.
     click(&egui_ctx, &mut app, planned("Planned one"));
@@ -2991,14 +3001,21 @@ fn the_poll_calls_the_probe_every_five_seconds_and_schedules_its_repaint() {
         "the poll asks for a repaint at the next poll, got {delay} s"
     );
 
-    for t in [5.0, 6.0, 9.9] {
-        frame_at(&egui_ctx, &mut app, Vec::new(), true, Some(t));
-    }
+    // The poll's own frame: its time is at the next poll.
+    let out = frame_at(&egui_ctx, &mut app, Vec::new(), true, Some(5.0));
     assert_eq!(
         PROBE_CALLS.load(Ordering::SeqCst),
         1,
         "the probe ran once, at t = 5"
     );
+    let delay = out.repaint_delay.as_secs_f64();
+    assert!(
+        (4.8..=5.0).contains(&delay),
+        "the poll's own frame asks for a repaint at the next poll, got {delay} s"
+    );
+    for t in [6.0, 9.9] {
+        frame_at(&egui_ctx, &mut app, Vec::new(), true, Some(t));
+    }
     frame_at(&egui_ctx, &mut app, Vec::new(), true, Some(10.0));
     assert_eq!(
         PROBE_CALLS.load(Ordering::SeqCst),

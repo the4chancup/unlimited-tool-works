@@ -478,7 +478,6 @@ fn a_new_session_keeps_only_the_five_newest_session_folders() {
 // name order, but nothing promises it — the folders a new session
 // deletes are the oldest by name, oldest first, never the first ones
 // the listing happened to meet.
-// ST-REP-08
 #[test]
 fn the_folders_beyond_the_newest_five_are_the_oldest_whatever_order_they_come_in() {
     let folders: Vec<PathBuf> = (10..=16)
@@ -731,22 +730,23 @@ fn an_unreadable_journal_is_an_error_not_a_fresh_folder() {
     );
 }
 
-// A session that died while its journal's header was being written
-// leaves a `journal.toml` with no `# ok` marker: the next writer of
-// that session starts the folder's journal afresh, from the header
-// through its own step, rather than adopting the markerless file.
-// ST-REP-10
+// A `journal.toml` with no `# ok` marker, whatever left it, is not
+// adopted: the next writer of that session's folder starts the journal
+// afresh, from the header through its own step.
 #[test]
 fn a_journal_with_no_marker_gives_way_to_a_fresh_folder() {
     let dir = TestDir::new("session_no_marker");
     let root = dir.path().join("sessions");
     let folder = root.join("2026-11-21-093015-4242");
     fs::create_dir_all(&folder).unwrap();
-    // The header's own block as `make_folder` writes it, cut before its
-    // `# ok` marker — where a crash inside the header's write lands.
+    // Another session's header — pid 4243 where the writer's is 4242 —
+    // cut before its `# ok` marker: a writer that adopted the file and
+    // appended its step would leave a pid and a missing marker a fresh
+    // journal never holds.
     let head = toml_block(&SessionDoc::header(&header(4242)).unwrap()).unwrap();
-    let crashed = head.strip_suffix("# ok\n").unwrap();
-    fs::write(folder.join("journal.toml"), crashed).unwrap();
+    let other = toml_block(&SessionDoc::header(&header(4243)).unwrap()).unwrap();
+    let markerless = other.strip_suffix("# ok\n").unwrap();
+    fs::write(folder.join("journal.toml"), markerless).unwrap();
 
     let mut writer = SessionWriter::new(&root, header(4242));
     writer

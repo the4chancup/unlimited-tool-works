@@ -641,8 +641,6 @@ impl Sidebar {
                     && ui.input(|input| input.pointer.primary_down())
                 {
                     self.selector_pressed = true;
-                    // Open on the next frame without waiting for more input.
-                    ui.ctx().request_repaint();
                 }
                 response
             })
