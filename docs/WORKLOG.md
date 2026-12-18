@@ -51,7 +51,8 @@ each line saying what it waits on.
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its first review round
   is ruled (`S1panicfix`) and its fixes are merged (`s1panicfixfix`); the second round is ruled
-  (`S2panicfix`), 5 of 11 accepted, four on a real input, so its fixes and a third round are owed.
+  (`S2panicfix`), 5 of 11 accepted, four on a real input, so its fixes run, each after a census of
+  real files (`s2panicfixfix`), and a third round is owed.
 - Astra's round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A1egsurv`) and its fixes are merged (`egsurvfix`); a second Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
@@ -3904,8 +3905,11 @@ and no phase closes with one outstanding.
       fixture converting with no error: a small texture's side grown inside the 64-byte slack, a zero
       side, a face count, a chunk size), and the size-byte sweep's "or converts" half unshown
       (`4cc-studio-temp/review_panicfix2/.tmp/s2panicfix_rulings.md`, its prevention lines beside)
-    - [ ] **s2panicfixfix** [after S2panicfix] its fixes, each from its ruling's "weighed:" line, the
-      census of real `.ftex` and `.fmdl` files checked first for each new refusal
+    - [~] **s2panicfixfix** [after S2panicfix] its fixes, each from its ruling's "weighed:" line, the
+      census of real `.ftex` and `.fmdl` files checked first for each new refusal. Running from 00:06
+      on 2026-12-19 in `4cc-studio-temp/sk_s2panicfixfix` (the sidekick runs the census over the real
+      files' path lists beside its brief). The sweep leaves out the 1x1 cup logo, whose 1-byte record converts padded under any side
+      up to 16 or depth up to 4 (the ruling's residual)
     - [ ] **S3panicfix** [after s2panicfixfix] the third SWE-2 round, owed by the second's four accepted
       with real inputs; then Astra's round
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
@@ -10926,8 +10930,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             keyboard. The others: seven tests that pass on a wrong version, four copied test helpers, a test
             compiling a template again for each case, four comments. Another round is owed
           - [~] **a2uwidgets1fix** [after A2uwidgets1] its fixes, one slice on SWE-2 Flash Medium, each from
-            its ruling's "weighed:" line, then their SWE-2 round; running from 23:34 in
-            `4cc-studio-temp/sk_a2uwidgets1fix`
+            its ruling's "weighed:" line, then their SWE-2 round; ran from 23:34 to 00:03 in
+            `4cc-studio-temp/sk_a2uwidgets1fix`, its diff under review
           - [ ] **A3uwidgets1** [after a2uwidgets1fix] Astra's third round on the surface, after that SWE-2 loop
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)

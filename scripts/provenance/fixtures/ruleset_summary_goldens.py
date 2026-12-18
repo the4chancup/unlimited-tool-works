@@ -8,7 +8,7 @@ order, its free allowances by group id), which is the order the port iterates th
 
 Usage:
   1. Build `ruleset_summary_dump.rs` as a throwaway crate (its header says how) and run it:
-     it writes `written_<name>.rhai` for the nine embedded rulesets into a scratch folder.
+     it writes `written_<name>.rhai` for each embedded ruleset `NAMES` lists into a scratch folder.
   2. python scripts/provenance/fixtures/ruleset_summary_goldens.py <scratch folder>
      Needs node. Writes crates/tools/ruleset_editor/tests/fixtures/summary/<name>.md.
 """
@@ -19,7 +19,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 DRAFT = ROOT / "docs" / "prototypes" / "tools" / "ruleset_editor.js"
 OUT = ROOT / "crates" / "tools" / "ruleset_editor" / "tests" / "fixtures" / "summary"
-NAMES = ["autumn25", "autumn26", "dbc7", "spring26", "vgl25", "vgl26", "vgl27", "vtl10", "vtl11"]
+NAMES = ["autumn25", "autumn26", "dbc7", "spring26", "vgl25", "vgl26", "vgl27", "vtl10", "vtl11",
+         "vtl12f"]
 
 lines = DRAFT.read_text(encoding="utf-8").splitlines()
 

@@ -1101,6 +1101,11 @@ mod tests {
                 include_str!("../../../libs/aatf/rulesets/vtl11.rhai"),
                 include_str!("../tests/fixtures/summary/vtl11.md"),
             ),
+            (
+                "vtl12f",
+                include_str!("../../../libs/aatf/rulesets/vtl12f.rhai"),
+                include_str!("../tests/fixtures/summary/vtl12f.md"),
+            ),
         ] {
             let ruleset = Ruleset::from_data_block(block).expect("the embedded ruleset loads");
             let actual = summary(&ruleset);
