@@ -92,7 +92,7 @@ each line saying what it waits on.
   the pipeline over them and the run's slices passed its gates and left 10 mutants alive (`CK6AE7`), all
   answered (`6AE7SURV`), their SWE-2 round owed. The next checkpoint, over the slices merged since, passed
   its gates and left 102 mutants alive (`CK08aec2`). Whole-crate runs of both crates have run over the
-  same code since, so their survivors are answered instead: `export_grid`'s are being sorted (`EGSURV`, `sort`),
+  same code since, so their survivors are answered instead: `export_grid`'s are sorted and their tests being written (`EGSURV`, `egsurv1`, `egsurv2`),
   and `team_compiler`'s come once its run under way ends.
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
@@ -3614,10 +3614,21 @@ and no phase closes with one outstanding.
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
   finding (`CONTRIBUTING.md` "Mutation runs"). It replaces `08AECSURV`, whose list came from a
   diff run over older code
-  - [~] **sort** each survivor's bucket with its evidence, by two searches on SWE-2 Flash Medium
-    started 2026-12-18 06:06, in `4cc-studio-temp/egsurv` (`.tmp/egsurv_{a,b}.findings.md`: the
-    legend's, then the cells', the detail's and the grid's), then ruled by the lead
-  - [ ] **tests** [after sort] the missing tests, in slices by file group
+  - [x] **sort** 2026-12-18, with this line's commit: two searches on SWE-2 Flash Medium gave each
+    survivor its bucket with its evidence (`4cc-studio-temp/egsurv/.tmp/egsurv_{a,b}.findings.md`),
+    and the lead ruled them (`.tmp/lead/egsurv_rulings.md`). 119 get a test. 12 are equivalent and
+    excluded in `.cargo/mutants.toml`, six of them because they differ only on a frame whose clock,
+    or a pointer, sits exactly on a boundary. One timeout is caught already. Five leave with code
+    that does nothing: four with a guard in the legend's threshold row, one with a `Sense::hover()`
+    that adds no bit
+  - [~] **tests** the missing tests, in three slices on SWE-2 Flash Medium:
+    - [~] **egsurv1** the Sizes legend's layout and its names' enabled state (`legend.rs`)
+    - [~] **egsurv2** the size colour's lower blend (`cells.rs`), and the grid's exact fit, scroll
+      target and enabled nodes (`grid.rs`)
+    - [ ] **egsurv3** the detail window's clips, default place, "Copied", title and findings' height
+      (`detail.rs`)
+  - [ ] **A1egsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
+    against the code
 - [ ] **TCSURV** the survivors of `team_compiler`'s next whole-crate mutation run, the one the driver
   has under way on 2026-12-18, sorted and answered as `EGSURV`'s once it ends. It replaces
   `08AECSURV`'s part in this crate. The run before it, of 2026-12-16, left 86 missed and 21 untested
