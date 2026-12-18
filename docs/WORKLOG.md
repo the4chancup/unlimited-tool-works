@@ -51,7 +51,7 @@ each line saying what it waits on.
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
   tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
   the other widgets, the help window, the sidebar and the status bar. Astra's round over them all
-  is under way (`A1mutcore`).
+  is ruled (`A1mutcore`), and its fixes come next.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its review owed.
@@ -95,8 +95,8 @@ each line saying what it waits on.
   answered (`6AE7SURV`), their SWE-2 round owed. The next checkpoint, over the slices merged since, passed
   its gates and left 102 mutants alive (`CK08aec2`). Whole-crate runs of both crates have run over the
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
-  and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests under way
-  (`tests`, `tcsurv6`, `tcsurv7`).
+  and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
+  with Astra's round over them next.
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -3614,12 +3614,17 @@ and no phase closes with one outstanding.
     instead: the `end_row()` after the last row of the settings menu's grid, which has no row
     after it to start. An exclusion names no line, so it would also have dropped the
     `end_row()` of each of the seven rows before it, mutants the tests catch
-  - [~] **A1mutcore** [after tests] Astra's one round over the slices' tests, the removed
-    `end_row()` and the 23 exclusions with those the slices add, each reason read against the
-    code: a wrong one hides a mutant the runs should measure. It also reads the lead's move of the
-    status bar's and the shell's inline tests to files of their own (`37ad6e6c4`), and asks about the comments on
-    `help_window.rs`'s pending scroll (in `messages` and where it is cleared): they say a scroll
-    asked on a table's sizing pass never reaches the member, while B16's run showed it does
+  - [x] **A1mutcore** 2026-12-18: Astra's round over the slices' tests, the removed `end_row()`, the
+    exclusions and the lead's test moves, ruled (`4cc-studio-temp/review_a1mutcore/.tmp/duck_rulings.md`):
+    33 of 36 concerns accepted, two of them real inputs. After a resize across the width threshold the
+    status bar's Reset button can stay hidden, which an exclusion called equivalent. A help table's
+    column can stay too wide after the pane narrows. The rest are tests that pass on wrong code, copied
+    test setup, exclusion texts and comments that state what the code does not, and two exclusions
+    with no manual scenario named. The moves are rustfmt alone
+  - [ ] **a1mutcorefix** [after A1mutcore] the accepted concerns, in two slices on SWE-2 Flash Medium:
+    the exclusions, comments and code (`-1` to `-8`, `-21` to `-23`, `-32` to `-35`), then the tests
+    (`-9` to `-20`, `-24` to `-31`)
+  - [ ] **A2mutcore** [after a1mutcorefix] Astra's second round, owed by the first's two real inputs
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
@@ -3659,33 +3664,24 @@ and no phase closes with one outstanding.
     and nothing reads, a referee arm that repeats the team arm, and a number atlas's fallback conversion. Six
     removals of `ui.close()`, which the search called equivalent, are not: a menu entry picked with
     Enter or Space, or by an accessibility client, closes its menu only through that call
-  - [~] **tests** [after sort] the missing tests and the code that goes, in seven slices on SWE-2 Flash
-    Medium, two at a time, as the rulings file lists them (the last one split in two), each brief
-    ready in its worktree under `4cc-studio-temp/sk_<slice>/.tmp/`
-    - [x] **tcsurv4** 2026-12-18 (`1f0239ec6`, the slice `8d052702d`): how the run's cells tell a run's
-      finding from one the check holds, and when a cell's error ring shows (`run_cells.rs`), in two
-      tests. The lead's rerun: each of the 12 wrong versions failed its test, clippy and fmt clean
-    - [x] **tcsurv1** 2026-12-18 (`1848c532e`, the slice `52ee3de12`): the Upgrade DpFileList dialog's
-      layout, in four tests. The sidekick found the renames list's box 3.34 points taller than its
-      120: its header row was counted as a line of text. The lead's fix measures it as drawn. The
-      lead's rerun: each of the 17 wrong versions, the old estimate among them, failed its test
-    - [x] **tcsurv2** 2026-12-18 (`ad0cf73cf`, the slice `22fbce935`): the toolbar's menus, the pictures
-      and the live check, in thirteen tests, and one loop for both kinds of roster's slots. A menu entry
-      picked with the keyboard is the test's way to click it without the pointer. The lead's rerun:
-      each of the 21 wrong versions failed its test, clippy and fmt clean
-    - [x] **tcsurv3** 2026-12-18 (`945fa9906`, the slice `60ddd4f12`): `lib.rs`'s settings that start no
-      check, its settings view, Launch PES's missing exe, and the probe in the sideload mode, which
-      the lead moved into the probe's existing test: two tests resetting one counter can run side by
-      side. The lead's rerun: each of the 8 wrong versions failed its test, clippy and fmt clean
-    - [x] **tcsurv5** 2026-12-18 (`eb2311205`, the slice `17f994acd`): the deep pass and validation, in
-      ten tests, and three statements that wrote what nothing read. The sidekick showed a fourth, the Common materials'
-      `retain` (B43), read by no output, and the lead removed it (`.tmp/lead/tcsurv_rulings.md`). The
-      lead's rerun: each of the 12 other wrong versions failed its test, clippy and fmt clean
-    - [~] **tcsurv6** planning and processing
-    - [~] **tcsurv7** the reader, the check, the shared IDs record, the test files, the upgrade and the
-      command line
+  - [x] **tests** 2026-12-18, the last merges `e83e4e1d9` (`tcsurv7`) and `8aae7c154` (`tcsurv6`): the
+    missing tests and the code that goes, in seven slices on SWE-2 Flash Medium (`tcsurv1` to
+    `tcsurv7`). Each slice's wrong versions failed their tests in the lead's rerun. The code that went:
+    the glTF drop's repeated `retain`s, fields nothing read, a number atlas's second conversion, and the
+    Common materials' `retain` the sidekick of `tcsurv5` found. The lead's fix measures the Upgrade
+    DpFileList dialog's renames box as drawn, which was 3.34 points too tall (`tcsurv1`)
   - [ ] **A1tcsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
     against the code, the lead's fix in `tcsurv1` included
+  - [ ] **tcsurvdup** the copied test setup `tend clones --diff` found after two of the slices merged, each
+    made into one helper or one test with a row per case: `tcsurv2`'s two letter-case picture tests
+    (`view/tests/pictures.rs`), and `tcsurv6`'s two FTEX portrait tests (`tests/cli/textures.rs`) and
+    its kit-set test's `XmlFace` scene, which repeats an existing test's (`processing/prefox_face.rs`)
+  - [x] **fmdlmtl** 2026-12-18, nothing changes: a face folder holding `<stem>.fmdl` and a `.mtl` of the
+    same stem, compiled for PES 15-17. `face_contents` converts the FMDL, packs its material set as
+    `<stem>.mtl`, and checks the folder's own `.mtl` only against earlier folders. So, by `tcsurv6`'s
+    reading (not run), the two collide and the face fails to compile. No real export holds the pair:
+    of the 7950 `.fmdl` files the file index knows outside this repository's trees, the one beside a
+    `.mtl` of its stem with no `.model` is a ball experiment (`.tmp/lead/fmdl_mtl_census.py`)
 - [~] **FMDLSURV** the survivors of `fmdl`'s whole-crate mutation run, ended 2026-12-18 08:44 at
   `605b16228` (`mutants.rolling/fmdl/result.json`): 40 missed, nine of them timeouts. Sorted and
   answered as `TCSURV`'s. The crate had no survivor left at its convergence of 2026-09-27; 36 of these
@@ -11109,6 +11105,12 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to the maintainer's questions page, and an issue that waits on one
 points there.
 
+- [ ] **INDEXW** open: on 2026-12-18 at 12:08, `tend commit --merge sk/tcsurv7` failed with git's
+  "fatal: unable to write .git/index" after writing the branch's five files into main's working tree,
+  with no merge left in progress. The lead put the five back at HEAD (each equal to the branch's) and
+  the same merge then passed (`e83e4e1d9`). Cause not found yet: no lock file was left, the drive had
+  99 GB free, and a second git process writing main's index at that moment is the likeliest. Looked
+  into again only if it comes back
 - [x] **MUT21DA** resolved 2026-12-17: the checkpoint pipeline on `21da4fd17` passed every gate on
   Linux, then failed on its mutation run (log `.tmp/pipeline_21da4fd1.log`), so nothing newer
   than `0878cca8` counted as gated. It passed on `5f5ae7d4c` with `recheckpath`'s fix, on both systems,
