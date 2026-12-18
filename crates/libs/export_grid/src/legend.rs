@@ -236,16 +236,14 @@ fn size_column(
         .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, name));
     let centre = rect.bottom() - row / 2.0;
     let mut x = rect.left();
-    for (index, (fill, galley)) in fills.iter().zip(&galleys).enumerate() {
+    for (fill, galley) in fills.iter().zip(&galleys) {
         let swatch = Rect::from_min_size(pos2(x, centre - SWATCH / 2.0), vec2(SWATCH, SWATCH));
         painter.rect_filled(swatch, crate::cells::RADIUS, *fill);
         x += SWATCH + SWATCH_GAP;
         let at = pos2(x, centre - galley.size().y / 2.0);
         painter.galley(at, galley.clone(), weak);
         x += galley.size().x;
-        if index + 1 < fills.len() {
-            x += SWATCH_GAP;
-        }
+        x += SWATCH_GAP;
     }
 }
 
@@ -319,6 +317,35 @@ mod tests {
                 _ => None,
             })
             .expect("a swatch in the fill")
+    }
+
+    /// The frame's painted text runs, in paint order.
+    fn text_runs(drawn: &crate::testing::Drawn) -> Vec<&egui::epaint::TextShape> {
+        drawn
+            .shapes
+            .iter()
+            .filter_map(|shape| match shape {
+                egui::Shape::Text(run) => Some(run),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The frame's 14 by 14 filled rects, in paint order, with their fills.
+    fn swatches(drawn: &crate::testing::Drawn) -> Vec<(Rect, egui::Color32)> {
+        drawn
+            .shapes
+            .iter()
+            .filter_map(|shape| match shape {
+                egui::Shape::Rect(p) if p.rect.size() == vec2(14.0, 14.0) => Some((p.rect, p.fill)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// A painted text run's bounds: `pos` is the galley's top-left corner.
+    fn text_rect(run: &egui::epaint::TextShape) -> Rect {
+        Rect::from_min_size(run.pos, run.galley.size())
     }
 
     // A swatch is 14 by 14 and vertically centred on its name, the name 4 right of it
@@ -412,6 +439,179 @@ mod tests {
         });
         for name in ["Player", "Portraits", "Kit", "Export", "Not measured yet"] {
             drawn.one(name);
+        }
+    }
+
+    // A member reads the Sizes legend's kind names, threshold swatches and numbers shifted,
+    // overlapping or missing.
+    #[test]
+    fn the_sizes_legend_lays_each_kinds_column_out_as_the_draft() {
+        let drawn = Headless::new().frame(Vec::new(), |ui| {
+            legend(ui, "sizes", LegendContent::Sizes, |_| {})
+        });
+        let runs = text_runs(&drawn);
+        let title = runs
+            .iter()
+            .position(|run| run.galley.text() == "Legend")
+            .expect("the legend's title is painted");
+        let runs = &runs[title + 1..];
+        let texts: Vec<_> = runs.iter().map(|run| run.galley.text()).collect();
+        assert_eq!(
+            texts,
+            [
+                "Player",
+                "10",
+                "20",
+                "32 MB",
+                "Portraits",
+                "1",
+                "2",
+                "4 MB",
+                "Kit",
+                "6",
+                "10",
+                "16 MB",
+                "Export",
+                "150",
+                "300",
+                "500 MB",
+                "Not measured yet",
+            ]
+        );
+        let swatches = swatches(&drawn);
+        assert_eq!(
+            swatches.len(),
+            13,
+            "twelve threshold swatches and the unmeasured one"
+        );
+        let visuals = crate::testing::dark();
+        let colours = studio_core::theme::palette(&visuals);
+        let fills = [
+            colours.grid_size_small,
+            colours.grid_size_middle,
+            colours.grid_size_large,
+        ];
+        for column in 0..SIZE_KINDS.len() {
+            for row in 0..3 {
+                let (rect, fill) = swatches[column * 3 + row];
+                assert_eq!(fill, fills[row], "column {column} threshold {row}");
+                assert_eq!(rect.center().y, 28.984375, "the second row's swatch");
+                let label = text_rect(runs[column * 4 + 1 + row]);
+                assert_eq!(label.center().y, 28.984375, "the second row's number");
+                assert_eq!(
+                    label.left(),
+                    rect.right() + 4.0,
+                    "a number 4 right of its swatch"
+                );
+                if row + 1 < 3 {
+                    let next = swatches[column * 3 + row + 1].0;
+                    assert_eq!(next.left(), label.right() + 4.0, "the next swatch 4 right");
+                }
+            }
+            let name = text_rect(runs[column * 4]);
+            let first = swatches[column * 3].0;
+            assert_eq!(name.center().y, 10.328125, "the first row's name");
+            assert_eq!(
+                name.left(),
+                first.left(),
+                "the name and first swatch share an edge"
+            );
+        }
+        let title = drawn.one("Legend");
+        assert_eq!(
+            swatches[0].0.left(),
+            title.right() + 16.0,
+            "the first column 16 right of the title"
+        );
+        for column in 1..SIZE_KINDS.len() {
+            let name = text_rect(runs[(column - 1) * 4]);
+            let last = text_rect(runs[(column - 1) * 4 + 3]);
+            assert!(
+                name.right() < last.right(),
+                "premise: the name ends left of the column's last number"
+            );
+            assert_eq!(
+                swatches[column * 3].0.left(),
+                last.right() + 16.0,
+                "the next column 16 right of the last number"
+            );
+        }
+    }
+
+    // A member reads the Sizes legend's last swatch and "Not measured yet" label away from
+    // the Export column's end or across the wrong rows.
+    #[test]
+    fn the_sizes_legend_centres_a_cell_not_measured_over_both_rows() {
+        let drawn = Headless::new().frame(Vec::new(), |ui| {
+            legend(ui, "sizes", LegendContent::Sizes, |_| {})
+        });
+        let visuals = crate::testing::dark();
+        let unmeasured = swatch(&drawn, look(CellState::Unchecked, None, &visuals).fill);
+        let export_last = text_rect(text_shape(&drawn, "500 MB"));
+        assert_eq!(
+            unmeasured.left(),
+            export_last.right() + 16.0,
+            "the unmeasured swatch 16 right of the Export column's last number"
+        );
+        assert_eq!(unmeasured.center().y, 19.65625, "centred over both rows");
+        let name = text_rect(text_shape(&drawn, "Not measured yet"));
+        assert_eq!(
+            name.left(),
+            unmeasured.right() + 4.0,
+            "the name 4 right of its swatch"
+        );
+        assert_eq!(
+            name.center().y,
+            unmeasured.center().y,
+            "the name centred on its swatch"
+        );
+        let node = drawn.one("Not measured yet");
+        assert_eq!(
+            node.left(),
+            unmeasured.left(),
+            "the node starts at the swatch"
+        );
+        assert_eq!(
+            node.right(),
+            name.right(),
+            "the node ends at the name's run"
+        );
+        assert_eq!(node.top(), 3.0, "the node starts at the frame's top margin");
+        assert_eq!(
+            node.size().y,
+            33.3125,
+            "the node spans both rows and their gap"
+        );
+    }
+
+    // A screen reader announces the legend's names as disabled, as if they could not be used.
+    #[test]
+    fn every_name_in_either_legend_reads_as_enabled() {
+        let mut window = Headless::new();
+        let states = window.frame(Vec::new(), |ui| {
+            legend(ui, "states", LegendContent::States(&COLUMNS), |_| {})
+        });
+        let sizes = window.frame(Vec::new(), |ui| {
+            legend(ui, "sizes", LegendContent::Sizes, |_| {})
+        });
+        for (drawn, names) in [
+            (&states, ["Unchecked", "Checking", "Warning"].as_slice()),
+            (
+                &sizes,
+                ["Player", "Portraits", "Kit", "Export", "Not measured yet"].as_slice(),
+            ),
+        ] {
+            for &name in names {
+                let node = drawn
+                    .nodes
+                    .iter()
+                    .find(|node| {
+                        node.role() == egui::accesskit::Role::Label
+                            && (node.label() == Some(name) || node.value() == Some(name))
+                    })
+                    .unwrap_or_else(|| panic!("no {name:?} name node"));
+                assert!(!node.is_disabled(), "{name:?} reads disabled");
+            }
         }
     }
 
