@@ -10,6 +10,11 @@ use crate::FtexError;
 use crate::dds::build_header;
 use crate::format::{ChunkRecord, FtexHeader, FtexInfo, MipRecord, PixelFormat, mip_size};
 
+/// Direct3D 11's largest 2D texture side.
+const MAX_SIDE: u16 = 16384;
+/// Direct3D 11's largest volume-texture side.
+const MAX_DEPTH: u16 = 2048;
+
 /// Reads only the header and reports what texture checks ask for.
 pub fn info(ftex: &[u8]) -> Result<FtexInfo, FtexError> {
     let header = read_header(ftex)?;
@@ -149,6 +154,12 @@ fn read_header(ftex: &[u8]) -> Result<FtexHeader, FtexError> {
     }
     if header.mipmap_count == 0 {
         return Err(FtexError::UnsupportedVariant("no mipmaps"));
+    }
+    if header.width > MAX_SIDE || header.height > MAX_SIDE {
+        return Err(FtexError::UnsupportedVariant("texture side > 16384"));
+    }
+    if header.depth > MAX_DEPTH {
+        return Err(FtexError::UnsupportedVariant("depth > 2048"));
     }
     Ok(header)
 }

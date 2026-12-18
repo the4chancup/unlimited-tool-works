@@ -568,7 +568,8 @@ impl FmdlFile {
             .ok_or(FmdlError::Truncated)?;
         let count = face_record.face_vertex_count as usize;
         let end = first.checked_add(count).ok_or(FmdlError::Truncated)?;
-        let mut faces = Vec::with_capacity(count / 3);
+        // The file-supplied count is bounded by what the buffer can hold (a face is 6 bytes).
+        let mut faces = Vec::with_capacity((count / 3).min(buffer.len() / 6));
         for start in (first..end).step_by(3) {
             let position = start
                 .checked_mul(2)

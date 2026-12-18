@@ -317,6 +317,17 @@ fn decoded_content_is_sane() {
 }
 
 #[test]
+fn decode_faces_truncates_a_face_count_past_the_buffer() {
+    // Byte 0x557 is the top byte of mesh 0's face record's
+    // `face_vertex_count` (960 becomes 0xff0003c0): the count alone must
+    // not size the face list.
+    let mut bytes = HIGHNECK.to_vec();
+    bytes[0x557] = 0xff;
+    let file = FmdlFile::read(&bytes).unwrap();
+    assert!(matches!(file.decode_faces(0), Err(FmdlError::Truncated)));
+}
+
+#[test]
 fn out_of_range_and_mismatch_errors() {
     let file = FmdlFile::read(HIGHNECK).unwrap();
     assert!(matches!(
