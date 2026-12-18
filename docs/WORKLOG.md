@@ -50,7 +50,8 @@ each line saying what it waits on.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its first review round
-  is ruled (`S1panicfix`) and its fixes are merged (`s1panicfixfix`); the second round runs (`S2panicfix`).
+  is ruled (`S1panicfix`) and its fixes are merged (`s1panicfixfix`); the second round is ruled
+  (`S2panicfix`), 5 of 11 accepted, four on a real input, so its fixes and a third round are owed.
 - Astra's round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A1egsurv`) and its fixes are merged (`egsurvfix`); a second Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
@@ -93,7 +94,7 @@ each line saying what it waits on.
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
-  the loop, with one fix slice owed.
+  the loop; its fixes run in three slices (`a1tcsurvfix`), the CLI tests' first (`a1fixcli`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -141,8 +142,8 @@ each line saying what it waits on.
   joining that loop's. The widgets' first round (`A1uwidgets1`) is ruled, 16 of 21 accepted, one on a real
   input, and its fixes are merged (`a1uwidgets1fix`). Their SWE-2 round (`S1a1uwidgets1fix`) is ruled, 8 of 10
   accepted, none on a real input, which ends that loop; its fixes are merged (`s1uw1fixfix`), and Astra's
-  second round is ruled (`A2uwidgets1`), 17 of 21 accepted, one on a real input, so its fixes, their
-  SWE-2 round and a third Astra round are owed.
+  second round is ruled (`A2uwidgets1`), 17 of 21 accepted, one on a real input, so its fixes run
+  (`a2uwidgets1fix`), their SWE-2 round and a third Astra round owed after them.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - The one SWE-2 round on the review round's grouping (`S1swetrio`) ruled, none of its 7 accepted on a
@@ -3778,12 +3779,12 @@ and no phase closes with one outstanding.
     what no run does, B44 among them, now ruled equivalent. Its fixes owe no round. The triage rule in
     CONTRIBUTING's "Mutation runs" now asks for the caller real runs take and the wrong version a
     person would write
-  - [ ] **a1tcsurvfix** [after A1tcsurv] the accepted concerns' fixes, each from its ruling's
+  - [~] **a1tcsurvfix** [after A1tcsurv] the accepted concerns' fixes, each from its ruling's
     "weighed:" line, in three slices on SWE-2 Flash Medium on disjoint files, each with a
     `tend perturb_check` list that takes the survivor slices' wrong versions by label and adds the
     ones each ruling names:
-    - [ ] **a1fixcli** the fixes in `tests/cli/` and the scenarios: -2 to -5, -10, -19, -22 to -27,
-      -31, -37, -38
+    - [~] **a1fixcli** the fixes in `tests/cli/` and the scenarios: -2 to -5, -10, -19, -22 to -27,
+      -31, -37, -38; running from 23:33 in `4cc-studio-temp/sk_a1fixcli`
     - [ ] **a1fixview** the fixes in the view tests: -1, -6, -8, -9, -14, -16, -17, -28, -29, -34 to
       -36, -40, -41, -43
     - [ ] **a1fixrest** the other fixes: -7, -11 to -13, -15, -18, -21, -32, -33, -39, -42, -44, -45,
@@ -3898,26 +3899,15 @@ and no phase closes with one outstanding.
       refused. The CHANGELOG lines moved to Fixes. The lead's rerun: each of six wrong versions of
       the check failed its test (`.tmp/lead/perturb_panicfixfix.py`), `ftex`'s 54 tests pass, clippy
       and fmt clean
-    - [~] **S2panicfix** [after s1panicfixfix] the second SWE-2 round, owed by the first's five accepted
-      with real inputs; then Astra's round (shipped code). Briefed
-      (`4cc-studio-temp/review_panicfix2/.tmp/s2panicfix_brief.md`), before `S1fncap`'s, since it
-      reviews shipped code. Refused at 17:54 while another project's Devin sidekick ran (its log
-      written until 18:02; no SWE-2.1 round runs beside one, `accounts.md`). Started 18:21, its
-      three runs stopped on their first request by the free models' hourly limit (`FREELIMIT`);
-      started again 20:11, once `sqmedal`'s sidekick had ended (log `.tmp/s2panicfix_brief.md.trio2.log`), and
-      stopped by the same limit at 20:13: SWE-2.1 and the second Flash Max review on their first request, the
-      first Flash Max review after 34 steps, its findings file begun. At 21:02 the first two started again
-      alone (`duck.py`, logs `.tmp/s2panicfix_brief_{swe21,flashmax2}.md.run2.log`) and the third was resumed
-      (session `eastern-estimate`, `.tmp/resume_flashmax1.sh`, log `…flashmax1.md.run2.log`). All
-      three stopped on the same limit again between 21:08 and 21:10, which this time lifts at 23:01
-      rather than at the next hour: the second Flash Max review before its first concern, the other two
-      with findings written. Each is to be resumed on its session then (`.tmp/resume_{swe21,flashmax1,flashmax2}.sh`;
-      sessions `little-painter`, `eastern-estimate`, `unleashed-mask`), all on Flash Max: SWE-2.1 is no
-      longer used, so its session goes on as a Flash Max review. Resumed one at a time from 23:02,
-      all three ended with their findings grown (23:06, 23:15, 23:30, the last on its output limit
-      after its findings were written); the three are to be ruled. No meter of the free models' limit
-      is coming (Bonsai's `FREELIMIT` closed with no tool): runs are paced by hand again, a stopped
-      run resumed after the reset its refusal names
+    - [x] **S2panicfix** 2026-12-18, the second SWE-2 round, its three runs stopped by the free models'
+      limit and resumed, ruled: 5 of 11 accepted, four on a real input (a one-byte change to a shipped
+      fixture converting with no error: a small texture's side grown inside the 64-byte slack, a zero
+      side, a face count, a chunk size), and the size-byte sweep's "or converts" half unshown
+      (`4cc-studio-temp/review_panicfix2/.tmp/s2panicfix_rulings.md`, its prevention lines beside)
+    - [ ] **s2panicfixfix** [after S2panicfix] its fixes, each from its ruling's "weighed:" line, the
+      census of real `.ftex` and `.fmdl` files checked first for each new refusal
+    - [ ] **S3panicfix** [after s2panicfixfix] the third SWE-2 round, owed by the second's four accepted
+      with real inputs; then Astra's round
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
@@ -10930,8 +10920,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             a checkbox edit is not highlighted, and the checkbox's line still is, until the field loses the
             keyboard. The others: seven tests that pass on a wrong version, four copied test helpers, a test
             compiling a template again for each case, four comments. Another round is owed
-          - [ ] **a2uwidgets1fix** [after A2uwidgets1] its fixes, one slice on SWE-2 Flash Medium, each from
-            its ruling's "weighed:" line, then their SWE-2 round
+          - [~] **a2uwidgets1fix** [after A2uwidgets1] its fixes, one slice on SWE-2 Flash Medium, each from
+            its ruling's "weighed:" line, then their SWE-2 round; running from 23:34 in
+            `4cc-studio-temp/sk_a2uwidgets1fix`
           - [ ] **A3uwidgets1** [after a2uwidgets1fix] Astra's third round on the surface, after that SWE-2 loop
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
