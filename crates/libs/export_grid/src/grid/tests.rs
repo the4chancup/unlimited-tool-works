@@ -8,7 +8,6 @@ use crate::testing::{
     COLUMNS, Drawn, GROUPS, Headless, dark, lines, press, release, text_shape, wheel,
 };
 
-mod access;
 mod scroll;
 
 /// A checked cell showing `text`.
@@ -119,6 +118,17 @@ fn a_row_draws_its_cells_at_their_positions_and_a_faint_square_where_it_has_none
     assert_eq!(drawn.one("GK").top(), first.top());
     assert_eq!(drawn.one("702").width(), ID_WIDTH);
     assert_eq!(drawn.one("/a/").width(), LABEL_WIDTH);
+    // A member hears every cell announced as enabled: no node reads as disabled.
+    let disabled: Vec<_> = drawn
+        .nodes
+        .iter()
+        .filter(|node| node.is_disabled())
+        .collect();
+    assert!(
+        disabled.is_empty(),
+        "{} nodes read as disabled: {disabled:?}",
+        disabled.len()
+    );
 }
 
 #[test]

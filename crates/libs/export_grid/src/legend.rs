@@ -305,6 +305,13 @@ mod tests {
         bar(Vec::new()).one("Unchecked");
     }
 
+    /// The expanded Sizes legend's drawing.
+    fn sizes_legend() -> crate::testing::Drawn {
+        Headless::new().frame(Vec::new(), |ui| {
+            legend(ui, "sizes", LegendContent::Sizes, |_| {})
+        })
+    }
+
     /// The one swatch painted in `fill` (the swatches are no nodes, they are painted rects).
     fn swatch(drawn: &crate::testing::Drawn, fill: egui::Color32) -> Rect {
         drawn
@@ -431,24 +438,12 @@ mod tests {
         }
     }
 
-    #[test]
-    fn the_sizes_legend_names_each_kinds_thresholds_and_a_cell_not_measured() {
-        let mut window = Headless::new();
-        let drawn = window.frame(Vec::new(), |ui| {
-            legend(ui, "sizes", LegendContent::Sizes, |_| {})
-        });
-        for name in ["Player", "Portraits", "Kit", "Export", "Not measured yet"] {
-            drawn.one(name);
-        }
-    }
-
-    // A member reads the Sizes legend's kind names, threshold swatches and numbers shifted,
-    // overlapping or missing.
+    // A member reads the Sizes legend as the draft lays it out: each kind's name on
+    // the first row, its three threshold swatches and numbers on the second, the
+    // columns 16 apart.
     #[test]
     fn the_sizes_legend_lays_each_kinds_column_out_as_the_draft() {
-        let drawn = Headless::new().frame(Vec::new(), |ui| {
-            legend(ui, "sizes", LegendContent::Sizes, |_| {})
-        });
+        let drawn = sizes_legend();
         let runs = text_runs(&drawn);
         let title = runs
             .iter()
@@ -538,13 +533,11 @@ mod tests {
         }
     }
 
-    // A member reads the Sizes legend's last swatch and "Not measured yet" label away from
-    // the Export column's end or across the wrong rows.
+    // A member reads the Sizes legend's unmeasured swatch and name centred over both
+    // rows, right of the Export column's end.
     #[test]
     fn the_sizes_legend_centres_a_cell_not_measured_over_both_rows() {
-        let drawn = Headless::new().frame(Vec::new(), |ui| {
-            legend(ui, "sizes", LegendContent::Sizes, |_| {})
-        });
+        let drawn = sizes_legend();
         let visuals = crate::testing::dark();
         let unmeasured = swatch(&drawn, look(CellState::Unchecked, None, &visuals).fill);
         let export_last = text_rect(text_shape(&drawn, "500 MB"));
@@ -584,16 +577,14 @@ mod tests {
         );
     }
 
-    // A screen reader announces the legend's names as disabled, as if they could not be used.
+    // A screen reader announces every legend name once, as enabled.
     #[test]
     fn every_name_in_either_legend_reads_as_enabled() {
         let mut window = Headless::new();
         let states = window.frame(Vec::new(), |ui| {
             legend(ui, "states", LegendContent::States(&COLUMNS), |_| {})
         });
-        let sizes = window.frame(Vec::new(), |ui| {
-            legend(ui, "sizes", LegendContent::Sizes, |_| {})
-        });
+        let sizes = sizes_legend();
         for (drawn, names) in [
             (&states, ["Unchecked", "Checking", "Warning"].as_slice()),
             (
@@ -602,15 +593,16 @@ mod tests {
             ),
         ] {
             for &name in names {
-                let node = drawn
+                let nodes: Vec<_> = drawn
                     .nodes
                     .iter()
-                    .find(|node| {
-                        node.role() == egui::accesskit::Role::Label
+                    .filter(|node| {
+                        node.role() != egui::accesskit::Role::TextRun
                             && (node.label() == Some(name) || node.value() == Some(name))
                     })
-                    .unwrap_or_else(|| panic!("no {name:?} name node"));
-                assert!(!node.is_disabled(), "{name:?} reads disabled");
+                    .collect();
+                assert_eq!(nodes.len(), 1, "one node reads {name:?}");
+                assert!(!nodes[0].is_disabled(), "{name:?} reads disabled");
             }
         }
     }

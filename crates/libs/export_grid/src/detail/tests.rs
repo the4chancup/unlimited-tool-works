@@ -493,12 +493,17 @@ fn any_window(drawn: &Drawn) -> bool {
         })
 }
 
-/// The centre of the pin badge's disc, if one is painted.
-fn badge(drawn: &Drawn) -> Option<Pos2> {
-    drawn.shapes.iter().find_map(|shape| match shape {
-        Shape::Circle(circle) if circle.radius == BADGE_RADIUS => Some(circle.center),
-        _ => None,
-    })
+/// The centre of the pin badge's disc and its index in the frame's shapes, if one
+/// is painted: the index is the disc's clip's.
+fn badge(drawn: &Drawn) -> Option<(usize, Pos2)> {
+    drawn
+        .shapes
+        .iter()
+        .enumerate()
+        .find_map(|(index, shape)| match shape {
+            Shape::Circle(circle) if circle.radius == BADGE_RADIUS => Some((index, circle.center)),
+            _ => None,
+        })
 }
 
 /// The `severity` label on `code`'s line in the open window: the cell's state line can
@@ -821,7 +826,7 @@ fn a_click_pins_the_window_and_another_click_pins_another_cell() {
     assert!(shows(&drawn, "/co/ 03"), "open with the click");
     let three = drawn.one("03");
     assert_eq!(
-        badge(&drawn),
+        badge(&drawn).map(|(_, centre)| centre),
         Some(pos2(three.right() - 2.0, three.top() + 2.0))
     );
     drawn.one(PIN);
@@ -835,7 +840,7 @@ fn a_click_pins_the_window_and_another_click_pins_another_cell() {
     assert!(shows(&drawn, "/co/ 01") && !shows(&drawn, "/co/ 03"));
     let one = drawn.one("01");
     assert_eq!(
-        badge(&drawn),
+        badge(&drawn).map(|(_, centre)| centre),
         Some(pos2(one.right() - 2.0, one.top() + 2.0))
     );
 }
@@ -848,7 +853,7 @@ fn a_label_s_pin_stands_inside_its_corner() {
     let (_, drawn) = scene.click(at.label);
     let label = drawn.all("/co/")[0];
     assert_eq!(
-        badge(&drawn),
+        badge(&drawn).map(|(_, centre)| centre),
         Some(pos2(label.right() - 8.0, label.top() + 8.0))
     );
 }
@@ -860,7 +865,7 @@ fn the_pin_glyph_is_painted_on_the_pinned_cells_badge() {
     let mut scene = Scene::new();
     let at = spots(&scene.idle());
     let (_, drawn) = scene.click(at.three);
-    let centre = badge(&drawn).expect("the badge painted");
+    let (_, centre) = badge(&drawn).expect("the badge painted");
     let disc = Rect::from_center_size(centre, Vec2::splat(2.0 * BADGE_RADIUS));
     let on_badge = drawn.shapes.iter().any(|shape| {
         matches!(
@@ -1630,19 +1635,28 @@ const K6: Place = Place::Position {
     index: 6,
 };
 
-/// The rectangles the frame stroked in the selection colour, 2 points wide: the outline.
-fn outlines(drawn: &Drawn) -> Vec<Rect> {
+/// The rectangles the frame stroked in the selection colour, 2 points wide: the
+/// outline, each with its index in the frame's shapes for its clip.
+fn outlines(drawn: &Drawn) -> Vec<(usize, Rect)> {
     let colour = dark().selection.stroke.color;
     drawn
         .shapes
         .iter()
-        .filter_map(|shape| match shape {
-            Shape::Rect(rect) if rect.stroke.color == colour && rect.stroke.width == 2.0 => {
-                Some(rect.rect)
+        .enumerate()
+        .filter_map(|(index, shape)| match shape {
+            Shape::Rect(rect)
+                if rect.stroke.color == colour && rect.stroke.width == OUTLINE_WIDTH =>
+            {
+                Some((index, rect.rect))
             }
             _ => None,
         })
         .collect()
+}
+
+/// The outline's rects alone (see `outlines` for their shape indices).
+fn outline_rects(drawn: &Drawn) -> Vec<Rect> {
+    outlines(drawn).into_iter().map(|(_, rect)| rect).collect()
 }
 
 #[test]
@@ -1716,22 +1730,26 @@ fn go_to_pins_and_outlines_the_cell_and_a_second_unpins_it_keeping_the_outline()
     let drawn = scene.settled();
     assert!(shows(&drawn, "/co/ 03"), "pinned");
     assert!(badge(&drawn).is_some(), "its pin shows");
-    assert_eq!(outlines(&drawn), [drawn.one("03")]);
+    assert_eq!(outline_rects(&drawn), [drawn.one("03")]);
 
     scene.detail.go_to(co(THREE));
     let drawn = scene.settled();
     assert!(!any_window(&drawn), "unpinned");
-    assert_eq!(outlines(&drawn), [drawn.one("03")], "the outline stays");
+    assert_eq!(
+        outline_rects(&drawn),
+        [drawn.one("03")],
+        "the outline stays"
+    );
 
     // A click in the grid pins another cell and leaves the outline where it is.
     let (_, drawn) = scene.click(at.one);
     assert!(shows(&drawn, "/co/ 01"));
-    assert_eq!(outlines(&drawn), [drawn.one("03")]);
+    assert_eq!(outline_rects(&drawn), [drawn.one("03")]);
 
     // Another line's click moves it, to the label too.
     scene.detail.go_to(co(Place::Label));
     let drawn = scene.settled();
-    assert_eq!(outlines(&drawn), [drawn.all("/co/")[0]]);
+    assert_eq!(outline_rects(&drawn), [drawn.all("/co/")[0]]);
 }
 
 #[test]

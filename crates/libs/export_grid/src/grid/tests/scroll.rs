@@ -10,13 +10,41 @@ fn only_the_rows_in_view_are_drawn() {
 
 #[test]
 fn rows_taller_than_the_room_the_grid_has_overflow_it() {
-    // 300 points hold the title row and about nine rows of 28.
-    for (count, overflows) in [(30, true), (2, false)] {
+    // The room's edges measured, never typed: the first row's top is the title
+    // row's bottom, and a row's pitch is the next row's top less the first's. A
+    // room of `room` pitches holds `room` rows exactly.
+    let mut tops = draw(&COLUMNS, &[team_row(), team_row()], false)
+        .all("/a/")
+        .iter()
+        .map(egui::Rect::top)
+        .collect::<Vec<_>>();
+    tops.sort_by(f32::total_cmp);
+    let pitch = tops[1] - tops[0];
+    for (count, room, overflows) in [(30, 20, true), (2, 20, false), (20, 20, false)] {
         let mut window = Headless::new();
-        window.screen = vec2(1280.0, 300.0);
+        window.screen = vec2(1280.0, tops[0] + room as f32 * pitch);
         let rows = vec![team_row(); count];
-        let (response, _) = window.frame_with(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
-        assert_eq!(response.overflows, overflows, "{count} rows");
+        let (response, drawn) =
+            window.frame_with(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
+        assert_eq!(
+            response.overflows, overflows,
+            "{count} rows in a room of {room}"
+        );
+        if count == room {
+            // Premise: the last row's bottom — its top plus its pitch — is the
+            // screen's bottom edge.
+            let last_top = drawn
+                .all("/a/")
+                .iter()
+                .map(egui::Rect::top)
+                .fold(0.0_f32, f32::max);
+            let bottom = last_top + pitch;
+            assert!(
+                (bottom - window.screen.y).abs() < 0.01,
+                "premise: the last row's bottom at the screen's: {bottom} vs {}",
+                window.screen.y
+            );
+        }
     }
 }
 
@@ -37,6 +65,30 @@ fn scrolling() -> Headless {
         style.scroll_animation = egui::style::ScrollAnimation::none();
     });
     window
+}
+
+/// One frame of the grid of `rows` with `detail`'s window state kept: what it drew.
+fn grid_frame(
+    window: &mut Headless,
+    rows: &[Row],
+    detail: &mut Detail,
+    events: Vec<egui::Event>,
+) -> Drawn {
+    window.frame(events, |ui| {
+        let mut sources = Sources {
+            catalog: &[],
+            pictures: &mut |_| None,
+        };
+        show(
+            ui,
+            "grid",
+            &COLUMNS,
+            rows,
+            Painting::default(),
+            detail,
+            &mut sources,
+        )
+    })
 }
 
 #[test]
@@ -80,25 +132,8 @@ fn a_go_to_scrolls_the_cell_to_just_under_the_title_row() {
     let mut detail = Detail::default();
     let mut window = scrolling();
     let ctx = window.ctx.clone();
-    let mut grid = |detail: &mut Detail, events| {
-        let mut sources = Sources {
-            catalog: &[],
-            pictures: &mut |_| None,
-        };
-        window.frame(events, |ui| {
-            show(
-                ui,
-                "grid",
-                &COLUMNS,
-                &rows,
-                Painting::default(),
-                detail,
-                &mut sources,
-            )
-        })
-    };
     // The first row's top in an unscrolled frame is the title row's bottom.
-    let title_bottom = grid(&mut detail, Vec::new())
+    let title_bottom = grid_frame(&mut window, &rows, &mut detail, Vec::new())
         .all("/a/")
         .iter()
         .map(egui::Rect::top)
@@ -114,8 +149,8 @@ fn a_go_to_scrolls_the_cell_to_just_under_the_title_row() {
         source: egui::MouseWheelSource::Wheel,
         modifiers: egui::Modifiers::default(),
     }));
-    grid(&mut detail, to_bottom);
-    grid(&mut detail, Vec::new());
+    grid_frame(&mut window, &rows, &mut detail, to_bottom);
+    grid_frame(&mut window, &rows, &mut detail, Vec::new());
     assert!(
         scroll_offset_of(&ctx).y > 500.0,
         "premise: scrolled to the bottom: {:?}",
@@ -130,12 +165,12 @@ fn a_go_to_scrolls_the_cell_to_just_under_the_title_row() {
             index: 0,
         },
     });
-    grid(&mut detail, Vec::new());
+    grid_frame(&mut window, &rows, &mut detail, Vec::new());
     // The scroll lands over the next frames; run until the cell's top stops moving.
     let mut top = f32::MAX;
     let mut settled = false;
     for _ in 0..120 {
-        let drawn = grid(&mut detail, Vec::new());
+        let drawn = grid_frame(&mut window, &rows, &mut detail, Vec::new());
         let now = drawn
             .all("01")
             .iter()
@@ -171,14 +206,14 @@ fn a_go_to_scrolls_the_cell_to_just_under_the_title_row() {
         source: egui::MouseWheelSource::Wheel,
         modifiers: egui::Modifiers::default(),
     }));
-    grid(&mut detail, steps);
-    grid(&mut detail, Vec::new());
+    grid_frame(&mut window, &rows, &mut detail, steps);
+    grid_frame(&mut window, &rows, &mut detail, Vec::new());
     let offset = scroll_offset_of(&ctx).y;
     assert!(
         offset >= 28.0,
         "the wheel moved the view off the first row: {offset}"
     );
-    grid(&mut detail, Vec::new());
+    grid_frame(&mut window, &rows, &mut detail, Vec::new());
     assert_eq!(
         scroll_offset_of(&ctx).y,
         offset,
@@ -246,21 +281,6 @@ fn the_title_rows_cover_reaches_the_first_row() {
     );
 }
 
-// A member whose rows fill the grid's room exactly sees the log panel fold itself away on
-// the first frame, though the last row already fits and nothing sits below it to scroll to.
-#[test]
-fn rows_that_fill_the_room_exactly_do_not_overflow_it() {
-    // 20 rows of 28 under the 26.65625 title row are exactly a 586.65625 room high.
-    let mut window = Headless::new();
-    window.screen = vec2(1280.0, 586.65625);
-    let rows = vec![team_row(); 20];
-    let (response, _) = window.frame_with(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
-    assert!(
-        !response.overflows,
-        "rows as high as the room do not overflow it"
-    );
-}
-
 /// `team_row` whose players open with an empty wide position, then "10" and "11":
 /// "11" is index 2 of its group, past a position that takes two columns.
 fn wide_lead_row() -> Row {
@@ -269,29 +289,79 @@ fn wide_lead_row() -> Row {
         unreachable!("team_row has lines")
     };
     let mut players = vec![Position::EmptyWide, checked("10"), checked("11")];
-    players.extend(empty(20));
+    players.extend(empty(19));
     lines[0].groups[0] = players;
     row
 }
 
-// A member who asks the grid to bring a cell into view (a log line's go-to) watches it
-// stop at the wrong place, the asked cell never pulled under the title row.
+// A member who asks the grid to bring a cell into view (a log line's go-to) watches a
+// cell scrolled out across the screen come back wholly into view.
 #[test]
-fn the_scroll_target_of_a_cell_past_its_groups_first_is_where_it_is_drawn() {
+fn a_go_to_brings_a_cell_scrolled_out_across_into_view() {
     let rows = [wide_lead_row()];
-    let drawn = draw(&COLUMNS, &rows, false);
-    let layout = Layout::new(&COLUMNS);
-    let key = CellKey {
+    let mut detail = Detail::default();
+    let mut window = scrolling();
+    // A screen too narrow for the grid's width: the rows scroll across.
+    window.screen = vec2(700.0, 600.0);
+    let ctx = window.ctx.clone();
+    // "11" drawn unscrolled: its rect is its place in the content.
+    let eleven = grid_frame(&mut window, &rows, &mut detail, Vec::new()).one("11");
+    // Scroll right in wheel steps under 8 points until "11" lies wholly left of
+    // the screen.
+    for _ in 0..60 {
+        if scroll_offset_of(&ctx).x > eleven.right() {
+            break;
+        }
+        let mut events = vec![egui::Event::PointerMoved(pos2(300.0, 300.0))];
+        events.extend((0..10).map(|_| egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: vec2(-7.0, 0.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: egui::Modifiers::default(),
+        }));
+        grid_frame(&mut window, &rows, &mut detail, events);
+        grid_frame(&mut window, &rows, &mut detail, Vec::new());
+    }
+    let offset = scroll_offset_of(&ctx).x;
+    assert!(
+        offset > eleven.right(),
+        "premise: scrolled past \"11\"'s right edge: {offset} vs {}",
+        eleven.right()
+    );
+    let drawn = grid_frame(&mut window, &rows, &mut detail, Vec::new());
+    let left = drawn.all("11");
+    assert!(
+        left.iter().all(|rect| rect.right() < 0.0),
+        "premise: \"11\" lies wholly left of the screen: {left:?}"
+    );
+
+    detail.go_to(CellKey {
         row: "a Midcup Grid".to_owned(),
         place: Place::Position {
             line: 0,
             group: 0,
             index: 2,
         },
-    };
-    assert_eq!(
-        cell_rect(&layout, &rows, &key, pos2(0.0, 26.65625)),
-        Some(drawn.one("11")),
-        "the scroll target is where the cell past a two-column position is drawn"
+    });
+    let mut drawn = grid_frame(&mut window, &rows, &mut detail, Vec::new());
+    // The scroll lands over the next frames: draw until the offset holds.
+    let mut held = scroll_offset_of(&ctx);
+    let mut settled = false;
+    for _ in 0..120 {
+        drawn = grid_frame(&mut window, &rows, &mut detail, Vec::new());
+        let now = scroll_offset_of(&ctx);
+        if now == held {
+            settled = true;
+            break;
+        }
+        held = now;
+    }
+    assert!(settled, "the scroll offset never held in 120 frames");
+    let eleven = drawn.one("11");
+    let screen = Rect::from_min_size(egui::Pos2::ZERO, window.screen);
+    assert!(
+        screen.contains_rect(eleven),
+        "\"11\" wholly inside the screen: {eleven:?} vs {screen:?}"
     );
 }

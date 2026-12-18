@@ -25,7 +25,23 @@ fn many_findings_scroll_inside_a_window_that_stays_on_screen() {
             )
         })
         .collect();
-    let (_, drawn) = scene.click(at.label);
+    let (_, mut drawn) = scene.click(at.label);
+    // The window grows into its findings' height a frame at a time: draw until its
+    // rect stops changing, bounded so a window that never settles fails.
+    let mut previous = window_rect(&drawn);
+    let mut settled = false;
+    for _ in 0..30 {
+        let next = scene.idle();
+        let rect = window_rect(&next);
+        if rect == previous {
+            drawn = next;
+            settled = true;
+            break;
+        }
+        previous = rect;
+        drawn = next;
+    }
+    assert!(settled, "the window's rect still changing after 30 frames");
     let window = window_rect(&drawn);
     for button in ["Open folder", "Copy messages"] {
         let button = drawn.one(button);
@@ -34,9 +50,10 @@ fn many_findings_scroll_inside_a_window_that_stays_on_screen() {
             "{button:?} inside the screen: {button:?}"
         );
     }
-    assert!(
-        window.bottom() <= 780.0,
-        "the window inside the screen: {window:?}"
+    assert_eq!(
+        window.bottom(),
+        780.0,
+        "the window ends at the screen's bottom: {window:?}"
     );
 
     // The last finding is reached by scrolling the findings.
@@ -185,45 +202,5 @@ fn no_findings_stands_where_a_windows_first_finding_would() {
         drawn.one("No findings.").top(),
         first,
         "as far down as a first finding"
-    );
-}
-
-// A member opening a cell with many findings sees the window grow over the frames
-// that follow and end flush with the screen's bottom edge.
-#[test]
-fn a_window_of_many_findings_ends_at_the_screen_s_bottom() {
-    let mut scene = Scene::new();
-    scene.window.screen = vec2(1280.0, 780.0);
-    scene.rows[0].label.messages = (1..=30)
-        .map(|slot| {
-            finding(
-                "shared_folder_orphaned",
-                Severity::Warning,
-                folder("Boots/Solo"),
-                &[("slot", &format!("{slot:02}"))],
-            )
-        })
-        .collect();
-    let at = spots(&scene.idle());
-    scene.click(at.label);
-
-    // The window grows into its findings' height a frame at a time: draw until its
-    // rect stops changing, bounded so a window that never settles fails.
-    let mut previous = None;
-    let mut window = None;
-    for _ in 0..30 {
-        let drawn = scene.idle();
-        let rect = window_rect(&drawn);
-        if previous == Some(rect) {
-            window = Some(rect);
-            break;
-        }
-        previous = Some(rect);
-    }
-    let window = window.expect("the window's rect still changing after 30 frames");
-    assert_eq!(
-        window.bottom(),
-        scene.window.screen.y,
-        "the window ends at the screen's bottom: {window:?}"
     );
 }
