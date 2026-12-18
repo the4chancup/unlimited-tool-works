@@ -548,6 +548,10 @@ exclude_re = [
     # theme's button padding is 1 (`studio_core::theme`). Re-check if the theme's spacing changes.
     "export_grid/src/detail\\.rs:\\d+:\\d+: replace \\+ with - in buttons_height",
     "export_grid/src/detail\\.rs:\\d+:\\d+: replace \\* with [+/] in buttons_height",
+    # export_grid: the detail window's inner width, `WIDTH - 2.0 * stroke` -> `2.0 / stroke`, is
+    # the same while the window's stroke is 1 wide, as both egui themes make it and the app
+    # leaves it. Re-check if the theme sets `window_stroke`.
+    "export_grid/src/detail\\.rs:577:50: replace \\* with /",
     # export_grid: the detail window's time tests (the hover delay's repaint, the grace after a
     # hover window closed, "Copied" and its repaint, the pinning click's hold) as `<=` or `>=`
     # differ only when a frame's clock reads exactly the boundary, which a real clock never

@@ -3720,7 +3720,10 @@ and no phase closes with one outstanding.
     the draft has it, and its pin fills under the pointer. The wrong exclusion is gone, and the
     tests a wrong version passed now fail on it. The lead's rerun: each of ten wrong versions
     failed its test (`.tmp/lead/perturb_egsurvfix.py`), the crate's 127 tests pass, clippy and
-    fmt clean. The window's growth is measured, and is `DETAILGROW`
+    fmt clean. The window's growth is measured, and is `DETAILGROW`. The checkpoint after it
+    (`.tmp/pipeline_4535fea0.log`) missed one mutant, the detail window's inner width with `2.0 * stroke` made
+    `2.0 / stroke`: the same while the stroke is 1 wide, as both egui themes make it, so it is
+    excluded in `.cargo/mutants.toml`
   - [ ] **A2egsurv** [after egsurvfix] Astra's second round, owed by the first's two real inputs, over
     the fix slice
 - [~] **TCSURV** the survivors of `team_compiler`'s whole-crate mutation run of 2026-12-17 to 12-18, at
@@ -3855,9 +3858,11 @@ and no phase closes with one outstanding.
       and fmt clean
     - [/] **S2panicfix** [after s1panicfixfix] the second SWE-2 round, owed by the first's five accepted
       with real inputs; then Astra's round (shipped code). Briefed
-      (`4cc-studio-temp/review_panicfix2/.tmp/s2panicfix_brief.md`); it starts when `egsurvfix`'s
-      sidekick ends (no SWE-2.1 round runs beside a Devin sidekick, `accounts.md`), before
-      `S1fncap`'s, since it reviews shipped code
+      (`4cc-studio-temp/review_panicfix2/.tmp/s2panicfix_brief.md`), before `S1fncap`'s, since it
+      reviews shipped code. Refused at 17:54 while another project's Devin sidekick ran (its log
+      written until 18:02; no SWE-2.1 round runs beside one, `accounts.md`). Started 18:21, its
+      three runs stopped on their first request by the free models' hourly limit (`FREELIMIT`);
+      it starts again after the reset at 19:01
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
