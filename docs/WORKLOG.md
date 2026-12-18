@@ -51,8 +51,8 @@ each line saying what it waits on.
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its first review round
   is ruled (`S1panicfix`) and its fixes are merged (`s1panicfixfix`); the second round is ruled
-  (`S2panicfix`), 5 of 11 accepted, four on a real input, so its fixes run, each after a census of
-  real files (`s2panicfixfix`), and a third round is owed.
+  (`S2panicfix`), 5 of 11 accepted, four on a real input, and its fixes are merged where a census
+  of real files allowed them (`s2panicfixfix`); a third round is owed.
 - Astra's round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A1egsurv`) and its fixes are merged (`egsurvfix`); a second Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
@@ -95,8 +95,8 @@ each line saying what it waits on.
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
-  the loop; its fixes run in three slices (`a1tcsurvfix`): the CLI tests' is done and under review
-  (`a1fixcli`), the view tests' runs (`a1fixview`).
+  the loop; its fixes run in three slices (`a1tcsurvfix`): the CLI tests' is merged (`a1fixcli`),
+  the view tests' (`a1fixview`) and the rest (`a1fixrest`) run.
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -3785,12 +3785,13 @@ and no phase closes with one outstanding.
     "weighed:" line, in three slices on SWE-2 Flash Medium on disjoint files, each with a
     `tend perturb_check` list that takes the survivor slices' wrong versions by label and adds the
     ones each ruling names:
-    - [~] **a1fixcli** the fixes in `tests/cli/` and the scenarios: -2 to -5, -10, -19, -22 to -27,
-      -31, -37, -38; ran from 23:33 to 00:09 in `4cc-studio-temp/sk_a1fixcli`, its diff to review
+    - [x] **a1fixcli** 2026-12-19, merge `91b779f10`: the fixes in `tests/cli/` and the scenarios,
+      -2, -4, -5, -10, -19, -22 to -27, -31, -37, -38; -3 rejected at the merge, its wrong version
+      reaching no comparison (rulings)
     - [~] **a1fixview** the fixes in the view tests: -1, -6, -8, -9, -14, -16, -17, -28, -29, -34 to
       -36, -40, -41, -43; running from 00:12 on 2026-12-19 in `4cc-studio-temp/sk_a1fixview`
-    - [ ] **a1fixrest** the other fixes: -7, -11 to -13, -15, -18, -21, -32, -33, -39, -42, -44, -45,
-      and B44's exclusion
+    - [~] **a1fixrest** the other fixes: -7, -11 to -13, -15, -18, -21, -32, -33, -39, -42, -44, -45,
+      and B44's exclusion; running from 00:40 on 2026-12-19 in `4cc-studio-temp/sk_a1fixrest`
   - [x] **tcsurvdup** 2026-12-18, with this line's commit, by the lead: the copied test setup of two
     slices, each scene now built by one helper. The two letter-case picture tests share the renamed
     file's scene (`view/tests/pictures.rs`), the two FTEX portrait tests one compile taking the level
@@ -3906,11 +3907,11 @@ and no phase closes with one outstanding.
       fixture converting with no error: a small texture's side grown inside the 64-byte slack, a zero
       side, a face count, a chunk size), and the size-byte sweep's "or converts" half unshown
       (`4cc-studio-temp/review_panicfix2/.tmp/s2panicfix_rulings.md`, its prevention lines beside)
-    - [~] **s2panicfixfix** [after S2panicfix] its fixes, each from its ruling's "weighed:" line, the
-      census of real `.ftex` and `.fmdl` files checked first for each new refusal. Running from 00:06
-      on 2026-12-19 in `4cc-studio-temp/sk_s2panicfixfix` (the sidekick runs the census over the real
-      files' path lists beside its brief). The sweep leaves out the 1x1 cup logo, whose 1-byte record converts padded under any side
-      up to 16 or depth up to 4 (the ruling's residual)
+    - [x] **s2panicfixfix** 2026-12-19, merge `590015baa`: a zero FTEX side, a chunk past its frame
+      and an FMDL face count not a multiple of 3 refused; not made, as real files have the shape: a
+      frame read short, a face count unlike its mesh's, and -1's exact record size above 128 bytes
+      (one real ball texture; the sweep stays on BC7, its same-size half kept as a test). Rulings
+      beside the round's (`review_panicfix2/.tmp/s2panicfix_rulings.md`)
     - [ ] **S3panicfix** [after s2panicfixfix] the third SWE-2 round, owed by the second's four accepted
       with real inputs; then Astra's round
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
