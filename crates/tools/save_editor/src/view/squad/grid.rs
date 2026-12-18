@@ -359,6 +359,7 @@ fn paint_cell_mark(
 /// they are while the rest scrolls. The corner over the frozen columns
 /// covers both. Returns the edits this frame's keys and presses make,
 /// for the caller to write into `session`.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(super) fn show(
     ui: &mut egui::Ui,
     session: &Session,

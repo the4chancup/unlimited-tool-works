@@ -17,6 +17,10 @@ use crate::shell::test_harness::*;
 use crate::shell::{StudioApp, about, run_cli};
 use crate::tool::{AppPaths, PlannedTool};
 
+mod access;
+mod looks;
+mod overlay;
+mod repaints;
 mod short_window;
 
 /// The overlay's inner width as the draft's row lays it out: the icon's
@@ -49,19 +53,6 @@ fn key(key: egui::Key) -> Vec<egui::Event> {
         repeat: false,
         modifiers: egui::Modifiers::NONE,
     }]
-}
-
-/// Whether the frame paints a non-transparent `Shape::Rect` exactly over
-/// `bounds` (within 2 points, for the visuals' expansion).
-fn filled_at(out: &FrameOutput, bounds: accesskit::Rect) -> bool {
-    out.shapes.iter().any(|clipped| {
-        matches!(&clipped.shape, egui::Shape::Rect(shape)
-            if shape.fill != egui::Color32::TRANSPARENT
-                && (f64::from(shape.rect.min.x) - bounds.x0).abs() <= 2.0
-                && (f64::from(shape.rect.min.y) - bounds.y0).abs() <= 2.0
-                && (f64::from(shape.rect.max.x) - bounds.x1).abs() <= 2.0
-                && (f64::from(shape.rect.max.y) - bounds.y1).abs() <= 2.0)
-    })
 }
 
 /// The `Rect` painted over `bounds` (within 2 points, for the visuals'

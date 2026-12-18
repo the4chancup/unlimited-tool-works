@@ -146,3 +146,89 @@ impl BottomDock {
         (self.id, self.id.with("collapsed"))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use egui::epaint::Shape;
+
+    use super::*;
+    use crate::widgets::test_support::{context, frame};
+
+    /// Every shape in `shapes`, the `Shape::Vec`s flattened.
+    fn flatten<'a>(shapes: &'a [Shape], flat: &mut Vec<&'a Shape>) {
+        for shape in shapes {
+            match shape {
+                Shape::Vec(children) => flatten(children, flat),
+                _ => flat.push(shape),
+            }
+        }
+    }
+
+    /// The rect `text`'s painted galley covers in `shapes`, `None` when no
+    /// text shape reads it.
+    fn text_rect(shapes: &[Shape], text: &str) -> Option<egui::Rect> {
+        let mut flat = Vec::new();
+        flatten(shapes, &mut flat);
+        flat.iter().find_map(|shape| match shape {
+            Shape::Text(text_shape) if text_shape.galley.text() == text => {
+                Some(text_shape.visual_bounding_rect())
+            }
+            _ => None,
+        })
+    }
+
+    /// A `BottomDock` titled `Log` drawn in one 400 by 200 frame.
+    fn drawn() -> Vec<Shape> {
+        let ctx = context(egui::Theme::Dark);
+        let mut dock = BottomDock::new(egui::Id::unique("dock_test"), "Log", "the log", 40.0);
+        frame(&ctx, Vec::new(), &mut |ui| {
+            dock.show(ui, |_| {}, |_| {});
+        })
+        .0
+    }
+
+    // The chevron is a bare glyph in the header: boxed in a button frame
+    // it would read as a button among the header's plain marks, where the
+    // dock's own frame is the only rect allowed to hold it.
+    #[test]
+    fn the_chevron_is_drawn_without_a_button_frame() {
+        let shapes = drawn();
+        let chevron = text_rect(&shapes, "▾").expect("the chevron is drawn");
+        let mut flat = Vec::new();
+        flatten(&shapes, &mut flat);
+        // A bare glyph's button still emits its frame shape, painted with
+        // nothing: only a rect that paints may not hold the chevron but the
+        // panel's own.
+        let holding: Vec<_> = flat
+            .iter()
+            .filter_map(|shape| match shape {
+                Shape::Rect(rect)
+                    if rect.rect.contains_rect(chevron)
+                        && (rect.fill != egui::Color32::TRANSPARENT || !rect.stroke.is_empty()) =>
+                {
+                    Some((rect.rect, rect.fill, rect.stroke))
+                }
+                _ => None,
+            })
+            .collect();
+        assert!(
+            !holding.is_empty(),
+            "premise: the panel's own frame holds the chevron"
+        );
+        assert!(
+            holding.iter().all(|(rect, ..)| rect.width() >= 399.0),
+            "only a frame spanning the window's width may hold the chevron: {holding:?}"
+        );
+    }
+
+    // The header names the dock beside its chevron: without the title the
+    // member cannot tell which dock's chevron they are looking at.
+    #[test]
+    fn the_header_shows_the_dock_s_title() {
+        let shapes = drawn();
+        assert!(
+            text_rect(&shapes, "Log").is_some(),
+            "the header draws the dock's title"
+        );
+    }
+}

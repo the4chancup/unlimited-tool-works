@@ -972,6 +972,7 @@ fn setting_words(setting: &str) -> &str {
 /// team's, for the rules whose expected value it sets (the roster order's
 /// `team id x 100 + slot + 1`). The row's text after the rule's name; a host
 /// writing the list out as text writes it so.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub fn sentence(violation: &aatf::Violation, team_id: u32, wording: Wording<'_>) -> String {
     use aatf::ViolationKind as K;
     let ruleset = wording.ruleset;
@@ -2305,6 +2306,7 @@ mod tests {
     /// labels otherwise, no name stepping from lower to upper case inside a
     /// word (`FieldedNotA`).
     #[test]
+    #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
     fn every_kind_is_named_and_worded_in_words() {
         use aatf::Severity::{Error, Suggestion, Warning};
         use aatf::ViolationKind as K;

@@ -67,6 +67,7 @@ pub(super) fn bone_weights(vertices: &::pes_model::format::MeshVertices) -> Opti
 /// `.model` + `.mtl` → IR. Decodes the mesh splitting on a copy (the IR keeps the file's
 /// vertex order), rebuilds the parent-first bone order from the render hierarchy, and
 /// validates the result.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub fn model_to_ir(model: &Model, mtl: &mtl::MaterialSet) -> Result<Imported, ConvertError> {
     let mut model = model.clone();
     ::pes_model::ops::split::decode(&mut model)?;

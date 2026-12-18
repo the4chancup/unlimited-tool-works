@@ -22631,3 +22631,15 @@ without it runs `cargo mutants` by hand, in place of the `just mutants-diff` tha
 2026-12-17 names.
 Plan: `core/development_plan.md`, where it names the mutation runs; `RUNBOOK.md` "Mutation runs and
 the VPS" and `CONTRIBUTING.md` "Mutation runs" edited.
+## 2026-12-18 — code style — a function is at most 200 lines, and a member's file never panics
+Decision (the maintainer, on a measurement of the code against Holzmann's "The Power of 10"):
+`clippy::too_many_lines` joins the workspace's lints at 200 lines, a function already past it
+being split or carrying an `#[expect]` with its reason. The program should never panic when a
+member uses it: later, once the places that can are few enough to go through, each is closed.
+For now only the likeliest are, those where an index or a length read from a file reaches a
+slice with no check before it.
+Why: "small functions with one job" was a rule no tool kept, and 35 functions outside the tests
+pass 200 lines, the longest 656. Shipped code indexes a slice without a check in 1,886 places,
+too many to change at once.
+Plan: no plan edit needed: `CONTRIBUTING.md` "Code style" states both rules (its "Small functions"
+and "Errors" bullets), and gains the limit when the lint lands; worklog `FNCAP`, `PANICS`.

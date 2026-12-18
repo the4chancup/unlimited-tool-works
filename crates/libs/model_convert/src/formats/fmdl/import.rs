@@ -16,6 +16,7 @@ use super::{Imported, template_matrix};
 /// FMDL → IR. Decodes the format extensions (mesh splitting, anti-blur) on a copy, reads the
 /// bind pose from `skl` (bones matched by name) or PES21's template tables, lifts the
 /// per-mesh flags to the materials, and validates the result.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub fn fmdl_to_ir(
     model: &::fmdl::Model,
     skl: Option<&::fmdl::SklFile>,

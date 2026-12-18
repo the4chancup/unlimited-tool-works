@@ -366,6 +366,7 @@ struct VertexBuffers {
 
 /// One mesh's vertex formats, vertex data and records appended to `file`
 /// and `buffers`.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn write_mesh(
     file: &mut FmdlFile,
     mesh: &Mesh,

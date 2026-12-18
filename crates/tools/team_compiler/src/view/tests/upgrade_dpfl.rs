@@ -1150,3 +1150,212 @@ fn text_shape_in<'a>(
         .next()
         .unwrap_or_else(|| panic!("no painted text {text:?}"))
 }
+
+/// The `list_box` frame's painted rect around the cell reading `text`: the
+/// extreme-background rect holding its centre.
+fn list_box_rect(window: &Headless, nodes: &[accesskit::Node], text: &str) -> egui::Rect {
+    let cell = cell_rect(nodes, text);
+    let background = window
+        .ctx
+        .style_of(window.ctx.theme())
+        .visuals
+        .extreme_bg_color;
+    window
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(shape) if shape.fill == background => Some(shape.rect),
+            _ => None,
+        })
+        .find(|rect| rect.contains(cell.center()))
+        .expect("the list's box")
+}
+
+// Two parts of the preview stand a sentence gap apart, and nothing stands above the
+// first: the renames table starts right under the title, and the placeholders'
+// sentence a sentence's gap under the table, as the paragraphs do.
+#[test]
+fn the_dialog_s_parts_stand_a_sentence_gap_apart_with_none_above_the_first() {
+    let (_, window, nodes) = dialog_window(
+        Preview {
+            renames: vec![("4cc_38_balls.cpk".to_owned(), "4cc_16_balls.cpk".to_owned())],
+            placeholders: 1,
+            dropped: Vec::new(),
+            up_to_date: false,
+            replaces_list: false,
+        },
+        PathBuf::from("download"),
+        &[Vec::new(), Vec::new(), Vec::new()],
+    );
+    let bounds_of = |find: &dyn Fn(&accesskit::Node) -> bool| {
+        nodes
+            .iter()
+            .find(|node| find(node))
+            .and_then(accesskit::Node::bounds)
+            .expect("a drawn node")
+    };
+    // The body's first text stands TITLE_SPACING (12 points) under the title's row,
+    // the gap `modal`'s `titled_body` leaves; a gap added above the first part would
+    // push it down by a sentence's spacing.
+    let title = bounds_of(&|node| {
+        node.role() == accesskit::Role::Label && node.value() == Some("Upgrade DpFileList")
+    });
+    let first = bounds_of(&|node| {
+        node.value()
+            .is_some_and(|text| text.starts_with("Renamed to its official name"))
+    });
+    assert!(
+        (first.y0 - title.y1 - 12.0).abs() <= 0.5,
+        "the first part's top is the body's, 12 under the title: {} vs {}",
+        first.y0,
+        title.y1
+    );
+    // `modal_sentence_gap` tops the item spacing up to SENTENCE_SPACING (8 points)
+    // between two parts shown.
+    let placeholders = bounds_of(&|node| {
+        node.value()
+            .is_some_and(|text| text.starts_with("An empty placeholder"))
+    });
+    let renames_box = list_box_rect(&window, &nodes, "Current name");
+    assert!(
+        (placeholders.y0 - f64::from(renames_box.bottom()) - 8.0).abs() <= 0.5,
+        "a sentence gap between the parts: {} vs {}",
+        placeholders.y0,
+        renames_box.bottom()
+    );
+}
+
+// The second column of the renames table starts one column gap past the widest
+// first-column text, the header's "Current name" counted with the rows' names, so
+// the official names line up under each other whatever the current names' lengths.
+#[test]
+fn the_renames_table_s_second_column_starts_one_gap_past_its_widest_first_cell() {
+    let current = [
+        "4cc_38_balls.cpk",
+        "4cc_60_midcup.cpk",
+        "4cc_123456789_abcdef.cpk",
+    ];
+    let official = [
+        "4cc_16_balls.cpk",
+        "4cc_17_teams.cpk",
+        "4cc_18_referees.cpk",
+    ];
+    let nodes = dialog_nodes(Preview {
+        renames: current
+            .iter()
+            .copied()
+            .zip(official.iter().copied())
+            .map(|(from, to)| (from.to_owned(), to.to_owned()))
+            .collect(),
+        placeholders: 0,
+        dropped: Vec::new(),
+        up_to_date: false,
+        replaces_list: false,
+    });
+
+    let widest_right = ["Current name"]
+        .into_iter()
+        .chain(current.iter().copied())
+        .map(|text| cell_rect(&nodes, text).max.x)
+        .fold(f32::NEG_INFINITY, f32::max);
+    let seconds: Vec<f32> = ["Official name"]
+        .into_iter()
+        .chain(official.iter().copied())
+        .map(|text| cell_rect(&nodes, text).min.x)
+        .collect();
+    assert!(
+        seconds
+            .windows(2)
+            .all(|pair| (pair[0] - pair[1]).abs() <= 0.5),
+        "the second column starts at one x: {seconds:?}"
+    );
+    assert!(
+        (seconds[0] - widest_right - 8.0).abs() <= 0.5,
+        "one column gap past the widest first cell: {} vs {}",
+        seconds[0],
+        widest_right
+    );
+}
+
+// With enough renames to scroll, the renames list's box is the list height tall:
+// the header row and the scrolled rows share the 120-point budget, so the box is
+// that plus the frame's margins.
+#[test]
+fn the_renames_list_with_its_header_is_the_list_height_tall() {
+    let (_, window, nodes) = dialog_window(
+        Preview {
+            renames: (1..=13)
+                .map(|n| (format!("name_{n}.cpk"), format!("official_{n}.cpk")))
+                .collect(),
+            placeholders: 0,
+            dropped: Vec::new(),
+            up_to_date: false,
+            replaces_list: false,
+        },
+        PathBuf::from("download"),
+        &[Vec::new(), Vec::new(), Vec::new()],
+    );
+    let renames_box = list_box_rect(&window, &nodes, "Current name");
+    assert!(
+        !renames_box.contains(cell_rect(&nodes, "name_13.cpk").center()),
+        "premise: the thirteenth rename overflows the box: {renames_box:?}"
+    );
+    assert!(
+        (renames_box.height() - 124.0).abs() <= 0.5,
+        "the list's box is the 120 budget plus its 4 points of margin: {}",
+        renames_box.height()
+    );
+}
+
+// The renames table's header draws in the proportional font and its names in the
+// monospace font, as the draft's `th` and `td.mono` do.
+#[test]
+fn the_renames_table_s_header_is_proportional_and_its_names_monospace() {
+    let renames = [
+        ("4cc_38_balls.cpk".to_owned(), "4cc_16_balls.cpk".to_owned()),
+        (
+            "4cc_60_midcup.cpk".to_owned(),
+            "4cc_17_teams.cpk".to_owned(),
+        ),
+    ];
+    let (_, window, _) = dialog_window(
+        Preview {
+            renames: renames.to_vec(),
+            placeholders: 0,
+            dropped: Vec::new(),
+            up_to_date: false,
+            replaces_list: false,
+        },
+        PathBuf::from("download"),
+        &[Vec::new(), Vec::new(), Vec::new()],
+    );
+    let families = |text: &str| {
+        text_shape_in(&window.shapes, text)
+            .galley
+            .job
+            .sections
+            .iter()
+            .map(|section| section.format.font_id.family.clone())
+            .collect::<Vec<_>>()
+    };
+    for text in ["Current name", "Official name"] {
+        let found = families(text);
+        assert!(
+            found
+                .iter()
+                .all(|family| *family == egui::FontFamily::Proportional),
+            "{text:?} draws in the proportional font: {found:?}"
+        );
+    }
+    for (from, to) in renames {
+        for text in [from, to] {
+            let found = families(&text);
+            assert!(
+                found
+                    .iter()
+                    .all(|family| *family == egui::FontFamily::Monospace),
+                "{text:?} draws in the monospace font: {found:?}"
+            );
+        }
+    }
+}

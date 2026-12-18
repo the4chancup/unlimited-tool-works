@@ -47,6 +47,14 @@ each line saying what it waits on.
   2026-12-17): all but the mutation runs and the cleanup of builds has left, and the mutation runs
   are being moved now (`MUTATION`). The work below starts again where it does not slow that down.
   Low-consumption mode ended the same day.
+- The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
+  written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
+  tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
+  the other widgets, the help window, the sidebar and the status bar. Astra's round over them all
+  is next.
+- The places most likely to panic on a member's file (`PANICS`): each format's reader has run
+  over its sample files cut short and with bytes changed, and none panicked; two places abort the
+  process on a size field read unchecked. Their fix is merged (`fix`), its review owed.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -83,7 +91,10 @@ each line saying what it waits on.
   (`CK4258b`) passed its gates and left 7 mutants alive, answered and merged (`BB1FSURV`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1bb1fsurv`), Astra's round owed;
   the pipeline over them and the run's slices passed its gates and left 10 mutants alive (`CK6AE7`), all
   answered (`6AE7SURV`), their SWE-2 round owed. The next checkpoint, over the slices merged since, passed
-  its gates and left 102 mutants alive (`CK08aec2`), to be answered once the VRAM sizes slice has merged.
+  its gates and left 102 mutants alive (`CK08aec2`). Whole-crate runs of both crates have run over the
+  same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
+  and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests under way
+  (`tests`, `tcsurv2`, `tcsurv5`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -127,7 +138,8 @@ each line saying what it waits on.
   opens near its matching line (proposal P76), now by a simple estimate (`hitsimple`), whose review
   joins Astra's third round.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
-  joining that loop's.
+  joining that loop's. The widgets' first round (`A1uwidgets1`) is ruled, 16 of 21 accepted, one on a real
+  input, and its fixes are merged (`a1uwidgets1fix`), their SWE-2 round under way (`S1a1uwidgets1fix`).
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - The one SWE-2 round on the review round's grouping (`S1swetrio`) ruled, none of its 7 accepted on a
@@ -180,6 +192,9 @@ each line saying what it waits on.
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
+- The 200-line limit on a function (`FNCAP`) is on in clippy, each function already past it
+  marked to be split when a change next touches it (`lint`); its SWE-2 round waits for a free
+  Devin session (`S1fncap`).
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
   merged (`a1warnmenufix`); the next waits for the reviewer to be free.
@@ -3501,6 +3516,222 @@ and no phase closes with one outstanding.
     that runs here, and goes in one commit once the other is ready. A change made to it before then
     is made in the other too. The exclusion files in `.cargo/`, `crates/dev/extra_mutants`, the build
     slots and `just gates-wsl` stay. The cycle's own worklog holds the steps
+- [~] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
+  `59a46fca2` (`mutants.rolling/studio_core/result.json`): 124 missed or timed out, 1 untested.
+  Each gets a test, an exclusion naming its equivalence, or a design finding
+  (`CONTRIBUTING.md` "Mutation runs"). Most are in the widgets (the slider's 18) and the shell
+  (the help window's 17, the sidebar's 15, the status bar's 11). Some repeat survivors that
+  `mutccb771` already gave to a review round's fix slice
+  - [x] **sort** 2026-12-18: each survivor's bucket with its evidence, by two searches on a free
+    model, then ruled by the lead, who read each exclusion's reason in the code
+    (`.tmp/lead/mutcore_rulings.md`). 90 get a test and 24 an exclusion. 3 are settled by a run
+    in their slice. 2 timeouts are caught already, since each makes a loop that never ends. 6 are
+    no gap in the tests: code of another system than the one their shard ran on
+  - [/] **tests** the missing tests, in slices by file group: every slice merged, `mutcore4`'s
+    review round and its deferred split still open
+    - [x] **mutcore1** 2026-12-18 (`c92dc4e47`): the settings menu's seven, by three tests in
+      `settings_menu/tests/common_rows.rs`. The lead planted each wrong version and saw its test
+      fail, and ran the slice's checks, since the sidekick's run was cut short before its
+      report, which it wrote once resumed
+    - [x] **mutcore2** 2026-12-18 (`cb04d2dd2`): the slider's eighteen, by four tests that read
+      the handle it paints, its rail's fill and a wheel turn over it. Each wrong version was
+      planted by the sidekick and again by the lead, and failed its test
+    - [x] **mutcore3** 2026-12-18: the rest of what lies outside the shell, in five briefs. Three
+      of its files were past the length at which a file's tests move to a file of their own first
+      - [x] **mutcore3a** 2026-12-18, with this line's commit: `tool.rs`'s defaults and the
+        updater's cleanup, by the lead. The test of a tool's defaults checks three more, and a new
+        test puts a plain file where the update's backup folder goes, which no system can remove
+        as a folder. Each of the ten wrong versions was planted and failed its test
+        (`.tmp/lead/mutcore3a_verify.log`)
+      - [x] **mutcore3b** 2026-12-18 (`68c40fcdd`): the session's journal. `prune` takes the
+        folders it deletes from a pure helper, `beyond_kept`, since NTFS lists a folder in name
+        order and no test through the file system could show its sort missing. One brief with
+        `mutcore3c` and `mutcore3d`, after the three files' tests moved to files of their own
+        (`24b76b180`). Each wrong version was planted by the sidekick and again by the lead, and
+        failed its test
+      - [x] **mutcore3c** 2026-12-18 (`68c40fcdd`): `theme.rs`, in `mutcore3b`'s brief
+      - [x] **mutcore3d** 2026-12-18 (`68c40fcdd`): the settings' save, in `mutcore3b`'s brief
+      - [x] **mutcore3e** 2026-12-18 (`6dfd034eb`): the other widgets (`choice`, `combo`, `dock`,
+        `ink`, `modal`, `wheel`), on SWE-2 Flash Medium. Three tests work around egui: a dialog
+        page's click lands two points inside its edge, the only place its sense decides, and the
+        wheel tests count repaint requests against a frame at rest, since egui asks for one on any
+        frame with input. Each wrong version was planted by the sidekick and again by the lead,
+        and failed its test (`4cc-studio-temp/sk_mutcore3e/.tmp/lead_verify.log`)
+    - [/] **mutcore4** the help window's fourteen, and two to settle; its tests move to a file of
+      their own first. Merged; `S1movetool` owed, and `split` waits for a change to the old tests
+      - [x] **move** 2026-12-18 (`597a69a69`): its 69 tests moved to `help_window/tests.rs`. The
+        file outside the tests is HEAD's but for `mod tests;`, and the tests are the same with
+        whitespace set aside, but for two closures whose braces rustfmt dropped
+      - [x] **movetool** 2026-12-18 (`a4d4b4b06`): `just move-tests-out <file>`, the
+        move of a file's inline tests to a `tests.rs` of their own, which the lead had made by a
+        scratch script for `mutcore3b`. Each of seven wrong versions of the script failed its
+        tests (`.tmp/lead/perturb_movetests.py`), which pass on Windows and Linux
+        - [ ] **S1movetool** its one SWE-2 round (a script)
+      - [x] **gaps** 2026-12-18 (`a90703a14`, the slice `0f15f1d6d`), on SWE-2 Flash Medium:
+        fourteen tests in three new files of `help_window/tests/` by concern. B15 needed a test of its
+        own, a second visit to the Messages table. B16 and B17 change nothing a member sees and are
+        excluded with their reasons: the sidekick ran each, and the lead read both against the code.
+        The lead's rerun: each of the fourteen wrong versions failed its test, the help window's 83
+        tests pass, clippy and fmt clean (`.tmp/lead/mutcore4_verify.log`)
+      - [ ] **split** `help_window/tests.rs`'s 69 older tests moved by concern into `tests/` as a
+        pure move, when a change next touches them (CONTRIBUTING "Placement")
+    - [x] **mutcore5** 2026-12-18 (`87b2bb182`, the slice `ee24a787b`): the sidebar's, on SWE-2 Flash Medium,
+      nine tests in four new files of `sidebar/tests/`. B42, the one to settle, got a test: egui
+      gives a node its click action from the widget's sense even when the widget is disabled. B39,
+      B43 and B47 change nothing a member or a screen reader meets, and are excluded with their
+      reasons. B41 is equivalent too (a planned row is drawn disabled, which ignores `active`) but
+      stays a survivor: three caught mutants of the Settings, Help and Report rows share its
+      description, so an exclusion would drop them. The lead's rerun: each of the nine wrong
+      versions failed its test, the sidebar's 67 tests pass, clippy and fmt clean, and the
+      listing shows the three exclusions and their neighbours measured
+      (`.tmp/lead/mutcore5_verify.log`)
+    - [x] **mutcore6** 2026-12-18 (`ddf578924`, the slice `93575149b`), on SWE-2 Flash Medium: the
+      status bar's, with `shell/mod.rs`, the report and the window's size. Eight tests in five new
+      files of one concern each, under `status_bar/tests/`, `shell/tests/`, `report/tests/` and
+      `window_size/tests/`; `filled_at` moved to the shared test harness. The status bar's and the
+      shell's inline tests moved to files of their own first (`37ad6e6c4`). Five of the lead's TEST
+      rulings, read again in the code before the brief, are equivalent and excluded with their
+      reasons: B20 (a window minimized from its first frame reports no rectangles, so no place is
+      recorded and the close writes nothing), B53 (the window always reports whether it is
+      maximized), B54 (the zoom moves only with the window's width, so the Reset button remembers
+      a tried window the same way with either, but on the one frame a zoom lands), and B57 and B59
+      (no condition's text is ever cut short in a bar at least 1280 points wide). The lead's rerun:
+      each of the eight wrong versions failed its test, the shell's 353 tests pass, clippy and fmt
+      clean, both listings show the five dropped and their neighbours measured
+      (`.tmp/lead/mutcore6_verify.log`)
+  - [x] **exclude** 2026-12-18: 23 exclusions, written by the lead in `.cargo/mutants.toml` and
+    `.cargo/extra_mutants.toml`, each with its reason. The listings of cargo-mutants and of the
+    extra kinds show each one dropped and its neighbours still measured
+    (`.tmp/lead/cm_list.log`, `extra_list.log`). The twenty-fourth survivor left the code
+    instead: the `end_row()` after the last row of the settings menu's grid, which has no row
+    after it to start. An exclusion names no line, so it would also have dropped the
+    `end_row()` of each of the seven rows before it, mutants the tests catch
+  - [ ] **A1mutcore** [after tests] Astra's one round over the slices' tests, the removed
+    `end_row()` and the 23 exclusions with those the slices add, each reason read against the
+    code: a wrong one hides a mutant the runs should measure. It also reads the lead's move of the
+    status bar's and the shell's inline tests to files of their own (`37ad6e6c4`), and asks about the comments on
+    `help_window.rs`'s pending scroll (in `messages` and where it is cleared): they say a scroll
+    asked on a table's sizing pass never reaches the member, while B16's run showed it does
+- [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
+  `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
+  crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
+  finding (`CONTRIBUTING.md` "Mutation runs"). It replaces `08AECSURV`, whose list came from a
+  diff run over older code
+  - [x] **sort** 2026-12-18, with this line's commit: two searches on SWE-2 Flash Medium gave each
+    survivor its bucket with its evidence (`4cc-studio-temp/egsurv/.tmp/egsurv_{a,b}.findings.md`),
+    and the lead ruled them (`.tmp/lead/egsurv_rulings.md`). 119 get a test. 12 are equivalent and
+    excluded in `.cargo/mutants.toml`, six of them because they differ only on a frame whose clock,
+    or a pointer, sits exactly on a boundary. One timeout is caught already. Five leave with code
+    that does nothing: four with a guard in the legend's threshold row, one with a `Sense::hover()`
+    that adds no bit
+  - [x] **tests** 2026-12-18: the missing tests, in three slices on SWE-2 Flash Medium:
+    - [x] **egsurv1** 2026-12-18 (`1a467a91e`, the slice `c3cc50f0c`): the Sizes legend's layout
+      and its names' enabled state (`legend.rs`), in three tests, and the guard that skipped the
+      gap after a column's last number gone. The lead's rerun: each of the 25 wrong versions
+      failed its test, the crate's 121 tests pass, clippy and fmt clean
+    - [x] **egsurv2** 2026-12-18 (`268498bff`, the slice `b0b11dbdc`): the size colour's lower blend
+      (`cells.rs`), and the grid's exact fit, scroll target and enabled nodes (`grid.rs`), in four
+      tests; the title row's cover senses `click()` alone. The lead's rerun: each of the 14 wrong
+      versions failed its test, the crate's tests pass, clippy and fmt clean
+    - [x] **egsurv3** 2026-12-18 (`be1f62250`, the slice `3329fae42`): the detail window's clips, default
+      place, "Copied", title and findings' height (`detail.rs`), in seven tests. The lead dropped an eighth
+      that repeated another's assertion. The lead's rerun: each of the 27 wrong versions failed its test,
+      the crate's 125 tests pass, clippy and fmt clean
+  - [ ] **A1egsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
+    against the code
+- [~] **TCSURV** the survivors of `team_compiler`'s whole-crate mutation run of 2026-12-17 to 12-18, at
+  `a57457089` (`mutants.rolling/team_compiler/result.json`, ended 08:05): 97 missed, one of them a timeout.
+  Sorted and answered as `EGSURV`'s. It replaces `08AECSURV`'s part in this crate. The run before it, of
+  2026-12-16, left 86 missed and 21 untested
+  - [x] **sort** 2026-12-18, with this line's commit: two searches on SWE-2 Flash Medium gave each
+    survivor its bucket with its evidence (`4cc-studio-temp/tcsurv/.tmp/tcsurv_{a,b}.findings.md`),
+    and the lead ruled them (`.tmp/lead/tcsurv_rulings.md`). 85 get a test, and an existing test
+    catches one more once the glTF drop's repeated `retain`s go. Four are equivalent and excluded in
+    `.cargo/extra_mutants.toml`. Seven leave with code that does nothing or is never reached: three `retain`s of the glTF drop that the later three repeat, two fields `append` fills
+    and nothing reads, a referee arm that repeats the team arm, and a number atlas's fallback conversion. Six
+    removals of `ui.close()`, which the search called equivalent, are not: a menu entry picked with
+    Enter or Space, or by an accessibility client, closes its menu only through that call
+  - [~] **tests** [after sort] the missing tests and the code that goes, in seven slices on SWE-2 Flash
+    Medium, two at a time, as the rulings file lists them (the last one split in two), each brief
+    ready in its worktree under `4cc-studio-temp/sk_<slice>/.tmp/`
+    - [x] **tcsurv4** 2026-12-18 (`1f0239ec6`, the slice `8d052702d`): how the run's cells tell a run's
+      finding from one the check holds, and when a cell's error ring shows (`run_cells.rs`), in two
+      tests. The lead's rerun: each of the 12 wrong versions failed its test, clippy and fmt clean
+    - [x] **tcsurv1** 2026-12-18 (`1848c532e`, the slice `52ee3de12`): the Upgrade DpFileList dialog's
+      layout, in four tests. The sidekick found the renames list's box 3.34 points taller than its
+      120: its header row was counted as a line of text. The lead's fix measures it as drawn. The
+      lead's rerun: each of the 17 wrong versions, the old estimate among them, failed its test
+    - [~] **tcsurv2** the toolbar's menus, the pictures and the live check
+    - [x] **tcsurv3** 2026-12-18 (`945fa9906`, the slice `60ddd4f12`): `lib.rs`'s settings that start no
+      check, its settings view, Launch PES's missing exe, and the probe in the sideload mode, which
+      the lead moved into the probe's existing test: two tests resetting one counter can run side by
+      side. The lead's rerun: each of the 8 wrong versions failed its test, clippy and fmt clean
+    - [~] **tcsurv5** the deep pass and validation
+    - [ ] **tcsurv6** planning and processing
+    - [ ] **tcsurv7** the reader, the check, the shared IDs record, the test files, the upgrade and the
+      command line
+  - [ ] **A1tcsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
+    against the code, the lead's fix in `tcsurv1` included
+- [ ] **FMDLSURV** the survivors of `fmdl`'s whole-crate mutation run, ended 2026-12-18 08:44 at
+  `605b16228` (`mutants.rolling/fmdl/result.json`): 40 missed, two of them timeouts. Sorted and
+  answered as `TCSURV`'s
+  - [ ] **sort** two searches on SWE-2 Flash Medium give each survivor its bucket with its evidence, and
+    the lead rules them
+- [/] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
+  `clippy::too_many_lines` at that threshold. 50 functions pass it today: 35 outside the tests,
+  14 in them, most in the Save editor's, and one example
+  (`.tmp/lead/clippy200/out.json`, the lint run over every target). Each is split or carries an
+  `#[expect]` with its reason
+  - [x] **lint** 2026-12-18, with this line's commit: the lint on at 200 lines, and each of the
+    50 functions past it carrying an `#[expect]` (CONTRIBUTING "Code style"): each is split, or
+    given the reason it cannot be, when a change next touches it, as the help window's older
+    tests are. Splitting them all now would refactor most tools at once, each owing its review,
+    for code nobody is changing. By the lead, the attributes put in by a script from clippy's
+    own list. `just clippy` passes; with one attribute taken out, and with the limit at 700,
+    clippy failed on `fmdl`
+  - [ ] **S1fncap** [after lint] its one SWE-2 round (the lints' settings, the attributes and the
+    CONTRIBUTING line)
+- [/] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
+  DECISIONS that day). Shipped code indexes a slice without a check in 1,886 places
+  (`clippy::indexing_slicing`, in `.tmp/lead/clippy60/out.json`), most in `fmdl`, `pes_savefile`, `model_convert`,
+  `pes_model` and `apk`. The lint cannot tell a checked index from an unchecked one, so the
+  places are found by running: each reader is given real sample files cut short and with bytes
+  changed, and the panics caught say where to look
+  - [x] **map** 2026-12-18: a search, on SWE-2 Flash Medium, of each format's reader and the
+    real sample files the tests have (`4cc-studio-temp/panics/.tmp/panics_map.findings.md`).
+    Every reader's signature returns a `Result`, and all but `aesthetics_export`'s have sample files. `fpc`
+    reads no file, and `model_convert` reads through `fmdl` and `pes_model`
+  - [x] **census** 2026-12-18, a throwaway test per reader, on SWE-2 Flash Medium
+    (`4cc-studio-temp/panics/.tmp/brief_census.md`): every sample cut at each length of its
+    first 4 KB and at steps beyond, and with single bytes changed; the TOML files members edit
+    by hand lose lines and get values swapped. About 1.8 million damaged inputs over fourteen
+    crates: no read panicked, and no cut file did anything but read or fail. Two places abort the
+    process on a changed byte, each asking 8.5 GB for a size field read unchecked: `fmdl`'s
+    `decode_faces` (its face count) and `ftex`'s `ftex_to_dds` (a frame padded to the mip size the
+    header's dimensions give). The results: `brief_census.notes.md` and `census/*.md` beside the
+    brief. A failure: the brief gave a reader about 3 minutes of test time, and `pes_savefile` ran
+    from 03:17 to 07:07, each game version's save 15 to 71 minutes (its progress files' times).
+    Its cause: the brief asked for every cut of the first 4 KB and the byte changes on every
+    sample, whatever its size, and a 10 MB save costs 30 to 60 ms a read in a test build, so each
+    version's 46,000 to 74,000 inputs could not fit the budget; the brief's premise was never run
+    on its largest sample (M6). No control: the census is a one-off, and nothing waited on it but
+    this item
+  - [x] **fix** [after census] 2026-12-18 (the slice `786408dc8`, merged after this line's commit), on
+    SWE-2 Flash Medium: the two places that abort, each changed byte kept as a test, red on Windows
+    without `unsafe` (the test runner caps each test process at 6 GB, below the 8.5 GB each asked).
+    `decode_faces` sizes its face list by what its buffer can hold. Real textures need `ftex`'s
+    padding: 301 frames in 73 of the 6,594 `.ftex` on this PC are shorter than their mip size, by 64
+    bytes at most (`sk_panicfix/.tmp/ftex_frames.md`). The changed byte was the header's depth, so
+    `read_header` refuses a header past Direct3D 11's sizes (16384 a side, 2048 for a volume); the
+    largest real ones are 8192 and a depth of 33. The lead added the width's case to the boundary
+    test; each of five wrong versions of the check fails a test (`sk_panicfix/.tmp/perturb_panicfix.log`),
+    and both crates' tests, clippy and fmt pass (`lead_verify.log` beside it)
+    - [ ] **S1panicfix** [after fix] its SWE-2 loop, then Astra's round (shipped code). The first
+      round's brief is ready, `4cc-studio-temp/review_panicfix/.tmp/s1panicfix_brief.md`; it starts
+      once no sidekick runs
+- [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
+  checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
+  have left
 - [ ] **axiom** an Axiomatic Design pilot, on SWE-2: the suite's functional
   requirements split level by level, each mapped to the crate or module that meets it, and
   each level's design matrix checked for coupling (diagonal is uncoupled, triangular is
@@ -9265,14 +9496,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       since, among them `sizes1`, `postruncheckfix`, `toolbar1` and `toolbar2`. Ended 10:18:
                       `0878cca8` passed the checkpoint and the Linux gates; the mutation pass over the diff left
                       102 survivors (`08AECSURV`)
-                      - [ ] **08AECSURV** the 102 mutants that checkpoint missed, each to be answered by a test or a
-                        ruling (listed in `.tmp/pipeline_0878cca8.log` after "missed or timed out"): 84 in
+                      - [x] **08AECSURV** closed 2026-12-18 without a slice: whole-crate runs of `export_grid`
+                        and `team_compiler` on 2026-12-16 measured the same code since, so their survivors are
+                        answered instead (`EGSURV`, `TCSURV`), and this list's log is gone. The list was the
+                        102 mutants that checkpoint missed (`.tmp/pipeline_0878cca8.log`): 84 in
                         `export_grid`, `sizes1`'s code (the Sizes legend's layout arithmetic in `legend.rs`' `sizes`
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
-                        `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip. A
-                        sidekick slice from main past `329ccbfbd` (`sizes2a`'s merge, which changed `cells.rs`,
-                        `check/live.rs` and `lib.rs` too): its line numbers are rechecked there first
+                        `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `e2f1bcd9a` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -10437,7 +10668,41 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               in `4cc-studio-temp/review_s1ushell3fix` at `86f19d7d0`), queued after the rounds briefed before it
           - [ ] **A2ushell3** Astra's next round on the surface, owed by six accepted with one of reach (a),
             after `a1ushell3fix`'s SWE-2 loop
-        - [ ] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB)
+        - [/] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB), run on Codex 2026-12-18
+          06:49 to 07:07 from `4cc-studio-temp/review_a1uwidgets1` at `a57457089`. Ruled 07:17
+          (`.tmp/duck_rulings.md`): 16 of 21 accepted. The one of reach (a): the Ruleset editor's preview wraps
+          every line wider than its 100 columns, where the draft scrolls sideways. The rest: PES 2015-16's 32-bit lineup slots narrowed unchecked at decode, against the decisions log; the
+          start page's recent files looked up on disk on every frame; ten tests that pass on wrong code or
+          copy their setup; three comments
+          - [x] **a1uwidgets1fix** the round's fixes and one nit, in three slices on disjoint files:
+            - [x] **a1uw1fix1** 2026-12-18, with this line's commit, by the lead: PES 2015 and 2016's
+              32-bit lineup slots are refused at decode when they do not fit the model's byte, no longer
+              cut to it (`pes_savefile`), and the tactics wording's target is one closure (`team_widgets`).
+              A test of a stored 257 failed on the old code; each of three wrong versions of the fix
+              failed it; the two crates' tests pass, clippy and fmt clean. The review sweep now lists
+              each added `.exists()` and `metadata(` (`bonsai.toml`), the round's prevention control.
+              The settings files' own read of a player's values (`settings_toml/mod.rs`, `read`) was read
+              for the same narrowing: it refuses a value past a byte, and the nose angle's `expect` holds
+              -1 to 1 by construction, so it is not a finding
+            - [x] **a1uw1fix2** 2026-12-18 (`605b16228`, the slice `0f7039caa`), on SWE-2 Flash Medium:
+              the preview draws each line whole, so one wider than its 100 columns scrolls sideways
+              (red on the old code; the templates hold none, the logo's being shortened), and the start
+              page looks the recent files up when their list changes, not every frame. Two tests that
+              passed on wrong code, two comments. The fractional-scale wrap did not reproduce at 15
+              scales, so its test went. The lead's rerun: each of four wrong versions failed its test,
+              the crate's 188 tests pass. No changelog line: few members write a line that wide
+            - [x] **a1uw1fix3** 2026-12-18 (`3c4262add`, the slice `08888c76a`), on SWE-2 Flash Medium: the
+              Ruleset editor's tests that passed on wrong code now read what the member sees (the start
+              page's card, the expander's checkbox, the preview's bar beside its text area), and two new
+              tests hold the preview's fixed edge and its share of a taller pane. The wheel scroll's wait
+              now fails when the scroll never rests, where it fell back to plain draws on every call.
+              The lead made two searches fail when they find nothing, where they returned 0. The lead's
+              rerun: each of five wrong versions failed its test, the crate's 188 tests pass, clippy and
+              fmt clean (`4cc-studio-temp/sk_a1uw1fix3/.tmp/lead_verify.log`)
+          - [~] **S1a1uwidgets1fix** the fixes' SWE-2 round (shipped code), over `a1uw1fix1` to `a1uw1fix3`:
+            started 2026-12-18 from `4cc-studio-temp/review_s1uw1fix` at `3c4262add`
+          - [ ] **A2uwidgets1** [after S1a1uwidgets1fix] Astra's next round on the surface, after the fixes'
+            SWE-2 loop
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
         - [ ] **A1utests1** the Save editor's tests, 12 oldest (2026-11-21 to 11-23, 99 KB)

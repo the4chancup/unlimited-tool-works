@@ -268,6 +268,7 @@ impl KeptCommon {
 /// one file per worker thread is held (a slot's two portraits while they are compared). A
 /// solid `.7z` is decompressed once per `content`, on its first read (the caller's metadata
 /// read, when the export has a metadata file), and stays charged until `content` is dropped.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(crate) fn content_findings(
     export: &ValidatedAestheticsExport,
     content: &ContentSource,
@@ -1012,6 +1013,7 @@ struct ReadFolder<'a> {
 /// the marker leaves the face files unused, not the parts his boots and gloves are built from.
 /// Returned with whether such an xml holds a `<dif>`, which the face writes in place of the
 /// folder's `face_diff.bin` (`face_diff_findings`).
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn folder_findings(
     content: &ContentSource,
     read: &ReadFolder,

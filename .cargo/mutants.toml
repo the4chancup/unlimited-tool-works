@@ -136,7 +136,8 @@ exclude_re = [
     # `cmdlines_hold_this_test_process` and `running_pes_lists_a_running_game_with_its_exe`
     # (checked by reading). Its Windows arm, missed in the VPS's shards, is rerun here when
     # the job finishes (its row in `.cargo/mutants_windows.toml`).
-    # Its other-platform `probe` compiles on no tested OS.
+    # Its other-platform `probe` compiles on no tested OS; its mutants are excluded at this
+    # list's end, pinned to its line.
     # pes_model equivalences, each checked by reasoning rather than a
     # distinguishing input existing:
     # `locate`'s `relative < section.bytes.len()` -> `<=` is equivalent. The
@@ -188,8 +189,8 @@ exclude_re = [
     # so the accumulated point/direction is unchanged either way. (The gate
     # that indexes the bone group is not equivalent: without a fold remap,
     # an out-of-range unweighted entry panics there.)
-    "retarget/mod\\.rs:247:37: replace > with >=",
-    "retarget/mod\\.rs:264:37: replace > with >=",
+    "retarget/mod\\.rs:248:37: replace > with >=",
+    "retarget/mod\\.rs:265:37: replace > with >=",
     # More model_convert equivalences:
     # `fox_has_hand_weights` in every form. The helper feeds only
     # `needs_conversion`'s Fox branch, which runs for Fox targets (18/19/21)
@@ -200,16 +201,16 @@ exclude_re = [
     # `prefox_has_hand_weights`, is not covered by this argument and its tests
     # kill it, hence the `replace`/` in` prefix keeping `prefox_` out.
     "(replace| in) fox_has_hand_weights",
-    # `blend_direction`'s `sum` guard and `/=` division (retarget/mod.rs:271,
-    # :273) are equivalent in any form: the caller passes the closure's
+    # `blend_direction`'s `sum` guard and `/=` division (retarget/mod.rs:272,
+    # :274) are equivalent in any form: the caller passes the closure's
     # output through `normalized()`, which absorbs any positive scalar —
     # the division changes only the length `normalized()` rewrites. And
-    # `blend`'s `sum > 0.0` -> `>=` (retarget/mod.rs:254) is equivalent: a
+    # `blend`'s `sum > 0.0` -> `>=` (retarget/mod.rs:255) is equivalent: a
     # vertex reaches the blend only when `any_moved`, which requires a
     # positive weight, so `sum` is always positive there.
-    "retarget/mod\\.rs:271:28: replace > with",
-    "retarget/mod\\.rs:273:40: replace /= with \\*=",
-    "retarget/mod\\.rs:254:28: replace > with >=",
+    "retarget/mod\\.rs:272:28: replace > with",
+    "retarget/mod\\.rs:274:40: replace /= with \\*=",
+    "retarget/mod\\.rs:255:28: replace > with >=",
     # pes_savefile equivalences:
     # `fresh_salt`'s `n > 0` -> `n >= 0` is equivalent. It only rehashes
     # chunk 0 as well, so every chunk is still a distinct link of the
@@ -241,7 +242,7 @@ exclude_re = [
     # `!=` -> `==`, is equivalent: the slot set feeds only the `all/` hoist, and an inserted
     # slot has no copies, so wherever the two forms differ ({g1} alone, or no g1) an empty kit
     # already blocks every hoist or there are fewer than two kits.
-    "export_upgrader/src/kits/mod\\.rs:703:42: replace != with ==",
+    "export_upgrader/src/kits/mod\\.rs:704:42: replace != with ==",
     # Every tool's `icon()`: `studio`'s `every_registered_tool_has_a_matching_planned_entry`
     # pins each registered tool's glyph to its `PLANNED` entry, and a run of the tool's own crate
     # does not execute `studio`'s tests (as for `fixtures.rs` above); a mutated glyph fails there.
@@ -536,6 +537,32 @@ exclude_re = [
     # (`export_upgrader`'s and `team_compiler`'s `file_manager`), and `files.rs`'s own
     # tests check the command each variant builds.
     "export_grid/src/cells\\.rs:\\d+:\\d+: replace open_in_file_manager with \\(\\)",
+    # export_grid: `size_fill`'s `mb < middle` -> `<=` differs only at `mb == middle`, where the
+    # lower blend's `t` is 1 and the upper's 0, and `mix` gives the middle colour for each.
+    "export_grid/src/cells\\.rs:\\d+:\\d+: replace < with <= in size_fill",
+    # export_grid: in `size_fill`'s lower blend `0 < ln(mb/small) < ln(middle/small)`, so the
+    # outer `/` -> `%` gives the dividend back and the quotient is the same.
+    "export_grid/src/cells\\.rs:444:38: replace / with %",
+    # export_grid: `tile`'s `2.0 * TILE_GAP` -> `2.0 + TILE_GAP` is the same while the gap is 2.
+    # Re-check if `TILE_GAP` changes.
+    "export_grid/src/detail\\.rs:931:47: replace \\* with \\+",
+    # export_grid: `buttons_height`'s `max` returns the theme's interact height (18) for the
+    # text's height plus 2, plus 3 (`* -> +`), minus 2 (`+ -> -`) or plus 2 (`* -> /`): the
+    # theme's button padding is 1 (`studio_core::theme`). Re-check if the theme's spacing changes.
+    "export_grid/src/detail\\.rs:\\d+:\\d+: replace \\+ with - in buttons_height",
+    "export_grid/src/detail\\.rs:\\d+:\\d+: replace \\* with [+/] in buttons_height",
+    # export_grid: the detail window's time tests (the hover delay's repaint, the grace after a
+    # hover window closed, "Copied" and its repaint, the pinning click's hold) as `<=` or `>=`
+    # differ only on a frame whose clock reads exactly the boundary, for that frame.
+    "export_grid/src/detail\\.rs:386:25: replace > with >=",
+    "export_grid/src/detail\\.rs:403:60: replace < with <=",
+    "export_grid/src/detail\\.rs:544:70: replace < with <=",
+    "export_grid/src/detail\\.rs:558:38: replace < with <=",
+    "export_grid/src/detail\\.rs:621:23: replace > with >=",
+    # export_grid: the pinning click's hold, `pos.distance(spot) < dist` -> `<=`, differs only
+    # for a pointer exactly at egui's click distance within its double-click delay; egui's own
+    # double-click test is strict there too.
+    "export_grid/src/detail\\.rs:558:90: replace < with <=",
     # studio_core: `open_folder` and `show_in_folder` only start the OS file manager on the
     # command `folder_command` or `select_command` builds, which `files.rs`'s own tests check;
     # no test drives the OS, and under nextest both refuse to (`refuse_under_nextest`).
@@ -597,4 +624,47 @@ exclude_re = [
     # for a paragraph whose height equals the pane's to the last bit of an f32, which no window
     # size a person drags to gives.
     "studio_core/src/shell/help_window\\.rs:358:55: replace > with >= in HelpWindow::draw_topic",
+    # studio_core: `messages`' `scroll && !ui.is_sizing_pass()` -> `||` differs only when no scroll
+    # is pending, where clearing it changes nothing, and on a jump's sizing pass. There the table is
+    # laid out at the widths fixed before the grid, as the drawn pass lays it out, and the scroll
+    # area keeps the offset it reached for the drawn pass of the same frame, so the row lands where
+    # it would have.
+    "studio_core/src/shell/help_window\\.rs:678:23: replace && with \\|\\|",
+    # studio_core: the `probe` of `pes_process.rs` for a system that is neither Windows nor
+    # Linux is compiled on no tested OS, and one of its two mutants, `vec![]`, is the
+    # `Vec::new()` it returns. Pinned to that arm: the other two stay measured.
+    "studio_core/src/pes_process\\.rs:229:5: replace probe ->",
+    # studio_core: `StudioTool::repro_state`'s default is `Vec::new()`, which `vec![]` is.
+    "studio_core/src/tool\\.rs:\\d+:\\d+: replace StudioTool::repro_state -> Vec<\\(String, Vec<u8>\\)> with vec!\\[\\]",
+    # studio_core: `paint_selected_radio`'s radius `frame.width() / 2.0 + visuals.expansion` ->
+    # `-`: the theme sets `expansion` to 0 for every widget state. Its only `+`; `*` stays
+    # measured.
+    "studio_core/src/widgets/choice\\.rs:\\d+:\\d+: replace \\+ with - in paint_selected_radio",
+    # studio_core: `dialog_page`'s `Sense::CLICK | Sense::DRAG` joins two flags with no bit in
+    # common, so `^` gives the same set. Its only `|`.
+    "studio_core/src/widgets/modal\\.rs:\\d+:\\d+: replace \\| with \\^ in dialog_page",
+    # studio_core: the browser build's `browse` (`settings_row.rs`, under
+    # `cfg(target_arch = "wasm32")`) is compiled on no tested OS. Pinned to it: the native
+    # `browse` stays measured.
+    "studio_core/src/widgets/settings_row\\.rs:190:5: replace browse ->",
+    # studio_core: the wheel's three `> 0` -> `>=`, each its function's only `>`. In
+    # `Gesture::steps`, `pending` is never 0 there: a turn under one notch returned above. In
+    # `step_choice`, `steps` is never 0 there: the function returned on it. In `cycle_choice`,
+    # 0 steps is a distance of 0, and both arms then give the place the choice is at.
+    "studio_core/src/widgets/wheel\\.rs:\\d+:\\d+: replace > with >= in (Gesture::steps|step_choice|cycle_choice)",
+    # studio_core: `size_text`'s `size < MEGABYTE / 10.0` -> `<=`: the threshold is 104857.6,
+    # and a size is a whole number of bytes.
+    "studio_core/src/shell/report\\.rs:\\d+:\\d+: replace < with <= in size_text",
+    # studio_core: `StatusBar::show`'s first `right_width > 0.0` -> `>=`: the width is 0 only
+    # with no text, and the scope then draws an empty label in no width. Pinned to it: the
+    # second, which places the middle slot, stays measured.
+    "studio_core/src/shell/status_bar\\.rs:130:24: replace > with >=",
+    # studio_core: `left_slot`'s `viewport.maximized == Some(true)` -> `!=`, in the pair the
+    # Reset button remembers a tried window by. The pair is only ever compared with another
+    # made the same way, and both forms tell the same windows apart. Its only `==`.
+    "studio_core/src/shell/status_bar\\.rs:\\d+:\\d+: replace == with != in StatusBar::left_slot",
+    # studio_core: `left_slot`'s `rect.size() * zoom` -> `/`, in the same pair. Keyboard zoom is
+    # off, so the zoom moves only with the window's width, and both forms tell the same windows
+    # apart but on the one frame a zoom lands. Its only `*`.
+    "studio_core/src/shell/status_bar\\.rs:\\d+:\\d+: replace \\* with / in StatusBar::left_slot",
 ]

@@ -114,6 +114,7 @@ pub(super) fn split_parents(bones: &[::fmdl::Bone]) -> Vec<Option<usize>> {
 /// IR → FMDL. Validates, resolves each material for Fox, quantizes weights, derives the bone
 /// positions an import did not supply, then runs the format crate's encoders (vertex loops,
 /// then mesh splitting).
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub fn ir_to_fmdl(ir: &CanonicalModel) -> Result<ExportedFox, ConvertError> {
     validate(ir)?;
     let mut findings = Vec::new();

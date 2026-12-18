@@ -177,6 +177,16 @@ pub(crate) fn boolean(field: impl std::fmt::Debug, value: u32) -> Result<bool, C
     }
 }
 
+/// A stored value the model keeps in a byte, from a run some versions make wider (PES 2015
+/// and 2016's lineup slots): refused when it does not fit, never cut to its low byte.
+pub(crate) fn byte(field: impl std::fmt::Debug, value: u32) -> Result<u8, CodecError> {
+    u8::try_from(value).map_err(|_| CodecError::ValueTooWide {
+        field: format!("{field:?}"),
+        value,
+        width: 8,
+    })
+}
+
 /// The bytes a text field currently stores: everything up to the first NUL or
 /// the field end.
 pub(crate) fn text_bytes(record: &[u8], byte_offset: u32, len: u32) -> &[u8] {

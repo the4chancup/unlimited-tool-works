@@ -592,6 +592,7 @@ pub(super) fn face(
 
 /// The files of `folder`'s pre-Fox face as `face`'s doc writes them, before the `kitF`
 /// strip (`face`).
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn face_contents(
     folder: &ModelFolder,
     kit_numbers: &[u8],

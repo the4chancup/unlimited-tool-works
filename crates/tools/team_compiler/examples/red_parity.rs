@@ -250,6 +250,7 @@ fn without_id(path: &str) -> Option<String> {
     Some(parts.join("/"))
 }
 
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn compare_side(
     side: &'static str,
     version: PesVersion,

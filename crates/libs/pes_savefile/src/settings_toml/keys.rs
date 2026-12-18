@@ -602,6 +602,7 @@ impl SettingKey {
     ];
 
     /// The key's row in the key table.
+    #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
     pub fn spec(self) -> KeySpec {
         match self {
             SettingKey::BootsId => KeySpec {

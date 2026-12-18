@@ -1339,4 +1339,48 @@ mod tests {
             u32::MAX
         );
     }
+
+    #[test]
+    fn a_header_past_the_renderer_limits_is_refused() {
+        // Byte 0x000f is the high byte of the header's depth; 0xff makes
+        // the texture a volume of over 65,000 slices, past what the
+        // renderer's 2048-slice limit accepts.
+        let mut bytes = BC7.to_vec();
+        bytes[0x000f] = 0xff;
+        assert!(matches!(
+            ftex_to_dds(&bytes),
+            Err(FtexError::UnsupportedVariant(_))
+        ));
+    }
+
+    #[test]
+    fn dimension_limits_hold_on_both_sides_of_the_boundary() {
+        // Width at offset 10, height at 12, depth at 14, u16 each.
+        let mut bytes = BC7.to_vec();
+        bytes[12..14].copy_from_slice(&16384u16.to_le_bytes());
+        assert!(info(&bytes).is_ok(), "height 16384");
+        bytes[12..14].copy_from_slice(&16385u16.to_le_bytes());
+        assert!(
+            matches!(info(&bytes), Err(FtexError::UnsupportedVariant(_))),
+            "height 16385"
+        );
+
+        bytes[12..14].copy_from_slice(&128u16.to_le_bytes());
+        bytes[10..12].copy_from_slice(&16384u16.to_le_bytes());
+        assert!(info(&bytes).is_ok(), "width 16384");
+        bytes[10..12].copy_from_slice(&16385u16.to_le_bytes());
+        assert!(
+            matches!(info(&bytes), Err(FtexError::UnsupportedVariant(_))),
+            "width 16385"
+        );
+
+        bytes[10..12].copy_from_slice(&1024u16.to_le_bytes());
+        bytes[14..16].copy_from_slice(&2048u16.to_le_bytes());
+        assert!(info(&bytes).is_ok(), "depth 2048");
+        bytes[14..16].copy_from_slice(&2049u16.to_le_bytes());
+        assert!(
+            matches!(info(&bytes), Err(FtexError::UnsupportedVariant(_))),
+            "depth 2049"
+        );
+    }
 }

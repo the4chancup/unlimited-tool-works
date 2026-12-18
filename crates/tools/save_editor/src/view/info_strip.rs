@@ -350,6 +350,7 @@ fn last_shown_slot(view: &SaveView, team_id: u32) -> Option<u8> {
 /// when the players differ on it (`nation_row`). `players` is the
 /// members a field write reaches — the group's, or the selected one's
 /// alone — its first the player the view draws.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(super) fn general(
     ui: &mut egui::Ui,
     session: &mut Session,

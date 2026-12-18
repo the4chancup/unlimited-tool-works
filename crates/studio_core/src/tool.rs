@@ -855,5 +855,14 @@ mod tests {
             Bare.repro_readme().is_none(),
             "a tool gives no readme part by default"
         );
+        assert!(
+            !Bare.has_settings_view(),
+            "a tool with no form gets no section in the settings menu"
+        );
+        assert_eq!(Bare.title_detail(), None, "no brackets in the title");
+        assert!(
+            Bare.repro_state().is_empty(),
+            "a tool gives no state files to the report by default"
+        );
     }
 }

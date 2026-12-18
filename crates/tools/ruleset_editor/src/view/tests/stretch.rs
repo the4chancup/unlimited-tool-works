@@ -128,13 +128,19 @@ fn shifted(from: accesskit::Rect, at: accesskit::Rect, down: f64) -> bool {
 
 /// `default`'s labeled, bounded nodes that no `wide` node of the same role
 /// and label stands `(SHIFT, down)` from at the same size — each misfit
-/// one line. `down` answers the node's own drop (the bottom bar's `DOWN`,
-/// a centred card's `HALF_DOWN`).
-fn misfits(
-    default: &Pairs,
-    wide: &Pairs,
-    down: impl Fn(&accesskit::NodeId, &accesskit::Node) -> f64,
-) -> Vec<String> {
+/// one line. `screen` gives each node's own drop (`drop`).
+fn misfits(default: &Pairs, wide: &Pairs, screen: Screen) -> Vec<String> {
+    // A document screen's bottom-bar ids: its bottom pane's subtree,
+    // found over its **Save** button. The start page has none.
+    let bottom = match screen {
+        Screen::Document => subtree(
+            default,
+            pane_over(default, |node| {
+                node.role() == Role::Button && node.label() == Some("Save")
+            }),
+        ),
+        Screen::Start => HashSet::new(),
+    };
     default
         .iter()
         .filter(|(_, node)| node.bounds().is_some() && text(node).is_some())
@@ -146,73 +152,84 @@ fn misfits(
                     && text(candidate).as_deref() == Some(label.as_str())
                     && candidate
                         .bounds()
-                        .is_some_and(|at| shifted(bounds, at, down(id, node)))
+                        .is_some_and(|at| shifted(bounds, at, drop(screen, &bottom, id, node)))
             });
             (!moved).then(|| format!("{:?} {label:?} at {bounds:?}", node.role()))
         })
         .collect()
 }
 
-/// A node's drop at `WIDE_PANE`: `DOWN` in the bottom bar, `HALF_DOWN`
-/// on a pane-centred card, `0` else.
-type Down = Box<dyn Fn(&accesskit::NodeId, &accesskit::Node) -> f64>;
-
-/// The `down` builder for a document screen: `DOWN` on the bottom bar's
-/// nodes (its pane's subtree, found over its **Save** button), `0` else.
-fn document_down(default: &Pairs) -> Down {
-    let bottom = subtree(
-        default,
-        pane_over(default, |node| {
-            node.role() == Role::Button && node.label() == Some("Save")
-        }),
-    );
-    Box::new(move |id, _| if bottom.contains(id) { DOWN } else { 0.0 })
+/// The screen a pair is drawn on.
+#[derive(Clone, Copy)]
+enum Screen {
+    /// A document open on a section.
+    Document,
+    /// No document: the start page.
+    Start,
 }
 
-/// The `down` builder for the start page: `HALF_DOWN` on the card's
-/// nodes (the ones below the toolbar's row), `0` else.
-fn start_down(_: &Pairs) -> Down {
-    Box::new(|_, node| {
-        if node.bounds().is_some_and(|bounds| bounds.y0 > PANES_TOP) {
-            HALF_DOWN
-        } else {
-            0.0
+/// `id`/`node`'s drop at `WIDE_PANE` on `screen`: `DOWN` inside the
+/// bottom bar's `bottom` ids on a document screen, `HALF_DOWN` on the
+/// start page's card — the nodes below the toolbar's row — `0` else.
+fn drop(
+    screen: Screen,
+    bottom: &HashSet<accesskit::NodeId>,
+    id: &accesskit::NodeId,
+    node: &accesskit::Node,
+) -> f64 {
+    match screen {
+        Screen::Document => {
+            if bottom.contains(id) {
+                DOWN
+            } else {
+                0.0
+            }
         }
-    })
+        Screen::Start => {
+            if node.bounds().is_some_and(|bounds| bounds.y0 > PANES_TOP) {
+                HALF_DOWN
+            } else {
+                0.0
+            }
+        }
+    }
 }
 
-/// `screen`'s frame at `DEFAULT_PANE` and `WIDE_PANE`, with the cap
+/// `name`'s frame at `DEFAULT_PANE` and `WIDE_PANE`, with the cap
 /// asserted: every labeled, bounded node of the default frame stands
-/// `SHIFT` right in the wide one at the same size, its own `down` down.
-/// `down` is built on the default frame (a subtree's ids live in it).
-/// Returns both frames' nodes, shapes and the last context.
+/// `SHIFT` right in the wide one at the same size, its own `screen`
+/// drop down. Returns both frames' nodes, shapes and the context each
+/// was drawn in (the start page's card is measured off its area's rect,
+/// which lives in the drawing context).
 fn drawn_pair(
     view: &mut RulesetView,
     ctx: &ToolContext,
-    screen: &str,
-    down: impl FnOnce(&Pairs) -> Down,
-) -> (Pairs, Pairs, Frame, Frame, egui::Context) {
-    let (default, default_frame, _) = draw_at(view, ctx, DEFAULT_PANE);
-    let (wide, wide_frame, ectx) = draw_at(view, ctx, WIDE_PANE);
-    let found = misfits(&default, &wide, down(&default));
+    name: &str,
+    screen: Screen,
+) -> (Pairs, Pairs, Frame, Frame, egui::Context, egui::Context) {
+    let (default, default_frame, default_ctx) = draw_at(view, ctx, DEFAULT_PANE);
+    let (wide, wide_frame, wide_ctx) = draw_at(view, ctx, WIDE_PANE);
+    let found = misfits(&default, &wide, screen);
     assert!(
         found.is_empty(),
-        "{screen}: {} of the default frame's nodes do not keep their place and size:\n{}",
+        "{name}: {} of the default frame's nodes do not keep their place and size:\n{}",
         found.len(),
         found.join("\n")
     );
-    (default, wide, default_frame, wide_frame, ectx)
+    (
+        default,
+        wide,
+        default_frame,
+        wide_frame,
+        default_ctx,
+        wide_ctx,
+    )
 }
 
 /// A view with Autumn 26 open on `section`.
 fn autumn_view(section: Section) -> RulesetView {
     let mut view = RulesetView::new();
-    let autumn = aatf::templates()
-        .into_iter()
-        .find(|template| template.ruleset.name == "4cc Autumn 26")
-        .expect("the Autumn 26 template")
-        .ruleset;
-    open_document(&mut view, autumn);
+    open_document(&mut view, template("4cc Autumn 26"));
     view.section = section;
     view
 }
@@ -259,19 +276,24 @@ fn preview_rect(frame: &Frame, ectx: &egui::Context, pane: egui::Vec2) -> egui::
     egui::Rect::from_min_max(egui::pos2(fill.left() - 1.0, fill.top()), fill.max)
 }
 
-/// The start page card's painted frame in `frame`: the one window-fill
-/// rect (a dialog's `modal_frame` shares the fill, none is open here).
-fn card_rect(frame: &Frame, ectx: &egui::Context) -> egui::Rect {
-    let fill = ectx.global_style().visuals.window_fill();
-    frame
-        .shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(rect) if rect.fill == fill => Some(rect.rect),
-            _ => None,
-        })
-        .next()
-        .expect("the card's frame")
+/// The start page card's centre and the centre of the room it centres
+/// on — the pane below the toolbar's band — measured off the
+/// `ruleset_start` area's rect in the context that drew `frame` (a
+/// painted fill could be the harness's own panel's, painted first).
+fn card_centres(frame: &Frame, ectx: &egui::Context, pane: egui::Vec2) -> (egui::Pos2, egui::Pos2) {
+    let band_bottom = panel_fill_at(frame, ectx, |rect| {
+        rect.min.y <= 1.0 && rect.height() < 60.0 && rect.width() > 500.0
+    })
+    .into_iter()
+    .map(|rect| rect.max.y)
+    .fold(0.0_f32, f32::max);
+    let card = ectx
+        .memory(|memory| memory.area_rect(egui::Id::unique("ruleset_start")))
+        .expect("the start page's area rect");
+    (
+        card.center(),
+        egui::pos2(pane.x / 2.0, (pane.y + band_bottom) / 2.0),
+    )
 }
 
 /// The preview's expected width: 100 columns of the drawn block — the
@@ -314,16 +336,18 @@ fn preview_width(frame: &Frame, ectx: &egui::Context) -> f64 {
 fn the_start_page_keeps_its_card_centred_in_a_wider_pane() {
     let (ctx, _events) = crate::test_support::context();
     let mut view = RulesetView::new();
-    let (_, _, default_frame, wide_frame, ectx) =
-        drawn_pair(&mut view, &ctx, "the start page", start_down);
+    let (_, _, default_frame, wide_frame, default_ctx, wide_ctx) =
+        drawn_pair(&mut view, &ctx, "the start page", Screen::Start);
 
     // The card itself centres in the pane at both sizes.
-    for (frame, pane) in [(&default_frame, DEFAULT_PANE), (&wide_frame, WIDE_PANE)] {
-        let centre = card_rect(frame, &ectx).center();
+    for (frame, ectx, pane) in [
+        (&default_frame, &default_ctx, DEFAULT_PANE),
+        (&wide_frame, &wide_ctx, WIDE_PANE),
+    ] {
+        let (card, room) = card_centres(frame, ectx, pane);
         assert!(
-            (f64::from(centre.x - pane.x / 2.0)).abs() <= SLACK
-                && (f64::from(centre.y - pane.y / 2.0)).abs() <= SLACK,
-            "the card centres in the {pane:?} pane ({centre:?})"
+            f64::from(card.x - room.x).abs() <= 1.0 && f64::from(card.y - room.y).abs() <= 1.0,
+            "the card centres in the {pane:?} pane ({card:?} vs {room:?})"
         );
     }
 }
@@ -332,8 +356,8 @@ fn the_start_page_keeps_its_card_centred_in_a_wider_pane() {
 fn the_general_section_keeps_its_layout_centred_in_a_wider_pane() {
     let (ctx, _events) = crate::test_support::context();
     let mut view = autumn_view(Section::General);
-    let (_, _, default_frame, wide_frame, ectx) =
-        drawn_pair(&mut view, &ctx, "the General section", document_down);
+    let (_, _, default_frame, wide_frame, _, ectx) =
+        drawn_pair(&mut view, &ctx, "the General section", Screen::Document);
     // The rail's frame takes the pane's whole extra height.
     let (from, at) = (
         rail_rect(&default_frame, &ectx),
@@ -349,15 +373,15 @@ fn the_general_section_keeps_its_layout_centred_in_a_wider_pane() {
 fn the_tiers_section_keeps_its_layout_centred_in_a_wider_pane() {
     let (ctx, _events) = crate::test_support::context();
     let mut view = autumn_view(Section::Tiers);
-    drawn_pair(&mut view, &ctx, "the Tiers section", document_down);
+    drawn_pair(&mut view, &ctx, "the Tiers section", Screen::Document);
 }
 
 #[test]
 fn the_summary_keeps_its_lines_centred_in_a_wider_pane() {
     let (ctx, _events) = crate::test_support::context();
     let mut view = autumn_view(Section::Summary);
-    let (default, wide, _, _, _) =
-        drawn_pair(&mut view, &ctx, "the Summary section", document_down);
+    let (default, wide, _, _, _, _) =
+        drawn_pair(&mut view, &ctx, "the Summary section", Screen::Document);
 
     // The reflow check itself: the prose's label keeps its size — the
     // same lines at the same width — and only stands SHIFT right.
@@ -465,6 +489,64 @@ fn a_hundred_column_line_stands_on_one_row() {
     );
 }
 
+/// The bounds of the preview's scroll bars in `frame`: the ScrollBar
+/// nodes inside the preview's rect.
+fn preview_bars(frame: &Frame, ectx: &egui::Context, pane: egui::Vec2) -> Vec<accesskit::Rect> {
+    let preview = preview_rect(frame, ectx, pane);
+    frame
+        .nodes
+        .iter()
+        .filter(|node| node.role() == Role::ScrollBar)
+        .filter_map(|node| node.bounds())
+        .filter(|bounds| {
+            bounds.x0 >= f64::from(preview.left()) - SLACK
+                && bounds.x1 <= f64::from(preview.right()) + SLACK
+                && bounds.y0 >= f64::from(preview.top()) - SLACK
+                && bounds.y1 <= f64::from(preview.bottom()) + SLACK
+        })
+        .collect()
+}
+
+/// The preview's vertical scroll bar in `frame`, the one taller than
+/// wide. A floating bar sits at the same spot, so its bounds alone say
+/// nothing about the strip.
+fn preview_bar(frame: &Frame, ectx: &egui::Context, pane: egui::Vec2) -> accesskit::Rect {
+    preview_bars(frame, ectx, pane)
+        .into_iter()
+        .find(|bounds| bounds.y1 - bounds.y0 > bounds.x1 - bounds.x0)
+        .expect("the preview's vertical scroll bar")
+}
+
+/// The preview text area's right edge in `frame`: the horizontal
+/// scroll bar's right edge, since its bounds span the content's width.
+fn preview_area_right(frame: &Frame, ectx: &egui::Context, pane: egui::Vec2) -> f64 {
+    preview_bars(frame, ectx, pane)
+        .into_iter()
+        .find(|bounds| bounds.x1 - bounds.x0 > bounds.y1 - bounds.y0)
+        .expect("the preview's horizontal scroll bar")
+        .x1
+}
+
+/// The right edge of the data block's widest drawn line inside the
+/// preview in `frame`.
+fn preview_text_right(frame: &Frame, ectx: &egui::Context, pane: egui::Vec2) -> f64 {
+    let preview = preview_rect(frame, ectx, pane);
+    frame
+        .nodes
+        .iter()
+        .filter(|node| node.role() == Role::Label)
+        .filter_map(|node| node.bounds())
+        .filter(|bounds| {
+            bounds.x0 >= f64::from(preview.left())
+                && bounds.x1 <= f64::from(preview.right())
+                && bounds.y0 >= f64::from(preview.top())
+                && bounds.y1 <= f64::from(preview.bottom())
+        })
+        .map(|bounds| bounds.x1)
+        .max_by(f64::total_cmp)
+        .expect("a line drawn in the preview")
+}
+
 #[test]
 fn the_preview_keeps_its_scroll_strip_when_the_block_fits() {
     let (ctx, _events) = crate::test_support::context();
@@ -473,25 +555,42 @@ fn the_preview_keeps_its_scroll_strip_when_the_block_fits() {
     let mut small = RulesetView::new();
     open_document(&mut small, crate::document::blank());
     small.show_preview = true;
-    let (_, small_frame, _) = draw_at(&mut small, &ctx, DEFAULT_PANE);
+    let (_, small_frame, small_ctx) = draw_at(&mut small, &ctx, DEFAULT_PANE);
     let mut autumn = autumn_view(Section::General);
     autumn.show_preview = true;
-    let (_, autumn_frame, _) = draw_at(&mut autumn, &ctx, DEFAULT_PANE);
+    let (_, autumn_frame, autumn_ctx) = draw_at(&mut autumn, &ctx, DEFAULT_PANE);
 
-    // The rightmost ScrollBar node's left edge is the strip's: the same
-    // whether the block scrolls or fits.
-    let strip = |frame: &Frame| {
-        frame
-            .nodes
-            .iter()
-            .filter(|node| node.role() == Role::ScrollBar)
-            .filter_map(|node| node.bounds())
-            .map(|bounds| bounds.x0)
-            .fold(f64::NEG_INFINITY, f64::max)
-    };
-    let (long, short) = (strip(&autumn_frame), strip(&small_frame));
+    // The preview's own vertical bar keeps its strip right of the
+    // text area — the block's widest line and the area's right edge —
+    // whether the block scrolls or fits. A floating bar sits over the
+    // text instead, its left edge left of the area's.
+    for (frame, ectx) in [(&autumn_frame, &autumn_ctx), (&small_frame, &small_ctx)] {
+        let bar = preview_bar(frame, ectx, DEFAULT_PANE);
+        let text_right = preview_text_right(frame, ectx, DEFAULT_PANE);
+        let area_right = preview_area_right(frame, ectx, DEFAULT_PANE);
+        assert!(
+            text_right - bar.x0 <= SLACK && area_right < bar.x0,
+            "the strip stands right of the text ({text_right}, area {area_right} vs {bar:?})"
+        );
+    }
+}
+
+#[test]
+fn the_preview_takes_the_panes_extra_height() {
+    let (ctx, _events) = crate::test_support::context();
+    let mut view = autumn_view(Section::General);
+    view.show_preview = true;
+    let (_, default_frame, default_ctx) = draw_at(&mut view, &ctx, DEFAULT_PANE);
+    let (_, wide_frame, wide_ctx) = draw_at(&mut view, &ctx, WIDE_PANE);
+
+    // The scroll area is as much taller at the wide size as the pane
+    // is: the vertical bar spans it.
+    let default_bar = preview_bar(&default_frame, &default_ctx, DEFAULT_PANE);
+    let wide_bar = preview_bar(&wide_frame, &wide_ctx, WIDE_PANE);
+    let grown = f64::from(WIDE_PANE.y - DEFAULT_PANE.y);
+    let taken = (wide_bar.y1 - wide_bar.y0) - (default_bar.y1 - default_bar.y0);
     assert!(
-        (short - long).abs() <= SLACK,
-        "the strip stands in the same place ({long} vs {short})"
+        (taken - grown).abs() <= SLACK,
+        "the scroll area took the pane's extra height ({taken} vs {grown})"
     );
 }

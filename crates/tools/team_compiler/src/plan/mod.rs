@@ -1043,6 +1043,7 @@ pub(crate) struct ExportToPlan {
 /// nothing else: it has no colors record, kits, rows, portraits, logo or collar.
 /// `hide_ids` is the common settings' FPC hide IDs, the `fpc_on` marker's
 /// default boots and gloves IDs (`item_rows::default_id`).
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(crate) fn plan_run(
     exports: Vec<ExportToPlan>,
     version: PesVersion,

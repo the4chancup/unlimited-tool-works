@@ -13,6 +13,7 @@ use super::*;
 // List layout too.
 // SE-GUI-92
 #[test]
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn a_groups_differing_choices_are_blank_and_live() {
     // /gd/'s players are clones: the differences are written into
     // the save — 72212 another registered position and playing style,

@@ -42,6 +42,10 @@ cargo +args:
 stop tree="." *flags:
     {{python}} scripts/builds/stop_builds.py {{tree}} {{flags}}
 
+# Moves each file's inline test module to a `tests.rs` of its own, as a pure move (`just move-tests-out crates/x/src/y.rs`, `--dry-run` to preview)
+move-tests-out +files:
+    {{python}} scripts/code/move_tests_out.py {{files}}
+
 # The lead's checks of a sidekick's slice in its worktree: the packages' tests, clippy and fmt, then the gates that read text (`just verify-slice ../4cc-studio-temp/sk_x team_compiler`)
 verify-slice worktree +packages:
     {{build}} {{python}} scripts/review/verify_slice.py {{quote(worktree)}} {{packages}}
@@ -63,6 +67,7 @@ test:
     {{script_test}} scripts/gates/wsl_tests_test.py
     {{script_test}} scripts/gates/wsl_gates_test.py
     {{script_test}} scripts/review/verify_slice_test.py
+    {{script_test}} scripts/code/move_tests_out_test.py
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py
     {{script_test}} scripts/census/census_test.py
@@ -98,6 +103,7 @@ test-changed base="HEAD":
     {{script_test}} scripts/gates/wsl_tests_test.py
     {{script_test}} scripts/gates/wsl_gates_test.py
     {{script_test}} scripts/review/verify_slice_test.py
+    {{script_test}} scripts/code/move_tests_out_test.py
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py
     {{script_test}} scripts/census/census_test.py

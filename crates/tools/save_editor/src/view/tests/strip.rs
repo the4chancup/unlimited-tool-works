@@ -755,6 +755,7 @@ fn the_name_hover_names_the_versions_byte_limit_and_the_colour_code() {
 
 // SE-GUI-38
 #[test]
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn the_name_and_shirt_counts_follow_the_fields_and_the_portable_limits() {
     /// The painted colour of `text`'s counted-label run `run`
     /// (`"Name (n/max)"`/`"Shirt name (n/max)"`: 0 the label, 1 the `(n/max)`

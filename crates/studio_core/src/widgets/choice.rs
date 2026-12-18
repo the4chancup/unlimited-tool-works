@@ -859,4 +859,76 @@ mod tests {
             );
         }
     }
+
+    // A checked box with no text of its own, the box a row draws beside a
+    // label placed elsewhere, is marked as a labelled one is: painted as
+    // mixed, the row would read as only partly set.
+    #[test]
+    fn a_checked_box_without_text_is_filled_blue_with_a_tick() {
+        let (shapes, rects) = settled(egui::Theme::Dark, None, |ui| {
+            vec![checkbox_without_text(ui, &mut true).rect]
+        });
+        assert_checked_box(
+            &shapes,
+            rects[0],
+            BLUE,
+            TICK,
+            egui::Stroke::new(1.0, BLUE_EDGE),
+            2,
+            tick_points,
+        );
+    }
+
+    // Two radios over one value: frames with no input leave it, a click on
+    // the other one moves it and marks that frame's response changed, and a
+    // click on the one now current marks nothing. Deciding on the values
+    // alone would move the choice on any frame; leaving off the change
+    // mark would keep the move out of the member's undo.
+    #[test]
+    fn a_radio_value_changes_on_a_click_alone_and_marks_the_change() {
+        let ctx = context(egui::Theme::Dark);
+        let mut current = 0;
+        let mut draw = |ui: &mut egui::Ui| {
+            let first = radio_value(ui, &mut current, 0, "First");
+            let second = radio_value(ui, &mut current, 1, "Second");
+            (
+                first.changed(),
+                second.changed(),
+                first.rect,
+                second.rect,
+                current,
+            )
+        };
+        let mut frame = |events: Vec<egui::Event>| {
+            let (output, result) = run(&ctx, events, &mut draw);
+            output.drop_without_applying_deltas();
+            result
+        };
+        let mut second_rect = egui::Rect::NOTHING;
+        for _ in 0..2 {
+            let (first_changed, second_changed, _, rect, held) = frame(Vec::new());
+            second_rect = rect;
+            assert_eq!(held, 0, "no input moves nothing");
+            assert!(!first_changed && !second_changed, "no input marks nothing");
+        }
+        let pos = second_rect.center();
+        let button = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame(vec![egui::Event::PointerMoved(pos), button(true)]);
+        let (first_changed, second_changed, _, _, held) = frame(vec![button(false)]);
+        assert_eq!(held, 1, "the click on the second takes its value");
+        assert!(second_changed, "that frame's second response marks it");
+        assert!(!first_changed, "the first radio is not the one clicked");
+        frame(vec![egui::Event::PointerMoved(pos), button(true)]);
+        let (first_changed, second_changed, _, _, held) = frame(vec![button(false)]);
+        assert_eq!(held, 1, "the value stays on the second");
+        assert!(
+            !first_changed && !second_changed,
+            "clicking the current radio marks no change"
+        );
+    }
 }

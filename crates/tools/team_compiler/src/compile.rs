@@ -488,6 +488,7 @@ fn plan(
 /// with `source_changed_during_run`, and a team the parts cannot take with its finding, the
 /// staging discarded. So does a cancel clicked before the tasks and the writer are done
 /// (`paths`' [`RunCancel`]), with no finding of its own.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn build(
     planned: PlannedRun,
     bins: WorkingBins,

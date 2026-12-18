@@ -196,6 +196,7 @@ enum CardList {
 /// stats' the width their content needs, General info's what they leave —
 /// each a `column` of framed panels `PANEL_GAP` apart and `GROUP_GAP`
 /// under the title's line, `COLUMN_GAP` between columns.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     let Some((team_id, slot, player_id)) = selected_player(view) else {
         return;

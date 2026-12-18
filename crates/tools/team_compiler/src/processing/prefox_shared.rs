@@ -177,6 +177,7 @@ struct BootsPart<'a> {
 /// the team's Common texture directory. A conversion that fails fails the task. Two files
 /// packing under one name otherwise fail the task, a member's `.mtl` of a converted glove's
 /// `<stem>.mtl` name among them. A merge is charged to `ctx`'s memory budget.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(super) fn package(
     folder: &ModelFolder,
     package: ModelPackage,

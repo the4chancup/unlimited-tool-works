@@ -17,6 +17,7 @@ fn the_player_view_lays_out_its_three_columns_at_1280() {
 
 /// The player-view layout checks on `version`'s fixture save, its first
 /// player shown.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn assert_three_columns_at_1280(version: PesVersion) {
     let path = fixture(version, &format!("player_columns_{version:?}"));
     let mut view = SaveView::new();

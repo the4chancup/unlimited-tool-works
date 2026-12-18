@@ -1268,6 +1268,7 @@ fn set_surrender_on_press(ctx: &egui::Context) {
 /// (`Tool::title_detail`), not this row, which never takes a second row.
 /// The row stands on its band (`toolbar_band`), which ends at `band_end`,
 /// short of the event logo, or with `None` at `view_rect`'s right edge.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn toolbar(
     ui: &mut egui::Ui,
     view: &mut SaveView,

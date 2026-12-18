@@ -26,21 +26,20 @@ fn the_problem_count_singularizes_one_and_pluralizes_more() {
     assert!(contains_label(&frame.nodes, "(hover for all)"));
 }
 
-// A fixed-width panel shows no resize edge (the draft's plain edge): the rail is
-// `exact_size(150)`, so resting the pointer on its right edge leaves the default
-// cursor and registers no splitter.
-#[test]
-fn the_fixed_width_rail_shows_no_resize_edge() {
-    let (ctx, _events, mut window, mut view) = fresh_blank();
-    // The headless view starts at x 0, so the rail's right edge sits at x 150
-    // (inside the grab band a resizable side panel gives its edge), at a height
-    // no rail entry sits at.
-    let edge = egui::pos2(150.0, 400.0);
+/// `edge` rested on for a few frames: the cursor stays the default and
+/// no "Resize panel" splitter registers — a fixed-width panel's edge is
+/// no resize handle (the draft's plain edge).
+fn no_resize_edge(
+    window: &mut Headless,
+    view: &mut RulesetView,
+    ctx: &ToolContext,
+    edge: egui::Pos2,
+) {
     let mut frame = window.frame(vec![egui::Event::PointerMoved(edge)], |ui| {
-        show(ui, &mut view, &ctx)
+        show(ui, view, ctx)
     });
     for _ in 0..3 {
-        frame = window.draw(&mut view, &ctx);
+        frame = window.draw(view, ctx);
     }
     assert_eq!(
         frame.platform.cursor_icon,
@@ -53,6 +52,45 @@ fn the_fixed_width_rail_shows_no_resize_edge() {
             .iter()
             .any(|node| node.role() == Role::Splitter && node.label() == Some("Resize panel")),
         "a fixed-width panel registers no splitter"
+    );
+}
+
+// A fixed-width panel shows no resize edge (the draft's plain edge): the rail is
+// `exact_size(150)`, so resting the pointer on its right edge leaves the default
+// cursor and registers no splitter.
+#[test]
+fn the_fixed_width_rail_shows_no_resize_edge() {
+    let (ctx, _events, mut window, mut view) = fresh_blank();
+    // The headless view starts at x 0, so the rail's right edge sits at x 150
+    // (inside the grab band a resizable side panel gives its edge), at a height
+    // no rail entry sits at.
+    no_resize_edge(&mut window, &mut view, &ctx, egui::pos2(150.0, 400.0));
+}
+
+// The preview's left edge is fixed-width the same way (`exact_size`,
+// `resizable(false)`): resting the pointer on it leaves the default
+// cursor and registers no splitter.
+#[test]
+fn the_fixed_width_preview_shows_no_resize_edge() {
+    let (ctx, _events) = crate::test_support::context();
+    let mut window = Headless::sized(1280.0, 800.0);
+    let mut view = RulesetView::new();
+    open_document(&mut view, crate::document::blank());
+    view.show_preview = true;
+    let frame = settled(&mut window, &mut view, &ctx);
+    // The preview's left edge: its panel fill's left edge (the
+    // separator stands a point inside it), at mid-height.
+    let preview = panel_fill_at(&frame, &window.ctx, |rect| {
+        rect.right() == window.screen.x && rect.top() > 0.0 && rect.bottom() < window.screen.y
+    })
+    .first()
+    .copied()
+    .expect("the preview panel's fill");
+    no_resize_edge(
+        &mut window,
+        &mut view,
+        &ctx,
+        egui::pos2(preview.left() - 1.0, preview.center().y),
     );
 }
 

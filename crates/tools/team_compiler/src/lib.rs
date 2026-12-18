@@ -731,6 +731,18 @@ mod tests {
             Some("4cc_99_test")
         );
         assert!(tool.targets_pes_version());
+        // The settings menu lists the tool's section.
+        assert!(tool.has_settings_view());
+    }
+
+    // Launch PES on a version whose exe is not there is an error the log
+    // shows: a start that reports success leaves the button disabled and no
+    // line for the member, with nothing running.
+    #[test]
+    fn launching_a_game_whose_exe_is_missing_is_an_error() {
+        let temp = testing::scratch("launch_missing_exe");
+        let exe = temp.path().join("PES2021.exe");
+        assert!(spawn_pes(&exe).is_err());
     }
 
     #[test]

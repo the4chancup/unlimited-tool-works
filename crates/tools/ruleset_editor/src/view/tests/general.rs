@@ -732,10 +732,13 @@ fn preview_left(window: &Headless, frame: &Frame) -> f64 {
     f64::from(fills.first().expect("the preview panel's fill").left())
 }
 
-// The draft's `.center` scrolls, it never clips: at the smallest default
-// window (1037 × 648, `window_size`'s smallest) with Show preview on,
+// The draft's `.center` scrolls, it never clips: with Show preview on,
 // the General checklist's fifth column starts past the central panel's
 // right edge and a horizontal scroll over the form brings it in reach.
+// The harness draws the tool 1037 points wide with no zoom, narrower
+// than any layout the shell gives it: a window under the 1280-point
+// design width is zoomed down (`width_zoom`) and still laid out 1280
+// points wide.
 #[test]
 fn the_form_scrolls_sideways_to_its_rightmost_checkbox() {
     let (ctx, _events) = crate::test_support::context();

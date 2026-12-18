@@ -11,19 +11,12 @@ use aatf::Ruleset;
 
 use super::*;
 
-/// The embedded ruleset `name` gives (the start page's templates).
-fn template(name: &str) -> Ruleset {
-    aatf::templates()
-        .into_iter()
-        .find(|template| template.ruleset.name == name)
-        .unwrap_or_else(|| panic!("a template named {name}"))
-        .ruleset
-}
-
 /// A fresh context, headless window and view with `ruleset` opened on
-/// the Tiers section, `wide` for a 1600 by 900 window: wide enough
-/// that the last column's ✕ (and the cells' controls) is inside the
-/// visible area.
+/// the Tiers section, `wide` for a 1600 by 900 window: the rows' cells'
+/// controls — the spins, the combos, the colour field — stand inside
+/// the visible area, while the last column's ✕ still takes the sideways
+/// scroll (the capped section is narrower than the table at every
+/// window size).
 fn tiers_view(
     ruleset: Ruleset,
     wide: bool,
@@ -241,18 +234,30 @@ fn scroll_to_end(
     let before = last_column_right(&frame.nodes);
     let last = std::cell::Cell::new(f64::INFINITY);
     let still = std::cell::Cell::new(0u8);
-    let end = scroll_until(window, view, ctx, over, delta, |frame| {
+    let done = |frame: &Frame| {
         let x = last_column_right(&frame.nodes);
-        // Quantized to 1/32: three still frames are the scroll's end —
-        // a single quiet one can sit inside the eased approach.
-        if (x - last.replace(x)).abs() <= 0.02 {
+        // Quantized to 1/32: a move under one quantum is the scroll's
+        // end — the eased approach can rest alternating between two
+        // quanta, so the slack covers one whole step, and three still
+        // frames are the end.
+        if (x - last.replace(x)).abs() <= 0.04 {
             still.set(still.get() + 1);
         } else {
             still.set(0);
         }
         still.get() >= 3
-    })
-    .unwrap_or_else(|| settled(window, view, ctx));
+    };
+    // The eased scroll decays over tens of frames — past one
+    // `scroll_until`'s twenty — so the wait asks again until the column
+    // rests; past six rounds it panics, naming what never happened.
+    let mut end = None;
+    for _ in 0..6 {
+        if let Some(frame) = scroll_until(window, view, ctx, over, delta, done) {
+            end = Some(frame);
+            break;
+        }
+    }
+    let end = end.expect("the wheel scroll over the section never came to rest");
     let moved = last_column_right(&end.nodes) - before;
     assert!(
         moved.abs() > 2.5,
@@ -298,6 +303,19 @@ fn scroll_table_right(
         "a rightward scroll over the table got there"
     );
     frame
+}
+
+/// The `nth` tier's ✕ clicked: the table settled, scrolled right until
+/// the button stands inside the section's right edge, then clicked.
+fn remove_tier_nth(window: &mut Headless, view: &mut RulesetView, ctx: &ToolContext, nth: usize) {
+    settled(window, view, ctx);
+    let frame = scroll_table_right(window, view, ctx, |frame, right| {
+        nodes_labeled(&frame.nodes, "✕")
+            .get(nth)
+            .and_then(|node| node.bounds())
+            .is_some_and(|bounds| bounds.x1 <= right - 4.0)
+    });
+    click_nth(window, &frame.nodes, "✕", nth, view, ctx);
 }
 
 /// `frame`'s labels include every `fragment` (the refusal dialog's
@@ -983,14 +1001,7 @@ fn deleting_a_tier_the_custom_checks_read_blocks_save() {
 
     // The fifth tier's ✕ clicked, then Save: nothing is written, the
     // refusal lists the sample team's script error.
-    settled(&mut window, &mut view, &ctx);
-    let frame = scroll_table_right(&mut window, &mut view, &ctx, |frame, right| {
-        nodes_labeled(&frame.nodes, "✕")
-            .get(4)
-            .and_then(|node| node.bounds())
-            .is_some_and(|bounds| bounds.x1 <= right - 4.0)
-    });
-    click_nth(&mut window, &frame.nodes, "✕", 4, &mut view, &ctx);
+    remove_tier_nth(&mut window, &mut view, &ctx, 4);
     assert_eq!(ruleset(&view).tiers.len(), 4, "the fifth tier is gone");
 
     let before = std::fs::read(&path).unwrap();
@@ -1261,14 +1272,7 @@ fn removing_a_tier_under_a_shared_id_keeps_the_counts() {
     );
 
     // The added row's ✕: every system's counts equal the opened ones.
-    settled(&mut window, &mut view, &ctx);
-    let frame = scroll_table_right(&mut window, &mut view, &ctx, |frame, right| {
-        nodes_labeled(&frame.nodes, "✕")
-            .get(3)
-            .and_then(|node| node.bounds())
-            .is_some_and(|bounds| bounds.x1 <= right - 4.0)
-    });
-    click_nth(&mut window, &frame.nodes, "✕", 3, &mut view, &ctx);
+    remove_tier_nth(&mut window, &mut view, &ctx, 3);
     assert_eq!(tier_ids(&view), ["gold", "silver", "regular"]);
     assert_eq!(
         ruleset(&view).medal_systems,
@@ -1284,14 +1288,7 @@ fn removing_a_tier_drops_its_medal_keys() {
         tiers_view(template("Divegrass Before Christmas 7"), true);
 
     // The first row's ✕ (the tiers' ✕s sit above the systems' own).
-    settled(&mut window, &mut view, &ctx);
-    let frame = scroll_table_right(&mut window, &mut view, &ctx, |frame, right| {
-        nodes_labeled(&frame.nodes, "✕")
-            .first()
-            .and_then(|node| node.bounds())
-            .is_some_and(|bounds| bounds.x1 <= right - 4.0)
-    });
-    click_nth(&mut window, &frame.nodes, "✕", 0, &mut view, &ctx);
+    remove_tier_nth(&mut window, &mut view, &ctx, 0);
     assert_eq!(tier_ids(&view), ["silver", "regular"]);
     assert_eq!(
         medal_counts(&view, "gold"),
@@ -1439,6 +1436,15 @@ fn an_open_expander_adds_no_scroll_space() {
         &mut view,
         &ctx,
     );
+    // The click opened the expander: its stat checkboxes are drawn.
+    let frame = settled(&mut window, &mut view, &ctx);
+    assert!(
+        frame
+            .nodes
+            .iter()
+            .any(|node| { node.role() == Role::CheckBox && node.label() == Some("Lofted Pass") }),
+        "the opening click opened the expander"
+    );
     let open_end = scroll_to_end(&mut window, &mut view, &ctx, egui::vec2(-200.0, 0.0));
     let open_right = last_column_right(&open_end.nodes);
     // The ends compare with two and a half points of slack: the scroll's
@@ -1494,6 +1500,15 @@ fn the_open_expanders_stat_grid_spans_the_table() {
         "Stat targets, free cards and conditions",
         &mut view,
         &ctx,
+    );
+    // The second click closed the expander: its stat checkboxes are gone.
+    let frame = settled(&mut window, &mut view, &ctx);
+    assert!(
+        !frame
+            .nodes
+            .iter()
+            .any(|node| { node.role() == Role::CheckBox && node.label() == Some("Lofted Pass") }),
+        "the closing click closed the expander"
     );
     let closed_right = last_column_right(
         &scroll_to_end(&mut window, &mut view, &ctx, egui::vec2(-200.0, 0.0)).nodes,
@@ -1975,7 +1990,7 @@ fn each_tier_field_writes_to_its_own_binding() {
     {
         let (ctx, _events, mut window, mut view) =
             tiers_view(aatf::Rules::official().ruleset().clone(), true);
-        let frame = scroll_table_right(&mut window, &mut view, &ctx, |_, _| true);
+        let frame = scroll_to_end(&mut window, &mut view, &ctx, egui::vec2(-200.0, 0.0));
         click(
             &mut window,
             role_labeled(

@@ -130,6 +130,9 @@
 
 ### Minor fixes
 
+- **Compiler and Export upgrader**: a damaged `.ftex` texture, or in the Compiler a damaged
+  `.fmdl` model, whose header gives a size far too large now fails with an error on that file,
+  where it closed the program.
 - **Compiler and Save editor**: `eyebrow_thickness` in `ingame_face.toml` now takes 0 to 2, as
   PES 2019's Edit mode does, and no longer 3, which the game shows as 0.
 - **All tools**: the window no longer flashes white as it closes.

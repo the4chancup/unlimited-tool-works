@@ -1541,3 +1541,35 @@ fn the_tactics_census_matches_the_measured_ranges() {
         other => panic!("expected CodecError::NotBoolean for {field:?}, got {other:?}"),
     }
 }
+
+// PES 2015 and 2016 store a lineup slot in 32 bits, which the model keeps in a byte: a
+// stored 257 is refused, never cut to slot 1 and written back as another player.
+#[test]
+fn a_lineup_slot_wider_than_a_byte_is_refused() {
+    let payload = payload(PesVersion::Pes15);
+    let schema = schema_for(PesVersion::Pes15);
+    let record = record(&payload, &schema.tactics, schema.tactic.size, 0);
+    for slot in [TacticsField::Starting(0), TacticsField::Bench(0)] {
+        let (_, offset, width) = tactics_runs(schema.tactic)
+            .into_iter()
+            .find(|(field, _, _)| *field == slot)
+            .expect("a lineup run");
+        assert_eq!(width, 32, "premise: {slot:?} is 32 bits wide");
+        let mut rec = record.to_vec();
+        bits::write_bits(&mut rec, offset, width, 257);
+        let mut team = TeamEntry {
+            id: tactics_id(&rec, schema.tactic),
+            ..TeamEntry::default()
+        };
+        match read_tactics_into(&mut team, &rec, schema.tactic) {
+            Err(CodecError::ValueTooWide {
+                field,
+                value,
+                width,
+            }) => {
+                assert_eq!((field, value, width), (format!("{slot:?}"), 257, 8));
+            }
+            other => panic!("expected CodecError::ValueTooWide for {slot:?}, got {other:?}"),
+        }
+    }
+}

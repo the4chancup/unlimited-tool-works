@@ -215,6 +215,7 @@ struct Decided<'a> {
 /// under the generic `kit` name — a `Midcup` export's texture of a slot no
 /// config or entry gives migrates too — each kit entry's colors and icon
 /// written beside it, then the copy and the hoist.
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 pub(crate) fn kit_folders(
     files: &[String],
     version: PesVersion,

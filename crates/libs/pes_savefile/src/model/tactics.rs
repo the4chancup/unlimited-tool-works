@@ -495,14 +495,14 @@ impl TeamEntry {
                     .tactics
                     .starting_eleven
                     .get_mut(usize::from(i))
-                    .ok_or_else(|| codec::index(field, i))? = value as u8;
+                    .ok_or_else(|| codec::index(field, i))? = codec::byte(field, value)?;
             }
             TacticsField::Bench(i) => {
                 *self
                     .tactics
                     .bench_order
                     .get_mut(usize::from(i))
-                    .ok_or_else(|| codec::index(field, i))? = value as u8;
+                    .ok_or_else(|| codec::index(field, i))? = codec::byte(field, value)?;
             }
             TacticsField::PlayerToJoinAttack(i) => {
                 *self

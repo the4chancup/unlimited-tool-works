@@ -489,6 +489,7 @@ fn the_fluid_checkbox_is_gated_on_pes15() {
 
 // SE-GUI-12
 #[test]
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn the_pitch_moves_assigns_and_swaps_on_the_tactics_editor() {
     let path = fixture(PesVersion::Pes21, "tactics_pitch");
     // The join-attack list starts empty so the scenario's clicks alone
@@ -840,6 +841,7 @@ fn popover_arrow(
 
 // SE-GUI-45
 #[test]
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn under_illegal_formations_the_pitch_sets_a_starters_spot_and_position_apart() {
     let path = fixture(PesVersion::Pes17, "tactics_illegal_formations");
     let mut view = SaveView::new();
@@ -1221,6 +1223,7 @@ fn shown_formation_name(window: &mut Headless, view: &mut SaveView) -> String {
 
 // SE-GUI-39
 #[test]
+#[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
 fn the_pitchs_corner_names_the_shown_formation_as_the_game_does() {
     // The fixture save's teams carry a fresh save's default formations,
     // so each team's slots are set from the draft's PES 21 sample save

@@ -361,6 +361,7 @@ impl ViolationKind {
     /// The kind as a rules file writes it (`FieldedNotA`) and its fields by their field
     /// names, in declaration order, each value spelled as the file spells it.
     /// One arm per kind, so a new one does not compile past this match.
+    #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
     pub fn rule(&self) -> (&'static str, Vec<(&'static str, String)>) {
         match self {
             ViolationKind::RegisteredNotA { rated_a } => (
@@ -864,6 +865,7 @@ mod tests {
     /// Every `ViolationKind` variant converts; `slot` and `severity`
     /// vary across rows (`warning` and `suggestion` each once).
     #[test]
+    #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
     fn every_kind_converts() {
         let cases: &[(&str, Option<u8>, Severity, ViolationKind)] = &[
             (

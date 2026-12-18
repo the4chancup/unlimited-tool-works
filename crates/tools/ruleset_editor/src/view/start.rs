@@ -67,7 +67,8 @@ pub(crate) fn modal(
 /// The start page's entries (RE-GUI-01): New from template in the
 /// embedded rulesets' order then Blank; Random, drawn disabled until
 /// its build; Open file…; the recent files, newest first, the existing
-/// ones only; and the last open's refusal when there was one.
+/// ones only (the disk check runs when the list changes, not per
+/// frame); and the last open's refusal when there was one.
 fn body(
     ui: &mut egui::Ui,
     view: &mut RulesetView,
@@ -103,23 +104,30 @@ fn body(
     }
     ui.separator();
     ui.strong("Recent files");
-    let recent: Vec<PathBuf> = settings
-        .recent_files
-        .iter()
-        .map(PathBuf::from)
-        .filter(|path| path.exists())
-        .collect();
-    if recent.is_empty() {
+    if view.recent_seen != settings.recent_files {
+        view.recent_existing = settings
+            .recent_files
+            .iter()
+            .map(PathBuf::from)
+            .filter(|path| path.exists())
+            .collect();
+        view.recent_seen = settings.recent_files.clone();
+    }
+    if view.recent_existing.is_empty() {
         ui.weak("none");
     }
-    for path in recent {
+    let mut picked = None;
+    for path in &view.recent_existing {
         if ui
-            .button(file_label(&path))
+            .button(file_label(path))
             .on_hover_text(path.display().to_string())
             .clicked()
         {
-            guard(view, ctx, Pending::OpenPath(path));
+            picked = Some(path.clone());
         }
+    }
+    if let Some(path) = picked {
+        guard(view, ctx, Pending::OpenPath(path));
     }
     // The last open's refusal (RE-FILE-03).
     if let Some((name, lines)) = &view.open_refusal {
