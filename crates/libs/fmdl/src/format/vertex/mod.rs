@@ -554,6 +554,11 @@ impl FmdlFile {
                 what: "face index record",
                 index: face_id,
             })?;
+        // The run is read a triangle at a time; a count that is not a
+        // multiple of 3 ends mid-face.
+        if face_record.face_vertex_count % 3 != 0 {
+            return Err(FmdlError::FaceCount { mesh });
+        }
         let face_buffer = self.buffer_offsets.get(2).ok_or(FmdlError::BadReference {
             what: "face buffer",
             index: 2,

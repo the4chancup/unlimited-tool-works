@@ -109,4 +109,11 @@ pub enum FmdlError {
         /// The count that did not fit.
         count: usize,
     },
+    /// A mesh's face-index record declares a vertex count that is not a
+    /// whole number of triangles.
+    #[error("mesh {mesh}'s face-index record count is not a multiple of 3")]
+    FaceCount {
+        /// The mesh whose face-index record failed.
+        mesh: usize,
+    },
 }
