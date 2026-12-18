@@ -95,7 +95,8 @@ each line saying what it waits on.
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
-  the loop; its fixes run in three slices (`a1tcsurvfix`), the CLI tests' first (`a1fixcli`).
+  the loop; its fixes run in three slices (`a1tcsurvfix`): the CLI tests' is done and under review
+  (`a1fixcli`), the view tests' runs (`a1fixview`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -143,7 +144,7 @@ each line saying what it waits on.
   joining that loop's. The widgets' first round (`A1uwidgets1`) is ruled, 16 of 21 accepted, one on a real
   input, and its fixes are merged (`a1uwidgets1fix`). Their SWE-2 round (`S1a1uwidgets1fix`) is ruled, 8 of 10
   accepted, none on a real input, which ends that loop; its fixes are merged (`s1uw1fixfix`), and Astra's
-  second round is ruled (`A2uwidgets1`), 17 of 21 accepted, one on a real input, so its fixes run
+  second round is ruled (`A2uwidgets1`), 17 of 21 accepted, one on a real input; its fixes are merged
   (`a2uwidgets1fix`), their SWE-2 round and a third Astra round owed after them.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
@@ -3785,9 +3786,9 @@ and no phase closes with one outstanding.
     `tend perturb_check` list that takes the survivor slices' wrong versions by label and adds the
     ones each ruling names:
     - [~] **a1fixcli** the fixes in `tests/cli/` and the scenarios: -2 to -5, -10, -19, -22 to -27,
-      -31, -37, -38; running from 23:33 in `4cc-studio-temp/sk_a1fixcli`
-    - [ ] **a1fixview** the fixes in the view tests: -1, -6, -8, -9, -14, -16, -17, -28, -29, -34 to
-      -36, -40, -41, -43
+      -31, -37, -38; ran from 23:33 to 00:09 in `4cc-studio-temp/sk_a1fixcli`, its diff to review
+    - [~] **a1fixview** the fixes in the view tests: -1, -6, -8, -9, -14, -16, -17, -28, -29, -34 to
+      -36, -40, -41, -43; running from 00:12 on 2026-12-19 in `4cc-studio-temp/sk_a1fixview`
     - [ ] **a1fixrest** the other fixes: -7, -11 to -13, -15, -18, -21, -32, -33, -39, -42, -44, -45,
       and B44's exclusion
   - [x] **tcsurvdup** 2026-12-18, with this line's commit, by the lead: the copied test setup of two
@@ -10929,9 +10930,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             a checkbox edit is not highlighted, and the checkbox's line still is, until the field loses the
             keyboard. The others: seven tests that pass on a wrong version, four copied test helpers, a test
             compiling a template again for each case, four comments. Another round is owed
-          - [~] **a2uwidgets1fix** [after A2uwidgets1] its fixes, one slice on SWE-2 Flash Medium, each from
-            its ruling's "weighed:" line, then their SWE-2 round; ran from 23:34 to 00:03 in
-            `4cc-studio-temp/sk_a2uwidgets1fix`, its diff under review
+          - [x] **a2uwidgets1fix** 2026-12-19, merged: the preview's highlight recomputed on every frame
+            the ruleset changes, so a gesture's lines show highlighted while it goes on; the round's
+            test and comment findings answered, the copied test helpers shared. The lead's rerun:
+            every test green, the three planted wrong versions red
+          - [ ] **S1a2uwidgets1fix** [after a2uwidgets1fix] the SWE-2 round over those fixes
           - [ ] **A3uwidgets1** [after a2uwidgets1fix] Astra's third round on the surface, after that SWE-2 loop
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
