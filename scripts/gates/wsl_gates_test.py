@@ -79,15 +79,23 @@ class Main(unittest.TestCase):
         run.assert_not_called()
 
     def test_it_runs_with_neither_the_mutation_driver_nor_psutil_importable(self) -> None:
-        """The pipeline's `wsl` route holds the mutation lane, so the script needs neither."""
-        blocked = ("import runpy, sys\n"
+        """The pipeline's `wsl` route holds the mutation lane, so the script needs neither: a
+        whole run, with git and wsl.exe stood in for, imports neither."""
+        blocked = ("import runpy, subprocess, sys\n"
                    "sys.modules['driver'] = sys.modules['psutil'] = None\n"
-                   "sys.argv = [sys.argv[1], 'a', 'b']\n"
+                   "sys.path.insert(0, sys.argv[2])\n"
+                   "import wsl_release\n"
+                   "wsl_release.git = lambda *args: '' if args[0] == 'status' else 'C:/repo'\n"
+                   "wsl_release.wsl_path = lambda path: path\n"
+                   "subprocess.run = lambda command, **kwargs: (\n"
+                   "    print(*command), subprocess.CompletedProcess(command, 0))[1]\n"
+                   "sys.argv = [sys.argv[1]]\n"
                    "runpy.run_path(sys.argv[0], run_name='__main__')\n")
-        ran = subprocess.run([sys.executable, "-c", blocked, wsl_gates.__file__],
+        release = Path(wsl_gates.__file__).resolve().parents[1] / "release"
+        ran = subprocess.run([sys.executable, "-c", blocked, wsl_gates.__file__, str(release)],
                              capture_output=True, text=True, timeout=120)
-        self.assertEqual(ran.returncode, 2, ran.stderr)
-        self.assertEqual(ran.stderr, "usage: wsl_gates.py [commit]\n")
+        self.assertEqual(ran.returncode, 0, ran.stderr)
+        self.assertTrue(ran.stdout.startswith("wsl.exe "), ran.stdout)
 
 
 @unittest.skipIf(sys.platform == "win32", "bash here may be WSL's; CI's Linux job runs it")

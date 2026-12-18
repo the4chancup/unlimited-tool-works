@@ -22620,3 +22620,14 @@ Decision (the maintainer): `docs/PREVENTION.md` leaves this repository for the d
 own. Entries here that name it mean the page as it was.
 Why: the mistakes it lists are the workflow's, not the suite's.
 Plan: no plan edit needed: no plan section describes the cycle.
+
+## 2026-12-17 — development method — the mutation runs are the attached cycle's
+Decision: `scripts/mutation/` with its recipes, among them `just gates-remote` and `just remote`,
+leaves this repository for the development cycle's own. The `[mutation]` table of `bonsai.toml`
+says what its commands need to know of this project. The exclusion files in `.cargo/`,
+`crates/dev/extra_mutants`, the build slots and `just gates-wsl` stay.
+Why: the runs serve whoever runs the cycle, on the maintainer's PC and VPS. Someone contributing
+without it runs `cargo mutants` by hand, in place of the `just mutants-diff` that an earlier entry of
+2026-12-17 names.
+Plan: `core/development_plan.md`, where it names the mutation runs; `RUNBOOK.md` "Mutation runs and
+the VPS" and `CONTRIBUTING.md` "Mutation runs" edited.

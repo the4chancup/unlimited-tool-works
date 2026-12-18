@@ -703,8 +703,8 @@ writes the maintenance-mode section.
   hold by the per-surface rules under "Releases" meanwhile. Agreed outline:
   - the plans stay the spec, edited in place, and `DECISIONS.md` stays the decision (ADR) log,
     split per year past about 4-5k lines, with no per-file ADRs or ADR tooling
-  - a fix is a failing regression test first, a plan edit only if behavior changes, and
-    `mutants-diff`
+  - a fix is a failing regression test first, a plan edit only if behavior changes, and a
+    mutation run over its change (the development cycle's `tend mutants_diff`)
   - a feature runs the phase procedure at small scale (acceptance scenarios, converge,
     present-tense rewrite), as Phases 17-18 already do
   - released surfaces become compatibility contracts
@@ -712,7 +712,7 @@ writes the maintenance-mode section.
     export layout, finding codes, `.4ccm`): breaking one needs an Export upgrader migration
     or a clear refusal, never a silent reinterpretation
   - converge runs per release over the commits since the last tag: the plan sections they
-    touched, and `mutants-diff <last tag>`
+    touched, and `tend mutants_diff <last tag>`
 
 ### Phase 17: Team creator (`tools/team_creator`, post-release)
 

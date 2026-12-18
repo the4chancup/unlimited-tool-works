@@ -2188,7 +2188,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     (2026-11-20) diffed from `aab124dc` and nothing came back for the range. The cause is
     fixed (2026-11-22): the mutation run starts from `refs/checkpoints/mutated`, which only a
     run whose mutants all ran moves (RUNBOOK "How the work runs"). Owed:
-    - [ ] **run** the catch-up: `mutants-diff abbae531` over the range, sized first with its own
+    - [ ] **run** the catch-up: `tend mutants_diff abbae531` over the range, sized first with its own
       estimate; per crate past about an hour a side, the crate's run goes to the VPS (RUNBOOK
       "Mutation runs and the VPS"), the rest here; then its triage as the checkpoints' are.
       Part 4 (`save_editor`, `team_compiler`, `team_widgets`) stopped 2026-11-26 after 9 of
@@ -3824,9 +3824,6 @@ being true. Permanent toolchain facts go in `docs/CONTRIBUTING.md` "Toolchain no
   the encode tests compare the chain-wide mean for that reason. Revisit with representative kit
   and face textures when the Compiler can produce them (plan: "tune against representative
   textures").
-- `just mutants-diff` reuses `mutants.out/`: it wipes a whole-crate run's results. Keep the
-  whole-crate run's summary aside (to `.tmp/mutants_<step>_whole/`, only `*.txt` and
-  `outcomes.json`: `RUNBOOK.md` "The scratch folder") before the first diff run.
 - `block_compression` 0.10's BC3/BC4/BC5 decoder truncates the alpha-ramp interpolation where
   DirectX rounds; `dds_convert::dds::fix_interpolated_channels` re-derives those channels. Drop
   it if a later release rounds (the exact-match test will say).
@@ -3834,7 +3831,7 @@ being true. Permanent toolchain facts go in `docs/CONTRIBUTING.md` "Toolchain no
   OS's mutants as missed: a Windows-only function's mutant tested on the VPS's Linux half (and a
   Linux one on this machine) compiles out. Triage those by OS, not as test gaps. Windows gates
   never compile a `target_os = "linux"` branch either (5.4a6's did not build): `cfg`-split code
-  gets `just gates-remote` before it lands.
+  gets its Linux gates before it lands (`tend remote_gates`, or `just gates-wsl`).
 - A compile killed between moving a CPK aside and renaming its `.partial` in leaves that CPK
   missing, and one killed between the install and the savefile write leaves the new CPKs with
   the old save; the next compile repairs both (0.0.1c, `.tmp/release_0_0_1/0_0_1/interrupt/`).

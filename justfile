@@ -20,25 +20,6 @@ build := if os_family() == "windows" { python + " scripts/gates/build_slot.py" }
 # The verification gates, in order. CI runs this same recipe.
 gates: line-endings fmt-check acceptance doc-pointers changelog comment-refs colour-literals corner-radius wait-bounds draft-save-layout commit-messages clippy test wasm-check
 
-# The same gates on the mutants host (STUDIO_MUTANTS_REMOTE) against the working tree, while this machine should not carry the load
-gates-remote:
-    {{python}} scripts/mutation/remote_gates.py
-
-# One cargo or just command on the mutants host against the working tree (`just remote cargo test -p save_editor`),
-# its arguments reaching remote_gates.py as given, the same dispatch as `cargo +args` below
-[windows]
-[positional-arguments]
-[script("python")]
-remote +command:
-    import subprocess, sys
-    sys.exit(subprocess.run([sys.executable, "scripts/gates/low_priority.py", sys.executable, "scripts/mutation/remote_gates.py", *sys.argv[1:]]).returncode)
-
-# The same on Linux and macOS, where `sh` keeps each argument whole in "$@"
-[unix]
-[positional-arguments]
-remote +command:
-    {{python}} scripts/mutation/remote_gates.py "$@"
-
 # Each argument reaches cargo as given, spaces included (`just cargo mutants --re "replace show with"`):
 # a recipe line would go through PowerShell, which splits them again, so on Windows the
 # arguments go straight to low_priority.py, with no shell between.
@@ -81,11 +62,6 @@ test:
     {{script_test}} scripts/gates/build_slot_test.py
     {{script_test}} scripts/gates/wsl_tests_test.py
     {{script_test}} scripts/gates/wsl_gates_test.py
-    {{script_test}} scripts/mutation/mutants_test.py
-    {{script_test}} scripts/mutation/windows_only_census_test.py
-    {{script_test}} scripts/mutation/select_tests_test.py
-    {{script_test}} scripts/mutation/coverage_map_test.py
-    {{script_test}} scripts/mutation/driver_test.py
     {{script_test}} scripts/review/verify_slice_test.py
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py
@@ -121,11 +97,6 @@ test-changed base="HEAD":
     {{script_test}} scripts/gates/build_slot_test.py
     {{script_test}} scripts/gates/wsl_tests_test.py
     {{script_test}} scripts/gates/wsl_gates_test.py
-    {{script_test}} scripts/mutation/mutants_test.py
-    {{script_test}} scripts/mutation/windows_only_census_test.py
-    {{script_test}} scripts/mutation/select_tests_test.py
-    {{script_test}} scripts/mutation/coverage_map_test.py
-    {{script_test}} scripts/mutation/driver_test.py
     {{script_test}} scripts/review/verify_slice_test.py
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py
@@ -219,43 +190,6 @@ draft-save-layout:
 line-endings:
     {{script_test}} scripts/gates/line_endings_test.py
     {{python}} scripts/gates/line_endings.py
-
-# Mutation run over one crate on HEAD's commit (converge); survivors are test gaps, equivalents or dead code.
-# Queues a whole-crate mutation driver job with its extra pass and returns. Its shards are shared between both
-# lanes when the job is sent to the VPS, and this PC's driver (`just driver run`) files it under
-# `mutants.rolling/<crate>/` of the tree the driver runs from, for the triage: queue it from that tree
-mutants crate:
-    {{python}} scripts/mutation/driver.py queue {{crate}} --extra
-
-# Mutation run over the lines changed since `base` (review of a landed diff), under
-# `crates` or the paths given (a crate's folder), as a mutation driver job per crate with a
-# mutant on the changed lines, none for a crate in `mutants.EXCLUDED_CRATES`: the driver (`just driver run`) must be running
-mutants-diff base="HEAD" *paths:
-    {{python}} scripts/mutation/mutants_diff.py {{base}} {{paths}}
-
-# Mutation run over the lines each crate changed since its last triaged whole run — all crates, or the named ones (a phase's close); driver jobs, as `mutants-diff`'s
-mutants-closure *crates:
-    {{python}} scripts/mutation/mutants_diff.py --closure {{crates}}
-
-# The mutation driver: `queue <crate>` adds a whole-crate job without its extra pass (a run to triage is queued by `just mutants <crate>`), `run` takes its shards on this PC (`--lane vps` on the VPS), `deploy` installs the VPS lane, `status` shows each lane's state and its queue, `hold` pauses a lane once the shard it runs ends, `release` lets a held lane take shards again (`status`, `hold` and `release` take `--lane pc|vps|both`), `stop` kills this PC's driver and the shard it runs
-driver *args:
-    {{python}} scripts/mutation/driver.py {{args}}
-
-# Record the commit <crate>'s last whole run was launched from, once its survivors are triaged (.cargo/mutants_checked.toml): unless named, read from the run's results in `mutants.rolling/<crate>/`
-mutants-checked crate *commit:
-    {{python}} scripts/mutation/mutants_diff.py --checked {{crate}} {{commit}}
-
-# The mutants cargo-mutants lacks (dropped `if` guards, literal-list elements) over one crate, on this machine;
-# `just mutants` runs the bool, call, literal, normalize and order kinds as its job's extra shards, so this stays
-# for `--list`, single `--kind` runs and trials of the other kinds
-extra-mutants crate *args:
-    {{build}} {{python}} scripts/mutation/extra_mutants.py {{crate}} {{args}}
-
-# The Windows-only lists' census: each WINDOWS_ONLY_CASES row's mutants as both tools list them (builds the
-# extra kinds' lister), failing on a whole row no listed mutant matches and on a row function no matched
-# line names; run after changing a row
-windows-only-census:
-    {{build}} {{python}} scripts/mutation/windows_only_census.py
 
 # The python_bindings wheel: maturin build, then the smoke test with the wheel on sys.path
 # (`just bindings <interpreter>` runs the smoke test under that Python, e.g. Blender's)

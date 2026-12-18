@@ -345,16 +345,17 @@ row also runs `just draft-help` and commits `docs/prototypes/help.js` with it: t
 read that file, and a test in `studio`, which a tool crate's own tests never run, fails until
 it matches the build. A commit that adds or changes a test of printed
 text (a log file's lines, a command's output) also runs that test on Linux before it merges
-(`just remote cargo test -p <crate> <filter>`): the checkpoint's gates run on Windows only, and
+(the development cycle runs it on the VPS, `tend remote_gates cargo test -p <crate> <filter>`;
+every `tend` command in this file is the cycle's): the checkpoint's gates run on Windows only, and
 printed text differs between the two (the program is `UTW` on Windows and `utw` on Linux, which
 one log-file test spelled wrongly until CI ran it). `just gates-changed <the last commit it passed
 at>` runs once over every commit since, at a checkpoint: the end of a surface's review loop,
 right before its mutation run ("Mutation runs" below), which then starts from a tree known
 green; a worklog step's close; a merge of another branch. The full `just gates` runs before a
-release build, and CI runs it on every push. A checkpoint is `gates-changed` and `mutants-diff`
-since the last commit that passed one; the development cycle runs the two as one command and
-records that commit (`RUNBOOK.md` "How the work runs"). `main` is pushed only up to a commit that
-passed, so CI is never a stretch's first full run: a push of commits no checkpoint had gated
+release build, and CI runs it on every push. A checkpoint is `gates-changed` and a mutation run
+(`tend mutants_diff`) since the last commit that passed one; the development cycle runs the two
+as one command and records that commit (`RUNBOOK.md` "How the work runs"). `main` is pushed only
+up to a commit that passed, so CI is never a stretch's first full run: a push of commits no checkpoint had gated
 once went red on a broken doc pointer. A failure a
 checkpoint finds in a dependent package is fixed by a commit of its own (or an amend of the
 newest unpushed one) naming the commit that caused it: the history stays local until the push,
@@ -370,9 +371,7 @@ transitive one included, because `just gates` does not run it: adding `eframe` o
 "Requirements"), `just parity` (the two Red-parity tests alone, `tests/parity.rs` and
 `tests/parity_prefox.rs`, which `just test` also runs), `just bindings` (the `maturin` build of
 `python_bindings`), `just release <version>` (the portable Windows release bundle, Windows only),
-`just mutants <crate>`, `just mutants-diff [base]`, `just mutants-closure`,
-`just mutants-checked` and `just driver` (the mutation runs,
-below), `just citation-audit` (the citation audit, below), `just gpu-tests` (`dds_convert`'s GPU
+`just citation-audit` (the citation audit, below), `just gpu-tests` (`dds_convert`'s GPU
 encoder tests: the one sanctioned `#[ignore]`, each with the reason `"needs a Vulkan or Metal
 GPU"`, since no CI runner has one; whoever changes `dds_convert`'s `gpu` module runs them on a
 machine that has one before it lands, and the review pastes their result). `just --list` shows
@@ -385,12 +384,11 @@ written by mistake) would otherwise page the machine down until some unrelated p
 allocation failed. At the cap the test's own allocation fails, it aborts (`0xC0000409`), and the
 runner prints `test_runner: <exe> hit the 6G per-process memory cap`. The largest normal test
 binary peaks under 0.5 GB (`pes_savefile`, 2026-09-29). rustc is not capped, so the cap cannot
-turn a mutant unviable. The `MemoryMax` of the mutation driver's VPS shards (the host's
-available memory less 1 GiB, `REMOTE_MEMORY_RESERVE` in `scripts/mutation/mutants.py`) is
-another kind of cap: it covers a whole shard (builds, both workers, page cache), this one each
-test binary alone. Linux relies on the kernel's OOM killer, except in those shards: each runs
-every test under `prlimit --data` at the same 6 GB (`REMOTE_TEST_MEMORY`), since the cgroup's
-kill of one runaway test also took the other worker's build.
+turn a mutant unviable. The memory cap of the mutation driver's shards on the VPS (the host's
+available memory less a reserve) is another kind of cap: it covers a whole shard (builds, both
+workers, page cache), this one each test binary alone. Linux relies on the kernel's OOM killer,
+except in those shards: each runs every test under `prlimit --data` at the same 6 GB, since the
+cgroup's kill of one runaway test also took the other worker's build.
 
 The `.cmd` runs the compiled runner, `utw-test-runner` (`crates/dev/test_runner`), when it is
 installed in cargo's bin folder, and `scripts/gates/test_runner.py` otherwise, as on CI. Install
@@ -703,88 +701,59 @@ Requirements:
   libmpv are all replaced in-process); the only subprocesses are the ones the plan names (Blender,
   PES, the elevated self-relaunch).
 - **Mutation runs.** The gates prove the tests pass; they do not prove the tests would fail on a
-  wrong implementation. `cargo-mutants` (27.1.0 with a fix not yet released, installed by
-  `bash scripts/mutation/install_cargo_mutants.sh scripts/mutation/cargo_mutants_utw.patch <new folder>`,
-  the same on the VPS; with `cargo install --locked cargo-nextest`, which runs each mutant's tests) measures that directly by rewriting one function or operator at a time and rerunning the
-  tests; a mutant the suite does not catch ("missed") is an assertion nobody wrote. It runs at two
-  points, never as a gate (a whole-workspace run is an hour today and grows with the code):
-  `just mutants-diff [base]` over the lines a surface's slices changed, once as its review
-  loop starts (its base the parent of the first slice's merge), beside the loop's first
-  review round so it holds nothing up, its survivors going into that round's fix slice, whose
-  own tests the next checkpoint's run measures; not at the loop's end, where its survivors
-  needed a rework slice of their own, and not once per rework round, since each run freezes
-  the crates it mutates for its whole length and its baseline repeats the checkpoint's tests;
-  and `just mutants-closure` over a phase's crates at converge: `mutants-diff` over what each
-  crate changed since its last triaged whole-crate run (`.cargo/mutants_checked.toml`).
-  The whole-crate runs are the mutation driver's rolling job (`just driver run`), which
-  nobody waits on: the driver on the maintainer's PC queues each crate that changed since its
-  last whole-crate run, one after another, and each run is cut into shards, which this PC and
-  the VPS share (the VPS is the ssh host `STUDIO_MUTANTS_REMOTE` names; prerequisites in
-  `scripts/mutation/mutants.py`).
-  `just mutants <crate>` queues one by hand. Each run's survivors are triaged when it ends.
-  The diff runs are driver jobs too, so the driver must be running: one per crate with a
-  mutant on the changed lines, none for a crate in `EXCLUDED_CRATES`
-  (`scripts/mutation/mutants.py`). Every job sent to the VPS selects each mutant's tests by line
-  coverage, the extra kinds' mutants included (`scripts/mutation/coverage_map.py`,
-  `select_tests.py`): the VPS builds the job's coverage map, and this PC's cargo-mutants shards
-  (not its extra shards) select by it too once it has come, so their survivors are rerun on
-  the full suite when the job
-  finishes; a job whose map fails runs the full suite on both (`RUNBOOK.md` "Mutation runs
-  and the VPS"). Every survivor is
-  triaged into one of three: a missing test (write it, or a worklog step), an equivalent mutant
-  (the mutated code computes the same value; its pattern goes into `.cargo/mutants.toml` with
-  the equivalence named, so that file is the list of what the runs no longer measure), or
-  unreachable code (a design finding). A survivor with no bucket is a review finding, not a
-  number to accept. A whole-crate run's results land in `mutants.rolling/<crate>/` of the
-  tree the driver runs from (gitignored); a diff run's in `mutants.diff/<crate>/`, each
-  crate's job timing its mutants out against its own baseline, every crate's survivors in
-  `mutants.diff/missed_all.txt`. What a clean
-  run cannot vouch for: `cargo-mutants` rewrites operators, a `!`, match arms and guards, a field, and a
-  function's whole return value; it never edits a literal or removes a method call. So a
-  whole-crate run also runs five such kinds (`EXTRA_KINDS` in `scripts/mutation/mutants.py`,
-  listed by `crates/dev/extra_mutants`), as its job's extra shards (a few minutes
-  per crate and about twenty for `team_compiler` before `call` joined them: `call` alone took
-  ten minutes for `export_grid`'s 72 mutants, and makes hundreds in the largest crates),
-  their survivors in the same lists tagged with
-  their kind and triaged the same way: `literal` removes one alternative of a `matches!` or
-  one element of a literal list a `split`, `contains` or similar method decides by;
-  `normalize` removes a `.trim()`-style or case-changing call, or makes `eq_ignore_ascii_case`
-  an `==`; `order` drops a statement that is a `sort*`, `dedup*` or `reverse` call; `call` drops any
-  other statement that is a method call alone, made for its effect (a repaint asked, a
-  message sent, a shape painted); `bool`
-  flips a `true`/`false` argument or struct field, the flags that land in a written file and
-  that cargo-mutants never touches. A diff run runs them too, over the lines the diff
-  changed, as its jobs' extra shards: a crate with extra mutants on those lines
-  gets a job even with no cargo-mutants mutant, unless it is in `mutants.EXCLUDED_CRATES`, and a job that could not be sent to the VPS
-  runs on this PC, its extra shards included. Their survivors join the
-  same `mutants.diff/missed_all.txt`.
-  An equivalent extra mutant goes into
-  `.cargo/extra_mutants.toml` with its reason, matched by path, kind and whole description (no
-  line number: a description names its function and its site, the field, or the call and its
-  receiver). So does a survivor that only an OS or a device no test run drives can see (a
-  blocking dialog, a GPU, a real crash), with its `why` naming the test or manual scenario
-  that covers it: no test could kill it, and kept in, it returns at every run. An entry that matches nothing in its crate is reported as a stale exclusion
-  among the survivors, since the code under the ruling changed. The tool's other kind
-  (`guard`) is not run (`just extra-mutants <crate> --kind guard` runs it by hand): too few
-  of its survivors were real gaps. A survivor of a VPS shard, an extra kind's
-  included, whose only catching test is `#[cfg(windows)]` or whose code only Windows compiles
-  is rerun on this machine when its job finishes, and the outcome here replaces the VPS's.
-  Such mutants are named by file and function in `scripts/mutation/mutants.py`:
-  cargo-mutants' in `WINDOWS_ONLY_TESTS`, the extra kinds' in `WINDOWS_ONLY_EXTRA`. A test in
-  `scripts/mutation/mutants_test.py` scans the crates and fails on Windows-only code or a
-  Windows-only test that none of that file's tables accounts for (a row of
-  `WINDOWS_ONLY_CASES`, an exemption with its reason, or a `WINDOWS_ONLY_CATCHERS` entry
-  naming the code only that test reaches or why it needs no rerun), and the failure names
-  every table that would account for the item or test. `just windows-only-census` lists each
-  row's mutants as both tools print them. It fails on a `whole` row that no listed mutant
-  matches, and on a function of any other row that no matched line names: run it after
-  changing a row. Each failure is answered in the tables. A stale entry is corrected. A
-  function or file that holds no Windows-only mutant leaves the row and the lists, and so
-  does each `WINDOWS_ONLY_CATCHERS` tuple's entry naming it; when the scan hits it, it goes
-  to the exempt table (a function that only a tuple put in the row has no hit to exempt).
-  So a guard that refuses an input the standard library would accept (a leading `+`, which `u8::from_str`
-  takes) still gets a test of its own when written: no run will ask for it (the color grammar
-  once had none, with all its mutants caught).
+  wrong implementation. `cargo-mutants` measures that directly by rewriting one function or
+  operator at a time and rerunning the tests, which `cargo-nextest` runs (`cargo install
+  --locked cargo-nextest`); a mutant the suite does not catch ("missed", a survivor) may be an
+  assertion nobody wrote, which its triage (below) decides. A run is never a gate, since a
+  whole crate's can take hours. When each run is due, and the driver that runs them beside the
+  work, are the development cycle's; without the cycle, `cargo mutants -p <crate>` runs one by
+  hand. The cycle installs cargo-mutants 27.1.0
+  with a fix not yet released: the released 27.1.0 applies no name filter to the mutants that
+  delete a struct field, so an `exclude_re` entry never reaches one, and a run on that version
+  tests every such mutant an entry excludes.
+  Every survivor is triaged into one of three: a missing test (write it, or a worklog step), an
+  equivalent mutant (the mutated code computes the same value; its pattern goes into
+  `.cargo/mutants.toml` with the equivalence named, so that file is the list of what the runs no
+  longer measure), or unreachable code (a design finding). A survivor with no bucket is a review
+  finding, not a number to accept.
+  What a clean run cannot vouch for: `cargo-mutants` rewrites operators, a `!`, match arms and
+  guards, a field, and a function's whole return value; it never edits a literal or removes a
+  method call. So the cycle's runs also run five such kinds, which `crates/dev/extra_mutants`
+  lists, their survivors in the same lists tagged with their kind and triaged the same way:
+  `literal` removes one alternative of a `matches!` or one element of a literal list a `split`,
+  `contains` or similar method decides by; `normalize` removes a `.trim()`-style or
+  case-changing call, or makes `eq_ignore_ascii_case` an `==`; `order` drops a statement that is
+  a `sort*`, `dedup*` or `reverse` call; `call` drops any other statement that is a method call
+  alone, made for its effect (a repaint asked, a message sent, a shape painted); `bool` flips a
+  `true`/`false` argument or struct field, the flags that land in a written file and that
+  cargo-mutants never touches.
+  An equivalent extra mutant goes into `.cargo/extra_mutants.toml` with its reason, matched by
+  path, kind and whole description (no line number: a description names its function and its
+  site, the field, or the call and its receiver). So does a survivor that only an OS or a device
+  no test run drives can see (a blocking dialog, a GPU, a real crash), with its `why` naming the
+  test or manual scenario that covers it: no test could kill it, and kept in, it returns at
+  every run. An entry that matches nothing in its crate is reported as a stale exclusion among
+  the survivors, since the code under the ruling changed. Only a run that lists the crate's
+  extra mutants of the entry's kind reports it, and a diff run lists them only when its changed
+  lines hold one, so a stale entry can wait several runs. The driver's runs leave out the
+  lister's other kind (`guard`): too few of its survivors were real gaps. `tend extra_mutants
+  <crate>`, run by hand, runs every kind unless `--kind` names some.
+  The cycle's runs share a crate's mutants with a Linux machine. A mutant missed there (not a
+  timeout), an extra kind's included, whose only catching test is `#[cfg(windows)]` or whose
+  code only Windows compiles is rerun on Windows when its job finishes, and the outcome on
+  Windows replaces the other. `.cargo/mutants_windows.toml` lists that code by file and
+  function, with the Windows-only code that needs no row and the tests only Windows runs; its
+  comments say what each table holds. At each commit through the commit wrapper that changes a
+  Rust file under `crates/` or that list, `tend mutants_check --windows` scans the crates and
+  fails on Windows-only code or a Windows-only test that no table accounts for. `tend mutants_check --census` lists each row's mutants as both tools print
+  them. It fails on a `whole` row that no listed mutant matches, and on a function of any other
+  row that no matched line names: run it after changing a row. Each failure is answered in the
+  file. A stale entry is corrected. A function or file that holds no Windows-only mutant leaves
+  its row, and so does each `catches` item naming it; when the scan hits it, it goes to
+  `[[exempt]]` (a function that only a `catches` item put in the row has no hit to exempt).
+  A guard that refuses an input the standard library would accept (a leading `+`, which
+  `u8::from_str` takes) still gets a test of its own when written: no run will ask for it (the
+  color grammar once had none, with all its mutants caught).
 
 ## Dependencies
 

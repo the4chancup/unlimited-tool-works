@@ -7,17 +7,17 @@
 # Session scratch: analysis scripts and probes that are not part of the repository
 /.tmp/
 
-# cargo-mutants results (a bare `cargo mutants`, `just mutants-diff`)
+# cargo-mutants results (a bare `cargo mutants`, `tend mutants_diff`)
 /mutants.out/
 /mutants.out.old/
 /mutants.diff/
 /mutants.diff.old/
 
-# The kept whole-crate runs (`just mutants`, the driver's rolling job)
+# The kept whole-crate runs (`tend driver`)
 /mutants.rolling/
 /mutants.rolling.old/
 
-# extra-mutants results (`just extra-mutants`)
+# extra-mutants results (`tend extra_mutants`)
 /extra_mutants.out/
 /extra_mutants.out.old/
 

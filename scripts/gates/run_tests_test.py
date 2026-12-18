@@ -104,7 +104,7 @@ class Select(unittest.TestCase):
         self.assertEqual(select(changed, PKGS), set())
 
     def test_a_script_no_test_run_goes_through_runs_no_package(self) -> None:
-        changed = [ROOT / "scripts/release/release.py", ROOT / "scripts/mutation/mutants.py",
+        changed = [ROOT / "scripts/release/release.py", ROOT / "scripts/pages/roadmap.py",
                    ROOT / "scripts/provenance/fixtures/interchange_fixtures.py"]
         self.assertEqual(select(changed, PKGS), set())
 
