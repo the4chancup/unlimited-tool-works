@@ -14,6 +14,9 @@ use crate::format::{ChunkRecord, FtexHeader, FtexInfo, MipRecord, PixelFormat, m
 const MAX_SIDE: u16 = 16384;
 /// Direct3D 11's largest volume-texture side.
 const MAX_DEPTH: u16 = 2048;
+/// The most a real frame's record falls short of its mip size: a last mip stored short,
+/// which the frame read pads with zeros.
+const SHORT_FRAME_SLACK: usize = 64;
 
 /// Reads only the header and reports what texture checks ask for.
 pub fn info(ftex: &[u8]) -> Result<FtexInfo, FtexError> {
@@ -96,18 +99,27 @@ pub fn ftex_to_dds(ftex: &[u8]) -> Result<Vec<u8>, FtexError> {
                     found: record.index,
                 });
             }
+            let expected_size = mip_size(
+                format,
+                u32::from(header.width),
+                u32::from(header.height),
+                dds_depth,
+                level,
+            );
+            // A damaged width, height or depth makes the header's size and the record's
+            // disagree, and padding to the header's could ask for gigabytes.
+            let recorded = record.uncompressed_size as usize;
+            if recorded > expected_size || expected_size - recorded > SHORT_FRAME_SLACK {
+                return Err(FtexError::UnsupportedVariant(
+                    "a mip's recorded size does not match the header",
+                ));
+            }
             specs.push(FrameSpec {
                 offset: record.offset,
                 chunk_count: record.chunk_count,
                 uncompressed_size: record.uncompressed_size,
                 compressed_size: record.compressed_size,
-                expected_size: mip_size(
-                    format,
-                    u32::from(header.width),
-                    u32::from(header.height),
-                    dds_depth,
-                    level,
-                ),
+                expected_size,
             });
         }
     }
@@ -122,7 +134,7 @@ pub fn ftex_to_dds(ftex: &[u8]) -> Result<Vec<u8>, FtexError> {
             spec.compressed_size,
             spec.expected_size,
         )?;
-        // Every frame is padded or truncated to its expected mip size.
+        // Every frame is padded to its mip size; none is longer.
         frame.resize(spec.expected_size, 0);
         frames.push(frame);
     }
@@ -182,13 +194,7 @@ fn read_frame(
 
     if chunk_count == 0 {
         if compressed_size == 0 {
-            // A raw frame needs at most the mip's own bytes; a record
-            // declaring more must not read (or retain) past the frame.
-            return take(
-                &mut cursor,
-                ftex,
-                (uncompressed_size as usize).min(expected_size),
-            );
+            return take(&mut cursor, ftex, uncompressed_size as usize);
         }
         let packed = take(&mut cursor, ftex, compressed_size as usize)?;
         return inflate(&packed, expected_size);
