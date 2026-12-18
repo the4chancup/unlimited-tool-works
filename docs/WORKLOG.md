@@ -92,7 +92,8 @@ each line saying what it waits on.
   its gates and left 102 mutants alive (`CK08aec2`). Whole-crate runs of both crates have run over the
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
-  and Astra's round over them has run, its rulings next (`A1tcsurv`).
+  and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
+  the loop, with one fix slice owed.
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -140,7 +141,7 @@ each line saying what it waits on.
   joining that loop's. The widgets' first round (`A1uwidgets1`) is ruled, 16 of 21 accepted, one on a real
   input, and its fixes are merged (`a1uwidgets1fix`). Their SWE-2 round (`S1a1uwidgets1fix`) is ruled, 8 of 10
   accepted, none on a real input, which ends that loop; its fixes are merged (`s1uw1fixfix`), and Astra's
-  second round runs (`A2uwidgets1`).
+  second round has run, its rulings next (`A2uwidgets1`).
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - The one SWE-2 round on the review round's grouping (`S1swetrio`) ruled, none of its 7 accepted on a
@@ -3765,10 +3766,17 @@ and no phase closes with one outstanding.
     the glTF drop's repeated `retain`s, fields nothing read, a number atlas's second conversion, and the
     Common materials' `retain` the sidekick of `tcsurv5` found. The lead's fix measures the Upgrade
     DpFileList dialog's renames box as drawn, which was 3.34 points too tall (`tcsurv1`)
-  - [~] **A1tcsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
-    against the code, the lead's fix in `tcsurv1` and the lead's `tcsurvdup` fold (`a4aa47620`) included.
-    Ran 2026-12-18 21:41 to 21:52 in `4cc-studio-temp/review_a1tcsurv` (brief `.tmp/a1tcsurv.md`, report
-    `.tmp/a1tcsurv.report.md` there), its rulings next
+  - [x] **A1tcsurv** 2026-12-18, ruled 22:04: Astra's round over the slices, the exclusions, the lead's
+    fix in `tcsurv1` and the `tcsurvdup` fold, run 21:41 to 21:52 in `4cc-studio-temp/review_a1tcsurv`
+    (report `.tmp/a1tcsurv.report.md`, rulings `.tmp/duck_rulings.md` there and in main's). 43 of 45
+    accepted, none on a real input, so the loop ends: 14 tests that pass on a wrong version beside
+    their mutant, 8 citations, 9 copied scenes, a 120-second wait, and 11 comments or scenes stating
+    what no run does, B44 among them, now ruled equivalent. Its fixes owe no round. The triage rule in
+    CONTRIBUTING's "Mutation runs" now asks for the caller real runs take and the wrong version a
+    person would write
+  - [ ] **a1tcsurvfix** [after A1tcsurv] the accepted concerns' fixes, one slice on SWE-2 Flash Medium
+    in its own worktree, each from its ruling's "weighed:" line; with them, the citation audit's flags
+    on `team_compiler`'s tests (`CITFLAGS`)
   - [x] **tcsurvdup** 2026-12-18, with this line's commit, by the lead: the copied test setup of two
     slices, each scene now built by one helper. The two letter-case picture tests share the renamed
     file's scene (`view/tests/pictures.rs`), the two FTEX portrait tests one compile taking the level
@@ -3894,7 +3902,8 @@ and no phase closes with one outstanding.
       rather than at the next hour: the second Flash Max review before its first concern, the other two
       with findings written. Each is to be resumed on its session then (`.tmp/resume_{swe21,flashmax1,flashmax2}.sh`;
       sessions `little-painter`, `eastern-estimate`, `unleashed-mask`), all on Flash Max: SWE-2.1 is no
-      longer used, so its session goes on as a Flash Max review
+      longer used, so its session goes on as a Flash Max review. Two are resumed at 23:02 and the third
+      once one ends, the trio's own shape: the three at once of 21:02 all stopped within eight minutes
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
@@ -10895,7 +10904,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             (`4cc-studio-temp/sk_s1uw1fixfix/.tmp/perturb_lead_final.out`). Its sidekick found `NOSEANGLE`
           - [~] **A2uwidgets1** [after s1uw1fixfix] Astra's next round on the surface, after the fixes'
             SWE-2 loop: briefed in `4cc-studio-temp/review_a2uwidgets1` at `327f7f660` (`.tmp/duck_brief.md`,
-            the four fix commits' diff), running since 2026-12-18 21:54
+            the four fix commits' diff), ran 2026-12-18 21:54 to 22:05, its rulings next
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
         - [ ] **A1utests1** the Save editor's tests, 12 oldest (2026-11-21 to 11-23, 99 KB)
@@ -11267,6 +11276,11 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to the maintainer's questions page, and an issue that waits on one
 points there.
 
+- [ ] **CITFLAGS** open: the citation audit, run 2026-12-18 22:06 for the first time since
+  2026-12-12 although the runbook asks for it before every review round over code, lists 80 new
+  flags (`snap.out/citations.md`): most in `team_compiler`'s and `export_upgrader`'s tests, the
+  rest in `save_editor`, `studio_core` and `export_grid`. Each is ruled into
+  `scripts/gates/citation_rulings.md`; `team_compiler`'s go with `a1tcsurvfix`, the rest crate by crate
 - [ ] **INDEXW** open: on 2026-12-18 at 12:08, `tend commit --merge sk/tcsurv7` failed with git's
   "fatal: unable to write .git/index" after writing the branch's five files into main's working tree,
   with no merge left in progress. The lead put the five back at HEAD (each equal to the branch's) and

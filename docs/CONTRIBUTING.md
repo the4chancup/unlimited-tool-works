@@ -721,7 +721,11 @@ Requirements:
   equivalent mutant (the mutated code computes the same value; its pattern goes into
   `.cargo/mutants.toml` with the equivalence named, so that file is the list of what the runs no
   longer measure), or unreachable code (a design finding). A survivor with no bucket is a review
-  finding, not a number to accept.
+  finding, not a number to accept. A missing test drives the mutated line through a caller that
+  reaches it in real runs, with the input that caller passes: a mutant whose change no such
+  caller can observe is equivalent. The test also fails on the wrong version a person would
+  write there (the boundary's other side, another order, another field): failing on the
+  mutant alone proves only the mutant.
   What a clean run cannot vouch for: `cargo-mutants` rewrites operators, a `!`, match arms and
   guards, a field, and a function's whole return value; it never edits a literal or removes a
   method call. So the cycle's runs also run five such kinds, which `crates/dev/extra_mutants`
