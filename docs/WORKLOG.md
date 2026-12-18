@@ -94,7 +94,7 @@ each line saying what it waits on.
   its gates and left 102 mutants alive (`CK08aec2`). Whole-crate runs of both crates have run over the
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests under way
-  (`tests`, `tcsurv4`, `tcsurv1`).
+  (`tests`, `tcsurv1`, `tcsurv3`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -3651,15 +3651,19 @@ and no phase closes with one outstanding.
     and nothing reads, a referee arm that repeats the team arm, and a number atlas's fallback conversion. Six
     removals of `ui.close()`, which the search called equivalent, are not: a menu entry picked with
     Enter or Space, or by an accessibility client, closes its menu only through that call
-  - [~] **tests** [after sort] the missing tests and the code that goes, in six slices on SWE-2 Flash
-    Medium, two at a time, as the rulings file lists them
-    - [~] **tcsurv4** how the run's cells merge a run's findings and draw its ring (`run_cells.rs`),
-      in `4cc-studio-temp/sk_tcsurv4`
-    - [~] **tcsurv1** the Upgrade DpFileList dialog's layout, in `4cc-studio-temp/sk_tcsurv1`
+  - [~] **tests** [after sort] the missing tests and the code that goes, in seven slices on SWE-2 Flash
+    Medium, two at a time, as the rulings file lists them (the last one split in two), each brief
+    ready in its worktree under `4cc-studio-temp/sk_<slice>/.tmp/`
+    - [x] **tcsurv4** 2026-12-18 (`1f0239ec6`, the slice `8d052702d`): how the run's cells tell a run's
+      finding from one the check holds, and when a cell's error ring shows (`run_cells.rs`), in two
+      tests. The lead's rerun: each of the 12 wrong versions failed its test, clippy and fmt clean
+    - [~] **tcsurv1** the Upgrade DpFileList dialog's layout
     - [ ] **tcsurv2** the toolbar's menus, the pictures and the live check
-    - [ ] **tcsurv3** `lib.rs`: the settings that start no check, the settings view, Launch PES
+    - [~] **tcsurv3** `lib.rs`: the settings that start no check, the settings view, Launch PES
     - [ ] **tcsurv5** the deep pass and validation
-    - [ ] **tcsurv6** planning, processing and the rest
+    - [ ] **tcsurv6** planning and processing
+    - [ ] **tcsurv7** the reader, the check, the shared IDs record, the test files, the upgrade and the
+      command line
   - [ ] **A1tcsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
     against the code
 - [/] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
