@@ -120,7 +120,7 @@ fn set_open_fill(ctx: &egui::Context, color: egui::Color32) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::widgets::test_support::context;
+    use crate::widgets::test_support::{click_at, context};
 
     /// The result of one frame: the frame's shapes, the rect of the window
     /// the frame reports (`None` when egui showed it not), and whether egui
@@ -211,19 +211,9 @@ mod tests {
         pos: egui::Pos2,
         contents: &mut impl FnMut(&mut egui::Ui),
     ) -> Frame {
-        let button = |pressed| egui::Event::PointerButton {
-            pos,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: egui::Modifiers::NONE,
-        };
-        frame(
-            ctx,
-            vec![egui::Event::PointerMoved(pos), button(true)],
-            None,
-            contents,
-        );
-        frame(ctx, vec![button(false)], None, contents)
+        let [press, release] = click_at(pos);
+        frame(ctx, press, None, contents);
+        frame(ctx, release, None, contents)
     }
 
     /// The dark theme's colours the tests tell apart: the grey egui fills an

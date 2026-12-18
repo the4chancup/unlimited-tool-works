@@ -218,6 +218,7 @@ mod tests {
     use egui::epaint::{ColorMode, Shape};
 
     use super::*;
+    use crate::widgets::test_support::click_at;
 
     /// The selection blue a checked box or selected radio button is filled in.
     const BLUE: egui::Color32 = egui::Color32::from_rgb(0x00, 0x5c, 0x80);
@@ -671,29 +672,22 @@ mod tests {
 
         // A click on the mixed box: a press frame, then the release frame
         // `clicked()` lands on.
-        let at = |label: &str, pressed: bool| {
+        let centre_of = |label: &str| {
             let bounds = checkbox(label).bounds().expect("bounds");
-            let pos = egui::pos2(
+            egui::pos2(
                 ((bounds.x0 + bounds.x1) / 2.0) as f32,
                 ((bounds.y0 + bounds.y1) / 2.0) as f32,
-            );
-            vec![
-                egui::Event::PointerMoved(pos),
-                egui::Event::PointerButton {
-                    pos,
-                    button: egui::PointerButton::Primary,
-                    pressed,
-                    modifiers: egui::Modifiers::default(),
-                },
-            ]
+            )
         };
-        access_frame(&ctx, at("Mixed off", true), &mut draw);
-        let (_, clicked) = access_frame(&ctx, at("Mixed off", false), &mut draw);
+        let [press, release] = click_at(centre_of("Mixed off"));
+        access_frame(&ctx, press, &mut draw);
+        let (_, clicked) = access_frame(&ctx, release, &mut draw);
         assert!(clicked[0], "its response reports the change");
 
         // The same on the mixed box that sat checked: the click unticks it.
-        access_frame(&ctx, at("Mixed on", true), &mut draw);
-        let (_, clicked_on) = access_frame(&ctx, at("Mixed on", false), &mut draw);
+        let [press, release] = click_at(centre_of("Mixed on"));
+        access_frame(&ctx, press, &mut draw);
+        let (_, clicked_on) = access_frame(&ctx, release, &mut draw);
         assert!(clicked_on[1], "its response reports the change");
         assert!(held[0], "the first click ticked the mixed box");
         assert!(!held[1], "the second unticked the checked mixed box");
@@ -912,19 +906,15 @@ mod tests {
             assert!(!first_changed && !second_changed, "no input marks nothing");
         }
         let pos = second_rect.center();
-        let button = |pressed| egui::Event::PointerButton {
-            pos,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: egui::Modifiers::NONE,
-        };
-        frame(vec![egui::Event::PointerMoved(pos), button(true)]);
-        let (first_changed, second_changed, _, _, held) = frame(vec![button(false)]);
+        let [press, release] = click_at(pos);
+        frame(press);
+        let (first_changed, second_changed, _, _, held) = frame(release);
         assert_eq!(held, 1, "the click on the second takes its value");
         assert!(second_changed, "that frame's second response marks it");
         assert!(!first_changed, "the first radio is not the one clicked");
-        frame(vec![egui::Event::PointerMoved(pos), button(true)]);
-        let (first_changed, second_changed, _, _, held) = frame(vec![button(false)]);
+        let [press, release] = click_at(pos);
+        frame(press);
+        let (first_changed, second_changed, _, _, held) = frame(release);
         assert_eq!(held, 1, "the value stays on the second");
         assert!(
             !first_changed && !second_changed,

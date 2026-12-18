@@ -47,6 +47,7 @@ mod tests {
     use egui::accesskit;
 
     use super::*;
+    use crate::widgets::test_support::click_at;
 
     /// The test context: AccessKit on, the app's fonts and style.
     fn window() -> egui::Context {
@@ -102,28 +103,15 @@ mod tests {
         )
     }
 
-    /// The pointer moved to `pos` and the primary button went down (or came
-    /// up) there.
-    fn pointer_at(pos: egui::Pos2, pressed: bool) -> Vec<egui::Event> {
-        vec![
-            egui::Event::PointerMoved(pos),
-            egui::Event::PointerButton {
-                pos,
-                button: egui::PointerButton::Primary,
-                pressed,
-                modifiers: egui::Modifiers::default(),
-            },
-        ]
-    }
-
     /// `label`'s button clicked: two settling frames to place the modal, the
     /// press and release frames; the choice the release frame returned.
     fn click(ctx: &egui::Context, label: &str) -> Option<CloseChoice> {
         let _ = frame(ctx, Vec::new());
         let (_, nodes) = frame(ctx, Vec::new());
         let at = centre(button_bounds(&nodes, label));
-        let _ = frame(ctx, pointer_at(at, true));
-        let (choice, _) = frame(ctx, pointer_at(at, false));
+        let [press, release] = click_at(at);
+        let _ = frame(ctx, press);
+        let (choice, _) = frame(ctx, release);
         choice
     }
 

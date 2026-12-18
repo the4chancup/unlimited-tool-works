@@ -129,6 +129,7 @@ mod tests {
     use super::super::log_panel::LogLine;
     use super::*;
     use crate::events::Severity;
+    use crate::widgets::test_support::click_at;
 
     /// A headless window's context: AccessKit on, the app's fonts and style.
     fn window() -> egui::Context {
@@ -171,20 +172,6 @@ mod tests {
             .iter()
             .find(|node| node.value() == Some(text))
             .and_then(accesskit::Node::bounds)
-    }
-
-    /// The primary button pressed (or released) at `pos`, the pointer moved
-    /// there first.
-    fn pointer_at(pos: egui::Pos2, pressed: bool) -> Vec<egui::Event> {
-        vec![
-            egui::Event::PointerMoved(pos),
-            egui::Event::PointerButton {
-                pos,
-                button: egui::PointerButton::Primary,
-                pressed,
-                modifiers: egui::Modifiers::default(),
-            },
-        ]
     }
 
     /// The four counts a grid summary gives, as `counts` takes them.
@@ -324,8 +311,8 @@ mod tests {
             f64::midpoint(link.x0, link.x1) as f32,
             f64::midpoint(link.y0, link.y1) as f32,
         );
-        for pressed in [true, false] {
-            frame(&ctx, 800.0, pointer_at(pos, pressed), |ui| {
+        for events in click_at(pos) {
+            frame(&ctx, 800.0, events, |ui| {
                 show_strip(ui, &parts, &mut panel);
             });
         }

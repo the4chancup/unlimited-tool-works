@@ -4,6 +4,7 @@ use egui::accesskit::{self, Role, Toggled};
 
 use super::*;
 use crate::events::{Disposition, ExportId, Message, Scope};
+use crate::widgets::test_support::click_at;
 use vtree::ScopePath;
 
 /// A headless window: one egui context with AccessKit on, run a frame at a time
@@ -118,12 +119,6 @@ fn button_at(pos: egui::Pos2, button: egui::PointerButton, pressed: bool) -> Vec
     ]
 }
 
-/// The primary button pressed (or released) at `pos`, the pointer moved there
-/// first.
-fn pointer_at(pos: egui::Pos2, pressed: bool) -> Vec<egui::Event> {
-    button_at(pos, egui::PointerButton::Primary, pressed)
-}
-
 /// A wheel of `delta` points at `pos` (positive scrolls up, negative down), the
 /// pointer moved there first: egui's wheel lands on the scroll area under it.
 fn wheel_at(pos: egui::Pos2, delta: f32) -> Vec<egui::Event> {
@@ -156,8 +151,9 @@ fn click(
     node: &accesskit::Node,
 ) -> Vec<accesskit::Node> {
     let pos = centre(node);
-    window.show(panel, lines, pointer_at(pos, true));
-    window.show(panel, lines, pointer_at(pos, false))
+    let [press, release] = click_at(pos);
+    window.show(panel, lines, press);
+    window.show(panel, lines, release)
 }
 
 /// The panel's resolved id: since egui 0.37 a `Panel` persists its `PanelState` under
@@ -911,9 +907,17 @@ fn the_chevron_collapses_to_the_header_and_the_open_height_survives() {
         .y;
     let start = egui::pos2(400.0, top);
     let end = start - egui::vec2(0.0, 80.0);
-    window.show(&mut panel, &lines, pointer_at(start, true));
+    window.show(
+        &mut panel,
+        &lines,
+        button_at(start, egui::PointerButton::Primary, true),
+    );
     window.show(&mut panel, &lines, vec![egui::Event::PointerMoved(end)]);
-    window.show(&mut panel, &lines, pointer_at(end, false));
+    window.show(
+        &mut panel,
+        &lines,
+        button_at(end, egui::PointerButton::Primary, false),
+    );
     window.idle(&mut panel, &lines);
     let grown = panel_height(&window.ctx, open);
     assert!(
@@ -1326,9 +1330,10 @@ fn a_click_on_a_line_is_reported() {
             }
             _ => on_line_text(&nodes, " at Players/01 - T"),
         };
-        let pressed = respond(&mut window, &mut panel, &lines, pointer_at(at, true));
+        let [press, release] = click_at(at);
+        let pressed = respond(&mut window, &mut panel, &lines, press);
         assert_eq!(pressed.clicked, None, "not before the release, {spot}");
-        let released = respond(&mut window, &mut panel, &lines, pointer_at(at, false));
+        let released = respond(&mut window, &mut panel, &lines, release);
         assert_eq!(released.clicked, Some(1), "the released click, {spot}");
         assert_eq!(released.hovered, Some(1), "the spot is on the line, {spot}");
         assert_eq!(released.help, None);
@@ -1363,8 +1368,9 @@ fn a_filtered_line_s_click_reports_its_index_in_the_log() {
     assert!(!shows(&nodes, "a warning line"));
 
     let at = on_line_text(&nodes, "an error line");
-    respond(&mut window, &mut panel, &lines, pointer_at(at, true));
-    let released = respond(&mut window, &mut panel, &lines, pointer_at(at, false));
+    let [press, release] = click_at(at);
+    respond(&mut window, &mut panel, &lines, press);
+    let released = respond(&mut window, &mut panel, &lines, release);
     assert_eq!(released.clicked, Some(3), "the index in the log");
 }
 
@@ -1402,8 +1408,9 @@ fn a_filtered_line_s_click_reports_its_index_while_the_log_is_paused() {
         "paused with nothing arriving, no jump button"
     );
     let at = on_line_text(&nodes, "error line 1");
-    respond(&mut window, &mut panel, &lines, pointer_at(at, true));
-    let released = respond(&mut window, &mut panel, &lines, pointer_at(at, false));
+    let [press, release] = click_at(at);
+    respond(&mut window, &mut panel, &lines, press);
+    let released = respond(&mut window, &mut panel, &lines, release);
     assert_eq!(released.clicked, Some(3), "the index in the log");
 }
 
@@ -1414,8 +1421,9 @@ fn a_click_on_a_line_s_code_link_opens_the_help_and_is_not_the_line_s_click() {
     let mut window = Headless::new();
     let nodes = window.idle(&mut panel, &lines);
     let at = centre(entry(&nodes, "player_unlisted"));
-    respond(&mut window, &mut panel, &lines, pointer_at(at, true));
-    let released = respond(&mut window, &mut panel, &lines, pointer_at(at, false));
+    let [press, release] = click_at(at);
+    respond(&mut window, &mut panel, &lines, press);
+    let released = respond(&mut window, &mut panel, &lines, release);
     let help = released.help.expect("the help asked for");
     assert_eq!(help.code, "player_unlisted");
     assert_eq!(released.clicked, None);
@@ -1609,8 +1617,9 @@ fn a_long_line_wraps_under_the_text_after_its_head() {
             // A click on the wrapped line's code link asks for the help, and is
             // not the line's click.
             let at = centre(entry(&nodes, &code.code));
-            respond(&mut window, &mut panel, &lines, pointer_at(at, true));
-            let released = respond(&mut window, &mut panel, &lines, pointer_at(at, false));
+            let [press, release] = click_at(at);
+            respond(&mut window, &mut panel, &lines, press);
+            let released = respond(&mut window, &mut panel, &lines, release);
             assert_eq!(
                 released.help.as_ref().map(|help| help.code.as_ref()),
                 Some(code.code.as_ref()),
@@ -1710,8 +1719,9 @@ fn the_chevrons_tooltip_names_the_docks_noun() {
     let nodes = draw(Vec::new());
     assert_eq!(entry(&nodes, "▾").description(), Some("Collapse Live AATF"));
     let at = centre(entry(&nodes, "▾"));
-    draw(pointer_at(at, true));
-    let nodes = draw(pointer_at(at, false));
+    let [press, release] = click_at(at);
+    draw(press);
+    let nodes = draw(release);
     let nodes = if nodes.iter().any(|node| node.label() == Some("▸")) {
         nodes
     } else {
