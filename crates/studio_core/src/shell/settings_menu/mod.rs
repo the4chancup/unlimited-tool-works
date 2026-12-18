@@ -147,7 +147,10 @@ impl SettingsMenu {
     /// The common grid, always shown (no header): one row per field a member edits. A
     /// widget's change writes the common setting under the lock and asks the shell to
     /// save, as every settings change does.
-    #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "every row is drawn in the one `egui::Grid` closure, each reading and writing the one `common` copy a split would have to pass"
+    )]
     fn common_grid(
         &mut self,
         ui: &mut egui::Ui,

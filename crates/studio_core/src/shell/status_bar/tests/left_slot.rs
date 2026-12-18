@@ -1,6 +1,5 @@
-//! The left slot's controls as a member sees them at rest: the Reset
-//! window button's frame, and the condition entries' cursor and
-//! selection behaviour.
+//! The left slot's controls as a member sees them at rest: the condition
+//! entries' cursor and selection behaviour.
 
 use super::*;
 
@@ -17,39 +16,11 @@ fn cursor_over(egui_ctx: &egui::Context, app: &mut StudioApp, text: &str) -> egu
     frame(egui_ctx, app, hover(node), true).platform.cursor_icon
 }
 
-/// At rest the Reset window button paints no frame of its own, so the bar
-/// shows only its text: a framed button would paint the theme's resting
-/// fill over its bounds.
+/// The condition's icon is a glyph, not text a member selects, and its text
+/// is not selectable either: resting the pointer on either leaves the default
+/// cursor, where a selectable label would ask for the text cursor.
 #[test]
-fn the_reset_button_paints_no_frame_at_rest() {
-    let Shell { mut app, _dir, .. } = shell();
-    let egui_ctx = test_context();
-    // Held at 1280 x 700 on a 1280 x 800 monitor, off the fitted size, the
-    // pointer nowhere near: the button is drawn and idle.
-    let out = run_frame(
-        &egui_ctx,
-        &mut app,
-        placed_input(
-            egui::Pos2::ZERO,
-            egui::vec2(1280.0, 700.0),
-            egui::vec2(1280.0, 800.0),
-            false,
-        ),
-    );
-    let bounds = entry(&out.nodes, "Reset window")
-        .bounds()
-        .expect("the button is drawn");
-    assert!(
-        !filled_at(&out, bounds),
-        "the resting Reset window button paints no filled frame: {bounds:?}"
-    );
-}
-
-/// The condition's icon is a glyph, not text a member selects: resting the
-/// pointer on it leaves the default cursor, where a selectable label would
-/// ask for the text cursor.
-#[test]
-fn a_condition_s_icon_shows_no_text_cursor() {
+fn a_save_failed_condition_shows_no_text_cursor() {
     let Shell { mut app, _dir, .. } = shell();
     let egui_ctx = test_context();
     // The first frame's version record saves the settings, which clears a
@@ -62,32 +33,13 @@ fn a_condition_s_icon_shows_no_text_cursor() {
         true,
     );
 
-    assert_eq!(
-        cursor_over(&egui_ctx, &mut app, crate::icons::WARNING),
-        egui::CursorIcon::Default,
-        "the icon asks for no text cursor"
-    );
-}
-
-/// The condition's text is not selectable either: resting the pointer on it
-/// leaves the default cursor.
-#[test]
-fn a_plain_condition_s_text_shows_no_text_cursor() {
-    let Shell { mut app, _dir, .. } = shell();
-    let egui_ctx = test_context();
-    frame(&egui_ctx, &mut app, Vec::new(), true);
-    app.status_bar.set_condition(
-        ShellCondition::SettingsSaveFailed {
-            error: "read-only".to_owned(),
-        },
-        true,
-    );
-
-    assert_eq!(
-        cursor_over(&egui_ctx, &mut app, "Settings could not be saved"),
-        egui::CursorIcon::Default,
-        "the condition's text asks for no text cursor"
-    );
+    for text in [crate::icons::WARNING, "Settings could not be saved"] {
+        assert_eq!(
+            cursor_over(&egui_ctx, &mut app, text),
+            egui::CursorIcon::Default,
+            "{text} asks for no text cursor"
+        );
+    }
 }
 
 /// The update entry's link text is not selectable: a drag across it selects

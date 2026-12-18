@@ -1780,6 +1780,10 @@ ST-SET-05   GIVEN two sessions that read the same settings file, the first havin
                  second then changes `thread_count` too and saves THEN the file holds the
                  second's `thread_count`; GIVEN a key the first session removed from a tool's
                  table WHEN the second saves a change elsewhere THEN the key stays removed
+ST-SET-06   manual  GIVEN the built window on Windows, the selector at PES 2019 and the menu open
+            WHEN `D:\Games\Pro Evolution Soccer 2019` is picked in the system's folder dialog
+                 through the PES folder row's Browse
+            THEN the row's edit shows `D:\Games\Pro Evolution Soccer 20**`, the value stored
 ```
 
 **Status bar and window title**
@@ -1914,6 +1918,10 @@ ST-TTL-03   GIVEN the window focused, two stub tools, the second's view active, 
             THEN the emit requests a repaint, and the next frame's tick drains the event into
                  the first tool's state (its activity ended, the title the second's idle one) without its
                  view being drawn
+ST-TTL-04   manual  GIVEN the built window on Windows, focused, with the Compiler's view active
+            WHEN a compile is started and nothing is touched until it ends
+            THEN its end shows with no input: the run's activity is gone from the status bar,
+                 and the title is the idle one
 ```
 
 **Help**

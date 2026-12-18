@@ -57,6 +57,31 @@ fn labeled(nodes: &[accesskit::Node], label: &str) -> usize {
         .count()
 }
 
+/// The shell over the one stub tool `a` (`A`), its data folder a fresh test
+/// folder, the settings `settings` builds from that folder's path
+/// (`test_settings` for the common case), the settings menu opened on the
+/// gear and its collapsing animation settled: the shell, the egui context
+/// and the settled frame's nodes.
+fn open_menu(
+    settings: impl FnOnce(&Path) -> Settings,
+) -> (Shell, egui::Context, Vec<accesskit::Node>) {
+    let (a, calls_a) = stub("a", "A", None);
+    let dir = TestDir::new(&format!("settings-menu-{}", this_test()));
+    let mut shell = shell_with(
+        settings(dir.path()),
+        vec![a],
+        &[],
+        Some(dir.path().to_path_buf()),
+        vec![calls_a],
+    );
+    shell._dir = Some(dir);
+    let egui_ctx = test_context();
+    let nodes = frame(&egui_ctx, &mut shell.app, Vec::new(), true).nodes;
+    click(&egui_ctx, &mut shell.app, entry(&nodes, SETTINGS_LABEL));
+    let nodes = clock_settled(&egui_ctx, &mut shell.app, 1.0).nodes;
+    (shell, egui_ctx, nodes)
+}
+
 // ST-SET-01
 #[test]
 fn the_gear_opens_the_menu_on_the_active_tools_section_and_resets_each_opening() {
@@ -297,21 +322,8 @@ fn a_threads_change_writes_the_common_setting_and_keeps_the_tool_tables() {
 
 #[test]
 fn a_wheel_notch_over_threads_steps_the_thread_count_by_one() {
-    let dir = TestDir::new("settings_threads_wheel");
-    let (a, calls_a) = stub("a", "A", None);
-    let Shell { mut app, ctx, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let (Shell { mut app, ctx, .. }, egui_ctx, nodes) = open_menu(test_settings);
     assert_eq!(ctx.common().thread_count, 0, "the premise: automatic");
-    let egui_ctx = test_context();
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
     frame(
         &egui_ctx,
         &mut app,
@@ -326,21 +338,8 @@ fn a_wheel_notch_over_threads_steps_the_thread_count_by_one() {
 
 #[test]
 fn an_arrow_up_on_the_threads_box_steps_the_thread_count_by_one() {
-    let dir = TestDir::new("settings_threads_arrow");
-    let (a, calls_a) = stub("a", "A", None);
-    let Shell { mut app, ctx, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let (Shell { mut app, ctx, .. }, egui_ctx, nodes) = open_menu(test_settings);
     assert_eq!(ctx.common().thread_count, 0, "the premise: automatic");
-    let egui_ctx = test_context();
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
     click(
         &egui_ctx,
         &mut app,
@@ -365,25 +364,12 @@ fn an_arrow_up_on_the_threads_box_steps_the_thread_count_by_one() {
 // settings allow `0 < percent <= 100`).
 #[test]
 fn the_memory_cap_row_accepts_a_fraction_of_a_percent() {
-    let dir = TestDir::new("settings_memcap");
-    let (a, calls_a) = stub("a", "A", None);
-    let settings = test_settings(dir.path());
+    let (Shell { mut app, ctx, .. }, egui_ctx, nodes) = open_menu(test_settings);
     assert_ne!(
-        settings.common.memory_cap_percent, 0.5,
+        ctx.common().memory_cap_percent,
+        0.5,
         "the test's pick really changes the setting"
     );
-    let Shell { mut app, ctx, .. } = shell_with(
-        settings,
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
-    let egui_ctx = test_context();
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
     click(
         &egui_ctx,
         &mut app,
@@ -403,20 +389,7 @@ fn the_memory_cap_row_accepts_a_fraction_of_a_percent() {
 // after it as the row's own text.
 #[test]
 fn the_memory_cap_box_holds_the_number_and_the_percent_sign_follows_it() {
-    let dir = TestDir::new("settings_memcap_percent");
-    let (a, calls_a) = stub("a", "A", None);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
-    let egui_ctx = test_context();
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
+    let (_, _, nodes) = open_menu(test_settings);
     let field = widget_on_row(&nodes, "Memory cap", Role::SpinButton);
     let text = field.value().expect("the box shows its value");
     assert!(
@@ -440,29 +413,17 @@ fn the_memory_cap_box_holds_the_number_and_the_percent_sign_follows_it() {
 // typed value writes the common setting.
 #[test]
 fn the_hide_id_rows_write_the_common_settings() {
-    let dir = TestDir::new("settings_hide_ids");
-    let (a, calls_a) = stub("a", "A", None);
-    let settings = test_settings(dir.path());
+    let (Shell { mut app, ctx, .. }, egui_ctx, nodes) = open_menu(test_settings);
     assert_ne!(
-        settings.common.fpc_hide_boots_id, 60,
+        ctx.common().fpc_hide_boots_id,
+        60,
         "the test's pick really changes the setting"
     );
     assert_ne!(
-        settings.common.fpc_hide_gloves_id, 12,
+        ctx.common().fpc_hide_gloves_id,
+        12,
         "the test's pick really changes the setting"
     );
-    let Shell { mut app, ctx, .. } = shell_with(
-        settings,
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
-    let egui_ctx = test_context();
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
     for (label, min, max) in [
         ("FPC hide boots ID", 1.0, 100.0),
         ("FPC hide gloves ID", 11.0, 100.0),
@@ -509,24 +470,11 @@ fn the_hide_id_rows_write_the_common_settings() {
 // `check_for_updates`.
 #[test]
 fn the_update_check_row_writes_the_common_setting() {
-    let dir = TestDir::new("settings_update_rows");
-    let (a, calls_a) = stub("a", "A", None);
-    let Shell { mut app, ctx, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
-    let egui_ctx = test_context();
+    let (Shell { mut app, ctx, .. }, egui_ctx, nodes) = open_menu(test_settings);
     assert!(
         !ctx.common().check_for_updates,
         "the premise the test flips: the check starts off"
     );
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
     let invert = text_node(&nodes, "Invert number scrolling")
         .bounds()
         .expect("the row above is drawn");
@@ -554,22 +502,11 @@ fn the_update_check_row_writes_the_common_setting() {
 // the row's drag range stops at the core count.
 #[test]
 fn opening_the_menu_keeps_a_thread_count_above_the_core_count() {
-    let (a, calls_a) = stub("a", "A", None);
-    let dir = TestDir::new("settings_no_clamp");
-    let mut settings = test_settings(dir.path());
-    settings.common.thread_count = 4096;
-    let Shell { mut app, ctx, .. } = shell_with(
-        settings,
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
-    let egui_ctx = test_context();
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
+    let (Shell { ctx, .. }, _, nodes) = open_menu(|dir| {
+        let mut settings = test_settings(dir);
+        settings.common.thread_count = 4096;
+        settings
+    });
     assert!(has_text(&nodes, "Threads"), "the menu is open");
     assert_eq!(ctx.common().thread_count, 4096);
 }
@@ -647,23 +584,10 @@ fn the_theme_setting_decides_and_a_pick_applies_at_the_next_frame() {
 // shell turns the wheel over number boxes by it from the next frame on.
 #[test]
 fn the_invert_number_scrolling_row_writes_the_setting_and_turns_the_wheel() {
-    let dir = TestDir::new("settings_invert_wheel");
-    let (a, calls_a) = stub("a", "A", None);
-    let Shell { mut app, ctx, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    let (Shell { mut app, ctx, .. }, egui_ctx, nodes) = open_menu(test_settings);
     assert!(!ctx.common().invert_number_scrolling, "the premise: off");
     assert_eq!(ctx.common().thread_count, 0, "the premise: automatic");
-    let egui_ctx = test_context();
     egui_ctx.all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
     let theme = text_node(&nodes, "Theme")
         .bounds()
         .expect("Theme has bounds");
@@ -852,20 +776,7 @@ fn a_path_row_edit_survives_the_window_losing_focus() {
 // `rfd`'s native dialog, so the test sees the button, never a click.
 #[test]
 fn a_path_row_draws_browse_right_of_the_edit() {
-    let dir = TestDir::new("settings_browse");
-    let (a, calls_a) = stub("a", "A", None);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
-    let egui_ctx = test_context();
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
+    let (_, _, nodes) = open_menu(test_settings);
     let edit = widget_on_row(&nodes, "PES folder", Role::TextInput);
     let browse = widget_on_row(&nodes, "PES folder", Role::Button);
     assert_eq!(browse.label(), Some("Browse"));
@@ -881,20 +792,7 @@ fn a_path_row_draws_browse_right_of_the_edit() {
 // 7 under a field's box, 8 under another square and 7 above the next field.
 #[test]
 fn the_common_fields_stand_24_apart_and_the_checkboxes_squares_8() {
-    let dir = TestDir::new("settings_row_gaps");
-    let (a, calls_a) = stub("a", "A", None);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
-    let egui_ctx = test_context();
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
+    let (_, _, nodes) = open_menu(test_settings);
     let field = |label: &str, role: Role| {
         let bounds = widget_on_row(&nodes, label, role)
             .bounds()
@@ -906,14 +804,11 @@ fn the_common_fields_stand_24_apart_and_the_checkboxes_squares_8() {
         let y = f64::from(centre(node).y);
         (y - 7.0, y + 7.0)
     };
-    let folder_per_version = square(
-        nodes
-            .iter()
-            .find(|node| {
-                node.role() == Role::CheckBox && node.label() == Some("A folder per version")
-            })
-            .expect("the folder toggle"),
-    );
+    let toggle = nodes
+        .iter()
+        .find(|node| node.role() == Role::CheckBox && node.label() == Some("A folder per version"))
+        .expect("the folder toggle");
+    let folder_per_version = square(toggle);
     let rows = [
         ("PES version", field("PES version", Role::ComboBox)),
         ("PES folder", field("PES folder", Role::TextInput)),
@@ -948,6 +843,17 @@ fn the_common_fields_stand_24_apart_and_the_checkboxes_squares_8() {
         "Invert number scrolling",
         "Check for updates",
     ];
+    // The "A folder per version" toggle has no label of its own, and an empty
+    // one keeps it in the fields' column: without it a member would see the
+    // toggle under the labels, out of line with every checkbox below it.
+    assert_eq!(
+        toggle.bounds().expect("the toggle has bounds").x0,
+        widget_on_row(&nodes, "Invert number scrolling", Role::CheckBox)
+            .bounds()
+            .expect("the checkbox has bounds")
+            .x0,
+        "the folder toggle stands in the fields' column with the checkboxes"
+    );
     for pair in rows.windows(2) {
         let ((upper, (_, upper_bottom)), (lower, (lower_top, _))) = (pair[0], pair[1]);
         let expected = match (squares.contains(&upper), squares.contains(&lower)) {
@@ -973,22 +879,11 @@ fn a_menu_pick_writes_pes_version_and_spends_the_auto_switch() {
             exe: None,
         }]
     }
-    let (a, calls_a) = stub("a", "A", None);
-    let dir = TestDir::new("settings_pick");
-    let mut settings = test_settings(dir.path());
-    settings.common.pes_version = PesVersion::Pes19;
-    let Shell { mut app, ctx, .. } = shell_with(
-        settings,
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
-    let egui_ctx = test_context();
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
+    let (Shell { mut app, ctx, .. }, egui_ctx, nodes) = open_menu(|dir| {
+        let mut settings = test_settings(dir);
+        settings.common.pes_version = PesVersion::Pes19;
+        settings
+    });
     click(
         &egui_ctx,
         &mut app,
@@ -1081,21 +976,8 @@ fn a_notice_with_open_settings_opens_the_menu_on_the_active_tool() {
 // draft's `sRow`).
 #[test]
 fn a_row_labels_tooltip_leads_with_the_settings_key() {
-    let (a, calls_a) = stub("a", "A", None);
-    let dir = TestDir::new("settings_tooltip");
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
-    let egui_ctx = test_context();
+    let (Shell { mut app, .. }, egui_ctx, nodes) = open_menu(test_settings);
     egui_ctx.all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
     // The gear click leaves the pointer on the rail, the sidebar's overlay
     // open over the menu's left edge on the test's 800-point screen (the app
     // lays out at least 1280 points wide, where the two never meet); resting
@@ -1512,20 +1394,7 @@ fn every_path_edit_shows_steams_pes_2019_folder_whole() {
 // margin.
 #[test]
 fn the_menu_starts_its_grid_12_under_the_title_and_ends_in_close_at_the_right() {
-    let dir = TestDir::new("settings_window");
-    let (a, calls_a) = stub("a", "A", None);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
-    let egui_ctx = test_context();
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
+    let (_, egui_ctx, nodes) = open_menu(test_settings);
     let outer = egui_ctx
         .memory(|memory| memory.area_rect(egui::Id::unique("settings-menu")))
         .expect("the menu's modal has an area");
@@ -1557,20 +1426,7 @@ fn the_menu_starts_its_grid_12_under_the_title_and_ends_in_close_at_the_right() 
 // its longest label exactly the room between the side padding and the arrow.
 #[test]
 fn the_menu_s_dropdowns_are_as_wide_as_their_longest_choice() {
-    let dir = TestDir::new("settings_combo_width");
-    let (a, calls_a) = stub("a", "A", None);
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
-    let egui_ctx = test_context();
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
+    let (_, egui_ctx, nodes) = open_menu(test_settings);
     let style = egui_ctx.global_style();
     let spacing = &style.spacing;
     let font = egui::TextStyle::Button.resolve(&style);
