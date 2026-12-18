@@ -317,6 +317,7 @@ fn every_embedded_ruleset_round_trips() {
         ("vgl27", include_str!("../../rulesets/vgl27.rhai")),
         ("vtl10", include_str!("../../rulesets/vtl10.rhai")),
         ("vtl11", include_str!("../../rulesets/vtl11.rhai")),
+        ("vtl12f", include_str!("../../rulesets/vtl12f.rhai")),
     ] {
         let ruleset =
             Ruleset::from_data_block(text).unwrap_or_else(|error| panic!("{name}: {error}"));

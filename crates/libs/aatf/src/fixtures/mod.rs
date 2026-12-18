@@ -315,6 +315,7 @@ fn player_tier_is_none_exactly_where_check_team_reports_no_tier() {
         ("vgl27", include_str!("../../rulesets/vgl27.rhai")),
         ("vtl10", include_str!("../../rulesets/vtl10.rhai")),
         ("vtl11", include_str!("../../rulesets/vtl11.rhai")),
+        ("vtl12f", include_str!("../../rulesets/vtl12f.rhai")),
         ("dbc7", include_str!("../../rulesets/dbc7.rhai")),
     ] {
         let rules = Rules::from_data_block(block).unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -363,6 +364,7 @@ fn team_reading_names_the_system_check_team_reads_the_team_under() {
         ("vgl27", include_str!("../../rulesets/vgl27.rhai")),
         ("vtl10", include_str!("../../rulesets/vtl10.rhai")),
         ("vtl11", include_str!("../../rulesets/vtl11.rhai")),
+        ("vtl12f", include_str!("../../rulesets/vtl12f.rhai")),
         ("dbc7", include_str!("../../rulesets/dbc7.rhai")),
     ] {
         let rules = Rules::from_data_block(block).unwrap_or_else(|e| panic!("{name}: {e}"));

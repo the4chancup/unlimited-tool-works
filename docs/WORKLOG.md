@@ -10089,7 +10089,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       the maintainer's questions page, card `vtl12f-stricter-editor`; until the answer, the data
       block keeps them
     - [~] **data** `rulesets/vtl12f.rhai`, the lead's by hand, with its fixtures; VTL10 to the tests;
-      its review round reads the Coverage table beside it
+      its review round reads the Coverage table beside it. The data block is committed with its own
+      logo (the page's, 84 pixels high, `vtl12f.png`), and the four `aatf` tests that read every
+      embedded ruleset read it too. The drafts show it: a template before VTL11 in the Ruleset
+      editor's, a ruleset before VTL11 in the Save editor's, VTL10 gone from both lists. Not yet a
+      template nor in the Save editor's list in the build: its fixtures and that wiring are briefed
+      next
     - [ ] **parity** the data block against VTLEditor's checker on PES 2021 saves
   - [ ] **PES21GAME** the Save editor fully tested against PES 2021 in the game (the maintainer,
     2026-12-18; plan `core/development_plan.md` "Release 0.1.0"), ready by 2027-01-03: every edit it

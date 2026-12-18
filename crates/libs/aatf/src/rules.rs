@@ -518,6 +518,11 @@ mod tests {
                 "https://implyingrigged.info/wiki//vg/_League_25",
             ),
             (
+                "vtl12f",
+                include_str!("../rulesets/vtl12f.rhai"),
+                "https://implyingrigged.info/wiki//vt/_League_12_Friendlies",
+            ),
+            (
                 "vtl11",
                 include_str!("../rulesets/vtl11.rhai"),
                 "https://implyingrigged.info/wiki//vt/_League_11",
@@ -782,6 +787,7 @@ mod tests {
             ("vgl27", include_str!("../rulesets/vgl27.rhai")),
             ("vtl10", include_str!("../rulesets/vtl10.rhai")),
             ("vtl11", include_str!("../rulesets/vtl11.rhai")),
+            ("vtl12f", include_str!("../rulesets/vtl12f.rhai")),
             ("dbc7", include_str!("../rulesets/dbc7.rhai")),
         ] {
             let mut rules = Rules::from_data_block(block).unwrap_or_else(|e| panic!("{name}: {e}"));

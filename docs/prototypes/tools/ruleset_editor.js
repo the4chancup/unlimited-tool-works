@@ -486,89 +486,90 @@ fn custom_checks(team) {
 }`,
 };
 
-// crates/libs/aatf/rulesets/vtl10.rhai
-const VTL10 = {
-  schema: 1, name: "/vt/ League 10", page: "https://implyingrigged.info/wiki//vt/_League_10",
-  logo: "assets/logos/vtl10.png",
+// crates/libs/aatf/rulesets/vtl12f.rhai
+const VTL12F = {
+  schema: 1, name: "/vt/ League 12 Friendlies",
+  page: "https://implyingrigged.info/wiki//vt/_League_12_Friendlies",
+  logo: "assets/logos/vtl12f.png",
   stats: { rating: ["clearing"], at_most: [] },
   tiers: [
-    tier("gold", "Gold", 2, 99, 8, 1, 4, 6, { com: 2 },
-      { when: { height_min: 194, height_max: 194, ranges: { swerve: [99, 99] } },
-        stats: { place_kicking: 96, defensive_prowess: 58 },
-        min_cards: 3, a_positions: 2 }),
-    tier("silver", "Silver", 3, 92, 8, 1, 4, 7, { com: 2 },
-      { when: { height_min: 194, height_max: 194, ranges: { swerve: [92, 92] } },
-        stats: { attacking_prowess: 95, place_kicking: 88, defensive_prowess: 56,
-          ball_winning: 88, stamina: 95, aggression: 88 },
-        min_cards: 3, a_positions: 3 }),
-    tier("regular", "Regular", 10, 77, 4, 1, 4, 7, { com: 1 },
-      { when: { any: [{ height_min: 178, height_max: 178 },
-                      { height_min: 180, height_max: 180 }] },
+    tier("gold", "Gold", 2, 99, 8, 1, 4, 8, { com: 3 },
+      { when: { height_min: 197, height_max: 197, ranges: { swerve: [99, 99] } },
+        stats: { place_kicking: 93, defensive_prowess: 55, ball_winning: 93,
+          speed: 93, explosive_power: 93, physical_contact: 93, stamina: 93 },
+        min_cards: 3, a_positions: 1, name_color: "cc9900ff" }),
+    tier("silver", "Silver", 3, 88, 8, 1, 4, 8, { com: 2 },
+      { when: { height_min: 192, height_max: 192, ranges: { swerve: [88, 88] } },
+        stats: { heading: 95, defensive_prowess: 66, jump: 95, tight_possession: 95 },
+        min_cards: 3, a_positions: 1, name_color: "51bbc4ff" }),
+    tier("regular", "Regular", 8, 77, 4, 1, 4, 8, { com: 1 },
+      { when: { height_min: 180, height_max: 180 },
         stats: { attacking_prowess: 87, ball_control: 87, dribbling: 87,
-          low_pass: 87, lofted_pass: 92, finishing: 97,
-          place_kicking: 70, swerve: 87, defensive_prowess: 73,
-          ball_winning: 68, kicking_power: 87, explosive_power: 73,
-          physical_contact: 68, jump: 67, goalkeeping: 75,
-          catching: 70, reflexes: 73, coverage: 73, stamina: 55,
-          tight_possession: 87, aggression: 92 },
+          low_pass: 87, lofted_pass: 87, finishing: 87,
+          place_kicking: 70, swerve: 87, ball_winning: 72,
+          kicking_power: 87, physical_contact: 72, jump: 72,
+          catching: 70, reflexes: 73, coverage: 73, stamina: 67,
+          tight_possession: 87, aggression: 95 },
         min_cards: 3, a_positions: 2 }),
-    tier("buffed", "Buffed", 8, 77, 4, 1, 4, 7, { com: 1 },
-      { when: { height_min: 188, height_max: 188 },
+    tier("buffed", "Buffed", 10, 77, 4, 1, 4, 8, { com: 1 },
+      { when: { height_min: 185, height_max: 185 },
         stats: { attacking_prowess: 92, ball_control: 87, dribbling: 92,
-          low_pass: 87, lofted_pass: 87, finishing: 92,
-          place_kicking: 70, swerve: 87, defensive_prowess: 53,
-          ball_winning: 68, kicking_power: 92, speed: 88,
-          explosive_power: 88, body_control: 88, physical_contact: 88,
-          goalkeeping: 75, catching: 70, reflexes: 73, coverage: 73,
-          stamina: 60, tight_possession: 87, aggression: 87 },
-        min_cards: 3, a_positions: 1 }),
+          low_pass: 87, lofted_pass: 87, finishing: 87,
+          place_kicking: 70, swerve: 87, defensive_prowess: 47,
+          ball_winning: 60, kicking_power: 92, speed: 92,
+          explosive_power: 92, body_control: 92, catching: 70,
+          reflexes: 73, coverage: 73, stamina: 62,
+          tight_possession: 87, aggression: 87 },
+        min_cards: 3, a_positions: 2 }),
   ],
   card_groups: {},
   heights: { brackets: [], systems: [] },
   universal: {
     registered_position_a: true, fielded_at_a: [], no_b_ratings: true,
     b_uses_a_allowance: false, gk_not_second_a: true, age: [15, 50],
-    weight: { floor: 30, below: 129, above: 81 }, captain_required: false,
-    min_goalkeepers: 2, max_skill_cards: 12, max_com_styles: 5,
+    weight: { floor: 30, below: 129, above: 81 }, captain_required: true,
+    min_goalkeepers: 2, max_skill_cards: 15, max_com_styles: 5,
   },
   specials: [
-    special("The free skills", {}, { free_cards: [
-      "scissors_feint", "flip_flap", "marseille_turn", "sombrero",
-      "cut_behind_and_turn", "scotch_move", "acrobatic_finishing",
-      "heel_trick", "first_time_shot", "malicia", "double_touch",
-      "crossover_turn", "step_on_skill"] }),
+    special("The trick cards are free", {}, { free_cards: [
+      "scissors_feint", "flip_flap", "sombrero", "marseille_turn",
+      "scotch_move", "crossover_turn", "step_on_skill", "heading",
+      "heel_trick", "acrobatic_finishing", "first_time_shot", "rabona",
+      "no_look_pass", "malicia"] }),
     special("The pass skills are free to non-medals", { tiers: ["regular", "buffed"] },
-      { free_cards: ["one_touch_pass", "weighted_pass", "pinpoint_crossing"] }),
+      { free_cards: ["one_touch_pass", "pinpoint_crossing"] }),
     special("The captain's Captaincy card is free", { captain: true },
       { free_cards: ["captaincy"] }),
-    special("Incisive Run and Long Ranger are free COM styles", {},
-      { free_cards: ["incisive_run", "long_ranger"] }),
+    special("Trickster is a free COM style", {}, { free_cards: ["trickster"] }),
     special("Malicia is required", {}, { require_cards: ["malicia"] }),
+    special("The GK Penalty Specialist card is banned", { holds: ["gk_penalty_specialist"] },
+      { forbid: "The GK Penalty Specialist card is banned" }),
     special("Regulars cannot be captain", { tiers: ["regular", "buffed"], captain: true },
       { forbid: "Regulars can't be captain" }),
     special("Medals cannot be goalkeepers", { tiers: ["gold", "silver"], positions: ["GK"] },
       { forbid: "Medals cannot play as GK" }),
-    special("188cm players have no A at CB or GK", { tiers: ["buffed"], rated_a_at: ["CB", "GK"] },
-      { forbid: "188cm players may not have an A-position at CB or GK" }),
+    special("185cm players have no A at GK", { tiers: ["buffed"], rated_a_at: ["GK"] },
+      { forbid: "185cm players may not have an A-position at GK" }),
     special("A goalkeeper's form is 8", { tiers: ["regular"], positions: ["GK"] },
       { form: 4 }),
-    special("Regular goalkeepers are 180cm",
-      { tiers: ["regular"], positions: ["GK"], height_min: 178, height_max: 178 },
-      { forbid: "Regular goalkeepers must be 180cm" }),
-    special("Outfield regulars are 178cm",
-      { tiers: ["regular"], height_min: 180, height_max: 180, not: { positions: ["GK"] } },
-      { forbid: "Outfield regulars must be 178cm" }),
-    special("Buffed wingbacks are 2/2 weak foot", { tiers: ["buffed"], rated_a_at: ["LB", "RB"] },
+    special("A goalkeeper has no second A position", { positions: ["GK"] },
+      { max_a_positions: 1 }),
+    special("Medals playing Goal Poacher, Box-to-Box or Anchor Man are 2/2 weak foot",
+      { tiers: ["gold", "silver"], playing_styles: ["goal_poacher", "box_to_box", "anchor_man"] },
       { weak_foot: { usage: 2, accuracy: 2 } }),
+    ...[["CB", ["LB", "RB"]], ["LB", ["CB", "RB"]], ["RB", ["CB", "LB"]],
+      ["DMF", ["CMF", "LMF", "RMF", "AMF"]], ["CMF", ["DMF", "LMF", "RMF", "AMF"]],
+      ["LMF", ["DMF", "CMF", "RMF", "AMF"]], ["RMF", ["DMF", "CMF", "LMF", "AMF"]],
+      ["AMF", ["DMF", "CMF", "LMF", "RMF"]],
+      ["LWF", ["RWF", "SS", "CF"]], ["RWF", ["LWF", "SS", "CF"]],
+      ["SS", ["LWF", "RWF", "CF"]], ["CF", ["LWF", "RWF", "SS"]]].map(([at, from]) =>
+      special(`A medal's A at ${at} is free within his colour`,
+        { tiers: ["gold", "silver"], positions: from, rated_a_at: [at] }, { a_positions: 1 })),
   ],
-  team_settings: [
-    tset("No man marking on PES 16", { versions: [16], man_marking: false }),
-    tset("PES 16 support settings", { versions: [16], auto_substitution: false,
-      auto_offside_trap: false, auto_preset_change: false }),
-  ],
+  team_settings: [],
   suggestions: [],
   custom_checks: `// What the schema cannot carry: the goalkeeper maximum (min_goalkeepers is a floor), and the
-// 188cm players' registered positions — at most two, and no 178cm player may share one.
+// 185cm players' registered positions, which no 180cm player may share.
 fn custom_checks(team) {
     let found = [];
     let goalkeepers = 0;
@@ -578,26 +579,16 @@ fn custom_checks(team) {
     if goalkeepers > 2 {
         found.push(#{ kind: "Custom", text: "More than two goalkeepers" });
     }
-    // The 188cm players' registered positions, in first-seen order.
     let positions = [];
     for player in team.players {
-        if player.height == 188 && player.position != () && !(player.position in positions) {
+        if player.height == 185 && player.position != () {
             positions.push(player.position);
         }
     }
-    if positions.len() > 2 {
-        found.push(#{ kind: "Custom", text: "Too many registered positions with 188cm players. Maximum is 2" });
-    }
-    // The 178cm players at one of the first two of those positions.
-    let theirs = [];
-    for position in positions {
-        if theirs.len() == 2 { break; }
-        theirs.push(position);
-    }
     for player in team.players {
-        if player.height == 178 && player.position in theirs {
+        if player.height == 180 && player.position in positions {
             found.push(#{ kind: "Custom",
-                          text: "A 178cm player shares a 188cm player's registered position",
+                          text: "A 180cm player shares a 185cm player's registered position",
                           slot: player.slot });
         }
     }
@@ -833,7 +824,7 @@ let previousLines = [];
 // The link's `ruleset` values, one per loadable template; each entry builds
 // the object to load (the blank and the custom-check sample are made on ask).
 const TEMPLATES = { autumn26: () => AUTUMN26, spring26: () => SPRING26,
-  vgl27: () => VGL27, vgl26: () => VGL26, vtl11: () => VTL11, vtl10: () => VTL10,
+  vgl27: () => VGL27, vgl26: () => VGL26, vtl12f: () => VTL12F, vtl11: () => VTL11,
   dbc7: () => DBC7, clouds: () => CLOUDS, blank: () => blank(),
   "custom-check": () => Object.assign(clone(AUTUMN26),
     { name: "4cc Autumn 26 + custom check", custom_checks: CUSTOM_SAMPLE }) };
@@ -1512,8 +1503,8 @@ function startBody() {
     button("4cc Spring 26", () => loadTemplate("spring26")),
     button("/vg/ League 27", () => loadTemplate("vgl27")),
     button("/vg/ League 26", () => loadTemplate("vgl26")),
+    button("/vt/ League 12 Friendlies", () => loadTemplate("vtl12f")),
     button("/vt/ League 11", () => loadTemplate("vtl11")),
-    button("/vt/ League 10", () => loadTemplate("vtl10")),
     button("Divegrass Before Christmas 7", () => loadTemplate("dbc7")),
     button("Clouds' proposal, every item (from VGL26)", () => loadTemplate("clouds")),
     button("Blank: one tier, no height brackets, universal rules set", () => loadTemplate("blank")),

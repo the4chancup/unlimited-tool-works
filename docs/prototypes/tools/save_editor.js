@@ -3069,6 +3069,38 @@ const RULESETS = {
         { id: "red", quotas: { giga: 0, giant: 0, tall: 10, mid: 7, manlet: 6 } }],
       allowance: (p, tier, system) => p.height === 189 && (p.positions.registered === "GK"
         || (system === "red" && tier === "regular" && p.positions.registered === "CB")) ? 4 : 0 } },
+  vtl12f: { label: "/vt/ League 12 Friendlies", logo: "assets/logos/vtl12f.png",
+    page: "https://implyingrigged.info/wiki//vt/_League_12_Friendlies", tiers: [
+    { id: "gold", label: "Gold", rate: 99, form: 8, injury_resistance: 1, weak_foot: { usage: 4, accuracy: 4 },
+      stats: { place_kicking: 93, defensive_prowess: 55, ball_winning: 93, speed: 93, explosive_power: 93,
+        physical_contact: 93, stamina: 93 },
+      name_color: "cc9900ff",
+      cards: 8, a_positions: 1, free: { com: 3 } },
+    { id: "silver", label: "Silver", rate: 88, form: 8, injury_resistance: 1, weak_foot: { usage: 4, accuracy: 4 },
+      stats: { heading: 95, defensive_prowess: 66, jump: 95, tight_possession: 95 },
+      name_color: "51bbc4ff",
+      cards: 8, a_positions: 1, free: { com: 2 } },
+    { id: "regular", label: "Regular", rate: 77, form: 4, injury_resistance: 1, weak_foot: { usage: 4, accuracy: 4 },
+      stats: { attacking_prowess: 87, ball_control: 87, dribbling: 87, low_pass: 87, lofted_pass: 87,
+        finishing: 87, place_kicking: 70, swerve: 87, ball_winning: 72, kicking_power: 87,
+        physical_contact: 72, jump: 72, catching: 70, reflexes: 73, coverage: 73, stamina: 67,
+        tight_possession: 87, aggression: 95 },
+      cards: 8, a_positions: 2, free: { com: 1 } },
+    { id: "buffed", label: "Buffed", rate: 77, form: 4, injury_resistance: 1, weak_foot: { usage: 4, accuracy: 4 },
+      stats: { attacking_prowess: 92, ball_control: 87, dribbling: 92, low_pass: 87, lofted_pass: 87,
+        finishing: 87, place_kicking: 70, swerve: 87, defensive_prowess: 47, ball_winning: 60,
+        kicking_power: 92, speed: 92, explosive_power: 92, body_control: 92, catching: 70,
+        reflexes: 73, coverage: 73, stamina: 62, tight_possession: 87, aggression: 87 },
+      cards: 8, a_positions: 2, free: { com: 1 } },
+  ],
+    free_specials: [
+      { card: "scissors_feint" }, { card: "flip_flap" }, { card: "sombrero" }, { card: "marseille_turn" },
+      { card: "scotch_move" }, { card: "crossover_turn" }, { card: "step_on_skill" }, { card: "heading" },
+      { card: "heel_trick" }, { card: "acrobatic_finishing" }, { card: "first_time_shot" },
+      { card: "rabona" }, { card: "no_look_pass" }, { card: "malicia" },
+      { card: "one_touch_pass", tiers: ["regular", "buffed"] },
+      { card: "pinpoint_crossing", tiers: ["regular", "buffed"] },
+      { card: "captaincy", captain: true }, { card: "trickster" } ] },
   vtl11: { label: "/vt/ League 11", logo: "assets/logos/vtl11.png",
     page: "https://implyingrigged.info/wiki//vt/_League_11", tiers: [
     { id: "gold", label: "Gold", rate: 99, form: 8, injury_resistance: 1, weak_foot: { usage: 4, accuracy: 4 },
@@ -3175,6 +3207,7 @@ const RULESETS = {
       "sombrero", "crossover_turn", "cut_behind_and_turn", "scotch_move",
       "step_on_skill", "rabona", "no_look_pass", "malicia"] },
     free_specials: [ { card: "heading" }, { card: "captaincy", captain: true } ] },
+  // Not built in since VTL12 Friendlies (rulesets/vtl10.rhai, a test ruleset).
   vtl10: { label: "/vt/ League 10", logo: "assets/logos/vtl10.png",
     page: "https://implyingrigged.info/wiki//vt/_League_10", tiers: [
     { id: "gold", label: "Gold", rate: 99, form: 8, injury_resistance: 1, weak_foot: { usage: 4, accuracy: 4 },
@@ -3226,7 +3259,7 @@ const RULESETS = {
     free_specials: [ { card: "captaincy", captain: true } ] },
 };
 // The rulesets built into the binary, in the dropdown's order.
-const EMBEDDED = ["official", "spring26", "vgl27", "vgl26", "vtl11", "vtl10", "dbc7"];
+const EMBEDDED = ["official", "spring26", "vgl27", "vgl26", "vtl12f", "vtl11", "dbc7"];
 // What the draft's stand-in for the file picker offers to Import rules file:
 // a clean file, one named like a built-in ruleset, and two the loader refuses
 // (8.5's broken samples, their findings as Rules::load reports them).
@@ -8994,6 +9027,7 @@ function recognizedTier(p, rs) {
 // `suggestions` list names, and only where the faked arithmetic reads them.
 RULESETS.official.suggestions = ["cards", "tricks", "com", "weak_foot", "injury_resistance"];
 RULESETS.dbc7.suggestions = [];
+RULESETS.vtl12f.suggestions = [];
 RULESETS.vtl11.suggestions = [];
 RULESETS.vgl27.suggestions = ["cards", "com", "a_positions", "weak_foot", "free_cards"];
 RULESETS.vgl26.suggestions = ["cards", "com", "a_positions", "weak_foot", "free_cards"];

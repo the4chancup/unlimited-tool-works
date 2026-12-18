@@ -37,7 +37,7 @@ plan](core/README.md).
 
 - *New from template*, where the template is one of the embedded rulesets
   (`spec/aatf_rules.md` "Embedded rulesets": the latest two of the 4cc, VGL and VTL, Autumn 26
-  first: Autumn 26, Spring 26, VGL27, VGL26, VTL11, VTL10), then DBC7, then **Blank**;
+  first: Autumn 26, Spring 26, VGL27, VGL26, VTL12 Friendlies, VTL11), then DBC7, then **Blank**;
 - *Random*, in three flavors (see "Randomize");
 - *Open file*.
 
@@ -394,8 +394,8 @@ RE-GUI-01  GIVEN the tool opened with no document
            THEN it is drawn under the toolbar, in the middle of the area left, framed and
                 titled as the dialog is, with no Close, and the sidebar still switches tools;
                 the toolbar's Save, Save as… and New from template… are disabled and it draws
-                no name and no Show preview; the page offers New from template with Autumn 26, Spring 26, VGL27, VGL26, VTL11,
-                VTL10, DBC7 and Blank in that order; Random with Sensible, Weird and Crazy; Open
+                no name and no Show preview; the page offers New from template with Autumn 26, Spring 26, VGL27, VGL26,
+                VTL12 Friendlies, VTL11, DBC7 and Blank in that order; Random with Sensible, Weird and Crazy; Open
                 file; and the recent files, newest first; GIVEN two files opened in turn, or
                 one opened and one saved, and the tool restarted THEN the later heads the
                 recent files and the earlier follows; GIVEN a listed file deleted THEN it is
@@ -405,7 +405,7 @@ RE-GUI-02  GIVEN the start page
            THEN a document of the template's name (Blank's is "New ruleset"), never saved and with
                 no unsaved changes (no mark beside its name), opens on
                 General, the rail lists General, Tiers, Heights, Cards, Universal rules,
-                Specials, Suggestions, Custom checks (VTL11 and VTL10 alone: the others' files
+                Specials, Suggestions, Custom checks (VTL12 Friendlies and VTL11 alone: the others' files
                 carry only the empty stub) and Summary in that order, no rail entry carries a
                 problem mark, and Save as writes a file that check-aatf loads and whose ruleset
                 equals the template's
