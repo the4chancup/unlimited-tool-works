@@ -50,8 +50,8 @@ each line saying what it waits on.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
   tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
-  the other widgets. The help window's are being written (`mutcore4`), its tests moved to a file
-  of their own first. The rest follow, and Astra's round over them all comes after the last.
+  the other widgets. The help window's are being written (`mutcore4`, its `gaps`), its tests
+  moved to a file of their own first. The rest follow, and Astra's round over them all comes after the last.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader is
   being run over its sample files cut short and with bytes changed, to list where it panics
   (`census`).
@@ -3559,6 +3559,11 @@ and no phase closes with one outstanding.
         scratch script for `mutcore3b`. Each of seven wrong versions of the script failed its
         tests (`.tmp/lead/perturb_movetests.py`), which pass on Windows and Linux
         - [ ] **S1movetool** its one SWE-2 round (a script)
+      - [~] **gaps** the fourteen tests, and B15 and B16 settled by a run, on SWE-2 Flash Medium
+        (`4cc-studio-temp/sk_mutcore4/.tmp/brief_mutcore4.md`), in three new files of
+        `help_window/tests/` by concern, since `tests.rs` is past the length for one
+      - [ ] **split** `help_window/tests.rs`'s 69 older tests moved by concern into `tests/` as a
+        pure move, when a change next touches them (CONTRIBUTING "Placement")
     - [ ] **mutcore5** the sidebar's twelve, and one to settle
     - [ ] **mutcore6** the status bar's nine, with `shell/mod.rs`, the report and the window's size
   - [x] **exclude** 2026-12-18: 23 exclusions, written by the lead in `.cargo/mutants.toml` and
