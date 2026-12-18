@@ -50,8 +50,8 @@ each line saying what it waits on.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
   tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
-  the other widgets, the help window and the sidebar. The status bar's are next (`mutcore6`), and
-  Astra's round over them all comes after them.
+  the other widgets, the help window, the sidebar and the status bar. Astra's round over them all
+  is next.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader is
   being run over its sample files cut short and with bytes changed, to list where it panics
   (`census`).
@@ -3523,7 +3523,8 @@ and no phase closes with one outstanding.
     (`.tmp/lead/mutcore_rulings.md`). 90 get a test and 24 an exclusion. 3 are settled by a run
     in their slice. 2 timeouts are caught already, since each makes a loop that never ends. 6 are
     no gap in the tests: code of another system than the one their shard ran on
-  - [~] **tests** the missing tests, in slices by file group
+  - [/] **tests** the missing tests, in slices by file group: every slice merged, `mutcore4`'s
+    review round and its deferred split still open
     - [x] **mutcore1** 2026-12-18 (`c92dc4e47`): the settings menu's seven, by three tests in
       `settings_menu/tests/common_rows.rs`. The lead planted each wrong version and saw its test
       fail, and ran the slice's checks, since the sidekick's run was cut short before its
@@ -3580,8 +3581,20 @@ and no phase closes with one outstanding.
       versions failed its test, the sidebar's 67 tests pass, clippy and fmt clean, and the
       listing shows the three exclusions and their neighbours measured
       (`.tmp/lead/mutcore5_verify.log`)
-    - [~] **mutcore6** the status bar's nine, with `shell/mod.rs`, the report and the window's size,
-      being briefed by the lead
+    - [x] **mutcore6** 2026-12-18 (`ddf578924`, the slice `93575149b`), on SWE-2 Flash Medium: the
+      status bar's, with `shell/mod.rs`, the report and the window's size. Eight tests in five new
+      files of one concern each, under `status_bar/tests/`, `shell/tests/`, `report/tests/` and
+      `window_size/tests/`; `filled_at` moved to the shared test harness. The status bar's and the
+      shell's inline tests moved to files of their own first (`37ad6e6c4`). Five of the lead's TEST
+      rulings, read again in the code before the brief, are equivalent and excluded with their
+      reasons: B20 (a window minimized from its first frame reports no rectangles, so no place is
+      recorded and the close writes nothing), B53 (the window always reports whether it is
+      maximized), B54 (the zoom moves only with the window's width, so the Reset button remembers
+      a tried window the same way with either, but on the one frame a zoom lands), and B57 and B59
+      (no condition's text is ever cut short in a bar at least 1280 points wide). The lead's rerun:
+      each of the eight wrong versions failed its test, the shell's 353 tests pass, clippy and fmt
+      clean, both listings show the five dropped and their neighbours measured
+      (`.tmp/lead/mutcore6_verify.log`)
   - [x] **exclude** 2026-12-18: 23 exclusions, written by the lead in `.cargo/mutants.toml` and
     `.cargo/extra_mutants.toml`, each with its reason. The listings of cargo-mutants and of the
     extra kinds show each one dropped and its neighbours still measured
