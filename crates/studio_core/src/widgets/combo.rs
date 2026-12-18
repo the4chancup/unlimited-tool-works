@@ -112,6 +112,8 @@ mod tests {
         selected: usize,
         rows: Vec<egui::Rect>,
         ids: Vec<egui::Id>,
+        /// Each drawn row's `changed()` on the last frame.
+        changed: Vec<bool>,
         button: egui::Rect,
         scroll: bool,
         nodes: Vec<accesskit::Node>,
@@ -129,6 +131,7 @@ mod tests {
                 selected: 1,
                 rows: Vec::new(),
                 ids: Vec::new(),
+                changed: Vec::new(),
                 button: egui::Rect::NOTHING,
                 scroll,
                 nodes: Vec::new(),
@@ -155,6 +158,7 @@ mod tests {
             let mut selected = self.selected;
             let mut rows = Vec::new();
             let mut ids = Vec::new();
+            let mut changed = Vec::new();
             let mut button = egui::Rect::NOTHING;
             let scroll = self.scroll;
             let mut output = self.ctx.run_ui(input, |ui| {
@@ -168,6 +172,7 @@ mod tests {
                             let response = combo_item(ui, &mut selected, index, *item);
                             rows.push(response.rect);
                             ids.push(response.id);
+                            changed.push(response.changed());
                         }
                     })
                     .response
@@ -189,6 +194,7 @@ mod tests {
             self.selected = selected;
             self.rows = rows;
             self.ids = ids;
+            self.changed = changed;
             self.button = button;
             self.nodes = nodes;
             self.shapes = shapes;
@@ -371,6 +377,24 @@ mod tests {
             strokes,
             [egui::Stroke::new(1.0, edge)],
             "the blue's edge painted over the row"
+        );
+    }
+
+    // A click on a row that is not the current one picks it and that row's
+    // response reports the change, so the pick reaches the member's undo;
+    // unmarked, the combo would show the new item with nothing recorded.
+    #[test]
+    fn a_click_on_another_row_marks_the_change() {
+        let mut window = Window::new(false);
+        open(&mut window);
+        assert_eq!(window.selected, 1, "premise: the second row is current");
+        window.click(window.rows[3].center());
+        assert_eq!(window.rows.len(), ITEMS.len(), "premise: the rows drew");
+        assert_eq!(window.selected, 3, "the clicked row's item is picked");
+        assert_eq!(
+            window.changed,
+            [false, false, false, true, false],
+            "the clicked row's response marks the change"
         );
     }
 }

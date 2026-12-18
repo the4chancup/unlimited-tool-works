@@ -819,4 +819,101 @@ mod tests {
         let mut zero = 0u8;
         assert!(!step_number(&mut zero, 0, 0..=8));
     }
+
+    /// Counts the repaint requests egui sees, one per `request_repaint*`
+    /// call, so a test can tell a request the wheel code made from the one
+    /// egui makes for a frame that carried input.
+    fn count_repaint_requests(
+        ctx: &egui::Context,
+    ) -> std::sync::Arc<std::sync::atomic::AtomicUsize> {
+        let count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counter = count.clone();
+        ctx.set_repaint_observer(Box::new(move |_| {
+            counter.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }));
+        count
+    }
+
+    /// Asserts no repaint is asked for on a frame with the pointer over the
+    /// drag value and no wheel, so a repaint asked on a later frame is the
+    /// wheel code's own. The pointer stays where the move left it.
+    fn assert_no_repaint_without_wheel(window: &mut Window) {
+        window.frame(vec![egui::Event::PointerMoved(window.drag_rect.center())]);
+        window.settle();
+        assert!(
+            !window.ctx.has_requested_repaint(),
+            "premise: the pointer over the control with no wheel asks for no repaint"
+        );
+    }
+
+    // A notch that steps the control has to wake the window for the rest of
+    // a fast turn and the next step: without the ask a real window would
+    // stop redrawing and the turn would stall mid-way. egui itself asks
+    // for repaints while it smooths the notch's scroll delta, the same on
+    // every frame, so the step frame is held against the rest frame that
+    // follows it: only the wheel code's ask makes it ask for more.
+    #[test]
+    fn a_step_asks_for_another_frame() {
+        let mut window = Window::new();
+        let repaints = count_repaint_requests(&window.ctx);
+        assert_no_repaint_without_wheel(&mut window);
+        let at = window.drag_rect.center();
+        window.frame(vec![
+            egui::Event::PointerMoved(at),
+            wheel(egui::MouseWheelUnit::Line, -3.0),
+        ]);
+        assert_eq!(window.value, 179, "premise: the first notch stepped");
+        window.frame(Vec::new());
+        assert_eq!(window.value, 178, "the turn's rest keeps stepping");
+        let before = repaints.load(std::sync::atomic::Ordering::Relaxed);
+        window.frame(Vec::new());
+        assert_eq!(window.value, 177, "the last of the rest stepped");
+        let step_asked = repaints.load(std::sync::atomic::Ordering::Relaxed) - before;
+        let before = repaints.load(std::sync::atomic::Ordering::Relaxed);
+        window.frame(Vec::new());
+        let rest_asked = repaints.load(std::sync::atomic::Ordering::Relaxed) - before;
+        assert!(
+            step_asked > rest_asked,
+            "a frame that steps asks for another"
+        );
+        window.settle();
+    }
+
+    // The same ask on a delayed step: a notch that takes the keyboard steps
+    // two frames later, and each frame inside the delay has to ask for the
+    // next or the step never comes. On a frame with no input egui asks for
+    // no repaint itself, so every request the observer counts there is the
+    // wheel code's.
+    #[test]
+    fn a_delayed_step_asks_for_the_frame_it_waits_for() {
+        let mut window = Window::new();
+        let repaints = count_repaint_requests(&window.ctx);
+        assert_no_repaint_without_wheel(&mut window);
+        for events in click(window.field_rect.center()) {
+            window.frame(events);
+        }
+        assert!(
+            window.ctx.memory(|m| m.has_focus(window.field_id)),
+            "premise: the field holds the keyboard"
+        );
+        let at = window.drag_rect.center();
+        window.frame(vec![
+            egui::Event::PointerMoved(at),
+            wheel(egui::MouseWheelUnit::Line, 1.0),
+        ]);
+        let before = repaints.load(std::sync::atomic::Ordering::Relaxed);
+        window.frame(Vec::new());
+        assert_eq!(window.value, 180, "premise: the step is still to come");
+        let delay_asked = repaints.load(std::sync::atomic::Ordering::Relaxed) - before;
+        window.frame(Vec::new());
+        assert_eq!(window.value, 181, "premise: the step lands two frames on");
+        let before = repaints.load(std::sync::atomic::Ordering::Relaxed);
+        window.frame(Vec::new());
+        let rest_asked = repaints.load(std::sync::atomic::Ordering::Relaxed) - before;
+        assert!(
+            delay_asked > rest_asked,
+            "the frame inside the delay asks for the one the step comes on"
+        );
+        window.settle();
+    }
 }
