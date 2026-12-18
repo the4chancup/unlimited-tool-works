@@ -12,7 +12,8 @@ use fmdl::{FmdlFile, Model};
 use crate::bins::{install_cpk, install_names};
 use crate::common::Sandbox;
 use crate::compile::{
-    compiled_players, cpk_entries, pes21_settings, pixels_cut_dds, tracer_kit, tracer_player_file,
+    compiled_players, cpk_entries, pass_through_settings, pes21_settings, pixels_cut_dds,
+    tracer_kit, tracer_player_file,
 };
 use crate::conversion::HOME_714_05;
 use crate::models::{body_skl, face_package, package_names};
@@ -3325,5 +3326,286 @@ fn an_unlinked_common_model_builds_nothing() {
             "common/etc/TeamColor.bin",
             "common/render/symbol/player/71405.dds"
         ]
+    );
+}
+
+// TC-CMN-22
+#[test]
+fn a_folder_s_own_texture_link_supplies_an_mtl_path_into_a_common_subfolder() {
+    let sandbox = Sandbox::new("cmn_below_link_own");
+    let export = "co Midcup Nested";
+    let player = format!("exports/{export}/Players/05 - A");
+    sandbox.write(&format!("{player}/face_high.model"), &card_model());
+    let mtl = String::from_utf8(card_materials())
+        .unwrap()
+        .replace("./skin.dds", "team_common_folder/jessie/skin.dds")
+        .into_bytes();
+    sandbox.write(&format!("{player}/face_high.mtl"), &mtl);
+    sandbox.write(&format!("{player}/jessie/skin.dds.common"), b"");
+    // The linked Common texture has a finding of its own and is dropped: the link still
+    // stands for it, so the `.mtl`'s path into `jessie/` resolves and reports nothing.
+    sandbox.write(
+        &format!("exports/{export}/Common/jessie/skin.dds"),
+        b"not a dds",
+    );
+    complete_pes17(&sandbox, export);
+
+    let run = sandbox.run(&pes17(&sandbox), &["compile", "--no-deploy"]);
+
+    let lines = run.messages();
+    assert_eq!(
+        findings_of(&lines, export),
+        [
+            "Error texture_unreadable [DropFile] at Common/jessie/skin.dds (file=skin.dds)",
+            "Error link_target_dropped [DropFolder] at Players/05 - A \
+             (link=skin.dds.common, target=Common/jessie/skin.dds, finding=texture_unreadable)",
+            "Info export_identified [Keep] (team=/co/, id=714)",
+            "Info team_colors_missing [Keep] ()",
+        ],
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 1, "{lines:#?}");
+}
+
+// TC-CMN-22
+#[test]
+fn a_linked_shared_folder_s_texture_link_supplies_an_mtl_path_into_a_common_subfolder() {
+    let sandbox = Sandbox::new("cmn_below_link_shared");
+    let export = "co Midcup Round";
+    let player = format!("exports/{export}/Players/05 - A");
+    sandbox.write(&format!("{player}/face_high.fmdl"), &clean_model());
+    sandbox.write(&format!("{player}/x.model.common"), b"");
+    sandbox.write(&format!("{player}/Round.face"), b"");
+    sandbox.write(
+        &format!("exports/{export}/Faces/Round/fcl_hair.fmdl"),
+        &tracer_player_file("fcl_hair.fmdl"),
+    );
+    sandbox.write(
+        &format!("exports/{export}/Faces/Round/jessie/skin.dds.common"),
+        b"",
+    );
+    // The `Common/` model's `.mtl` names a texture in `jessie/` that the linked shared
+    // folder's texture link stands for; the texture itself is dropped, so only the link
+    // supplies the path.
+    sandbox.write(&format!("exports/{export}/Common/x.model"), &card_model());
+    let mtl = String::from_utf8(card_materials())
+        .unwrap()
+        .replace("./skin.dds", "team_common_folder/jessie/skin.dds")
+        .into_bytes();
+    sandbox.write(&format!("exports/{export}/Common/x.mtl"), &mtl);
+    sandbox.write(
+        &format!("exports/{export}/Common/jessie/skin.dds"),
+        b"not a dds",
+    );
+    sandbox.complete(export);
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+
+    let lines = run.messages();
+    assert!(!findings_of(&lines, export).is_empty(), "{lines:#?}");
+    assert!(
+        !findings_of(&lines, export)
+            .iter()
+            .any(|line| line.contains("mtl_texture_not_found")
+                || line.contains("mtl_texture_unused_missing")),
+        "{lines:#?}"
+    );
+}
+
+// TC-TEX-11
+#[test]
+fn a_linked_shared_folder_s_texture_link_is_held_as_the_folder_s_own_is() {
+    let sandbox = Sandbox::new("cmn_held_link_shared");
+    let export = "exports/co Midcup Hair";
+    let player = format!("{export}/Players/05 - A");
+    sandbox.write(&format!("{player}/face_high.fmdl"), &clean_model());
+    // The model link stands for `Common/jessie/body.model`; the shared folder's texture
+    // link stands for `Common/jessie/hair.dds`, which the export lacks: an earlier CPK
+    // holds it.
+    sandbox.write(&format!("{player}/jessie/body.model.common"), b"");
+    sandbox.write(&format!("{player}/Round.face"), b"");
+    sandbox.write(
+        &format!("{export}/Faces/Round/fcl_hair.fmdl"),
+        &tracer_player_file("fcl_hair.fmdl"),
+    );
+    sandbox.write(&format!("{export}/Faces/Round/jessie/hair.dds.common"), b"");
+    sandbox.write(&format!("{export}/Common/jessie/body.model"), &card_model());
+    let mtl = String::from_utf8(card_materials())
+        .unwrap()
+        .replace("./skin.dds", "hair.dds")
+        .into_bytes();
+    sandbox.write(&format!("{export}/Common/jessie/body.mtl"), &mtl);
+    sandbox.complete(export);
+    install_names(
+        &sandbox,
+        &[
+            "4cc_61_midcup.cpk",
+            "4cc_62_midcup.cpk",
+            "4cc_63_midcup.cpk",
+        ],
+    );
+    install_cpk(
+        &sandbox,
+        "4cc_61_midcup.cpk",
+        &[(
+            "Asset/model/character/common/714/jessie/sourceimages/#windx11/hair.ftex",
+            b"compiled on an earlier day",
+        )],
+    );
+    let settings = format!(
+        "{}[compiler]\ncpk_name = \"4cc_62_midcup\"\n",
+        pes21_settings(&sandbox)
+    );
+
+    let run = sandbox.run(&settings, &["compile", "--no-deploy"]);
+
+    let lines = run.messages();
+    assert!(
+        findings_of(&lines, "co Midcup Hair")
+            .iter()
+            .all(|line| !line.contains("mtl_texture_not_found")),
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
+}
+
+// TC-MOD-104
+#[test]
+fn a_model_in_a_lowercase_common_folder_reports_only_the_kit_paths_its_rule_admits() {
+    let sandbox = Sandbox::new("cmn_lower_kit_token");
+    let export = "exports/co Midcup Nested";
+    // `common/` in lower case is the export's Common folder: its model's rule reports the
+    // legacy kit path into the team's Common and keeps the one a player model's rule
+    // would count, as `Common/`'s does.
+    sandbox.write(
+        &format!("{export}/common/parts.fmdl"),
+        &clean_model_naming_table(&[
+            ("u0XXXp1.dds", "team_common_folder/"),
+            (
+                "u0XXXp1.dds",
+                "/Assets/pes16/model/character/face/real/00000/sourceimages/",
+            ),
+            ("skin.dds", "./"),
+            ("rough.dds", "./"),
+            ("opac.dds", "./"),
+        ]),
+    );
+    sandbox.complete(export);
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+
+    let lines = run.messages();
+    assert_eq!(
+        findings_of(&lines, "co Midcup Nested"),
+        [
+            "Error kit_token_old [DropFile] at common/parts.fmdl \
+             (file=parts.fmdl, reference=team_common_folder/u0XXXp1.dds)",
+            "Info export_identified [Keep] (team=/co/, id=714)",
+            "Info team_colors_missing [Keep] ()",
+        ],
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 1, "{lines:#?}");
+}
+
+// TC-MOD-26
+#[test]
+fn a_dropped_common_model_draws_no_undefined_material_finding() {
+    let sandbox = Sandbox::new("cmn_dropped_model_materials");
+    let export = "co Midcup Nested";
+    let player = format!("exports/{export}/Players/05 - A");
+    sandbox.write(&format!("{player}/face_high.model"), &card_model());
+    sandbox.write(&format!("{player}/face_high.mtl"), &card_materials());
+    sandbox.write(&format!("{player}/skin.dds"), &small_dds());
+    sandbox.write(&format!("{player}/x.model.common"), b"");
+    // `Common/x.model` parses and is dropped by its far vertex: nothing compares a
+    // dropped model's materials, and its material names count as used by no kept
+    // `Common/` `.mtl` — `x.mtl`'s missing texture is `unused_missing`, not
+    // `not_found`.
+    let far = crate::conversion::edited_card(|model| {
+        model.meshes[0].vertices.positions[0] = [6000.0, 0.0, 0.0];
+    });
+    sandbox.write(&format!("exports/{export}/Common/x.model"), &far);
+    let mtl = String::from_utf8(card_materials())
+        .unwrap()
+        .replace("./skin.dds", "./gone.dds")
+        .into_bytes();
+    sandbox.write(&format!("exports/{export}/Common/x.mtl"), &mtl);
+    sandbox.write(&format!("exports/{export}/Common/skin.dds"), &small_dds());
+    complete_pes17(&sandbox, export);
+
+    let run = sandbox.run(&pes17(&sandbox), &["compile", "--no-deploy"]);
+
+    let lines = run.messages();
+    let findings = findings_of(&lines, export);
+    assert!(
+        findings
+            .iter()
+            .any(|line| line.contains("mtl_texture_unused_missing")),
+        "{lines:#?}"
+    );
+    assert!(
+        findings
+            .iter()
+            .all(|line| !line.contains("model_material_undefined")),
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 1, "{lines:#?}");
+}
+
+// TC-CMN-22
+#[test]
+fn pass_through_keeps_no_file_whose_kit_or_common_path_it_refuses() {
+    let sandbox = Sandbox::new("cmn_pass_through_refused");
+    let export = "exports/co Midcup Nested";
+    let dir = |folder: &str| format!("/Assets/pes16/model/character/common/{folder}/sourceimages/");
+    // A `Common/` `.mtl` naming a legacy kit token in its texture path; a `Common/` FMDL
+    // naming an invalid Fox common folder; a `Common/` FMDL naming the kit stand-in's
+    // old spelling; and a player's FMDL naming a legacy kit path: each refused, each
+    // dropped even under `pass_through`.
+    sandbox.write(&format!("{export}/Common/skin.model"), &card_model());
+    sandbox.write(&format!("{export}/Players/05 - A/skin.model.common"), b"");
+    let mtl = String::from_utf8(card_materials())
+        .unwrap()
+        .replace("./skin.dds", "u0714g1.dds")
+        .into_bytes();
+    sandbox.write(&format!("{export}/Common/skin.mtl"), &mtl);
+    sandbox.write(
+        &format!("{export}/Common/legs.fmdl"),
+        &clean_model_naming_in("dummy_nrm.dds", "skin.dds", &dir("XXX")),
+    );
+    sandbox.write(
+        &format!("{export}/Common/dummy.fmdl"),
+        &clean_model_naming_in("team_kit.dds", "dummy_kit.dds", "team_common_folder/"),
+    );
+    sandbox.write(
+        &format!("{export}/Players/06 - B/face_high.fmdl"),
+        &clean_model_naming_in("team_kit.dds", "u0XXXp1.dds", "team_common_folder/"),
+    );
+    sandbox.complete(export);
+
+    let run = sandbox.run(
+        &pass_through_settings(&sandbox),
+        &["compile", "--no-deploy"],
+    );
+
+    let lines = run.messages();
+    assert_eq!(
+        findings_of(&lines, "co Midcup Nested"),
+        [
+            "Error kit_token_old [DropFolder] at Players/05 - A (file=Common/skin.mtl, reference=u0714g1.dds)",
+            "Error kit_token_old [DropFolder] at Players/06 - B (file=face_high.fmdl, reference=team_common_folder/u0XXXp1.dds)",
+            "Error dummy_kit_name_old [DropFile] at Common/dummy.fmdl (model=dummy.fmdl, texture=team_common_folder/dummy_kit.dds)",
+            "Error fmdl_common_path_invalid [DropFile] at Common/legs.fmdl (model=legs.fmdl, texture=/Assets/pes16/model/character/common/XXX/sourceimages/skin.dds, directory=/Assets/pes16/model/character/common/XXX/sourceimages/)",
+            "Info export_identified [Keep] (team=/co/, id=714)",
+            "Info team_colors_missing [Keep] ()",
+        ],
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 1, "{lines:#?}");
+    // Each refused file is left out: its folder's or its own drop keeps it unpacked.
+    assert!(
+        !sandbox.root.join("output/4cc_99_test.cpk").exists(),
+        "{lines:#?}"
     );
 }

@@ -2481,4 +2481,16 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn a_marker_file_is_not_reported_as_unused() {
+        // A marker where the structure pass names it (`file_type_disallowed`): no
+        // `file_not_used` reports it as a file nothing reads.
+        let files = [
+            ("Players/03 - A/face_high.fmdl", 1),
+            ("Players/03 - A/jessie/fpc_on", 1),
+        ];
+        let (export, _) = resolved_with_check("co Midcup Names", &files, &[], None, false);
+        assert_eq!(names(&export, PesVersion::Pes21), Vec::<String>::new());
+    }
 }

@@ -1200,4 +1200,23 @@ mod tests {
             ]
         );
     }
+
+    #[test]
+    fn a_capitalised_sourceimages_folder_is_a_valid_fox_common_folder() {
+        // An FMDL naming `SourceImages` in any letter case names the game's own Common
+        // folder, which `fmdl_common_path_invalid` never refuses.
+        let directory = format!("{}SourceImages/", crate::paths::FOX_COMMON_DIRECTORY);
+        assert!(!fox_common_folder_invalid(&directory));
+    }
+
+    #[test]
+    fn a_fox_common_directory_in_another_letter_case_is_kept_as_written() {
+        // An FMDL texture path into the game's Fox common directory in another letter
+        // case names the game's own folder, which the Export upgrader keeps as written.
+        let directory = format!(
+            "{}team_folder/",
+            crate::paths::FOX_COMMON_DIRECTORY.to_uppercase()
+        );
+        assert!(kept_game_directory(&directory));
+    }
 }
