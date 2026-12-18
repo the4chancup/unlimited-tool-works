@@ -656,9 +656,12 @@ fn prepare_exports_root(
 
 #[cfg(test)]
 mod tests {
+    use crossbeam_channel::unbounded;
+    use studio_core::PipelineEvent;
+
     use super::*;
     use crate::output::savefile::EDIT_MODE_CLOSED_FLAG;
-    use crate::testing::scratch;
+    use crate::testing::{scratch, tool_context};
 
     fn parse(args: &[&str]) -> TeamCompilerCommand {
         let matches = command()
@@ -1200,5 +1203,28 @@ mod tests {
             )),
             "{text}"
         );
+    }
+
+    // The window's grid shows a check's findings with no `--timestamps` flag behind them;
+    // a seconds-since-start figure on them would be a number the grid never asked for.
+    #[test]
+    fn the_window_s_check_carries_no_time() {
+        let temp = scratch("cli_check_inputs_no_time");
+        let (events_tx, events) = unbounded();
+        let ctx = tool_context(temp.path(), "").with_events(events_tx);
+
+        let inputs = check_inputs(&ctx).unwrap();
+        check::run(&inputs, &ctx).unwrap();
+        drop(ctx);
+
+        let sent: Vec<_> = events.iter().collect();
+        assert!(
+            sent.iter()
+                .any(|envelope| matches!(envelope.event, PipelineEvent::Message(_))),
+            "the check reported no finding"
+        );
+        for envelope in &sent {
+            assert_eq!(envelope.made_at, None, "{envelope:?}");
+        }
     }
 }

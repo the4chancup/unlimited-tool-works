@@ -416,3 +416,77 @@ fn a_named_export_path_ending_in_upgrading_is_compiled_the_member_named_it() {
     );
     assert_eq!(compiled_players(&sandbox), [71405]);
 }
+
+// TC-SRC-11
+#[test]
+fn unfinished_upgrades_are_reported_in_name_order() {
+    let sandbox = Sandbox::new("upgrading_order");
+    // A member with several interrupted upgrades would see their warnings in whatever order
+    // the disk listed the folders, not in name order. `ab` sorts before `a_x` where names
+    // compare in upper case (`_` after the letters) but after it folded (`_` first), so the
+    // disk's own order is not the report's.
+    for name in [
+        "a_x.upgrading",
+        "ab.upgrading",
+        "c_x.upgrading",
+        "cd.upgrading",
+        "e.upgrading",
+    ] {
+        fs::create_dir_all(sandbox.root.join("exports").join(name)).unwrap();
+    }
+
+    let run = sandbox.run("", &["check"]);
+
+    let lines = run.messages();
+    let reported: Vec<&str> = lines
+        .iter()
+        .map(String::as_str)
+        .filter(|line| line.contains("export_upgrade_unfinished"))
+        .collect();
+    let expected: Vec<String> = [
+        "a_x.upgrading",
+        "ab.upgrading",
+        "c_x.upgrading",
+        "cd.upgrading",
+        "e.upgrading",
+    ]
+    .iter()
+    .map(|name| {
+        format!(
+            "Warning export_upgrade_unfinished [Keep] (path={})",
+            sandbox.display(&format!("exports/{name}"))
+        )
+    })
+    .collect();
+    let expected: Vec<&str> = expected.iter().map(String::as_str).collect();
+    assert_eq!(reported, expected, "{lines:#?}");
+}
+
+// TC-SRC-11
+#[test]
+fn a_check_reports_an_unfinished_upgrade_s_staging_folder() {
+    let sandbox = Sandbox::new("upgrading_check");
+    // A member whose upgrade was interrupted would see no warning about its staging folder
+    // when checking the exports.
+    sandbox.copy_tracer("co Full Spring.upgrading");
+    sandbox.write(
+        &format!("exports/dbg Midcup A/{CLEAN_PLAYER}"),
+        &clean_model(),
+    );
+    sandbox.complete("exports/dbg Midcup A");
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+
+    let lines = run.messages();
+    assert!(
+        lines.contains(&format!(
+            "Warning export_upgrade_unfinished [Keep] (path={})",
+            sandbox.display("exports/co Full Spring.upgrading")
+        )),
+        "{lines:#?}"
+    );
+    assert!(
+        findings_of(&lines, "co Full Spring.upgrading").is_empty(),
+        "{lines:#?}"
+    );
+}
