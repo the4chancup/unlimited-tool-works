@@ -14,6 +14,10 @@ use crate::grid::show;
 use crate::rows::{Columns, IdCell, Line, OpenButton, WindowLook};
 use crate::testing::{COLUMNS, Drawn, Headless, dark, press, release, wheel};
 
+mod findings;
+mod title_row;
+mod window;
+
 /// More than egui's 0.3 s between the clicks of a double-click: two clicks this far apart
 /// are two clicks.
 const APART: f64 = 0.5;
