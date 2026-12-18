@@ -168,6 +168,57 @@ fn a_cell_keeps_its_check_state_while_its_task_is_in_flight_and_shows_done_when_
     end_run(&mut tool, &ctx, release);
 }
 
+// A member would see a cell keep a ring while its folder still has a task going, or lose the ring a failed task earned.
+// TC-GUI-12
+#[test]
+fn a_cell_with_an_error_and_a_task_still_in_flight_has_no_run_ring() {
+    let (_temp, ctx, mut tool, release) = compiling("run_cells_error_in_flight", |_| {});
+    let (place, check_look) = {
+        let rows = tool.rows();
+        let cell = player(row(rows, "/co/"), 1).unwrap();
+        (cell.place.clone(), look(cell))
+    };
+    assert_eq!(
+        check_look,
+        (CellState::FullOk, None),
+        "premise: player 01's cell is clean"
+    );
+    tool.run_log.append_test_events([
+        started(1, "co Midcup Map"),
+        status(1, &place, FolderStatus::Processing),
+        status(1, &place, FolderStatus::Processing),
+        status(1, &place, FolderStatus::Error),
+    ]);
+    tool.tick(&ctx);
+    {
+        let rows = tool.rows();
+        let cell = player(row(rows, "/co/"), 1).unwrap();
+        assert_eq!(
+            look(cell),
+            check_look,
+            "a task still in flight keeps the check's look"
+        );
+        assert!(
+            !cell.run_ring,
+            "the ring is not the run's while a task is in flight"
+        );
+    }
+    tool.run_log
+        .append_test_events([status(1, &place, FolderStatus::Done)]);
+    tool.tick(&ctx);
+    {
+        let rows = tool.rows();
+        let cell = player(row(rows, "/co/"), 1).unwrap();
+        assert_eq!(
+            look(cell),
+            (check_look.0, Some(Outline::Error)),
+            "the failed task's ring shows once no task is in flight"
+        );
+        assert!(cell.run_ring, "the ring is the run's once every task ended");
+    }
+    end_run(&mut tool, &ctx, release);
+}
+
 // TC-GUI-12
 #[test]
 fn a_cell_s_check_ring_raises_its_outcome() {

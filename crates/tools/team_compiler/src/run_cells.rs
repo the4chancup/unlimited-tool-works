@@ -506,6 +506,79 @@ fn look(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use studio_core::{Disposition, MessageCode, Severity};
+
+    use crate::messages::TOOL_ID;
+
+    fn path(text: &str) -> ScopePath {
+        ScopePath::new(text).unwrap()
+    }
+
+    fn folder_scope(export_id: u64, folder: &str) -> Scope {
+        Scope::Folder {
+            export_id: ExportId(export_id),
+            path: path(folder),
+        }
+    }
+
+    fn roster_scope(export_id: u64, file: &str, line: usize, slot: Option<u16>) -> Scope {
+        Scope::RosterEntry {
+            export_id: ExportId(export_id),
+            file: path(file),
+            line,
+            slot,
+        }
+    }
+
+    /// The finding every pair starts from: `scope` names its place, the rest its fields.
+    fn finding(scope: Scope) -> Message {
+        Message {
+            code: MessageCode {
+                tool_id: TOOL_ID,
+                code: "model_repacked".into(),
+            },
+            severity: Severity::Warning,
+            disposition: Disposition::Keep,
+            scope,
+            context: vec![("file".to_owned(), "model.fmdl".to_owned())],
+        }
+    }
+
+    /// `message` with `change` applied, for a pair that differs in one thing alone.
+    fn changed(message: &Message, change: impl FnOnce(&mut Message)) -> Message {
+        let mut message = message.clone();
+        change(&mut message);
+        message
+    }
+
+    /// `message` with its scope's export id replaced, every other field kept.
+    fn other_export(message: &Message, export_id: u64) -> Message {
+        changed(message, |message| {
+            let scope = match &message.scope {
+                Scope::Run => Scope::Run,
+                Scope::Export { .. } => Scope::Export {
+                    export_id: ExportId(export_id),
+                },
+                Scope::Folder { path, .. } => Scope::Folder {
+                    export_id: ExportId(export_id),
+                    path: path.clone(),
+                },
+                Scope::File { path, .. } => Scope::File {
+                    export_id: ExportId(export_id),
+                    path: path.clone(),
+                },
+                Scope::RosterEntry {
+                    file, line, slot, ..
+                } => Scope::RosterEntry {
+                    export_id: ExportId(export_id),
+                    file: file.clone(),
+                    line: *line,
+                    slot: *slot,
+                },
+            };
+            message.scope = scope;
+        })
+    }
 
     #[test]
     fn a_reset_drops_the_outcomes_and_still_moves_the_version_on() {
@@ -534,5 +607,110 @@ mod tests {
             !cells.keeps_outcomes(),
             "a reset keeping files_written would keep the next run's outcomes too"
         );
+    }
+
+    // A member would see the same problem listed twice, or a different problem missing from a cell's messages.
+    #[test]
+    fn same_finding_tells_findings_apart_by_every_field_but_the_export_id() {
+        let folder = finding(folder_scope(1, "Players/01 - A"));
+        let roster = finding(roster_scope(1, "players.txt", 2, Some(3)));
+        let export = finding(Scope::Export {
+            export_id: ExportId(1),
+        });
+        let file = finding(Scope::File {
+            export_id: ExportId(1),
+            path: path("Players/01 - A/model.fmdl"),
+        });
+        let run = finding(Scope::Run);
+        let cases = [
+            (
+                "code",
+                folder.clone(),
+                changed(&folder, |message| {
+                    message.code.code = "texture_repacked".into();
+                }),
+                false,
+            ),
+            (
+                "severity",
+                folder.clone(),
+                changed(&folder, |message| message.severity = Severity::Error),
+                false,
+            ),
+            (
+                "disposition",
+                folder.clone(),
+                changed(&folder, |message| {
+                    message.disposition = Disposition::DropFile;
+                }),
+                false,
+            ),
+            (
+                "context",
+                folder.clone(),
+                changed(&folder, |message| {
+                    message.context = vec![("file".to_owned(), "texture.fmdl".to_owned())];
+                }),
+                false,
+            ),
+            (
+                "folder path",
+                folder.clone(),
+                changed(&folder, |message| {
+                    message.scope = folder_scope(1, "Players/03 - B");
+                }),
+                false,
+            ),
+            (
+                "roster line",
+                roster.clone(),
+                changed(&roster, |message| {
+                    message.scope = roster_scope(1, "players.txt", 3, Some(3));
+                }),
+                false,
+            ),
+            (
+                "roster file",
+                roster.clone(),
+                changed(&roster, |message| {
+                    message.scope = roster_scope(1, "roster.txt", 2, Some(3));
+                }),
+                false,
+            ),
+            (
+                "roster slot",
+                roster.clone(),
+                changed(&roster, |message| {
+                    message.scope = roster_scope(1, "players.txt", 2, Some(4));
+                }),
+                false,
+            ),
+            (
+                "roster file and line",
+                roster.clone(),
+                changed(&roster, |message| {
+                    message.scope = roster_scope(1, "roster.txt", 3, Some(3));
+                }),
+                false,
+            ),
+            ("export id", export.clone(), other_export(&export, 2), true),
+            ("run scope", run.clone(), other_export(&run, 2), true),
+            (
+                "folder export id",
+                folder.clone(),
+                other_export(&folder, 2),
+                true,
+            ),
+            ("file export id", file.clone(), other_export(&file, 2), true),
+            (
+                "roster export id",
+                roster.clone(),
+                other_export(&roster, 2),
+                true,
+            ),
+        ];
+        for (name, a, b, expected) in cases {
+            assert_eq!(same_finding(&a, &b), expected, "{name}");
+        }
     }
 }
