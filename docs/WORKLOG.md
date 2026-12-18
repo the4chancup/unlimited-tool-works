@@ -94,7 +94,7 @@ each line saying what it waits on.
   its gates and left 102 mutants alive (`CK08aec2`). Whole-crate runs of both crates have run over the
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests under way
-  (`tests`, `tcsurv1`, `tcsurv3`).
+  (`tests`, `tcsurv2`, `tcsurv5`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -3657,15 +3657,26 @@ and no phase closes with one outstanding.
     - [x] **tcsurv4** 2026-12-18 (`1f0239ec6`, the slice `8d052702d`): how the run's cells tell a run's
       finding from one the check holds, and when a cell's error ring shows (`run_cells.rs`), in two
       tests. The lead's rerun: each of the 12 wrong versions failed its test, clippy and fmt clean
-    - [~] **tcsurv1** the Upgrade DpFileList dialog's layout
-    - [ ] **tcsurv2** the toolbar's menus, the pictures and the live check
-    - [~] **tcsurv3** `lib.rs`: the settings that start no check, the settings view, Launch PES
-    - [ ] **tcsurv5** the deep pass and validation
+    - [x] **tcsurv1** 2026-12-18 (`1848c532e`, the slice `52ee3de12`): the Upgrade DpFileList dialog's
+      layout, in four tests. The sidekick found the renames list's box 3.34 points taller than its
+      120: its header row was counted as a line of text. The lead's fix measures it as drawn. The
+      lead's rerun: each of the 17 wrong versions, the old estimate among them, failed its test
+    - [~] **tcsurv2** the toolbar's menus, the pictures and the live check
+    - [x] **tcsurv3** 2026-12-18 (`945fa9906`, the slice `60ddd4f12`): `lib.rs`'s settings that start no
+      check, its settings view, Launch PES's missing exe, and the probe in the sideload mode, which
+      the lead moved into the probe's existing test: two tests resetting one counter can run side by
+      side. The lead's rerun: each of the 8 wrong versions failed its test, clippy and fmt clean
+    - [~] **tcsurv5** the deep pass and validation
     - [ ] **tcsurv6** planning and processing
     - [ ] **tcsurv7** the reader, the check, the shared IDs record, the test files, the upgrade and the
       command line
   - [ ] **A1tcsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
-    against the code
+    against the code, the lead's fix in `tcsurv1` included
+- [ ] **FMDLSURV** the survivors of `fmdl`'s whole-crate mutation run, ended 2026-12-18 08:44 at
+  `605b16228` (`mutants.rolling/fmdl/result.json`): 40 missed, two of them timeouts. Sorted and
+  answered as `TCSURV`'s
+  - [ ] **sort** two searches on SWE-2 Flash Medium give each survivor its bucket with its evidence, and
+    the lead rules them
 - [/] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
   `clippy::too_many_lines` at that threshold. 50 functions pass it today: 35 outside the tests,
   14 in them, most in the Save editor's, and one example
@@ -3715,7 +3726,9 @@ and no phase closes with one outstanding.
     largest real ones are 8192 and a depth of 33. The lead added the width's case to the boundary
     test; each of five wrong versions of the check fails a test (`sk_panicfix/.tmp/perturb_panicfix.log`),
     and both crates' tests, clippy and fmt pass (`lead_verify.log` beside it)
-    - [ ] **S1panicfix** [after fix] its SWE-2 loop, then Astra's round (shipped code)
+    - [ ] **S1panicfix** [after fix] its SWE-2 loop, then Astra's round (shipped code). The first
+      round's brief is ready, `4cc-studio-temp/review_panicfix/.tmp/s1panicfix_brief.md`; it starts
+      once no sidekick runs
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
