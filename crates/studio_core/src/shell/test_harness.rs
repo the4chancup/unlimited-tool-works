@@ -703,6 +703,19 @@ pub(super) fn text_shape<'a>(out: &'a FrameOutput, text: &str) -> &'a egui::epai
         .unwrap_or_else(|| panic!("no painted text {text:?}"))
 }
 
+/// Whether the frame paints a non-transparent `Shape::Rect` exactly over
+/// `bounds` (within 2 points, for the visuals' expansion).
+pub(super) fn filled_at(out: &FrameOutput, bounds: accesskit::Rect) -> bool {
+    out.shapes.iter().any(|clipped| {
+        matches!(&clipped.shape, egui::Shape::Rect(shape)
+            if shape.fill != egui::Color32::TRANSPARENT
+                && (f64::from(shape.rect.min.x) - bounds.x0).abs() <= 2.0
+                && (f64::from(shape.rect.min.y) - bounds.y0).abs() <= 2.0
+                && (f64::from(shape.rect.max.x) - bounds.x1).abs() <= 2.0
+                && (f64::from(shape.rect.max.y) - bounds.y1).abs() <= 2.0)
+    })
+}
+
 /// The color `shape`'s text paints in: a section's own color when one was
 /// set, else the shape's fallback.
 pub(super) fn painted_color(shape: &egui::epaint::TextShape) -> egui::Color32 {

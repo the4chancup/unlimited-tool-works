@@ -55,19 +55,6 @@ fn key(key: egui::Key) -> Vec<egui::Event> {
     }]
 }
 
-/// Whether the frame paints a non-transparent `Shape::Rect` exactly over
-/// `bounds` (within 2 points, for the visuals' expansion).
-fn filled_at(out: &FrameOutput, bounds: accesskit::Rect) -> bool {
-    out.shapes.iter().any(|clipped| {
-        matches!(&clipped.shape, egui::Shape::Rect(shape)
-            if shape.fill != egui::Color32::TRANSPARENT
-                && (f64::from(shape.rect.min.x) - bounds.x0).abs() <= 2.0
-                && (f64::from(shape.rect.min.y) - bounds.y0).abs() <= 2.0
-                && (f64::from(shape.rect.max.x) - bounds.x1).abs() <= 2.0
-                && (f64::from(shape.rect.max.y) - bounds.y1).abs() <= 2.0)
-    })
-}
-
 /// The `Rect` painted over `bounds` (within 2 points, for the visuals'
 /// expansion): the row's frame, whatever its fill or stroke.
 fn frame_shape_at(out: &FrameOutput, bounds: accesskit::Rect) -> Option<&egui::epaint::RectShape> {
