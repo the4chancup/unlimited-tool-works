@@ -1063,13 +1063,73 @@ mod tests {
     }
 
     #[test]
-    fn a_raw_frame_reads_only_the_expected_size() {
+    fn a_raw_frame_record_declaring_more_than_its_mip_is_refused() {
         // The first frame's record declares an uncompressed size past the
-        // end of the file; the frame holds the mip's own bytes, which is
-        // all the read needs.
+        // end of the file; a record that does not match its mip's size is
+        // a damaged file, refused before any frame is read.
         let mut ftex = RAW_FRAMES.to_vec();
         ftex[68..72].copy_from_slice(&0x1000000u32.to_le_bytes()); // rec0 uncompressed size
+        assert!(matches!(
+            ftex_to_dds(&ftex),
+            Err(FtexError::UnsupportedVariant(_))
+        ));
+    }
+
+    #[test]
+    fn a_record_short_of_its_mip_by_up_to_the_slack_is_padded() {
+        // The first record declares its mip's 128 bytes. Short by the
+        // 64-byte slack it still converts — the frame's last 64 bytes are
+        // zeros, which the padding restores — and short by one more it is
+        // refused.
+        assert_eq!(
+            u32::from_le_bytes(RAW_FRAMES[68..72].try_into().unwrap()),
+            128
+        );
+        let mut ftex = RAW_FRAMES.to_vec();
+        ftex[68..72].copy_from_slice(&64u32.to_le_bytes());
         assert_eq!(ftex_to_dds(&ftex).unwrap(), BC1_DDS);
+        ftex[68..72].copy_from_slice(&63u32.to_le_bytes());
+        assert!(matches!(
+            ftex_to_dds(&ftex),
+            Err(FtexError::UnsupportedVariant(_))
+        ));
+    }
+
+    #[test]
+    fn a_damaged_size_byte_is_refused_or_converts_to_the_same_frames() {
+        // Bytes 10 to 15 are the header's width, height and depth, u16
+        // each; every other value must be refused or convert to the same
+        // frames.
+        let undamaged = ftex_to_dds(BC7).unwrap();
+        // Premise: the payload is the records' sizes summed, under the
+        // 148-byte DDS header (128 plus the DX10 extension's 20).
+        let payload: usize = (0..9)
+            .map(|index| {
+                let at = 64 + 16 * index + 4;
+                u32::from_le_bytes(BC7[at..at + 4].try_into().unwrap()) as usize
+            })
+            .sum();
+        assert_eq!(undamaged.len(), 148 + payload);
+        for offset in 10..16 {
+            for value in 0..=255u8 {
+                if value == BC7[offset] {
+                    continue;
+                }
+                let mut bytes = BC7.to_vec();
+                bytes[offset] = value;
+                match ftex_to_dds(&bytes) {
+                    Err(_) => {}
+                    Ok(dds) => {
+                        assert_eq!(dds.len(), undamaged.len(), "offset {offset} value {value}");
+                        assert_eq!(
+                            dds[148..],
+                            undamaged[148..],
+                            "offset {offset} value {value}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]
