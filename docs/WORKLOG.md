@@ -50,8 +50,8 @@ each line saying what it waits on.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
   tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
-  the other widgets. The help window's are being written (`mutcore4`, its `gaps`), its tests
-  moved to a file of their own first. The rest follow, and Astra's round over them all comes after the last.
+  the other widgets and the help window. The sidebar's are being written (`mutcore5`). The status
+  bar's follow, and Astra's round over them all comes after the last.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader is
   being run over its sample files cut short and with bytes changed, to list where it panics
   (`census`).
@@ -3552,8 +3552,8 @@ and no phase closes with one outstanding.
         wheel tests count repaint requests against a frame at rest, since egui asks for one on any
         frame with input. Each wrong version was planted by the sidekick and again by the lead,
         and failed its test (`4cc-studio-temp/sk_mutcore3e/.tmp/lead_verify.log`)
-    - [~] **mutcore4** the help window's fourteen, and two to settle; its tests move to a file of
-      their own first
+    - [/] **mutcore4** the help window's fourteen, and two to settle; its tests move to a file of
+      their own first. Merged; `S1movetool` owed, and `split` waits for a change to the old tests
       - [x] **move** 2026-12-18 (`597a69a69`): its 69 tests moved to `help_window/tests.rs`. The
         file outside the tests is HEAD's but for `mod tests;`, and the tests are the same with
         whitespace set aside, but for two closures whose braces rustfmt dropped
@@ -3562,12 +3562,19 @@ and no phase closes with one outstanding.
         scratch script for `mutcore3b`. Each of seven wrong versions of the script failed its
         tests (`.tmp/lead/perturb_movetests.py`), which pass on Windows and Linux
         - [ ] **S1movetool** its one SWE-2 round (a script)
-      - [~] **gaps** the fourteen tests, and B15 and B16 settled by a run, on SWE-2 Flash Medium
-        (`4cc-studio-temp/sk_mutcore4/.tmp/brief_mutcore4.md`), in three new files of
-        `help_window/tests/` by concern, since `tests.rs` is past the length for one
+      - [x] **gaps** 2026-12-18 (`a90703a14`, the slice `0f15f1d6d`), on SWE-2 Flash Medium:
+        fourteen tests in three new files of `help_window/tests/` by concern. B15 needed a test of its
+        own, a second visit to the Messages table. B16 and B17 change nothing a member sees and are
+        excluded with their reasons: the sidekick ran each, and the lead read both against the code.
+        The lead's rerun: each of the fourteen wrong versions failed its test, the help window's 83
+        tests pass, clippy and fmt clean (`.tmp/lead/mutcore4_verify.log`)
       - [ ] **split** `help_window/tests.rs`'s 69 older tests moved by concern into `tests/` as a
         pure move, when a change next touches them (CONTRIBUTING "Placement")
-    - [ ] **mutcore5** the sidebar's twelve, and one to settle
+    - [~] **mutcore5** the sidebar's twelve, on SWE-2 Flash Medium
+      (`4cc-studio-temp/sk_mutcore5/.tmp/brief_mutcore5.md`), in four new files of
+      `sidebar/tests/`. B42, the one to settle, is a test: egui gives a node its click action from
+      the widget's sense even when the widget is disabled. B43 is equivalent instead (a disabled
+      `Ui` marks its node disabled whatever the widget says), and the lead excludes it
     - [ ] **mutcore6** the status bar's nine, with `shell/mod.rs`, the report and the window's size
   - [x] **exclude** 2026-12-18: 23 exclusions, written by the lead in `.cargo/mutants.toml` and
     `.cargo/extra_mutants.toml`, each with its reason. The listings of cargo-mutants and of the
@@ -3577,8 +3584,10 @@ and no phase closes with one outstanding.
     after it to start. An exclusion names no line, so it would also have dropped the
     `end_row()` of each of the seven rows before it, mutants the tests catch
   - [ ] **A1mutcore** [after tests] Astra's one round over the slices' tests, the removed
-    `end_row()` and the 23 exclusions, each reason read against the code: a wrong one hides a
-    mutant the runs should measure
+    `end_row()` and the 23 exclusions with those the slices add, each reason read against the
+    code: a wrong one hides a mutant the runs should measure. It also asks about the comments on
+    `help_window.rs`'s pending scroll (in `messages` and where it is cleared): they say a scroll
+    asked on a table's sizing pass never reaches the member, while B16's run showed it does
 - [/] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
   `clippy::too_many_lines` at that threshold. 50 functions pass it today: 35 outside the tests,
   14 in them, most in the Save editor's, and one example
