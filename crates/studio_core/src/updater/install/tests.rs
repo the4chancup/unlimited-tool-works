@@ -423,6 +423,23 @@ fn the_succeeded_mark_stays_beside_a_backup_that_cannot_be_removed() {
     drop(held);
 }
 
+/// A backup that cannot be removed stops the cleanup before it reaches the
+/// succeeded mark, on every system: otherwise the next update would find the
+/// backup with no mark beside it and refuse to start, as it does for files a
+/// failed update left. A plain file where the backup folder goes cannot be
+/// removed as a folder anywhere.
+#[test]
+fn a_backup_that_cannot_be_removed_leaves_the_temp_folder_whole() {
+    let files: Files = vec![
+        (BACKUP_FOLDER.to_string(), "not a folder"),
+        (SUCCEEDED_MARK.to_string(), ""),
+    ];
+    let dir = folder_with("unremovable_backup", &files);
+    let temp = dir.path();
+    assert!(remove_temp_folder(temp).is_err());
+    assert!(temp.join(SUCCEEDED_MARK).is_file(), "the mark stays");
+}
+
 #[cfg(unix)]
 #[test]
 fn the_installed_linux_program_is_executable() {
