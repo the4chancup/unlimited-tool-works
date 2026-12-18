@@ -94,7 +94,7 @@ each line saying what it waits on.
   its gates and left 102 mutants alive (`CK08aec2`). Whole-crate runs of both crates have run over the
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests under way
-  (`tests`, `tcsurv4`).
+  (`tests`, `tcsurv4`, `tcsurv1`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -3655,7 +3655,7 @@ and no phase closes with one outstanding.
     Medium, two at a time, as the rulings file lists them
     - [~] **tcsurv4** how the run's cells merge a run's findings and draw its ring (`run_cells.rs`),
       in `4cc-studio-temp/sk_tcsurv4`
-    - [ ] **tcsurv1** the Upgrade DpFileList dialog's layout
+    - [~] **tcsurv1** the Upgrade DpFileList dialog's layout, in `4cc-studio-temp/sk_tcsurv1`
     - [ ] **tcsurv2** the toolbar's menus, the pictures and the live check
     - [ ] **tcsurv3** `lib.rs`: the settings that start no check, the settings view, Launch PES
     - [ ] **tcsurv5** the deep pass and validation
