@@ -541,6 +541,38 @@ checked:
 No row is a custom check: the five new fields are the gaps, each one a form ("The editor" in
 `plans/ruleset_editor.md`).
 
+## VTL12 Friendlies
+
+A built-in ruleset in `rulesets/vtl12f.rhai` (`spec/aatf_rules.md` "Embedded rulesets") for
+/vt/ League 12 Friendlies, named `/vt/ League 12 Friendlies`. The cup is played on PES 2021: its
+exports are due 2027-01-17 at 23:59 UTC, and its matches run from 22 to 24 January. The ruleset
+joins the dropdown as VTL's latest, before `/vt/ League 11`. VTL10 leaves the list and stays in
+`rulesets/` as a test ruleset with its fixtures, as the spec's rule for a new edition says.
+
+Its rules are the wiki's, which wins over every other source:
+
+- the league's rules page (`/vt/ League Rules`, "Section 3: Squad") gives the stat rules, as
+  the Friendlies page says ("stat rules only, rest is below");
+- the Friendlies page (`/vt/ League 12 Friendlies`) changes one of them: a player may hold 15
+  player skills in total, where the rules page allows 11.
+
+The rest of the Friendlies page (conditions, difficulty, weather, the preset used, substitutions,
+penalties) is how the matches are played, which no check of a save reads.
+
+VTLEditor's update for the cup (`VTL7/stats.h` and `aatf.cpp` at `387bd8b`, its two commits
+after VTL11's `ab5f0e2`) is a reference, not a source. The wiki, VTLEditor and `vtl11.rhai` are
+compared before the data block is written, and the comparison becomes a "Coverage" table below
+this section, as DBC7's has. Each row gives a rule, how VTLEditor checks it, and the schema
+field, custom check or new field that says it. Where VTLEditor reads a rule differently from the
+wiki, the ruleset follows the wiki and the row names the difference.
+
+It is verified as DBC7's is:
+
+- **Parity.** The data block against VTLEditor's checker at `387bd8b`, built headless, on PES
+  2021 saves, every team; each difference is one the Coverage table names, or a fix.
+- **Fixtures.** One for each rule the ruleset adds over VTL11's.
+- **Validation.** One failing file per new load-time rule.
+
 ## The interpreter
 
 What exists of this is in `spec/aatf_rules.md` "The interpreter".

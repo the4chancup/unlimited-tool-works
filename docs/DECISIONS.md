@@ -22643,3 +22643,14 @@ pass 200 lines, the longest 656. Shipped code indexes a slice without a check in
 too many to change at once.
 Plan: no plan edit needed: `CONTRIBUTING.md` "Code style" states both rules (its "Small functions"
 and "Errors" bullets), and gains the limit when the lint lands; worklog `FNCAP`, `PANICS`.
+
+## 2026-12-18 — save editor — 0.1.0 supports PES 2021 officially and carries the VTL12 Friendlies ruleset
+Decision (the maintainer): the Save editor in 0.1.0 is fully tested against PES 2021 in the game,
+and it carries the /vt/ League 12 Friendlies ruleset, both ready by 2027-01-03, two weeks before
+that cup's export deadline. The ruleset follows the wiki, the source of truth, with VTLEditor's
+update for the cup as a reference only. It joins the list as VTL's latest, and VTL10 leaves it for
+the tests, by the spec's rule for a new edition of a cup.
+Why: the cup is played on PES 2021. The page decides over the fork because a fork's checker has
+tested a cup's written rules loosely before (VGL26 and VGL27, `spec/aatf_rules.md` "Background").
+Plan: `core/development_plan.md` "Release 0.1.0" and `aatf_rules.md` "VTL12 Friendlies" edited;
+worklog `REL010/VTL12F`, `REL010/PES21GAME`.

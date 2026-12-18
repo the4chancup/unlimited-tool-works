@@ -92,7 +92,7 @@ each line saying what it waits on.
   its gates and left 102 mutants alive (`CK08aec2`). Whole-crate runs of both crates have run over the
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
-  with Astra's round over them next.
+  and Astra's round over them has run, its rulings next (`A1tcsurv`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -139,7 +139,8 @@ each line saying what it waits on.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's. The widgets' first round (`A1uwidgets1`) is ruled, 16 of 21 accepted, one on a real
   input, and its fixes are merged (`a1uwidgets1fix`). Their SWE-2 round (`S1a1uwidgets1fix`) is ruled, 8 of 10
-  accepted, none on a real input, which ends that loop; its fixes are next, then Astra's second round.
+  accepted, none on a real input, which ends that loop; its fixes are merged (`s1uw1fixfix`), and Astra's
+  second round runs (`A2uwidgets1`).
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - The one SWE-2 round on the review round's grouping (`S1swetrio`) ruled, none of its 7 accepted on a
@@ -2723,7 +2724,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           by the free models' hourly limit and resumed; its red runs failed as named. The lead's review shared
           the Gameplan test's outline search and colour table with the new test instead of a copy, and saw the
           test fail on medals looked up by the row's place. save_editor 1,385 and 68, clippy and fmt clean
-          - [ ] **S1sqmedal** its SWE-2 loop (shipped code), then Astra's round
+          - [ ] **S1sqmedal** its SWE-2 loop (shipped code), then Astra's round. Its first round briefed in
+            `4cc-studio-temp/review_s1sqmedal` at `5350d2a14` (`.tmp/s1sqmedal_brief.md`, diff `.tmp/sqmedal.diff`),
+            started after `S2panicfix`'s and `S1fncap`'s rounds
         - [x] **sqclear** the build: a click on the table's empty space clears the selection (the maintainer,
           2026-12-12; the plan's bullet "Clearing the selection", DECISIONS 2026-12-12). Drafted (`SQ.none`, the
           scroller's `onmousedown`, `squadKey`, `squadCopy`, `squadPaste`); `.tmp/lead/squad_empty_click_probe.py`
@@ -3762,8 +3765,10 @@ and no phase closes with one outstanding.
     the glTF drop's repeated `retain`s, fields nothing read, a number atlas's second conversion, and the
     Common materials' `retain` the sidekick of `tcsurv5` found. The lead's fix measures the Upgrade
     DpFileList dialog's renames box as drawn, which was 3.34 points too tall (`tcsurv1`)
-  - [ ] **A1tcsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
-    against the code, the lead's fix in `tcsurv1` and the lead's `tcsurvdup` fold (`a4aa47620`) included
+  - [~] **A1tcsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
+    against the code, the lead's fix in `tcsurv1` and the lead's `tcsurvdup` fold (`a4aa47620`) included.
+    Ran 2026-12-18 21:41 to 21:52 in `4cc-studio-temp/review_a1tcsurv` (brief `.tmp/a1tcsurv.md`, report
+    `.tmp/a1tcsurv.report.md` there), its rulings next
   - [x] **tcsurvdup** 2026-12-18, with this line's commit, by the lead: the copied test setup of two
     slices, each scene now built by one helper. The two letter-case picture tests share the renamed
     file's scene (`view/tests/pictures.rs`), the two FTEX portrait tests one compile taking the level
@@ -3880,7 +3885,16 @@ and no phase closes with one outstanding.
       reviews shipped code. Refused at 17:54 while another project's Devin sidekick ran (its log
       written until 18:02; no SWE-2.1 round runs beside one, `accounts.md`). Started 18:21, its
       three runs stopped on their first request by the free models' hourly limit (`FREELIMIT`);
-      started again 20:11, once `sqmedal`'s sidekick had ended (log `.tmp/s2panicfix_brief.md.trio2.log`)
+      started again 20:11, once `sqmedal`'s sidekick had ended (log `.tmp/s2panicfix_brief.md.trio2.log`), and
+      stopped by the same limit at 20:13: SWE-2.1 and the second Flash Max review on their first request, the
+      first Flash Max review after 34 steps, its findings file begun. At 21:02 the first two started again
+      alone (`duck.py`, logs `.tmp/s2panicfix_brief_{swe21,flashmax2}.md.run2.log`) and the third was resumed
+      (session `eastern-estimate`, `.tmp/resume_flashmax1.sh`, log `…flashmax1.md.run2.log`). All
+      three stopped on the same limit again between 21:08 and 21:10, which this time lifts at 23:01
+      rather than at the next hour: the second Flash Max review before its first concern, the other two
+      with findings written. Each is to be resumed on its session then (`.tmp/resume_{swe21,flashmax1,flashmax2}.sh`;
+      sessions `little-painter`, `eastern-estimate`, `unleashed-mask`), all on Flash Max: SWE-2.1 is no
+      longer used, so its session goes on as a Flash Max review
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
@@ -10047,6 +10061,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `euview/strip` makes it a shared widget that both toolbars draw, never a copy, and
     `GRID/rest/cancel`, which changes the strip, comes after it. The watcher and check cache are one
     piece for both (`GRID/rest/watcher`; the upgrader's `old_exports` folder uses it)
+  - [ ] **VTL12F** the /vt/ League 12 Friendlies ruleset in the Save editor (the maintainer, 2026-12-18;
+    plan `aatf_rules.md` "VTL12 Friendlies"), ready by 2027-01-03. The pages are read
+    (`.tmp/lead/vtl12/`: `wiki.txt` and `wiki_raw.txt` the Friendlies page, `rules.txt` the rules page,
+    2026-12-18). The rules page's Squad section is not VTL11's as `spec/aatf_rules.md` records it,
+    though the page says it is up to date for League 11: golds at 197 cm and silvers at 192, brackets of 185 and 180 cm,
+    a list of trick cards with two more for non-medals, free COM styles by tier
+    - [ ] **cmp** the comparison of the wiki, VTLEditor at `387bd8b` and `vtl11.rhai`, written as the
+      plan's Coverage table, before the data block
+    - [ ] **data** `rulesets/vtl12f.rhai`, the lead's by hand, with its fixtures; VTL10 to the tests
+    - [ ] **parity** the data block against VTLEditor's checker on PES 2021 saves
+  - [ ] **PES21GAME** the Save editor fully tested against PES 2021 in the game (the maintainer,
+    2026-12-18; plan `core/development_plan.md` "Release 0.1.0"), ready by 2027-01-03: every edit it
+    writes, checked on a PES 2021 save the game loads
+    - [ ] **map** the list of every edit the Save editor writes, each with the in-game check that has
+      seen it on PES 2021 or none, a SWE-2 Flash search
   - [ ] **euview** the Export upgrader's window (`plans/export_upgrader.md` "GUI", its draft
     `docs/prototypes/tools/export_upgrader.js`), in slices:
     - [x] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
@@ -10864,9 +10893,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             into helpers. The lead's rerun: each of the seven wrong versions failed its test, the editor's
             195 and `pes_savefile`'s 500 tests pass, clippy and fmt clean
             (`4cc-studio-temp/sk_s1uw1fixfix/.tmp/perturb_lead_final.out`). Its sidekick found `NOSEANGLE`
-          - [ ] **A2uwidgets1** [after s1uw1fixfix] Astra's next round on the surface, after the fixes'
+          - [~] **A2uwidgets1** [after s1uw1fixfix] Astra's next round on the surface, after the fixes'
             SWE-2 loop: briefed in `4cc-studio-temp/review_a2uwidgets1` at `327f7f660` (`.tmp/duck_brief.md`,
-            the four fix commits' diff), queued after `A1tcsurv`
+            the four fix commits' diff), running since 2026-12-18 21:54
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
         - [ ] **A1utests1** the Save editor's tests, 12 oldest (2026-11-21 to 11-23, 99 KB)
