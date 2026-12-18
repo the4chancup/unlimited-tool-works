@@ -4027,33 +4027,43 @@ const TEAM_734_MEDALS: [Option<team_widgets::tactics::Medal>; 11] = {
     ]
 };
 
-/// The medal outline painted over `badge` (1.5 points inside its
-/// edge): the stroked rect covering the badge's, `None` when none was
+/// The stroked rects painted on `rect`, each side within 0.5: a medal
+/// outline over a pitch badge or a Squad Pos cell; empty when none was
 /// painted.
-fn medal_outline(
+pub(super) fn medal_outlines(
     shapes: &[egui::epaint::ClippedShape],
-    badge: egui::Rect,
-) -> Option<&egui::epaint::RectShape> {
+    rect: egui::Rect,
+) -> Vec<&egui::epaint::RectShape> {
     shapes
         .iter()
         .filter_map(|clipped| match &clipped.shape {
             egui::Shape::Rect(shape)
                 if !shape.stroke.is_empty()
-                    && (shape.rect.left() - badge.left()).abs() <= 0.5
-                    && (shape.rect.right() - badge.right()).abs() <= 0.5
-                    && (shape.rect.top() - badge.top()).abs() <= 0.5
-                    && (shape.rect.bottom() - badge.bottom()).abs() <= 0.5 =>
+                    && (shape.rect.left() - rect.left()).abs() <= 0.5
+                    && (shape.rect.right() - rect.right()).abs() <= 0.5
+                    && (shape.rect.top() - rect.top()).abs() <= 0.5
+                    && (shape.rect.bottom() - rect.bottom()).abs() <= 0.5 =>
             {
                 Some(shape)
             }
             _ => None,
         })
-        .next()
+        .collect()
+}
+
+/// A medal tier's outline colour, written out rather than read from
+/// `Medal::colour`, so a wrong palette entry fails.
+pub(super) fn medal_colour(medal: team_widgets::tactics::Medal) -> egui::Color32 {
+    match medal {
+        team_widgets::tactics::Medal::Gold => egui::Color32::from_rgb(0xcc, 0x99, 0x00),
+        team_widgets::tactics::Medal::Silver => egui::Color32::from_rgb(0xc0, 0xc0, 0xc0),
+        team_widgets::tactics::Medal::Bronze => egui::Color32::from_rgb(0x8c, 0x4a, 0x20),
+    }
 }
 
 /// The `MedalKey` a frame of `view` asks the medals for: the session's
 /// revision, the selected team and the active ruleset.
-fn current_medal_key(view: &SaveView) -> MedalKey {
+pub(super) fn current_medal_key(view: &SaveView) -> MedalKey {
     let team = match view.selected {
         Some(Selection::Team(id)) | Some(Selection::Player(id, _)) => id,
         None => panic!("a team is selected"),
@@ -4072,7 +4082,7 @@ fn current_medal_key(view: &SaveView) -> MedalKey {
 
 /// Frames until the medal worker's answer for the current key lands
 /// (bounded, so a worker that never replies fails rather than hangs).
-fn medals_landed(window: &mut Headless, view: &mut SaveView) {
+pub(super) fn medals_landed(window: &mut Headless, view: &mut SaveView) {
     frames_until(
         window,
         view,
@@ -4120,18 +4130,13 @@ fn assert_frame_medal_outlines(
         );
         match medal {
             Some(medal) => {
-                let colour = match medal {
-                    team_widgets::tactics::Medal::Gold => egui::Color32::from_rgb(0xcc, 0x99, 0x00),
-                    team_widgets::tactics::Medal::Silver => {
-                        egui::Color32::from_rgb(0xc0, 0xc0, 0xc0)
-                    }
-                    team_widgets::tactics::Medal::Bronze => {
-                        egui::Color32::from_rgb(0x8c, 0x4a, 0x20)
-                    }
-                };
-                let outline = medal_outline(shapes, badge).unwrap_or_else(|| {
-                    panic!("{when}: starter {index}: no outline over his badge")
-                });
+                let colour = medal_colour(*medal);
+                let outline = medal_outlines(shapes, badge)
+                    .first()
+                    .copied()
+                    .unwrap_or_else(|| {
+                        panic!("{when}: starter {index}: no outline over his badge")
+                    });
                 assert_eq!(outline.stroke.width, 1.5, "{when}: the outline's width");
                 assert_eq!(
                     outline.stroke_kind,
@@ -4144,7 +4149,7 @@ fn assert_frame_medal_outlines(
                 );
             }
             None => assert!(
-                medal_outline(shapes, badge).is_none(),
+                medal_outlines(shapes, badge).is_empty(),
                 "{when}: starter {index} carries no outline"
             ),
         }

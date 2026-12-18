@@ -3402,6 +3402,7 @@ mod boxes;
 mod clear;
 mod lists;
 mod marks;
+mod medals;
 mod shown;
 mod sort;
 mod typing;

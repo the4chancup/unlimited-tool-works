@@ -45,6 +45,9 @@ Cards, in the Show row, picks how the cards show: All gives each card a column w
 tick, Owned lists each player's own cards by name, and Short does the same with short names,
 the full name showing when the pointer rests on one.
 
+A gold, silver or bronze outline round a player's registered position names his medal tier under the
+active ruleset.
+
 The table works like a spreadsheet:
 
 - Shift with an arrow key, Shift+click or a drag selects a block of cells. A typed value goes

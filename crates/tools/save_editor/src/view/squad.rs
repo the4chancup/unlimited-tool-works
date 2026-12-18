@@ -14,7 +14,7 @@ use crate::session::cup::cup_teams;
 use crate::session::selection::TeamChoice;
 use crate::view::{
     LIST_RIGHT_MARGIN, LIST_TOP_MARGIN, LIST_WIDTH, PANE_BAR_MARGIN, SaveView, TITLE_MARGIN,
-    info_strip, live_marks, player_list, selected_team_id,
+    info_strip, live_marks, player_list, selected_team_id, tactics,
 };
 
 mod block;
@@ -283,6 +283,20 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
     if view.reveal_selected.take().is_some() {
         view.squad_cell.follow = true;
     }
+    // The Pos cells' medal outlines read the same answer the pitch's
+    // badges do, once per save revision, team and ruleset.
+    let medals = tactics::held_medals(
+        ui,
+        session,
+        &mut view.medals,
+        &view.rules,
+        team_id,
+        session
+            .file()
+            .team(team_id)
+            .map_or(0, |team| team.roster.len()),
+        view.focused,
+    );
     let mut selection = grid::SelectionState {
         cell: &mut view.squad_cell,
         selected: &mut view.selected,
@@ -299,6 +313,7 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
             team_id,
             table,
             marks,
+            medals,
             keys_free,
         },
         &mut selection,
