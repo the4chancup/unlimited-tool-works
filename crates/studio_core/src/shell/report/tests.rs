@@ -18,8 +18,6 @@ use crate::shell::sidebar::REPORT_LABEL;
 use crate::shell::test_harness::*;
 use crate::tool::ToolContext;
 
-mod sessions;
-
 /// Records `tool`'s three steps, one kept input and one kept output through
 /// `ctx`'s shared journal, as the stub tools' session work would.
 fn record(ctx: &ToolContext, tool: &'static str, dir: &Path) {
@@ -1065,6 +1063,23 @@ fn the_box_and_its_lines_stand_as_the_draft_spaces_them() {
         (privacy.y0 - second.y1 - 8.0).abs() < 0.5,
         "the privacy line stands 8 under the last session line: {second:?} against {privacy:?}"
     );
+
+    // Each earlier session's line stands behind a `•` on its row, as the
+    // "The file holds:" lines do: without it a member cannot tell where
+    // one session's line ends and the next begins.
+    for line in [first, second] {
+        let bulleted = nodes.iter().any(|node| {
+            node.role() == Role::Label
+                && node.value() == Some("•")
+                && node.bounds().is_some_and(|bounds| {
+                    bounds.y0 < line.y1 && bounds.y1 > line.y0 && bounds.x1 <= line.x0
+                })
+        });
+        assert!(
+            bulleted,
+            "the session line at {line:?} has no bullet on its row"
+        );
+    }
 }
 
 // The session lines are content the member reads to choose, so they paint
