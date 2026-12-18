@@ -139,7 +139,8 @@ each line saying what it waits on.
   joins Astra's third round.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
   joining that loop's. The widgets' first round (`A1uwidgets1`) is ruled, 16 of 21 accepted, one on a real
-  input, and its fixes are merged (`a1uwidgets1fix`), their SWE-2 round under way (`S1a1uwidgets1fix`).
+  input, and its fixes are merged (`a1uwidgets1fix`). Their SWE-2 round (`S1a1uwidgets1fix`) is ruled, 8 of 10
+  accepted, none on a real input, which ends that loop; its fixes are next, then Astra's second round.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - The one SWE-2 round on the review round's grouping (`S1swetrio`) ruled, none of its 7 accepted on a
@@ -10703,9 +10704,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               The lead made two searches fail when they find nothing, where they returned 0. The lead's
               rerun: each of five wrong versions failed its test, the crate's 188 tests pass, clippy and
               fmt clean (`4cc-studio-temp/sk_a1uw1fix3/.tmp/lead_verify.log`)
-          - [~] **S1a1uwidgets1fix** the fixes' SWE-2 round (shipped code), over `a1uw1fix1` to `a1uw1fix3`:
-            started 2026-12-18 from `4cc-studio-temp/review_s1uw1fix` at `3c4262add`
-          - [ ] **A2uwidgets1** [after S1a1uwidgets1fix] Astra's next round on the surface, after the fixes'
+          - [x] **S1a1uwidgets1fix** the fixes' SWE-2 round (shipped code), over `a1uw1fix1` to `a1uw1fix3`,
+            from `4cc-studio-temp/review_s1uw1fix` at `3c4262add`. Ruled 2026-12-18
+            (`.tmp/lead/a1uwidgets1_rulings.md`): 8 of 10 concerns accepted, none on a real input, which
+            ends the SWE-2 loop. Two rulings' fixes were missing: the preview still rebuilds its lines every
+            frame, and the start page does not look its recent files up again when it opens
+          - [ ] **s1uw1fixfix** [after S1a1uwidgets1fix] the round's fixes, a Flash slice: the preview's
+            lines kept on the view, the recent files looked up again when the start page opens, two tests
+            that pass on wrong code (the wide line, the preview's height), two tier tests on the cached
+            templates, three comments and the save decoder's error text
+          - [ ] **A2uwidgets1** [after s1uw1fixfix] Astra's next round on the surface, after the fixes'
             SWE-2 loop
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
