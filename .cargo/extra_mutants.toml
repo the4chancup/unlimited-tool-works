@@ -574,3 +574,27 @@ path = "crates/studio_core/src/shell/sidebar/mod.rs"
 kind = "bool"
 description = "in show_overlay: interactable: true becomes false | removed: true"
 why = "egui's Area::begin overwrites the seeded state's interactable with the area's own (egui 0.37, area.rs)"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/lib.rs"
+kind = "bool"
+description = "in check_settings: invert_number_scrolling: false becomes true | removed: false"
+why = "both sides of recheck_settings' one comparison come from check_settings, so the field holds the same constant on both"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/lib.rs"
+kind = "bool"
+description = "in check_settings: check_for_updates: false becomes true | removed: false"
+why = "both sides of recheck_settings' one comparison come from check_settings, so the field holds the same constant on both"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/compile.rs"
+kind = "bool"
+description = "in list_findings: no_deploy: false becomes true | removed: false"
+why = "cli::compile_settings matches OutputMode::Normal { .. } and reads no field of it, and nothing else in list_findings reads the mode"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/plan/ids.rs"
+kind = "call"
+description = "in shared_folders_taking_ids: the sort_by_cached_key() statement is deleted | removed: taking.sort_by_cached_key(|folder| { ( vtree::fold_name(&folder.folder_name), folder.folder_name.clone(), ) });"
+why = "the folders arrive sorted: the parse lists an export's folders by folded name, one per folded name (CanonicalTree::children), and validation and plainly_linked_folders keep that order"

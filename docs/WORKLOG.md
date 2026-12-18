@@ -94,7 +94,7 @@ each line saying what it waits on.
   answered (`6AE7SURV`), their SWE-2 round owed. The next checkpoint, over the slices merged since, passed
   its gates and left 102 mutants alive (`CK08aec2`). Whole-crate runs of both crates have run over the
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
-  and `team_compiler`'s run has ended, its 97 survivors being sorted (`TCSURV`, `sort`).
+  and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests next.
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -3643,8 +3643,18 @@ and no phase closes with one outstanding.
   `a57457089` (`mutants.rolling/team_compiler/result.json`, ended 08:05): 97 missed, one of them a timeout.
   Sorted and answered as `EGSURV`'s. It replaces `08AECSURV`'s part in this crate. The run before it, of
   2026-12-16, left 86 missed and 21 untested
-  - [~] **sort** two searches on SWE-2 Flash Medium, from `4cc-studio-temp/tcsurv` at the run's commit:
-    half A the view, the live check and `lib.rs` (49), half B the rest (48)
+  - [x] **sort** 2026-12-18, with this line's commit: two searches on SWE-2 Flash Medium gave each
+    survivor its bucket with its evidence (`4cc-studio-temp/tcsurv/.tmp/tcsurv_{a,b}.findings.md`),
+    and the lead ruled them (`.tmp/lead/tcsurv_rulings.md`). 85 get a test, and an existing test
+    catches one more once the glTF drop's repeated `retain`s go. Four are equivalent and excluded in
+    `.cargo/extra_mutants.toml`. Seven leave with code that does nothing or is never reached: three `retain`s of the glTF drop that the later three repeat, two fields `append` fills
+    and nothing reads, a referee arm that repeats the team arm, and a number atlas's fallback conversion. Six
+    removals of `ui.close()`, which the search called equivalent, are not: a menu entry picked with
+    Enter or Space, or by an accessibility client, closes its menu only through that call
+  - [ ] **tests** [after sort] the missing tests and the code that goes, in six slices on SWE-2 Flash
+    Medium, two at a time, as the rulings file lists them
+  - [ ] **A1tcsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
+    against the code
 - [/] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
   `clippy::too_many_lines` at that threshold. 50 functions pass it today: 35 outside the tests,
   14 in them, most in the Save editor's, and one example
