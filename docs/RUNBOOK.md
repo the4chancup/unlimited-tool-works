@@ -14,18 +14,20 @@ This section holds this project's checkpoint and pipeline, and where its records
 kept; the order of the work, in any project, is the development cycle's.
 
 **The checkpoint, the pipeline and the push are the development cycle's commands** (`tend
-checkpoint`, `tend pipeline`, `tend push`), and `bonsai.toml` says what they run here. A
-checkpoint is `just gates-changed` and the diff's mutation run, each since the last commit that
-passed it. Without the cycle, the same checks are `just gates-changed <commit>` and `just
-mutants-diff <commit>`.
+checkpoint`, `tend pipeline`, `tend push`), as is every other `tend` command in this file, and
+`bonsai.toml` says what they run here. A checkpoint is `just gates-changed` and the diff's
+mutation run (`tend mutants_diff`), each since the last commit that passed it. Without the
+cycle, the same gates are `just gates-changed <commit>`, and a mutation run is plain `cargo
+mutants` (`CONTRIBUTING.md` "Mutation runs").
 
 - **The mutation run's jobs go to the mutation driver** ("Mutation runs and the VPS"), so the
   driver must be running on this PC.
 - **The gates of a checkpoint run on Windows**, and the Linux gates on one of two routes. `main`
   can be pushed only once both have passed.
-- **The VPS is the default route** (`tend pipeline`): `just gates-remote`, started beside the
+- **The VPS is the default route** (`tend pipeline`): `tend remote_gates`, started beside the
   checkpoint.
-- **WSL is the other** (`tend pipeline --on wsl`): `just gates-wsl`, after the checkpoint. The
+- **WSL is the other** (`tend pipeline --on wsl`): `just gates-wsl`, after the checkpoint, which
+  the route runs under `tend driver hold-while`; run by hand, the recipe holds no lane. The
   lead takes it only when a deadline is tight and the VPS is busy. WSL's VM runs at normal
   priority whatever starts it, so its gates are the one job on this PC that does not yield to
   the maintainer's programs. It would be quicker: its clone keeps its build between runs, so
@@ -113,323 +115,56 @@ they were next needed.
 
 ## Mutation runs and the VPS
 
-**A whole-crate run started by hand is a mutation driver job.** `just mutants <crate>`
-queues a whole-crate job of the crate, with its extra pass, on the driver (below) and
-returns. The job runs on `HEAD`'s commit, never the working tree's edits. Both lanes, this
-PC's and the VPS's, take its shards ahead of the rolling job's, so a stop of either machine
-loses one shard at most. The driver must be running for any of them to run. Once every
-shard is done, this PC's driver files the job under `mutants.rolling/<crate>/` of the tree
-the driver runs from, as it files a rolling job, so queue the job from that tree, where `just
-mutants-checked` can record its commit. Its triage ends the same way as a rolling job's, with
-`just mutants-checked <crate>`. A job that cannot
-be sent to the VPS (`STUDIO_MUTANTS_REMOTE` names no host, the crate is in
-`LOCAL_ONLY_CRATES`, or the send fails) runs on this PC, its extra shards included.
-A crate in `EXCLUDED_CRATES` (`save_editor` for now, DECISIONS 2026-11-27) is in no driver
-job: the driver queues none for it, so `just mutants` refuses it, the rolling job passes it
-over, and a diff run leaves its changes out. `just extra-mutants <crate>` still runs its
-extra mutants by hand. `just mutants` also refuses a crate
-with no mutant to run, and a crate whose whole-crate job is still queued, the rolling job's
-included, since both jobs would be filed under `mutants.rolling/<crate>/`, the later
-replacing the earlier.
+How the mutation runs are run, answered and shared out between this PC and the VPS is the
+development cycle's. This section holds what is true of this project alone.
 
-The runs share five locks, always taken in this order where one needs several:
+**`save_editor` is in no driver job**: its whole run takes hours, which held up the work on the
+runs themselves, and it comes back once they and its tests are optimized. `tend extra_mutants
+save_editor` still runs its extra mutants by hand.
 
-- a diff run's own (`.tmp/mutants.diff.lock`), held for the whole run, so two diff runs in
-  one tree take turns;
-- the tree's (`.tmp/mutants.tree.lock`), for its result folders (`mutants.diff/`,
-  `mutants.rolling/`, `extra_mutants.out/`);
-- the build lock, for any run that builds on this machine;
-- the remote lock, for the VPS's clone, which `just gates-remote` holds for its whole run;
-- the cost table's.
+**The VPS is `bonfire`**, an alias in `~/.ssh/config`, which the user environment variable
+`STUDIO_MUTANTS_REMOTE=bonfire` names on the maintainer's PC. By hand from Git Bash, it is
+`/c/Windows/System32/OpenSSH/ssh.exe bonfire`.
 
-`just mutants-diff` runs no mutant itself: it queues a job on the mutation driver (below)
-for each crate with a mutant on the changed lines, outside `EXCLUDED_CRATES`, and waits for
-them, holding its own lock
-but not the tree's, because the driver on this PC takes the tree's lock to file a finished
-job, and a diff run holding it would stop the driver it waits for. Its jobs go ahead of the
-rolling job's shards, so the first of them waits at most one shard on either lane.
+**The driver starts at logon.** A file in the maintainer's Startup folder,
+`utw_mutation_driver.vbs`, starts this PC's lane hidden, from the main tree, once the VPS
+answers over ssh or after 5 minutes without an answer, since the driver's start removes the
+VPS's orphaned jobs. Its log is `.tmp/driver_pc.log`, the one before kept as
+`.tmp/driver_pc.prev.log`, and a start by hand after a stop writes to the same log.
 
-A job sent to the VPS also selects each mutant's tests, on both machines, except in the
-extra shards this PC runs. Before its first
-shard of the job, the VPS lane builds a coverage map, which tests cover which lines
-(`scripts/mutation/coverage_map.py`), the extra kinds' mutants included when the job has
-extra shards. The VPS's extra shards then run each mutant on the tests its map entry names
-(`--selection`), and the cargo-mutants shards run with a stand-in for cargo
-(`scripts/mutation/select_tests.py`, started through `select_tests.cmd` on Windows) that
-adds to each mutant's test phase the filter of the tests covering its changed lines. This
-PC never builds a map: between its shards it fetches the VPS's map once that is built, and
-its later cargo-mutants shards of the job select their tests by it too. Its extra shards run
-the full suite: a filter naming only tests Windows does not build would file a mutant
-untested, and of the extra pass's survivors only those in Windows-only code get a full-suite
-rerun at the finish. A shard it ran before the map came
-ran the full suite, and so does every mutant of a job whose map failed: time lost, never a
-wrong outcome. The map is built on Linux, so it cannot name a test that only Windows runs,
-and a survivor of a shard on this PC may be one that only such a test catches. So once the
-map has come, the job's finish reruns every survivor of this PC's shards on the full suite:
-the map is never wrong about a catch, only about a survivor, so rerunning the survivors
-gives the full suite's answer.
+**What the VPS has for this project's gates.** Its rustup's default toolchain is the one
+`rust-toolchain.toml` pins, set again with each bump (`rustup default <version>`), since outside
+the clone nothing else picks one. `cargo-about` 0.9.2 is in `~/.cargo/bin` too (the release
+workflow's version, `--features cli`), so `tend remote_gates just release <version>` packs a
+Linux bundle there, into the clone's `target/dist`. A bundle built on the host asks for a newer
+C library than the release workflow's (glibc 2.39, where the workflow builds on Ubuntu 22.04),
+so it serves a test, never a release: a Linux bundle handed to a member comes from WSL ("A
+hand-given build"). The packages CI installs through pip come to the VPS's Python from Debian's
+packages instead:
 
-**The VPS is named by a variable.** On the maintainer's PC the user environment variable
-`STUDIO_MUTANTS_REMOTE=bonfire` (an alias in `~/.ssh/config`) names the host the driver
-sends its jobs to. Agent and IDE shells started before the variable was set do not see it,
-so the scripts also read it from the user's registry environment: an agent shell without
-the variable once ran all 806 `pes_savefile` mutants locally, over three hours. An empty
-value in the process opts out.
+- Pillow from `python3-pil` (11.1.0 on Debian 13, where CI pins 12.3.0): `just test` runs the
+  drafts tooling's tests, which read images through it, and without it the recipe stopped there
+  with the tests after it unrun;
+- psutil from `python3-psutil` (7.0.0, where CI pins 7.1.0), for the process-tree tests of
+  `run_tests.py`.
 
-`mutants-diff` queues one driver job per crate
-the diff mutates, each with its own baseline and so its own timeout, not
-one run for the diff: one run's baseline tests every crate it mutates, and at `mutants-diff
-95f20eac` (`music_export`, `pes_savefile`, `save_editor`) a `music_export` mutant that hung a
-loop waited 751 s here and about 1100 s on the VPS where its tests take 1 to 2 s; nine timeouts
-cost about 2.5 h of job time, more than the two machines' speed difference. A job's
-cargo-mutants shards test the diff's mutants alone (`--in-diff`), and its extra shards, which
-either lane runs, test the extra kinds over the lines the diff changed in its crate. A
-crate with neither kind of mutant on those lines gets no job, nor does a crate in
-`EXCLUDED_CRATES`. A job that could not be sent to the VPS runs on this PC, its extra shards
-included. Each finished job moves from the driver's `done/` folder to
-`mutants.diff/<crate>/`, and the survivors of all of them are listed together in
-`mutants.diff/missed_all.txt`, each crate's cargo-mutants ones before its extra ones. Two diff
-runs started in one tree take turns, the second waiting until the first has filed its results.
-A `mutants-diff` stopped while it waits leaves its jobs running, and their results then stay in
-the driver's `done/` folder.
+A package added to CI's `pip install` line is installed there too, from Debian's package.
 
-A job is cut into shards by an estimate of its run on this machine (`driver.shard_count`):
-one shard per `SHARD_SECONDS`, at least two from `TWO_SHARD_SECONDS` so both lanes can take
-one, and never more than the job has mutants. The estimate is the unmutated baseline plus
-each mutant's crate's measured mean seconds per mutant, cargo-mutants' two jobs running at
-once (the cost table,
-`%LOCALAPPDATA%/4cc-studio/mutants-cost.json`, `~/.cache/4cc-studio/` off Windows, refreshed
-by each shard this PC's lane runs on the full suite; one per user rather than per tree, so the main tree and
-the mutants worktree share it and deleting a `target/` loses none of it; a never-run crate
-falls back to its size, a never-measured baseline to 60 s), because cost follows a crate's
-test suite, not the mutant count (0.7-1.4 s for most crates, 33-37 s for `pes_savefile`).
-The baseline is a cold build in a fresh copy of the tree, about a minute, and the mean
-counts each job's cold first build and every timeout: an estimate that left all three out
-put a 38-mutant diff at 80 s, and it took 270 s (the estimate now says 266 s).
+**The VPS's production service comes first**: the mutation runs and the gates there run
+memory-capped and at idle CPU priority, and the VPS itself is never stopped. The service is used
+by nobody for now, so the project may fill the host's disk but for the 2 GiB it leaves the
+host's own system.
 
-This PC's shards run at below-normal priority with each of
-their two cargo processes given half the logical CPUs (`sized_config`), not with two CPUs
-held back: the machine stays usable by priority, and the run gets
-what the user leaves idle (measured level with the old cap). A starved test can then time
-out, so a timeout that no infinite loop explains is rerun before it counts as caught, unless
-its log (`shard-<k>/mutants.out/log/` in the job's results) already shows tests reported `FAILED`: the mutant is
-then caught, and the run only outlasted its limit because several failing tests each waited
-out a bounded wait (the update dialog's tests wait up to 10 s for a frame, and a mutant of
-`updater::install` fails a dozen of them under a 20 s limit). A single test past 180 s is
-not a timeout but a catch: nextest stops it (CONTRIBUTING.md "A test fails, it never hangs"),
-so the timeouts left are runs in which each test ends in time but the whole run does not. A
-test starved that long is filed as caught, and the job's finish lists each such catch in
-`result.json`'s `starved`. A build
-killed for memory (a VPS shard's cap) is filed by cargo-mutants as unviable, which hides
-an untested mutant: eframe's dependency tree once outgrew a 6 GiB cap and 12 remote mutants
-went untested that way, so a job's finish counts every killed build untested and fails the
-job. It does the same for an extra shard that never finished its pass, and for a survivor
-that this PC reran without testing it. A failed link counts the same way: a Windows SDK update once
-removed the system libraries mid-run, and every local mutant of a diff run was filed
-unviable. Manual ssh from
-Git Bash uses `/c/Windows/System32/OpenSSH/ssh.exe bonfire`: Git's own `ssh` cannot reach the
-Windows agent that holds the key. **A job runs on the tree it was queued with**: a diff job
-on the working tree as `mutants-diff` found it (a git tree object, `mutants.working_tree`),
-a whole-crate job on `HEAD`'s commit. Each job extracts its own copy of that tree into its
-folder, and every shard, listing and config reads that copy, never the working tree, so
-edits and merges are safe once the command has started. Every crate of one diff runs on the
-same tree.
-**One run building here at a time, each queued with its snapshot**: `extra-mutants`
-snapshots first, then takes the tree's lock and the build lock (`mutants.lock` beside the
-cost table, which makes a worktree's run that builds here queue too), so a run launched
-while another is under way waits its turn with the tree it was launched on, and edits and
-merges are safe while it waits. This PC's driver lane runs each shard and each rerun of a
-job's survivors under the same build lock. Runs
-are launched as separate commands, never chained: a chain's later run snapshots only when
-the one before ends, and a run queued that way once snapshotted a half-edited crate and had
-to be stopped. A run sets the last one's
-results aside (`mutants.diff.old`, `mutants.rolling/<crate>.old`) rather than deleting them. The lead
-launches a long run detached, with
-PowerShell `Start-Process bash.exe <script> -WindowStyle Hidden` from a script under `.tmp/`,
-never with the Bash tool's background mode: its two-hour cap kills the run, and stopping it
-kills the console the run's children need, after which every build fails with `0xC0000142`
-and cargo-mutants files the mutant as unviable (once 273 of 274 in 23 s).
-
-`.cargo/mutants_checked.toml` holds, for each crate, the commit its last triaged
-whole-crate run was launched from, which the run's `launched_from.txt` holds. Once the run's
-survivors are triaged, `just mutants-checked <crate>` records it there, reading the commit
-from the run's results in `mutants.rolling/<crate>/` unless one is named after the crate;
-while a kept run is there, a named commit must be that run's. It refuses a kept run that
-measured less than the crate: one with no `result.json`, a code other than 0, 2 or 3 (1
-meaning mutants went untested), or no extra pass in its `job.json`.
-`just mutants-closure [crate ...]` runs `mutants-diff` over what each crate (the named
-ones, or every workspace crate) changed since its recorded commit. A crate with no record
-is listed and makes the run exit 1, as untested mutants do, until a whole run of it is
-triaged.
-
-**The mutation driver's rolling job runs the whole-crate runs nobody waits on.** The driver
-runs on the maintainer's PC. A file in their Startup folder, `utw_mutation_driver.vbs`, starts
-it hidden at logon, once the VPS answers over ssh or after 5 minutes without an answer, since
-the driver's start removes the VPS's orphaned jobs. After a stop, the lead starts it again
-detached, into the same log the logon start keeps
-(`python ~/.claude/tools/run_detached.py .tmp/driver_pc.log just driver run`). It is left
-running: the diff runs (`mutants-diff`,
-`mutants-closure` and so the checkpoint) queue their jobs on it, and refuse when it is not
-running. Whenever its queue holds no job, it queues a crate that changed since its last
-whole-crate run, with its extra pass, on `HEAD`'s commit (never the working tree's edits).
-When no crate changed, it queues nothing until a commit changes one. A crate counts as
-changed when its folder differs from the one at the commit its last run measured, in more than
-the comments and whitespace of its `.rs` files. Doc comments still count in a file that names
-`clap`, which prints them as a command's help. A change outside the folder (in a crate it
-depends on, in `Cargo.lock`, in the mutation settings) does not count, and a run that left
-mutants untested is not repeated. Where either calls for a new run, queue it with `just
-mutants <crate>`. Of several changed crates, the one checked longest ago goes first, by the later of its
-`.cargo/mutants_checked.toml` commit's date and the time its last whole-crate job was filed.
-The job is queued only when it can be sent to the VPS, so `STUDIO_MUTANTS_REMOTE` must name
-the host. Both lanes, the PC's and the VPS's, take its shards, those of the extra pass
-included, and both take any other job's shards first. A finished whole-crate
-job, the rolling job's or one `just mutants` queued, lands in `mutants.rolling/<crate>/` of
-the tree the driver runs from, the crate's earlier one set aside as `<crate>.old`:
-
-- `result.json` holds the run's exit code and its missed, untested, rechecked and starved
-  mutants. The starved ones were caught only by a test stopped at the 180-second limit on
-  this PC, where other work may have starved it, so look at their logs before trusting the
-  catch;
-- `shard-<k>/` holds each shard's results;
-- `recheck/`, there when this PC reran survivors on the full suite as the job finished,
-  holds that rerun's results and logs;
-- `recheck-extra/`, there when it reran extra survivors in Windows-only code, holds their
-  outcomes and the lines still missed; `log/` under it holds each starved catch's test
-  output;
-- `launched_from.txt` holds the commit it ran from.
-
-Triaging its survivors ends with `just mutants-checked <crate>`, which moves the closure's
-diff past that commit. A driver that was stopped resumes from its folders at its next start.
-Each lane runs the scripts it started with: one started before diff jobs existed would
-run a diff job as a whole-crate job. So after a merge that changes `scripts/mutation/`,
-the lead restarts this PC's driver and runs `just driver deploy`, which reinstalls the
-VPS lane and restarts it (a shard running there starts again). A restart goes:
-
-1. `just driver hold --lane both`, then wait until neither lane runs a shard (`just driver
-   status`).
-2. `just driver stop`. It kills the process running `scripts/mutation/driver.py run` itself,
-   with whatever runs under it, and waits until `guard.lock` is free. The detached start
-   puts shells, `just` and a PowerShell above that process, and stopping one of those alone
-   leaves the driver running and holding `guard.lock`: the next start then refuses with
-   "another driver holds guard.lock".
-3. Start it again, detached as above, its old log first moved aside.
-4. `just driver deploy`, then `just driver release --lane both`.
-When the VPS is needed for `just gates-remote` before a push, the VPS lane's hold
-file frees it without stopping the driver. Each lane has one: while it exists, the lane
-finishes the shard it is running and takes no new one, and once it is deleted the lane goes
-on. The VPS lane's is `~/studio-driver/hold-vps` on the VPS. The PC lane's is `hold-pc` in
-the driver's folder (`%LOCALAPPDATA%\4cc-studio\driver`), and it also stops the PC from
-queuing a crate. A held PC lane still fetches the shards the VPS lane ends and finishes
-each job whose shards are all done, unless the job's finish reruns survivors on this PC:
-those only Windows can test, and, once the coverage map has come, those of this PC's shards
-(above). Such a job waits until the hold is deleted, since the rerun would build on the PC
-the hold keeps free.
-`just gates-remote` and `just remote` make the VPS lane's hold
-themselves, wait for its running shard to end, and delete the hold they made or took over when
-they end.
-`just gates-wsl` does the same with the PC lane's hold, but does not wait
-for the lane's running shard: a shard can run for hours, and this PC has the room to build
-beside it, as the Windows gates do. Each of these runs writes its process into the hold it
-makes. A hold it finds already there stays when it was made by hand (empty) or by a run still
-going; one naming a process that no longer runs was left by a run that ended without deleting
-it (killed, or its deletion failed), so the run takes it over. Otherwise a lane's hold is made with `just driver hold` and deleted
-with `just driver release`, each taking `--lane pc`, `vps` or `both` (the default); `just
-driver status` shows whether each lane runs and is held, and how far each queued job has
-got, then the changed crates the rolling job would run next, each with how long its last run
-took and the running total. A hold a run left behind stops the VPS lane until another run takes it over, which may
-be hours away, so `just driver status` gives it a line of its own, naming the process and
-the command that deletes it, and the lead's watcher probes for that line.
-
-**When the maintainer's PC is suspect, the heavy runs go to the VPS.** Four
-`MEMORY_MANAGEMENT` bugchecks there (the last during a run, all four in `rustc.exe` at one
-kernel site) once moved them until third-party drivers were removed; the switch stays for the
-next time, and is off now. The switch for the mutation runs is this PC's lane's hold
-(`hold-pc`, above). While it exists, this PC's lane claims no shard and queues no rolling
-job, so the VPS lane runs every shard of a job sent there. A job that stays here (a crate in
-`LOCAL_ONLY_CRATES`) and a finish that reruns survivors here wait until the hold is deleted.
-While the switch is on, the lead's checks run through `just remote`
-and `just gates-remote`, and a sidekick's `cargo check`, test and clippy runs all go through
-`just remote`; only `cargo fmt` stays local.
-`just gates-remote` runs `just gates` on the VPS against a snapshot of
-the working tree (`scripts/mutation/remote_gates.py`: the working tree is sent and cloned
-there, after the VPS lane's running shard has ended; the transient service `studio-gates`,
-memory-capped and CPU-idle, runs them synchronously). The VPS's `just` is installed in
-`~/.cargo/bin` at this machine's version, as cargo-mutants is (through
-`scripts/mutation/install_cargo_mutants.sh`, CONTRIBUTING "Mutation runs"). Its rustup's default
-toolchain is the one `rust-toolchain.toml` pins, set again with each bump (`rustup default
-<version>`): outside the clone nothing else picks one. `cargo-about` 0.9.2 is in `~/.cargo/bin` too
-(the release workflow's version, `--features cli`), so `just remote just release <version>`
-packs a Linux bundle there, into the clone's `target/dist`. A bundle built on the host
-asks for a newer C library than the release workflow's (glibc 2.39 where the workflow
-builds on Ubuntu 22.04), so it serves a test, never a release: a Linux bundle handed to a
-member comes from WSL ("A hand-given build"). Its Python has Pillow from
-Debian's `python3-pil` package (11.1.0 on Debian 13, where CI installs the pinned 12.3.0
-through pip): `just test` runs the drafts tooling's tests, which read images through it, and
-without it the recipe stopped there with the tests after it unrun. psutil comes the same way,
-from `python3-psutil` (7.0.0 where CI pins 7.1.0): the process-tree tests of `run_tests.py`
-read processes through it, and the VPS lacked it from their commit until 2026-11-28, unseen
-while the checkpoints ran `--local`. A package added to CI's `pip install` line is installed
-here too, from Debian's package. The lead uses
-`just gates-remote` for its review gates while the switch is on, and a sidekick's runs go
-there one command at a time, `just remote cargo test -p <crate>` (`cargo` or `just` only; a
-brief says so, and that the run refuses while other gates use the clone, to wait and
-retry). Measured on 4.y-sub (b3b4a): gates 4 min 11 s cold (peak 8.7 GiB),
-1 min 23 s incremental; a 15-mutant diff 330 s wall.
-
-**The VPS's production Fluxer instance comes first.** The VPS lane runs each shard, extra
-shard and coverage map as the transient system service `studio-shard` (`sudo -n
-systemd-run`) with no swap and a `MemoryMax` of the host's available memory at its start
-less 1 GiB (`REMOTE_MEMORY_RESERVE`; `just gates-remote`'s unit gets the same), not a
-constant raised by hand each time the maintainer frees memory on the host: a measured cap
-takes what is free without asking and leaves the host its margin. cargo-mutants' builds are capped by its jobserver,
-`REMOTE_JOBSERVER_TASKS` tasks (the host's CPU count while unset), passed on its command line,
-since cargo ignores `-j` under a jobserver. The extra pass and the coverage map build outside
-cargo-mutants. The extra pass tests `REMOTE_EXTRA_JOBS` mutants at once there. It runs only
-the tests covering each mutant, so its time goes to builds, which run nearly serially and
-leave CPUs idle; a third job would fill them, but each job builds in a copy of its own, and
-on `save_editor` three copies' build folders beside the coverage map's filled the host's
-disk, so the pass keeps two. Each build gets its
-share of the CPUs (`--build-jobs`, a share of `REMOTE_JOBSERVER_TASKS` when it is set). The
-coverage map builds at `.cargo/config.toml`'s `build.jobs`, two fewer than the CPUs.
-
-This PC's lane has no memory cap, and no free-space floor on C:, where its copies build: a
-runaway mutant there runs until its test times out, and what it does can be undone. Each is built only
-once a run here fills this PC's memory or C: (`MUTLIMITS`).
-
-Under the memory cap, a runaway mutant is OOM-killed inside the unit and counts as caught; `OOMPolicy=continue`, so that kill does not stop
-cargo-mutants; `CPUWeight=idle`, because `nice` cannot keep a `user.slice` process off
-Fluxer's CPU under cgroup v2. An uncapped run once filled the host's RAM and swap
-(`display_name` with `i *= 1`, a loop that grows a `Vec` forever), and the global OOM killer,
-which could as well have picked Postgres, took the test. A shard whose `memory_events`
-counts an `oom_kill` leaves `oom_kills.txt` beside its results once fetched: a mutant whose
-test the kernel killed counts as caught. Each shard also keeps its peak (`memory_peak`). A
-peak at the cap is the cgroup's page cache being reclaimed, not a kill, so it changes
-nothing by itself. When a build is killed at the
-cap, the job's finish counts its mutants untested and the job fails, and the fix is then
-memory freed on the host (the maintainer's) or a lower
-`REMOTE_JOBSERVER_TASKS`; past one task, the crate joins `LOCAL_ONLY_CRATES` in
-`scripts/mutation/mutants.py`, whose jobs are never sent to the VPS (the rolling job passes
-such a crate over, and its other jobs run on this PC, extra pass included). The VPS lane
-builds under its `tmp/` on disk (`~/studio-driver/tmp`), and the remote gates under
-`~/studio-mutants/tmp` (`REMOTE_TMPDIR`), not in the host's `/tmp`: that is a
-7.8 GiB tmpfs, cargo-mutants' default place for its two copies of the tree, so each copy's
-`target/` (4 GiB with egui linked) lived in the unit's memory and the per-mutant rebuilds of
-1-2 GiB tipped it over the cap. The build copies' size, not the build's memory,
-is what to look at first when a killed build shows up again. To free the VPS, the lead makes
-the VPS lane's hold (above) and waits for its running shard to end. The VPS itself is never
-stopped: it hosts a production service.
-
-**An agent starts `mutants-diff` detached too:** `python ~/.claude/tools/run_detached.py <log>
-just mutants-diff ...`, one command per run, never as the harness's background command. The
-harness ends a background command at two hours, and the processes it started with it. A
-`mutants-diff` stopped that way loses no mutant, since its jobs run on in the driver, but
-their results then stay in the driver's `done/` folder and never reach `mutants.diff/`. A
-detached run outlives the harness and ends its log with `exit N`; the lead waits on that line.
+**When the maintainer's PC is suspect, the heavy runs go to the VPS.** Four `MEMORY_MANAGEMENT`
+bugchecks there, the last during a run and all four in `rustc.exe` at one kernel site, once
+moved them until third-party drivers were removed. The switch stays for the next time, and is
+off now.
 
 ## The scratch folder
 
-This section names this project's scratch folders and tools, and how its builds and mutation
-runs are cleaned up; what any project's scratch folder asks is the development cycle's.
+This section names this project's scratch folders and tools, how its builds are cleaned up and
+where a mutation run is kept; what any project's scratch folder asks, and how mutation runs are
+cleaned up, is the development cycle's.
 
 **`.tmp/` holds one folder per subphase, inside its phase's folder** (`phase_04/4_17/` for
 every 4.17 slice's briefs, reports, diffs, logs and probes; a release's steps under
@@ -463,8 +198,8 @@ is quick to add.
 in `refs/archive/pre-reword/`), and rewritten again from 2026-12-01 on and force-pushed on
 2026-12-16 (old tips in `refs/archive/pre-2026-12-16/`): a clone or worktree made before holds
 the old history, so it refetches and never merges it back. A whole-crate mutation run launched
-from a commit the second rewrite replaced names the old one, which `just mutants-checked`
-refuses as no ancestor of HEAD: the crate is recorded from a run launched since.
+from a commit the second rewrite replaced names the old one, which `tend mutants_diff
+--checked` refuses as no ancestor of HEAD: the crate is recorded from a run launched since.
 
 **A script likely to be run again goes in `scripts/`**, with its usage in the docstring, its
 paths from the repository root or an environment variable rather than a scratch path, and a
@@ -492,34 +227,10 @@ repository from the directory it runs in. The project's own are under `scripts/`
 
 Each says its usage in its docstring.
 
-**An archived run keeps its summary, not its logs.** A run archived (in
-`.tmp/<subphase>/mutants_<step>_<what>/`, before
-the next run sets it aside) copies only `result.json`, each cargo-mutants shard's `*.txt`
-and `outcomes.json` (`shard-<k>/mutants.out/`) and each extra shard's `*.txt` and
-`outcomes_*.tsv` (`shard-<k>/extra_mutants.out/`), never the per-mutant `log/` trees: those
-are what reproduce a survivor, and a survivor is reproduced by re-running its mutant, not by
-reading a week-old log. Whole-folder copies once grew `.tmp/` to 17 GB.
-
-Each run on this PC
-builds in copies under one fixed parent, `%TEMP%\studio-mutants` (`LOCAL_TMPDIR`), so one
-antivirus exclusion covers every run. A driver shard builds in `cargo-mutants-source-*.tmp`
-copies of its job's `source/`; a Windows recheck first extracts its snapshot there to
-`source-*` and builds in such copies of it; the extra pass builds in `extra-mutants-*`. All
-are deleted when the run ends normally; a killed run leaves its copies behind (some with a
-multi-GB `target/`), and this PC's driver deletes them at its next start.
-`scripts/mutation/rm_mutant_copies.py` does it by hand, while no run is going.
-
-When Defender's CPU is high during a run, the maintainer records a minute of
-it in an administrator PowerShell, `New-MpPerformanceRecording -RecordTo
-C:\Data\Downloads\mp.etl` (Enter stops it), and `Get-MpPerformanceReport -Path
-C:\Data\Downloads\mp.etl -TopFiles 15 -TopProcesses 10 -TopExtensions 10` names what it
-scanned, to compare with the exclusions, `(Get-MpPreference).ExclusionPath`.
-
-`.cargo/mutants.toml` sets `gitignore = true` so the copies leave out `.tmp/`
-and `target/`: without it each copy carried all of `.tmp/`, and two runs died of a full disk.
-The logs alone are large: a `pes_savefile` whole-crate run once left about 20 GiB (5.6b:
-8.9 GiB local, 11 GiB fetched from the remote half), and the crate's next run sets them aside
-as `mutants.rolling/<crate>.old`.
+**A mutation run kept past the next run that sets its results aside** (for a diff run, any
+later diff run; for a whole-crate run, the crate's next one) goes in
+`.tmp/<subphase>/mutants_<step>_<what>/` before that run starts, with its summaries alone:
+whole-folder copies once grew `.tmp/` to 17 GB.
 
 A sidekick tree's `target/` goes once its slice is merged and no rework is coming
 (`python scripts/builds/clear_targets.py sk_<step>`, run first with `--dry-run`, which lists
@@ -543,34 +254,6 @@ can go whole: `python scripts/builds/clear_for_pause.py main gate` lists what it
 and `--apply` removes it. It keeps the test timings
 (`run_tests_times.json`) and packed archives, and refuses a target a running process uses
 (113 GB on 2026-11-24).
-
-**On the VPS the project leaves the host 2 GiB of free disk** and may hold the rest: the
-host's production service runs but is used by nobody, so the 40 GB the project's folder was
-once held to no longer applies, and nothing bounds the folder itself. The remote gates, and
-a pipeline before it starts them, pass a guard first (`remote_refusal`):
-it empties `~/studio-mutants/tmp` (`REMOTE_TMPDIR`, the remote gates' temp dir), where a test
-that removes its folder at its end leaves it when it fails, then refuses when the disk has
-under 48 GiB free (`REMOTE_FREE_FLOOR`: a `save_editor` half that started with 35.4 GiB free
-filled the disk on 2026-11-22, its tests' leftovers growing with each caught mutant, so the
-floor is that start plus a third, 2 of it for the host's system). The VPS lane empties its
-own `tmp/` when it starts, and before and after each shard and each job's coverage map, and
-takes no shard below the same floor.
-The refusal prints what `~/studio-mutants` holds: the cleanup below frees
-the clone's build cache, usually most of it, and when that cannot lift the floor the
-maintainer is asked.
-Before the guard, the folder once held 50 GB (28.6 of them test leftovers, 27 the Save
-editor's pid-named copies of a fixture save), the disk was at 99% and a half lost five
-mutants.
-
-**The clone's build cache**, `~/studio-mutants/tree/target`, is removed by
-`scripts/mutation/remote_clean_target.sh` (its header has the two ssh lines: a dry run first,
-then `--delete`), which refuses while the gates run, or while a `cargo` or `rustc` process
-builds in the clone's tree. `just
-gates-remote` runs it when the whole gates end: their 30 GB cache left 42 GB free, under the
-floor, so every next pipeline was refused (twice on 2026-11-23), and the gates now start cold.
-The lead runs it by hand when the guard refuses with a cache left by `just remote`. Claude Code's auto-mode classifier refuses the two ssh lines unless the project's
-`.claude/settings.local.json` allows them, which it does on the maintainer's machine, each
-exactly as the header writes it.
 
 ## Agents and harness
 
@@ -633,7 +316,7 @@ where a job starts. Every `just` recipe lowers itself: on Windows the justfile's
 itself before it starts each line, and keeps the job off two logical processors, one core. To run a gate
 at full speed, set `UTW_PRIORITY=normal` in the environment. So cargo runs only
 through `just`: a recipe where one fits, and `just cargo <args>` for the rest (a package's
-tests, a release build). `scripts/mutation/mutants.py` starts cargo-mutants lowered. A job
+tests, a release build). The mutation runs start cargo-mutants lowered themselves. A job
 found at normal priority is lowered with its whole process tree
 (`~/.claude/tools/lower_tree.ps1 -Match <text>`, adding `-Free 2` to take it off one core too).
 
@@ -678,7 +361,7 @@ carried the error two more days, every review checking the draft against the sce
    sidekick") it holds:
    - every `pub` item listed with the consumer that justifies it: a crate, the CLI, the
      bindings, or a plan section naming one;
-   - `just mutants-closure` (`mutants-diff`, the extra kinds included, over what each crate
+   - `tend mutants_diff --closure` (a diff run, the extra kinds included, over what each crate
      changed since its last triaged whole-crate run) over the phase's crates, every survivor
      triaged (`CONTRIBUTING.md` "Mutation runs");
    - `just citation-audit`, every flag ruled (`CONTRIBUTING.md` "Citation audit");
@@ -700,12 +383,12 @@ carried the error two more days, every review checking the draft against the sce
 
    The closure run happens twice: in the lead's audit, where its survivors seed the first
    rework brief, and once at close, after the reviewer loop ends. The rework rounds in between
-   are measured together, one `just mutants-diff` as each review loop starts, over its slices
-   (`CONTRIBUTING.md` "Mutation runs"). Neither run holds the work up: the next phase starts
-   while a run is under way, and the closing phase keeps its row open until the run's
-   survivors are triaged and their tests land. The whole-crate runs are not part of the
-   close: the rolling job runs them one after another ("Mutation runs and the VPS"), and each
-   one's survivors are triaged when it ends.
+   are measured together, one `tend mutants_diff <the parent of the first slice's merge>` as
+   each review loop starts, over its slices ("Lead and sidekick", the mutation run). Neither
+   run holds the work up: the next phase starts while a run is under way, and the closing
+   phase keeps its row open until the run's survivors are triaged and their tests land. The
+   whole-crate runs are not part of the close: the rolling job runs them one after another
+   ("Mutation runs and the VPS"), and each one's survivors are triaged when it ends.
 2. **Move** what the phase delivered from `docs/plans/` to the same file and heading in
    `docs/spec/`. Acceptance IDs stay, as the behavior contract, and future-tense wording is
    converted; a section partly delivered keeps its heading in both trees, the plan's part
@@ -723,7 +406,7 @@ carried the error two more days, every review checking the draft against the sce
 
 **Cutting a release.** A release whose phases are still open gets the converge and its
 design-health pass over what it ships, before the cut. One part of that pass never holds a
-0.x.x cut: the closure run over its crates. Every slice a release ships had its `mutants-diff`,
+0.x.x cut: the closure run over its crates. Every slice a release ships had its diff run,
 which tests the mutants of the lines it changed. During 0.x.x the project releases, then
 patches what the closure finds afterwards: a hobby project's previews can afford the
 concession, and its members get fixes sooner than a release held for the run would give them.
@@ -892,9 +575,9 @@ lists below also name what no pattern finds.
   words is this sweep's to find).
 - The **wrong versions** of each new test run through `tend perturb_check` (`COMMAND` `just
   cargo test -p <crate> ...`), every entry red, before the merge.
-- The **mutation run**, `just mutants-diff <the parent of the first slice's merge>`, once per
+- The **mutation run**, `tend mutants_diff <the parent of the first slice's merge>`, once per
   review loop as it starts, beside its first review round, is the one check that measures
-  rather than reads: each survivor is an assertion never written. Every survivor is triaged
+  rather than reads: each survivor may be an assertion never written. Every survivor is triaged
   per `CONTRIBUTING.md` "Mutation runs" before the surface closes, the missing tests going
   into the first round's fix slice.
 
@@ -915,13 +598,10 @@ what a tier is, and when its rounds stop, is the development cycle's.
 - **Tier 3**, scripts, CI, documents, drafts, the mutation machinery and every gate.
 
 **The vital scripts**, whose defect silently loses or misreports a measurement, which no gate
-catches because the gates run through them: the mutation runs' `mutants.py`,
-`mutants_diff.py` and `extra_mutants.py`; the test runner `run_tests.py`, `test_runner.py` and
-`crates/dev/test_runner`;
-`remote_gates.py`; `scripts/census/` and `scripts/library_parity/`; the release build's
-`release.py`, `build_remapped.py` and `make_candidate.py`. Each change to one is reviewed.
-Unreviewed, `mutants_diff.py` once deleted the previous run's results whenever two runs
-followed each other. A test a change adds to one is shown to fail by `tend perturb_check`, on
+catches because the gates run through them: the test runner `run_tests.py`, `test_runner.py`
+and `crates/dev/test_runner`; `scripts/census/` and `scripts/library_parity/`; the release
+build's `release.py`, `build_remapped.py` and `make_candidate.py`. Each change to one is
+reviewed. A test a change adds to one is shown to fail by `tend perturb_check`, on
 a list that holds the few wrong versions the change's main path needs.
 
 **The citation audit before every review round over code.** `just

@@ -99,11 +99,12 @@ class Select(unittest.TestCase):
         self.assertEqual(select(changed, PKGS), set())
 
     def test_the_mutation_exclusions_run_no_package(self) -> None:
-        changed = [ROOT / ".cargo/mutants.toml", ROOT / ".cargo/extra_mutants.toml"]
+        changed = [ROOT / ".cargo/mutants.toml", ROOT / ".cargo/extra_mutants.toml",
+                   ROOT / ".cargo/mutants_windows.toml"]
         self.assertEqual(select(changed, PKGS), set())
 
     def test_a_script_no_test_run_goes_through_runs_no_package(self) -> None:
-        changed = [ROOT / "scripts/release/release.py", ROOT / "scripts/mutation/mutants.py",
+        changed = [ROOT / "scripts/release/release.py", ROOT / "scripts/pages/roadmap.py",
                    ROOT / "scripts/provenance/fixtures/interchange_fixtures.py"]
         self.assertEqual(select(changed, PKGS), set())
 

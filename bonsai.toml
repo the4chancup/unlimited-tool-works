@@ -66,31 +66,19 @@ name = "the colour gate"
 changed = ["crates/**/*.rs"]
 run = ["python", "scripts/gates/colour_literals.py"]
 
-# The census of `#[cfg(windows)]` tests against the mutation tool's tables, and the test that
-# holds those tables against each other.
+# The scan of the crates' Windows-only code and tests against `.cargo/mutants_windows.toml`.
 [[commit.check]]
 name = "the Windows-only scan"
-changed = ["crates/**/*.rs", "scripts/mutation/mutants_test.py", "scripts/mutation/mutants.py"]
-reads = ["scripts/mutation/mutants_test.py", "scripts/mutation/mutants.py"]
-run = [
-    "python", "scripts/mutation/mutants_test.py", "WindowsOnly",
-    "RecheckWindows.test_windows_only_extra_matches_its_files_untagged_lines_alone",
-]
+changed = ["crates/**/*.rs", ".cargo/mutants_windows.toml"]
+reads = ["crates/**/*.rs", ".cargo/mutants_windows.toml"]
+run = ["tend", "mutants_check", "--windows"]
 
 [[commit.check]]
 name = "the check of the line-pinned exclusions"
-changed = ["crates/**/*.rs", ".cargo/mutants.toml"]
-run = [
-    "python", "scripts/mutation/mutants_test.py",
-    "TestCommand.test_every_line_pinned_exclusion_names_what_stands_at_its_place",
-]
-fix = "move each one named to its line's new place in .cargo/mutants.toml"
-
-# It reads the mutation tests' fakes, and scans every other script's ssh calls.
-[[commit.check]]
-name = "the mutation tests' isolation check"
-changed = ["scripts/**/*.py"]
-run = ["python", "scripts/mutation/mutants_test.py", "Isolation"]
+changed = ["crates/**/*.rs", ".cargo/mutants.toml", ".cargo/extra_mutants.toml"]
+reads = ["crates/**/*.rs", ".cargo/mutants.toml", ".cargo/extra_mutants.toml"]
+run = ["tend", "mutants_check", "--pinned"]
+fix = "correct each entry named, in .cargo/mutants.toml or .cargo/extra_mutants.toml"
 
 [[commit.check]]
 name = "the wait-bound gate"
@@ -116,12 +104,23 @@ run = ["python", "scripts/gates/doc_readers.py"]
 [checkpoint]
 docs = ["docs/**", "*.md"]
 # The mutants run as jobs of the mutation driver, so this PC's driver must be running.
-mutants = ["python", "scripts/mutation/mutants_diff.py"]
+mutants = ["tend", "mutants_diff"]
 # Missed mutants (2) and timeouts (3) leave survivors, and every mutant ran; any other code
 # means some went untested, listed in each job's `result.json` under `mutants.diff/<crate>/`.
 mutants_ran = [0, 2, 3]
 survivors = "mutants.diff/missed_all.txt"
 ci = "CI"
+
+# The mutation runs, which the mutation driver shares out between this PC and the VPS.
+[mutation]
+# What the runs' folders and services on both machines are named after.
+name = "studio"
+extra_lister = ["cargo", "run", "-q", "--release", "-p", "extra_mutants", "--", "list"]
+slots = "scripts/gates/build_slot.py"
+# save_editor's whole run takes hours, which held up the work on the runs themselves; it comes
+# back once they and its tests are optimized.
+excluded = ["save_editor"]
+local_only = []
 
 [pipeline]
 gate = "../4cc-studio-temp/gate"
@@ -134,16 +133,17 @@ before = ["python", "scripts/builds/clear_caches.py", "--over", "30", "main", "g
 # the lane is running is no reason to refuse, since they wait for it.
 [[pipeline.route]]
 name = "vps"
-check = ["python", "scripts/mutation/remote_gates.py", "--check"]
-run = ["just", "gates-remote"]
+check = ["tend", "remote_gates", "--check"]
+run = ["tend", "remote_gates"]
 beside = true
 
 # The Linux gates in WSL, after the checkpoint, on the commit gated; refused before the
-# checkpoint when WSL's VM will not start.
+# checkpoint when WSL's VM will not start. They build on this PC, as the mutation driver's PC
+# lane does, so they hold that lane while they run.
 [[pipeline.route]]
 name = "wsl"
 check = ["wsl.exe", "-d", "Ubuntu-22.04", "-u", "utwbuild", "--", "true"]
-run = ["just", "gates-wsl", "{head}"]
+run = ["tend", "driver", "hold-while", "just", "gates-wsl", "{head}"]
 
 # What the sweeps of a diff's review search its added lines for: regular expressions, matched
 # against the whole line as the diff has it, its `+` included. A hit is a line to look at.

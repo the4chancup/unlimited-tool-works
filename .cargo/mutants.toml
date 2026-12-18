@@ -14,13 +14,12 @@
 test_tool = "nextest"
 
 # This line sizes a bare `cargo mutants` only. The mutation driver's shards run two cargo
-# processes at once (`--jobs 2`) from a copy of this file that `scripts/mutation/mutants.py`
-# (`sized_config`) writes per machine, giving each process half the logical CPUs, and start
-# cargo-mutants at below-normal priority, so the run uses every CPU the user's own work leaves
-# idle rather than holding two back. A bare run keeps the old fixed budget of 7 test threads;
-# build concurrency needs no line: cargo-mutants runs a jobserver, under which cargo ignores
-# `-j`, sized to the machine's CPUs; a VPS shard's cap is the `--jobserver-tasks` on its
-# `cargo-mutants mutants` line (`shard_script` in `scripts/mutation/driver.py`). Local tooling
+# processes at once (`--jobs 2`) from a copy of this file that the driver writes per machine,
+# giving each process half the logical CPUs, and start cargo-mutants at below-normal priority,
+# so the run uses every CPU the user's own work leaves idle rather than holding two back. A bare
+# run keeps the old fixed budget of 7 test threads; build concurrency needs no line:
+# cargo-mutants runs a jobserver, under which cargo ignores `-j`, sized to the machine's CPUs; a
+# VPS shard's cap is the `--jobserver-tasks` on its `cargo-mutants mutants` line. Local tooling
 # only; CI never runs mutants.
 additional_cargo_test_args = ["--test-threads=7"]
 
@@ -29,10 +28,9 @@ additional_cargo_test_args = ["--test-threads=7"]
 # below is the backstop, for a run in which each test ends in time but the whole run does not.
 #
 # A mutant's tests time out at five times the baseline's test time, cargo-mutants' default,
-# which leaves a starved low-priority local run (RUNBOOK "Mutation runs and the VPS") room before a slow
-# test counts as a hang. The baseline is one crate's suite: each mutation driver job takes one
-# crate, `mutants-diff` never queueing one job for several crates
-# (`scripts/mutation/mutants_diff.py`). When one diff run tested every crate, its baseline
+# which leaves a starved low-priority local run room before a slow test counts as a hang. The
+# baseline is one crate's suite: each mutation driver job takes one crate, a diff run never
+# queueing one job for several crates. When one diff run tested every crate, its baseline
 # summed them, and a `music_export` mutant that hung a loop (its tests take 1-2 s) waited
 # 751 s here; three times was tried then, and per-crate baselines replaced it.
 timeout_multiplier = 5.0
@@ -137,7 +135,7 @@ exclude_re = [
     # this PC's shards draws it, and caught when one of the VPS's does, by
     # `cmdlines_hold_this_test_process` and `running_pes_lists_a_running_game_with_its_exe`
     # (checked by reading). Its Windows arm, missed in the VPS's shards, is rerun here when
-    # the job finishes (`WINDOWS_ONLY_TESTS` in `scripts/mutation/mutants.py`).
+    # the job finishes (its row in `.cargo/mutants_windows.toml`).
     # Its other-platform `probe` compiles on no tested OS; its mutants are excluded at this
     # list's end, pinned to its line.
     # pes_model equivalences, each checked by reasoning rather than a

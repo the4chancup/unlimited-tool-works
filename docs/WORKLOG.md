@@ -44,8 +44,8 @@ each line saying what it waits on.
 **Being worked on now**
 
 - The development cycle's move out of this repository (`ATTACH`) comes first (the maintainer,
-  2026-12-17): all but the mutation runs and the cleanup of builds has left, and the mutation runs
-  are being moved now (`MUTATION`). The work below starts again where it does not slow that down.
+  2026-12-17): everything has left but the cleanup of builds, which stays. The mutation runs left
+  last (`MUTATION`), and their first pipeline is next. The work below starts again where it does not slow that down.
   Low-consumption mode ended the same day.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
@@ -2203,7 +2203,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     (2026-11-20) diffed from `aab124dc` and nothing came back for the range. The cause is
     fixed (2026-11-22): the mutation run starts from `refs/checkpoints/mutated`, which only a
     run whose mutants all ran moves (RUNBOOK "How the work runs"). Owed:
-    - [ ] **run** the catch-up: `mutants-diff abbae531` over the range, sized first with its own
+    - [ ] **run** the catch-up: `tend mutants_diff abbae531` over the range, sized first with its own
       estimate; per crate past about an hour a side, the crate's run goes to the VPS (RUNBOOK
       "Mutation runs and the VPS"), the rest here; then its triage as the checkpoints' are.
       Part 4 (`save_editor`, `team_compiler`, `team_widgets`) stopped 2026-11-26 after 9 of
@@ -3512,10 +3512,14 @@ and no phase closes with one outstanding.
     went wrong in the development cycle, left for the attached cycle (the decisions log's entry of
     that day). A closed line or a decision that names it means the page that left
   - [~] **MUTATION** the mutation driver and the run of the gates on the VPS leave for the attached
-    cycle, where they are being made to work for any project. `scripts/mutation/` is still the copy
-    that runs here, and goes in one commit once the other is ready. A change made to it before then
-    is made in the other too. The exclusion files in `.cargo/`, `crates/dev/extra_mutants`, the build
-    slots and `just gates-wsl` stay. The cycle's own worklog holds the steps
+    cycle, which runs them for any project. Merged 2026-12-18 with this line's commit: this project
+    is on version 0.7.0, and `scripts/mutation/`, its recipes and their tests are gone. A worklog
+    line that names an old recipe means the new command: `just driver` is `tend driver`, `just
+    mutants <crate>` is `tend driver queue <crate> --extra`, `just mutants-diff` is `tend
+    mutants_diff`, `just extra-mutants` is `tend extra_mutants`, and `just gates-remote` and `just
+    remote` are `tend remote_gates`. The exclusion files in `.cargo/`, `crates/dev/extra_mutants`, the
+    build slots and `just gates-wsl` stay. Done when a pipeline has passed on it, both lanes of the
+    driver running its mutation jobs. The cycle's own worklog holds the steps
 - [~] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
   `59a46fca2` (`mutants.rolling/studio_core/result.json`): 124 missed or timed out, 1 untested.
   Each gets a test, an exclusion naming its equivalence, or a design finding
@@ -4055,9 +4059,6 @@ being true. Permanent toolchain facts go in `docs/CONTRIBUTING.md` "Toolchain no
   the encode tests compare the chain-wide mean for that reason. Revisit with representative kit
   and face textures when the Compiler can produce them (plan: "tune against representative
   textures").
-- `just mutants-diff` reuses `mutants.out/`: it wipes a whole-crate run's results. Keep the
-  whole-crate run's summary aside (to `.tmp/mutants_<step>_whole/`, only `*.txt` and
-  `outcomes.json`: `RUNBOOK.md` "The scratch folder") before the first diff run.
 - `block_compression` 0.10's BC3/BC4/BC5 decoder truncates the alpha-ramp interpolation where
   DirectX rounds; `dds_convert::dds::fix_interpolated_channels` re-derives those channels. Drop
   it if a later release rounds (the exact-match test will say).
@@ -4065,7 +4066,7 @@ being true. Permanent toolchain facts go in `docs/CONTRIBUTING.md` "Toolchain no
   OS's mutants as missed: a Windows-only function's mutant tested on the VPS's Linux half (and a
   Linux one on this machine) compiles out. Triage those by OS, not as test gaps. Windows gates
   never compile a `target_os = "linux"` branch either (5.4a6's did not build): `cfg`-split code
-  gets `just gates-remote` before it lands.
+  gets its Linux gates before it lands (`tend remote_gates`, or `just gates-wsl`).
 - A compile killed between moving a CPK aside and renaming its `.partial` in leaves that CPK
   missing, and one killed between the install and the savefile write leaves the new CPKs with
   the old save; the next compile repairs both (0.0.1c, `.tmp/release_0_0_1/0_0_1/interrupt/`).

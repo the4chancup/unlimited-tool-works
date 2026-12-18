@@ -48,8 +48,10 @@ NOTICE_SECONDS = 60
 ENDED = re.compile(r"test (\S+) \.\.\. ")
 JOBS = min(4, os.cpu_count() or 1)
 # Files outside every package that no test reads: the mutation runs' exclusions, which change
-# with most review rounds (`scripts/mutation/mutants_test.py`, run in both modes, checks them).
-MUTATION_ONLY = {".cargo/mutants.toml", ".cargo/extra_mutants.toml"}
+# with most review rounds (`tend mutants_check --pinned`, run at each commit that changes one,
+# checks them), and the list of the code only Windows tests reach.
+MUTATION_ONLY = {".cargo/mutants.toml", ".cargo/extra_mutants.toml",
+                 ".cargo/mutants_windows.toml"}
 # The scripts every test binary runs through (this runner, the temp folder it gives them and the
 # memory-cap wrapper `.cargo/config.toml` names): a change to one can change any result. Any
 # other script under `scripts/` no Rust test reads (a generator's output is committed inside its

@@ -61,8 +61,9 @@ PATTERNS = {
         r"|\b(?:[Ss]tep|[Ss]lice|[Ww]orklog) \d+\.\d+"
         r"|(?<![\w.])[1-9]\d*\.\d+'s\b"
     ),
-    # The commit a mutation run was made at, given to `mutants-diff`.
-    "history": re.compile(r"\bmutants-diff [0-9a-f]{7,40}\b"),
+    # The commit a mutation run was made at, given to the old recipe `mutants-diff` or to the
+    # command `mutants_diff` that replaced it.
+    "history": re.compile(r"\bmutants[-_]diff [0-9a-f]{7,40}\b"),
     # A Markdown file other than a spec file, the two tooling documents (what a tooling file's
     # comment may point at) or a fixture folder's README (its provenance): a plan, the worklog.
     "document": re.compile(

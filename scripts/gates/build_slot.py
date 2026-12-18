@@ -5,7 +5,7 @@ asked. Usage:
 
 A build is a command that compiles: the justfile's lines that do start with `{{build}}`, which
 names this script on Windows and nothing elsewhere, and this PC's mutation lane takes a slot
-for each shard it runs (`scripts/mutation/driver.py`). A build waits while `LIMIT` builds run
+for each shard it runs. A build waits while `LIMIT` builds run
 or a build that asked earlier still waits, then holds its slot until it ends. A build started
 inside a slot (a script's own `just` calls) takes none: the slot sets `HELD` in its children's
 environment, so a build never waits on itself. `cargo fmt` compiles nothing and takes none.

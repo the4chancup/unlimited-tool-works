@@ -26,8 +26,8 @@ The suite follows a **platform + plugins** model with strict modularity rules:
 ├── Cargo.toml                        (workspace)
 ├── crates/
 │   ├── dev/
-│   │   ├── extra_mutants/            # The mutants cargo-mutants lacks (the `just extra-mutants`
-│   │   │                             #   scanner); a dev tool, linked into no release binary
+│   │   ├── extra_mutants/            # The mutants cargo-mutants lacks (the mutation runs'
+│   │   │                             #   lister); a dev tool, linked into no release binary
 │   │   └── test_scratch/             # Tests' scratch folders, each removed when the thread
 │   │                                 #   that made it ends without a panic, kept when that
 │   │                                 #   thread panics; a dev-dependency only
