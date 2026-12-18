@@ -49,9 +49,10 @@ each line saying what it waits on.
   Low-consumption mode ended the same day.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
-  tool's defaults and the updater's cleanup, and the other widgets' are being written
-  (`mutcore3e`, of `mutcore3`). The rest follow, and Astra's round over them all comes after
-  the last.
+  tool's defaults and the updater's cleanup. The other widgets' are being written (`mutcore3e`,
+  of `mutcore3`), and so are the session journal's, the theme's and the settings' (`mutcore3b`,
+  `mutcore3c`, `mutcore3d`). The rest follow, and Astra's round over them all comes after the
+  last.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader is
   being run over its sample files cut short and with bytes changed, to list where it panics
   (`census`).
@@ -3535,11 +3536,13 @@ and no phase closes with one outstanding.
         test puts a plain file where the update's backup folder goes, which no system can remove
         as a folder. Each of the ten wrong versions was planted and failed its test
         (`.tmp/lead/mutcore3a_verify.log`)
-      - [ ] **mutcore3b** the session's journal, after its tests' move. `prune` gains a pure
-        helper for the folders it deletes: NTFS lists a folder in name order, so no test can
-        show the missing sort through the file system
-      - [ ] **mutcore3c** `theme.rs`, after its tests' move
-      - [ ] **mutcore3d** the settings' save, after its tests' move
+      - [~] **mutcore3b** the session's journal. `prune` gains a pure helper for the folders it
+        deletes: NTFS lists a folder in name order, so no test can show the missing sort through
+        the file system. With `mutcore3c` and `mutcore3d` in one brief, on SWE-2 Flash Medium
+        (`4cc-studio-temp/sk_mutcore3b/.tmp/brief_mutcore3b.md`), after the three files' tests
+        moved to files of their own (`24b76b180`)
+      - [~] **mutcore3c** `theme.rs`, in `mutcore3b`'s brief
+      - [~] **mutcore3d** the settings' save, in `mutcore3b`'s brief
       - [~] **mutcore3e** the other widgets (`choice`, `combo`, `dock`, `ink`, `modal`, `wheel`),
         on SWE-2 Flash Medium (`4cc-studio-temp/sk_mutcore3e/.tmp/brief_mutcore3e.md`)
     - [ ] **mutcore4** the help window's fourteen, and two to settle; its tests move to a file of
