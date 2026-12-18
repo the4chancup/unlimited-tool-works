@@ -1042,7 +1042,9 @@ mod tests {
         ftex[16] = 1; // one mip level
         ftex.extend_from_slice(&80u32.to_le_bytes()); // frame offset
         ftex.extend_from_slice(&128u32.to_le_bytes()); // uncompressed size
-        ftex.extend_from_slice(&0u32.to_le_bytes()); // compressed size
+        // The frame's stored extent: two chunk records, the raw piece
+        // and the stream.
+        ftex.extend_from_slice(&((16 + 124 + stream.len()) as u32).to_le_bytes());
         ftex.extend_from_slice(&[0u8, 0]); // mip index, ftexs number
         ftex.extend_from_slice(&2u16.to_le_bytes()); // chunk count
         // Chunk records: a raw 124-byte piece, then the broken stream.
@@ -1130,6 +1132,75 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_side_damaged_within_its_blocks_converts_to_the_same_frames() {
+        // The sweep's other half: a width, height or depth byte changed so
+        // that every mip keeps its block count still converts, to the same
+        // frames. Depth 0 reads as 1.
+        assert_eq!(info(BC7).unwrap().height, 128);
+        assert_eq!(info(BC1).unwrap().width, 16);
+        for (ftex, offset, values) in [
+            (BC7, 12, &[125u16, 126, 127][..]),
+            (BC7, 14, &[0][..]),
+            (BC1, 10, &[13, 14, 15][..]),
+        ] {
+            let undamaged = ftex_to_dds(ftex).unwrap();
+            let tex = info(ftex).unwrap();
+            let payload_len: usize = (0..u32::from(tex.mipmaps))
+                .map(|mip| {
+                    let (width, height) = (u32::from(tex.width), u32::from(tex.height));
+                    mip_size(tex.format, width, height, 1, mip)
+                })
+                .sum();
+            let payload = &undamaged[undamaged.len() - payload_len..];
+            for value in values {
+                let mut bytes = ftex.to_vec();
+                bytes[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
+                let dds = ftex_to_dds(&bytes).unwrap();
+                assert_eq!(dds.len(), undamaged.len(), "offset {offset} value {value}");
+                assert_eq!(
+                    &dds[dds.len() - payload_len..],
+                    payload,
+                    "offset {offset} value {value}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_zero_width_or_height_is_refused() {
+        // The 1x1 logo converts undamaged; a zero side is refused in the
+        // header, before any mip is read.
+        assert!(ftex_to_dds(LOGO).is_ok());
+        for offset in [10usize, 12] {
+            let mut bytes = LOGO.to_vec();
+            bytes[offset..offset + 2].copy_from_slice(&0u16.to_le_bytes());
+            assert!(
+                matches!(ftex_to_dds(&bytes), Err(FtexError::UnsupportedVariant(_))),
+                "offset {offset}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_chunk_ending_past_its_frame_is_refused() {
+        // Mip 0's record says 32 compressed bytes; its one chunk record
+        // at byte 160 says 12 compressed and 128 uncompressed. Raising
+        // the chunk's stored size to 128 makes its frame-relative end
+        // (8 + 128) pass the record's 32, which the chunk-end check
+        // refuses. The mirror damage at byte 162, which the short-frame
+        // check would catch, is not tested: the census found real files
+        // whose tiny last mips read short, so that check was left out.
+        assert!(ftex_to_dds(BC1).is_ok());
+        assert_eq!(BC1[160], 0x0c);
+        let mut bytes = BC1.to_vec();
+        bytes[160] = 0x80;
+        assert!(matches!(
+            ftex_to_dds(&bytes),
+            Err(FtexError::UnsupportedVariant(_))
+        ));
     }
 
     #[test]

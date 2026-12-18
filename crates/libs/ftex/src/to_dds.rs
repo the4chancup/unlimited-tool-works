@@ -14,8 +14,9 @@ use crate::format::{ChunkRecord, FtexHeader, FtexInfo, MipRecord, PixelFormat, m
 const MAX_SIDE: u16 = 16384;
 /// Direct3D 11's largest volume-texture side.
 const MAX_DEPTH: u16 = 2048;
-/// The most a real frame's record falls short of its mip size: a last mip stored short,
-/// which the frame read pads with zeros.
+/// The most a real frame's record falls short of its mip size, which the frame read pads with
+/// zeros. It is not only the smallest mips: a real 1280x1280 BC3 ball texture records its
+/// 10x10 mip as 100 bytes, one per pixel, where its whole 4x4 blocks take 144.
 const SHORT_FRAME_SLACK: usize = 64;
 
 /// Reads only the header and reports what texture checks ask for.
@@ -167,6 +168,9 @@ fn read_header(ftex: &[u8]) -> Result<FtexHeader, FtexError> {
     if header.mipmap_count == 0 {
         return Err(FtexError::UnsupportedVariant("no mipmaps"));
     }
+    if header.width == 0 || header.height == 0 {
+        return Err(FtexError::UnsupportedVariant("zero width or height"));
+    }
     if header.width > MAX_SIDE || header.height > MAX_SIDE {
         return Err(FtexError::UnsupportedVariant("texture side > 16384"));
     }
@@ -209,6 +213,14 @@ fn read_frame(
     for chunk in &chunks {
         if frame.len() >= expected_size {
             break;
+        }
+        // A chunk's frame-relative end must stay inside the frame's
+        // stored bytes; past them it reads the next frame's data.
+        let end = u64::from(chunk.offset & !(1 << 31)) + u64::from(chunk.compressed_size);
+        if end > u64::from(compressed_size) {
+            return Err(FtexError::UnsupportedVariant(
+                "a chunk reads past its frame",
+            ));
         }
         let at = offset
             .checked_add(chunk.offset & !(1 << 31))

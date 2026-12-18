@@ -351,6 +351,22 @@ fn decode_faces_truncates_a_face_count_past_the_buffer() {
 }
 
 #[test]
+fn decode_faces_refuses_a_face_count_that_is_not_whole_triangles() {
+    // Byte 0x554 is the low byte of mesh 0's face-index record's
+    // `face_vertex_count` (960 = c0 03 00 00); 0xc1 makes it 961, which
+    // no whole number of triangles can hold.
+    let file = FmdlFile::read(HIGHNECK).unwrap();
+    assert_eq!(file.decode_faces(0).unwrap().len(), 320);
+    let mut bytes = HIGHNECK.to_vec();
+    bytes[0x554] = 0xc1;
+    let file = FmdlFile::read(&bytes).unwrap();
+    assert!(matches!(
+        file.decode_faces(0),
+        Err(FmdlError::FaceCount { mesh: 0 })
+    ));
+}
+
+#[test]
 fn out_of_range_and_mismatch_errors() {
     let file = FmdlFile::read(HIGHNECK).unwrap();
     assert!(matches!(
