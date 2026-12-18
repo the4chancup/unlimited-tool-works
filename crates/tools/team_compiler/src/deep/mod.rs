@@ -165,14 +165,13 @@ impl ContentPass {
         }
     }
 
-    /// `other`'s findings after this pass's, and its weighted models, metal models, material
-    /// names, hidden models, settings and VRAM sizes with this pass's.
+    /// `other`'s findings after this pass's, and its weighted models, metal models, settings
+    /// and VRAM sizes with this pass's. Its material names and hidden models are not carried:
+    /// they are read on a `Common/` file's own pass before it is appended, and on no merged pass.
     fn append(&mut self, other: ContentPass) {
         self.findings.extend(other.findings);
         self.hand_weighted.extend(other.hand_weighted);
         self.metal_models.extend(other.metal_models);
-        self.materials.extend(other.materials);
-        self.hidden_models.extend(other.hidden_models);
         self.settings.extend(other.settings);
         self.settings_refused.extend(other.settings_refused);
         self.vram.extend(other.vram);
@@ -427,9 +426,10 @@ pub(crate) fn content_findings(
         Engine::PreFox => {
             common_mtl_findings(&export.common, &mut common, &kept_common);
             // The texture findings may drop a `Common/` `.mtl` (`mtl_common_path_invalid`):
-            // it is no kept Common file for the players' `.mtl` search — remove it and its
-            // materials, as the initial filter did, so the pairing finds `model_material_undefined`
-            // rather than materials that do not exist.
+            // it is no kept Common file for the players' `.mtl` search — remove it, as the
+            // initial filter did, so the pairing finds `model_material_undefined` rather than
+            // materials that do not exist. Its materials may stay: from here on they are read
+            // only through a pairing, which takes its `.mtl` from the kept files.
             let dropped: BTreeSet<&ScopePath> = export
                 .common
                 .iter()
@@ -440,9 +440,6 @@ pub(crate) fn content_findings(
             kept_common
                 .files
                 .retain(|file| !dropped.contains(&file.path));
-            kept_common
-                .materials
-                .retain(|path, _| !dropped.contains(path));
         }
     }
     let players: Vec<ContentPass> = export
@@ -1275,7 +1272,6 @@ fn folder_findings(
                 .any(|child| matches!(child, Child::Dif(_)))
         })
     });
-    pass.materials = materials;
     (pass, xml_dif)
 }
 
@@ -2464,6 +2460,29 @@ mod tests {
                 false
             )
         );
+    }
+
+    #[test]
+    fn a_face_diff_that_cannot_be_read_is_source_read_failed_on_its_folder() {
+        // A member whose `face_diff.bin` is listed but cannot be read loses his whole
+        // folder, as a model that cannot be read does: the finding names the folder.
+        let temp = scratch("deep_face_diff_unreadable");
+        let findings = findings_of(
+            temp.path(),
+            &[("Players/03 - A/face_high.fmdl", tracer_file("glove_r.fmdl"))],
+            &["Players/03 - A/face_diff.bin"],
+        );
+        let [finding] = findings.as_slice() else {
+            panic!("{findings:?}");
+        };
+        assert_eq!(finding.code, "source_read_failed");
+        assert_eq!(finding.scope, folder("Players/03 - A"));
+        assert_eq!(finding.disposition, Disposition::DropFolder);
+        assert!(!finding.pass_through_eligible);
+        let missing: PathBuf = temp.path().join("Players/03 - A/face_diff.bin");
+        assert_eq!(finding.context[0], ("path", missing.display().to_string()));
+        assert_eq!(finding.context[1].0, "error");
+        assert_eq!(finding.context.len(), 2);
     }
 
     #[test]
