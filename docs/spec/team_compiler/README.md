@@ -1644,7 +1644,7 @@ TC-TEX-14  GIVEN Common/ holding hair.dds, a DXT1, and bumps.dds, a DX10 BC5_SNO
                 bumps.dds and dropping that file alone, hair.ftex is in the team's Common
                 output, and no folder_pack_failed is reported
 TC-TEX-15  GIVEN slot 05 holding portrait.ftex, a 128x128 single-level FTEX (ftex::dds_to_ftex of
-           a single-level BC3 DDS)
+           a single-level BC3 DDS), or a two-level one
            WHEN the export is compiled for PES 21
            THEN his portrait DDS is BC3 at the source's size with the full mip chain down to 1x1
 TC-TEX-19  GIVEN a model of slot 05's or of a folder he links naming hair in the team's Common

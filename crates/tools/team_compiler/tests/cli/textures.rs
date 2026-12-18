@@ -2875,6 +2875,56 @@ fn a_single_level_ftex_portrait_is_a_bc3_dds_with_the_full_mip_chain() {
     assert_eq!(decoded.mips.len(), usize::try_from(full_chain).unwrap());
 }
 
+// TC-TEX-15
+#[test]
+fn a_two_level_ftex_portrait_is_a_bc3_dds_with_the_full_mip_chain() {
+    let sandbox = Sandbox::new("tex_ftex_portrait_two_level");
+    let export = "co Midcup Portrait";
+    // A 128x128 BC3 DDS with two levels: the second is 64x64. The portrait still goes out
+    // with the full chain it regenerates, not the two levels the source carries.
+    let mut dds = ftex::dds::header_bytes(PixelFormat::Bc3, 128, 128, 2);
+    dds.extend_from_slice(&[0; 128 * 128]);
+    dds.extend_from_slice(&[0; 64 * 64]);
+    let source = ftex::dds_to_ftex(&dds, ftex::ColorSpace::Normal).unwrap();
+    let source_info = ftex::info(&source).unwrap();
+    assert_eq!(source_info.mipmaps, 2, "a two-level source");
+    sandbox.write(
+        &format!("exports/{export}/Players/05 - A/portrait.ftex"),
+        &source,
+    );
+    sandbox.complete(&format!("exports/{export}"));
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+
+    let lines = run.messages();
+    assert_eq!(
+        findings_of(&lines, export),
+        [
+            "Info export_identified [Keep] (team=/co/, id=714)",
+            "Info team_colors_missing [Keep] ()",
+        ],
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 0);
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+    let portrait = &entries["common/render/symbol/player/71405.dds"];
+    let decoded = decode(portrait, SourceFormat::Dds).unwrap();
+    assert!(
+        matches!(
+            decoded.blocks,
+            Some(Blocks {
+                codec: BlockCodec::Bc3,
+                ..
+            })
+        ),
+        "BC3 blocks"
+    );
+    let (width, height) = (u32::from(source_info.width), u32::from(source_info.height));
+    assert_eq!((decoded.width, decoded.height), (width, height));
+    let full_chain = width.max(height).ilog2() + 1;
+    assert_eq!(decoded.mips.len(), usize::try_from(full_chain).unwrap());
+}
+
 // TC-PRT-04
 #[test]
 fn a_dx10_header_dds_portrait_goes_out_under_the_legacy_header_with_its_blocks() {
