@@ -44,8 +44,8 @@ each line saying what it waits on.
 **Being worked on now**
 
 - The development cycle's move out of this repository (`ATTACH`) comes first (the maintainer,
-  2026-12-17): all but the mutation runs and the cleanup of builds has left, and the mutation runs
-  are being moved now (`MUTATION`). The work below starts again where it does not slow that down.
+  2026-12-17): everything has left but the cleanup of builds, which stays. The mutation runs left
+  last (`MUTATION`), and their first pipeline is next. The work below starts again where it does not slow that down.
   Low-consumption mode ended the same day.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
@@ -3512,10 +3512,14 @@ and no phase closes with one outstanding.
     went wrong in the development cycle, left for the attached cycle (the decisions log's entry of
     that day). A closed line or a decision that names it means the page that left
   - [~] **MUTATION** the mutation driver and the run of the gates on the VPS leave for the attached
-    cycle, where they are being made to work for any project. `scripts/mutation/` is still the copy
-    that runs here, and goes in one commit once the other is ready. A change made to it before then
-    is made in the other too. The exclusion files in `.cargo/`, `crates/dev/extra_mutants`, the build
-    slots and `just gates-wsl` stay. The cycle's own worklog holds the steps
+    cycle, which runs them for any project. Merged 2026-12-18 with this line's commit: this project
+    is on version 0.7.0, and `scripts/mutation/`, its recipes and their tests are gone. A worklog
+    line that names an old recipe means the new command: `just driver` is `tend driver`, `just
+    mutants <crate>` is `tend driver queue <crate> --extra`, `just mutants-diff` is `tend
+    mutants_diff`, `just extra-mutants` is `tend extra_mutants`, and `just gates-remote` and `just
+    remote` are `tend remote_gates`. The exclusion files in `.cargo/`, `crates/dev/extra_mutants`, the
+    build slots and `just gates-wsl` stay. Done when a pipeline has passed on it, both lanes of the
+    driver running its mutation jobs. The cycle's own worklog holds the steps
 - [~] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
   `59a46fca2` (`mutants.rolling/studio_core/result.json`): 124 missed or timed out, 1 untested.
   Each gets a test, an exclusion naming its equivalence, or a design finding
