@@ -92,7 +92,7 @@ each line saying what it waits on.
   the pipeline over them and the run's slices passed its gates and left 10 mutants alive (`CK6AE7`), all
   answered (`6AE7SURV`), their SWE-2 round owed. The next checkpoint, over the slices merged since, passed
   its gates and left 102 mutants alive (`CK08aec2`). Whole-crate runs of both crates have run over the
-  same code since, so their survivors are answered instead: `export_grid`'s are sorted and their tests being written (`EGSURV`, `egsurv1`, `egsurv2`),
+  same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s come once its run under way ends.
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
@@ -137,7 +137,8 @@ each line saying what it waits on.
   opens near its matching line (proposal P76), now by a simple estimate (`hitsimple`), whose review
   joins Astra's third round.
   The look found a help table cut at the pane's edge (`HELPTABLE`), now fixed (`helptablefix`), its review
-  joining that loop's.
+  joining that loop's. The widgets' first round (`A1uwidgets1`) is ruled, 16 of 21 accepted, one on a real
+  input, and its fixes are being made, the decoder's merged (`a1uwidgets1fix`: `a1uw1fix2`, `a1uw1fix3`).
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - The one SWE-2 round on the review round's grouping (`S1swetrio`) ruled, none of its 7 accepted on a
@@ -3606,10 +3607,11 @@ and no phase closes with one outstanding.
     `end_row()` of each of the seven rows before it, mutants the tests catch
   - [ ] **A1mutcore** [after tests] Astra's one round over the slices' tests, the removed
     `end_row()` and the 23 exclusions with those the slices add, each reason read against the
-    code: a wrong one hides a mutant the runs should measure. It also asks about the comments on
+    code: a wrong one hides a mutant the runs should measure. It also reads the lead's move of the
+    status bar's and the shell's inline tests to files of their own (`37ad6e6c4`), and asks about the comments on
     `help_window.rs`'s pending scroll (in `messages` and where it is cleared): they say a scroll
     asked on a table's sizing pass never reaches the member, while B16's run showed it does
-- [~] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
+- [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
   finding (`CONTRIBUTING.md` "Mutation runs"). It replaces `08AECSURV`, whose list came from a
@@ -3621,12 +3623,19 @@ and no phase closes with one outstanding.
     or a pointer, sits exactly on a boundary. One timeout is caught already. Five leave with code
     that does nothing: four with a guard in the legend's threshold row, one with a `Sense::hover()`
     that adds no bit
-  - [~] **tests** the missing tests, in three slices on SWE-2 Flash Medium:
-    - [~] **egsurv1** the Sizes legend's layout and its names' enabled state (`legend.rs`)
-    - [~] **egsurv2** the size colour's lower blend (`cells.rs`), and the grid's exact fit, scroll
-      target and enabled nodes (`grid.rs`)
-    - [ ] **egsurv3** the detail window's clips, default place, "Copied", title and findings' height
-      (`detail.rs`)
+  - [x] **tests** 2026-12-18: the missing tests, in three slices on SWE-2 Flash Medium:
+    - [x] **egsurv1** 2026-12-18 (`1a467a91e`, the slice `c3cc50f0c`): the Sizes legend's layout
+      and its names' enabled state (`legend.rs`), in three tests, and the guard that skipped the
+      gap after a column's last number gone. The lead's rerun: each of the 25 wrong versions
+      failed its test, the crate's 121 tests pass, clippy and fmt clean
+    - [x] **egsurv2** 2026-12-18 (`268498bff`, the slice `b0b11dbdc`): the size colour's lower blend
+      (`cells.rs`), and the grid's exact fit, scroll target and enabled nodes (`grid.rs`), in four
+      tests; the title row's cover senses `click()` alone. The lead's rerun: each of the 14 wrong
+      versions failed its test, the crate's tests pass, clippy and fmt clean
+    - [x] **egsurv3** 2026-12-18 (`be1f62250`, the slice `3329fae42`): the detail window's clips, default
+      place, "Copied", title and findings' height (`detail.rs`), in seven tests. The lead dropped an eighth
+      that repeated another's assertion. The lead's rerun: each of the 27 wrong versions failed its test,
+      the crate's 125 tests pass, clippy and fmt clean
   - [ ] **A1egsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
     against the code
 - [ ] **TCSURV** the survivors of `team_compiler`'s next whole-crate mutation run, the one the driver
@@ -3660,7 +3669,9 @@ and no phase closes with one outstanding.
     (`4cc-studio-temp/panics/.tmp/brief_census.md`): every sample cut at each length of its
     first 4 KB and at steps beyond, and with single bytes changed; the TOML files members edit
     by hand lose lines and get values swapped. Each read is caught, and the result is the list
-    of panics by place
+    of panics by place. A failure: the brief gives a reader about 3 minutes of test time, and
+    `pes_savefile` ran from 03:17 to 07:07, each game version's save 15 to 71 minutes (its progress files' times). Cause
+    not found yet: looked into when the run ends, from its report and step choices
   - [ ] **fix** [after census] a slice per crate for what the census finds, the cut file that
     showed each panic kept as a test
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
@@ -10605,7 +10616,23 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               in `4cc-studio-temp/review_s1ushell3fix` at `86f19d7d0`), queued after the rounds briefed before it
           - [ ] **A2ushell3** Astra's next round on the surface, owed by six accepted with one of reach (a),
             after `a1ushell3fix`'s SWE-2 loop
-        - [ ] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB)
+        - [/] **A1uwidgets1** the widgets' 5 oldest (2026-11-20 to 11-22, 59 KB), run on Codex 2026-12-18
+          06:49 to 07:07 from `4cc-studio-temp/review_a1uwidgets1` at `a57457089`. Ruled 07:17
+          (`.tmp/duck_rulings.md`): 16 of 21 accepted. The one of reach (a): the Ruleset editor's preview wraps
+          every line wider than its 100 columns, where the draft scrolls sideways. The rest: PES 2015-16's 32-bit lineup slots narrowed unchecked at decode, against the decisions log; the
+          start page's recent files looked up on disk on every frame; ten tests that pass on wrong code or
+          copy their setup; three comments
+          - [~] **a1uwidgets1fix** the round's fixes and one nit, in three slices on disjoint files:
+            - [x] **a1uw1fix1** 2026-12-18, with this line's commit, by the lead: PES 2015 and 2016's
+              32-bit lineup slots are refused at decode when they do not fit the model's byte, no longer
+              cut to it (`pes_savefile`), and the tactics wording's target is one closure (`team_widgets`).
+              A test of a stored 257 failed on the old code; each of three wrong versions of the fix
+              failed it; the two crates' tests pass, clippy and fmt clean. The review sweep now lists
+              each added `.exists()` and `metadata(` (`bonsai.toml`), the round's prevention control
+            - [~] **a1uw1fix2** the Ruleset editor's preview and start page, with their tests
+            - [~] **a1uw1fix3** the Ruleset editor's other tests
+          - [ ] **A2uwidgets1** [after a1uwidgets1fix] Astra's next round on the surface, after the fixes'
+            SWE-2 loop
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
         - [ ] **A1utests1** the Save editor's tests, 12 oldest (2026-11-21 to 11-23, 99 KB)

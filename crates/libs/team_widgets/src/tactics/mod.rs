@@ -1185,37 +1185,27 @@ pub fn tactics_term(
                     worded(old, |byte| instruction_text(version, byte)),
                     worded(new, |byte| instruction_text(version, byte)),
                 ),
-                InstructionPart::PlayerId => (
-                    format!("{row} · Target"),
-                    worded(old, |byte| {
+                InstructionPart::PlayerId => {
+                    let target = |tactics: &TeamTactics, roster: &[RosterRow<'_>], byte: u8| {
                         instructions::target_text(
                             instructions::instruction_at(
                                 version,
-                                old_tactics,
+                                tactics,
                                 usize::from(preset),
                                 side,
                                 usize::from(index),
                             ),
                             byte,
-                            keeper(old_tactics, usize::from(preset)),
-                            old_roster,
+                            keeper(tactics, usize::from(preset)),
+                            roster,
                         )
-                    }),
-                    worded(new, |byte| {
-                        instructions::target_text(
-                            instructions::instruction_at(
-                                version,
-                                new_tactics,
-                                usize::from(preset),
-                                side,
-                                usize::from(index),
-                            ),
-                            byte,
-                            keeper(new_tactics, usize::from(preset)),
-                            new_roster,
-                        )
-                    }),
-                ),
+                    };
+                    (
+                        format!("{row} · Target"),
+                        worded(old, |byte| target(old_tactics, old_roster, byte)),
+                        worded(new, |byte| target(new_tactics, new_roster, byte)),
+                    )
+                }
             }
         }
         // The byte is the marked opponent's formation slot (255 none), so

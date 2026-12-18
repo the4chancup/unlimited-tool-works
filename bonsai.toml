@@ -153,10 +153,11 @@ honesty = [
     '#\[allow', '#\[expect', '#\[ignore', '\.ok\(\);', 'let _ =', 'drop\(',
     'unwrap_or_default', 'unwrap_or\(',
 ]
-# What can pass and be worse. The words from `\bRed\b` on are for comments: a legacy tool named
+# What can pass and be worse. A call to the file system (`.exists()`, `metadata(`) is a finding
+# where a frame draws it. The words from `\bRed\b` on are for comments: a legacy tool named
 # outside a parity test, or a claim that something is always so.
 design = [
     'impl .* for', 'dyn ', '_ =>', '\.clone\(\)', '\.to_vec\(\)', ' as [a-z]',
-    '== Engine::', '!= Engine::', '^\+\s*pub ',
+    '== Engine::', '!= Engine::', '^\+\s*pub ', '\.exists\(\)', 'metadata\(',
     '\bRed\b', '\bBlue\b', 'reference', 'add-on', 'Python', 'texconv', 'always',
 ]
