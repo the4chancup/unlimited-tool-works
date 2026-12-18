@@ -60,7 +60,9 @@ Placement:
   passes roughly a thousand lines; then a folder with a `mod.rs` of the same name. Test modules
   too: a `tests.rs` past that keeps the shared helpers and gains a `tests/` folder with one file
   per concern (`save_editor`'s `view/tests.rs` and `view/tests/`), split as a pure move before
-  anything in it changes, so the review sees the move apart from the edits.
+  anything in it changes, so the review sees the move apart from the edits. A long file's inline
+  tests move to a `tests.rs` of their own the same way: `just move-tests-out <file>`, then `just
+  cargo fmt --all`.
 
 ## Code style
 

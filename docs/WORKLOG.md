@@ -50,8 +50,8 @@ each line saying what it waits on.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
   tool's defaults, the updater's cleanup, the session journal, the theme and the settings' save.
-  The other widgets' are being written (`mutcore3e`, of `mutcore3`). The rest follow, and
-  Astra's round over them all comes after the last.
+  The other widgets' are being checked (`mutcore3e`, of `mutcore3`), and the help window's are
+  next (`mutcore4`). The rest follow, and Astra's round over them all comes after the last.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader is
   being run over its sample files cut short and with bytes changed, to list where it panics
   (`census`).
@@ -3545,8 +3545,13 @@ and no phase closes with one outstanding.
       - [x] **mutcore3d** 2026-12-18 (`68c40fcdd`): the settings' save, in `mutcore3b`'s brief
       - [~] **mutcore3e** the other widgets (`choice`, `combo`, `dock`, `ink`, `modal`, `wheel`),
         on SWE-2 Flash Medium (`4cc-studio-temp/sk_mutcore3e/.tmp/brief_mutcore3e.md`)
-    - [ ] **mutcore4** the help window's fourteen, and two to settle; its tests move to a file of
+    - [~] **mutcore4** the help window's fourteen, and two to settle; its tests move to a file of
       their own first
+      - [x] **movetool** 2026-12-18, with this line's commit: `just move-tests-out <file>`, the
+        move of a file's inline tests to a `tests.rs` of their own, which the lead had made by a
+        scratch script for `mutcore3b`. Each of seven wrong versions of the script failed its
+        tests (`.tmp/lead/perturb_movetests.py`), which pass on Windows and Linux
+        - [ ] **S1movetool** its one SWE-2 round (a script)
     - [ ] **mutcore5** the sidebar's twelve, and one to settle
     - [ ] **mutcore6** the status bar's nine, with `shell/mod.rs`, the report and the window's size
   - [x] **exclude** 2026-12-18: 23 exclusions, written by the lead in `.cargo/mutants.toml` and
