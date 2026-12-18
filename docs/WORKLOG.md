@@ -3725,7 +3725,8 @@ and no phase closes with one outstanding.
     `2.0 / stroke`: the same while the stroke is 1 wide, as both egui themes make it, so it is
     excluded in `.cargo/mutants.toml`
   - [ ] **A2egsurv** [after egsurvfix] Astra's second round, owed by the first's two real inputs, over
-    the fix slice
+    the fix slice and the checkpoint's exclusion: briefed in `4cc-studio-temp/review_a2egsurv`
+    (`.tmp/a2egsurv.md`, worktree at `820b7a69a`), sixth in the lead's queue of Astra rounds
 - [~] **TCSURV** the survivors of `team_compiler`'s whole-crate mutation run of 2026-12-17 to 12-18, at
   `a57457089` (`mutants.rolling/team_compiler/result.json`, ended 08:05): 97 missed, one of them a timeout.
   Sorted and answered as `EGSURV`'s. It replaces `08AECSURV`'s part in this crate. The run before it, of
@@ -11230,13 +11231,13 @@ points there.
   in the cycle's version this project is on. Its fix is in the cycle's main, not yet in a version.
   Until this project moves to a version that holds it, a slice's emptied file is deleted only after
   `tend clones` has run on the slice. Closed by that move, which is the lead's
-- [ ] **DETAILGROW** open: a detail window with many findings grows to its height 27 points a
-  frame, and while it grows the only repaint it asks for is the one that ends the wait for a
-  double-click after the click that pinned it, 0.3 s after that click (measured headless in `egsurvfix`: delays from 250 ms counting down, never
-  0). So in a real run the window may grow one step at that repaint and then stop short of the
-  screen's bottom until the pointer moves. Checked next in the built window: a cell with many
-  findings clicked, the pointer then held still, captured after a second. If it stops short,
-  the cause of the stepwise growth is looked for before any repaint is added
+- [x] **DETAILGROW** 2026-12-18, closed with no change: whether a detail window with many findings
+  stops short of the screen's bottom when nothing but its own repaints gives it frames. Headless
+  in `egsurvfix` it grows 27 points a frame and asks for no immediate repaint while it grows. In
+  the built window (`look_grid` at `820b7a69a`), one click sent by `gui.py` on the Export upgrader's
+  `/bag/` label, which holds many errors, and no input after it: the window reached the screen's
+  bottom by the first capture, 1 s after the click, and was the same at 3 s
+  (`.tmp/lead/detailgrow/t_1.png`, `t_3.png`, script `shots.sh` there)
 - [ ] **FRAME0** open: the draft's frameless buttons (`frame0` in `docs/prototypes/index.html`) show
   the hover fill under the pointer, while the built ones drawn with `Button::frame(false)` show none:
   egui 0.37 paints no fill in any state for those, and `frame_when_inactive(false)` is the look the
