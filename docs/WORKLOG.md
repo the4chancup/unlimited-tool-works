@@ -52,7 +52,7 @@ each line saying what it waits on.
   process on a size field read unchecked. Their fix is merged (`fix`), its first review round
   is ruled (`S1panicfix`) and its fixes are merged (`s1panicfixfix`).
 - Astra's round over the tests and exclusions that answer `export_grid`'s survivors is ruled
-  (`A1egsurv`), and its fixes are being made (`egsurvfix`); a second Astra round is owed after them.
+  (`A1egsurv`) and its fixes are merged (`egsurvfix`); a second Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -3714,9 +3714,13 @@ and no phase closes with one outstanding.
     points wider than the draft and stands 2 points nearer the grid's edge, and its pin shows no
     hover fill where the draft has one. The rest are tests a wrong version passes, copied test
     scenes and wrong comments
-  - [~] **egsurvfix** [after A1egsurv] the accepted concerns' fixes, on SWE-2 Flash Medium in
-    `4cc-studio-temp/sk_egsurvfix` (branch `sk/egsurvfix`), after the lead's pure move of the existing
-    tests into their concern files (`2265ea2a2`)
+  - [x] **egsurvfix** [after A1egsurv] 2026-12-18 (`ae257acb2`, the slice `29d1121c0`, after the
+    lead's pure move of the existing tests into their concern files, `2265ea2a2`), on SWE-2 Flash
+    Medium: the detail window is 300 points wide with its border and stands 8 inside the grid, as
+    the draft has it, and its pin fills under the pointer. The wrong exclusion is gone, and the
+    tests a wrong version passed now fail on it. The lead's rerun: each of ten wrong versions
+    failed its test (`.tmp/lead/perturb_egsurvfix.py`), the crate's 127 tests pass, clippy and
+    fmt clean. The window's growth is measured, and is `DETAILGROW`
   - [ ] **A2egsurv** [after egsurvfix] Astra's second round, owed by the first's two real inputs, over
     the fix slice
 - [~] **TCSURV** the survivors of `team_compiler`'s whole-crate mutation run of 2026-12-17 to 12-18, at
@@ -11221,6 +11225,13 @@ points there.
   in the cycle's version this project is on. Its fix is in the cycle's main, not yet in a version.
   Until this project moves to a version that holds it, a slice's emptied file is deleted only after
   `tend clones` has run on the slice. Closed by that move, which is the lead's
+- [ ] **DETAILGROW** open: a detail window with many findings grows to its height 27 points a
+  frame, and while it grows the only repaint it asks for is the one that ends the wait for a
+  double-click after the click that pinned it, 0.3 s after that click (measured headless in `egsurvfix`: delays from 250 ms counting down, never
+  0). So in a real run the window may grow one step at that repaint and then stop short of the
+  screen's bottom until the pointer moves. Checked next in the built window: a cell with many
+  findings clicked, the pointer then held still, captured after a second. If it stops short,
+  the cause of the stepwise growth is looked for before any repaint is added
 - [ ] **FRAME0** open: the draft's frameless buttons (`frame0` in `docs/prototypes/index.html`) show
   the hover fill under the pointer, while the built ones drawn with `Button::frame(false)` show none:
   egui 0.37 paints no fill in any state for those, and `frame_when_inactive(false)` is the look the
