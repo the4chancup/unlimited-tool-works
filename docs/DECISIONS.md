@@ -22654,3 +22654,16 @@ Why: the cup is played on PES 2021. The page decides over the fork because a for
 tested a cup's written rules loosely before (VGL26 and VGL27, `spec/aatf_rules.md` "Background").
 Plan: `core/development_plan.md` "Release 0.1.0" and `aatf_rules.md` "VTL12 Friendlies" edited;
 worklog `REL010/VTL12F`, `REL010/PES21GAME`.
+
+## 2026-12-18 — aatf — VTL12 Friendlies keeps VTLEditor's checks where the wiki says nothing
+Decision: the ruleset checks what the wiki states, and where the wiki is silent it keeps what
+VTLEditor checks: injury resistance 1, weak foot 4/4 exactly (but for the 2/2 the page sets for three
+of the medals' playing styles), and the
+medals' name colour codes as the way a medal is "designated". A medal's free A positions within his
+registered position's colour are twelve specials, one per outfield position, not a new field.
+Why: the Friendlies page links the cup's own editor, most likely a build of VTLEditor, whose update
+for the cup matches the page rule for rule; a ruleset laxer than that editor would pass a team the
+organizers send back. The specials say the rule with fields the schema has, where a new field would
+need the interpreter, the Ruleset editor's form and a validation rule for one cup.
+Plan: `aatf_rules.md` "VTL12 Friendlies" and its new "Coverage of the VTL12 Friendlies rules"
+edited; worklog `REL010/VTL12F/cmp`.

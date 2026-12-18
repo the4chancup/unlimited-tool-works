@@ -192,6 +192,8 @@ each line saying what it waits on.
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
   `conflict`'s round is ruled, ending its loop, and its closing fixes committed (`a1conflictfix`).
+  The VTL12 Friendlies ruleset's rules are compared with VTLEditor's and VTL11's (`VTL12F/cmp`), and
+  its data block is next (`VTL12F`).
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
@@ -3914,7 +3916,8 @@ and no phase closes with one outstanding.
       runs at once, and looks like a budget that ran out near 18:00 with a small allowance each hour
       since: until Bonsai's meter (`FREELIMIT`, Bonsai's worklog) reads it, one free-model run goes at
       a time, `resume_flashmax1.sh` first at 23:02, the slices of `a1tcsurvfix` and `a2uwidgets1fix`
-      after these reviews
+      after these reviews. The first two resumes ended with their findings grown (23:06, 23:15); the
+      third runs from 23:17 (log `…swe21.md.run3.log`)
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
@@ -10081,15 +10084,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `euview/strip` makes it a shared widget that both toolbars draw, never a copy, and
     `GRID/rest/cancel`, which changes the strip, comes after it. The watcher and check cache are one
     piece for both (`GRID/rest/watcher`; the upgrader's `old_exports` folder uses it)
-  - [ ] **VTL12F** the /vt/ League 12 Friendlies ruleset in the Save editor (the maintainer, 2026-12-18;
+  - [~] **VTL12F** the /vt/ League 12 Friendlies ruleset in the Save editor (the maintainer, 2026-12-18;
     plan `aatf_rules.md` "VTL12 Friendlies"), ready by 2027-01-03. The pages are read
     (`.tmp/lead/vtl12/`: `wiki.txt` and `wiki_raw.txt` the Friendlies page, `rules.txt` the rules page,
     2026-12-18). The rules page's Squad section is not VTL11's as `spec/aatf_rules.md` records it,
     though the page says it is up to date for League 11: golds at 197 cm and silvers at 192, brackets of 185 and 180 cm,
     a list of trick cards with two more for non-medals, free COM styles by tier
-    - [ ] **cmp** the comparison of the wiki, VTLEditor at `387bd8b` and `vtl11.rhai`, written as the
-      plan's Coverage table, before the data block
-    - [ ] **data** `rulesets/vtl12f.rhai`, the lead's by hand, with its fixtures; VTL10 to the tests
+    - [x] **cmp** 2026-12-18, the comparison of the wiki, VTLEditor at `387bd8b` and `vtl11.rhai`,
+      written as the plan's "Coverage of the VTL12 Friendlies rules": the wiki and VTLEditor agree on
+      every target, height, count, card list and A-position allowance; VTLEditor's checks of what the
+      wiki leaves unstated stay (DECISIONS 2026-12-18); no new field
+    - [ ] **data** `rulesets/vtl12f.rhai`, the lead's by hand, with its fixtures; VTL10 to the tests;
+      its review round reads the Coverage table beside it
     - [ ] **parity** the data block against VTLEditor's checker on PES 2021 saves
   - [ ] **PES21GAME** the Save editor fully tested against PES 2021 in the game (the maintainer,
     2026-12-18; plan `core/development_plan.md` "Release 0.1.0"), ready by 2027-01-03: every edit it
@@ -11304,10 +11310,13 @@ points there.
   names, and dropping the citations of tests of a look or of nothing the window shows:
   - [ ] **citfixtc** [after a1fixcli, a1fixview] `team_compiler`'s 34 others: eight GUI scenarios and
     TC-MOD-29 widened, a new scenario for the Launch PES button, ten citations dropped
-  - [ ] **citfixeu** `export_upgrader`'s 26: EU-GUI-01, -08 and -11 widened, a new scenario for the
-    detail window's From and To, one citation dropped
+  - [ ] **citfixeu** `export_upgrader`'s 26: EU-GUI-01, -07, -08 and -11 widened (the referee
+    test's citation moving to EU-GUI-07, the referee scenario), a new scenario for the detail
+    window's From and To, one citation dropped. Briefed with `citfixrest` as one run
+    (`4cc-studio-temp/sk_citfixeu/.tmp/brief_citfixeu.md`), queued after `a2uwidgets1fix`
   - [ ] **citfixrest** `save_editor`'s, `studio_core`'s and `export_grid`'s 13: a new scenario for the
-    Squad selection's cells apart, TC-GUI-09 widened, six citations dropped, ST-BAR-03's one rejected
+    Squad selection's cells apart, TC-GUI-09 widened, six citations dropped, ST-BAR-03's one rejected;
+    in `citfixeu`'s run
 - [ ] **INDEXW** open: on 2026-12-18 at 12:08, `tend commit --merge sk/tcsurv7` failed with git's
   "fatal: unable to write .git/index" after writing the branch's five files into main's working tree,
   with no merge left in progress. The lead put the five back at HEAD (each equal to the branch's) and
