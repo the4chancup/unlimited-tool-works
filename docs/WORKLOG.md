@@ -55,8 +55,11 @@ each line saying what it waits on.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its review owed.
-- The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), their
-  tests briefed in two slices that start once the Compiler's are done.
+- The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`): the
+  reader's and writer's tests are merged (`fmdlsurv1`), and the split's and the encoder's are being
+  written (`fmdlsurv2`).
+- The ruleset editor's fixes from the last SWE-2 round (the preview's lines kept, the start page's
+  recent files looked up again) are being made (`s1uw1fixfix`), Astra's next round after them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -3621,9 +3624,15 @@ and no phase closes with one outstanding.
     column can stay too wide after the pane narrows. The rest are tests that pass on wrong code, copied
     test setup, exclusion texts and comments that state what the code does not, and two exclusions
     with no manual scenario named. The moves are rustfmt alone
-  - [ ] **a1mutcorefix** [after A1mutcore] the accepted concerns, in two slices on SWE-2 Flash Medium:
-    the exclusions, comments and code (`-1` to `-8`, `-21` to `-23`, `-32` to `-35`), then the tests
-    (`-9` to `-20`, `-24` to `-31`)
+  - [ ] **a1mutcorefix** [after A1mutcore] the accepted concerns, in three slices on SWE-2 Flash Medium
+    split by the files they touch, so two can run side by side
+    - [ ] **fixwidgets** the widgets and the window's monitor (`-9`, `-11` to `-14`, `-29`, `-30`,
+      `-33`, `-34`), with the widget tests' click and wheel input made shared helpers
+    - [ ] **fixshell** the settings' save, the status bar, the sidebar, the settings menu, the report,
+      the session journal and the device exclusions (`-1`, `-2`, `-4` to `-6`, `-8`, `-19`, `-22` to
+      `-28`, `-35`)
+    - [ ] **fixhelp** [after fixwidgets] the help window (`-3`, `-10`, `-15` to `-18`, `-20`, `-21`,
+      `-31`, `-32`), its tests' click and wheel input on `fixwidgets`' helpers
   - [ ] **A2mutcore** [after a1mutcorefix] Astra's second round, owed by the first's two real inputs
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
@@ -3692,10 +3701,15 @@ and no phase closes with one outstanding.
     each hangs its test. Six leave with their code: a write of zeros over zeros, and the split's
     fallback for when nothing fits a component. Only a position copied over 63000 times with one bone
     mapping reaches that fallback, which becomes an error
-  - [ ] **tests** [after sort] the tests and the code that goes, in two slices on SWE-2 Flash Medium,
-    each brief ready in its worktree under `4cc-studio-temp/sk_<slice>/.tmp/`, launched after `TCSURV`'s
-    - [ ] **fmdlsurv1** the reading and writing of the file (`format/`, `model/`)
-    - [ ] **fmdlsurv2** the mesh split, the vertex encoding and the anti-blur pass (`ops/`)
+  - [~] **tests** [after sort] the tests and the code that goes, in two slices on SWE-2 Flash Medium,
+    each brief in its worktree under `4cc-studio-temp/sk_<slice>/.tmp/`
+    - [x] **fmdlsurv1** 2026-12-18 (`764ac43e9`, the slice `0946a6265`): the reading and writing of the
+      file (`format/`, `model/`), fourteen wrong versions answered by nine tests and three more checks
+      in `written_record_details`; the block-20 write of zeros over zeros went. The lead folded the
+      container tests' copied setup and the UV-map tests' into helpers. The lead's rerun: each of the
+      fourteen wrong versions failed its test, `fmdl`'s 218 tests pass, clippy and fmt clean
+      (`4cc-studio-temp/sk_fmdlsurv1/.tmp/perturb_lead.out`)
+    - [~] **fmdlsurv2** the mesh split, the vertex encoding and the anti-blur pass (`ops/`)
   - [ ] **A1fmdlsurv** [after tests] Astra's round over the slices and the code that goes
   - [ ] **pesfallback** [after tests] `pes_model`'s split has the same fallback for when nothing fits a
     component: it becomes the same error when that crate's survivors are answered, so that the two
@@ -10727,11 +10741,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             (`.tmp/lead/a1uwidgets1_rulings.md`): 8 of 10 concerns accepted, none on a real input, which
             ends the SWE-2 loop. Two rulings' fixes were missing: the preview still rebuilds its lines every
             frame, and the start page does not look its recent files up again when it opens
-          - [ ] **s1uw1fixfix** [after S1a1uwidgets1fix] the round's fixes, a Flash slice: the preview's
+          - [~] **s1uw1fixfix** [after S1a1uwidgets1fix] the round's fixes, a Flash slice: the preview's
             lines kept on the view, the recent files looked up again when the start page opens, two tests
             that pass on wrong code (the wide line, the preview's height), two tier tests on the cached
-            templates, three comments and the save decoder's error text. Its brief is ready,
-            `4cc-studio-temp/sk_s1uw1fixfix/.tmp/brief_s1uw1fixfix.md`, for a free slot after `tcsurv7`
+            templates, three comments and the save decoder's error text
+            (`4cc-studio-temp/sk_s1uw1fixfix/.tmp/brief_s1uw1fixfix.md`)
           - [ ] **A2uwidgets1** [after s1uw1fixfix] Astra's next round on the surface, after the fixes'
             SWE-2 loop
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
