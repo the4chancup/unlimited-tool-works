@@ -48,10 +48,11 @@ each line saying what it waits on.
   are being moved now (`MUTATION`). The work below starts again where it does not slow that down.
   Low-consumption mode ended the same day.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
-  written (`MUTCORE`). The first of six slices of tests is in and the second is with a sidekick
-  (its `tests`: `mutcore2`, the slider's); Astra's round over them follows the last.
-- The places most likely to panic on a member's file (`PANICS`): a search is listing each
-  format's reader and its sample files (`map`), for the run that will show where they panic.
+  written (`MUTCORE`). The settings menu's and the slider's tests are in; the next slices are
+  briefed one at a time, and Astra's round over them follows the last.
+- The places most likely to panic on a member's file (`PANICS`): the search for each format's
+  reader and its sample files has ended, and its findings are read before the run that will
+  show where they panic is briefed.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -3506,7 +3507,7 @@ and no phase closes with one outstanding.
     that runs here, and goes in one commit once the other is ready. A change made to it before then
     is made in the other too. The exclusion files in `.cargo/`, `crates/dev/extra_mutants`, the build
     slots and `just gates-wsl` stay. The cycle's own worklog holds the steps
-- [~] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
+- [/] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
   `59a46fca2` (`mutants.rolling/studio_core/result.json`): 124 missed or timed out, 1 untested.
   Each gets a test, an exclusion naming its equivalence, or a design finding
   (`CONTRIBUTING.md` "Mutation runs"). Most are in the widgets (the slider's 18) and the shell
@@ -3517,15 +3518,23 @@ and no phase closes with one outstanding.
     (`.tmp/lead/mutcore_rulings.md`). 90 get a test and 24 an exclusion. 3 are settled by a run
     in their slice. 2 timeouts are caught already, since each makes a loop that never ends. 6 are
     no gap in the tests: code of another system than the one their shard ran on
-  - [~] **tests** the missing tests, in slices by file group
+  - [/] **tests** the missing tests, in slices by file group
     - [x] **mutcore1** 2026-12-18 (`c92dc4e47`): the settings menu's seven, by three tests in
       `settings_menu/tests/common_rows.rs`. The lead planted each wrong version and saw its test
-      fail, and ran the slice's checks, since the sidekick's run was cut short before its report
-    - [~] **mutcore2** the slider's eighteen: no test reads the handle it paints. SWE-2 Flash
-      Medium from 2026-12-18 in `4cc-studio-temp/sk_mutcore2` (branch `sk/mutcore2`, brief
-      `.tmp/brief_mutcore2.md` there, with the list of wrong versions its tests must fail on)
-    - [ ] **mutcore3** the other widgets, `tool.rs`, `theme.rs`, the session's journal, the
-      settings' save and the updater's cleanup
+      fail, and ran the slice's checks, since the sidekick's run was cut short before its
+      report, which it wrote once resumed
+    - [x] **mutcore2** 2026-12-18 (`cb04d2dd2`): the slider's eighteen, by four tests that read
+      the handle it paints, its rail's fill and a wheel turn over it. Each wrong version was
+      planted by the sidekick and again by the lead, and failed its test
+    - [ ] **mutcore3** the rest of what lies outside the shell, in five briefs. Three of its
+      files are past the length at which a file's tests move to a file of their own first
+      - [ ] **mutcore3a** `tool.rs`'s defaults and the updater's cleanup
+      - [ ] **mutcore3b** the session's journal, after its tests' move. `prune` gains a pure
+        helper for the folders it deletes: NTFS lists a folder in name order, so no test can
+        show the missing sort through the file system
+      - [ ] **mutcore3c** `theme.rs`, after its tests' move
+      - [ ] **mutcore3d** the settings' save, after its tests' move
+      - [ ] **mutcore3e** the other widgets (`choice`, `combo`, `dock`, `ink`, `modal`, `wheel`)
     - [ ] **mutcore4** the help window's fourteen, and two to settle; its tests move to a file of
       their own first
     - [ ] **mutcore5** the sidebar's twelve, and one to settle
@@ -3537,21 +3546,23 @@ and no phase closes with one outstanding.
     instead: the `end_row()` after the last row of the settings menu's grid, which has no row
     after it to start. An exclusion names no line, so it would also have dropped the
     `end_row()` of each of the seven rows before it, mutants the tests catch
-  - [ ] **A1mutcore** [after tests] Astra's one round over the slices' tests and the removed
-    `end_row()`
+  - [ ] **A1mutcore** [after tests] Astra's one round over the slices' tests, the removed
+    `end_row()` and the 23 exclusions, each reason read against the code: a wrong one hides a
+    mutant the runs should measure
 - [ ] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
   `clippy::too_many_lines` at that threshold. 50 functions pass it today: 35 outside the tests,
   14 in them, most in the Save editor's, and one example
   (`.tmp/lead/clippy200/out.json`, the lint run over every target). Each is split or carries an
   `#[expect]` with its reason
-- [~] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
+- [/] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
   DECISIONS that day). Shipped code indexes a slice without a check in 1,886 places
   (`clippy::indexing_slicing`, in `.tmp/lead/clippy60/out.json`), most in `fmdl`, `pes_savefile`, `model_convert`,
   `pes_model` and `apk`. The lint cannot tell a checked index from an unchecked one, so the
   places are found by running: each reader is given real sample files cut short and with bytes
   changed, and the panics caught say where to look
-  - [~] **map** a search, on SWE-2 Flash Medium from 2026-12-18: each format's reader and the
-    real sample files the tests have (brief `4cc-studio-temp/panics/.tmp/panics_map_brief.md`)
+  - [/] **map** a search, on SWE-2 Flash Medium: each format's reader and the real sample
+    files the tests have. It ended 2026-12-18 over all seventeen crates
+    (`4cc-studio-temp/panics/.tmp/panics_map.findings.md`); the lead has yet to read it
   - [ ] **census** [after map] a throwaway test per reader: every sample cut at each length of
     its header and at steps beyond, and with single bytes changed, each read caught; its
     result is the list of panics by place
