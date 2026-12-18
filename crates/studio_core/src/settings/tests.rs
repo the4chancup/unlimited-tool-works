@@ -317,6 +317,37 @@ fn a_key_becoming_a_list_of_tables_keeps_the_comment_above_it() {
     assert_eq!(Settings::load(&path).unwrap(), settings);
 }
 
+// A `[k]` table the session turns into a plain value keeps the comment
+// above its header, moved back above the `k = ...` line the value
+// takes: left on the dropped table's decor the member's note would be
+// gone from the file.
+#[test]
+fn a_table_becoming_a_plain_value_keeps_the_comment_above_it() {
+    let dir = test_dir("settings_table_to_value_comment");
+    let path = dir.join("settings.toml");
+    fs::write(
+        &path,
+        "[save-editor]\n\
+             # the settings the tool keeps\n\
+             [save-editor.k]\n\
+             x = 1\n",
+    )
+    .unwrap();
+
+    let mut settings = Settings::load(&path).unwrap();
+    let mut tool = settings.tool("save-editor").unwrap().clone();
+    tool["k"] = Value::String("plain".to_owned());
+    settings.set_tool("save-editor", tool);
+    settings.save(&path).unwrap();
+
+    let text = fs::read_to_string(&path).unwrap();
+    assert!(
+        text.contains("# the settings the tool keeps\nk = \"plain\"\n"),
+        "the comment above the table sits above the value it became: {text}"
+    );
+    assert_eq!(Settings::load(&path).unwrap(), settings);
+}
+
 // The way back: a list of tables emptied to `[]` keeps the comment that sat above
 // its `[[key]]` header, moved back above the `key =` line.
 #[test]
