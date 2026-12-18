@@ -223,6 +223,26 @@ fn install_pins_egui_0_36s_spacing_and_widget_states() {
     }
 }
 
+// A frame may lay out in three passes, not egui's two: a view that
+// reads the widths a pass measured (the Save editor's player columns)
+// discards a `Grid`'s first sizing pass, and the third is the one it
+// trusts.
+#[test]
+fn install_allows_three_passes_a_frame() {
+    let ctx = egui::Context::default();
+    assert_eq!(
+        ctx.options(|options| options.max_passes.get()),
+        2,
+        "premise: a fresh context allows egui's two passes"
+    );
+    install(&ctx);
+    assert_eq!(
+        ctx.options(|options| options.max_passes.get()),
+        3,
+        "the installed context allows three"
+    );
+}
+
 // A live control's edge is its fill 30 lighter on the dark theme, 30
 // darker on the light one: the installed style's resting stroke is the
 // rule on the resting fill, and `edge_color` gives it on every fill a
@@ -597,6 +617,15 @@ fn darkened_to_read_darkens_until_the_colour_reads_at_4_5() {
             "the rule gives the hand-made light {name}"
         );
     }
+}
+
+// A channel's linear-light value converts back to the sRGB byte the
+// member's colour is: 0.002 lies in the linear segment, below
+// 0.0031308, and back it is the byte 7 (0.002 x 12.92 x 255 ≈ 6.6,
+// rounded).
+#[test]
+fn a_dark_channel_comes_back_from_linear_light_as_its_byte() {
+    assert_eq!(linear_to_srgb(0.002), 7);
 }
 
 // The quiet greys (a count under its limit, the boots range's

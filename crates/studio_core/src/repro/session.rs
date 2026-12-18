@@ -794,6 +794,16 @@ fn is_session_name(name: &str) -> bool {
             .all(|part| digits(part))
 }
 
+/// The session folders `prune` deletes: every one beyond the
+/// `KEPT_SESSIONS` newest of `folders`. Names start with the date, so
+/// the sort order is the age order.
+fn beyond_kept(mut folders: Vec<PathBuf>) -> Vec<PathBuf> {
+    folders.sort();
+    let old = folders.len().saturating_sub(KEPT_SESSIONS);
+    folders.truncate(old);
+    folders
+}
+
 /// `root` keeps the `KEPT_SESSIONS` newest session folders besides
 /// `own`: every older one is deleted. Anything in `root` not named like
 /// a session folder is left. A failed delete never fails the session's
@@ -810,7 +820,7 @@ fn prune(root: &Path, own: &str) {
             return;
         }
     };
-    let mut folders: Vec<PathBuf> = entries
+    let folders: Vec<PathBuf> = entries
         .filter_map(|dir_entry| match dir_entry {
             Ok(dir_entry) => Some(dir_entry),
             Err(error) => {
@@ -826,13 +836,8 @@ fn prune(root: &Path, own: &str) {
                 })
         })
         .collect();
-    // Names start with the date, so the sort order is the age order.
-    folders.sort();
-    for old in folders
-        .iter()
-        .take(folders.len().saturating_sub(KEPT_SESSIONS))
-    {
-        if let Err(error) = fs::remove_dir_all(old) {
+    for old in beyond_kept(folders) {
+        if let Err(error) = fs::remove_dir_all(&old) {
             log::warn!(
                 "{}: cannot delete the old session folder: {error}",
                 old.display()
