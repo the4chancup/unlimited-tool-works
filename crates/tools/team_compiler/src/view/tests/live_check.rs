@@ -104,6 +104,42 @@ fn a_tool_switch_or_a_theme_change_starts_no_check() {
     );
 }
 
+// The wheel's direction, the update check, the release the member skipped, the
+// version last run and the window's place are the window's own records: none
+// changes what the grid checks, so changing one must not check every export
+// again — the member would watch the whole grid re-validate for nothing.
+#[test]
+fn the_wheel_the_update_check_and_the_window_s_own_records_start_no_check() {
+    let temp = sandbox("view_check_window_records");
+    let (ctx, settings, _requests) = tool_context_with_settings(temp.path(), PesVersion::Pes17);
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    first_check(&mut tool, &ctx, &mut window);
+
+    settings.lock().unwrap().common.invert_number_scrolling = true;
+    tool.tick(&ctx);
+    assert!(!tool.live_check.is_running(), "invert_number_scrolling");
+    settings.lock().unwrap().common.check_for_updates = false;
+    tool.tick(&ctx);
+    assert!(!tool.live_check.is_running(), "check_for_updates");
+    settings.lock().unwrap().common.skipped_version = Some("0.0.0".to_owned());
+    tool.tick(&ctx);
+    assert!(!tool.live_check.is_running(), "skipped_version");
+    settings.lock().unwrap().common.last_run_version = Some("0.0.0".to_owned());
+    tool.tick(&ctx);
+    assert!(!tool.live_check.is_running(), "last_run_version");
+    settings.lock().unwrap().common.window_main = Some(studio_core::settings::WindowPlace {
+        x: 0.0,
+        y: 0.0,
+        width: 800.0,
+        height: 600.0,
+        scale: 1.0,
+        maximized: false,
+    });
+    tool.tick(&ctx);
+    assert!(!tool.live_check.is_running(), "window_main");
+}
+
 // The exports folder is a setting the check reads: pointing it elsewhere checks the
 // grid again (the new folder's exports, or its refusal in the log).
 #[test]
