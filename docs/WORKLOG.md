@@ -192,8 +192,7 @@ each line saying what it waits on.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
   ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
-  briefed and waits its turn (`A2mutcore`), and the built window's check of a run's end shown
-  with no input is mine to make (`ttl04`).
+  briefed and waits its turn (`A2mutcore`).
 - The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), and
   their tests are merged (`tests`); Astra's round over them is briefed and waits its turn
   (`A1fmdlsurv`).
@@ -3665,8 +3664,13 @@ and no phase closes with one outstanding.
       pass is kept by the scroll area, and the jump stays pending until the rows are drawn. The lead's
       rerun: each of the eleven wrong versions failed its test, the help window's 82 and the sidebar's 67
       tests pass, clippy and fmt clean (`4cc-studio-temp/sk_fixhelp/.tmp/lead_verify.log`)
-  - [ ] **ttl04** [after a1mutcorefix] ST-TTL-04's check on the built window, the lead's: a compile
-    started in the Compiler's view, nothing touched until it ends, its end shown with no input
+  - [x] **ttl04** 2026-12-18: ST-TTL-04 manual: checked 2026-12-18 by the lead on a release build of
+    `ab4819338` (`look_grid`, the Compiler made clickable) on Windows, with thirteen real exports for
+    PES 2017. A compile was started by a posted click on Compile and the window was left alone, both
+    with the window at the back and brought to the front before the click; the title was read with
+    `GetWindowTextW`, which runs no frame of the app. Each time, the title went back to the idle one
+    as the run ended (15:37:25 and 15:39:06), and the captures show "Compile finished" and Compile
+    idle (`.tmp/lead/ttl04/02_ended.png`, `03_ended_focused.png`)
   - [/] **A2mutcore** Astra's second round, owed by the first's two real inputs, over the four fix
     slices' commits: briefed in `4cc-studio-temp/review_a2mutcore` at `dbaf9ccab`, waiting its turn
     in Astra's queue
@@ -11178,6 +11182,10 @@ points there.
   the same merge then passed (`e83e4e1d9`). Cause not found yet: no lock file was left, the drive had
   99 GB free, and a second git process writing main's index at that moment is the likeliest. Looked
   into again only if it comes back
+- [ ] **CLONESDEL** open: `tend clones --diff <base>` fails on a diff that deletes a tracked file,
+  in the cycle's version this project is on. Its fix is in the cycle's main, not yet in a version.
+  Until this project moves to a version that holds it, a slice's emptied file is deleted only after
+  `tend clones` has run on the slice. Closed by that move, which is the lead's
 - [ ] **NOSEANGLE** open: `pes_savefile`'s `IngameFace::set_nose` refuses a nose angle the layout
   cannot hold (outside -1 to 1, or any angle but 0 on PES 2016 to 2021) as `CodecError::ValueTooWide`,
   carrying the angle's size and the nose field's 6 bits, so its message reads "value 1 does not fit in
