@@ -3910,8 +3910,11 @@ and no phase closes with one outstanding.
       rather than at the next hour: the second Flash Max review before its first concern, the other two
       with findings written. Each is to be resumed on its session then (`.tmp/resume_{swe21,flashmax1,flashmax2}.sh`;
       sessions `little-painter`, `eastern-estimate`, `unleashed-mask`), all on Flash Max: SWE-2.1 is no
-      longer used, so its session goes on as a Flash Max review. All three are resumed at 23:02: the
-      limit is a cap on use, not on runs at once, so starting them one by one spends no less of it
+      longer used, so its session goes on as a Flash Max review. The limit is a cap on use, not on
+      runs at once, and looks like a budget that ran out near 18:00 with a small allowance each hour
+      since: until Bonsai's meter (`FREELIMIT`, Bonsai's worklog) reads it, one free-model run goes at
+      a time, `resume_flashmax1.sh` first at 23:02, the slices of `a1tcsurvfix` and `a2uwidgets1fix`
+      after these reviews
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
@@ -11294,13 +11297,17 @@ points there.
 - [ ] **CITFLAGS** open: the citation audit, run 2026-12-18 22:06 for the first time since
   2026-12-12 although the runbook asks for it before every review round over code, lists 80 new
   flags (`snap.out/citations.md`): most in `team_compiler`'s and `export_upgrader`'s tests, the
-  rest in `save_editor`, `studio_core` and `export_grid`. Each is ruled into
-  `scripts/gates/citation_rulings.md`, crate by crate. `a1tcsurvfix` answers the eight Astra named;
-  `team_compiler`'s others are not folded into it, which would double its slices
-  - [ ] **citfixtc** [after a1fixcli, a1fixview] `team_compiler`'s 34 other flags, ruled 2026-12-18 (33
-    accepted, 1 rejected; `.tmp/lead/citflags_tc_rulings.md`): eight GUI scenarios and TC-MOD-29 widened
-    with the cases their tests check, a new scenario for the Launch PES button, ten citations of tests
-    that observe nothing the window shows dropped, and the rows written
+  rest in `save_editor`, `studio_core` and `export_grid`. All 80 are ruled, 78 accepted and 2
+  rejected, each row's reason naming its fix (`scripts/gates/citation_rulings.md`, 2026-12-18), and the
+  audit then reads 0 new. `a1tcsurvfix` makes the eight fixes Astra named; the rest are slices of
+  their own, each widening scenarios with the cases their tests check, adding the scenarios a row
+  names, and dropping the citations of tests of a look or of nothing the window shows:
+  - [ ] **citfixtc** [after a1fixcli, a1fixview] `team_compiler`'s 34 others: eight GUI scenarios and
+    TC-MOD-29 widened, a new scenario for the Launch PES button, ten citations dropped
+  - [ ] **citfixeu** `export_upgrader`'s 26: EU-GUI-01, -08 and -11 widened, a new scenario for the
+    detail window's From and To, one citation dropped
+  - [ ] **citfixrest** `save_editor`'s, `studio_core`'s and `export_grid`'s 13: a new scenario for the
+    Squad selection's cells apart, TC-GUI-09 widened, six citations dropped, ST-BAR-03's one rejected
 - [ ] **INDEXW** open: on 2026-12-18 at 12:08, `tend commit --merge sk/tcsurv7` failed with git's
   "fatal: unable to write .git/index" after writing the branch's five files into main's working tree,
   with no merge left in progress. The lead put the five back at HEAD (each equal to the branch's) and
