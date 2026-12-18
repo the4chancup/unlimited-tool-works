@@ -17,6 +17,10 @@ use crate::shell::test_harness::*;
 use crate::shell::{StudioApp, about, run_cli};
 use crate::tool::{AppPaths, PlannedTool};
 
+mod access;
+mod looks;
+mod overlay;
+mod repaints;
 mod short_window;
 
 /// The overlay's inner width as the draft's row lays it out: the icon's

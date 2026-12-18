@@ -486,6 +486,24 @@ description = "in new: scroll_pending: false becomes true | removed: false"
 why = "open sets scroll_pending before any read of it, and every read is behind open"
 
 [[exclude]]
+path = "crates/studio_core/src/shell/sidebar/mod.rs"
+kind = "call"
+description = "in show_overlay: the set_min_size() statement is deleted | removed: ui.set_min_size(inner);"
+why = "the overlay's tail is laid out bottom-up, so it stands at the foot of the rail-high room set_max_size gives, and the frame painted around the content reaches it either way"
+
+[[exclude]]
+path = "crates/studio_core/src/shell/sidebar/mod.rs"
+kind = "bool"
+description = "in contents: egui::WidgetInfo::labeled arg 2: false becomes true | removed: false"
+why = "a planned entry is drawn in a disabled Ui, and egui marks the node of a disabled response disabled whatever its WidgetInfo says (Response::fill_accesskit_node_common)"
+
+[[exclude]]
+path = "crates/studio_core/src/shell/sidebar/mod.rs"
+kind = "call"
+description = "in version_selector: the request_repaint() statement is deleted | removed: ui.ctx().request_repaint();"
+why = "the press arrives as an input event, and egui asks a repaint at once for any frame that carries one (InputState::wants_repaint_after)"
+
+[[exclude]]
 path = "crates/studio_core/src/shell/mod.rs"
 kind = "bool"
 description = "in new: was_focused: false becomes true | removed: false"
