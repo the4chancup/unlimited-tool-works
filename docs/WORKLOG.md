@@ -50,8 +50,8 @@ each line saying what it waits on.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
   tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
-  the other widgets and the help window. The sidebar's are being written (`mutcore5`). The status
-  bar's follow, and Astra's round over them all comes after the last.
+  the other widgets, the help window and the sidebar. The status bar's are next (`mutcore6`), and
+  Astra's round over them all comes after them.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader is
   being run over its sample files cut short and with bytes changed, to list where it panics
   (`census`).
@@ -3570,12 +3570,18 @@ and no phase closes with one outstanding.
         tests pass, clippy and fmt clean (`.tmp/lead/mutcore4_verify.log`)
       - [ ] **split** `help_window/tests.rs`'s 69 older tests moved by concern into `tests/` as a
         pure move, when a change next touches them (CONTRIBUTING "Placement")
-    - [~] **mutcore5** the sidebar's twelve, on SWE-2 Flash Medium
-      (`4cc-studio-temp/sk_mutcore5/.tmp/brief_mutcore5.md`), in four new files of
-      `sidebar/tests/`. B42, the one to settle, is a test: egui gives a node its click action from
-      the widget's sense even when the widget is disabled. B43 is equivalent instead (a disabled
-      `Ui` marks its node disabled whatever the widget says), and the lead excludes it
-    - [ ] **mutcore6** the status bar's nine, with `shell/mod.rs`, the report and the window's size
+    - [x] **mutcore5** 2026-12-18 (`87b2bb182`, the slice `ee24a787b`): the sidebar's, on SWE-2 Flash Medium,
+      nine tests in four new files of `sidebar/tests/`. B42, the one to settle, got a test: egui
+      gives a node its click action from the widget's sense even when the widget is disabled. B39,
+      B43 and B47 change nothing a member or a screen reader meets, and are excluded with their
+      reasons. B41 is equivalent too (a planned row is drawn disabled, which ignores `active`) but
+      stays a survivor: three caught mutants of the Settings, Help and Report rows share its
+      description, so an exclusion would drop them. The lead's rerun: each of the nine wrong
+      versions failed its test, the sidebar's 67 tests pass, clippy and fmt clean, and the
+      listing shows the three exclusions and their neighbours measured
+      (`.tmp/lead/mutcore5_verify.log`)
+    - [~] **mutcore6** the status bar's nine, with `shell/mod.rs`, the report and the window's size,
+      being briefed by the lead
   - [x] **exclude** 2026-12-18: 23 exclusions, written by the lead in `.cargo/mutants.toml` and
     `.cargo/extra_mutants.toml`, each with its reason. The listings of cargo-mutants and of the
     extra kinds show each one dropped and its neighbours still measured
