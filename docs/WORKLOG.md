@@ -2721,7 +2721,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           (`.tmp/lead/medalbox/names_firefox.png`: team 701's four medal players' Pos cells outlined, two gold,
           two bronze, by `.tmp/lead/squad_medal_box_probe.py`). One SWE-2 Flash slice, briefed in
           `4cc-studio-temp/sk_sqmedal` (`.tmp/brief_sqmedal.md` there): the Gameplan screen's held medals
-          shared with Squad through one helper, `Medal::colour` made public, the outline, its test and a help line
+          shared with Squad through one helper, `Medal::colour` made public, the outline, its test and a help line.
+          Started 18:52, stopped on its first request by the free models' hourly limit; it starts again after the
+          reset at 19:01
         - [x] **sqclear** the build: a click on the table's empty space clears the selection (the maintainer,
           2026-12-12; the plan's bullet "Clearing the selection", DECISIONS 2026-12-12). Drafted (`SQ.none`, the
           scroller's `onmousedown`, `squadKey`, `squadCopy`, `squadPaste`); `.tmp/lead/squad_empty_click_probe.py`
@@ -2854,15 +2856,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                   `4cc-studio-temp/review_s1a1sqshowfix` at `633e24b77`, in two parts, each started when the
                   round before it ends: the code and the help (`.tmp/s1a1sqshowfix_a.md`), the tests
                   (`.tmp/s1a1sqshowfix_b.md`), Astra's rulings copied beside them; queued behind `S2euviewview`
-                - [/] **a1sqshowlook** seen 2026-12-18 but for one state, with one question: the built window (`look_grid` at `820b7a69a`) beside
+                - [x] **a1sqshowlook** seen 2026-12-18, with one question: the built window (`look_grid` at `820b7a69a`) beside
                   the draft, two rows' cells of one card selected apart (`gui.py click ctrl+X,Y`, new for this look).
                   In both, a cell selected apart stays on its card when Ability stats is ticked off and on, both
                   rows' number and name are filled, and under Owned and Short only the active row stays selected.
                   The active cell keeps its column number in both, landing on another field; across Owned and back
                   the build moves it to another card where the draft keeps the column. Which is meant is the
-                  questions card `squad-active-cell-columns`. Left to see: the empty held run as wide as its
-                  heading, which needs a team with a player holding no card. `.tmp/lead/sqlook/`: `a_*.png`, `bp_*.png`, `dp_*.png`, scripts `apart.sh`,
-                  `draft_apart.py`
+                  questions card `squad-active-cell-columns`. With no card held in the whole team (the PES 2017
+                  save's 704, found by `no_cards.py` over its exported Team TOML), the empty Cards held column is as
+                  wide as its heading under Owned and Short (`e_owned_right.png`, `e_short_right.png`); the draft's
+                  column, a table cell, is never narrower than its heading, so only the build was captured.
+                  `.tmp/lead/sqlook/`: `a_*.png`, `bp_*.png`, `dp_*.png`, `e_*.png`, scripts `apart.sh`,
+                  `draft_apart.py`, `no_cards.py`
               - [ ] **A2sqshow** Astra's second round, once `a1sqshowfix`'s SWE-2 loop has ended
             - [x] **uniquelabel** merged 2026-12-13 (`01a66e3b2`): the tests' `node_labeled` refuses a label two widgets carry, so a slice that
               adds a second widget of one name fails the tests that look it up (prevention, S1sqshow-2).
@@ -3875,7 +3880,7 @@ and no phase closes with one outstanding.
       reviews shipped code. Refused at 17:54 while another project's Devin sidekick ran (its log
       written until 18:02; no SWE-2.1 round runs beside one, `accounts.md`). Started 18:21, its
       three runs stopped on their first request by the free models' hourly limit (`FREELIMIT`);
-      it starts again after the reset at 19:01
+      it starts once `sqmedal`'s sidekick, which goes first after the reset at 19:01, has ended
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
