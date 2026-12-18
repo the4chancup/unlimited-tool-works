@@ -51,15 +51,14 @@ each line saying what it waits on.
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
   tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
   the other widgets, the help window, the sidebar and the status bar. Astra's round over them all
-  is ruled (`A1mutcore`), and its fixes come next.
+  is ruled (`A1mutcore`), and its fixes are being made in four slices (`a1mutcorefix`), the widgets'
+  first (`fixwidgets`).
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its review owed.
 - The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`): the
   reader's and writer's tests are merged (`fmdlsurv1`), and the split's and the encoder's are being
   written (`fmdlsurv2`).
-- The ruleset editor's fixes from the last SWE-2 round (the preview's lines kept, the start page's
-  recent files looked up again) are being made (`s1uw1fixfix`), Astra's next round after them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -3624,13 +3623,14 @@ and no phase closes with one outstanding.
     column can stay too wide after the pane narrows. The rest are tests that pass on wrong code, copied
     test setup, exclusion texts and comments that state what the code does not, and two exclusions
     with no manual scenario named. The moves are rustfmt alone
-  - [ ] **a1mutcorefix** [after A1mutcore] the accepted concerns, in three slices on SWE-2 Flash Medium
-    split by the files they touch, so two can run side by side
-    - [ ] **fixwidgets** the widgets and the window's monitor (`-9`, `-11` to `-14`, `-29`, `-30`,
+  - [~] **a1mutcorefix** [after A1mutcore] the accepted concerns, in four slices on SWE-2 Flash Medium
+    split by the files they touch, so two can run side by side. The exclusions' texts in `.cargo/` are
+    the lead's, edited in each slice's worktree before its commit (`-5` and `-6` are only that)
+    - [~] **fixwidgets** the widgets and the window's monitor (`-9`, `-11` to `-14`, `-29`, `-30`,
       `-33`, `-34`), with the widget tests' click and wheel input made shared helpers
-    - [ ] **fixshell** the settings' save, the status bar, the sidebar, the settings menu, the report,
-      the session journal and the device exclusions (`-1`, `-2`, `-4` to `-6`, `-8`, `-19`, `-22` to
-      `-28`, `-35`)
+    - [ ] **fixshell** the settings' save, the status bar and the settings menu (`-1`, `-2`, `-4`, `-19`,
+      `-26`, `-28`, `-35`)
+    - [ ] **fixsidebar** the sidebar, the report and the session journal (`-8`, `-22` to `-25`, `-27`)
     - [ ] **fixhelp** [after fixwidgets] the help window (`-3`, `-10`, `-15` to `-18`, `-20`, `-21`,
       `-31`, `-32`), its tests' click and wheel input on `fixwidgets`' helpers
   - [ ] **A2mutcore** [after a1mutcorefix] Astra's second round, owed by the first's two real inputs
@@ -10741,11 +10741,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             (`.tmp/lead/a1uwidgets1_rulings.md`): 8 of 10 concerns accepted, none on a real input, which
             ends the SWE-2 loop. Two rulings' fixes were missing: the preview still rebuilds its lines every
             frame, and the start page does not look its recent files up again when it opens
-          - [~] **s1uw1fixfix** [after S1a1uwidgets1fix] the round's fixes, a Flash slice: the preview's
-            lines kept on the view, the recent files looked up again when the start page opens, two tests
-            that pass on wrong code (the wide line, the preview's height), two tier tests on the cached
-            templates, three comments and the save decoder's error text
-            (`4cc-studio-temp/sk_s1uw1fixfix/.tmp/brief_s1uw1fixfix.md`)
+          - [x] **s1uw1fixfix** 2026-12-18 (`327f7f660`, the slice `549c5ce16`): the round's fixes, a Flash
+            slice. The preview draws lines kept on the view, refreshed wherever the ruleset changes; the
+            start page looks its recent files up again when it was not drawn the frame before; the wide-line
+            and height tests reach their cases; two tier tests read the cached templates; the save decoder's
+            error names the width the value must fit; three comments. The lead folded two copied test scenes
+            into helpers. The lead's rerun: each of the seven wrong versions failed its test, the editor's
+            195 and `pes_savefile`'s 500 tests pass, clippy and fmt clean
+            (`4cc-studio-temp/sk_s1uw1fixfix/.tmp/perturb_lead_final.out`). Its sidekick found `NOSEANGLE`
           - [ ] **A2uwidgets1** [after s1uw1fixfix] Astra's next round on the surface, after the fixes'
             SWE-2 loop
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
@@ -11125,6 +11128,12 @@ points there.
   the same merge then passed (`e83e4e1d9`). Cause not found yet: no lock file was left, the drive had
   99 GB free, and a second git process writing main's index at that moment is the likeliest. Looked
   into again only if it comes back
+- [ ] **NOSEANGLE** open: `pes_savefile`'s `IngameFace::set_nose` refuses a nose angle the layout
+  cannot hold (outside -1 to 1, or any angle but 0 on PES 2016 to 2021) as `CodecError::ValueTooWide`,
+  carrying the angle's size and the nose field's 6 bits, so its message reads "value 1 does not fit in
+  6 bits", which is false: the refusal is about the angle, not a width. Found by `s1uw1fixfix`'s
+  sidekick (`model/ingame_face.rs`, `set_nose`); its own error, or a message naming the angle, is
+  still to choose
 - [x] **MUT21DA** resolved 2026-12-17: the checkpoint pipeline on `21da4fd17` passed every gate on
   Linux, then failed on its mutation run (log `.tmp/pipeline_21da4fd1.log`), so nothing newer
   than `0878cca8` counted as gated. It passed on `5f5ae7d4c` with `recheckpath`'s fix, on both systems,
