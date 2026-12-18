@@ -334,30 +334,35 @@ fn check_and_compile_leave_every_source_as_it_was() {
     assert_eq!(compiled_players(&sandbox), [71405, 79005, 79205, 79303]);
 }
 
+/// The scene the unfinished-upgrade tests share: `sandbox` holds the staging folder
+/// `staging`, a tracer export, beside the finished `dbg Midcup A` export, and returns the
+/// `export_upgrade_unfinished` warning line naming `staging`.
+fn unfinished_upgrade_scene(sandbox: &Sandbox, staging: &str) -> String {
+    sandbox.copy_tracer(staging);
+    sandbox.write(
+        &format!("exports/dbg Midcup A/{CLEAN_PLAYER}"),
+        &clean_model(),
+    );
+    sandbox.complete("exports/dbg Midcup A");
+    format!(
+        "Warning export_upgrade_unfinished [Keep] (path={})",
+        sandbox.display(&format!("exports/{staging}"))
+    )
+}
+
 // TC-SRC-11
 #[test]
 fn an_unfinished_upgrade_s_staging_folder_is_skipped_with_a_warning() {
     let sandbox = Sandbox::new("upgrading_skipped");
     // A staging folder an interrupted upgrade left, beside a finished export of another
     // team. Left in the run it would compile, or refuse the team's export as a duplicate.
-    sandbox.copy_tracer("co Full Spring.upgrading");
-    sandbox.write(
-        &format!("exports/dbg Midcup A/{CLEAN_PLAYER}"),
-        &clean_model(),
-    );
-    sandbox.complete("exports/dbg Midcup A");
+    let warning = unfinished_upgrade_scene(&sandbox, "co Full Spring.upgrading");
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
     let lines = run.messages();
     assert_eq!(run.exit_code(), 0, "{lines:#?}");
-    assert!(
-        lines.contains(&format!(
-            "Warning export_upgrade_unfinished [Keep] (path={})",
-            sandbox.display("exports/co Full Spring.upgrading")
-        )),
-        "{lines:#?}"
-    );
+    assert!(lines.contains(&warning), "{lines:#?}");
     assert!(
         findings_of(&lines, "co Full Spring.upgrading").is_empty(),
         "{lines:#?}"
@@ -369,24 +374,13 @@ fn an_unfinished_upgrade_s_staging_folder_is_skipped_with_a_warning() {
 #[test]
 fn an_unfinished_upgrade_s_staging_folder_is_skipped_in_any_letter_case() {
     let sandbox = Sandbox::new("upgrading_case");
-    sandbox.copy_tracer("co Full Spring.UPGRADING");
-    sandbox.write(
-        &format!("exports/dbg Midcup A/{CLEAN_PLAYER}"),
-        &clean_model(),
-    );
-    sandbox.complete("exports/dbg Midcup A");
+    let warning = unfinished_upgrade_scene(&sandbox, "co Full Spring.UPGRADING");
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
     let lines = run.messages();
     assert_eq!(run.exit_code(), 0, "{lines:#?}");
-    assert!(
-        lines.contains(&format!(
-            "Warning export_upgrade_unfinished [Keep] (path={})",
-            sandbox.display("exports/co Full Spring.UPGRADING")
-        )),
-        "{lines:#?}"
-    );
+    assert!(lines.contains(&warning), "{lines:#?}");
     assert_eq!(compiled_players(&sandbox), [79003]);
 }
 
@@ -422,15 +416,16 @@ fn a_named_export_path_ending_in_upgrading_is_compiled_the_member_named_it() {
 fn unfinished_upgrades_are_reported_in_name_order() {
     let sandbox = Sandbox::new("upgrading_order");
     // A member with several interrupted upgrades would see their warnings in whatever order
-    // the disk listed the folders, not in name order. `ab` sorts before `a_x` where names
-    // compare in upper case (`_` after the letters) but after it folded (`_` first), so the
-    // disk's own order is not the report's.
+    // the disk listed the folders, not in name order: the folders are made in the reverse
+    // of the report's order, and `B.upgrading`'s capital would come first were the order
+    // the names' own letter case decided.
     for name in [
-        "a_x.upgrading",
-        "ab.upgrading",
-        "c_x.upgrading",
-        "cd.upgrading",
         "e.upgrading",
+        "cd.upgrading",
+        "c_x.upgrading",
+        "B.upgrading",
+        "ab.upgrading",
+        "a_x.upgrading",
     ] {
         fs::create_dir_all(sandbox.root.join("exports").join(name)).unwrap();
     }
@@ -446,6 +441,7 @@ fn unfinished_upgrades_are_reported_in_name_order() {
     let expected: Vec<String> = [
         "a_x.upgrading",
         "ab.upgrading",
+        "B.upgrading",
         "c_x.upgrading",
         "cd.upgrading",
         "e.upgrading",
@@ -468,23 +464,12 @@ fn a_check_reports_an_unfinished_upgrade_s_staging_folder() {
     let sandbox = Sandbox::new("upgrading_check");
     // A member whose upgrade was interrupted would see no warning about its staging folder
     // when checking the exports.
-    sandbox.copy_tracer("co Full Spring.upgrading");
-    sandbox.write(
-        &format!("exports/dbg Midcup A/{CLEAN_PLAYER}"),
-        &clean_model(),
-    );
-    sandbox.complete("exports/dbg Midcup A");
+    let warning = unfinished_upgrade_scene(&sandbox, "co Full Spring.upgrading");
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);
 
     let lines = run.messages();
-    assert!(
-        lines.contains(&format!(
-            "Warning export_upgrade_unfinished [Keep] (path={})",
-            sandbox.display("exports/co Full Spring.upgrading")
-        )),
-        "{lines:#?}"
-    );
+    assert!(lines.contains(&warning), "{lines:#?}");
     assert!(
         findings_of(&lines, "co Full Spring.upgrading").is_empty(),
         "{lines:#?}"

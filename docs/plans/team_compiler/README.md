@@ -163,9 +163,10 @@ default export, the default version) these scenarios follow; IDs continue the sp
 TC-SRC-11  GIVEN an exports root holding "co Full Spring.upgrading", a folder an interrupted
                  upgrade left, beside a finished export of another team; and the same folder
                  spelled "co Full Spring.UPGRADING"
-           WHEN the root is compiled
+           WHEN the root is compiled or checked
            THEN export_upgrade_unfinished (Warning) names the folder, nothing else is reported
-                about it, and only the finished export is compiled; GIVEN --export naming such
+                about it, and only the finished export is processed; several staging folders'
+                warnings are reported in name order; GIVEN --export naming such
                 a folder THEN it is compiled as any export
 ```
 

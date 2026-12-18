@@ -10,7 +10,7 @@ use crate::compile::cpk_entries;
 use crate::findings_of;
 use crate::prefox_faces::{
     card_materials, card_model, complete_pes17, face_cpk, face_folder, materials_naming,
-    nested_entries, pes17, pre_fox_fixture, sampler_paths, small_dds,
+    materials_with_texture, nested_entries, pes17, sampler_paths, small_dds,
 };
 
 /// The line both commands report for each team 714 export of these tests: its identity.
@@ -38,14 +38,6 @@ fn materials_with_an_unused_one() -> Vec<u8> {
     }
     set.materials.push(unused);
     set.write()
-}
-
-/// The card head's material set with its one texture path, `./texture.dds`, replaced by
-/// `path`.
-fn materials_at(path: &str) -> Vec<u8> {
-    let text = String::from_utf8(pre_fox_fixture("cardhead_materials.mtl")).unwrap();
-    assert!(text.contains("./texture.dds"), "{text}");
-    text.replace("./texture.dds", path).into_bytes()
 }
 
 // TC-XML-07
@@ -131,7 +123,7 @@ fn write_common_hair_mtl(sandbox: &Sandbox) -> String {
         sandbox,
         "co Midcup Hair",
         "05 - A",
-        &materials_at("team_common_folder/hair.dds"),
+        &materials_with_texture("team_common_folder/hair.dds"),
     );
     format!(
         "{}[compiler]\ncpk_name = \"4cc_62_midcup\"\n",
@@ -249,7 +241,7 @@ fn write_subfolder_hair_mtl(sandbox: &Sandbox) -> String {
         sandbox,
         "co Midcup Hair",
         "05 - A",
-        &materials_at("model/character/uniform/common/team_folder/jessie/hair.dds"),
+        &materials_with_texture("model/character/uniform/common/team_folder/jessie/hair.dds"),
     );
     format!(
         "{}[compiler]\ncpk_name = \"4cc_62_midcup\"\n",
