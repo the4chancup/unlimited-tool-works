@@ -572,6 +572,7 @@ fn open_document(view: &mut RulesetView, ruleset: aatf::Ruleset) {
 /// exercised by the checkbox clicks).
 fn edit_ruleset(view: &mut RulesetView, edit: impl FnOnce(&mut aatf::Ruleset)) {
     edit(&mut view.document.as_mut().expect("a document").ruleset);
+    refresh_preview(view);
 }
 
 /// The start page's embedded template `name`'s ruleset: `start`'s

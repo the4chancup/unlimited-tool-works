@@ -104,7 +104,14 @@ fn body(
     }
     ui.separator();
     ui.strong("Recent files");
-    if view.recent_seen != settings.recent_files {
+    // The lookup runs again when the page was not drawn on the frame
+    // before — it opens over a document, or after another tool showed —
+    // so a file deleted or added meanwhile drops or joins the list. A
+    // page drawn twice in one frame reads once.
+    let now = ui.ctx().cumulative_frame_nr();
+    let reopened = view.recent_page_frame.is_none_or(|last| last + 1 < now);
+    view.recent_page_frame = Some(now);
+    if view.recent_seen != settings.recent_files || reopened {
         view.recent_existing = settings
             .recent_files
             .iter()

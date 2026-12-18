@@ -54,23 +54,21 @@ fn scroll_bars() -> egui::style::ScrollStyle {
 }
 
 /// The right `egui::Panel`, drawn only while **Show preview** is on.
-pub(crate) fn show(ui: &mut egui::Ui, view: &mut RulesetView) {
-    let Some(document) = view.document.as_ref() else {
-        return;
-    };
+/// It draws the lines `refresh_preview` kept on the view, never a
+/// per-frame serialization of the ruleset.
+pub(crate) fn show(ui: &mut egui::Ui, view: &RulesetView) {
     ui.horizontal(|ui| {
         ui.strong("Rules file: data block");
         ui.weak("(read-only)");
     });
-    let short_logo = short_logo_line(&document.ruleset);
     ui.spacing_mut().scroll = scroll_bars();
     egui::ScrollArea::both()
         .id_salt("ruleset_preview")
         .auto_shrink(false)
         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
         .show(ui, |ui| {
-            for line in document.ruleset.to_data_block().lines() {
-                block_line(ui, line, short_logo.as_deref(), &view.changed);
+            for line in &view.preview_lines {
+                block_line(ui, line, view.preview_logo.as_deref(), &view.changed);
             }
         });
 }
@@ -100,7 +98,7 @@ fn block_line(ui: &mut egui::Ui, line: &str, short_logo: Option<&str>, changed: 
 
 /// The preview's logo line: the logo's first 24 base64 characters and
 /// the PNG's size in KB, rounded up; `None` with no logo.
-fn short_logo_line(ruleset: &Ruleset) -> Option<String> {
+pub(crate) fn short_logo_line(ruleset: &Ruleset) -> Option<String> {
     let logo = ruleset.logo.as_deref()?;
     let kb = ruleset.logo_png()?.len().div_ceil(1024);
     let start: String = logo.chars().take(24).collect();

@@ -2,7 +2,7 @@
 //! and the last recorded edit's changed lines are the view's `changed`
 //! set. The highlight's own scenario waits for a later build.
 
-use super::general::choose_picture;
+use super::general::{choose_picture, focus_field, ruleset_name, type_text};
 use super::*;
 
 /// A real event logo the drafts draw, `stem` naming it (`dbc7`); each
@@ -281,6 +281,155 @@ fn block_line_bounds(frame: &Frame, prefix: &str) -> accesskit::Rect {
         .expect("the line's bounds")
 }
 
+/// The preview text area's width in `frame`: the rightmost horizontal
+/// scroll bar's bounds, its track spanning the scroll viewport (the
+/// section's own horizontal bar draws only when its content overflows,
+/// and stands left of the preview's).
+fn text_area_width(frame: &Frame) -> f64 {
+    frame
+        .nodes
+        .iter()
+        .filter(|node| node.role() == Role::ScrollBar)
+        .filter_map(|node| node.bounds())
+        .filter(|bounds| bounds.x1 - bounds.x0 > bounds.y1 - bounds.y0)
+        .map(|bounds| (bounds.x1, bounds.x1 - bounds.x0))
+        .max_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, width)| width)
+        .expect("the preview's horizontal scroll bar")
+}
+
+/// The data block's `name:` line of `view`'s document.
+fn block_name_line(view: &RulesetView) -> String {
+    view.document
+        .as_ref()
+        .unwrap()
+        .ruleset
+        .to_data_block()
+        .lines()
+        .find(|line| line.starts_with("    name:"))
+        .expect("the block's name line")
+        .to_owned()
+}
+
+/// The preview's drawn `name:` line in `frame`.
+fn drawn_name_line(frame: &Frame) -> Option<String> {
+    frame
+        .nodes
+        .iter()
+        .filter_map(|node| node.value())
+        .find(|text| text.starts_with("    name:"))
+        .map(str::to_owned)
+}
+
+// A ruleset write that bypasses every refresh site — a field set on
+// `view.document` directly, no form and no `edit_ruleset` — leaves the
+// preview's kept lines stale: `preview::show` draws what was last
+// refreshed, never a per-frame serialization of the ruleset.
+#[test]
+fn a_ruleset_write_outside_the_refresh_sites_leaves_the_preview_stale() {
+    let (ctx, _events, mut window, mut view) = fresh_blank();
+    view.show_preview = true;
+    let frame = settled(&mut window, &mut view, &ctx);
+    let kept = block_name_line(&view);
+    assert_eq!(
+        drawn_name_line(&frame).as_deref(),
+        Some(kept.as_str()),
+        "premise: the block's name line is drawn"
+    );
+
+    view.document.as_mut().expect("a document").ruleset.name = "Backdoor".to_string();
+    let frame = window.draw(&mut view, &ctx);
+    assert_eq!(
+        drawn_name_line(&frame).as_deref(),
+        Some(kept.as_str()),
+        "the kept lines still show the name from before the write"
+    );
+}
+
+/// Blank open with the preview on, in the default window (a smaller one
+/// leaves the section no room for the Name field beside the preview's
+/// fixed width), and "x" typed after its name, the field still focused.
+fn x_typed_after_the_name() -> (
+    ToolContext,
+    Receiver<PipelineEventEnvelope>,
+    Headless,
+    RulesetView,
+) {
+    let (ctx, events) = crate::test_support::context();
+    let mut window = Headless::sized(1224.0, 756.0);
+    let mut view = RulesetView::new();
+    open_document(&mut view, crate::document::blank());
+    view.show_preview = true;
+    settled(&mut window, &mut view, &ctx);
+    focus_field(&mut window, &mut view, &ctx, "New ruleset");
+    type_text(&mut window, &mut view, &ctx, "x");
+    (ctx, events, window, view)
+}
+
+// A name typed in the window's form shows in the preview on the frames
+// before the gesture seals: the frame's `ruleset != before` check
+// refreshes the kept lines while the edit is still in flight.
+#[test]
+fn a_typed_name_shows_in_the_preview_before_the_gesture_seals() {
+    let (ctx, _events, mut window, mut view) = x_typed_after_the_name();
+    assert!(
+        window.ctx.text_edit_focused(),
+        "premise: the field holds the keyboard, the gesture unsealed"
+    );
+    assert_eq!(ruleset_name(&view), "New rulesetx", "premise: typed");
+    let frame = window.draw(&mut view, &ctx);
+    assert_eq!(
+        drawn_name_line(&frame).as_deref(),
+        Some(block_name_line(&view).as_str()),
+        "the typed name shows while the gesture is still in flight"
+    );
+}
+
+// An undo shows the restored line: `history_step`'s `remember_changed`
+// refreshes the kept lines with the restored ruleset.
+#[test]
+fn an_undo_shows_the_restored_line_in_the_preview() {
+    let (ctx, _events, mut window, mut view) = x_typed_after_the_name();
+    // A click on dead space seals the typing gesture as one undo entry.
+    let away = egui::pos2(5.0, 5.0);
+    window.frame(pointer_at(away, true), |ui| show(ui, &mut view, &ctx));
+    window.frame(pointer_at(away, false), |ui| show(ui, &mut view, &ctx));
+    let frame = window.draw(&mut view, &ctx);
+    assert!(
+        drawn_name_line(&frame).is_some_and(|line| line.contains("New rulesetx")),
+        "premise: the typed name shows"
+    );
+
+    ctrl_key(&mut window, &mut view, &ctx, egui::Key::Z);
+    assert_eq!(ruleset_name(&view), "New ruleset", "premise: undone");
+    let frame = window.draw(&mut view, &ctx);
+    assert_eq!(
+        drawn_name_line(&frame).as_deref(),
+        Some(block_name_line(&view).as_str()),
+        "the restored name shows"
+    );
+}
+
+// Opening another template shows its lines: `set_document` refreshes
+// the kept lines for the new document.
+#[test]
+fn opening_another_template_shows_its_lines_in_the_preview() {
+    let (ctx, _events, mut window, mut view) = fresh_blank();
+    view.show_preview = true;
+    settled(&mut window, &mut view, &ctx);
+    open_document(&mut view, template("4cc Autumn 26"));
+    assert!(
+        block_name_line(&view).contains("4cc Autumn 26"),
+        "premise: the template opened"
+    );
+    let frame = window.draw(&mut view, &ctx);
+    assert_eq!(
+        drawn_name_line(&frame).as_deref(),
+        Some(block_name_line(&view).as_str()),
+        "the new document's lines show"
+    );
+}
+
 // A ruleset whose `name:` line is wider than the preview's 100 columns
 // reads broken onto a second row where the member should scroll sideways.
 #[test]
@@ -296,5 +445,12 @@ fn a_line_wider_than_the_preview_stays_on_one_row() {
     assert!(
         name.y1 - name.y0 < 24.0,
         "the 163-column line is one row high ({name:?})"
+    );
+    // Its drawn width is past the text area's: `.truncate()` would cut
+    // the line to the area's width and pass the height check alone.
+    let area = text_area_width(&frame);
+    assert!(
+        name.x1 - name.x0 > area,
+        "the 163-column line is wider than the text area ({name:?} vs {area})"
     );
 }

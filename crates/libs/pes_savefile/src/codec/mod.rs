@@ -22,14 +22,15 @@ use crate::schema::{RecordSchema, TextSpec};
 /// A player/team record could not be decoded or re-encoded.
 #[derive(Debug, thiserror::Error)]
 pub enum CodecError {
-    /// A model value does not fit the schema's bit run.
-    #[error("{field}: value {value} does not fit a {width}-bit run")]
+    /// A model value does not fit the width it must fit.
+    #[error("{field}: value {value} does not fit in {width} bits")]
     ValueTooWide {
         /// The field whose value is too wide.
         field: String,
         /// The offending value.
         value: u32,
-        /// The run's width in bits.
+        /// The width the value must fit, in bits: the schema run's for a
+        /// record field, the model field's where it is narrower (a byte).
         width: u32,
     },
     /// The version's schema stores a field the player has no value for.

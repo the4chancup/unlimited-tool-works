@@ -942,8 +942,8 @@ fn a_save_keeps_the_sections_the_window_cannot_edit() {
     assert_a_tier_edit_keeps_the_rest("file_keeps_dbc7", &super::file::assembled(&block));
 
     let template_file = |stem: &str| {
-        let template = aatf::templates()
-            .into_iter()
+        let template = crate::view::start::templates()
+            .iter()
             .find(|template| template.stem == stem)
             .unwrap_or_else(|| panic!("a template {stem}"));
         (
@@ -1885,7 +1885,7 @@ fn a_drop_on_the_label_field_reorders_the_tiers() {
 /// rewrote DBC7's 48 non-free cards to 20 and marked the file unsaved).
 #[test]
 fn drawing_every_section_leaves_the_ruleset_untouched() {
-    for template in aatf::templates() {
+    for template in crate::view::start::templates() {
         let dir = crate::test_support::scratch("sections_read_only");
         let path = write_file(
             &dir,
