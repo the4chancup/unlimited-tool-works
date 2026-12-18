@@ -53,8 +53,8 @@ each line saying what it waits on.
   is ruled (`S1panicfix`) and its fixes are merged (`s1panicfixfix`).
 - The recipe that moves a long file's inline tests to a file of their own has its review round
   running (`S1movetool`).
-- Astra's round over the tests and exclusions that answer `export_grid`'s survivors has run, and
-  its report is being ruled (`A1egsurv`).
+- Astra's round over the tests and exclusions that answer `export_grid`'s survivors is ruled
+  (`A1egsurv`), and its fixes are being made (`egsurvfix`); a second Astra round is owed after them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -3703,9 +3703,18 @@ and no phase closes with one outstanding.
       place, "Copied", title and findings' height (`detail.rs`), in seven tests. The lead dropped an eighth
       that repeated another's assertion. The lead's rerun: each of the 27 wrong versions failed its test,
       the crate's 125 tests pass, clippy and fmt clean
-  - [~] **A1egsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
-    against the code; ran 2026-12-18 16:41 to 16:55 (`4cc-studio-temp/review_a1egsurv`), its report
-    being ruled
+  - [x] **A1egsurv** [after tests] 2026-12-18: Astra's round over the slices and the exclusions, ruled
+    (`4cc-studio-temp/review_a1egsurv/.tmp/duck_rulings.md`). Of 25 concerns, 19 accepted and 6
+    rejected. One exclusion was wrong: the size colour's lower blend with its `/` made a `%` changes
+    the colour, which the new test catches. Two change what a member sees: every detail window is 2
+    points wider than the draft and stands 2 points nearer the grid's edge, and its pin shows no
+    hover fill where the draft has one. The rest are tests a wrong version passes, copied test
+    scenes and wrong comments
+  - [~] **egsurvfix** [after A1egsurv] the accepted concerns' fixes, on SWE-2 Flash Medium in
+    `4cc-studio-temp/sk_egsurvfix` (branch `sk/egsurvfix`), after the lead's pure move of the existing
+    tests into their concern files (`2265ea2a2`)
+  - [ ] **A2egsurv** [after egsurvfix] Astra's second round, owed by the first's two real inputs, over
+    the fix slice
 - [~] **TCSURV** the survivors of `team_compiler`'s whole-crate mutation run of 2026-12-17 to 12-18, at
   `a57457089` (`mutants.rolling/team_compiler/result.json`, ended 08:05): 97 missed, one of them a timeout.
   Sorted and answered as `EGSURV`'s. It replaces `08AECSURV`'s part in this crate. The run before it, of
@@ -11207,6 +11216,14 @@ points there.
   in the cycle's version this project is on. Its fix is in the cycle's main, not yet in a version.
   Until this project moves to a version that holds it, a slice's emptied file is deleted only after
   `tend clones` has run on the slice. Closed by that move, which is the lead's
+- [ ] **FRAME0** open: the draft's frameless buttons (`frame0` in `docs/prototypes/index.html`) show
+  the hover fill under the pointer, while the built ones drawn with `Button::frame(false)` show none:
+  egui 0.37 paints no fill in any state for those, and `frame_when_inactive(false)` is the look the
+  draft has. Found on the detail window's pin, which `egsurvfix` fixes. The others are read against their
+  drafts, one at a time: the Sizes legend's chevron (`export_grid`'s `legend.rs`, `frame0` in the
+  draft), and `studio_core`'s frameless buttons (the dock's chevron, the status bar's dismiss and Reset
+  window). A chevron's width grows by the margin `frame_when_inactive` keeps, so each look is taken
+  beside its draft
 - [ ] **NOSEANGLE** open: `pes_savefile`'s `IngameFace::set_nose` refuses a nose angle the layout
   cannot hold (outside -1 to 1, or any angle but 0 on PES 2016 to 2021) as `CodecError::ValueTooWide`,
   carrying the angle's size and the nose field's 6 bits, so its message reads "value 1 does not fit in
