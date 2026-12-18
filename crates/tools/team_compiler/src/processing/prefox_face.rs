@@ -2288,6 +2288,30 @@ mod tests {
     }
 
     #[test]
+    fn a_folder_of_team_folder_s_length_that_is_not_it_is_left_as_written() {
+        // `other_teams` is `team_folder`'s length but not its name: a converted set naming it
+        // keeps the path, where reading it as the team's Common would point the texture at a
+        // file the team does not have.
+        let directory = format!(
+            "{}{}/sourceimages/",
+            paths::FOX_COMMON_DIRECTORY,
+            "other_teams"
+        );
+        assert_eq!(fox_common_reference(&directory, "x.tga"), None);
+    }
+
+    #[test]
+    fn a_capitalised_sourceimages_folder_is_the_game_s_common() {
+        // `SourceImages/` is the game's own Common folder in another letter case: a converted
+        // set naming it is pointed at `common_folder/`'s long form, as `sourceimages/` is.
+        let directory = format!("{}SourceImages/", paths::FOX_COMMON_DIRECTORY);
+        assert_eq!(
+            fox_common_reference(&directory, "tex.tga"),
+            Some(Reference::GameCommon("tex.dds".to_owned()))
+        );
+    }
+
+    #[test]
     fn a_stem_a_place_holds_is_pointed_there_not_at_the_fox_common_path() {
         let fox = "/Assets/pes16/model/character/common/team_folder/sourceimages/";
         let textures = BTreeMap::from([("kit_shirt".to_owned(), "Kit_Shirt".to_owned())]);
@@ -2826,6 +2850,180 @@ mod tests {
         );
         assert_eq!(face.contents["pants_kit2.model"], b"fallback");
         assert_eq!(face.contents["pants_kit3.model"], b"fallback");
+    }
+
+    #[test]
+    fn a_kit_set_named_twice_is_completed_once() {
+        // Two `<model>` entries naming `pants_kitN` complete the set once: the copy for the
+        // missing kit 2 is packed once and `kit_variant_missing` noted once. The copy's name
+        // then holds: the member's own `PANTS_KIT2.MODEL`, the same name in another letter
+        // case, is written but not packed beside it — two files of one name fail the face.
+        let folder = ScopePath::new("Players/05 - A").unwrap();
+        let descriptor = |name: &str, kind: FileKind| {
+            let path = ScopePath::new(&format!("Players/05 - A/{name}")).unwrap();
+            FileDescriptor {
+                size: 1,
+                kind,
+                source: path.clone(),
+                path,
+            }
+        };
+        let model = FileKind::Model(ModelFormat::PesModel);
+        let own = [
+            descriptor("pants_kit1.model", model),
+            descriptor("pants_kit3.model", model),
+            descriptor("PANTS_KIT2.MODEL", model),
+        ];
+        let places = face_places(&[]);
+        let mut face = XmlFace {
+            named: FaceFiles {
+                own: &own,
+                linked_face: None,
+                common: &[],
+                template_common: &[],
+                folder: &folder,
+            },
+            kits: &[1, 2, 3],
+            common_directory: "common/",
+            places: &places,
+            contents: PackageFiles::new(),
+            packed: BTreeSet::new(),
+            own_entries: false,
+        };
+        let mut files = TaskFiles::from([
+            (own[0].path.clone(), b"kit1".to_vec()),
+            (own[1].path.clone(), b"kit3".to_vec()),
+            (own[2].path.clone(), b"upper".to_vec()),
+        ]);
+
+        let mut findings = Vec::new();
+        for _ in 0..2 {
+            let Ok(written) = face.written_path("./pants_kitN.model", &mut files, &mut findings)
+            else {
+                panic!("the kit reference is not written");
+            };
+            assert_eq!(written, "./pants_kitN.model");
+        }
+        let Ok(written) = face.written_path("./PANTS_KIT2.MODEL", &mut files, &mut findings) else {
+            panic!("the member's own file is written");
+        };
+        assert_eq!(written, "./PANTS_KIT2.MODEL");
+
+        let names: Vec<&str> = face.contents.keys().map(String::as_str).collect();
+        assert_eq!(
+            names,
+            ["pants_kit1.model", "pants_kit2.model", "pants_kit3.model"]
+        );
+        assert_eq!(face.contents["pants_kit2.model"], b"kit1");
+        let missing: Vec<&Finding> = findings
+            .iter()
+            .filter(|finding| finding.0 == Code::KitVariantMissing)
+            .collect();
+        assert_eq!(missing.len(), 1, "{findings:?}");
+    }
+
+    #[test]
+    fn a_converted_fmdl_s_material_set_is_not_packed_again_from_an_mtl_of_its_stem() {
+        // The player's `body.fmdl` converts to a material set packed as `body.mtl`; his linked
+        // shared face's own `body.mtl` must not pack beside it, or the face gets two files of
+        // one name and the compile fails.
+        use aesthetics_export::SharedModelFolder;
+        use pipeline::MemoryBudget;
+
+        use crate::plan::CombinedFolder;
+
+        let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hand_split");
+        let fmdl_bytes = fs::read(manifest.join("body.fmdl")).unwrap();
+        let mtl_bytes = fs::read(manifest.join("body.mtl")).unwrap();
+        let descriptor = |folder: &str, name: &str, kind: FileKind| {
+            let path = ScopePath::new(&format!("{folder}/{name}")).unwrap();
+            FileDescriptor {
+                size: 1,
+                kind,
+                source: path.clone(),
+                path,
+            }
+        };
+        let fmdl = descriptor(
+            "Players/05 - A",
+            "body.fmdl",
+            FileKind::Model(ModelFormat::Fmdl),
+        );
+        let mtl = descriptor("Faces/Shared", "body.mtl", FileKind::Mtl);
+        let folder = ModelFolder {
+            path: ScopePath::new("Players/05 - A").unwrap(),
+            files: vec![fmdl.clone()],
+            ingame_face: false,
+            engine: Engine::PreFox,
+            combined: vec![CombinedFolder {
+                package: ModelPackage::Face,
+                folder: SharedModelFolder {
+                    path: ScopePath::new("Faces/Shared").unwrap(),
+                    folder_name: "Shared".to_owned(),
+                    files: vec![mtl.clone()],
+                },
+            }],
+            common_models: Vec::new(),
+            common_texture_stems: BTreeSet::new(),
+            common_files: Vec::new(),
+            hand_split: BTreeSet::new(),
+            environment_map: false,
+            refkit_body: false,
+            textures: paths::TextureHome::PlayerCommon {
+                folder_name: "05 - A".to_owned(),
+            },
+        };
+        let ctx = CompileContext {
+            version: PesVersion::Pes17,
+            converter: dds_convert::Converter::new(),
+            cache: dds_convert::CachePolicy::Bypass,
+            templates: crate::templates::Templates::embedded(),
+            installed: crate::bins::installed::InstalledPaths::Unknown,
+            target: crate::processing::EntryTarget::GamePaths {
+                engine: Engine::PreFox,
+            },
+            budget: MemoryBudget::new(usize::MAX),
+            compress_dds: false,
+        };
+        let mut files = TaskFiles::from([
+            (fmdl.path.clone(), fmdl_bytes.clone()),
+            (mtl.path.clone(), mtl_bytes),
+        ]);
+        let mut findings = Vec::new();
+
+        let contents = face_contents(&folder, &[], 714, &ctx, &mut files, &mut findings)
+            .ok()
+            .expect("the face compiles");
+
+        // The bytes the conversion packs today: the same conversion, pointed as the task
+        // points it.
+        let name = named_on_folder(&fmdl.path, &folder.path);
+        let mut expected_findings = Vec::new();
+        let conversion = fmdl_for_pre_fox(
+            &name,
+            &fmdl_bytes,
+            None,
+            &ctx,
+            &mut expected_findings,
+            ConvertedMaterials::Converted,
+        )
+        .ok()
+        .unwrap();
+        let mut materials = conversion.materials;
+        let home = folder.textures.directory(Engine::PreFox, 714);
+        let common_home = paths::common_home(Engine::PreFox, 714);
+        let places = FolderPlaces {
+            textures: TextureFolders::default(),
+            home: &home,
+            common_directory: &common_home,
+        };
+        point_converted_materials(
+            &mut materials,
+            &home.of(""),
+            places.of(&folder.path, &fmdl.path),
+            &paths::common_texture_directory(Engine::PreFox, 714),
+        );
+        assert_eq!(contents["body.mtl"], materials.write());
     }
 
     #[test]

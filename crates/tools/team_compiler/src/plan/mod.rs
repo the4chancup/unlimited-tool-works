@@ -1899,20 +1899,14 @@ fn drop_gltf_folders(
             ));
         }
     }
-    let holds_gltf = |folder: &SharedModelFolder| {
-        shared_gltfs
-            .iter()
-            .any(|(shared, _)| *shared == folder.path)
-    };
-    export.faces.retain(|folder| !holds_gltf(folder));
-    export.boots.retain(|folder| !holds_gltf(folder));
-    export.gloves.retain(|folder| !holds_gltf(folder));
     match &mut export.roster {
         ValidatedRoster::Team(slots) => slots.retain(|_, index| !dropped.contains(index)),
         ValidatedRoster::Referees(slots) => slots.retain(|_, index| !dropped.contains(index)),
     }
-    // A shared folder only dropped players linked would get no id and no task; validation
-    // drops such orphans before planning, so outside a drop this removes nothing.
+    // A shared folder only dropped players linked would get no id and no task. Every mapped
+    // player linking a folder that holds a selected glTF was dropped above, so this removes
+    // those folders too. Validation drops other orphans before planning, so outside a drop
+    // this removes nothing.
     let linked: Vec<ScopePath> = mapped_players(export)
         .iter()
         .flat_map(|folder| &folder.links)
@@ -3172,10 +3166,12 @@ mod tests {
             ("Players/06 - B/Crocs.boots", 0),
             ("Players/06 - B/face/hat.gltf", 4),
             ("Players/07 - C/Round.face", 0),
+            ("Players/08 - H/Grip.gloves", 0),
             ("Players/09 - D/Mud.boots", 0),
             ("Boots/Crocs/boots.glb", 4),
             ("Boots/Mud/boots.glb", 4),
             ("Faces/Round/hat.glb", 4),
+            ("Gloves/Grip/glove_l.glb", 4),
         ];
         // A model of the target's format beats Mud's glTF of its stem: Mud compiles.
         for (version, mud) in [
@@ -3198,6 +3194,11 @@ mod tests {
             };
             assert_eq!(names(&kept.export.boots), ["Mud"], "{version}");
             assert_eq!(names(&kept.export.faces), Vec::<String>::new(), "{version}");
+            assert_eq!(
+                names(&kept.export.gloves),
+                Vec::<String>::new(),
+                "{version}"
+            );
 
             let report = plan_run(
                 vec![to_plan(ExportId(0), export, two_team_colors(), None)],
@@ -3223,6 +3224,11 @@ mod tests {
                         "Players/07 - C",
                         Disposition::DropFolder
                     ),
+                    (
+                        "model_gltf_unsupported",
+                        "Players/08 - H",
+                        Disposition::DropFolder
+                    ),
                 ],
                 "{version}"
             );
@@ -3237,7 +3243,8 @@ mod tests {
                 [
                     "Boots/Crocs/boots.glb",
                     "face/hat.gltf",
-                    "Faces/Round/hat.glb"
+                    "Faces/Round/hat.glb",
+                    "Gloves/Grip/glove_l.glb"
                 ],
                 "{version}"
             );

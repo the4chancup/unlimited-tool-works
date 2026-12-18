@@ -366,14 +366,20 @@ fn number_atlas(
     let failure = |error| texture::conversion_failure(file_name, error);
     let to = engine_layout(ctx.version.engine());
     let size = dds_convert::probe(bytes, format).map_err(failure)?;
-    if kit_layout::atlas_arrangement(size.width, size.height).is_none_or(|drawn_as| drawn_as == to)
+    // `None` converts the atlas as it is: `number_atlas_rearranged` gives it for the shapes
+    // the header check already sent there, and a decode has the size its header gives.
+    let rearranged = if kit_layout::atlas_arrangement(size.width, size.height)
+        .is_none_or(|drawn_as| drawn_as == to)
     {
-        return texture::convert(ctx, format, file_name, bytes, true);
-    }
-    let _decode_charge = texture::decode_charge(&ctx.budget, bytes, format).map_err(failure)?;
-    let decoded = decode(bytes, format).map_err(failure)?;
-    let Some(atlas) = kit_layout::number_atlas_rearranged(&decoded, to).map_err(failure)? else {
-        // Not reached: a decode has the size its header gives. Converted as it is all the same.
+        None
+    } else {
+        let decode_charge = texture::decode_charge(&ctx.budget, bytes, format).map_err(failure)?;
+        let decoded = decode(bytes, format).map_err(failure)?;
+        kit_layout::number_atlas_rearranged(&decoded, to)
+            .map_err(failure)?
+            .map(|atlas| (decode_charge, atlas))
+    };
+    let Some((_decode_charge, atlas)) = rearranged else {
         return texture::convert(ctx, format, file_name, bytes, true);
     };
     let _atlas_charge = ctx.budget.charge(atlas.mips.iter().map(Vec::len).sum());
