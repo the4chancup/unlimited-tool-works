@@ -75,13 +75,15 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut RulesetView) {
         });
 }
 
-/// One whole line of the data block, drawn: the logo's as `short_logo`,
-/// since its base64 runs to tens of thousands of characters, which would
-/// make the scroll area that wide and its highlight span all of it (the
-/// file keeps the line whole). The line is highlighted when `changed`
-/// holds it whole: every PNG's base64 starts with the same characters, so
-/// two logos of one size in KB shorten to one line, and comparing the
-/// shortened lines would show no change when a logo replaces another.
+/// One whole line of the data block, drawn on one row: `extend` lets a
+/// line wider than the panel scroll sideways rather than wrap. The logo's
+/// line is drawn as `short_logo`, since its base64 runs to tens of
+/// thousands of characters, which would make the scroll area that wide
+/// and its highlight span all of it (the file keeps the line whole).
+/// The line is highlighted when `changed` holds it whole: every PNG's
+/// base64 starts with the same characters, so two logos of one size in KB
+/// shorten to one line, and comparing the shortened lines would show no
+/// change when a logo replaces another.
 fn block_line(ui: &mut egui::Ui, line: &str, short_logo: Option<&str>, changed: &BTreeSet<String>) {
     let shown = match short_logo {
         Some(short) if line.starts_with(LOGO_KEY) => short,
@@ -93,7 +95,7 @@ fn block_line(ui: &mut egui::Ui, line: &str, short_logo: Option<&str>, changed: 
     } else {
         text
     };
-    ui.add(egui::Label::new(text).selectable(false));
+    ui.add(egui::Label::new(text).selectable(false).extend());
 }
 
 /// The preview's logo line: the logo's first 24 base64 characters and

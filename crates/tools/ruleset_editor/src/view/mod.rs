@@ -68,6 +68,14 @@ pub(crate) struct RulesetView {
     /// The start page's refused-open block (RE-FILE-03): the file's
     /// name and its findings' lines.
     open_refusal: Option<(String, Vec<String>)>,
+    /// The settings' `recent_files` as the start page last saw them, and
+    /// the entries that existed then. Checking a path is a disk read, so
+    /// it runs once per list, not on every frame: a file deleted while
+    /// the page shows stays listed until the list changes or the tool
+    /// restarts (a new `RulesetView`).
+    recent_seen: Vec<String>,
+    /// The recent entries that existed at the last lookup.
+    recent_existing: Vec<PathBuf>,
     /// The file dialogs (`rfd`); stubbed in tests, a native dialog
     /// cannot be clicked headless (the Save editor's `randomize_draw`
     /// field is the precedent).
@@ -141,6 +149,8 @@ impl RulesetView {
             pending_action: None,
             dialog: None,
             open_refusal: None,
+            recent_seen: Vec::new(),
+            recent_existing: Vec::new(),
             open_dialog: default_open_dialog(),
             save_as_dialog: default_save_dialog(),
             logo: sections::general::LogoField::new(default_logo_dialog()),
