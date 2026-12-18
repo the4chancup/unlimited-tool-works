@@ -193,9 +193,12 @@ fn renames_list(ui: &mut egui::Ui, renames: &[(String, String)]) {
         column = column.max(text_width(ui, egui::RichText::new(from).monospace()));
     }
     let column = column + COLUMN_GAP;
-    let header = ui.text_style_height(&egui::TextStyle::Body) + ui.spacing().item_spacing.y;
     list_box(ui, |ui| {
+        // Measured as drawn, not as a text line: a row is a `horizontal`, which stands at
+        // least `interact_size.y` tall.
+        let top = ui.cursor().top();
         renames_row(ui, column, "Current name", "Official name", false);
+        let header = ui.cursor().top() - top;
         egui::ScrollArea::vertical()
             .id_salt("renames")
             .max_height(LIST_HEIGHT - header)
