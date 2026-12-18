@@ -463,4 +463,43 @@ mod tests {
             Err(FmdlError::BadStringReference { .. })
         ));
     }
+
+    #[test]
+    fn an_unknown_section_zero_block_survives_a_write() {
+        // A section-0 block whose id no record type names is kept raw; a
+        // write that drops it loses whatever the block held.
+        let mut file = FmdlFile::read(HIGHNECK).unwrap();
+        // Id 15 has no record size, so the block is stored as one raw
+        // span; it sorts mid-section, so the span's extent is exact.
+        file.unknown_blocks.push(RecordBlock {
+            id: 15,
+            records: vec![vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]],
+        });
+        let reread = FmdlFile::read(&file.write()).unwrap();
+        let unknown = reread
+            .unknown_blocks
+            .iter()
+            .find(|block| block.id == 15)
+            .unwrap();
+        assert_eq!(
+            unknown.records,
+            [vec![1u8, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]]
+        );
+    }
+
+    #[test]
+    fn an_unknown_section_one_block_survives_a_write() {
+        // A section-1 block outside the four named buffers is kept raw; a
+        // write that drops it loses the block's bytes entirely.
+        let mut file = FmdlFile::read(HIGHNECK).unwrap();
+        file.unknown_buffers = vec![ByteBlock {
+            id: 7,
+            bytes: b"unk".to_vec(),
+        }];
+        let reread = FmdlFile::read(&file.write()).unwrap();
+        assert!(reread.unknown_buffers.contains(&ByteBlock {
+            id: 7,
+            bytes: b"unk".to_vec(),
+        }));
+    }
 }

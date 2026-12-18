@@ -328,6 +328,21 @@ mod tests {
     const ORAL: &[u8] = include_bytes!("../../tests/fixtures/addon_oral.fmdl");
     const PLACEHOLDER: &[u8] = include_bytes!("../../tests/fixtures/addon_placeholder.fmdl");
 
+    /// A container with no section-0 blocks and these section-1 blocks, in this order.
+    fn section1_container(blocks: &[(u32, &[u8])]) -> FmdlContainer {
+        FmdlContainer {
+            version: 0x4001eb85,
+            section0: Vec::new(),
+            section1: blocks
+                .iter()
+                .map(|&(id, bytes)| ByteBlock {
+                    id,
+                    bytes: bytes.to_vec(),
+                })
+                .collect(),
+        }
+    }
+
     fn block0_count(container: &FmdlContainer) -> Option<usize> {
         container
             .section0
@@ -425,12 +440,25 @@ mod tests {
     }
 
     #[test]
+    fn section_one_blocks_are_written_in_id_order() {
+        // The descriptor table lists section-1 blocks in id order, so a
+        // file read back sees them sorted even when the container held
+        // them unsorted.
+        let container = section1_container(&[(9, b"nine"), (5, b"five")]);
+        let reread = FmdlContainer::read(&container.write()).unwrap();
+        assert_eq!(
+            reread
+                .section1
+                .iter()
+                .map(|block| block.id)
+                .collect::<Vec<_>>(),
+            [5, 9]
+        );
+    }
+
+    #[test]
     fn a_header_only_container_writes_64_bytes() {
-        let container = FmdlContainer {
-            version: 0x4001eb85,
-            section0: Vec::new(),
-            section1: Vec::new(),
-        };
+        let container = section1_container(&[]);
         let written = container.write();
         assert_eq!(written.len(), 64);
         assert_eq!(FmdlContainer::read(&written).unwrap(), container);
@@ -447,20 +475,7 @@ mod tests {
     fn section1_lengths_clamp_but_block3_reads_to_the_end() {
         // A non-3 block whose stored length runs past the file end reads
         // what is left.
-        let container = FmdlContainer {
-            version: 0x4001eb85,
-            section0: Vec::new(),
-            section1: vec![
-                ByteBlock {
-                    id: 2,
-                    bytes: b"ab".to_vec(),
-                },
-                ByteBlock {
-                    id: 5,
-                    bytes: b"cdef".to_vec(),
-                },
-            ],
-        };
+        let container = section1_container(&[(2, b"ab"), (5, b"cdef")]);
         let mut written = container.write();
         // Block 5's descriptor is the second 12-byte section-1 entry, at
         // 64 + 12; its length field sits 8 bytes in.
@@ -471,20 +486,7 @@ mod tests {
         );
 
         // Block 3 reads to the end even when its stored length is short.
-        let container = FmdlContainer {
-            version: 0x4001eb85,
-            section0: Vec::new(),
-            section1: vec![
-                ByteBlock {
-                    id: 3,
-                    bytes: b"ab".to_vec(),
-                },
-                ByteBlock {
-                    id: 4,
-                    bytes: b"cd".to_vec(),
-                },
-            ],
-        };
+        let container = section1_container(&[(3, b"ab"), (4, b"cd")]);
         let reread = FmdlContainer::read(&container.write()).unwrap();
         assert_eq!(reread.section1[0].bytes, b"abcd");
         assert_eq!(reread.section1[1].bytes, b"cd");

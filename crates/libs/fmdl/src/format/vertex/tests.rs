@@ -142,6 +142,29 @@ fn a_uv_map_without_the_lower_ones_is_rejected() {
 }
 
 #[test]
+fn a_datum_type_twice_in_one_vertex_format_is_rejected() {
+    // Two entries naming the same attribute leave the decoder no way to
+    // tell which entry's bytes are the attribute's, so the format
+    // refuses the combination.
+    let vertices = MeshVertices {
+        positions: vec![[0.0, 0.0, 0.0]; 3],
+        normals: Some(vec![[0.0, 0.0, 1.0, 0.0]; 3]),
+        tangents: Some(vec![[1.0, 0.0, 0.0, 1.0]; 3]),
+        ..MeshVertices::default()
+    };
+    let mut file = one_mesh_model(vertices).to_file().unwrap();
+    // The tangent entry takes the normal's datum type: both store as
+    // QuadFloat16, a pairing the format table allows.
+    file.vertex_formats[2].datum_type = DatumType::Normal.id();
+    assert!(matches!(
+        file.decode_vertices(0),
+        Err(FmdlError::InvalidVertexFormat(
+            "a datum type appears twice in one vertex format"
+        ))
+    ));
+}
+
+#[test]
 fn a_vertex_format_past_the_table_is_a_bad_reference() {
     let mut file = FmdlFile::read(HIGHNECK).unwrap();
     // Entry 0 resolves (the last record); entry 1 is off the end.
