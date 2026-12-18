@@ -373,13 +373,13 @@ impl HelpWindow {
                     }
                 }
                 // A paragraph's table draws a `Grid`, whose first frame is an
-                // invisible sizing pass the pass discards: a scroll asked on it
-                // never reaches the member, so the pane stays pending a pass.
+                // invisible sizing pass: the scroll area keeps a target asked there,
+                // but the pane stays pending, to ask again against the rows as drawn.
                 applied = !ui.ctx().will_discard();
             }
         }
-        // A `Grid`'s first frame is an invisible sizing pass: a scroll consumed by it
-        // would never reach the member, so it stays pending until a drawn pass.
+        // A `Grid`'s first frame is an invisible sizing pass: the scroll area keeps a target
+        // asked there, but the jump stays pending, to be asked again against the rows as drawn.
         self.scroll_pending = self.scroll_pending && !applied;
         if let Some(dest) = clicked_link {
             self.jump_to_link(&dest);
@@ -391,7 +391,7 @@ impl HelpWindow {
     /// A click clears the box and jumps to the hit with the paragraph or row
     /// highlighted.
     fn draw_results(&mut self, ui: &mut egui::Ui) {
-        let results = search(&self.chapters, self.search.trim());
+        let results = search(&self.chapters, &self.search);
         if results.is_empty() {
             ui.weak("Nothing matches.");
             return;
@@ -637,7 +637,7 @@ fn table_cells(line: &str) -> Vec<&str> {
 /// text cells rendered with `CommonMarkViewer` inside a `Ui` of the text-column
 /// width, so a long cell wraps instead of overflowing the pane. The highlighted
 /// code's row is filled in the search hit's green across its four cells, under their
-/// text, and on a jump frame (`scroll`) scrolled to the top of the pane. Returns whether the scroll landed on a drawn pass (a `Grid`'s first
+/// text, and on a jump frame (`scroll`) scrolled to the top of the pane. Returns whether the scroll was asked on a drawn pass (a `Grid`'s first
 /// frame is an invisible sizing one, `ui.is_sizing_pass()`) and an in-doc link's
 /// destination if one of the cells' links was clicked.
 fn messages(

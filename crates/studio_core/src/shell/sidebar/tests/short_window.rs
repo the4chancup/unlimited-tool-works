@@ -4,6 +4,7 @@
 
 use super::super::{ENTRY_HEIGHT, SEPARATOR_SPACING};
 use super::*;
+use crate::widgets::test_support::wheel_notch_at;
 
 /// The scenario's fourteen stub tools, `(id, label)` pairs.
 const TOOLS: [(&str, &str); 14] = [
@@ -121,21 +122,6 @@ fn scroll_bar_at(out: &FrameOutput, right: f64) -> bool {
                 && f64::from(shape.rect.width()) <= 10.0
                 && f64::from(shape.rect.height()) > f64::from(ENTRY_HEIGHT) + 2.0)
     })
-}
-
-/// The pointer moved to `pos` and one notch of the wheel, as `wheel_notch`
-/// builds for a node — but at a fixed spot, since the entries move.
-fn wheel_notch_at(pos: egui::Pos2, up: bool) -> Vec<egui::Event> {
-    vec![
-        egui::Event::PointerMoved(pos),
-        egui::Event::MouseWheel {
-            unit: egui::MouseWheelUnit::Line,
-            delta: egui::vec2(0.0, if up { 1.0 } else { -1.0 }),
-            phase: egui::TouchPhase::Move,
-            source: egui::MouseWheelSource::Wheel,
-            modifiers: egui::Modifiers::default(),
-        },
-    ]
 }
 
 /// `node`'s bounds, unwrapped.

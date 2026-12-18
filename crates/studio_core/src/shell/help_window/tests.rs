@@ -12,6 +12,7 @@ use crate::shell::test_harness::*;
 use crate::status::{ActionEffect, Notice, NoticeAction, NoticeKind};
 use crate::tool::{AppPaths, PlannedTool};
 use crate::widgets::LogLine;
+use crate::widgets::test_support::click_at;
 
 mod layout;
 mod navigation;
@@ -919,15 +920,18 @@ fn the_search_lists_row_and_paragraph_hits_and_jumps_to_them() {
 // The draft's `.help-res .sel { display: block }`: every result is the
 // pane's whole width, a longer and a shorter one spanning the same range
 // to the pane's right edge (the window content's, less the panel's own
-// margin).
+// margin) — and a result row is a plain button, never painted in the
+// selection fill a chosen row would carry.
 #[test]
-fn every_result_row_spans_the_panes_width() {
+fn every_result_row_spans_the_panes_width_and_none_is_drawn_selected() {
     let dir = TestDir::new("help_res_span");
     let Shell { mut app, .. } = help_shell(dir.path());
     let egui_ctx = test_context();
 
     search_for(&egui_ctx, &mut app, "alpha");
-    let nodes = clock_settled(&egui_ctx, &mut app, 0.4).nodes;
+    let out = clock_settled(&egui_ctx, &mut app, 0.4);
+    let nodes = &out.nodes;
+    let selection_fill = egui_ctx.global_style().visuals.selection.bg_fill;
 
     let bounds = |label: &str| {
         nodes
@@ -939,7 +943,7 @@ fn every_result_row_spans_the_panes_width() {
     // "alpha" hits four entries of different label lengths: the pane's
     // right edge is the search box's (the window content's right) less
     // the central panel's inner margin.
-    let right = search_box(&nodes).bounds().expect("search box bounds").x1
+    let right = search_box(nodes).bounds().expect("search box bounds").x1
         - f64::from(
             egui::Frame::central_panel(&egui_ctx.style_of(egui_ctx.theme()))
                 .inner_margin
@@ -962,6 +966,18 @@ fn every_result_row_spans_the_panes_width() {
                 .abs()
                 <= 0.5,
             "{label:?} shares the first result's left edge: {entry:?}"
+        );
+        let row = egui::Rect::from_min_max(
+            egui::pos2(entry.x0 as f32, entry.y0 as f32),
+            egui::pos2(entry.x1 as f32, entry.y1 as f32),
+        );
+        assert!(
+            !out.shapes.iter().any(|clipped| {
+                matches!(&clipped.shape, egui::Shape::Rect(shape)
+                    if shape.fill == selection_fill
+                        && row.expand(2.0).contains(shape.rect.center()))
+            }),
+            "{label:?} is not drawn selected"
         );
     }
 }
@@ -1512,17 +1528,6 @@ fn assert_help_stays_above(cover_id: &str, cover: impl Fn(&mut egui::Ui)) {
             })
             .drop_without_applying_deltas();
     };
-    let pointer = |at: egui::Pos2, pressed: bool| {
-        vec![
-            egui::Event::PointerMoved(at),
-            egui::Event::PointerButton {
-                pos: at,
-                button: egui::PointerButton::Primary,
-                pressed,
-                modifiers: egui::Modifiers::default(),
-            },
-        ]
-    };
 
     window.open(&target("alpha-start"), "a");
     show(&mut window, Vec::new());
@@ -1562,14 +1567,16 @@ fn assert_help_stays_above(cover_id: &str, cover: impl Fn(&mut egui::Ui)) {
     );
 
     // A click where the windows overlap lands on the help, which is on top.
-    show(&mut window, pointer(both, true));
-    show(&mut window, pointer(both, false));
+    let [press, release] = click_at(both);
+    show(&mut window, press);
+    show(&mut window, release);
     assert_eq!(egui_ctx.layer_id_at(both), Some(help_layer));
 
     // A click on the cover's own part does not cover the help either: its layer
     // is moved to the top on every frame, so after the click it still is.
-    show(&mut window, pointer(bare, true));
-    show(&mut window, pointer(bare, false));
+    let [press, release] = click_at(bare);
+    show(&mut window, press);
+    show(&mut window, release);
     assert_eq!(egui_ctx.layer_id_at(both), Some(help_layer));
 
     // A second `open` retargets the window: it stays on top.
@@ -1649,16 +1656,22 @@ fn pane_top(nodes: &[accesskit::Node]) -> f64 {
     search_box(nodes).bounds().expect("search box bounds").y1
 }
 
+/// The clip rect the topic pane applied to `text`'s painted shape: the
+/// scroll area's visible rect.
+fn pane_clip(shapes: &[egui::epaint::ClippedShape], text: &str) -> egui::Rect {
+    shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(shape) if shape.galley.text() == text => Some(clipped.clip_rect),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no painted text {text:?} in the pane"))
+}
+
 /// The topic pane's visible top edge as its scroll's clip marks it: the
 /// `clip_rect.min.y` of the `Shape::Text` `text` paints inside the pane.
 fn pane_clip_top(shapes: &[egui::epaint::ClippedShape], text: &str) -> f64 {
-    shapes
-            .iter()
-            .find(|clipped| {
-                matches!(&clipped.shape, egui::Shape::Text(shape) if shape.galley.text() == text)
-            })
-            .map(|clipped| f64::from(clipped.clip_rect.min.y))
-            .unwrap_or_else(|| panic!("no painted text {text:?} in the pane"))
+    f64::from(pane_clip(shapes, text).min.y)
 }
 
 /// The tree panel's separator line, the vertical line in `separator`'s
@@ -1929,11 +1942,17 @@ fn a_jump_scrolls_the_pane_to_its_top_only_once() {
 
 // A search hit in a paragraph taller than the pane (a long list is one
 // paragraph) opens with the matching line in view, the whole paragraph
-// still marked green.
+// still marked green. The padded query is the same case on the first
+// theme again: its spaces are not part of the match, so it centres the
+// same line and keeps the same needle.
 #[test]
 fn a_tall_paragraphs_hit_scrolls_to_the_matching_line() {
     let dir = TestDir::new("help_hitline");
-    for (theme, green) in HIT_GREENS {
+    for (theme, green, query) in [
+        (HIT_GREENS[0].0, HIT_GREENS[0].1, "item 70 of"),
+        (HIT_GREENS[1].0, HIT_GREENS[1].1, "item 70 of"),
+        (HIT_GREENS[0].0, HIT_GREENS[0].1, "  item 70 of  "),
+    ] {
         let Shell {
             mut app, settings, ..
         } = list_shell(&dir);
@@ -1943,26 +1962,22 @@ fn a_tall_paragraphs_hit_scrolls_to_the_matching_line() {
         let out = jump_through_search(
             &egui_ctx,
             &mut app,
-            "item 70 of",
+            query,
             "Long › Long topic › item 70 of the list",
         );
         assert_eq!(
             app.help_window.highlight(),
             (Some(0), None),
-            "premise: the jump marked the list paragraph ({theme:?})"
+            "premise: the jump marked the list paragraph ({theme:?}, {query:?})"
+        );
+        assert_eq!(
+            app.help_window.needle(),
+            Some("item 70 of"),
+            "the query's padding is not part of the needle ({query:?})"
         );
 
         // The matching line stands whole inside the pane.
-        let pane = out
-            .shapes
-            .iter()
-            .find_map(|clipped| match &clipped.shape {
-                egui::Shape::Text(shape) if shape.galley.text() == "item 70 of the list" => {
-                    Some(clipped.clip_rect)
-                }
-                _ => None,
-            })
-            .unwrap_or_else(|| panic!("item 70 is painted in the pane ({theme:?})"));
+        let pane = pane_clip(&out.shapes, "item 70 of the list");
         let clip_top = f64::from(pane.top());
         let line = label_bounds(&out.nodes, "item 70 of the list")
             .expect("the matching line's node")
@@ -1970,7 +1985,7 @@ fn a_tall_paragraphs_hit_scrolls_to_the_matching_line() {
             .unwrap();
         assert!(
             line.y0 >= clip_top && line.y1 <= f64::from(pane.bottom()),
-            "item 70 ({}-{}) stands inside the pane {pane:?} ({theme:?})",
+            "item 70 ({}-{}) stands inside the pane {pane:?} ({theme:?}, {query:?})",
             line.y0,
             line.y1
         );
@@ -1987,7 +2002,7 @@ fn a_tall_paragraphs_hit_scrolls_to_the_matching_line() {
             .expect("the hit green fills the paragraph");
         assert!(
             f64::from(mark.top()) < clip_top,
-            "the paragraph's mark reaches above the pane's top ({theme:?})"
+            "the paragraph's mark reaches above the pane's top ({theme:?}, {query:?})"
         );
     }
 }
@@ -2342,45 +2357,69 @@ fn the_text_column_budget_splits_what_is_left_after_the_short_columns() {
     assert_eq!(text_column_width(150.0, 80.0, 50.0, 32.0), 30.0, "60 / 2");
 }
 
+/// `draw` on a fresh context at `wide` points and then at `narrow`, two
+/// frames each — the first is egui's sizing pass — as the root ui's
+/// `min_rect().size()` after each width's drawn frames.
+fn drawn_size_at_widths(
+    wide: f32,
+    narrow: f32,
+    mut draw: impl FnMut(&mut egui::Ui),
+) -> [egui::Vec2; 2] {
+    let egui_ctx = test_context();
+    let mut sizes = [egui::Vec2::ZERO; 2];
+    for (i, points) in [wide, narrow].into_iter().enumerate() {
+        for _ in 0..2 {
+            egui_ctx
+                .run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(egui::Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            egui::vec2(points, 600.0),
+                        )),
+                        ..Default::default()
+                    },
+                    |ui| {
+                        draw(ui);
+                        sizes[i] = ui.min_rect().size();
+                    },
+                )
+                .drop_without_applying_deltas();
+        }
+    }
+    sizes
+}
+
 #[test]
 fn the_catalog_grid_stays_inside_the_panes_width() {
     // AccessKit clips node bounds to the window, so a too-wide grid cannot be
     // caught from the drawn nodes; `ui.min_rect()` reads what the grid laid out.
-    let long = Box::leak(
-        "a condition long enough to wrap onto several lines when the column is narrow "
-            .repeat(4)
-            .into_boxed_str(),
-    );
+    // egui offers a grid column other than the last its width in the frame
+    // before, and the column cell's minimum cannot shrink it: the same grid
+    // is drawn first at 900 points, where the cells fit one line, then at
+    // 500, where they must wrap — a cell that kept the wide column would
+    // push the grid past the pane.
     let mut section = alpha_section();
     for row in &mut section.messages {
-        row.when = long;
-        row.effect = long;
+        row.when = "a trigger phrase sized for a wide column";
+        row.effect = "an effect phrase sized for a wide column";
     }
     let mut cache = CommonMarkCache::default();
-    let egui_ctx = test_context();
-    let input = || egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(
-            egui::Pos2::ZERO,
-            egui::vec2(500.0, 600.0),
-        )),
-        ..Default::default()
-    };
-    let mut width = 0.0;
-    for _ in 0..2 {
-        egui_ctx
-            .run_ui(input(), |ui| {
-                messages(ui, &mut cache, &section, None, false);
-                width = ui.min_rect().width();
-            })
-            .drop_without_applying_deltas();
-    }
+    let [wide, narrow] = drawn_size_at_widths(900.0, 500.0, |ui| {
+        messages(ui, &mut cache, &section, None, false);
+    });
     assert!(
-        width <= 500.0,
-        "the catalog grid is {width} wide on a 500-point pane"
+        narrow.y > wide.y + 15.0,
+        "premise: the cells wrap only in the narrow pane: {wide:?} then {narrow:?}"
     );
     assert!(
-        width > 499.0,
-        "the catalog grid meets the pane's right edge: {width} on a 500-point pane"
+        narrow.x <= 500.0,
+        "the catalog grid is {} wide on a 500-point pane",
+        narrow.x
+    );
+    assert!(
+        narrow.x > 499.0,
+        "the catalog grid meets the pane's right edge: {} on a 500-point pane",
+        narrow.x
     );
 }
 
@@ -2699,6 +2738,30 @@ fn a_table_header_wider_than_its_share_wraps_inside_the_pane() {
         head_format.color,
         egui_ctx.global_style().visuals.strong_text_color(),
         "the table header's section is strong"
+    );
+
+    // egui offers a grid column other than the last its width in the frame
+    // before, and the header cell's minimum cannot shrink it: the same kind
+    // of table is drawn headless first at 900 points, where the header fits
+    // its column's share, then at 500, where it must wrap — a header cell
+    // that kept the wide column would push the grid past the pane.
+    let narrow_header = "A header sentence sized to fill a wide pane's first \
+                        column and wrap a narrow one's";
+    let narrow_table = format!(
+        "| {narrow_header} | Note |\n|---|---|\n| alpha cell | beta cell |\n| gamma | delta |\n"
+    );
+    let mut cache = CommonMarkCache::default();
+    let [wide, narrow] = drawn_size_at_widths(900.0, 500.0, |ui| {
+        table_paragraph(ui, &mut cache, &narrow_table);
+    });
+    assert!(
+        narrow.y > wide.y + 10.0,
+        "premise: the header wraps only in the narrow pane: {wide:?} then {narrow:?}"
+    );
+    assert!(
+        narrow.x <= 500.0 && narrow.x > 499.0,
+        "the table is {} wide on a 500-point pane",
+        narrow.x
     );
 }
 
