@@ -726,10 +726,7 @@ fn the_checklists_draw_held_stats_checked_and_a_toggle_keeps_the_rest() {
 /// bar (the `PanelState`'s id follows the scope the panels are drawn
 /// in; the painted edge is what the member sees).
 fn preview_left(window: &Headless, frame: &Frame) -> f64 {
-    let fills = panel_fill_at(frame, &window.ctx, |rect| {
-        rect.right() == window.screen.x && rect.top() > 0.0 && rect.bottom() < window.screen.y
-    });
-    f64::from(fills.first().expect("the preview panel's fill").left())
+    f64::from(preview_fill(frame, &window.ctx, window.screen).left())
 }
 
 // The draft's `.center` scrolls, it never clips: with Show preview on,
@@ -820,7 +817,7 @@ pub(super) fn choose_picture(
 /// compresses partly, as a small logo does. Its bytes are not the ones
 /// the logo field's own encoder makes of the same pixels, so a stored
 /// copy equal to the file was not encoded again.
-fn small_png(dir: &Path) -> PathBuf {
+pub(super) fn small_png(dir: &Path) -> PathBuf {
     use image::ImageEncoder as _;
     use image::codecs::png::{CompressionType, FilterType, PngEncoder};
     // The blue channel is noise from a fixed sequence (a linear

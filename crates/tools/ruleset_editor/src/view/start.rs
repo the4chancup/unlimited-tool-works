@@ -67,8 +67,8 @@ pub(crate) fn modal(
 /// The start page's entries (RE-GUI-01): New from template in the
 /// embedded rulesets' order then Blank; Random, drawn disabled until
 /// its build; Open file…; the recent files, newest first, the existing
-/// ones only (the disk check runs when the list changes, not per
-/// frame); and the last open's refusal when there was one.
+/// ones only (when the disk check runs is `recent_seen`'s doc's); and
+/// the last open's refusal when there was one.
 fn body(
     ui: &mut egui::Ui,
     view: &mut RulesetView,

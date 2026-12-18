@@ -121,8 +121,9 @@ fn type_chars(window: &mut Headless, view: &mut RulesetView, ctx: &ToolContext, 
 /// through its SpinButton: the ruleset equals the official ruleset
 /// with `edit` alone applied.
 fn edit_spin(index: usize, text: &str, edit: impl Fn(&mut aatf::Tier), name: &str) {
-    let (ctx, _events, mut window, mut view) =
-        tiers_view(aatf::Rules::official().ruleset().clone(), true);
+    // "4cc Autumn 26" is the official ruleset (`Rules::official` is its
+    // embedded block), through the start page's once-parsed templates.
+    let (ctx, _events, mut window, mut view) = tiers_view(template("4cc Autumn 26"), true);
     let frame = settled(&mut window, &mut view, &ctx);
     let spins = spins_on_row(&frame.nodes, "gold");
     assert_eq!(spins.len(), 10, "the gold row's ten numeric cells");
@@ -131,7 +132,7 @@ fn edit_spin(index: usize, text: &str, edit: impl Fn(&mut aatf::Tier), name: &st
     window.frame(vec![key(egui::Key::Enter, egui::Modifiers::NONE)], |ui| {
         show(ui, &mut view, &ctx)
     });
-    let mut expected = aatf::Rules::official().ruleset().clone();
+    let mut expected = template("4cc Autumn 26");
     edit(&mut expected.tiers[0]);
     assert_eq!(ruleset(&view), &expected, "{name}'s own binding");
 }
@@ -214,18 +215,13 @@ fn last_column_right(nodes: &[accesskit::Node]) -> f64 {
         .x1
 }
 
-/// A wheel scroll over the section to `delta`'s end — the last column's
-/// right edge stopping between frames is the arrival (the eased scroll
-/// keeps moving for a while after the target is reached), the frame it
-/// stopped on returned. The scroll is asserted to have moved the column
-/// past the end's slack: a wheel landing on another area would stop at
-/// the start.
-fn scroll_to_end(
-    window: &mut Headless,
-    view: &mut RulesetView,
-    ctx: &ToolContext,
-    delta: egui::Vec2,
-) -> Frame {
+/// A rightward wheel scroll over the section to its end — the last
+/// column's right edge stopping between frames is the arrival (the
+/// eased scroll keeps moving for a while after the target is reached),
+/// the frame it stopped on returned. The scroll is asserted to have
+/// moved the column past the end's slack: a wheel landing on another
+/// area would stop at the start.
+fn scroll_to_end(window: &mut Headless, view: &mut RulesetView, ctx: &ToolContext) -> Frame {
     let frame = window.draw(view, ctx);
     let over = egui::pos2(
         section_fill(window, &frame).left() + 60.0,
@@ -252,7 +248,7 @@ fn scroll_to_end(
     // rests; past six rounds it panics, naming what never happened.
     let mut end = None;
     for _ in 0..6 {
-        if let Some(frame) = scroll_until(window, view, ctx, over, delta, done) {
+        if let Some(frame) = scroll_until(window, view, ctx, over, egui::vec2(-200.0, 0.0), done) {
             end = Some(frame);
             break;
         }
@@ -286,35 +282,69 @@ fn scroll_table_left(
         .expect("a leftward scroll over the table got there")
 }
 
-/// A rightward wheel scroll over the section to its end (the capped
-/// section is narrower than the tiers table at every window size, so a
-/// test acting on the last column scrolls it in); `done` is asserted on
-/// the end frame, with the section's right edge.
-fn scroll_table_right(
+/// A leftward wheel scroll over the section back to the left end: done
+/// when the handle column's left edge is back within half a point of
+/// `start_x` (scrolling to the left end rubber-bands past it).
+fn scroll_back_left(
     window: &mut Headless,
     view: &mut RulesetView,
     ctx: &ToolContext,
-    done: impl Fn(&Frame, f64) -> bool,
+    start_x: f64,
+) {
+    scroll_table_left(window, view, ctx, |frame| {
+        handle_x(&frame.nodes) >= start_x - 0.5
+    });
+}
+
+/// The `nth` tier's "Stat targets, free cards and conditions" header
+/// clicked and settled: its expander asserted open — `stat`'s checkbox
+/// drawn — or closed — gone; the settled frame returned.
+fn set_expander(
+    window: &mut Headless,
+    view: &mut RulesetView,
+    ctx: &ToolContext,
+    nth: usize,
+    stat: &str,
+    open: bool,
 ) -> Frame {
-    let frame = scroll_to_end(window, view, ctx, egui::vec2(-200.0, 0.0));
-    let right = f64::from(section_fill(window, &frame).right());
-    assert!(
-        done(&frame, right),
-        "a rightward scroll over the table got there"
+    let frame = settled(window, view, ctx);
+    click_nth(
+        window,
+        &frame.nodes,
+        "Stat targets, free cards and conditions",
+        nth,
+        view,
+        ctx,
+    );
+    let frame = settled(window, view, ctx);
+    let shown = frame
+        .nodes
+        .iter()
+        .any(|node| node.role() == Role::CheckBox && node.label() == Some(stat));
+    assert_eq!(
+        shown,
+        open,
+        "the expander {}",
+        if open { "opened" } else { "closed" }
     );
     frame
 }
 
-/// The `nth` tier's ✕ clicked: the table settled, scrolled right until
-/// the button stands inside the section's right edge, then clicked.
+/// The `nth` tier's ✕ clicked: the table settled, scrolled right to
+/// its end, the button asserted inside the section's right edge, then
+/// clicked.
 fn remove_tier_nth(window: &mut Headless, view: &mut RulesetView, ctx: &ToolContext, nth: usize) {
     settled(window, view, ctx);
-    let frame = scroll_table_right(window, view, ctx, |frame, right| {
-        nodes_labeled(&frame.nodes, "✕")
-            .get(nth)
-            .and_then(|node| node.bounds())
-            .is_some_and(|bounds| bounds.x1 <= right - 4.0)
-    });
+    let frame = scroll_to_end(window, view, ctx);
+    let right = f64::from(section_fill(window, &frame).right());
+    let bounds = nodes_labeled(&frame.nodes, "✕")
+        .get(nth)
+        .and_then(|node| node.bounds())
+        .unwrap_or_else(|| panic!("the {nth} tier's ✕"));
+    assert!(
+        bounds.x1 <= right - 4.0,
+        "the {nth} tier's ✕ inside the section's right edge ({bounds:?} vs {right})"
+    );
     click_nth(window, &frame.nodes, "✕", nth, view, ctx);
 }
 
@@ -992,8 +1022,9 @@ fn deleting_a_tier_the_custom_checks_read_blocks_save() {
     );
 
     let (ctx, _events, _window, mut view) = fresh();
-    // The window is wide enough that the last column's ✕ is inside the
-    // visible area.
+    // The fifth tier's ✕ is the table's last column: `remove_tier_nth`
+    // scrolls right until it stands inside the section's edge — it
+    // follows the stat-total checkbox while two tiers or more stand.
     let mut window = Headless::sized(1600.0, 900.0);
     open_path(&mut view, &ctx, &path);
     assert_eq!(ruleset(&view).tiers.len(), 5, "premise: five tiers");
@@ -1420,32 +1451,14 @@ fn an_open_expander_adds_no_scroll_space() {
     // The scroll's right end with the expander closed.
     let start = settled(&mut window, &mut view, &ctx);
     let start_handle_x = handle_x(&start.nodes);
-    let closed_end = scroll_to_end(&mut window, &mut view, &ctx, egui::vec2(-200.0, 0.0));
+    let closed_end = scroll_to_end(&mut window, &mut view, &ctx);
     let closed_right = last_column_right(&closed_end.nodes);
 
     // Back to the left end for the expander's header, opened, then right
     // to its end again: the same stop, the cell adding no scroll space.
-    scroll_table_left(&mut window, &mut view, &ctx, |frame| {
-        handle_x(&frame.nodes) >= start_handle_x - 0.5
-    });
-    let frame = settled(&mut window, &mut view, &ctx);
-    click_labeled(
-        &mut window,
-        &frame.nodes,
-        "Stat targets, free cards and conditions",
-        &mut view,
-        &ctx,
-    );
-    // The click opened the expander: its stat checkboxes are drawn.
-    let frame = settled(&mut window, &mut view, &ctx);
-    assert!(
-        frame
-            .nodes
-            .iter()
-            .any(|node| { node.role() == Role::CheckBox && node.label() == Some("Lofted Pass") }),
-        "the opening click opened the expander"
-    );
-    let open_end = scroll_to_end(&mut window, &mut view, &ctx, egui::vec2(-200.0, 0.0));
+    scroll_back_left(&mut window, &mut view, &ctx, start_handle_x);
+    set_expander(&mut window, &mut view, &ctx, 0, "Lofted Pass", true);
+    let open_end = scroll_to_end(&mut window, &mut view, &ctx);
     let open_right = last_column_right(&open_end.nodes);
     // The ends compare with two and a half points of slack: the scroll's
     // stop is measured through `round_to_pixels`'d rects, so it carries a
@@ -1465,15 +1478,7 @@ fn an_open_expander_adds_no_scroll_space() {
 fn the_open_expanders_stat_grid_spans_the_table() {
     let (ctx, _events, mut window, mut view) = tiers_view(template("/vt/ League 11"), true);
 
-    let frame = settled(&mut window, &mut view, &ctx);
-    click_labeled(
-        &mut window,
-        &frame.nodes,
-        "Stat targets, free cards and conditions",
-        &mut view,
-        &ctx,
-    );
-    let frame = settled(&mut window, &mut view, &ctx);
+    let frame = set_expander(&mut window, &mut view, &ctx, 0, "Lofted Pass", true);
     let rate = node(&frame.nodes, "Rate").bounds().expect("drawn");
     let lofted = role_labeled(&frame.nodes, Role::CheckBox, "Lofted Pass")
         .bounds()
@@ -1487,32 +1492,10 @@ fn the_open_expanders_stat_grid_spans_the_table() {
     // scroll space — back at the left end for its header and closed
     // again, the scroll's right end is where it was.
     let start_handle_x = handle_x(&frame.nodes);
-    let open_right = last_column_right(
-        &scroll_to_end(&mut window, &mut view, &ctx, egui::vec2(-200.0, 0.0)).nodes,
-    );
-    scroll_table_left(&mut window, &mut view, &ctx, |frame| {
-        handle_x(&frame.nodes) >= start_handle_x - 0.5
-    });
-    let frame = settled(&mut window, &mut view, &ctx);
-    click_labeled(
-        &mut window,
-        &frame.nodes,
-        "Stat targets, free cards and conditions",
-        &mut view,
-        &ctx,
-    );
-    // The second click closed the expander: its stat checkboxes are gone.
-    let frame = settled(&mut window, &mut view, &ctx);
-    assert!(
-        !frame
-            .nodes
-            .iter()
-            .any(|node| { node.role() == Role::CheckBox && node.label() == Some("Lofted Pass") }),
-        "the closing click closed the expander"
-    );
-    let closed_right = last_column_right(
-        &scroll_to_end(&mut window, &mut view, &ctx, egui::vec2(-200.0, 0.0)).nodes,
-    );
+    let open_right = last_column_right(&scroll_to_end(&mut window, &mut view, &ctx).nodes);
+    scroll_back_left(&mut window, &mut view, &ctx, start_handle_x);
+    set_expander(&mut window, &mut view, &ctx, 0, "Lofted Pass", false);
+    let closed_right = last_column_right(&scroll_to_end(&mut window, &mut view, &ctx).nodes);
     // The slack covers the scroll stop's quantization noise (a couple of
     // points); a leaked cell would move it by hundreds.
     assert!(
@@ -1985,12 +1968,12 @@ fn each_tier_field_writes_to_its_own_binding() {
     edit_spin(8, "5", |tier| tier.a_positions = 5, "A positions");
     edit_spin(9, "7", |tier| tier.stat_warning = 7, "warning band");
 
-    // The stat-total checkbox on gold's row (the topmost of the five), in
-    // the last column, scrolled in.
+    // The stat-total checkbox on gold's row (the topmost of the five),
+    // scrolled in with the table's right end: the ✕ column follows it
+    // while two tiers or more stand.
     {
-        let (ctx, _events, mut window, mut view) =
-            tiers_view(aatf::Rules::official().ruleset().clone(), true);
-        let frame = scroll_to_end(&mut window, &mut view, &ctx, egui::vec2(-200.0, 0.0));
+        let (ctx, _events, mut window, mut view) = tiers_view(template("4cc Autumn 26"), true);
+        let frame = scroll_to_end(&mut window, &mut view, &ctx);
         click(
             &mut window,
             role_labeled(
@@ -2002,7 +1985,7 @@ fn each_tier_field_writes_to_its_own_binding() {
             &mut view,
             &ctx,
         );
-        let mut expected = aatf::Rules::official().ruleset().clone();
+        let mut expected = template("4cc Autumn 26");
         expected.tiers[0].total_within_targets = true;
         assert_eq!(ruleset(&view), &expected, "the stat-total checkbox");
     }
@@ -2010,8 +1993,7 @@ fn each_tier_field_writes_to_its_own_binding() {
     // A per-stat target's number (gold's "Attacking Prowess" own-target
     // checkbox ticked first).
     {
-        let (ctx, _events, mut window, mut view) =
-            tiers_view(aatf::Rules::official().ruleset().clone(), false);
+        let (ctx, _events, mut window, mut view) = tiers_view(template("4cc Autumn 26"), false);
         let frame = settled(&mut window, &mut view, &ctx);
         click_labeled(
             &mut window,
@@ -2038,7 +2020,7 @@ fn each_tier_field_writes_to_its_own_binding() {
         window.frame(vec![key(egui::Key::Enter, egui::Modifiers::NONE)], |ui| {
             show(ui, &mut view, &ctx)
         });
-        let mut expected = aatf::Rules::official().ruleset().clone();
+        let mut expected = template("4cc Autumn 26");
         expected.tiers[0].stats.insert(
             aatf::Stat::try_from("attacking_prowess".to_string()).unwrap(),
             42,
@@ -2049,8 +2031,7 @@ fn each_tier_field_writes_to_its_own_binding() {
     // The name colour's code text (gold's colour checkbox ticked
     // first, giving it the default).
     {
-        let (ctx, _events, mut window, mut view) =
-            tiers_view(aatf::Rules::official().ruleset().clone(), true);
+        let (ctx, _events, mut window, mut view) = tiers_view(template("4cc Autumn 26"), true);
         let frame = settled(&mut window, &mut view, &ctx);
         let checkboxes = nodes_labeled(&frame.nodes, "This tier's names carry a color code")
             .into_iter()
@@ -2060,7 +2041,7 @@ fn each_tier_field_writes_to_its_own_binding() {
         click(&mut window, checkboxes[0], &mut view, &ctx);
         click_role(&mut window, &mut view, &ctx, Role::TextInput, "cc9900ff");
         type_replacing(&mut window, &mut view, &ctx, "11223344");
-        let mut expected = aatf::Rules::official().ruleset().clone();
+        let mut expected = template("4cc Autumn 26");
         expected.tiers[0].name_color = Some("11223344".to_string());
         assert_eq!(ruleset(&view), &expected, "the colour code text");
     }

@@ -52,20 +52,23 @@ pub(crate) struct RulesetView {
     /// Save editor's `focused`): its loss seals the widget's gesture.
     focused: Option<egui::Id>,
     /// The preview's data-block lines as last refreshed, the whole
-    /// lines `preview::show` draws: kept on the view so a frame never
-    /// serializes the block.
+    /// lines `preview::show` draws: kept on the view so a frame whose
+    /// ruleset did not change reuses them; a frame whose form changed
+    /// the ruleset serializes the block once, in `refresh_preview`.
     preview_lines: Vec<String>,
     /// The preview's kept short logo line, and the `ruleset.logo` it
     /// was made from: `refresh_preview` remakes it only when the logo
-    /// changes, the PNG's decode being the costly part.
+    /// changes, decoding the logo's base64 to count its bytes being the
+    /// costly part.
     preview_logo: Option<String>,
     /// The `ruleset.logo` `preview_logo` was last made from.
     preview_logo_source: Option<String>,
     /// The data block's whole lines at the last recorded edit (the opened
     /// document's before the first).
     previous_lines: Vec<String>,
-    /// The preview's highlighted lines, whole: the ones the last recorded
-    /// edit changed (the draft's `refresh`).
+    /// The preview's highlighted lines, whole: the kept lines
+    /// `previous_lines` lacks, recomputed on every frame the ruleset
+    /// changed (the draft's `refresh`).
     pub(crate) changed: BTreeSet<String>,
     /// The start page drawn over the document (File's "New from
     /// template…"); `false` while closed.
@@ -370,9 +373,14 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut RulesetView, ctx: &ToolContext)
                         });
                     }
                     // The preview's kept lines follow the ruleset on
-                    // every change, a gesture still in flight included.
+                    // every change, a gesture still in flight included;
+                    // `changed` is recomputed with them, `previous_lines`
+                    // advancing only when the gesture seals, so a
+                    // gesture's lines stay highlighted while it goes on.
                     if ruleset_changed {
                         refresh_preview(view);
+                        let changed = changed_lines(view);
+                        view.changed = changed;
                     }
                 });
             });
@@ -1011,8 +1019,10 @@ fn seal_gesture(ui: &mut egui::Ui, view: &mut RulesetView) {
 /// The preview's kept lines and short logo line brought up to the
 /// document's ruleset: the lines are the data block's whole lines, the
 /// logo line shortened. The short line is remade only when the logo
-/// changed, its PNG decode being the costly part. `preview::show`
-/// draws what this keeps, so a frame never serializes the block.
+/// changed, the base64 decode that counts its bytes being the costly
+/// part. `preview::show` draws what this keeps: a frame whose ruleset
+/// did not change reuses the lines, one whose form changed it
+/// serializes the block here.
 fn refresh_preview(view: &mut RulesetView) {
     let Some(document) = view.document.as_ref() else {
         return;
@@ -1025,20 +1035,28 @@ fn refresh_preview(view: &mut RulesetView) {
 }
 
 /// `changed` recomputed after a recorded edit or an undo/redo: the data
-/// block's lines the block before did not hold (the draft's `refresh`).
+/// block's lines the block before did not hold (the draft's `refresh`),
+/// `previous_lines` then advanced to the block just recorded.
 fn remember_changed(view: &mut RulesetView) {
     if view.document.is_none() {
         return;
     }
     refresh_preview(view);
+    let changed = changed_lines(view);
+    view.changed = changed;
+    view.previous_lines = view.preview_lines.clone();
+}
+
+/// `changed`'s value: the preview's kept lines `previous_lines` lacks —
+/// the lines the block gained since the last recorded edit, a gesture
+/// still in flight included.
+fn changed_lines(view: &RulesetView) -> BTreeSet<String> {
     let before: BTreeSet<&str> = view.previous_lines.iter().map(String::as_str).collect();
-    view.changed = view
-        .preview_lines
+    view.preview_lines
         .iter()
         .filter(|line| !before.contains(line.as_str()))
         .cloned()
-        .collect();
-    view.previous_lines = view.preview_lines.clone();
+        .collect()
 }
 
 /// `ruleset`'s data block, one string per whole line.

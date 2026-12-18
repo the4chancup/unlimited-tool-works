@@ -2,7 +2,7 @@
 //! and the last recorded edit's changed lines are the view's `changed`
 //! set. The highlight's own scenario waits for a later build.
 
-use super::general::{choose_picture, focus_field, ruleset_name, type_text};
+use super::general::{choose_picture, focus_field, ruleset_name, small_png, type_text};
 use super::*;
 
 /// A real event logo the drafts draw, `stem` naming it (`dbc7`); each
@@ -131,27 +131,42 @@ fn the_preview_draws_the_block_and_the_edit_marks_its_changed_lines() {
 fn the_preview_shortens_the_logos_line_and_the_save_keeps_it_whole() {
     let (ctx, _events, mut window, mut view) = fresh_blank();
     choose_picture(&mut window, &mut view, &ctx, &draft_logo("dbc7"));
+    // A smaller logo replaces it: the drawn line's size follows the
+    // logo, a remake keyed on the logo's presence alone would keep the
+    // first one's.
+    let dir = crate::test_support::scratch("preview_logo_small");
+    let small = small_png(&dir);
+    choose_picture(&mut window, &mut view, &ctx, &small);
     let stored = logo_png(&view);
     view.show_preview = true;
     let frame = settled(&mut window, &mut view, &ctx);
 
-    let short = "    logo: \"iVBORw0KGgoAAAANSUhEUgAA…\",  // a 9 KB PNG, shortened in this view";
-    let drawn_line = frame
-        .nodes
-        .iter()
-        .filter_map(accesskit::Node::value)
-        .find(|text| text.starts_with("    logo: "))
-        .expect("the logo's line is drawn");
-    assert!(drawn_line == short, "the drawn line: {drawn_line:.120}");
-    let whole = whole_logo_line(&view);
+    let logo = view
+        .document
+        .as_ref()
+        .unwrap()
+        .ruleset
+        .logo
+        .clone()
+        .expect("a logo");
+    let start: String = logo.chars().take(24).collect();
+    let kb = stored.len().div_ceil(1024);
+    let short = format!("    logo: \"{start}…\",  // a {kb} KB PNG, shortened in this view");
+    let drawn = drawn_line(&frame.nodes, "    logo: ").expect("the logo's line is drawn");
+    assert_eq!(
+        drawn.value(),
+        Some(short.as_str()),
+        "the drawn line: {:.120}",
+        drawn.value().unwrap_or_default()
+    );
+    let whole = block_line(&view, "    logo: ");
     assert!(
         view.changed.contains(&whole),
         "the pick marks the whole line"
     );
-    assert!(!view.changed.contains(short), "never the short one");
+    assert!(!view.changed.contains(&short), "never the short one");
     assert!(view.previous_lines.contains(&whole));
 
-    let dir = crate::test_support::scratch("preview_logo");
     let path = dir.join("logo.4ccrules");
     save_as_via_menu(&mut window, &mut view, &ctx, &path);
     let written = std::fs::read_to_string(&path).expect("the save wrote the file");
@@ -163,26 +178,13 @@ fn the_preview_shortens_the_logos_line_and_the_save_keeps_it_whole() {
     );
 }
 
-/// The data block's whole logo line in `view`'s document.
-fn whole_logo_line(view: &RulesetView) -> String {
-    view.document
-        .as_ref()
-        .unwrap()
-        .ruleset
-        .to_data_block()
-        .lines()
-        .find(|line| line.starts_with("    logo: "))
-        .expect("the block holds a logo line")
-        .to_owned()
-}
-
 #[test]
 fn a_replaced_logo_of_the_same_size_marks_its_line() {
     let (ctx, _events, mut window, mut view) = fresh_blank();
     // Autumn 26's and VGL's logos, made smaller, are both 9 KB.
     choose_picture(&mut window, &mut view, &ctx, &draft_logo("autumn26"));
     let first_kb = logo_png(&view).len().div_ceil(1024);
-    let first_line = whole_logo_line(&view);
+    let first_line = block_line(&view, "    logo: ");
     choose_picture(&mut window, &mut view, &ctx, &draft_logo("vgl"));
     assert_eq!(
         (first_kb, logo_png(&view).len().div_ceil(1024)),
@@ -192,21 +194,17 @@ fn a_replaced_logo_of_the_same_size_marks_its_line() {
     view.show_preview = true;
     let frame = settled(&mut window, &mut view, &ctx);
 
-    let vgl_line = whole_logo_line(&view);
+    let vgl_line = block_line(&view, "    logo: ");
     assert_ne!(
         vgl_line, first_line,
         "premise: the second pick replaced the logo"
     );
     let short = "    logo: \"iVBORw0KGgoAAAANSUhEUgAA…\",  // a 9 KB PNG, shortened in this view";
-    let drawn_line = frame
-        .nodes
-        .iter()
-        .filter_map(accesskit::Node::value)
-        .find(|text| text.starts_with("    logo: "))
-        .expect("the logo's line is drawn");
+    let drawn = drawn_line(&frame.nodes, "    logo: ").expect("the logo's line is drawn");
     assert!(
-        drawn_line == short,
-        "the drawn line is Autumn 26's shortened one too: {drawn_line:.120}"
+        drawn.value() == Some(short),
+        "the drawn line is Autumn 26's shortened one too: {:.120}",
+        drawn.value().unwrap_or_default()
     );
     assert!(
         view.changed.contains(&vgl_line),
@@ -272,10 +270,7 @@ fn the_panels_width_reserves_the_separator_lines_own_width() {
 
 /// The bounds of the drawn data-block line starting `prefix`.
 fn block_line_bounds(frame: &Frame, prefix: &str) -> accesskit::Rect {
-    frame
-        .nodes
-        .iter()
-        .find(|node| node.value().is_some_and(|text| text.starts_with(prefix)))
+    drawn_line(&frame.nodes, prefix)
         .unwrap_or_else(|| panic!("the {prefix:?} line is drawn"))
         .bounds()
         .expect("the line's bounds")
@@ -298,26 +293,23 @@ fn text_area_width(frame: &Frame) -> f64 {
         .expect("the preview's horizontal scroll bar")
 }
 
-/// The data block's `name:` line of `view`'s document.
-fn block_name_line(view: &RulesetView) -> String {
+/// The data block's whole line starting `prefix` in `view`'s document.
+fn block_line(view: &RulesetView, prefix: &str) -> String {
     view.document
         .as_ref()
         .unwrap()
         .ruleset
         .to_data_block()
         .lines()
-        .find(|line| line.starts_with("    name:"))
-        .expect("the block's name line")
+        .find(|line| line.starts_with(prefix))
+        .unwrap_or_else(|| panic!("the block's {prefix:?} line"))
         .to_owned()
 }
 
 /// The preview's drawn `name:` line in `frame`.
 fn drawn_name_line(frame: &Frame) -> Option<String> {
-    frame
-        .nodes
-        .iter()
-        .filter_map(|node| node.value())
-        .find(|text| text.starts_with("    name:"))
+    drawn_line(&frame.nodes, "    name:")
+        .and_then(|node| node.value())
         .map(str::to_owned)
 }
 
@@ -330,7 +322,7 @@ fn a_ruleset_write_outside_the_refresh_sites_leaves_the_preview_stale() {
     let (ctx, _events, mut window, mut view) = fresh_blank();
     view.show_preview = true;
     let frame = settled(&mut window, &mut view, &ctx);
-    let kept = block_name_line(&view);
+    let kept = block_line(&view, "    name:");
     assert_eq!(
         drawn_name_line(&frame).as_deref(),
         Some(kept.as_str()),
@@ -338,12 +330,15 @@ fn a_ruleset_write_outside_the_refresh_sites_leaves_the_preview_stale() {
     );
 
     view.document.as_mut().expect("a document").ruleset.name = "Backdoor".to_string();
-    let frame = window.draw(&mut view, &ctx);
-    assert_eq!(
-        drawn_name_line(&frame).as_deref(),
-        Some(kept.as_str()),
-        "the kept lines still show the name from before the write"
-    );
+    // Two unchanged frames read the same kept lines.
+    for _ in 0..2 {
+        let frame = window.draw(&mut view, &ctx);
+        assert_eq!(
+            drawn_name_line(&frame).as_deref(),
+            Some(kept.as_str()),
+            "the kept lines still show the name from before the write"
+        );
+    }
 }
 
 /// Blank open with the preview on, in the default window (a smaller one
@@ -372,16 +367,61 @@ fn x_typed_after_the_name() -> (
 #[test]
 fn a_typed_name_shows_in_the_preview_before_the_gesture_seals() {
     let (ctx, _events, mut window, mut view) = x_typed_after_the_name();
+    // A second character in a later frame: a refresh that ran only on
+    // the gesture's first write would still show the first alone.
+    type_text(&mut window, &mut view, &ctx, "y");
     assert!(
         window.ctx.text_edit_focused(),
         "premise: the field holds the keyboard, the gesture unsealed"
     );
-    assert_eq!(ruleset_name(&view), "New rulesetx", "premise: typed");
+    assert_eq!(ruleset_name(&view), "New rulesetxy", "premise: typed");
     let frame = window.draw(&mut view, &ctx);
     assert_eq!(
         drawn_name_line(&frame).as_deref(),
-        Some(block_name_line(&view).as_str()),
+        Some(block_line(&view, "    name:").as_str()),
         "the typed name shows while the gesture is still in flight"
+    );
+}
+
+// A name typed after a sealed checkbox edit highlights its own line
+// before the gesture seals: `changed` is recomputed on every frame the
+// ruleset changed, `previous_lines` holding at the last recorded edit,
+// so the gesture's lines stay marked while it goes on and the earlier
+// edit's line drops out of the highlight.
+#[test]
+fn a_name_typed_after_a_checkbox_edit_is_highlighted_before_the_gesture_seals() {
+    let (ctx, _events) = crate::test_support::context();
+    let mut window = Headless::sized(1224.0, 756.0);
+    let mut view = RulesetView::new();
+    open_document(&mut view, crate::document::blank());
+    view.show_preview = true;
+    settled(&mut window, &mut view, &ctx);
+
+    // A checkbox edit, its gesture sealed by the click's release.
+    click_drawn_nth(&mut window, &mut view, &ctx, "Attacking Prowess", 1);
+    let boxed = view.changed.clone();
+    assert!(!boxed.is_empty(), "premise: the edit marked lines");
+
+    // Two characters into Name over two frames, the field kept focused.
+    focus_field(&mut window, &mut view, &ctx, "New ruleset");
+    type_text(&mut window, &mut view, &ctx, "x");
+    type_text(&mut window, &mut view, &ctx, "y");
+    assert!(
+        window.ctx.text_edit_focused(),
+        "premise: the field holds the keyboard, the gesture unsealed"
+    );
+    assert_eq!(ruleset_name(&view), "New rulesetxy", "premise: typed");
+
+    let name_line = block_line(&view, "    name:");
+    assert!(
+        view.changed.contains(&name_line),
+        "the typed name's line is highlighted before the seal: {:?}",
+        view.changed
+    );
+    assert!(
+        view.changed.is_disjoint(&boxed),
+        "the checkbox's lines are not still highlighted: {:?}",
+        view.changed
     );
 }
 
@@ -405,7 +445,7 @@ fn an_undo_shows_the_restored_line_in_the_preview() {
     let frame = window.draw(&mut view, &ctx);
     assert_eq!(
         drawn_name_line(&frame).as_deref(),
-        Some(block_name_line(&view).as_str()),
+        Some(block_line(&view, "    name:").as_str()),
         "the restored name shows"
     );
 }
@@ -419,13 +459,13 @@ fn opening_another_template_shows_its_lines_in_the_preview() {
     settled(&mut window, &mut view, &ctx);
     open_document(&mut view, template("4cc Autumn 26"));
     assert!(
-        block_name_line(&view).contains("4cc Autumn 26"),
+        block_line(&view, "    name:").contains("4cc Autumn 26"),
         "premise: the template opened"
     );
     let frame = window.draw(&mut view, &ctx);
     assert_eq!(
         drawn_name_line(&frame).as_deref(),
-        Some(block_name_line(&view).as_str()),
+        Some(block_line(&view, "    name:").as_str()),
         "the new document's lines show"
     );
 }

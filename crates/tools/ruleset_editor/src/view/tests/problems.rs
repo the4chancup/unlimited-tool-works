@@ -80,12 +80,7 @@ fn the_fixed_width_preview_shows_no_resize_edge() {
     let frame = settled(&mut window, &mut view, &ctx);
     // The preview's left edge: its panel fill's left edge (the
     // separator stands a point inside it), at mid-height.
-    let preview = panel_fill_at(&frame, &window.ctx, |rect| {
-        rect.right() == window.screen.x && rect.top() > 0.0 && rect.bottom() < window.screen.y
-    })
-    .first()
-    .copied()
-    .expect("the preview panel's fill");
+    let preview = preview_fill(&frame, &window.ctx, window.screen);
     no_resize_edge(
         &mut window,
         &mut view,

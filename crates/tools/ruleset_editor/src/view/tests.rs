@@ -466,6 +466,47 @@ fn panel_fill_at(
         .collect()
 }
 
+/// The drawn Label whose value starts `prefix` — a data-block line's —
+/// `None` when no drawn line starts with it.
+fn drawn_line<'a>(nodes: &'a [accesskit::Node], prefix: &str) -> Option<&'a accesskit::Node> {
+    nodes.iter().find(|node| {
+        node.role() == Role::Label && node.value().is_some_and(|text| text.starts_with(prefix))
+    })
+}
+
+/// The preview panel's painted fill in `frame`: the panel-coloured
+/// rect on `pane`'s right edge between the toolbar and the bottom bar
+/// (the painted edge is what the member sees).
+fn preview_fill(frame: &Frame, ctx: &egui::Context, pane: egui::Vec2) -> egui::Rect {
+    panel_fill_at(frame, ctx, |rect| {
+        rect.right() == pane.x && rect.top() > 0.0 && rect.bottom() < pane.y
+    })
+    .first()
+    .copied()
+    .expect("the preview panel's fill")
+}
+
+/// The start page card's centre and the centre of the room it centres
+/// on — the pane below the toolbar's band — measured off the
+/// `ruleset_start` area's rect in the context that drew `frame` (a
+/// painted fill could be the harness's own panel's, painted first).
+fn card_centres(frame: &Frame, ectx: &egui::Context, pane: egui::Vec2) -> (egui::Pos2, egui::Pos2) {
+    let band_bottom = panel_fill_at(frame, ectx, |rect| {
+        rect.min.y <= 1.0 && rect.height() < 60.0 && rect.width() > 500.0
+    })
+    .into_iter()
+    .map(|rect| rect.max.y)
+    .reduce(f32::max)
+    .expect("the toolbar band's fill");
+    let card = ectx
+        .memory(|memory| memory.area_rect(egui::Id::unique("ruleset_start")))
+        .expect("the start page's area rect");
+    (
+        card.center(),
+        egui::pos2(pane.x / 2.0, (pane.y + band_bottom) / 2.0),
+    )
+}
+
 /// `view`'s Save as dialog stubbed to return `path`, then File's "Save
 /// as…" clicked (a real dialog cannot be clicked headless).
 fn save_as_via_menu(window: &mut Headless, view: &mut RulesetView, ctx: &ToolContext, path: &Path) {
