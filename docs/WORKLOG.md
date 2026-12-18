@@ -51,9 +51,9 @@ each line saying what it waits on.
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
   tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
   the other widgets, the help window, the sidebar and the status bar. Astra's round over them all
-  is ruled (`A1mutcore`), and its fixes come in four slices (`a1mutcorefix`): the widgets' are merged
-  (`fixwidgets`), and the status bar's and settings' and the sidebar's are being made (`fixshell`,
-  `fixsidebar`).
+  is ruled (`A1mutcore`), and its fixes come in four slices (`a1mutcorefix`): the widgets' and the
+  status bar's and settings' and the sidebar's are merged (`fixwidgets`, `fixshell`, `fixsidebar`),
+  and the help window's is being made (`fixhelp`).
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its review owed.
@@ -3638,13 +3638,26 @@ and no phase closes with one outstanding.
       only the rail fill's new bound catches (a handle drawn from the wrong end). The lead's rerun: each
       of the nine wrong versions failed its test, the widgets' 138 and the shell's 353 tests pass,
       clippy and fmt clean (`4cc-studio-temp/sk_fixwidgets/.tmp/lead_verify.log`)
-    - [~] **fixshell** the settings' save, the status bar and the settings menu (`-1`, `-2`, `-4`, `-19`,
-      `-26`, `-28`, `-35`)
-    - [~] **fixsidebar** the sidebar, the report and the session journal (`-8`, `-22` to `-25`, `-27`)
-    - [ ] **fixhelp** [after fixwidgets, fixsidebar] the help window (`-3`, `-10`, `-15` to `-18`, `-20`,
-      `-21`, `-31`, `-32`), its tests' click and wheel input on `fixwidgets`' helpers, and
-      `sidebar/tests/short_window.rs`' wheel notch too. Its brief is still to write, from
-      `4cc-studio-temp/review_a1mutcore/.tmp/` (the rulings and Astra's report)
+    - [x] **fixshell** 2026-12-18 (`bb016920a`, the slice `2cba540a6`): the settings' save, the status bar
+      and the settings menu (`-1`, `-2`, `-4`, `-19`, `-26`, `-28`, `-35`). Four tests that passed on wrong
+      code now fail on it, the settings menu's tests open it through `open_menu`, and the status bar's
+      copied scenes became assertions on the scenes they copied. The lead removed `-1`'s, `-2`'s and
+      `-4`'s exclusions, and named what covers `-5`'s and `-6`'s: two new manual scenarios, ST-TTL-04
+      (the window's idle wake) and ST-SET-06 (a folder picked in the system's dialog), both owed a
+      manual check, and no build for macOS. The lead's rerun: each of the nine wrong versions failed its
+      test, the settings' 69 and the shell's 350 tests pass, clippy and fmt clean
+      (`4cc-studio-temp/sk_fixshell/.tmp/lead_verify.log`)
+    - [x] **fixsidebar** 2026-12-18 (`c9f3856de`, the slice `7817652ed`): the sidebar, the report and the
+      session journal (`-8`, `-22` to `-25`, `-27`). The copied scenes' checks moved onto the scenes they
+      copied, the rail selector's repaint request that did nothing went with its exclusion, and the
+      markerless journal test holds another session's header, so a writer that adopts the file fails it.
+      The lead added that wrong version (the listed one panics in the code before the test's assertion).
+      The lead's rerun: each of the six wrong versions failed its test, the shell's 350 and `repro`'s 42
+      tests pass, clippy and fmt clean (`4cc-studio-temp/sk_fixsidebar/.tmp/lead_verify.log`)
+    - [~] **fixhelp** the help window (`-3`, `-10`, `-15` to `-18`, `-20`, `-21`, `-31`, `-32`), its
+      tests' click and wheel input on `fixwidgets`' helpers, and `sidebar/tests/short_window.rs`' wheel
+      notch too, on SWE-2 Flash Medium in `4cc-studio-temp/sk_fixhelp`; `-3`'s exclusions and `-32`'s
+      texts are the lead's, at its merge
   - [ ] **A2mutcore** [after a1mutcorefix] Astra's second round, owed by the first's two real inputs
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
