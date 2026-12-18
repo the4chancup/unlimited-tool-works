@@ -283,4 +283,107 @@ mod tests {
             assert!(pictures.texture(&ctx, file).is_none(), "{file:?}");
         }
     }
+
+    /// The solid colour mip `level` of a test chain is painted in.
+    fn mip_colour(level: usize) -> [u8; 4] {
+        [level as u8 * 16, level as u8 * 8, level as u8 * 4, 255]
+    }
+
+    /// A `Decoded` `width` × `height` with its whole mip chain, each mip one solid colour
+    /// of its own (`mip_colour`), so a test can tell which mip `small_enough` picked.
+    fn solid_decoded(width: u32, height: u32) -> dds_convert::Decoded {
+        let mut mips = Vec::new();
+        for level in 0..32 {
+            let (w, h) = ((width >> level).max(1), (height >> level).max(1));
+            let colour = mip_colour(level);
+            let mut mip = Vec::with_capacity(w as usize * h as usize * 4);
+            for _ in 0..w as usize * h as usize {
+                mip.extend_from_slice(&colour);
+            }
+            mips.push(mip);
+            if w == 1 && h == 1 {
+                break;
+            }
+        }
+        dds_convert::Decoded {
+            width,
+            height,
+            mips,
+            blocks: None,
+            authored_mips: true,
+            uncompressed: false,
+        }
+    }
+
+    /// The pixels of `small_enough`'s answer all in `colour`.
+    fn all_of(pixels: &[u8], colour: [u8; 4]) -> bool {
+        pixels.as_chunks::<4>().0.iter().all(|px| *px == colour)
+    }
+
+    // A member's kit texture comes down its mip chain to the smallest mip still 256 long,
+    // and that mip is what reaches the window — scaled the rest of the way, never a bigger
+    // mip's sharper pixels nor a smaller mip's softer ones.
+    #[test]
+    fn the_smallest_mip_still_256_long_is_the_one_scaled() {
+        // 1000 × 500: mip 1 is 500 × 250, the last with a side of 256 or more.
+        let (pixels, width, height) = small_enough(&solid_decoded(1000, 500)).unwrap();
+        assert_eq!((width, height), (256, 128));
+        assert!(all_of(&pixels, mip_colour(1)), "mip 1's colour");
+    }
+
+    // A tall picture's mip is picked by its height as much as its width: 100 × 1000's
+    // mip 1 is 50 × 500, scaled to 26 × 256 — a pick by the longer side alone would take
+    // a squarer mip and stretch it.
+    #[test]
+    fn a_tall_picture_takes_the_mip_its_height_picks() {
+        let (pixels, width, height) = small_enough(&solid_decoded(100, 1000)).unwrap();
+        assert_eq!((width, height), (26, 256));
+        assert!(all_of(&pixels, mip_colour(1)), "mip 1's colour");
+    }
+
+    // A scaled side rounds to the nearest texel: 601 × 300's height scales to 128, not
+    // the 127 a truncation gives — a portrait's edge would sit a texel off.
+    #[test]
+    fn a_scaled_side_is_rounded_to_the_nearest_texel() {
+        let mut decoded = solid_decoded(601, 300);
+        decoded.mips.truncate(1);
+        let (pixels, width, height) = small_enough(&decoded).unwrap();
+        assert_eq!((width, height), (256, 128));
+        assert_eq!(pixels.len(), 256 * 128 * 4);
+    }
+
+    // Once the worker has answered, the context is asked for a repaint: without the ask
+    // the window would keep showing the empty box until something else woke it. The ask's
+    // recorded cause names this file (`request_repaint` is `track_caller`); a frame moves
+    // the asks of the pass before into `repaint_causes`.
+    #[test]
+    fn a_picture_s_answer_asks_for_a_repaint() {
+        let temp = scratch("pictures_repaint");
+        let export = temp.path();
+        let ctx = egui::Context::default();
+        let mut pictures = Pictures::default();
+        fs::write(export.join("logo.png"), png(8, 8)).unwrap();
+        let file = picture(export, "logo.png");
+        pictures.texture(&ctx, &file);
+        answered(&mut pictures, &ctx, &[&file]);
+        // A hang guard of 120 s, not a speed bound.
+        let deadline = Instant::now() + Duration::from_secs(120);
+        loop {
+            let mut output = ctx.run_ui(egui::RawInput::default(), |_| {});
+            // No painter here: the uploaded texture's delta is dropped unapplied.
+            output.textures_delta.clear();
+            let asked = ctx
+                .repaint_causes()
+                .iter()
+                .any(|cause| cause.file.replace('\\', "/").ends_with("view/pictures.rs"));
+            if asked {
+                return;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "the answer asked for no repaint in 120 s"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
 }

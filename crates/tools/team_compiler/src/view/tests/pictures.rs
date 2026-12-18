@@ -296,6 +296,69 @@ fn a_dropped_export_s_boxes_name_the_pictures_of_its_listing() {
     }
 }
 
+// The grammar takes the kit texture's name in either case: `KIT.dds` is the kit's main
+// texture as `kit.dds` is, so a dropped export's kit box pictures it.
+// TC-GUI-31
+#[test]
+fn a_dropped_export_s_kit_texture_named_in_capitals_is_its_picture() {
+    let temp = sandbox("view_grid_dropped_kit_capitals");
+    let root = temp.path();
+    list_teams(root);
+    let name = "v Midcup Caps";
+    add_kit(root, name, "g1");
+    let folder = root.join("exports").join(name);
+    fs::rename(
+        folder.join("Kits/g1/kit.dds"),
+        folder.join("Kits/g1/KIT.dds"),
+    )
+    .unwrap();
+    let rows = checked_rows(root);
+    let team = row(&rows, "/v/");
+    assert_eq!(
+        kit(team, 0).unwrap().state,
+        CellState::Blocked,
+        "premise: the check dropped the export"
+    );
+    let export = export_folder(&team.label);
+    assert_eq!(
+        kit(team, 0).unwrap().top,
+        TopBox::Picture(picture(&export, "Kits/g1/KIT.dds"))
+    );
+}
+
+// The same for a player's portrait in his folder: `Portrait.dds` is the portrait's name
+// in either case, so the box pictures it.
+// TC-GUI-31
+#[test]
+fn a_dropped_export_s_portrait_named_in_capitals_is_its_picture() {
+    let temp = sandbox("view_grid_dropped_portrait_capitals");
+    let root = temp.path();
+    list_teams(root);
+    let name = "v Midcup Caps";
+    add_player(root, name, "03 - B");
+    let folder = root.join("exports").join(name);
+    fs::rename(
+        folder.join("Players/03 - B/portrait.dds"),
+        folder.join("Players/03 - B/Portrait.dds"),
+    )
+    .unwrap();
+    let rows = checked_rows(root);
+    let team = row(&rows, "/v/");
+    assert_eq!(
+        player(team, 3).unwrap().state,
+        CellState::Blocked,
+        "premise: the check dropped the export"
+    );
+    let export = export_folder(&team.label);
+    assert_eq!(
+        player(team, 3).unwrap().top,
+        TopBox::Player {
+            portrait: Some(picture(&export, "Players/03 - B/Portrait.dds")),
+            logo: None,
+        }
+    );
+}
+
 // The same `Portraits/` file with no folder behind its slot, in an export the check
 // dropped whole (a team the teams list lacks): the box shows the listing's pictures.
 // TC-GUI-31
@@ -426,6 +489,43 @@ fn a_zip_export_s_boxes_name_the_pictures_the_folder_form_s_do() {
     list_teams(root);
     zip_and_folder(root);
     let archive = root.join("exports/co Midcup Tracer.zip");
+    let rows = checked_rows(root);
+    let (zipped, foldered) = (row(&rows, "/co/"), row(&rows, "/a/"));
+    for (zip_cell, folder_cell) in [
+        (&zipped.label, &foldered.label),
+        (player(zipped, 5).unwrap(), player(foldered, 5).unwrap()),
+        (kit(zipped, 0).unwrap(), kit(foldered, 0).unwrap()),
+        (portraits(zipped).unwrap(), portraits(foldered).unwrap()),
+    ] {
+        assert_eq!(
+            top_paths(&zip_cell.top),
+            top_paths(&folder_cell.top),
+            "{}",
+            zip_cell.text
+        );
+    }
+    let TopBox::Logo(Some(logo)) = &zipped.label.top else {
+        panic!("the label's box is {:?}", zipped.label.top);
+    };
+    assert_eq!(logo.export, archive, "the export is the zip itself");
+    let mut tool = Tool::new();
+    let egui_ctx = egui::Context::default();
+    assert_eq!(read_size(&mut tool.detail, &egui_ctx, logo), [256, 256]);
+}
+
+// The archive's own extension decides the read, in either case: `….ZIP` is the same zip
+// as `….zip`, so its boxes name its pictures and its logo reads from its own entries.
+// TC-GUI-31
+#[test]
+fn an_export_zip_named_in_capitals_shows_its_pictures() {
+    let temp = sandbox("view_grid_zip_capitals");
+    let root = temp.path();
+    list_teams(root);
+    let fixture =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources/egg Midcup Tracer.zip");
+    fs::copy(&fixture, root.join("exports/co Midcup Tracer.ZIP")).unwrap();
+    unzip(&fixture, &root.join("exports/a Midcup Tracer"));
+    let archive = root.join("exports/co Midcup Tracer.ZIP");
     let rows = checked_rows(root);
     let (zipped, foldered) = (row(&rows, "/co/"), row(&rows, "/a/"));
     for (zip_cell, folder_cell) in [

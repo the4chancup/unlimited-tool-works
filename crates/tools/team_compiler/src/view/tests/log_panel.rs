@@ -526,6 +526,26 @@ fn a_player_s_warning_line_opens_his_folder_from_its_menu_and_no_window_while_it
     assert!(!labeled(&nodes, "Open folder"), "the menu closed");
 }
 
+// The same pick by the keyboard: a right-click's menu has one entry, so one ArrowDown
+// focuses it and Enter clicks it without the pointer — a member doing so would otherwise
+// leave the menu standing, its Open folder still offering the folder it already opened.
+// TC-GUI-35
+#[test]
+fn the_log_line_s_open_folder_picked_without_the_pointer_closes_its_menu() {
+    let (mut scene, nodes) = ToolScene::new("view_log_menu_kb_folder", player_without_portrait);
+    let nodes = scene.right_click(on_line(&nodes, " at Players/03 - A"));
+    assert!(labeled(&nodes, "Open folder"), "the line's menu");
+    scene.frame(vec![key(egui::Key::ArrowDown)]);
+    scene.frame(vec![key(egui::Key::Enter)]);
+    let nodes = scene.frame(Vec::new());
+    let folder = scene
+        .temp
+        .path()
+        .join("exports/co Full Spring/Players/03 - A");
+    assert_eq!(scene.opened(), [opened(Some(&Open::Folder(folder)))]);
+    assert!(!labeled(&nodes, "Open folder"), "the menu closed");
+}
+
 // TC-GUI-35
 #[test]
 fn an_archive_s_line_opens_the_folder_holding_it_with_the_archive_selected() {

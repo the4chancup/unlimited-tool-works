@@ -423,6 +423,84 @@ fn an_output_folder_that_cannot_be_created_is_a_log_line() {
     assert!(root.join("blocker").is_file());
 }
 
+/// The entry `downs` places below the menu's top picked by the keyboard: the menu opened,
+/// `downs` ArrowDowns moving focus onto it, Enter clicking it without the pointer. Returns
+/// the Enter frame's `Intent` and the frame after's nodes, the menu's state then.
+fn pick_by_keyboard(
+    window: &mut Headless,
+    ctx: &ToolContext,
+    log: &RunLog,
+    panel: &mut LogPanel,
+    detail: &mut GridDetail,
+    downs: usize,
+) -> (Option<Intent>, Vec<accesskit::Node>) {
+    let nodes = open_mode_menu(window, ctx, log, panel, detail);
+    assert!(
+        labeled(&nodes, "Open output folder"),
+        "premise: the menu is open"
+    );
+    for _ in 0..downs {
+        window.frame(vec![key(egui::Key::ArrowDown)], |ui| {
+            show(ui, ctx, log, panel, &[], false, detail)
+        });
+    }
+    let (intent, _) = window.frame(vec![key(egui::Key::Enter)], |ui| {
+        show(ui, ctx, log, panel, &[], false, detail)
+    });
+    let nodes = window
+        .frame(Vec::new(), |ui| {
+            show(ui, ctx, log, panel, &[], false, detail)
+        })
+        .1;
+    (intent, nodes)
+}
+
+// A pointer click closes a menu by itself; an entry picked by the keyboard is clicked
+// without one, and only the entry's own close ends the menu then — a member arrowing to
+// Copy report and pressing Enter would otherwise leave the list standing over the toolbar.
+// TC-GUI-11
+#[test]
+fn a_menu_entry_picked_without_the_pointer_closes_its_menu() {
+    let ctx = settings_only_context();
+    let mut log = RunLog::default();
+    log.append_test_line(Severity::Warning, "a line of the run's");
+    let mut panel = LogPanel::new(TOOL_ID);
+    let mut detail = GridDetail::new();
+    let mut window = Headless::new();
+
+    // Each pick's effect, the mode picks in an order that shows each relabel: Test output,
+    // then Compile (the main part was reading Test output), then Compile for sideloading.
+    for (pick, downs, mode) in [
+        ("Test output", 3, Mode::Test),
+        ("Compile", 1, Mode::Normal),
+        ("Compile for sideloading", 2, Mode::Sideload),
+    ] {
+        let (_, nodes) = pick_by_keyboard(&mut window, &ctx, &log, &mut panel, &mut detail, downs);
+        assert!(
+            !labeled(&nodes, "Open output folder"),
+            "{pick}: menu closed"
+        );
+        assert!(labeled(&nodes, pick), "{pick}: the main part reads it");
+        assert_eq!(detail.mode, mode, "{pick}: the picked mode");
+    }
+
+    let (intent, nodes) = pick_by_keyboard(&mut window, &ctx, &log, &mut panel, &mut detail, 4);
+    assert!(
+        matches!(intent, Some(Intent::OpenOutputFolder)),
+        "Open output folder's intent"
+    );
+    assert!(!labeled(&nodes, "Open output folder"), "menu closed");
+
+    let (intent, nodes) = pick_by_keyboard(&mut window, &ctx, &log, &mut panel, &mut detail, 5);
+    assert!(intent.is_none(), "Copy report asks for no intent");
+    assert_eq!(
+        window.copied.as_deref(),
+        Some(log.report().as_str()),
+        "the report is on the clipboard"
+    );
+    assert!(!labeled(&nodes, "Open output folder"), "menu closed");
+}
+
 #[test]
 fn the_output_folder_is_resolved_and_created() {
     let temp = sandbox("view_compile_menu_output_folder");
