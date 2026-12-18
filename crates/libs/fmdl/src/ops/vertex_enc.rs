@@ -615,43 +615,21 @@ mod tests {
         assert_eq!(mesh, before);
     }
 
-    // A zero-weight lane's index means nothing to the key — split rewrites
-    // it — so vertices differing only there share an owner.
-    #[test]
-    fn a_zero_weight_lane_does_not_split_owners() {
-        let mesh = Mesh {
+    /// Two vertices at the origin, each with its own uv, weights and index
+    /// lanes, the uvs stored at high precision when `high_precision`.
+    fn coincident_pair(
+        uvs: [[f32; 2]; 2],
+        high_precision: bool,
+        weights: [[u8; 4]; 2],
+        indices: [[u8; 4]; 2],
+    ) -> Mesh {
+        Mesh {
             vertices: MeshVertices {
                 positions: vec![[0.0; 3], [0.0; 3]],
-                uvs: vec![vec![[0.0, 0.0], [1.0, 0.0]]],
-                uv_high_precision: vec![true],
-                bone_weights: Some(vec![[255, 0, 0, 0]; 2]),
-                bone_indices: Some(vec![[0, 0, 0, 0], [0, 1, 0, 0]]),
-                ..MeshVertices::default()
-            },
-            faces: Vec::new(),
-            bone_group: vec![0],
-            material: 0,
-            alpha_flags: 0,
-            shadow_flags: 0,
-            has_antiblur_meshes: false,
-            is_antiblur_mesh: false,
-            custom_bounding_box: None,
-        };
-        assert_eq!(decode(&mesh).unwrap(), vec![0, 0]);
-    }
-
-    // Two coincident vertices whose positive-weight lanes differ have
-    // different keys: the second starts its own owner run even at the
-    // same position.
-    #[test]
-    fn different_weights_keep_their_own_owners() {
-        let mesh = Mesh {
-            vertices: MeshVertices {
-                positions: vec![[0.0; 3], [0.0; 3]],
-                uvs: vec![vec![[0.0, 0.0], [1.0, 0.0]]],
-                uv_high_precision: vec![true],
-                bone_weights: Some(vec![[255, 0, 0, 0], [128, 127, 0, 0]]),
-                bone_indices: Some(vec![[0, 0, 0, 0]; 2]),
+                uvs: vec![uvs.to_vec()],
+                uv_high_precision: vec![high_precision],
+                bone_weights: Some(weights.to_vec()),
+                bone_indices: Some(indices.to_vec()),
                 ..MeshVertices::default()
             },
             faces: Vec::new(),
@@ -662,7 +640,37 @@ mod tests {
             has_antiblur_meshes: false,
             is_antiblur_mesh: false,
             custom_bounding_box: None,
-        };
+        }
+    }
+
+    /// Two different uvs, so that coincident vertices are not one vertex's
+    /// loops by their attributes alone.
+    const SEAM: [[f32; 2]; 2] = [[0.0, 0.0], [1.0, 0.0]];
+
+    // A zero-weight lane's index means nothing to the key — split rewrites
+    // it — so vertices differing only there share an owner.
+    #[test]
+    fn a_zero_weight_lane_does_not_split_owners() {
+        let mesh = coincident_pair(
+            SEAM,
+            true,
+            [[255, 0, 0, 0]; 2],
+            [[0, 0, 0, 0], [0, 1, 0, 0]],
+        );
+        assert_eq!(decode(&mesh).unwrap(), vec![0, 0]);
+    }
+
+    // Two coincident vertices whose positive-weight lanes differ have
+    // different keys: the second starts its own owner run even at the
+    // same position.
+    #[test]
+    fn different_weights_keep_their_own_owners() {
+        let mesh = coincident_pair(
+            SEAM,
+            true,
+            [[255, 0, 0, 0], [128, 127, 0, 0]],
+            [[0, 0, 0, 0]; 2],
+        );
         assert_eq!(decode(&mesh).unwrap(), vec![0, 1]);
     }
 
@@ -868,5 +876,59 @@ mod tests {
         assert_eq!(decode_model(&model).unwrap(), vec![vec![0, 1, 2, 3]]);
         model.extensions.vertex_loop_preservation = true;
         assert_eq!(decode_model(&model).unwrap(), owners);
+    }
+
+    // Two coincident vertices with equal weights but different positive
+    // lanes' bones: the bone index is part of the topological key, so
+    // decode gives each its own owner even though the weights match.
+    #[test]
+    fn same_weights_on_different_bones_keep_their_own_owners() {
+        let mesh = coincident_pair(
+            SEAM,
+            true,
+            [[255, 0, 0, 0]; 2],
+            [[0, 0, 0, 0], [1, 0, 0, 0]],
+        );
+        assert_eq!(decode(&mesh).unwrap(), vec![0, 1]);
+    }
+
+    // Two coincident vertices whose lanes name the same bones but carry
+    // different weights: the weight is part of the topological key, so
+    // decode gives each its own owner.
+    #[test]
+    fn same_bones_with_different_weights_keep_their_own_owners() {
+        let mesh = coincident_pair(
+            SEAM,
+            true,
+            [[255, 0, 0, 0], [200, 0, 0, 0]],
+            [[0, 0, 0, 0]; 2],
+        );
+        assert_eq!(decode(&mesh).unwrap(), vec![0, 1]);
+    }
+
+    /// Two loops of one vertex alike but for the uv's v: the v coordinate
+    /// is part of the loop encoding at either precision, so decode reads
+    /// them as one vertex's loops — dropping v would read two vertices
+    /// and split the seam. The loops' encodings must rise in stored
+    /// bytes: a v of a quarter sorts before a v of one at both
+    /// precisions, where three quarters would not at full precision.
+    fn two_loops_differing_in_v(high_precision: bool) -> Vec<usize> {
+        let mesh = coincident_pair(
+            [[0.5, 0.25], [0.5, 1.0]],
+            high_precision,
+            [[255, 0, 0, 0]; 2],
+            [[0, 0, 0, 0]; 2],
+        );
+        decode(&mesh).unwrap()
+    }
+
+    #[test]
+    fn a_high_precision_uv_differing_in_v_keeps_its_loops() {
+        assert_eq!(two_loops_differing_in_v(true), vec![0, 0]);
+    }
+
+    #[test]
+    fn a_low_precision_uv_differing_in_v_keeps_its_loops() {
+        assert_eq!(two_loops_differing_in_v(false), vec![0, 0]);
     }
 }

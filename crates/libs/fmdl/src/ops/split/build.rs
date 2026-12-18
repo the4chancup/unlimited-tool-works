@@ -307,27 +307,10 @@ fn build_component(
                 vertex_count += sets[set].len();
             }
         }
-        // Guarantee progress: a single face bigger than the soft limits
-        // still goes out as its own component.
+        // Nothing fits only when one position with one bone mapping is
+        // copied past the soft vertex limit, which no exporter writes.
         if taken_faces.is_empty() && taken_loose.is_empty() {
-            let storable = &items_per_bone[&base_bone];
-            if let Some(&face) = storable.faces.iter().min() {
-                taken_faces.insert(face);
-                for &vertex in &face_vertices[face] {
-                    let set = set_of[vertex];
-                    if selected_sets.insert(set) {
-                        for &(bone, _) in &mappings[vertex] {
-                            selected_bones.insert(bone);
-                        }
-                    }
-                }
-            } else if let Some(&set) = storable.loose.iter().min() {
-                taken_loose.insert(set);
-                selected_sets.insert(set);
-                for &(bone, _) in &mappings[sets[set][0]] {
-                    selected_bones.insert(bone);
-                }
-            }
+            return Err(FmdlError::TooManyVertices(mesh.vertices.positions.len()));
         }
         taken = StorableItems {
             faces: taken_faces,
@@ -871,13 +854,35 @@ mod tests {
         }
     }
 
-    /// A skinned `Mesh` of `count` vertices along the x axis, vertex
-    /// `vertex` weighted fully to bone `vertex / 3`.
-    fn x_axis_mesh(count: usize) -> Mesh {
+    /// `count` bones named `b0`, `b1`, …, each after the first a child of
+    /// bone 0, with their parents as `build_component` takes them.
+    fn star(count: usize) -> (Model, Vec<Option<usize>>) {
+        let parents: Vec<Option<usize>> = (0..count)
+            .map(|index| index.checked_sub(1).map(|_| 0))
+            .collect();
+        let model = model_with(
+            (0..count)
+                .map(|index| bone(&format!("b{index}"), parents[index]))
+                .collect(),
+        );
+        (model, parents)
+    }
+
+    /// The point at `value` on coordinate `axis` (0 for x, 1 for y).
+    fn on_axis(axis: usize, value: f32) -> [f32; 3] {
+        let mut point = [0.0; 3];
+        point[axis] = value;
+        point
+    }
+
+    /// A skinned `Mesh` of `count` vertices along coordinate `axis`, vertex
+    /// `vertex` at `vertex / 3` on it and weighted fully to bone
+    /// `vertex / 3`, with one face per triple.
+    fn axis_mesh(count: usize, axis: usize) -> Mesh {
         Mesh {
             vertices: crate::format::MeshVertices {
                 positions: (0..count)
-                    .map(|vertex| [(vertex / 3) as f32, 0.0, 0.0])
+                    .map(|vertex| on_axis(axis, (vertex / 3) as f32))
                     .collect(),
                 bone_weights: Some(vec![[255, 0, 0, 0]; count]),
                 bone_indices: Some(
@@ -906,16 +911,15 @@ mod tests {
         }
     }
 
-    // Thirty-one faces weighted to thirty-one bones under one parent
-    // bone: the fragment's face order is the sort axis — the faces sit at
-    // increasing x, the axis is +x, and the bone limit drops the
-    // furthest-behind face, not the highest-indexed one an index order
-    // would reach last.
-    #[test]
-    fn a_fragment_takes_faces_by_decreasing_projection() {
+    /// Thirty-one faces along coordinate `axis`, each weighted to a bone of
+    /// its own under one parent bone: the fragment's face order is the
+    /// sort axis, which points along `axis` as the faces rise on it, so
+    /// the bone limit drops the lowest face, not the highest-indexed one
+    /// an index order would reach last.
+    fn a_fragment_of_faces_takes_the_highest(axis: usize) {
         const FACES: usize = BONE_LIMIT_SOFT + 1;
         let count = 3 * FACES;
-        let mesh = x_axis_mesh(count);
+        let mesh = axis_mesh(count, axis);
         let mut pieces = singleton_pieces(
             count,
             (0..count).map(|vertex| vec![(vertex / 3, 255)]).collect(),
@@ -926,14 +930,7 @@ mod tests {
             .iter()
             .map(|face| face.map(usize::from))
             .collect();
-        let parents: Vec<Option<usize>> = (0..FACES)
-            .map(|index| index.checked_sub(1).map(|_| 0))
-            .collect();
-        let model = model_with(
-            (0..FACES)
-                .map(|index| bone(&format!("b{index}"), index.checked_sub(1).map(|_| 0)))
-                .collect(),
-        );
+        let (model, parents) = star(FACES);
         let mut items: HashMap<Option<usize>, StorableItems> = HashMap::new();
         items.insert(None, items_with(0..FACES));
         items.insert(Some(0), items_with(0..FACES));
@@ -944,15 +941,24 @@ mod tests {
         assert_eq!(component.faces.len(), FACES - 1);
     }
 
-    // Thirty-one loose sets weighted to thirty-one bones: the same axis
-    // decides which thirty the fragment takes.
     #[test]
-    fn a_fragment_takes_loose_sets_by_decreasing_projection() {
+    fn a_fragment_takes_faces_by_decreasing_projection() {
+        a_fragment_of_faces_takes_the_highest(0);
+    }
+
+    #[test]
+    fn a_fragment_of_faces_along_y_takes_the_highest() {
+        a_fragment_of_faces_takes_the_highest(1);
+    }
+
+    /// Thirty-one loose sets along coordinate `axis`, set `set` at `set`
+    /// on it and weighted to bone `set`: the same axis decides which
+    /// thirty the fragment takes.
+    fn a_fragment_of_loose_sets_takes_the_highest(axis: usize) {
         const SETS: usize = BONE_LIMIT_SOFT + 1;
-        // Loose set `set` sits at x = `set`, weighted to bone `set`.
         let mesh = Mesh {
             vertices: crate::format::MeshVertices {
-                positions: (0..SETS).map(|set| [set as f32, 0.0, 0.0]).collect(),
+                positions: (0..SETS).map(|set| on_axis(axis, set as f32)).collect(),
                 bone_weights: Some(vec![[255, 0, 0, 0]; SETS]),
                 bone_indices: Some((0..SETS).map(|set| [set as u8, 0, 0, 0]).collect()),
                 ..crate::format::MeshVertices::default()
@@ -967,14 +973,7 @@ mod tests {
             custom_bounding_box: None,
         };
         let pieces = singleton_pieces(SETS, (0..SETS).map(|set| vec![(set, 255)]).collect(), true);
-        let parents: Vec<Option<usize>> = (0..SETS)
-            .map(|index| index.checked_sub(1).map(|_| 0))
-            .collect();
-        let model = model_with(
-            (0..SETS)
-                .map(|index| bone(&format!("b{index}"), index.checked_sub(1).map(|_| 0)))
-                .collect(),
-        );
+        let (model, parents) = star(SETS);
         let loose = StorableItems {
             faces: HashSet::new(),
             loose: (0..SETS).collect(),
@@ -987,8 +986,84 @@ mod tests {
         assert_eq!(
             component.vertices.positions,
             (1..SETS)
-                .map(|set| [set as f32, 0.0, 0.0])
+                .map(|set| on_axis(axis, set as f32))
                 .collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn a_fragment_takes_loose_sets_by_decreasing_projection() {
+        a_fragment_of_loose_sets_takes_the_highest(0);
+    }
+
+    #[test]
+    fn a_fragment_of_loose_sets_along_y_takes_the_highest() {
+        a_fragment_of_loose_sets_takes_the_highest(1);
+    }
+
+    // The fragment's axis must not depend on the order a HashSet yields
+    // the loose sets: the same items inserted in opposite orders give the
+    // same component. With no faces, the loose sets' points alone decide
+    // the axis — paired x/y points make xx == yy exactly, so the axis is
+    // pure accumulation rounding and an unsorted collection picks a
+    // different one — which drops a different set at the bone limit.
+    #[test]
+    fn the_fragment_axis_ignores_loose_set_order() {
+        const SETS: usize = 126;
+        // Set `set` sits on the x or y axis at radius 1e4 * (1 + pair % 8),
+        // alternating axes so every radius contributes equally to xx and
+        // yy and the two diagonal sums tie up to rounding.
+        let positions: Vec<[f32; 3]> = (0..SETS)
+            .map(|set| {
+                let r = 1.0e4f32 * (1.0 + (set / 2 % 8) as f32);
+                if set % 2 == 0 {
+                    [r, 0.0, 0.0]
+                } else {
+                    [0.0, r, 0.0]
+                }
+            })
+            .collect();
+        let mesh = Mesh {
+            vertices: crate::format::MeshVertices {
+                positions,
+                bone_weights: Some(vec![[255, 0, 0, 0]; SETS]),
+                bone_indices: Some((0..SETS).map(|set| [set as u8, 0, 0, 0]).collect()),
+                ..crate::format::MeshVertices::default()
+            },
+            faces: Vec::new(),
+            bone_group: (0..SETS).collect(),
+            material: 0,
+            alpha_flags: 0,
+            shadow_flags: 0,
+            has_antiblur_meshes: false,
+            is_antiblur_mesh: false,
+            custom_bounding_box: None,
+        };
+        let (model, parents) = star(SETS);
+        let pieces = singleton_pieces(SETS, (0..SETS).map(|set| vec![(set, 255)]).collect(), true);
+
+        // Each HashSet gets its own random state, so iteration order varies
+        // set to set; repeat so an order-dependent axis shows.
+        let items = |ascending: bool| {
+            let mut items = StorableItems::default();
+            if ascending {
+                for set in 0..SETS {
+                    items.loose.insert(set);
+                }
+            } else {
+                for set in (0..SETS).rev() {
+                    items.loose.insert(set);
+                }
+            }
+            let mut per_bone = HashMap::new();
+            per_bone.insert(Some(0), items);
+            per_bone
+        };
+        for _ in 0..32 {
+            let (a, _) = build_component(&model, &mesh, &parents, &items(true), &pieces).unwrap();
+            let (b, _) = build_component(&model, &mesh, &parents, &items(false), &pieces).unwrap();
+            assert_eq!(a.vertices.positions, b.vertices.positions);
+            assert_eq!(a.bone_group, b.bone_group);
+        }
     }
 }
