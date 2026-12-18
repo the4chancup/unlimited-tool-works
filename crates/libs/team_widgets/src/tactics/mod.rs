@@ -182,7 +182,7 @@ impl Medal {
     /// The badge outline's colour in `palette`: gold in the game's gold
     /// name colour, silver its metal's, bronze darkened so a thin outline
     /// does not read as gold.
-    pub(crate) fn colour(self, palette: &Palette) -> egui::Color32 {
+    pub fn colour(self, palette: &Palette) -> egui::Color32 {
         match self {
             Medal::Gold => palette.medal_gold,
             Medal::Silver => palette.medal_silver,

@@ -10,6 +10,7 @@ use pes_savefile::model::TeamEntry;
 use studio_core::theme::palette;
 use studio_core::widgets::{checkbox_without_text, radio};
 use team_widgets::names::{append_name, plain_format};
+use team_widgets::tactics::Medal;
 
 use crate::session::Session;
 use crate::view::{Selection, abilities, info_strip, live_marks, player_list};
@@ -41,8 +42,9 @@ pub(super) struct SelectionState<'a> {
 }
 
 /// What one draw of the table is of: the Show choices, the frame's
-/// generation and team, the rect it fills and Live AATF's held marks,
-/// bundled so `show` takes few parameters.
+/// generation and team, the rect it fills, Live AATF's held marks and
+/// the roster slots' medal tiers, bundled so `show` takes few
+/// parameters.
 pub(super) struct TableDraw<'a> {
     /// The Show row's choices.
     pub(super) shown: &'a columns::Shown<'a>,
@@ -54,6 +56,10 @@ pub(super) struct TableDraw<'a> {
     pub(super) table: egui::Rect,
     /// Live AATF's held check for `team_id`, when it is the table's.
     pub(super) marks: Option<live_marks::MarksSource<'a>>,
+    /// Each roster slot's medal tier, indexed by roster slot — a sort
+    /// reorders the rows, not the slots; `None` before the worker's
+    /// answer or without an active ruleset.
+    pub(super) medals: Option<&'a [Option<Medal>]>,
     /// The keyboard is the table's to take: no popup, menu or dialog of
     /// the view's own is open.
     pub(super) keys_free: bool,
@@ -372,6 +378,7 @@ pub(super) fn show(
         team_id,
         table,
         marks,
+        medals,
         keys_free,
     } = draw;
     let file = session.file();
@@ -1021,6 +1028,25 @@ pub(super) fn show(
             egui::vec2(FROZEN_WIDTHS[2], ROW_HEIGHT),
         );
         paint_cell_mark(&mut frozen_ui, pos_cell, pos_mark, false);
+        // A medal tier's registered position: the badge's outline inside
+        // the cell's edge, clear of the line under the row (the draft's
+        // `td.medal::after`), indexed by roster slot — a sort reorders
+        // the rows, not the slots.
+        if let Some(medal) = medals
+            .and_then(|marks| marks.get(usize::from(row.slot)))
+            .copied()
+            .flatten()
+        {
+            frozen_ui.painter().rect_stroke(
+                egui::Rect::from_min_max(
+                    pos_cell.min + egui::vec2(1.0, 1.0),
+                    pos_cell.max - egui::vec2(1.0, 2.0),
+                ),
+                2.0,
+                egui::Stroke::new(1.5, medal.colour(palette(ui.visuals()))),
+                egui::StrokeKind::Inside,
+            );
+        }
         let typed_over =
             index == active_row && selection.cell.column == 0 && selection.typing.is_some();
         if !typed_over {

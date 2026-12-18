@@ -31,7 +31,9 @@ use team_widgets::violations::{Wording, violation_line};
 use crate::session::Session;
 use crate::view::clipboard::{ClickKind, pressed};
 use crate::view::worker::{Pending, WorkerResult};
-use crate::view::{MedalKey, SaveView, edit_settled, edit_team, live_marks, selected_team};
+use crate::view::{
+    ActiveRules, MedalKey, SaveView, edit_settled, edit_team, live_marks, selected_team,
+};
 
 /// The settings column's width (the draft's `.tacgrid` first track).
 const SETTINGS_WIDTH: f32 = 422.0;
@@ -227,38 +229,15 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     // The roster's player ids (`None` an empty slot): the portrait source's ask.
     let player_ids = roster_player_ids(session.file(), &team);
     let textures = portraits.textures(ui.ctx(), &player_ids);
-    // The badges' medal outlines: `player_tier` per roster slot under the
-    // active ruleset, once per `MedalKey` (the open save's revision, the
-    // team, the ruleset) as the Cards used badge is — not every frame.
-    // On a worker thread, started once the edit settles: the team's
-    // reading and a `player_tier` per slot would otherwise all land on the
-    // team view's first frame. An edit still reads them again,
-    // since a tier may test where a player is fielded (`fielded_only_at`),
-    // but until that answer lands the badges keep the last one held for
-    // this team and ruleset: dropping it made every outline blink at each
-    // drag on the pitch. Another team's or ruleset's answer draws nothing.
-    let held_medals = rules.as_ref().and_then(|active| {
-        let key = MedalKey {
-            revision: session.revision(),
-            team: team_id,
-            ruleset: active.key.clone(),
-        };
-        let (_, end) = edit_settled(ui, *focused);
-        medals.update(&key, true, end.settled(), |key| {
-            spawn_medals(
-                ui.ctx(),
-                session.file(),
-                &active.rules,
-                key.clone(),
-                team.roster.len(),
-            )
-        });
-        medals
-            .result
-            .as_ref()
-            .filter(|(held, _)| held.team == key.team && held.ruleset == key.ruleset)
-            .map(|(_, marks)| marks)
-    });
+    let held_medals = held_medals(
+        ui,
+        session,
+        medals,
+        rules,
+        team_id,
+        team.roster.len(),
+        *focused,
+    );
     // Each roster slot's `FieldedNotA` marks: the held check's Error or
     // Warning violations of that kind on the slot, while Live AATF
     // holds this team's result (`held_violations`; another team's
@@ -284,7 +263,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     let illegal_formations = rules
         .as_ref()
         .is_some_and(|active| active.rules.ruleset().universal.illegal_formations);
-    let roster = roster_rows(&rows, textures, held_medals.map(Vec::as_slice), &fielded);
+    let roster = roster_rows(&rows, textures, held_medals, &fielded);
     // Every widget id under the editor is the team's within this open
     // (the view's own salt on top of the team scope's): a combo's popup,
     // a DragValue's in-progress edit and the widget's state never cross
@@ -605,6 +584,45 @@ fn copy_swap_formation_menu(
             }
         }
     });
+}
+
+/// The medal outlines' tiers per roster slot for `team_id` under the
+/// active ruleset: `player_tier` per slot, once per `MedalKey` (the open
+/// save's revision, the team, the ruleset) as the Cards used badge is —
+/// not every frame. On a worker thread, started once the edit settles:
+/// the team's reading and a `player_tier` per slot would otherwise all
+/// land on the screen's first frame. An edit still reads them again,
+/// since a tier may test where a player is fielded (`fielded_only_at`),
+/// but until that answer lands the last one held for this team and
+/// ruleset is kept: dropping it made every outline blink at each drag
+/// on the pitch. Another team's or ruleset's answer draws nothing. The
+/// Gameplan pitch's badges and the Squad table's Pos cells read the same
+/// answer, so the two screens never disagree and no tier is read twice.
+pub(super) fn held_medals<'a>(
+    ui: &egui::Ui,
+    session: &Session,
+    medals: &'a mut Medals,
+    rules: &Option<ActiveRules>,
+    team_id: u32,
+    slots: usize,
+    focused: Option<egui::Id>,
+) -> Option<&'a [Option<Medal>]> {
+    rules.as_ref().and_then(|active| {
+        let key = MedalKey {
+            revision: session.revision(),
+            team: team_id,
+            ruleset: active.key.clone(),
+        };
+        let (_, end) = edit_settled(ui, focused);
+        medals.update(&key, true, end.settled(), |key| {
+            spawn_medals(ui.ctx(), session.file(), &active.rules, key.clone(), slots)
+        });
+        medals
+            .result
+            .as_ref()
+            .filter(|(held, _)| held.team == key.team && held.ruleset == key.ruleset)
+            .map(|(_, marks)| marks.as_slice())
+    })
 }
 
 /// The pitch badges' medals per roster slot (`slot_medals`) for a
