@@ -49,9 +49,9 @@ each line saying what it waits on.
   Low-consumption mode ended the same day.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
-  tool's defaults, the updater's cleanup, the session journal, the theme and the settings' save.
-  The other widgets' are being checked (`mutcore3e`, of `mutcore3`), and the help window's are
-  next (`mutcore4`). The rest follow, and Astra's round over them all comes after the last.
+  tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
+  the other widgets. The help window's are being written (`mutcore4`), its tests moved to a file
+  of their own first. The rest follow, and Astra's round over them all comes after the last.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader is
   being run over its sample files cut short and with bytes changed, to list where it panics
   (`census`).
@@ -3528,8 +3528,8 @@ and no phase closes with one outstanding.
     - [x] **mutcore2** 2026-12-18 (`cb04d2dd2`): the slider's eighteen, by four tests that read
       the handle it paints, its rail's fill and a wheel turn over it. Each wrong version was
       planted by the sidekick and again by the lead, and failed its test
-    - [~] **mutcore3** the rest of what lies outside the shell, in five briefs. Three of its
-      files are past the length at which a file's tests move to a file of their own first
+    - [x] **mutcore3** 2026-12-18: the rest of what lies outside the shell, in five briefs. Three
+      of its files were past the length at which a file's tests move to a file of their own first
       - [x] **mutcore3a** 2026-12-18, with this line's commit: `tool.rs`'s defaults and the
         updater's cleanup, by the lead. The test of a tool's defaults checks three more, and a new
         test puts a plain file where the update's backup folder goes, which no system can remove
@@ -3543,11 +3543,18 @@ and no phase closes with one outstanding.
         failed its test
       - [x] **mutcore3c** 2026-12-18 (`68c40fcdd`): `theme.rs`, in `mutcore3b`'s brief
       - [x] **mutcore3d** 2026-12-18 (`68c40fcdd`): the settings' save, in `mutcore3b`'s brief
-      - [~] **mutcore3e** the other widgets (`choice`, `combo`, `dock`, `ink`, `modal`, `wheel`),
-        on SWE-2 Flash Medium (`4cc-studio-temp/sk_mutcore3e/.tmp/brief_mutcore3e.md`)
+      - [x] **mutcore3e** 2026-12-18 (`6dfd034eb`): the other widgets (`choice`, `combo`, `dock`,
+        `ink`, `modal`, `wheel`), on SWE-2 Flash Medium. Three tests work around egui: a dialog
+        page's click lands two points inside its edge, the only place its sense decides, and the
+        wheel tests count repaint requests against a frame at rest, since egui asks for one on any
+        frame with input. Each wrong version was planted by the sidekick and again by the lead,
+        and failed its test (`4cc-studio-temp/sk_mutcore3e/.tmp/lead_verify.log`)
     - [~] **mutcore4** the help window's fourteen, and two to settle; its tests move to a file of
       their own first
-      - [x] **movetool** 2026-12-18, with this line's commit: `just move-tests-out <file>`, the
+      - [x] **move** 2026-12-18 (`597a69a69`): its 69 tests moved to `help_window/tests.rs`. The
+        file outside the tests is HEAD's but for `mod tests;`, and the tests are the same with
+        whitespace set aside, but for two closures whose braces rustfmt dropped
+      - [x] **movetool** 2026-12-18 (`a4d4b4b06`): `just move-tests-out <file>`, the
         move of a file's inline tests to a `tests.rs` of their own, which the lead had made by a
         scratch script for `mutcore3b`. Each of seven wrong versions of the script failed its
         tests (`.tmp/lead/perturb_movetests.py`), which pass on Windows and Linux
