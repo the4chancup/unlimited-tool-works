@@ -43,10 +43,10 @@ each line saying what it waits on.
 
 **Being worked on now**
 
-- The development cycle's move out of this repository (`ATTACH`) comes first (the maintainer,
-  2026-12-17): everything has left but the cleanup of builds, which stays. The mutation runs left
-  last (`MUTATION`), and their first pipeline is next. The work below starts again where it does not slow that down.
-  Low-consumption mode ended the same day.
+- The development cycle's move out of this repository (`ATTACH`) is done: everything has left but
+  the cleanup of builds, which stays. The mutation runs left last (`MUTATION`), and the first
+  pipeline on them has passed. A change this project needs from the cycle now goes to the cycle's
+  own lead, and the work here goes on meanwhile.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`). Its missing tests (`tests`) are in for the settings menu, the slider, a
   tool's defaults, the updater's cleanup, the session journal, the theme, the settings' save and
@@ -55,6 +55,8 @@ each line saying what it waits on.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its review owed.
+- The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), their
+  tests briefed in two slices that start once the Compiler's are done.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -3512,15 +3514,16 @@ and no phase closes with one outstanding.
   - [x] **PREVENTION** 2026-12-17, with this line's commit: `docs/PREVENTION.md`, the table of what
     went wrong in the development cycle, left for the attached cycle (the decisions log's entry of
     that day). A closed line or a decision that names it means the page that left
-  - [~] **MUTATION** the mutation driver and the run of the gates on the VPS leave for the attached
-    cycle, which runs them for any project. Merged 2026-12-18 with this line's commit: this project
+  - [x] **MUTATION** the mutation driver and the run of the gates on the VPS leave for the attached
+    cycle, which runs them for any project. Merged 2026-12-18 (`9fed6e389`), and the pipeline on it
+    passed that day (`.tmp/pipeline_9fed6e38.log`: the checkpoint, the gates on the VPS, and seven
+    crates' mutation jobs, none leaving a survivor): this project
     is on version 0.7.0, and `scripts/mutation/`, its recipes and their tests are gone. A worklog
     line that names an old recipe means the new command: `just driver` is `tend driver`, `just
     mutants <crate>` is `tend driver queue <crate> --extra`, `just mutants-diff` is `tend
     mutants_diff`, `just extra-mutants` is `tend extra_mutants`, and `just gates-remote` and `just
     remote` are `tend remote_gates`. The exclusion files in `.cargo/`, `crates/dev/extra_mutants`, the
-    build slots and `just gates-wsl` stay. Done when a pipeline has passed on it, both lanes of the
-    driver running its mutation jobs. The cycle's own worklog holds the steps
+    build slots and `just gates-wsl` stay. The cycle's own worklog holds the steps
 - [~] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
   `59a46fca2` (`mutants.rolling/studio_core/result.json`): 124 missed or timed out, 1 untested.
   Each gets a test, an exclusion naming its equivalence, or a design finding
@@ -3677,11 +3680,21 @@ and no phase closes with one outstanding.
       command line
   - [ ] **A1tcsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
     against the code, the lead's fix in `tcsurv1` included
-- [ ] **FMDLSURV** the survivors of `fmdl`'s whole-crate mutation run, ended 2026-12-18 08:44 at
-  `605b16228` (`mutants.rolling/fmdl/result.json`): 40 missed, two of them timeouts. Sorted and
-  answered as `TCSURV`'s
-  - [ ] **sort** two searches on SWE-2 Flash Medium give each survivor its bucket with its evidence, and
-    the lead rules them
+- [~] **FMDLSURV** the survivors of `fmdl`'s whole-crate mutation run, ended 2026-12-18 08:44 at
+  `605b16228` (`mutants.rolling/fmdl/result.json`): 40 missed, nine of them timeouts. Sorted and
+  answered as `TCSURV`'s. The crate had no survivor left at its convergence of 2026-09-27; 36 of these
+  are the extra kinds added since (`normalize` and `order`, then `call`), which no earlier run of it made
+  - [x] **sort** 2026-12-18, with this line's commit: two searches on SWE-2 Flash Medium gave each
+    survivor its bucket with its evidence (`4cc-studio-temp/fmdlsurv/.tmp/fmdlsurv_{a,b}.findings.md`),
+    and the lead ruled them (`.tmp/lead/fmdlsurv_rulings.md`). 27 get a test. Seven are caught already:
+    each hangs its test. Six leave with their code: a write of zeros over zeros, and the split's
+    fallback for when nothing fits a component. Only a position copied over 63000 times with one bone
+    mapping reaches that fallback, which becomes an error
+  - [ ] **tests** [after sort] the tests and the code that goes, in two slices on SWE-2 Flash Medium,
+    each brief ready in its worktree under `4cc-studio-temp/sk_<slice>/.tmp/`, launched after `TCSURV`'s
+    - [ ] **fmdlsurv1** the reading and writing of the file (`format/`, `model/`)
+    - [ ] **fmdlsurv2** the mesh split, the vertex encoding and the anti-blur pass (`ops/`)
+  - [ ] **A1fmdlsurv** [after tests] Astra's round over the slices and the code that goes
 - [/] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
   `clippy::too_many_lines` at that threshold. 50 functions pass it today: 35 outside the tests,
   14 in them, most in the Save editor's, and one example
@@ -10712,7 +10725,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [ ] **s1uw1fixfix** [after S1a1uwidgets1fix] the round's fixes, a Flash slice: the preview's
             lines kept on the view, the recent files looked up again when the start page opens, two tests
             that pass on wrong code (the wide line, the preview's height), two tier tests on the cached
-            templates, three comments and the save decoder's error text
+            templates, three comments and the save decoder's error text. Its brief is ready,
+            `4cc-studio-temp/sk_s1uw1fixfix/.tmp/brief_s1uw1fixfix.md`, for a free slot after `tcsurv7`
           - [ ] **A2uwidgets1** [after s1uw1fixfix] Astra's next round on the surface, after the fixes'
             SWE-2 loop
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
