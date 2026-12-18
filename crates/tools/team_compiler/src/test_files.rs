@@ -220,4 +220,20 @@ mod tests {
             }
         }
     }
+
+    // A member who leaves a player folder empty would compile it with no portrait, and the
+    // game draws that player without one.
+    #[test]
+    fn an_empty_player_folder_is_given_a_portrait() {
+        let temp = scratch("empty_player_portrait");
+        let export = temp.path().join("co Full Spring");
+        fs::create_dir_all(export.join("Players/09 - Empty")).unwrap();
+
+        complete(&export, PesVersion::Pes21, &[]);
+
+        assert!(
+            export.join("Players/09 - Empty/portrait.dds").is_file(),
+            "Players/09 - Empty holds no portrait.dds"
+        );
+    }
 }

@@ -430,7 +430,7 @@ mod tests {
     use std::collections::BTreeMap;
     use std::path::PathBuf;
 
-    use studio_core::PipelineEvent;
+    use studio_core::{PipelineEvent, PipelineEventEnvelope};
 
     use super::*;
     use crate::templates::Templates;
@@ -975,5 +975,56 @@ mod tests {
             );
         }
         assert!(download.join("4cc_60_midcup.cpk").exists(), "kept");
+    }
+
+    /// Every envelope `events` holds once the call that sent them returned: at least one
+    /// `Message` finding among them (an empty stream would pass the time check vacuously),
+    /// and none carrying a time, since neither the preview nor the run is a `--timestamps`
+    /// one.
+    fn assert_findings_untimed(events: &crossbeam_channel::Receiver<PipelineEventEnvelope>) {
+        let sent: Vec<PipelineEventEnvelope> = events.try_iter().collect();
+        assert!(
+            sent.iter()
+                .any(|envelope| matches!(envelope.event, PipelineEvent::Message(_))),
+            "the call reported no finding"
+        );
+        assert!(
+            sent.iter().all(|envelope| envelope.made_at.is_none()),
+            "{sent:?}"
+        );
+    }
+
+    // The Upgrade DpFileList dialog shows the preview's findings beside what it would do; a time on
+    // them would be a seconds-since-start figure the dialog never asked for.
+    #[test]
+    fn the_upgrade_preview_s_findings_carry_no_time() {
+        let temp = scratch("upgrade_preview_no_time");
+        let download = temp.path().join("PES/download");
+        fs::create_dir_all(&download).unwrap();
+        // A `templates/` override is the one finding a preview can report.
+        let templates = temp.path().join("data/templates");
+        fs::create_dir_all(&templates).unwrap();
+        fs::write(templates.join("placeholder.cpk"), b"swapped").unwrap();
+        let (events_tx, events) = crossbeam_channel::unbounded();
+        let ctx = tool_context(temp.path(), "").with_events(events_tx);
+
+        preview(&download, &ctx).unwrap();
+
+        assert_findings_untimed(&events);
+    }
+
+    // The same dialog's confirmed run shows the upgrade's findings; a time on them would be
+    // a seconds-since-start figure the dialog never asked for.
+    #[test]
+    fn the_upgrade_s_findings_carry_no_time() {
+        let temp = scratch("upgrade_no_time");
+        let download = temp.path().join("PES/download");
+        install_pes17_full(&download);
+        let (events_tx, events) = crossbeam_channel::unbounded();
+        let ctx = tool_context(temp.path(), "").with_events(events_tx);
+
+        run(&download, false, &BTreeSet::new(), &ctx).unwrap();
+
+        assert_findings_untimed(&events);
     }
 }

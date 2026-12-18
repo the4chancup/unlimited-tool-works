@@ -141,4 +141,19 @@ mod tests {
             "{not_a_folder:#}"
         );
     }
+
+    // A shared folder compiled again under a new ID would keep its old one in the CPK's
+    // record, so the record would bill one folder for two IDs and a later Midcup compile
+    // would keep both.
+    #[test]
+    fn a_folder_given_a_new_id_leaves_its_old_one() {
+        let record = SharedIds {
+            boots: BTreeMap::from([(645, "Crocs".to_owned())]),
+            ..SharedIds::default()
+        };
+
+        let extended = record.extended(SharedKind::Boots, &[(700, "crocs".to_owned())]);
+
+        assert_eq!(extended.boots, BTreeMap::from([(700, "crocs".to_owned())]));
+    }
 }
