@@ -1392,7 +1392,7 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
 - **The medal tier.** A player the active ruleset recognizes as a medal tier has his Pos
   cell outlined inside its edge in the tier's colour, with the outline and colours of a
   starter's badge on the pitch ("A starter's badge", below), which also frames a position. Any other tier, a ruleset that
-  does not load, or none, gets no outline.
+  does not load, or none, gets no outline (SE-GUI-113).
 - **Editing, as in a spreadsheet.** Arrows and Tab move, and Page Up and Page Down by seven
   rows; Shift with an arrow, Shift+click or a drag selects a block. Typing replaces the value,
   and Enter or a move writes it into every selected cell that takes it, as one undo step: 88
@@ -4353,6 +4353,11 @@ SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
                 is drawn again; GIVEN the empty space clicked, WHEN 72206's Finishing is
                 Ctrl+clicked, or Shift+clicked, THEN it alone is selected; GIVEN every group hidden by the Show row's None and 72203's Pos
                 clicked, WHEN the space right of Pos is clicked THEN no cell is drawn selected
+SE-GUI-113 GIVEN the PES 17 save open on team 734 under the official rules, on Squad
+           WHEN the table is drawn once the players' medal tiers are read
+           THEN the Pos cell of each player the rules read as gold, silver or bronze is
+                outlined inside its edge in that tier's colour, and no other Pos cell is; WHEN
+                the Speed heading is clicked THEN each outline stays on its player's row
 SE-GUI-26  GIVEN two PES 21 saves and one PES 19 save under the test's Documents folder, the
                  PES 19 one the newest, no folder remembered from an earlier open, and one of
                  the three opened earlier in the session

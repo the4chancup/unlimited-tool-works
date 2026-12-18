@@ -103,7 +103,8 @@ each line saying what it waits on.
   (`sizes2alook`), its SWE-2 round owed.
 - The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
   the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
-  draft (`sqclearlook`); their SWE-2 round is owed.
+  draft (`sqclearlook`); their SWE-2 round is owed. The Pos cell outlined in a medal tier's colour
+  (`sqmedal`) is being built.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 round owed.
@@ -2714,13 +2715,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           test measures it against the table's edge, no longer the title's) (the maintainer, 2026-12-12; DECISIONS 2026-12-12;
           `.tmp/lead/right_margin_probe.py` measures the draft's). In the build only the table runs 6 points
           further; built in `sqclear`'s slice, SE-GUI-95 extended, merged with it
-        - [ ] **sqmedal** [after sqclear] the build's Pos cell outlined in the player's medal tier's colour, as a starter's badge
+        - [~] **sqmedal** the build's Pos cell outlined in the player's medal tier's colour, as a starter's badge
           on the pitch is (the maintainer, 2026-12-12, after the Name cell outlined first was too large; DECISIONS
-          2026-12-12; the plan's bullet "The medal tier"). Drafted in `save_editor.js` `squadTable`'s cells
+          2026-12-12; the plan's bullet "The medal tier", scenario SE-GUI-113). Drafted in `save_editor.js` `squadTable`'s cells
           (`.tmp/lead/medalbox/names_firefox.png`: team 701's four medal players' Pos cells outlined, two gold,
-          two bronze, by `.tmp/lead/squad_medal_box_probe.py`). Its build slice adds a
-          scenario clause. `Medal::colour`, in `team_widgets`' `tactics/mod.rs`, must turn public for the
-          table (`sizes2a`, which also changed that file, is merged)
+          two bronze, by `.tmp/lead/squad_medal_box_probe.py`). One SWE-2 Flash slice, briefed in
+          `4cc-studio-temp/sk_sqmedal` (`.tmp/brief_sqmedal.md` there): the Gameplan screen's held medals
+          shared with Squad through one helper, `Medal::colour` made public, the outline, its test and a help line
         - [x] **sqclear** the build: a click on the table's empty space clears the selection (the maintainer,
           2026-12-12; the plan's bullet "Clearing the selection", DECISIONS 2026-12-12). Drafted (`SQ.none`, the
           scroller's `onmousedown`, `squadKey`, `squadCopy`, `squadPaste`); `.tmp/lead/squad_empty_click_probe.py`
