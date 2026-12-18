@@ -567,7 +567,10 @@ field, custom check or new field that says it. Where VTLEditor reads a rule diff
 wiki, the ruleset follows the wiki and the row names the difference. Where the wiki says nothing
 and VTLEditor checks, the check stays: the Friendlies page links the cup's own editor, most likely
 a build of VTLEditor (its update for the cup matches the page rule for rule), so a team the
-ruleset passes and that editor fails would still be sent back to its member.
+ruleset passes and that editor fails would still be sent back to its member. Four such checks,
+where the editor holds a team to more than the pages say, are put to the cup's organizer, and
+each stays until the organizer rules on it: injury resistance, weak foot, which cards count
+toward the minimum of three, and the medals' name colours.
 
 It is verified as DBC7's is:
 
@@ -603,7 +606,7 @@ count, card list and A-position allowance below is the same in both. No row need
 | Fourteen trick cards free for everyone, One-Touch Pass and Pinpoint Crossing for non-medals too (`trick_array`, `nm_trick_array`) | VTL11's two `free_cards` specials with the page's lists: Double Touch, Dipping Shots, Rising Shots and Weighted Pass leave them, Scissors Feint, Sombrero, Step On Skill and Heel Trick join |
 | Fifteen skill cards in all, where the rules page allows eleven (the Friendlies page; `cardCount > 15`) | `max_skill_cards: 15` |
 | At most five COM styles, Trickster free for everyone, then 3, 2 and 1 free by tier (`com_trick_array`, `free_coms`) | `max_com_styles: 5`; a `free_cards` special for `trickster`, which takes Long Ranger's place; the tiers' `free.com` |
-| At least three cards (`regSkillCardsMin`, `medalSkillCardsMin`) | `min_cards: 3` |
+| At least three cards; VTLEditor counts only the skill cards that are not trick cards, each extra A position bought as one (`regSkillCardsMin`, `medalSkillCardsMin`), which the page does not say | `min_cards: 3`, which counts the same way, trick cards being free |
 | A non-medal has one extra A position free (`free_a = 2`) | `a_positions: 2` on both non-medal tiers |
 | A medal has any number of extra A positions free within his registered position's colour, blue (CB, LB, RB), green (DMF, CMF, LMF, RMF, AMF) or red (LWF, RWF, SS, CF); any other costs a card (`trickA`) | `a_positions: 1` on the medal tiers, and twelve specials, one per outfield position: a medal rated A there and registered at another position of the same colour gets `a_positions: 1` |
 | An extra A position past the allowance costs a non-free card | the card economy, as in VTL11 |

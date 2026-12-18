@@ -192,8 +192,9 @@ each line saying what it waits on.
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
   `conflict`'s round is ruled, ending its loop, and its closing fixes committed (`a1conflictfix`).
-  The VTL12 Friendlies ruleset's rules are compared with VTLEditor's and VTL11's (`VTL12F/cmp`), and
-  its data block is next (`VTL12F`).
+  The VTL12 Friendlies ruleset's rules are compared with VTLEditor's and VTL11's (`VTL12F/cmp`), four
+  of VTLEditor's checks the wiki does not state are put to the cup's organizer, and its data block
+  is being written (`VTL12F`, `data`).
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
@@ -3912,12 +3913,11 @@ and no phase closes with one outstanding.
       rather than at the next hour: the second Flash Max review before its first concern, the other two
       with findings written. Each is to be resumed on its session then (`.tmp/resume_{swe21,flashmax1,flashmax2}.sh`;
       sessions `little-painter`, `eastern-estimate`, `unleashed-mask`), all on Flash Max: SWE-2.1 is no
-      longer used, so its session goes on as a Flash Max review. The limit is a cap on use, not on
-      runs at once, and looks like a budget that ran out near 18:00 with a small allowance each hour
-      since: until Bonsai's meter (`FREELIMIT`, Bonsai's worklog) reads it, one free-model run goes at
-      a time, `resume_flashmax1.sh` first at 23:02, the slices of `a1tcsurvfix` and `a2uwidgets1fix`
-      after these reviews. The first two resumes ended with their findings grown (23:06, 23:15); the
-      third runs from 23:17 (log `…swe21.md.run3.log`)
+      longer used, so its session goes on as a Flash Max review. Resumed one at a time from 23:02,
+      all three ended with their findings grown (23:06, 23:15, 23:30, the last on its output limit
+      after its findings were written); the three are to be ruled. No meter of the free models' limit
+      is coming (Bonsai's `FREELIMIT` closed with no tool): runs are paced by hand again, a stopped
+      run resumed after the reset its refusal names
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
@@ -10094,7 +10094,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       written as the plan's "Coverage of the VTL12 Friendlies rules": the wiki and VTLEditor agree on
       every target, height, count, card list and A-position allowance; VTLEditor's checks of what the
       wiki leaves unstated stay (DECISIONS 2026-12-18); no new field
-    - [ ] **data** `rulesets/vtl12f.rhai`, the lead's by hand, with its fixtures; VTL10 to the tests;
+    - [ ] **organizer** the four checks VTLEditor makes beyond the pages (injury resistance, weak
+      foot, which cards count toward three, the medals' name colours), put to the cup's organizer:
+      the maintainer's questions page, card `vtl12f-stricter-editor`; until the answer, the data
+      block keeps them
+    - [~] **data** `rulesets/vtl12f.rhai`, the lead's by hand, with its fixtures; VTL10 to the tests;
       its review round reads the Coverage table beside it
     - [ ] **parity** the data block against VTLEditor's checker on PES 2021 saves
   - [ ] **PES21GAME** the Save editor fully tested against PES 2021 in the game (the maintainer,

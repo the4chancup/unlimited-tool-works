@@ -22667,3 +22667,15 @@ organizers send back. The specials say the rule with fields the schema has, wher
 need the interpreter, the Ruleset editor's form and a validation rule for one cup.
 Plan: `aatf_rules.md` "VTL12 Friendlies" and its new "Coverage of the VTL12 Friendlies rules"
 edited; worklog `REL010/VTL12F/cmp`.
+
+## 2026-12-18 — aatf — VTLEditor's checks stricter than the VTL12 pages go to the cup's organizer
+Decision (the maintainer): wherever VTLEditor holds a team to more than the Friendlies page, laid
+over the rules page, states, the question goes to the cup's organizer, unless its answer is
+obvious. Four are not: injury resistance 1, weak foot exactly 4/4, a minimum of three cards that
+leaves trick cards out, and a medal's name carrying his colour code (the page asks for medals to be
+designated without saying how, and their heights already tell them apart). The ruleset keeps the
+four checks until the organizer rules. An age from 15 to 50 is not asked: it is the game's own range.
+Why: a check the pages do not state is the organizer's to confirm, and keeping it meanwhile matches
+the editor members are checked with.
+Plan: `aatf_rules.md` "VTL12 Friendlies" edited; worklog `REL010/VTL12F`; the organizer's page is
+`vtl12f_rule_choices.html` in the workbook.
