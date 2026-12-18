@@ -50,10 +50,11 @@ each line saying what it waits on.
 - The places most likely to panic on a member's file (`PANICS`): each format's reader has run
   over its sample files cut short and with bytes changed, and none panicked; two places abort the
   process on a size field read unchecked. Their fix is merged (`fix`), its first review round
-  is ruled (`S1panicfix`) and its fixes are merged (`s1panicfixfix`); the second round is being
-  briefed (`S2panicfix`).
+  is ruled (`S1panicfix`) and its fixes are merged (`s1panicfixfix`).
 - The recipe that moves a long file's inline tests to a file of their own has its review round
   running (`S1movetool`).
+- Astra's round over the tests and exclusions that answer `export_grid`'s survivors has run, and
+  its report is being ruled (`A1egsurv`).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -3702,8 +3703,9 @@ and no phase closes with one outstanding.
       place, "Copied", title and findings' height (`detail.rs`), in seven tests. The lead dropped an eighth
       that repeated another's assertion. The lead's rerun: each of the 27 wrong versions failed its test,
       the crate's 125 tests pass, clippy and fmt clean
-  - [ ] **A1egsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
-    against the code
+  - [~] **A1egsurv** [after tests] Astra's round over the slices and the exclusions, each reason read
+    against the code; ran 2026-12-18 16:41 to 16:55 (`4cc-studio-temp/review_a1egsurv`), its report
+    being ruled
 - [~] **TCSURV** the survivors of `team_compiler`'s whole-crate mutation run of 2026-12-17 to 12-18, at
   `a57457089` (`mutants.rolling/team_compiler/result.json`, ended 08:05): 97 missed, one of them a timeout.
   Sorted and answered as `EGSURV`'s. It replaces `08AECSURV`'s part in this crate. The run before it, of
@@ -3783,7 +3785,7 @@ and no phase closes with one outstanding.
     clippy failed on `fmdl`
   - [ ] **S1fncap** [after lint] its one SWE-2 round (the lints' settings, the attributes and the
     CONTRIBUTING line): briefed, `4cc-studio-temp/review_s1fncap/.tmp/s1fncap_brief.md`, after
-    `S1movetool`'s round (rounds run one after another: `accounts.md`, the free models' hourly limit)
+    `S2panicfix`'s round (rounds run one after another: `accounts.md`, the free models' hourly limit)
 - [~] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
   DECISIONS that day). Shipped code indexes a slice without a check in 1,886 places
   (`clippy::indexing_slicing`, in `.tmp/lead/clippy60/out.json`), most in `fmdl`, `pes_savefile`, `model_convert`,
@@ -3834,8 +3836,10 @@ and no phase closes with one outstanding.
       refused. The CHANGELOG lines moved to Fixes. The lead's rerun: each of six wrong versions of
       the check failed its test (`.tmp/lead/perturb_panicfixfix.py`), `ftex`'s 54 tests pass, clippy
       and fmt clean
-    - [~] **S2panicfix** [after s1panicfixfix] the second SWE-2 round, owed by the first's five accepted
-      with real inputs; then Astra's round (shipped code)
+    - [/] **S2panicfix** [after s1panicfixfix] the second SWE-2 round, owed by the first's five accepted
+      with real inputs; then Astra's round (shipped code). Briefed
+      (`4cc-studio-temp/review_panicfix2/.tmp/s2panicfix_brief.md`); it starts when `S1movetool`'s
+      round ends, before `S1fncap`'s, since it reviews shipped code
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
