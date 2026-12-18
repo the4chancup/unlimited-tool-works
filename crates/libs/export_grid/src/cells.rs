@@ -711,6 +711,13 @@ mod tests {
             size_fill(SizeKind::Player, 25 * mb, colours),
             Color32::from_rgb(228, 119, 53)
         );
+        // 15 MB blends green to amber at t = ln(15/10) / ln(20/10) ≈ 0.585:
+        // r = 63·(1−t) + 210·t ≈ 149.0 → 149, g = 185 − 32·t ≈ 166.3 → 166,
+        // b = 80 − 46·t ≈ 53.1 → 53. A linear blend gives t = 0.5, well off.
+        assert_eq!(
+            size_fill(SizeKind::Player, 15 * mb, colours),
+            Color32::from_rgb(149, 166, 53)
+        );
         // And the megabyte is 1,048,576 bytes: 10,000,000 bytes is under 10 MiB.
         assert_eq!(
             size_fill(SizeKind::Player, 10_000_000, colours),
