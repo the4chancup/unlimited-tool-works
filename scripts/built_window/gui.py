@@ -16,7 +16,8 @@ Usage:
   gui.py close                        WM_CLOSE to the app's window (never kill it)
   gui.py shot OUT.png                 one PrintWindow capture of the client area
   gui.py wshot OUT.png                the whole window, its title bar included
-  gui.py click X,Y [X,Y ...]          left clicks (posted)
+  gui.py click X,Y [X,Y ...]          left clicks (posted); a point written ctrl+X,Y or
+                                      shift+X,Y clicks with that key held
   gui.py move X,Y                     the real pointer to a point (hover; takes the foreground)
   gui.py drag X1,Y1 X2,Y2 [OUT.png]   press, move in 20 steps, release (posted); with OUT.png,
                                       a capture while still held (what shows before a drop),
@@ -41,6 +42,7 @@ Usage:
 
 With two windows of the copy open, UTW_PID=<pid> picks the one each command acts on.
 """
+import contextlib
 import ctypes
 import ctypes.wintypes as wt
 import os
@@ -59,6 +61,8 @@ WM_KEYDOWN, WM_KEYUP, WM_CHAR = 0x0100, 0x0101, 0x0102
 WM_MOUSEMOVE, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEWHEEL = 0x0200, 0x0201, 0x0202, 0x020A
 WM_MOUSEHWHEEL = 0x020E
 MK_LBUTTON = 0x0001
+# A click's own flags for the modifiers held with it, by virtual key (shift, ctrl).
+MK_HELD = {0x10: 0x0004, 0x11: 0x0008}
 user32.WindowFromPoint.argtypes = [wt.POINT]
 user32.WindowFromPoint.restype = wt.HWND
 user32.GetAncestor.argtypes = [wt.HWND, wt.UINT]
@@ -157,10 +161,15 @@ def post_pointer_at(lparam, buttons=0):
 
 
 def post_click(arg):
-    lparam = client_point(arg)
-    post_pointer_at(lparam)
-    user32.PostMessageW(HWND, WM_LBUTTONDOWN, MK_LBUTTON, lparam)
-    user32.PostMessageW(HWND, WM_LBUTTONUP, 0, lparam)
+    """A left click at `X,Y`; written `ctrl+X,Y` or `shift+X,Y`, with that modifier held."""
+    *mods, point = arg.split("+")
+    codes = [KEYS[m] for m in mods]
+    flags = sum(MK_HELD[code] for code in codes)
+    lparam = client_point(point)
+    with held(codes) if codes else contextlib.nullcontext():
+        post_pointer_at(lparam, flags)
+        user32.PostMessageW(HWND, WM_LBUTTONDOWN, MK_LBUTTON | flags, lparam)
+        user32.PostMessageW(HWND, WM_LBUTTONUP, flags, lparam)
     time.sleep(0.6)
 
 
@@ -239,33 +248,40 @@ EXTENDED = {0x2E, 0x24, 0x23, 0x21, 0x22, 0x25, 0x26, 0x27, 0x28}
 MODIFIERS = {0x11: 0xA2, 0x10: 0xA0, 0x12: 0xA4}
 
 
-def keys(chord):
-    """Post the chord's key to the app's window. Its modifiers are marked held in the app's
-    keyboard state alone: this thread joins the app's input thread (the two then share one
-    keyboard state), sets the state, and puts it back once the app has read the keys."""
-    codes = [KEYS.get(k) or ord(k.upper()) for k in chord.split("+")]
+@contextlib.contextmanager
+def held(codes):
+    """The modifiers among `codes` marked held in the app's keyboard state alone, while the
+    input posted inside reaches the app: this thread joins the app's input thread (the two then
+    share one keyboard state), sets the state, and puts it back once the app has read it."""
     app_thread = user32.GetWindowThreadProcessId(HWND, None)
     own = kernel32.GetCurrentThreadId()
     assert user32.AttachThreadInput(own, app_thread, True), "AttachThreadInput refused"
     saved = (ctypes.c_ubyte * 256)()
     user32.GetKeyboardState(saved)
     try:
-        held = (ctypes.c_ubyte * 256)(*saved)
+        state = (ctypes.c_ubyte * 256)(*saved)
         for code in codes:
             if code in MODIFIERS:
-                held[code] = held[MODIFIERS[code]] = 0x80
-        user32.SetKeyboardState(held)
+                state[code] = state[MODIFIERS[code]] = 0x80
+        user32.SetKeyboardState(state)
+        yield
+        time.sleep(0.5)
+    finally:
+        user32.SetKeyboardState(saved)
+        user32.AttachThreadInput(own, app_thread, False)
+    time.sleep(0.2)
+
+
+def keys(chord):
+    """Post the chord's key to the app's window, its modifiers held (`held`)."""
+    codes = [KEYS.get(k) or ord(k.upper()) for k in chord.split("+")]
+    with held(codes):
         plain = [code for code in codes if code not in MODIFIERS]
         for message, order, up in ((WM_KEYDOWN, plain, 0), (WM_KEYUP, plain[::-1], 3 << 30)):
             for code in order:
                 scan = user32.MapVirtualKeyW(code, 0)  # MAPVK_VK_TO_VSC
                 extended = (1 << 24) if code in EXTENDED else 0
                 user32.PostMessageW(HWND, message, code, (scan << 16) | extended | up | 1)
-        time.sleep(0.5)
-    finally:
-        user32.SetKeyboardState(saved)
-        user32.AttachThreadInput(own, app_thread, False)
-    time.sleep(0.2)
     print(f"sent {chord}")
 
 
