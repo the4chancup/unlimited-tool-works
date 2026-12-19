@@ -128,7 +128,7 @@ boots_id = ""                   # "" = default (fpc_on: hidden; fpc_off: 0; no m
 gloves_id = ""                  # "" = default (fpc_on: hidden; fpc_off: 0; no marker: 0, or the save's ID in a Midcup export); 0 to 100, a stock gloves model (0 = normal hands); ignored when the folder has gloves models or a gloves link (pre-Fox face.xml gloves do not count)
 
 [appearance]
-skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+skin_color = "light"            # "white" (not PES 21), "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 
 [appearance.physique]
 neck_length = 0                 # -7 to 7
@@ -398,11 +398,19 @@ in-game hair ranges were measured on PES 21 and are assumed for 16 to 20.
 The parser checks a value against the **widest** range of a key (a PES 16 file may legitimately
 be compiled for PES 21). The per-version narrowing is the compiler's finding at compile time, when
 the target version is known (`settings_value_out_of_range`). The value is then written as the
-key's default: 0 for a face type, the template's value for a motion, and `"light"` for a
-`"custom"` skin the target lacks. A cross-version player conversion resets a face type the
-same way (`spec/pes_savefile/operations.md` "Cross-version player conversion"). The finding gives
-the value as the file wrote it (`"custom"`, or a number's digits) and the range as the version
-has it (the seven names left, for the skin).
+key's default: 0 for a face type, the template's value for a motion, and `"light"` for a skin
+colour the target lacks (`"custom"` after PES 17, `"white"` on PES 21). A cross-version player
+conversion resets a face type and a skin colour the same way (`spec/pes_savefile/operations.md`
+"Cross-version player conversion"). The finding gives the value as the file wrote it (`"custom"`,
+or a number's digits) and the range as the version has it (for the skin, the names it keeps).
+
+**PES 21 has no White skin.** Its skin colours are 1 to 6, Light to Black, and no player in the
+game's own data holds 0. A stored 0, `"white"`, which PES 19 draws as white skin, draws on PES 21
+the same body and face as Light, while Edit mode's Skin Colour row shows a black swatch. So
+`"white"` is a skin PES 21 lacks, as `"custom"` is after PES 17, and the Save editor's skin row
+for a PES 21 save draws Light to Black. Writing 0 as authored would ask for a skin the game does
+not draw, and show the member a black swatch for it. PES 18 and 20 keep `"white"` until a look in
+their Edit mode shows otherwise.
 
 The value is not written as authored, because a motion beyond the target's range may not fit its
 field's bits (PES 18's two for `hunching_dribbling`), and one that fits is shown as the list's top

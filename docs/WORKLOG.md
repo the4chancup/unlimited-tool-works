@@ -202,8 +202,8 @@ each line saying what it waits on.
   all next (`fix`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
   what it writes has been seen in game on PES 2019 only. The PES 2021 read-back is done
   (`readback`): of 696 values the game shows, one differs, the skin colour `white`. PES 2021 draws
-  it as Light under a black swatch (`skin0`), so on PES 2021 it is to be written as Light; that
-  slice is under way (`skin0fix`). The
+  it as Light under a black swatch (`skin0`), so on PES 2021 it is now written as Light
+  (`skin0fix`), its SWE-2 round owed. The
   tactics read-back is done too (`tactics`): of the 144 values set apart, 134 show as written and
   none differs.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
@@ -10372,16 +10372,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         bare arms and legs); its notes and shots are `rb/skinrun/skin0.md` and `rb/skinrun/shots/`
         (`s04_strip_zoom.png` beside `s05_strip_zoom.png`). The live save was put back (`f23b28df…`).
         Ruled (DECISIONS 2026-12-19): on PES 21, `"white"` is a skin the version lacks
-        - [~] **skin0fix** the ruling built: the compiler's `settings_value_out_of_range` and
-          `"light"` for `"white"` on PES 21, the Save editor's PES 21 skin list without it, an
-          import's `import_value_capped` (plan `aesthetics_export/settings_toml.md` "Player settings
-          in exports (settings.toml)"). Its draft is done (`save_editor.js`, `lacksSkin`): a PES 21
-          player's Skin row shows six swatches, PES 17's its eight unchanged
-          (`.tmp/vet/skin0_pes21.html`, `skin0_pes17.html`). The skin's list per version is one slice
-          of `SettingKey::version_kind`, which the three read; the template's comment marks `"white"`
-          "(not PES 21)". On Flash since 09:54 in `4cc-studio-temp/sk_skin0fix` (brief
-          `.tmp/brief_skin0fix.md` there); the spec, the draft's comment and the plan's move to the
-          spec are the lead's at the merge
+        - [x] **skin0fix** 2026-12-19, `9b888a3eb` merged `a3bf13fb5`: the ruling built, from one list,
+          the skin's per version in `SettingKey::version_kind` (`Kind::Labels` gains `first`): the
+          compiler's `settings_value_out_of_range` and `"light"` for `"white"` on PES 21, the Save
+          editor's PES 21 skin row without it (`lacksSkin` in the draft), an import's
+          `import_value_capped`; the spec, the template's comment and a CHANGELOG line. SWE-2 Flash
+          Medium, 09:54 to 10:31 in `4cc-studio-temp/sk_skin0fix`, landed first time, its twelve wrong
+          versions red. One test's tolerated refusals gained `UnknownLabel`: a PES 21 fixture player
+          stores skin 0, which a patch of his own settings now carries as `"white"`
+          - [ ] **S1skin0fix** its SWE-2 round (shipped code), over `a3bf13fb5`
     - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is

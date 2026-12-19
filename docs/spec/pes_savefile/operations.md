@@ -68,7 +68,8 @@ Key by key, on a document from another version:
 - each of these three comes with a `Capped` note:
   - a motion past the target's top is written as the top (below);
   - a face type past `schema::limits::face_type_cap(to, field)` is reset to 0, not clamped;
-  - skin 7 is reset to 1 when `fpc::custom_skin_available(to)` is false.
+  - a skin colour the target lacks (`SettingKey::version_kind`: 7 after PES 17, 0 on PES 21) is
+    reset to 1.
 
 A 16 → 17 import therefore keeps a partial-hide FPC player's custom skin. Both converters reset
 it unconditionally, but each of their directions has a no-custom-skin side. The reference
@@ -651,8 +652,8 @@ pub enum ImportNote {
     /// A label the target version cannot encode (a PES 18 instruction into 17, a style the
     /// target's list lacks); written as `off`/the list's rule.
     NotEncodable { path: String, label: String },
-    /// A face type above the target's cap (reset to 0, the 2.17f rule), a custom skin into a
-    /// version without one (reset to `"light"`), or a motion above the target's top; `from`
+    /// A face type above the target's cap (reset to 0, the 2.17f rule), a skin colour the
+    /// target lacks (reset to `"light"`), or a motion above the target's top; `from`
     /// and `to` are the document's TOML text (`"custom"`, a one-based motion's shown number).
     Capped { path: String, from: String, to: String },
     /// A `[players.NN]` whose target roster slot is empty; skipped.
