@@ -62,7 +62,7 @@ each line saying what it waits on.
   (`S1skin0fix`).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round ruled (`S1cancelstop`), its fixes merged (`cancelstopfix`) and its second round under way (`S2cancelstop`),
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
-  look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
+  look taken (`closelook2`) and its SWE-2 round under way (`S1close`); the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
@@ -936,8 +936,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            given only the draft's capture and two goals chose right for both; it paused over what "Cancel"
            acts on, wondered about half-written files, and missed a "close when done" choice (proposal P81).
            Its answers are on the UI decisions card `compile-close-prompt`; nothing changed unasked
-         - [ ] **S1close** its SWE-2 round (shipped code), joined to `S1cancelstop`'s parts if they have
-           not started
+         - [~] **S1close** its SWE-2 round (shipped code), with `S1stripclose` as its part B, both over the
+           prompt as it now stands in `studio_core`, in `4cc-studio-temp/review_s1close` at `452024a5d`,
+           rulings in its `.tmp/duck_rulings.md`. Part A, the Compiler's prompt and the shared widget
+           (`.tmp/s1close_a.md`), started 2026-12-19 11:14 on Flash Max (citation audit 0 new)
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
        code 0 when `quick_compile_close_on_success` is on (TC-GUI-18, ST-RUN-03), the setting's row in the
        Compiler's settings section. Merged 2026-12-13 (`sk/autorun`, `1daa1688c`): Opus, landed first time;
@@ -10831,7 +10833,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `.tmp/lead_rulings.md` there). The crate's tests, the Compiler's close tests, clippy and fmt pass on my
         re-run (`.tmp/lead_verify.log` there). Its look beside `d_close.png` taken in `testbuild`'s walk:
         the prompt matches (`.tmp/lead/testbuild_walk/15_close_prompt.png`)
-        - [ ] **S1stripclose** its SWE-2 loop's first round (shipped code), then Astra's
+        - [ ] **S1stripclose** its SWE-2 loop's first round (shipped code), then Astra's: `S1close`'s part B,
+          briefed (`4cc-studio-temp/review_s1close/.tmp/s1close_b.md`), to start once Devin sessions free up
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
     - [ ] **finish** the referee export's row, drafted first (8.17b), the loose switch's dialog, the
