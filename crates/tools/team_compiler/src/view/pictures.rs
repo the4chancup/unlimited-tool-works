@@ -184,6 +184,8 @@ fn small_enough(decoded: &dds_convert::Decoded) -> anyhow::Result<(Vec<u8>, u32,
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::{Duration, Instant};
 
     use dds_convert::BlockCodec;
@@ -328,12 +330,18 @@ mod tests {
         // 1000 × 500: mip 1 is 500 × 250, the last with a side of 256 or more.
         let (pixels, width, height) = small_enough(&solid_decoded(1000, 500)).unwrap();
         assert_eq!((width, height), (256, 128));
+        assert_eq!(pixels.len(), 256 * 128 * 4);
         assert!(all_of(&pixels, mip_colour(1)), "mip 1's colour");
+        // 1024 × 512: mip 2 is 256 × 128, a side of exactly 256 still long enough.
+        let (pixels, width, height) = small_enough(&solid_decoded(1024, 512)).unwrap();
+        assert_eq!((width, height), (256, 128));
+        assert_eq!(pixels.len(), 256 * 128 * 4);
+        assert!(all_of(&pixels, mip_colour(2)), "mip 2's colour");
     }
 
     // A tall picture's mip is picked by its height as much as its width: 100 × 1000's
-    // mip 1 is 50 × 500, scaled to 26 × 256 — a pick by the longer side alone would take
-    // a squarer mip and stretch it.
+    // mip 1 is 50 × 500, scaled to 26 × 256 — a pick by width alone would find no mip
+    // 256 wide and take mip 0's pixels instead.
     #[test]
     fn a_tall_picture_takes_the_mip_its_height_picks() {
         let (pixels, width, height) = small_enough(&solid_decoded(100, 1000)).unwrap();
@@ -353,37 +361,37 @@ mod tests {
     }
 
     // Once the worker has answered, the context is asked for a repaint: without the ask
-    // the window would keep showing the empty box until something else woke it. The ask's
-    // recorded cause names this file (`request_repaint` is `track_caller`); a frame moves
-    // the asks of the pass before into `repaint_causes`.
+    // the window would keep showing the empty box until something else woke it. The ask
+    // is seen as it happens, before the answer is received, so an ask made only when a
+    // frame receives the answer cannot pass for the worker's.
     #[test]
     fn a_picture_s_answer_asks_for_a_repaint() {
         let temp = scratch("pictures_repaint");
         let export = temp.path();
         let ctx = egui::Context::default();
+        let asks = Arc::new(AtomicUsize::new(0));
+        let seen = asks.clone();
+        ctx.set_repaint_observer(move |_| {
+            seen.fetch_add(1, Ordering::Relaxed);
+        });
         let mut pictures = Pictures::default();
         fs::write(export.join("logo.png"), png(8, 8)).unwrap();
         let file = picture(export, "logo.png");
         pictures.texture(&ctx, &file);
-        answered(&mut pictures, &ctx, &[&file]);
-        // A hang guard of 120 s, not a speed bound.
+        // A hang guard of 120 s, not a speed bound. `receive` has not run, so the only
+        // repaint this context can be asked for is the worker's, sent after its answer.
         let deadline = Instant::now() + Duration::from_secs(120);
-        loop {
-            let mut output = ctx.run_ui(egui::RawInput::default(), |_| {});
-            // No painter here: the uploaded texture's delta is dropped unapplied.
-            output.textures_delta.clear();
-            let asked = ctx
-                .repaint_causes()
-                .iter()
-                .any(|cause| cause.file.replace('\\', "/").ends_with("view/pictures.rs"));
-            if asked {
-                return;
-            }
+        while asks.load(Ordering::Relaxed) == 0 {
             assert!(
                 Instant::now() < deadline,
                 "the answer asked for no repaint in 120 s"
             );
             std::thread::sleep(Duration::from_millis(10));
         }
+        pictures.receive(&ctx);
+        assert!(
+            pictures.texture(&ctx, &file).is_some(),
+            "the answer was already queued when the repaint was asked"
+        );
     }
 }

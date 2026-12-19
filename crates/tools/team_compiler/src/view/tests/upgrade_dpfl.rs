@@ -1078,43 +1078,35 @@ fn the_dropped_list_names_draw_in_the_monospace_font() {
     }
 }
 
+/// The dialog over a preview of thirteen `name_N.cpk` → `official_N.cpk` renames —
+/// enough to overflow the list's box — and `dropped` dropped CPKs of 6.1 KiB each,
+/// drawn for three frames (a fresh modal's first is a sizing pass): the dialog, the
+/// window and the last frame's nodes.
+fn overflowing_renames(dropped: usize) -> (DpflDialog, Headless, Vec<accesskit::Node>) {
+    dialog_window(
+        Preview {
+            renames: (1..=13)
+                .map(|n| (format!("name_{n}.cpk"), format!("official_{n}.cpk")))
+                .collect(),
+            placeholders: 0,
+            dropped: (1..=dropped)
+                .map(|n| (format!("dropped_{n}.cpk"), Some(6272)))
+                .collect(),
+            up_to_date: false,
+            replaces_list: true,
+        },
+        PathBuf::from("download"),
+        &[Vec::new(), Vec::new(), Vec::new()],
+    )
+}
+
 // The two lists sit in `list_box`es under the dialog's one parent: each scrolls on its
 // own, or the shorter dropped list would clamp the renames' offset back to the top.
 #[test]
 fn the_renames_list_scrolls_to_its_last_row() {
     // 13 renames overflow `LIST_HEIGHT`; 5 dropped entries fit inside it.
-    let preview = Preview {
-        renames: (1..=13)
-            .map(|n| (format!("name_{n}.cpk"), format!("official_{n}.cpk")))
-            .collect(),
-        placeholders: 0,
-        dropped: (1..=5)
-            .map(|n| (format!("dropped_{n}.cpk"), Some(6272)))
-            .collect(),
-        up_to_date: false,
-        replaces_list: true,
-    };
-    let (mut dialog, mut window, nodes) = dialog_window(
-        preview,
-        PathBuf::from("download"),
-        &[Vec::new(), Vec::new(), Vec::new()],
-    );
-    // The renames list's box: the extreme-background rect the header row sits in.
-    let header = cell_rect(&nodes, "Current name");
-    let background = window
-        .ctx
-        .style_of(window.ctx.theme())
-        .visuals
-        .extreme_bg_color;
-    let renames_box = window
-        .shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(shape) if shape.fill == background => Some(shape.rect),
-            _ => None,
-        })
-        .find(|rect| rect.contains(header.center()))
-        .expect("the renames list's box");
+    let (mut dialog, mut window, nodes) = overflowing_renames(5);
+    let renames_box = list_box_rect(&window, &nodes, "Current name");
     let last = cell_rect(&nodes, "name_13.cpk");
     assert!(
         !renames_box.contains(last.center()),
@@ -1172,8 +1164,10 @@ fn list_box_rect(window: &Headless, nodes: &[accesskit::Node], text: &str) -> eg
 }
 
 // Two parts of the preview stand a sentence gap apart, and nothing stands above the
-// first: the renames table starts right under the title, and the placeholders'
-// sentence a sentence's gap under the table, as the paragraphs do.
+// first: the replacement paragraph starts right under the title, and the
+// placeholders' sentence a sentence's gap under the renames table, as the paragraphs
+// do. Over an official list with placeholders alone, their sentence is the first part
+// and starts right under the title too.
 #[test]
 fn the_dialog_s_parts_stand_a_sentence_gap_apart_with_none_above_the_first() {
     let (_, window, nodes) = dialog_window(
@@ -1182,12 +1176,12 @@ fn the_dialog_s_parts_stand_a_sentence_gap_apart_with_none_above_the_first() {
             placeholders: 1,
             dropped: Vec::new(),
             up_to_date: false,
-            replaces_list: false,
+            replaces_list: true,
         },
         PathBuf::from("download"),
         &[Vec::new(), Vec::new(), Vec::new()],
     );
-    let bounds_of = |find: &dyn Fn(&accesskit::Node) -> bool| {
+    let bounds_of = |nodes: &[accesskit::Node], find: &dyn Fn(&accesskit::Node) -> bool| {
         nodes
             .iter()
             .find(|node| find(node))
@@ -1197,22 +1191,24 @@ fn the_dialog_s_parts_stand_a_sentence_gap_apart_with_none_above_the_first() {
     // The body's first text stands TITLE_SPACING (12 points) under the title's row,
     // the gap `modal`'s `titled_body` leaves; a gap added above the first part would
     // push it down by a sentence's spacing.
-    let title = bounds_of(&|node| {
-        node.role() == accesskit::Role::Label && node.value() == Some("Upgrade DpFileList")
-    });
-    let first = bounds_of(&|node| {
-        node.value()
-            .is_some_and(|text| text.starts_with("Renamed to its official name"))
-    });
-    assert!(
-        (first.y0 - title.y1 - 12.0).abs() <= 0.5,
-        "the first part's top is the body's, 12 under the title: {} vs {}",
-        first.y0,
-        title.y1
-    );
+    let first_part_under_title = |nodes: &[accesskit::Node], first: &str| {
+        let title = bounds_of(nodes, &|node| {
+            node.role() == accesskit::Role::Label && node.value() == Some("Upgrade DpFileList")
+        });
+        let part = bounds_of(nodes, &|node| {
+            node.value().is_some_and(|text| text.starts_with(first))
+        });
+        assert!(
+            (part.y0 - title.y1 - 12.0).abs() <= 0.5,
+            "{first:?}, the first part, tops the body, 12 under the title: {} vs {}",
+            part.y0,
+            title.y1
+        );
+    };
+    first_part_under_title(&nodes, "Upgrade replaces");
     // `modal_sentence_gap` tops the item spacing up to SENTENCE_SPACING (8 points)
     // between two parts shown.
-    let placeholders = bounds_of(&|node| {
+    let placeholders = bounds_of(&nodes, &|node| {
         node.value()
             .is_some_and(|text| text.starts_with("An empty placeholder"))
     });
@@ -1223,6 +1219,15 @@ fn the_dialog_s_parts_stand_a_sentence_gap_apart_with_none_above_the_first() {
         placeholders.y0,
         renames_box.bottom()
     );
+
+    let official = dialog_nodes(Preview {
+        renames: Vec::new(),
+        placeholders: 1,
+        dropped: Vec::new(),
+        up_to_date: false,
+        replaces_list: false,
+    });
+    first_part_under_title(&official, "An empty placeholder");
 }
 
 // The second column of the renames table starts one column gap past the widest
@@ -1230,51 +1235,64 @@ fn the_dialog_s_parts_stand_a_sentence_gap_apart_with_none_above_the_first() {
 // the official names line up under each other whatever the current names' lengths.
 #[test]
 fn the_renames_table_s_second_column_starts_one_gap_past_its_widest_first_cell() {
-    let current = [
-        "4cc_38_balls.cpk",
-        "4cc_60_midcup.cpk",
-        "4cc_123456789_abcdef.cpk",
-    ];
-    let official = [
-        "4cc_16_balls.cpk",
-        "4cc_17_teams.cpk",
-        "4cc_18_referees.cpk",
-    ];
-    let nodes = dialog_nodes(Preview {
-        renames: current
-            .iter()
-            .copied()
-            .zip(official.iter().copied())
-            .map(|(from, to)| (from.to_owned(), to.to_owned()))
-            .collect(),
-        placeholders: 0,
-        dropped: Vec::new(),
-        up_to_date: false,
-        replaces_list: false,
-    });
+    for (current, official) in [
+        // The widest current name between shorter ones.
+        (
+            [
+                "4cc_38_balls.cpk",
+                "4cc_123456789_abcdef.cpk",
+                "4cc_60_midcup.cpk",
+            ]
+            .as_slice(),
+            [
+                "4cc_16_balls.cpk",
+                "4cc_18_referees.cpk",
+                "4cc_17_teams.cpk",
+            ]
+            .as_slice(),
+        ),
+        // Names shorter than the header's: "Current name" is the widest first cell.
+        (
+            ["a.cpk", "bb.cpk", "ccc.cpk"].as_slice(),
+            ["x.cpk", "yy.cpk", "zzz.cpk"].as_slice(),
+        ),
+    ] {
+        let nodes = dialog_nodes(Preview {
+            renames: current
+                .iter()
+                .copied()
+                .zip(official.iter().copied())
+                .map(|(from, to)| (from.to_owned(), to.to_owned()))
+                .collect(),
+            placeholders: 0,
+            dropped: Vec::new(),
+            up_to_date: false,
+            replaces_list: true,
+        });
 
-    let widest_right = ["Current name"]
-        .into_iter()
-        .chain(current.iter().copied())
-        .map(|text| cell_rect(&nodes, text).max.x)
-        .fold(f32::NEG_INFINITY, f32::max);
-    let seconds: Vec<f32> = ["Official name"]
-        .into_iter()
-        .chain(official.iter().copied())
-        .map(|text| cell_rect(&nodes, text).min.x)
-        .collect();
-    assert!(
-        seconds
-            .windows(2)
-            .all(|pair| (pair[0] - pair[1]).abs() <= 0.5),
-        "the second column starts at one x: {seconds:?}"
-    );
-    assert!(
-        (seconds[0] - widest_right - 8.0).abs() <= 0.5,
-        "one column gap past the widest first cell: {} vs {}",
-        seconds[0],
-        widest_right
-    );
+        let widest_right = ["Current name"]
+            .into_iter()
+            .chain(current.iter().copied())
+            .map(|text| cell_rect(&nodes, text).max.x)
+            .fold(f32::NEG_INFINITY, f32::max);
+        let seconds: Vec<f32> = ["Official name"]
+            .into_iter()
+            .chain(official.iter().copied())
+            .map(|text| cell_rect(&nodes, text).min.x)
+            .collect();
+        assert!(
+            seconds
+                .windows(2)
+                .all(|pair| (pair[0] - pair[1]).abs() <= 0.5),
+            "the second column starts at one x: {seconds:?}"
+        );
+        assert!(
+            (seconds[0] - widest_right - 8.0).abs() <= 0.5,
+            "one column gap past the widest first cell: {} vs {}",
+            seconds[0],
+            widest_right
+        );
+    }
 }
 
 // With enough renames to scroll, the renames list's box is the list height tall:
@@ -1282,19 +1300,7 @@ fn the_renames_table_s_second_column_starts_one_gap_past_its_widest_first_cell()
 // that plus the frame's margins.
 #[test]
 fn the_renames_list_with_its_header_is_the_list_height_tall() {
-    let (_, window, nodes) = dialog_window(
-        Preview {
-            renames: (1..=13)
-                .map(|n| (format!("name_{n}.cpk"), format!("official_{n}.cpk")))
-                .collect(),
-            placeholders: 0,
-            dropped: Vec::new(),
-            up_to_date: false,
-            replaces_list: false,
-        },
-        PathBuf::from("download"),
-        &[Vec::new(), Vec::new(), Vec::new()],
-    );
+    let (_, window, nodes) = overflowing_renames(0);
     let renames_box = list_box_rect(&window, &nodes, "Current name");
     assert!(
         !renames_box.contains(cell_rect(&nodes, "name_13.cpk").center()),
@@ -1324,7 +1330,7 @@ fn the_renames_table_s_header_is_proportional_and_its_names_monospace() {
             placeholders: 0,
             dropped: Vec::new(),
             up_to_date: false,
-            replaces_list: false,
+            replaces_list: true,
         },
         PathBuf::from("download"),
         &[Vec::new(), Vec::new(), Vec::new()],

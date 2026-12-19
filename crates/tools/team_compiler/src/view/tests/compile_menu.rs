@@ -13,21 +13,6 @@ const UNSERVED_TIP: &str = "No runtime serves sideloaded files on PES 2015 and 2
 /// Its hover text while one does: where the sideloaded files are unpacked.
 const SERVED_TIP: &str = "Unpacked into the game folder's livecpk";
 
-/// The bare view's frame over `log` and `detail`, for `click_on`: one frame with the
-/// events it is given, its nodes returned.
-fn view_frame<'a>(
-    ctx: &'a ToolContext,
-    log: &'a RunLog,
-    panel: &'a mut LogPanel,
-    detail: &'a mut GridDetail,
-) -> impl FnMut(&mut Headless, Vec<egui::Event>) -> Vec<accesskit::Node> + 'a {
-    move |window, events| {
-        window
-            .frame(events, |ui| show(ui, ctx, log, panel, &[], false, detail))
-            .1
-    }
-}
-
 /// The arrow clicked once: the nodes of the frame the click leaves, the mode list
 /// drawn open over the toolbar.
 fn open_mode_menu(

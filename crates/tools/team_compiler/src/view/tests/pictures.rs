@@ -451,12 +451,16 @@ fn top_paths(top: &TopBox) -> Vec<Option<&str>> {
     }
 }
 
-/// Copies the tracer `.zip` fixture in as `root`'s `/co/` export and unzips it under
-/// another team's name, as `/a/`'s folder.
-fn zip_and_folder(root: &Path) {
+/// Copies the tracer `.zip` fixture in as `root`'s `/co/` export, its archive spelled
+/// `spelling`, and unzips it under another team's name, as `/a/`'s folder.
+fn zip_and_folder(root: &Path, spelling: &str) {
     let fixture =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources/egg Midcup Tracer.zip");
-    fs::copy(&fixture, root.join("exports/co Midcup Tracer.zip")).unwrap();
+    fs::copy(
+        &fixture,
+        root.join(format!("exports/co Midcup Tracer.{spelling}")),
+    )
+    .unwrap();
     unzip(&fixture, &root.join("exports/a Midcup Tracer"));
 }
 
@@ -468,7 +472,7 @@ fn a_zip_export_s_cells_show_the_folder_form_s_states() {
     let temp = sandbox("view_grid_zip_states");
     let root = temp.path();
     list_teams(root);
-    zip_and_folder(root);
+    zip_and_folder(root, "zip");
     let rows = checked_rows(root);
     let (zipped, foldered) = (row(&rows, "/co/"), row(&rows, "/a/"));
     for (zip_cell, folder_cell) in [
@@ -487,74 +491,40 @@ fn a_zip_export_s_cells_show_the_folder_form_s_states() {
 }
 
 // A `.zip` export's boxes name the same pictures the folder form of the export gives,
-// each a `PictureFile` of the archive itself, read from its own entry.
+// each a `PictureFile` of the archive itself, read from its own entry. The archive's
+// own extension decides the read, in either case: `….ZIP` is the same zip as `….zip`.
 // TC-GUI-31
 #[test]
 fn a_zip_export_s_boxes_name_the_pictures_the_folder_form_s_do() {
-    let temp = sandbox("view_grid_zip_pictures");
-    let root = temp.path();
-    list_teams(root);
-    zip_and_folder(root);
-    let archive = root.join("exports/co Midcup Tracer.zip");
-    let rows = checked_rows(root);
-    let (zipped, foldered) = (row(&rows, "/co/"), row(&rows, "/a/"));
-    for (zip_cell, folder_cell) in [
-        (&zipped.label, &foldered.label),
-        (player(zipped, 5).unwrap(), player(foldered, 5).unwrap()),
-        (kit(zipped, 0).unwrap(), kit(foldered, 0).unwrap()),
-        (portraits(zipped).unwrap(), portraits(foldered).unwrap()),
-    ] {
-        assert_eq!(
-            top_paths(&zip_cell.top),
-            top_paths(&folder_cell.top),
-            "{}",
-            zip_cell.text
-        );
+    for spelling in ["zip", "ZIP"] {
+        let temp = sandbox(&format!("view_grid_zip_pictures_{spelling}"));
+        let root = temp.path();
+        list_teams(root);
+        zip_and_folder(root, spelling);
+        let archive = root.join(format!("exports/co Midcup Tracer.{spelling}"));
+        let rows = checked_rows(root);
+        let (zipped, foldered) = (row(&rows, "/co/"), row(&rows, "/a/"));
+        for (zip_cell, folder_cell) in [
+            (&zipped.label, &foldered.label),
+            (player(zipped, 5).unwrap(), player(foldered, 5).unwrap()),
+            (kit(zipped, 0).unwrap(), kit(foldered, 0).unwrap()),
+            (portraits(zipped).unwrap(), portraits(foldered).unwrap()),
+        ] {
+            assert_eq!(
+                top_paths(&zip_cell.top),
+                top_paths(&folder_cell.top),
+                "{}",
+                zip_cell.text
+            );
+        }
+        let TopBox::Logo(Some(logo)) = &zipped.label.top else {
+            panic!("the label's box is {:?}", zipped.label.top);
+        };
+        assert_eq!(logo.export, archive, "the export is the zip itself");
+        let mut tool = Tool::new();
+        let egui_ctx = egui::Context::default();
+        assert_eq!(read_size(&mut tool.detail, &egui_ctx, logo), [256, 256]);
     }
-    let TopBox::Logo(Some(logo)) = &zipped.label.top else {
-        panic!("the label's box is {:?}", zipped.label.top);
-    };
-    assert_eq!(logo.export, archive, "the export is the zip itself");
-    let mut tool = Tool::new();
-    let egui_ctx = egui::Context::default();
-    assert_eq!(read_size(&mut tool.detail, &egui_ctx, logo), [256, 256]);
-}
-
-// The archive's own extension decides the read, in either case: `….ZIP` is the same zip
-// as `….zip`, so its boxes name its pictures and its logo reads from its own entries.
-// TC-GUI-31
-#[test]
-fn an_export_zip_named_in_capitals_shows_its_pictures() {
-    let temp = sandbox("view_grid_zip_capitals");
-    let root = temp.path();
-    list_teams(root);
-    let fixture =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources/egg Midcup Tracer.zip");
-    fs::copy(&fixture, root.join("exports/co Midcup Tracer.ZIP")).unwrap();
-    unzip(&fixture, &root.join("exports/a Midcup Tracer"));
-    let archive = root.join("exports/co Midcup Tracer.ZIP");
-    let rows = checked_rows(root);
-    let (zipped, foldered) = (row(&rows, "/co/"), row(&rows, "/a/"));
-    for (zip_cell, folder_cell) in [
-        (&zipped.label, &foldered.label),
-        (player(zipped, 5).unwrap(), player(foldered, 5).unwrap()),
-        (kit(zipped, 0).unwrap(), kit(foldered, 0).unwrap()),
-        (portraits(zipped).unwrap(), portraits(foldered).unwrap()),
-    ] {
-        assert_eq!(
-            top_paths(&zip_cell.top),
-            top_paths(&folder_cell.top),
-            "{}",
-            zip_cell.text
-        );
-    }
-    let TopBox::Logo(Some(logo)) = &zipped.label.top else {
-        panic!("the label's box is {:?}", zipped.label.top);
-    };
-    assert_eq!(logo.export, archive, "the export is the zip itself");
-    let mut tool = Tool::new();
-    let egui_ctx = egui::Context::default();
-    assert_eq!(read_size(&mut tool.detail, &egui_ctx, logo), [256, 256]);
 }
 
 // A `.7z` export's boxes stay empty: reading a picture out of a solid `.7z` means
@@ -584,7 +554,7 @@ fn a_7z_export_s_boxes_stay_empty() {
 }
 
 /// `file`'s texture size once the detail window's worker has read it: a hang guard of
-/// 120 s, not a speed bound.
+/// 120 s, not a speed bound. A read that ended with no texture fails at once.
 fn read_size(detail: &mut GridDetail, ctx: &egui::Context, file: &PictureFile) -> [usize; 2] {
     let deadline = Instant::now() + Duration::from_secs(120);
     loop {
@@ -592,6 +562,10 @@ fn read_size(detail: &mut GridDetail, ctx: &egui::Context, file: &PictureFile) -
         if let Some(texture) = detail.pictures.texture(ctx, file) {
             return texture.size();
         }
+        assert!(
+            detail.pictures.is_loading(file),
+            "{file:?} ended with no texture"
+        );
         assert!(Instant::now() < deadline, "{file:?} not read in 120 s");
         std::thread::sleep(Duration::from_millis(10));
     }

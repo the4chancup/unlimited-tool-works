@@ -15,20 +15,6 @@ use crate::testing::{ScratchFolder, tool_context_with_requests};
 /// the menu buttons carry their text first).
 const ARROW: &str = "\u{23f7}";
 
-/// One frame of the bare view over `log` and `detail`, for `click_on`.
-fn view_frame<'a>(
-    ctx: &'a ToolContext,
-    log: &'a RunLog,
-    panel: &'a mut LogPanel,
-    detail: &'a mut GridDetail,
-) -> impl FnMut(&mut Headless, Vec<egui::Event>) -> Vec<accesskit::Node> + 'a {
-    move |window, events| {
-        window
-            .frame(events, |ui| show(ui, ctx, log, panel, &[], false, detail))
-            .1
-    }
-}
-
 /// The probe reporting no game.
 fn no_pes() -> Vec<RunningPes> {
     Vec::new()
@@ -191,27 +177,37 @@ fn counting_probe() -> Vec<RunningPes> {
     Vec::new()
 }
 
-// TC-GUI-17
 #[test]
 fn the_probe_is_read_at_most_once_every_5_seconds_in_compile_and_sideload_and_never_in_test() {
-    PROBE_CALLS.store(0, Ordering::Relaxed);
     let ctx = settings_only_context();
-    let mut tool = Tool::with_running_probe(counting_probe);
-    tool.detail.mode = Mode::Normal;
-    tool.tick(&ctx);
-    tool.tick(&ctx);
-    assert_eq!(
-        PROBE_CALLS.load(Ordering::Relaxed),
-        1,
-        "two ticks in the Compile mode read the probe once"
-    );
-    tool.running_read = Some(Instant::now() - Duration::from_secs(6));
-    tool.tick(&ctx);
-    assert_eq!(
-        PROBE_CALLS.load(Ordering::Relaxed),
-        2,
-        "a tick once the last read is over 5 seconds old reads it again"
-    );
+    // Without the read, Launch PES stays enabled for a version already running, and a
+    // click starts a second game.
+    for (name, mode) in [("compile", Mode::Normal), ("sideload", Mode::Sideload)] {
+        PROBE_CALLS.store(0, Ordering::Relaxed);
+        let mut tool = Tool::with_running_probe(counting_probe);
+        tool.detail.mode = mode;
+        tool.tick(&ctx);
+        tool.tick(&ctx);
+        assert_eq!(
+            PROBE_CALLS.load(Ordering::Relaxed),
+            1,
+            "{name}: two ticks read the probe once"
+        );
+        tool.running_read = Some(Instant::now() - Duration::from_secs(4));
+        tool.tick(&ctx);
+        assert_eq!(
+            PROBE_CALLS.load(Ordering::Relaxed),
+            1,
+            "{name}: a reading 4 s old reads nothing"
+        );
+        tool.running_read = Some(Instant::now() - Duration::from_secs(6));
+        tool.tick(&ctx);
+        assert_eq!(
+            PROBE_CALLS.load(Ordering::Relaxed),
+            2,
+            "{name}: a reading 6 s old reads again"
+        );
+    }
 
     // A tool that never read the probe, so only the mode keeps it from reading.
     PROBE_CALLS.store(0, Ordering::Relaxed);
@@ -223,19 +219,6 @@ fn the_probe_is_read_at_most_once_every_5_seconds_in_compile_and_sideload_and_ne
         PROBE_CALLS.load(Ordering::Relaxed),
         0,
         "the test mode never reads the probe"
-    );
-
-    // Without the read, Launch PES stays enabled for a version already running, and a
-    // click starts a second game.
-    PROBE_CALLS.store(0, Ordering::Relaxed);
-    let mut tool = Tool::with_running_probe(counting_probe);
-    tool.detail.mode = Mode::Sideload;
-    tool.tick(&ctx);
-    tool.tick(&ctx);
-    assert_eq!(
-        PROBE_CALLS.load(Ordering::Relaxed),
-        1,
-        "two ticks in the sideload mode read the probe once"
     );
 }
 
