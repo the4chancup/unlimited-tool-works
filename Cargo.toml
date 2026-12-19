@@ -146,8 +146,8 @@ dbg_macro = "warn"
 print_stdout = "warn"
 print_stderr = "warn"
 todo = "warn"
-# A function is at most 200 lines (`clippy.toml`). One already past it when the limit came carries
-# an `#[expect]` and is split when a change next touches it.
+# A function is at most 200 lines of code (`clippy.toml`). What one already past it carries, and when
+# it is split, is in `docs/CONTRIBUTING.md`'s "Code style".
 too_many_lines = "warn"
 
 # The line tables land in the `.pdb` the release's symbols archive keeps, so

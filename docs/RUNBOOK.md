@@ -574,7 +574,10 @@ lists below also name what no pattern finds.
   comment stands on its own"; `just comment-refs` reads the pointer forms; a citation in other
   words is this sweep's to find).
 - The **wrong versions** of each new test run through `tend perturb_check` (`COMMAND` `just
-  cargo test -p <crate> ...`), every entry red, before the merge.
+  cargo test -p <crate> ...`), every entry red, before the merge. For a ruleset's fixtures
+  (`aatf`'s `rulesets/*.rhai`), the list is built from the data block itself, not from its
+  rules alone: each value the ruleset it was made from held differently set back to that value,
+  each list entry dropped once, and each tier taken off each special that names it.
 - The **mutation run**, `tend mutants_diff <the parent of the first slice's merge>`, once per
   review loop as it starts, beside its first review round, is the one check that measures
   rather than reads: each survivor may be an assertion never written. Every survivor is triaged

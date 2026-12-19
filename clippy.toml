@@ -28,5 +28,5 @@ disallowed-methods = [
     { path = "egui::Window::show", reason = "show it with studio_core::widgets::show_window, whose title bar takes the player list's colour" },
 ]
 
-# The longest a function may be, in lines (`too_many_lines` in the workspace's lints).
+# The longest a function may be, in lines of code (`too_many_lines` in the workspace's lints).
 too-many-lines-threshold = 200

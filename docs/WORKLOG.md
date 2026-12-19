@@ -108,7 +108,7 @@ each line saying what it waits on.
 - The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
   the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
   draft (`sqclearlook`); their SWE-2 round is owed. The Pos cell outlined in a medal tier's colour is
-  merged (`sqmedal`), its SWE-2 round owed.
+  merged (`sqmedal`), its SWE-2 round running (`S1sqmedal`).
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 round owed.
@@ -199,11 +199,13 @@ each line saying what it waits on.
   The VTL12 Friendlies ruleset's rules are compared with VTLEditor's and VTL11's (`VTL12F/cmp`), four
   of VTLEditor's checks the wiki does not state are put to the cup's organizer, and its data block
   is committed (`VTL12F`, `data`), its wiring into the built-in rulesets merged and seen in the
-  built windows (`wire`), and its fixtures merged (`fixtures`), their SWE-2 round running
-  (`S1vtl12f`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
+  built windows (`wire`), and its fixtures merged (`fixtures`). Their SWE-2 round is ruled
+  (`S1vtl12f`), ending the loop. It found that the ruleset leaves a medal's free A positions out of
+  the minimum of three cards, where VTLEditor counts them, and five fixture gaps; one slice fixes them
+  all next (`fix`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
   what it writes has been seen in game on PES 2019 only, so a read-back on PES 2021 comes next.
-- The 200-line limit on a function (`FNCAP`) is on in clippy, each function already past it
-  marked to be split when a change next touches it (`lint`); its SWE-2 round is running (`S1fncap`).
+- The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), and
+  their tests are merged (`tests`); Astra's round over them is running (`A1fmdlsurv`).
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
@@ -211,9 +213,6 @@ each line saying what it waits on.
   written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
   ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
   briefed and waits its turn (`A2mutcore`).
-- The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), and
-  their tests are merged (`tests`); Astra's round over them is briefed and waits its turn
-  (`A1fmdlsurv`).
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
   merged (`a1warnmenufix`); the next waits for the reviewer to be free.
@@ -2735,9 +2734,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           by the free models' hourly limit and resumed; its red runs failed as named. The lead's review shared
           the Gameplan test's outline search and colour table with the new test instead of a copy, and saw the
           test fail on medals looked up by the row's place. save_editor 1,385 and 68, clippy and fmt clean
-          - [ ] **S1sqmedal** its SWE-2 loop (shipped code), then Astra's round. Its first round briefed in
-            `4cc-studio-temp/review_s1sqmedal` at `5350d2a14` (`.tmp/s1sqmedal_brief.md`, diff `.tmp/sqmedal.diff`),
-            started after `S2panicfix`'s and `S1fncap`'s rounds
+          - [~] **S1sqmedal** its SWE-2 loop (shipped code), then Astra's round. Its first round: three
+            SWE-2 Flash Max runs from 02:46 on 2026-12-19 in `4cc-studio-temp/review_s1sqmedal` at
+            `5350d2a14` (`.tmp/s1sqmedal_brief.md`, diff `.tmp/sqmedal.diff`)
         - [x] **sqclear** the build: a click on the table's empty space clears the selection (the maintainer,
           2026-12-12; the plan's bullet "Clearing the selection", DECISIONS 2026-12-12). Drafted (`SQ.none`, the
           scroller's `onmousedown`, `squadKey`, `squadCopy`, `squadPaste`); `.tmp/lead/squad_empty_click_probe.py`
@@ -3804,7 +3803,7 @@ and no phase closes with one outstanding.
     reading (not run), the two collide and the face fails to compile. No real export holds the pair:
     of the 7950 `.fmdl` files the file index knows outside this repository's trees, the one beside a
     `.mtl` of its stem with no `.model` is a ball experiment (`.tmp/lead/fmdl_mtl_census.py`)
-- [/] **FMDLSURV** the survivors of `fmdl`'s whole-crate mutation run, ended 2026-12-18 08:44 at
+- [~] **FMDLSURV** the survivors of `fmdl`'s whole-crate mutation run, ended 2026-12-18 08:44 at
   `605b16228` (`mutants.rolling/fmdl/result.json`): 40 missed, nine of them timeouts. Sorted and
   answered as `TCSURV`'s. The crate had no survivor left at its convergence of 2026-09-27; 36 of these
   are the extra kinds added since (`normalize` and `order`, then `call`), which no earlier run of it made
@@ -3830,12 +3829,12 @@ and no phase closes with one outstanding.
       the decode tests' coincident pair into helpers. The lead's rerun: each of the fourteen wrong
       versions failed its test, `fmdl`'s 223 tests pass, clippy and fmt clean
       (`4cc-studio-temp/sk_fmdlsurv2/.tmp/perturb_lead.out`)
-  - [/] **A1fmdlsurv** [after tests] Astra's round over the slices and the code that goes: briefed in
-    `4cc-studio-temp/review_a1fmdlsurv` at `ea70ae4ed` (`.tmp/a1fmdlsurv.md`), queued after `A2uwidgets1`
+  - [~] **A1fmdlsurv** [after tests] Astra's round over the slices and the code that goes: from 02:46
+    on 2026-12-19 in `4cc-studio-temp/review_a1fmdlsurv` at `ea70ae4ed` (`.tmp/a1fmdlsurv.md`)
   - [ ] **pesfallback** [after tests] `pes_model`'s split has the same fallback for when nothing fits a
     component: it becomes the same error when that crate's survivors are answered, so that the two
     splits refuse alike
-- [~] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
+- [x] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
   `clippy::too_many_lines` at that threshold. 50 functions pass it today: 35 outside the tests,
   14 in them, most in the Save editor's, and one example
   (`.tmp/lead/clippy200/out.json`, the lint run over every target). Each is split or carries an
@@ -3847,9 +3846,10 @@ and no phase closes with one outstanding.
     for code nobody is changing. By the lead, the attributes put in by a script from clippy's
     own list. `just clippy` passes; with one attribute taken out, and with the limit at 700,
     clippy failed on `fmdl`
-  - [~] **S1fncap** [after lint] its one SWE-2 round (the lints' settings, the attributes and the
-    CONTRIBUTING line): three SWE-2 Flash Max runs from 02:27 on 2026-12-19 in
-    `4cc-studio-temp/review_s1fncap` (brief `.tmp/s1fncap_brief.md` there)
+  - [x] **S1fncap** 2026-12-19, with this line's commit: its one SWE-2 round, ruled
+    (`4cc-studio-temp/review_s1fncap/.tmp/s1fncap_rulings.md`): 1 accepted, `Cargo.toml`'s comment
+    restating CONTRIBUTING's rule without its "or", now a pointer to it; and the three texts say
+    "lines of code", as clippy counts
 - [~] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
   DECISIONS that day). Shipped code indexes a slice without a check in 1,886 places
   (`clippy::indexing_slicing`, in `.tmp/lead/clippy60/out.json`), most in `fmdl`, `pes_savefile`, `model_convert`,
@@ -10120,10 +10120,23 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         builds, and the lead's part, each fixture's outcome and the wrong version it must fail on,
         was the brief and its `perturb_check` list. All 24 wrong versions failed their tests, and
         `aatf`'s 451 tests, clippy and fmt pass (the lead's rerun)
-      - [~] **S1vtl12f** the data block's and its fixtures' SWE-2 round, reading the plan's Coverage
-        table beside them, with `wire`'s list change (`46786546a`): three SWE-2 Flash Max runs from
-        02:20 on 2026-12-19 in `4cc-studio-temp/review_vtl12f` (brief `.tmp/s1vtl12f_brief.md` there)
-    - [ ] **parity** the data block against VTLEditor's checker on PES 2021 saves
+      - [x] **S1vtl12f** 2026-12-19, the data block's and its fixtures' SWE-2 round, with `wire`'s
+        list change, ruled (`4cc-studio-temp/review_vtl12f/.tmp/s1vtl12f_rulings.md`): 6 accepted, none
+        reach (a), so the SWE-2 loop ends. A medal's free same-colour A positions count toward the
+        minimum of three in VTLEditor and not in the ruleset, so the Coverage row's "counts the same
+        way" is wrong; five fixture gaps (each tier's targets, the colour specials on a silver and on
+        every registered position, buffed's second A, each free card at the limit, the rules kept from
+        VTL11)
+      - [ ] **fix** [after S1vtl12f] the six rulings in one slice with no round of its own: medals'
+        minimum counted as VTLEditor does, the Coverage row and the organizer card
+        `vtl12f-stricter-editor` saying so, and the five fixture gaps, its `perturb_check` list built
+        from the data block (each value VTL11 held differently set back, each list entry dropped, each
+        tier taken off each special)
+      - [ ] **A1vtl12f** [after fix] the tier 2 paid round on Astra, over the ruleset, its fixtures and
+        the fix
+    - [ ] **parity** the data block against VTLEditor's checker on PES 2021 saves; among its cases a
+      medal rated A at positions of his own colour with fewer than three non-trick cards
+      (`S1vtl12f-1`'s prevention line)
   - [/] **PES21GAME** the Save editor fully tested against PES 2021 in the game (the maintainer,
     2026-12-18; plan `core/development_plan.md` "Release 0.1.0"), ready by 2027-01-03: every edit it
     writes, checked on a PES 2021 save the game loads
