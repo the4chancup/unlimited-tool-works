@@ -22690,3 +22690,13 @@ Why: every save rewrites every player, team, roster and tactics record through o
 while which control sets which field is what the view tests show. Checking by control would cost
 dozens of in-game runs for no input the group's check misses.
 Plan: `core/development_plan.md` "Release 0.1.0" edited; worklog `REL010/PES21GAME`.
+
+## 2026-12-19 — aatf — VTL12 Friendlies' colour specials give a card back, not an A allowance
+Decision: each of the twelve specials for a medal's A within his registered position's colour gives
+`cards: 1`, not `a_positions: 1`. The A then costs a card and the special gives it back, so the card
+limit is the same, and the A still counts toward the minimum of three cards.
+Why: VTLEditor counts every A position past a medal's registered one toward that minimum, the free
+ones within his colour included (`cardsSwappedForAPositions`), and its checks stay where the wiki is
+silent (the entry of 2026-12-18). With `a_positions: 1`, the free A counted for nothing, so a medal
+VTLEditor passes failed ours. The schema says it without a new field or a custom check.
+Plan: `aatf_rules.md` "Coverage of the VTL12 Friendlies rules" edited; worklog `REL010/VTL12F/fix`.

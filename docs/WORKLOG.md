@@ -10127,11 +10127,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         way" is wrong; five fixture gaps (each tier's targets, the colour specials on a silver and on
         every registered position, buffed's second A, each free card at the limit, the rules kept from
         VTL11)
-      - [ ] **fix** [after S1vtl12f] the six rulings in one slice with no round of its own: medals'
-        minimum counted as VTLEditor does, the Coverage row and the organizer card
-        `vtl12f-stricter-editor` saying so, and the five fixture gaps, its `perturb_check` list built
-        from the data block (each value VTL11 held differently set back, each list entry dropped, each
-        tier taken off each special)
+      - [/] **fix** [after S1vtl12f] the six rulings, with no round of their own:
+        - [x] **mincards** 2026-12-19, with this line's commit, by the lead: the twelve colour specials
+          give `cards: 1` in place of `a_positions: 1`, so a medal's free A within his colour costs a
+          card the special gives back and counts toward the minimum of three as in VTLEditor; the
+          Coverage rows and the organizer's page say so (DECISIONS 2026-12-19). `aatf`'s 451 tests pass
+        - [ ] **fixtures** the five fixture gaps and a fixture for `mincards` (a medal with a free A
+          within his colour and two non-trick cards passes), on SWE-2 Flash Medium, its `perturb_check`
+          list built from the data block (each value VTL11 held differently set back, each list entry
+          dropped, each tier taken off each special)
       - [ ] **A1vtl12f** [after fix] the tier 2 paid round on Astra, over the ruleset, its fixtures and
         the fix
     - [ ] **parity** the data block against VTLEditor's checker on PES 2021 saves; among its cases a
