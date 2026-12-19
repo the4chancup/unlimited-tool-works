@@ -500,15 +500,18 @@ EU-GUI-11  GIVEN EU-GUI-03's exports, one with an Error on its Note
            WHEN the pointer rests on a face cell, on a Files box and on the Error's log line
            THEN the detail window opens on each as the Compiler's does (TC-GUI-09, TC-GUI-15),
                 and a click pins it as there (TC-GUI-24); WHEN a face cell is double-clicked
-                THEN the face folder of the old export opens in the file manager; WHEN Esc
+                THEN the face folder of the old export opens in the file manager, and nothing
+                opens for a player with no face folder, in a folder export or an archive; WHEN Esc
                 is pressed THEN the window closes; GIVEN the label's window of the export with
                 the Error THEN it offers Copy messages, which puts its log lines on the
                 clipboard; the window of each of that export's cells says `An export with an
                 Error is not written: fix the red cell first`, and neither its label's window
-                nor a clean export's cell's says it; GIVEN an archive export THEN its label's window says the archive
-                was extracted to read it; GIVEN an export not yet read THEN its label's window
-                says `Not read yet`; WHEN a finding's code is clicked in the window THEN the
-                help opens at that finding's message
+                nor a clean export's cell's says it; GIVEN an archive export THEN its label's
+                window says the archive was extracted to read it, and WHEN a kit cell is
+                double-clicked THEN the file manager selects the archive, not a folder inside
+                it; GIVEN an export not yet read THEN its label's window says `Not read yet`;
+                WHEN a finding's code is clicked in the window THEN the help opens at that
+                finding's message
 EU-GUI-12  GIVEN the strip's counts with the log collapsed
            WHEN `cannot be read` is clicked
            THEN the log opens on Errors; the counts are in the link blue while the log is
