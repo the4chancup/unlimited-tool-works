@@ -59,12 +59,9 @@ each line saying what it waits on.
 - Astra's second round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
-- PES 2021 has no White skin: the Compiler, the Save editor and a Team TOML import now treat
-  `"white"` there as a skin the version lacks (`skin0fix`), and its first review round is under way
-  (`S1skin0fix`).
-- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round ruled (`S1cancelstop`), its fixes merged (`cancelstopfix`) and its second round under way (`S2cancelstop`),
+- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round ruled (`S1cancelstop`), its fixes merged (`cancelstopfix`) and its second round run,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
-  look taken (`closelook2`) and its SWE-2 round under way (`S1close`); the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
+  look taken (`closelook2`) and its SWE-2 round run; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
@@ -174,7 +171,7 @@ each line saying what it waits on.
 - The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
   asks of 2026-12-12 (`SQUAD/s5/try`): drafted, built and merged (`sqshow`), its SWE-2 round ruled,
   ending its loop (`S1sqshow`), its fixes made (`s1sqshowfix`), and the tests' label lookup made to refuse a
-  label two widgets share (`uniquelabel`), its round ruled, ending its loop (`S1uniquelabel`), its fixes under way across every helper of the view tests (`s1uniquelabelfix`); its look beside the draft is done, the toggle's chosen word now blue as the draft has it
+  label two widgets share (`uniquelabel`), its round ruled, ending its loop (`S1uniquelabel`), its fixes made across every helper of the view tests, their rework waiting for review; its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
   are merged (`sparse`, `flicker`), and their SWE-2 loop ended with its second round (`S2sqsparse`), its
   closing fixes made (`s2sqsparsefix`); Astra's round is owed next; a sort with cells apart is
@@ -222,6 +219,10 @@ each line saying what it waits on.
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
+- Review results kept unruled until low consumption mode ends: the first round over PES 2021's lack
+  of a White skin (`S1skin0fix`), the second over the Compiler's Cancel (`S2cancelstop`),
+  the one over the close prompts (`S1close`), and the rework of the Save editor tests' label lookup
+  (`s1uniquelabelfix`).
 - The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
   the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
   draft (`sqclearlook`); their SWE-2 round is owed. The Pos cell outlined in a medal tier's colour is
@@ -884,11 +885,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              Cancel and releasing after the run's end; a real compile cancelled through the window; the cancel
              line after exit 1; the docs; CONTRIBUTING's egui rule for such buttons. SWE-2 Flash Medium, 10:08
              to 10:29 in `4cc-studio-temp/sk_cancelstopfix`, landed first time, its three wrong versions red
-           - [~] **S2cancelstop** the loop's second round (shipped code), over `cancelstopfix`'s merge and
+           - [/] **S2cancelstop** the loop's second round (shipped code), over `cancelstopfix`'s merge and
              the CONTRIBUTING rule. One part, three Flash Max runs from 2026-12-19 10:56 in
              `4cc-studio-temp/review_s2cancelstop` at `d279687d4` (brief `.tmp/s2cancelstop.md` there, the
              first round's rulings copied beside it), after a citation audit whose three new flags widened
-             TC-GUI-13 and EU-GUI-08 with the press released after a run's end
+             TC-GUI-13 and EU-GUI-08 with the press released after a run's end. Ended; its reports are kept
+             unruled until low consumption mode ends
        - [x] **strip** the run strip's live line (stage, elapsed time, files written with their size,
          memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
          bytes (the plan's "Run strip" bullet, DECISIONS 2026-12-13), and the tool's activity for the
@@ -938,11 +940,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            given only the draft's capture and two goals chose right for both; it paused over what "Cancel"
            acts on, wondered about half-written files, and missed a "close when done" choice (proposal P81).
            Its answers are on the UI decisions card `compile-close-prompt`; nothing changed unasked
-         - [~] **S1close** its SWE-2 round (shipped code), with `S1stripclose` as its part B, both over the
+         - [/] **S1close** its SWE-2 round (shipped code), with `S1stripclose` as its part B, both over the
            prompt as it now stands in `studio_core`, in `4cc-studio-temp/review_s1close` at `452024a5d`,
            rulings in its `.tmp/duck_rulings.md`. Part A, the Compiler's prompt and the shared widget
            (`.tmp/s1close_a.md`), was refused at its 11:14 start (two more sessions past the limit), so
-           both parts run first in the `LOWSWE` queue, one SWE-2.1 run each (citation audit 0 new)
+           both parts ran first in the `LOWSWE` queue, one SWE-2.1 run each (citation audit 0 new), part A
+           11:30 to 12:03 and part B to 12:38; their reports are kept unruled until low consumption mode
+           ends. Part A's brief went out without the `spolsky` checks part B's has, so the Compiler's
+           prompt gets that look when its result is ruled
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
        code 0 when `quick_compile_close_on_success` is on (TC-GUI-18, ST-RUN-03), the setting's row in the
        Compiler's settings section. Merged 2026-12-13 (`sk/autorun`, `1daa1688c`): Opus, landed first time;
@@ -2963,14 +2968,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 none on a real input, so the loop ends (`.tmp/duck_rulings.md` there): lookups that still take
                 a first match or an index, `row()`, the Scissors chip's hover, `copy_swap_button` and
                 `boglo_fields`
-                - [~] **s1uniquelabelfix** the four fixes, one slice of test code, owing no round, widened to
+                - [/] **s1uniquelabelfix** the four fixes, one slice of test code, owing no round, widened to
                   the class: every helper of the Save editor's view tests refuses a second match through one
                   shared lookup, from a census of the helpers (`.tmp/lead/first_match_helpers.py`). Lookups
                   written inline in a test's body are left. On Flash in `4cc-studio-temp/sk_s1ulfix` (brief
                   `.tmp/brief_s1ulfix.md` there), 09:56 to 10:30: once unique, 111 tests found two matches in
                   a handful of lookups (a dialog's heading alone in 81), past the brief's stop at six. Its
                   rework, which anchors each after naming what tells the matches apart, resumed the session at
-                  10:50 (`.tmp/brief_s1ulfix_r1.md`); a view that draws one text twice stops it for the lead
+                  10:50 (`.tmp/brief_s1ulfix_r1.md`); a view that draws one text twice stops it for the lead.
+                  The rework has ended; its diff is reviewed when low consumption mode ends
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
@@ -10395,10 +10401,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           Medium, 09:54 to 10:31 in `4cc-studio-temp/sk_skin0fix`, landed first time, its twelve wrong
           versions red. One test's tolerated refusals gained `UnknownLabel`: a PES 21 fixture player
           stores skin 0, which a patch of his own settings now carries as `"white"`
-          - [~] **S1skin0fix** its SWE-2 loop's first round (shipped code), over `a3bf13fb5`, in
+          - [/] **S1skin0fix** its SWE-2 loop's first round (shipped code), over `a3bf13fb5`, in
             `4cc-studio-temp/review_s1skin0fix` at `25a58a504`, rulings in its `.tmp/duck_rulings.md`. Two
             parts on Flash Max, both started 2026-12-19 11:06 (citation audit 0 new): the library
-            (`.tmp/s1skin0fix_a.md`) and the tools with the docs (`.tmp/s1skin0fix_b.md`)
+            (`.tmp/s1skin0fix_a.md`) and the tools with the docs (`.tmp/s1skin0fix_b.md`). Both ended;
+            their reports are kept unruled until low consumption mode ends
     - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is
