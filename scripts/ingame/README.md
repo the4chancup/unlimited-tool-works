@@ -27,6 +27,11 @@ draws the game even when other windows cover it, so the user keeps working while
 before each command, since the game reads keys only from the foreground: they take the user's
 keyboard. Use the pad and OBS; keys and the screen are the fallback when OBS cannot be used.
 
+When an `obs-shot` shows no game (black, or another window), the check stops and reports it, with
+what `scripts/built_window/monitors.py` prints. Once it meant that Windows had no real display: a
+single 640x480 desktop, the monitor in standby. A check never changes OBS's sources or settings, a
+Windows setting, the display mode or the registry to get a picture back.
+
 Menus that look like lists can be grids. In PES 2014's team menu (Edit, Teams, a league, a
 team: Game Plan, Squad Number, Team Name, Emblem, Strip, Home Ground), up and down move the
 cursor three rows at a time, so two runs (2026-11-22) never reached Team Name. The menu is

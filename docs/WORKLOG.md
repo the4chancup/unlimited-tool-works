@@ -199,16 +199,17 @@ each line saying what it waits on.
   (`S1vtl12f`), ending the loop. It found that the ruleset leaves a medal's free A positions out of
   the minimum of three cards, where VTLEditor counts them, and five fixture gaps; one slice fixes them
   all next (`fix`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
-  what it writes has been seen in game on PES 2019 only. The PES 2021 read-back's save and brief are
-  ready (`readback`), its in-game run waiting for the help window's slice to end.
+  what it writes has been seen in game on PES 2019 only. The PES 2021 read-back's first in-game run
+  read nothing: Windows showed a single 640x480 display, the 4K monitor most likely in standby
+  (`readback`). It and the tactics run (`tactics`) go next on the virtual monitor, once the fix slices end.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
   ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
   ruled (`A2mutcore`), with one real input, so its fixes are being made (`a2mutcorefix`). The status
   bar's and the settings menu's are merged (`fixshell2`), and the window's idle wake has a test in
-  place of its manual check (`ttl04tool`). The help window's are merged (`fixhelp2`); the other
-  slices wait until the PES 2021 read-back's in-game run has started, and Astra's third round follows
-  them.
+  place of its manual check (`ttl04tool`). The help window's (`fixhelp2`), the shared widgets'
+  (`fixwidgets2`), the sidebar's (`fixsidebar2`) and the folder pick's (`fixpick`) are merged too, so
+  the fixes are done (`a2mutcorefix`); Astra's third round over them waits in its queue.
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
@@ -220,7 +221,7 @@ each line saying what it waits on.
 
 - The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), and
   their tests are merged (`tests`). Astra's round over them is ruled, ending its loop (`A1fmdlsurv`):
-  21 test gaps, copies and wrong comments, which one slice fixes (`a1fix`), not briefed yet.
+  21 test gaps, copies and wrong comments, which one slice is fixing (`a1fix`).
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
@@ -3747,7 +3748,7 @@ and no phase closes with one outstanding.
     check shows nothing sure about the idle wake, and ST-SET-06 shows the pattern without that code once
     a later frame is drawn. The rest are tests that still pass
     on wrong code, comments that state what egui or the code does not do, and copied test setup
-  - [~] **a2mutcorefix** the accepted concerns, in slices split by the files they touch; the plan's
+  - [x] **a2mutcorefix** 2026-12-19, the last slice merged `22b5c01cf`: the accepted concerns, in slices split by the files they touch; the plan's
     ST-TTL-04 and the exclusions are the lead's. For `-3`, the test build's stand-in for the folder dialog
     returns a path the test queues instead of panicking, so a unit test picks a folder and reads the edit
     on the next frame; the Browse exclusion then goes. A manual check cannot tell the two apart: which
@@ -3778,16 +3779,36 @@ and no phase closes with one outstanding.
       seven removed assertions are the blank query's, by the ruling, and the rest moved into
       `jump_to_row_30` or the merged heading test. The lead reworded one test comment and moved the
       `&&` exclusion's line pin from 678 to 676, where the removed branch put it
-    - [ ] **fixwidgets2** the shared widgets (`-10`, `-17` to `-19`, `-26`, `-40` to `-50`): the slider's wheel
-      against a bound and in both regions with inversion on and off, the 200% monitor's centre, the
-      wheel's comments, the copied test setup. Not before `PES21GAME/readback`'s in-game run has started
-      (the overseer, 2026-12-19: a Devin sidekick running blocks it)
-    - [ ] **fixsidebar2** the sidebar, the report and the session journal (`-6`, `-7`, `-28`, `-34`), with
-      the same hold
-    - [ ] **fixpick** `-3`: the test build's stand-in for the folder dialog returns a path the test
-      queues, a unit test picks a folder and reads the next frame's edit, and the Browse exclusion goes;
-      the same hold
-  - [ ] **A3mutcore** Astra's third round, owed by `A2mutcore`'s real input, over `a2mutcorefix`
+    - [x] **fixwidgets2** merged 2026-12-19 (`22b5c01cf`, the slice `050010976`): the shared widgets
+      (`-10`, `-17` to `-19`, `-26`, `-40` to `-50`). The slider's wheel is one table of both regions,
+      the invert switch on and off and a notch against the bound, each frame's change mark held against
+      the move; the 200% monitor's centre where forgetting the zoom lands on no monitor; the wheel's
+      repaint comments say what the comparisons show; the AccessKit context, a node's centre and a button
+      event are shared from the widgets' test support, the shell's harness included. One SWE-2 Flash
+      Medium slice from 04:51 to 05:08, landed first time. The lead's rerun: each of the thirteen wrong
+      versions red, the widgets' 138 and the shell's 343 tests pass, clippy and fmt clean, no copy made,
+      the seven removed assertions moved into the loop, `open` and the table
+      (`4cc-studio-temp/sk_fixwidgets2/.tmp/lead_checks.log`)
+    - [x] **fixsidebar2** merged 2026-12-19 (`7533eaa6e`, the slice `60340b324`): the sidebar, the report and
+      the session journal (`-6`, `-7`, `-28`, `-34`). The pick test reads the selector afterwards,
+      `adopt_folder`'s docstring names what its callers do and no cause, the planned entries' checks are
+      one helper the CLI-only entry goes through too, and the report's two-session scene is one helper.
+      One SWE-2 Flash Medium slice from 04:51 to 05:02, landed first time. The lead's rerun: each wrong
+      version red, the sidebar's 65, the report's 23 and the journal's 42 tests pass, clippy and fmt
+      clean, no copy made (`4cc-studio-temp/sk_fixsidebar2/.tmp/lead_checks.log`). The planted "drawn
+      enabled" failed only on the tooltip: the node reads disabled from its own widget info, so the lead
+      reworded the helper's check, and `-21`'s ruling was corrected (its outcome stands)
+    - [x] **fixpick** merged 2026-12-19 (`db8154fd6`, the slice `2471c0286`): `-3`. The test build's
+      stand-in for the folder dialog answers with the paths a test queues (`queue_pick`), still
+      panicking with none queued; a test picks a PES folder through Browse and reads the next frame's
+      edit, failing when the copy back into the edit is deleted or the pick is stored without its
+      pattern. The Browse exclusion went, and the wasm `browse` pin moved to its new line. One SWE-2
+      Flash Medium slice from 04:55 to 05:05, landed first time; the lead made `queue_pick` a free
+      function (it ignored the kind it hung on). The lead's rerun after that: both wrong versions red,
+      the settings tests pass, clippy clean (`.tmp/lead/checks_pick_sidebar.log`); fmt and the
+      pinned-exclusion check clean once the lead's line was formatted and the pin moved
+  - [ ] **A3mutcore** Astra's third round, owed by `A2mutcore`'s real input, over `a2mutcorefix`: its
+    slices are all merged, so it is next in Astra's queue (`.tmp/lead/astra_queue.md`)
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
@@ -3912,9 +3933,11 @@ and no phase closes with one outstanding.
     lowercased whole, the base texture found by name, payloads left unsorted, one string reference),
     seven copy setup or cost far more than their case (20,004 faces to part two), and five sentences
     are wrong (the rulings' "slow, not hangs" for B2 and B4, three comments, a face count)
-  - [ ] **a1fix** [after A1fmdlsurv] the 21 rulings in one slice with no round of its own (a loop's
+  - [~] **a1fix** [after A1fmdlsurv] the 21 rulings in one slice with no round of its own (a loop's
     closing fixes), its `perturb_check` list naming each concern's wrong version, and whether the
-    tests answering B2 and B4 fail within seconds on them rather than hang
+    tests answering B2 and B4 fail within seconds on them rather than hang. One SWE-2 Flash Medium
+    slice since 04:57 in `4cc-studio-temp/sk_a1fix` (brief `.tmp/brief_a1fix.md` there); the brief names
+    each wrong version and the slice writes the list, which the lead reads against the concerns
   - [ ] **pesfallback** [after tests] `pes_model`'s split has the same fallback for when nothing fits a
     component: it becomes the same error when that crate's survivors are answered, so that the two
     splits refuse alike
@@ -10255,7 +10278,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       manager (a save refuses two teams one manager, and no command lists a free coach record),
       the face fields PES 2021 has no slider for, and tactics (`tactics`). Brief
       `.tmp/lead/pes21game/brief_rb21.md`, run by SWE-2.1 High (`duck.py --reviewer swe21`) once no
-      Devin sidekick runs (`fixhelp2`), the driver's PC lane held while PES runs
+      Devin sidekick runs, the driver's PC lane held while PES runs. The first run (04:29 to 04:50) read
+      nothing: Windows showed a single 640x480 display offering no other mode, and OBS captured the game
+      black. That desktop dates from about 02:35, when the virtual monitor of a built-window look came
+      off with the 4K monitor in standby (the lead's report then); the game opened at 380x166 at 04:31,
+      before the run wrote its display-mode script (04:44), which logged no change. Cause, not confirmed:
+      the 4K in standby, so no real display. The run went past its brief trying to fix the capture: OBS
+      sources added (removed again), a GPU preference for `PES2021.exe` written to the registry (a no-op
+      on this PC's one GPU, left), and the display-mode script; the lead stopped it, put the live save
+      back (`f23b28df…`) and closed the game. Its files are in `rb/run1_stopped/`. `scripts/ingame/README.md`
+      now says a check stops on a capture with no game and never changes OBS, Windows, the display mode
+      or the registry. Next run: once the four Devin sidekicks have ended, on the virtual monitor
+      (`scripts/built_window/vdisplay.py on`, `monitors.py` showing it as the only display) unless the 4K
+      is awake; whether PES and OBS's capture work on it is the first thing the run shows
     - [ ] **tactics** [after map] the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is
@@ -10265,8 +10300,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       copied from teams 832, 822 and 790, and its 23 players named by roster slot so the lineup,
       bench and takers read off the screens. The import printed no note, its export reads back
       equal but for the renamed players' `player` flag, and every other team is unchanged
-      (`compare_tac.py`); `expected_tactics.md` there. Briefed from `brief_rb21.md` once the
-      read-back's run ends
+      (`compare_tac.py`); `expected_tactics.md` there. Brief `.tmp/lead/pes21game/brief_tac21.md`,
+      run after the read-back's, on the same hold
     - [ ] **window** [after readback] what only the window writes: a record moved in the player list
       (never seen in game), Reload and Save over the game's own write (P66, here on PES 2021), and
       Fix database's flag clears
