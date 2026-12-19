@@ -100,13 +100,9 @@ fn pane_over(
     })
 }
 
-/// `pairs`'s whole subtree under `root`, `root` included; the empty set
-/// with `None`.
-fn subtree(pairs: &Pairs, root: Option<accesskit::NodeId>) -> HashSet<accesskit::NodeId> {
+/// `pairs`'s whole subtree under `root`, `root` included.
+fn subtree(pairs: &Pairs, root: accesskit::NodeId) -> HashSet<accesskit::NodeId> {
     let mut ids = HashSet::new();
-    let Some(root) = root else {
-        return ids;
-    };
     let by_id = by_id(pairs);
     let mut stack = vec![root];
     while let Some(id) = stack.pop() {
@@ -137,12 +133,10 @@ fn misfits(default: &Pairs, wide: &Pairs, screen: Screen) -> Vec<String> {
     let bottom = match screen {
         Screen::Document => subtree(
             default,
-            Some(
-                pane_over(default, |node| {
-                    node.role() == Role::Button && node.label() == Some("Save")
-                })
-                .expect("the bottom bar's pane over its Save button"),
-            ),
+            pane_over(default, |node| {
+                node.role() == Role::Button && node.label() == Some("Save")
+            })
+            .expect("the bottom bar's pane over its Save button"),
         ),
         Screen::Start => HashSet::new(),
     };

@@ -145,8 +145,8 @@ each line saying what it waits on.
   input, and its fixes are merged (`a1uwidgets1fix`). Their SWE-2 round (`S1a1uwidgets1fix`) is ruled, 8 of 10
   accepted, none on a real input, which ends that loop; its fixes are merged (`s1uw1fixfix`), and Astra's
   second round is ruled (`A2uwidgets1`), 17 of 21 accepted, one on a real input; its fixes are merged
-  (`a2uwidgets1fix`), their SWE-2 round runs (`S1a2uwidgets1fix`), and a third Astra round is owed
-  after it.
+  (`a2uwidgets1fix`), their SWE-2 round is ruled, ending its loop (`S1a2uwidgets1fix`), and a third
+  Astra round is owed.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - The one SWE-2 round on the review round's grouping (`S1swetrio`) ruled, none of its 7 accepted on a
@@ -199,7 +199,7 @@ each line saying what it waits on.
   The VTL12 Friendlies ruleset's rules are compared with VTLEditor's and VTL11's (`VTL12F/cmp`), four
   of VTLEditor's checks the wiki does not state are put to the cup's organizer, and its data block
   is committed (`VTL12F`, `data`), its wiring into the built-in rulesets merged (`wire`), its
-  built windows still to look at, and its fixtures running (`fixtures`).
+  built windows still to look at, and its fixtures merged (`fixtures`), their SWE-2 round owed.
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
@@ -10110,11 +10110,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         lead's spec ("Embedded rulesets", the file tree, VTL10 a test ruleset) and CHANGELOG lines
         (VTL12 Friendlies added; VTL10 gone, Important). Owed: both built windows looked at beside
         their drafts
-      - [~] **fixtures** `fixtures/vtl12f.rs`, one for each rule the ruleset adds over VTL11's, on
-        SWE-2 Flash Medium, running from 01:26 on 2026-12-19 in `4cc-studio-temp/sk_vtl12ffix`.
-        Briefed rather than written by hand: making the sample team legal is rounds of builds, and
-        the lead's part, each fixture's outcome and the wrong version it must fail on (each rule put
-        back as VTL11 had it), is the brief and its `perturb_check` list
+      - [x] **fixtures** 2026-12-19, merge `261cf0db6` (the slice `db7391ab4`), on SWE-2 Flash
+        Medium: `fixtures/vtl12f.rs`, a test on both sides of each rule the ruleset adds or drops over
+        VTL11's. Briefed rather than written by hand: making the sample team legal took rounds of
+        builds, and the lead's part, each fixture's outcome and the wrong version it must fail on,
+        was the brief and its `perturb_check` list. All 24 wrong versions failed their tests, and
+        `aatf`'s 451 tests, clippy and fmt pass (the lead's rerun)
+      - [ ] **S1vtl12f** the data block's and its fixtures' SWE-2 round, reading the plan's Coverage
+        table beside them
     - [ ] **parity** the data block against VTLEditor's checker on PES 2021 saves
   - [ ] **PES21GAME** the Save editor fully tested against PES 2021 in the game (the maintainer,
     2026-12-18; plan `core/development_plan.md` "Release 0.1.0"), ready by 2027-01-03: every edit it
@@ -10949,9 +10952,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             the ruleset changes, so a gesture's lines show highlighted while it goes on; the round's
             test and comment findings answered, the copied test helpers shared. The lead's rerun:
             every test green, the three planted wrong versions red
-          - [~] **S1a2uwidgets1fix** the SWE-2 round over those fixes (merge `322efc3ee`), running from
-            01:19 on 2026-12-19 in `4cc-studio-temp/review_s1a2uw`; the citation audit's two new flags
-            ruled first
+          - [x] **S1a2uwidgets1fix** 2026-12-19, the SWE-2 round over those fixes (merge `322efc3ee`),
+            ruled (`.tmp/lead/a1uwidgets1_rulings.md`): 4 accepted, every one a doc stating what the
+            code no longer does, 4 rejected, 1 nit, so the loop ends; the four docs fixed by the lead
           - [ ] **A3uwidgets1** [after a2uwidgets1fix] Astra's third round on the surface, after that SWE-2 loop
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)

@@ -54,7 +54,7 @@ pub(crate) struct RulesetView {
     /// The preview's data-block lines as last refreshed, the whole
     /// lines `preview::show` draws: kept on the view so a frame whose
     /// ruleset did not change reuses them; a frame whose form changed
-    /// the ruleset serializes the block once, in `refresh_preview`.
+    /// the ruleset serializes the block in `refresh_preview`.
     preview_lines: Vec<String>,
     /// The preview's kept short logo line, and the `ruleset.logo` it
     /// was made from: `refresh_preview` remakes it only when the logo

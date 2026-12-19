@@ -22,9 +22,10 @@ use crate::schema::{RecordSchema, TextSpec};
 /// A player/team record could not be decoded or re-encoded.
 #[derive(Debug, thiserror::Error)]
 pub enum CodecError {
-    /// A value does not fit the width it must fit: raised on decode by
-    /// `byte`, a stored value too wide for the model's field, and on
-    /// encode, a model value too wide for its stored field.
+    /// A value does not fit the width it must fit: on decode, a stored
+    /// value too wide for the model's field (`byte`); otherwise a model
+    /// value too wide for the field it is written to (a stored field, a
+    /// face's bit field, a settings byte).
     #[error("{field}: value {value} does not fit in {width} bits")]
     ValueTooWide {
         /// The field whose value is too wide.

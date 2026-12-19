@@ -1,6 +1,6 @@
 //! The data-block preview: **Show preview** draws the block read-only,
-//! and the last recorded edit's changed lines are the view's `changed`
-//! set. The highlight's own scenario waits for a later build.
+//! and the lines it gained since the last recorded edit are the view's
+//! `changed` set.
 
 use super::general::{choose_picture, focus_field, ruleset_name, small_png, type_text};
 use super::*;
