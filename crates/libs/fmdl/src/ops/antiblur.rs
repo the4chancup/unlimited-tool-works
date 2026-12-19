@@ -631,8 +631,8 @@ mod tests {
 
     // A material whose base texture sampler is not the canonical name
     // still lends it to the fuzzblock material: the case-insensitive
-    // "base" match finds BASE_TEX behind an unrelated first texture,
-    // where a case-sensitive match would fall back to that first one.
+    // "base" match reads the sampler names, so BASE_TEX wins over an
+    // earlier texture whose file name happens to hold "base".
     #[test]
     fn a_base_texture_named_in_capitals_is_the_fuzz_material_s_base() {
         let texture = |file_name: &str| Texture {
@@ -646,8 +646,8 @@ mod tests {
                 shader: "fox3ddf_blin".to_owned(),
                 technique: "fox3DDF_Blin".to_owned(),
                 textures: vec![
-                    ("Other".to_owned(), texture("other.ftex")),
-                    ("BASE_TEX".to_owned(), texture("base.ftex")),
+                    ("Other".to_owned(), texture("the_base_map.ftex")),
+                    ("BASE_TEX".to_owned(), texture("skin.ftex")),
                 ],
                 parameters: Vec::new(),
             }],
@@ -662,7 +662,7 @@ mod tests {
         assert_eq!(model.materials.len(), 2);
         assert_eq!(
             model.materials[1].textures[0],
-            ("Base_Tex_SRGB".to_owned(), texture("base.ftex"))
+            ("Base_Tex_SRGB".to_owned(), texture("skin.ftex"))
         );
     }
 

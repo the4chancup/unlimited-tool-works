@@ -643,8 +643,10 @@ mod tests {
         }
     }
 
-    /// Two different uvs, so that coincident vertices are not one vertex's
-    /// loops by their attributes alone.
+    /// Two uvs whose stored encodings rise from vertex to vertex: the
+    /// loop rule shares an owner between coincident vertices with equal
+    /// topological keys on rising encodings, so the cases below isolate
+    /// a difference in the topological key itself.
     const SEAM: [[f32; 2]; 2] = [[0.0, 0.0], [1.0, 0.0]];
 
     // A zero-weight lane's index means nothing to the key — split rewrites
@@ -930,5 +932,24 @@ mod tests {
     #[test]
     fn a_low_precision_uv_differing_in_v_keeps_its_loops() {
         assert_eq!(two_loops_differing_in_v(false), vec![0, 0]);
+    }
+
+    // Two v values 2^-12 apart, under half the step between halves at
+    // 1.0 (2^-10): distinct at full precision, one stored half. Only the full-precision encoding keeps
+    // the loops' order rising — at half precision the stored encodings
+    // are equal, so decode gives each vertex its own owner.
+    #[test]
+    fn a_v_pair_too_close_for_half_precision_splits_owners() {
+        let uvs = [[0.5, 1.0], [0.5, 1.0 + 2f32.powi(-12)]];
+        let weights = [[255, 0, 0, 0]; 2];
+        let indices = [[0, 0, 0, 0]; 2];
+        assert_eq!(
+            decode(&coincident_pair(uvs, true, weights, indices)).unwrap(),
+            vec![0, 0]
+        );
+        assert_eq!(
+            decode(&coincident_pair(uvs, false, weights, indices)).unwrap(),
+            vec![0, 1]
+        );
     }
 }
