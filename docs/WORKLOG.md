@@ -57,7 +57,7 @@ each line saying what it waits on.
 - Astra's second round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
-- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round ruled (`S1cancelstop`), its fixes under way (`cancelstopfix`) and a second round owed,
+- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round ruled (`S1cancelstop`), its fixes merged (`cancelstopfix`) and a second round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
@@ -874,13 +874,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            before it ends: the run's end and the cancel handle (`.tmp/s1cancelstop_a.md`), the compile's side
            (`.tmp/s1cancelstop_b.md`), the window and the docs (`.tmp/s1cancelstop_c.md`); queued behind the
            SWE-2 rounds before it
-           - [~] **cancelstopfix** the round's fixes: each button that turns into Cancel takes an id per
-             action, in the Compiler and the Export upgrader, each with a test pressing Cancel and releasing
-             after the run's end; a real compile cancelled through the window; the cancel line after exit 1;
-             the docs. On Flash since 10:08 in `4cc-studio-temp/sk_cancelstopfix` (brief
-             `.tmp/brief_cancelstopfix.md` there). At the merge, the lead adds a line to CONTRIBUTING's egui
-             section: a button whose click changes meaning between states takes an id per meaning
-           - [ ] **S2cancelstop** the loop's second round, over `cancelstopfix`
+           - [x] **cancelstopfix** 2026-12-19, `858e1c2bc` merged `f1c92c951`: each button that turns into
+             Cancel takes an id per action, in the Compiler and the Export upgrader, each with a test pressing
+             Cancel and releasing after the run's end; a real compile cancelled through the window; the cancel
+             line after exit 1; the docs; CONTRIBUTING's egui rule for such buttons. SWE-2 Flash Medium, 10:08
+             to 10:29 in `4cc-studio-temp/sk_cancelstopfix`, landed first time, its three wrong versions red
+           - [ ] **S2cancelstop** the loop's second round (shipped code), over `cancelstopfix`'s merge
        - [x] **strip** the run strip's live line (stage, elapsed time, files written with their size,
          memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
          bytes (the plan's "Run strip" bullet, DECISIONS 2026-12-13), and the tool's activity for the
@@ -10472,11 +10471,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             state's `set_min_width`, which the sidekick showed no test could fail on (the frame fills the row
             without it). Merged 2026-12-13 04:45 (`5080e3f82`, merge `7649d1240`): export_upgrader 333, 155 and
             3, studio_core 675; clippy and fmt clean
-          - [~] **S2euviewview** the loop's second round (shipped code), over `s1euviewviewfix`. Part A
-            started 2026-12-19 09:59 on Flash Max beside `S1cancelstop`'s part C (citation audit 0 new). Briefed
-            2026-12-13 in `4cc-studio-temp/review_s2euviewview` at `1a2602e2e`, in two parts, each started when
-            the round before it ends: the code (`.tmp/s2euviewview_a.md`), the tests (`.tmp/s2euviewview_b.md`),
-            the first round's rulings copied beside them; queued behind `S1cancelstop`
+          - [~] **S2euviewview** the loop's second round (shipped code), over `s1euviewviewfix`, in
+            `4cc-studio-temp/review_s2euviewview`, rulings in its `.tmp/duck_rulings.md`. Part B, the tests
+            (`.tmp/s2euviewview_b.md`), started 2026-12-19 10:28 on Flash Max (citation audit 0 new). Part A, the
+            code, ruled: 1 concern, accepted (b): two comments cite "a later slice" (`gui_run.rs` `refresh`,
+            `view/mod.rs` `COLUMNS`), both reworded by the lead
         - [/] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
           each notice, walked in from the sidebar as a tester's build shows it. Seen 2026-12-12 on the
           `look_grid` build at `f7b875748` (`.tmp/lead/euviewlook/`: `b_empty.png` beside `draft_empty.png`,

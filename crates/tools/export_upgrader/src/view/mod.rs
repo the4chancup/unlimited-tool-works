@@ -68,8 +68,8 @@ const WORDS: StateWords = StateWords {
     blocked: "Not written",
 };
 
-/// The grid's columns: no ID column, the lines' names, the groups, and the
-/// export type's column, its content a later slice's. Its detail windows take
+/// The grid's columns: no ID column, the lines' names, the groups, and an
+/// empty column titled Export type. The grid's detail windows take
 /// no top box — the upgrader has no preview — name the states in `WORDS`, and
 /// their open button opens the row label's folder.
 const COLUMNS: Columns = Columns {

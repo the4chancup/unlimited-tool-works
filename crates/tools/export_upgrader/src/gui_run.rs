@@ -214,9 +214,8 @@ impl Reads {
 }
 
 impl Tool {
-    /// The window's reads, each once: `old_exports` listed on the first frame
-    /// (the folder watcher is a later slice), save discovery once per selected
-    /// version. While the member has not edited the Save field it takes the
+    /// The window's reads, each once: `old_exports` listed on the first frame,
+    /// save discovery once per selected version. While the member has not edited the Save field it takes the
     /// newest save found; once edited, discovery never changes it. A read of
     /// the listed exports starts once the listing holds one and the Save text
     /// differs from the text the last start was made with.
