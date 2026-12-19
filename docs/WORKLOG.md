@@ -11702,6 +11702,16 @@ points there.
   `.tmp/lead/lowswe_briefs.py` writes a brief per round there, and `.tmp/lead/lowswe_queue.py` runs
   them from `.tmp/lowswe/queue.txt` (its log `queue.run.log` beside it; a `STOP` file there stops it).
   Started 11:30 with `S1close`'s two parts
+- [ ] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
+  (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
+  triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
+  whose runs left no survivor were recorded. Left: aatf, aesthetics_export, apk, color_tools, cpk,
+  dds_convert, elevation, epaint_raster, export_grid, export_upgrader, extra_mutants, fmdl, fox2,
+  model_convert, music_export, pes_model, pes_savefile, pipeline, ruleset_editor, studio, studio_core,
+  team_widgets, teams_list, vtree; `python_bindings` keeps no result. Many survivors repeat ones
+  answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
+  against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
+  that same run's survivors are answered. Held for low consumption mode's end
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
   against the exe's path, which Windows gives with junctions followed, so `testbuild2`'s walk, naming its
   copy through `4cc-studio-temp`'s C: junction, met "the portable copy is not running" at its first

@@ -3,3 +3,15 @@
 # `tend mutants_diff --closure` runs a diff run over what each crate changed since.
 
 [checked]
+archives = "2be50ea70b3d3d7a0038362c83e2b00aea536baa"
+fpc = "357f508e43eb03ba624602d6ceb5a948c6a98cf7"
+fpk = "357f508e43eb03ba624602d6ceb5a948c6a98cf7"
+ftex = "83f204a0a26f0dfa161219df0962aea4c0f94370"
+kit_config = "c2b7d979cc0b04b5080e3020e96cfd3d45774b84"
+pes_strings = "8363cb071da2afeab1fa9e1133f82a1e650e5ce6"
+pes_version = "8363cb071da2afeab1fa9e1133f82a1e650e5ce6"
+team_compiler = "318cb20499d45898930d57e32c987147b9cbeabe"
+test_runner = "2be50ea70b3d3d7a0038362c83e2b00aea536baa"
+test_scratch = "2be50ea70b3d3d7a0038362c83e2b00aea536baa"
+uniparam = "2be50ea70b3d3d7a0038362c83e2b00aea536baa"
+wezlib = "2be50ea70b3d3d7a0038362c83e2b00aea536baa"
