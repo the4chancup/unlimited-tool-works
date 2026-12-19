@@ -579,7 +579,7 @@ pub(crate) fn paint_sweep(
     );
     painter
         .with_clip_rect(rect)
-        .rect_filled(bar, 1.0, visuals.strong_text_color());
+        .rect_filled(bar, SWEEP_HEIGHT / 2.0, visuals.strong_text_color());
 }
 
 /// The text colour on `fill`: a soft dark grey on a light fill, a soft light grey on a dark

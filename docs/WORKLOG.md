@@ -200,6 +200,12 @@ each line saying what it waits on.
   the minimum of three cards, where VTLEditor counts them, and five fixture gaps; one slice fixes them
   all next (`fix`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
   what it writes has been seen in game on PES 2019 only, so a read-back on PES 2021 comes next.
+- The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
+  written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
+  ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
+  ruled (`A2mutcore`), with one real input, so its fixes are being made (`a2mutcorefix`), the status
+  bar's and the settings menu's first (`fixshell2`), and a search looks for a background run that can
+  show the window's idle wake (`ttl04tool`); Astra's third round follows them.
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
@@ -208,11 +214,6 @@ each line saying what it waits on.
   draft (`sqclearlook`); their SWE-2 round is owed. The Pos cell outlined in a medal tier's colour is
   merged (`sqmedal`), its SWE-2 round ruled (`S1sqmedal`) and its fixes made (`sqmedalfix`); Astra's
   round (`A1sqmedal`) is next.
-- The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
-  written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
-  ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
-  ruled (`A2mutcore`), with one real input, so its fixes (`a2mutcorefix`) and a third round
-  (`A3mutcore`) follow.
 
 - The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), and
   their tests are merged (`tests`). Astra's round over them is ruled, ending its loop (`A1fmdlsurv`):
@@ -2751,10 +2752,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               The medal tests (9) pass, clippy and fmt clean
             - [ ] **A1sqmedal** Astra's round, owed since the Save editor writes the member's save, over
               `sqmedal` and `sqmedalfix` (Astra's queue)
-          - [ ] **radiusgate** `scripts/gates/corner_radius.py` reads the painter's radius argument too
-            (`rect_stroke(`, `rect_filled(`, `rect(`), a `0` allowed for square fills, the control for
-            `S1sqmedal-5`. The two other radii it would find today, both `1.0`, are ruled in the same step:
-            `export_grid/src/cells.rs:582` and `studio_core/src/widgets/dock.rs:26`
+          - [x] **radiusgate** 2026-12-19, with this line's commit: `scripts/gates/corner_radius.py` also
+            reads the radius the painter's and `RectShape`'s calls take as their second argument, across
+            the lines a call breaks over, 0 passing for square fills: the control for `S1sqmedal-5`. It
+            found two more, the bar that sweeps a compiling cell and the bottom dock's grip, both 1 point on a line
+            2 points high, as their drafts' `border-radius: 1px`: lines with round ends, so each is now
+            written as half its line's height. Six wrong versions of the change each failed its tests
+            (`.tmp/lead/perturb_radiusgate.py`), which pass on Windows and in WSL; clippy and fmt clean.
+            No review round: a later change to a gate gets one only after a wrong result in real use
         - [x] **sqclear** the build: a click on the table's empty space clears the selection (the maintainer,
           2026-12-12; the plan's bullet "Clearing the selection", DECISIONS 2026-12-12). Drafted (`SQ.none`, the
           scroller's `onmousedown`, `squadKey`, `squadCopy`, `squadPaste`); `.tmp/lead/squad_empty_click_probe.py`
@@ -3575,7 +3580,7 @@ and no phase closes with one outstanding.
     mutants_diff`, `just extra-mutants` is `tend extra_mutants`, and `just gates-remote` and `just
     remote` are `tend remote_gates`. The exclusion files in `.cargo/`, `crates/dev/extra_mutants`, the
     build slots and `just gates-wsl` stay. The cycle's own worklog holds the steps
-- [/] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
+- [~] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
   `59a46fca2` (`mutants.rolling/studio_core/result.json`): 124 missed or timed out, 1 untested.
   Each gets a test, an exclusion naming its equivalence, or a design finding
   (`CONTRIBUTING.md` "Mutation runs"). Most are in the widgets (the slider's 18) and the shell
@@ -3736,10 +3741,23 @@ and no phase closes with one outstanding.
     check shows nothing sure about the idle wake, and ST-SET-06 shows the pattern without that code once
     a later frame is drawn. The rest are tests that still pass
     on wrong code, comments that state what egui or the code does not do, and copied test setup
-  - [ ] **a2mutcorefix** the accepted concerns, in slices split by the files they touch; the plan's two
-    scenarios and the exclusions are the lead's, ST-SET-06's THEN rewritten once the frame that first draws
-    the edit after a pick is read in the code
-    - [ ] **ttl04again** ST-TTL-04 checked again on a release build, the PES version picked by hand first
+  - [~] **a2mutcorefix** the accepted concerns, in slices split by the files they touch; the plan's
+    ST-TTL-04 and the exclusions are the lead's. For `-3`, the test build's stand-in for the folder dialog
+    returns a path the test queues instead of panicking, so a unit test picks a folder and reads the edit
+    on the next frame; the Browse exclusion then goes. A manual check cannot tell the two apart: which
+    frames run after the dialog closes is not known
+    - [~] **fixshell2** the status bar and the settings menu (`-9`, `-11`, `-15`, `-16`, `-25`, `-30` to `-33`,
+      `-35`, `-36`): the Reset button forgets the window it was tried at once the window changes, so it
+      is drawn again when the window is maximized again. One SWE-2 Flash Medium slice from 03:26 on
+      2026-12-19 in `4cc-studio-temp/sk_fixshell2` (brief `.tmp/brief_fixshell2.md`, the lead's list of
+      wrong versions `.tmp/perturb_fixshell2.py`)
+    - [~] **ttl04tool** ST-TTL-04 rewritten around a run that repaints nothing by itself, then checked
+      again on a release build. Three timed repaints show a run's end without the wake: the Compiler
+      ticks its elapsed time once a second while it compiles (`team_compiler/src/lib.rs:590`), the
+      sidebar looks for a running PES every five seconds until the version is changed by hand, and a
+      due update check wakes the window. So no compile can show the wake, and the scenario needs another
+      tool's background run. Which one has none of its own: a SWE-2 Flash Medium search from 03:30 on
+      2026-12-19 in `4cc-studio-temp/search_ttl04tool` (`.tmp/ttl04tool_search.md`)
   - [ ] **A3mutcore** Astra's third round, owed by `A2mutcore`'s real input, over `a2mutcorefix`
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
