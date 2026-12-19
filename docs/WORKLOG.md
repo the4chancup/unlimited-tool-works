@@ -60,7 +60,7 @@ each line saying what it waits on.
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round ruled (`S1cancelstop`), its fixes merged (`cancelstopfix`) and its second round run,
-  its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
+  its run strip merged too (`strip`), its SWE-2 round under way (`S1strip`), and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round run; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
@@ -205,7 +205,7 @@ each line saying what it waits on.
   what it writes has been seen in game on PES 2019 only. The PES 2021 read-back is done
   (`readback`): of 696 values the game shows, one differs, the skin colour `white`. PES 2021 draws
   it as Light under a black swatch (`skin0`), so on PES 2021 it is now written as Light
-  (`skin0fix`), its SWE-2 round owed. The
+  (`skin0fix`), its SWE-2 round run and kept for low consumption mode's end. The
   tactics read-back is done too (`tactics`): of the 144 values set apart, 134 show as written and
   none differs.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
@@ -911,7 +911,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            00:06 to 00:13 with no input (`23_ticks.png`), title and status bar read `The Compiler · 50/120 ·
            00:09` with the Save editor in view (`20_title_running.png`), and the end and cancel lines
            show (`17_close_prompt.png`, the first `23_ticks.png`); each in the draft's form
-         - [ ] **S1strip** its SWE-2 loop's first round (shipped code), then Astra's
+         - [~] **S1strip** its SWE-2 loop's first round (shipped code), then Astra's: three parts in the
+           `LOWSWE` queue from 12:38 (`4cc-studio-temp/review_lowswe/.tmp/lowswe/S1strip_*.md`), their
+           reports kept unruled until low consumption mode ends
        - [x] **close** the Compiler's prompt when the window is closed during a compile (TC-GUI-23),
          through `hold_close`: Cancel and close, or Keep compiling; during the DpFileList upgrade the close
          waits for its end and asks nothing (DECISIONS 2026-12-13). Drafted 2026-12-13 (`tools/team_compiler.js`
@@ -10843,8 +10845,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `.tmp/lead_rulings.md` there). The crate's tests, the Compiler's close tests, clippy and fmt pass on my
         re-run (`.tmp/lead_verify.log` there). Its look beside `d_close.png` taken in `testbuild`'s walk:
         the prompt matches (`.tmp/lead/testbuild_walk/15_close_prompt.png`)
-        - [ ] **S1stripclose** its SWE-2 loop's first round (shipped code), then Astra's: `S1close`'s part B,
-          briefed (`4cc-studio-temp/review_s1close/.tmp/s1close_b.md`), to start once Devin sessions free up
+        - [/] **S1stripclose** its SWE-2 loop's first round (shipped code), then Astra's: `S1close`'s part B
+          (`4cc-studio-temp/review_s1close/.tmp/s1close_b.md`), run in the `LOWSWE` queue 12:03 to 12:38,
+          its report kept unruled until low consumption mode ends
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
     - [ ] **finish** the referee export's row, drafted first (8.17b), the loose switch's dialog, the
