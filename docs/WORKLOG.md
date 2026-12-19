@@ -57,7 +57,7 @@ each line saying what it waits on.
 - Astra's second round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
-- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round under way (`S1cancelstop`),
+- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round ruled (`S1cancelstop`), its fixes under way (`cancelstopfix`) and a second round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
@@ -67,7 +67,7 @@ each line saying what it waits on.
   (`a1autorunfix`). Astra's round over the Squad screen's cells selected apart is
   ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop owed. Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
-  The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
+  The Export upgrader window's first round's fixes are merged, its second round under way (`S2euviewview`). Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
   cells come in four slices, the first merged (`rows`) and the second, its Boots and Gloves lines, kits and team
   files, merged too (`lines`), both their SWE-2 rounds owed; their look beside the draft is taken and its
@@ -169,7 +169,7 @@ each line saying what it waits on.
 - The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
   asks of 2026-12-12 (`SQUAD/s5/try`): drafted, built and merged (`sqshow`), its SWE-2 round ruled,
   ending its loop (`S1sqshow`), its fixes made (`s1sqshowfix`), and the tests' label lookup made to refuse a
-  label two widgets share (`uniquelabel`), its round ruled, ending its loop with four fixes owed (`S1uniquelabel`); its look beside the draft is done, the toggle's chosen word now blue as the draft has it
+  label two widgets share (`uniquelabel`), its round ruled, ending its loop (`S1uniquelabel`), its fixes under way across every helper of the view tests (`s1uniquelabelfix`); its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
   are merged (`sparse`, `flicker`), and their SWE-2 loop ended with its second round (`S2sqsparse`), its
   closing fixes made (`s2sqsparsefix`); Astra's round is owed next; a sort with cells apart is
@@ -202,7 +202,8 @@ each line saying what it waits on.
   all next (`fix`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
   what it writes has been seen in game on PES 2019 only. The PES 2021 read-back is done
   (`readback`): of 696 values the game shows, one differs, the skin colour `white`. PES 2021 draws
-  it as Light under a black swatch (`skin0`), so on PES 2021 it is to be written as Light. The
+  it as Light under a black swatch (`skin0`), so on PES 2021 it is to be written as Light; that
+  slice is under way (`skin0fix`). The
   tactics read-back is done too (`tactics`): of the 144 values set apart, 134 show as written and
   none differs.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
@@ -857,13 +858,29 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          review changed no code and added the spec, plan and decision texts. studio_core 676, team_compiler
          1,130 and its CLI suite 702, export_upgrader 332, studio 98; clippy and fmt clean. Ran on Opus 03:51
          to 04:30 in `4cc-studio-temp/sk_cancelstop` (brief and report `.tmp/brief_cancelstop*.md` there)
-         - [~] **S1cancelstop** its SWE-2 loop's first round (shipped code). Part A ran 2026-12-19 09:08 to
+         - [x] **S1cancelstop** 2026-12-19, its SWE-2 loop's first round (shipped code): 23 concerns over
+           three parts, 7 accepted, one on a real input, so a second round is owed. The main button kept one
+           egui id as Cancel and as Compile, and egui pairs a release with the id pressed, so a press on
+           Cancel as the run ends on its own released on Compile and started a new compile; the Export
+           upgrader's Upgrade button does the same. Also no test of a real compile cancelled through the
+           window, the cancel line tested after exit 0 alone, and four doc comments left behind. Part C ran
+           09:45 to 10:04, 9 concerns, 5 accepted. Part A ran 2026-12-19 09:08 to
            09:23 (three Flash Max runs, `swe_trio.py`, the citation audit 0 new), ruled 3 concerns, none
-           accepted (the worktree's `.tmp/duck_rulings.md`); part B started 09:24. Briefed 2026-12-13 in
+           accepted (the worktree's `.tmp/duck_rulings.md`); part B ran 09:24 to 09:41, ruled 11 concerns,
+           2 accepted, both wrong facts in doc comments (the staging's discard list leaves out the cancel;
+           a test helper's doc), plus two nits; part C started 09:45, its brief settling that a cancelled
+           run reports the cancel alone. Briefed 2026-12-13 in
            `4cc-studio-temp/review_s1cancelstop` at `1a2602e2e`, in three parts, each started when the round
            before it ends: the run's end and the cancel handle (`.tmp/s1cancelstop_a.md`), the compile's side
            (`.tmp/s1cancelstop_b.md`), the window and the docs (`.tmp/s1cancelstop_c.md`); queued behind the
            SWE-2 rounds before it
+           - [~] **cancelstopfix** the round's fixes: each button that turns into Cancel takes an id per
+             action, in the Compiler and the Export upgrader, each with a test pressing Cancel and releasing
+             after the run's end; a real compile cancelled through the window; the cancel line after exit 1;
+             the docs. On Flash since 10:08 in `4cc-studio-temp/sk_cancelstopfix` (brief
+             `.tmp/brief_cancelstopfix.md` there). At the merge, the lead adds a line to CONTRIBUTING's egui
+             section: a button whose click changes meaning between states takes an id per meaning
+           - [ ] **S2cancelstop** the loop's second round, over `cancelstopfix`
        - [x] **strip** the run strip's live line (stage, elapsed time, files written with their size,
          memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
          bytes (the plan's "Run strip" bullet, DECISIONS 2026-12-13), and the tool's activity for the
@@ -2935,7 +2952,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 none on a real input, so the loop ends (`.tmp/duck_rulings.md` there): lookups that still take
                 a first match or an index, `row()`, the Scissors chip's hover, `copy_swap_button` and
                 `boglo_fields`
-                - [ ] **s1uniquelabelfix** the four fixes, one slice of test code, owing no round. To brief
+                - [~] **s1uniquelabelfix** the four fixes, one slice of test code, owing no round, widened to
+                  the class: every helper of the Save editor's view tests refuses a second match through one
+                  shared lookup, from a census of the helpers (`.tmp/lead/first_match_helpers.py`). Lookups
+                  written inline in a test's body are left. On Flash since 09:56 in
+                  `4cc-studio-temp/sk_s1ulfix` (brief `.tmp/brief_s1ulfix.md` there)
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
@@ -10352,12 +10373,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         bare arms and legs); its notes and shots are `rb/skinrun/skin0.md` and `rb/skinrun/shots/`
         (`s04_strip_zoom.png` beside `s05_strip_zoom.png`). The live save was put back (`f23b28df…`).
         Ruled (DECISIONS 2026-12-19): on PES 21, `"white"` is a skin the version lacks
-        - [ ] **skin0fix** the ruling built: the compiler's `settings_value_out_of_range` and
+        - [~] **skin0fix** the ruling built: the compiler's `settings_value_out_of_range` and
           `"light"` for `"white"` on PES 21, the Save editor's PES 21 skin list without it, an
           import's `import_value_capped` (plan `aesthetics_export/settings_toml.md` "Player settings
           in exports (settings.toml)"). Its draft is done (`save_editor.js`, `lacksSkin`): a PES 21
           player's Skin row shows six swatches, PES 17's its eight unchanged
-          (`.tmp/vet/skin0_pes21.html`, `skin0_pes17.html`). To brief
+          (`.tmp/vet/skin0_pes21.html`, `skin0_pes17.html`). The skin's list per version is one slice
+          of `SettingKey::version_kind`, which the three read; the template's comment marks `"white"`
+          "(not PES 21)". On Flash since 09:54 in `4cc-studio-temp/sk_skin0fix` (brief
+          `.tmp/brief_skin0fix.md` there); the spec, the draft's comment and the plan's move to the
+          spec are the lead's at the merge
     - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is
@@ -10447,7 +10472,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             state's `set_min_width`, which the sidekick showed no test could fail on (the frame fills the row
             without it). Merged 2026-12-13 04:45 (`5080e3f82`, merge `7649d1240`): export_upgrader 333, 155 and
             3, studio_core 675; clippy and fmt clean
-          - [ ] **S2euviewview** the loop's second round (shipped code), over `s1euviewviewfix`. Briefed
+          - [~] **S2euviewview** the loop's second round (shipped code), over `s1euviewviewfix`. Part A
+            started 2026-12-19 09:59 on Flash Max beside `S1cancelstop`'s part C (citation audit 0 new). Briefed
             2026-12-13 in `4cc-studio-temp/review_s2euviewview` at `1a2602e2e`, in two parts, each started when
             the round before it ends: the code (`.tmp/s2euviewview_a.md`), the tests (`.tmp/s2euviewview_b.md`),
             the first round's rulings copied beside them; queued behind `S1cancelstop`
