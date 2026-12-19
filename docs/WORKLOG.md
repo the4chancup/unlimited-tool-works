@@ -10291,10 +10291,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       written as the plan's "Coverage of the VTL12 Friendlies rules": the wiki and VTLEditor agree on
       every target, height, count, card list and A-position allowance; VTLEditor's checks of what the
       wiki leaves unstated stay (DECISIONS 2026-12-18); no new field
-    - [ ] **organizer** the four checks VTLEditor makes beyond the pages (injury resistance, weak
-      foot, which cards count toward three, the medals' name colours), put to the cup's organizer:
-      the maintainer's questions page, card `vtl12f-stricter-editor`; until the answer, the data
-      block keeps them
+    - [x] **organizer** 2026-12-19, the four checks VTLEditor makes beyond the pages: the cup's
+      organizer kept all four (injury resistance 1, weak foot exactly 4/4, three cards counting no
+      trick card, the medals' name colours), which the data block already checks (DECISIONS
+      2026-12-19)
     - [~] **data** `rulesets/vtl12f.rhai`, the lead's by hand, with its fixtures; VTL10 to the tests;
       its review round reads the Coverage table beside it. The data block is committed with its own
       logo (the page's, 84 pixels high, `vtl12f.png`), and the four `aatf` tests that read every

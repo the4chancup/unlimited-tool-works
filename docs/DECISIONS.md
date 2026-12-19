@@ -22734,3 +22734,11 @@ Edit mode's Skin Colour row shows him a black swatch (`PES21GAME/readback/skin0`
 data holds 0. Writing 0 offers the member a skin the game does not draw.
 Plan: `aesthetics_export/settings_toml.md` "Player settings in exports (settings.toml)" edited;
 worklog `PES21GAME/readback/skin0/skin0fix`.
+
+## 2026-12-19 — aatf — VTL12 Friendlies keeps all four of VTLEditor's stricter checks
+Decision (the cup's organizer, through the maintainer): injury resistance 1, weak foot exactly 4/4,
+a minimum of three cards that counts no trick card, and a medal's name carrying his colour code. The
+ruleset already checks these four, as the entry of 2026-12-18 kept them, so nothing in it changes.
+Why: the organizer chose them, and they match the editor members are checked with. The wiki does not
+state them yet; the maintainer suggested the organizer add them there.
+Plan: `aatf_rules.md` "VTL12 Friendlies" edited; worklog `REL010/VTL12F/organizer`.

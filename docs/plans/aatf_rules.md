@@ -567,10 +567,10 @@ field, custom check or new field that says it. Where VTLEditor reads a rule diff
 wiki, the ruleset follows the wiki and the row names the difference. Where the wiki says nothing
 and VTLEditor checks, the check stays: the Friendlies page links the cup's own editor, most likely
 a build of VTLEditor (its update for the cup matches the page rule for rule), so a team the
-ruleset passes and that editor fails would still be sent back to its member. Four such checks,
-where the editor holds a team to more than the pages say, are put to the cup's organizer, and
-each stays until the organizer rules on it: injury resistance, weak foot, which cards count
-toward the minimum of three, and the medals' name colours.
+ruleset passes and that editor fails would still be sent back to its member. The cup's organizer
+chose the editor's side on the four checks where it holds a team to more than the pages say:
+injury resistance 1, weak foot exactly 4/4, a minimum of three cards that counts no trick card,
+and a medal's name carrying his colour code. The wiki does not state these four yet.
 
 It is verified as DBC7's is:
 
