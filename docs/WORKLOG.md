@@ -199,13 +199,14 @@ each line saying what it waits on.
   (`S1vtl12f`), ending the loop. It found that the ruleset leaves a medal's free A positions out of
   the minimum of three cards, where VTLEditor counts them, and five fixture gaps; one slice fixes them
   all next (`fix`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
-  what it writes has been seen in game on PES 2019 only, so a read-back on PES 2021 comes next.
+  what it writes has been seen in game on PES 2019 only. The PES 2021 read-back's save and brief are
+  ready (`readback`), its in-game run waiting for the help window's slice to end.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
   ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
   ruled (`A2mutcore`), with one real input, so its fixes are being made (`a2mutcorefix`). The status
   bar's and the settings menu's are merged (`fixshell2`), and the window's idle wake has a test in
-  place of its manual check (`ttl04tool`). The help window's are being made (`fixhelp2`); the other
+  place of its manual check (`ttl04tool`). The help window's are merged (`fixhelp2`); the other
   slices wait until the PES 2021 read-back's in-game run has started, and Astra's third round follows
   them.
 
@@ -215,7 +216,7 @@ each line saying what it waits on.
   the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
   draft (`sqclearlook`); their SWE-2 round is owed. The Pos cell outlined in a medal tier's colour is
   merged (`sqmedal`), its SWE-2 round ruled (`S1sqmedal`) and its fixes made (`sqmedalfix`); Astra's
-  round (`A1sqmedal`) is next.
+  round's brief is ready (`A1sqmedal`), and the round waits its turn in Astra's queue.
 
 - The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), and
   their tests are merged (`tests`). Astra's round over them is ruled, ending its loop (`A1fmdlsurv`):
@@ -2753,7 +2754,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               the radius: a number written there is the corner-radius gate's to refuse (`radiusgate`).
               The medal tests (9) pass, clippy and fmt clean
             - [ ] **A1sqmedal** Astra's round, owed since the Save editor writes the member's save, over
-              `sqmedal` and `sqmedalfix` (Astra's queue)
+              `sqmedal` and `sqmedalfix` (Astra's queue). Its brief is ready, in
+              `4cc-studio-temp/review_a1sqmedal` at `4d340e70b` (`.tmp/a1sqmedal.md` there, the two
+              commits' code in `.tmp/a1sqmedal.diff`)
           - [x] **radiusgate** 2026-12-19, with this line's commit: `scripts/gates/corner_radius.py` also
             reads the radius the painter's and `RectShape`'s calls take as their second argument, across
             the lines a call breaks over, 0 passing for square fills: the control for `S1sqmedal-5`. It
@@ -3764,12 +3767,17 @@ and no phase closes with one outstanding.
       search, `4cc-studio-temp/search_ttl04tool/.tmp/ttl04tool_search.findings.md`), needs an install
       holding an outdated `DpFileList.bin`. Each of the three wrong versions failed its test
       (`.tmp/lead/perturb_ttl04wake.py`). Made by the lead, so `A3mutcore` reviews it with the rest
-    - [~] **fixhelp2** the help window (`-4`, `-5`, `-8`, `-12`, `-14`, `-23`, `-24`, `-27`, `-29`, `-37` to
-      `-39`): an ordinary Messages visit seen to scroll, a tall paragraph's match seen centred, no result
-      row drawn selected with its own topic shown, comments that say what egui does, `search`'s branch for
-      a blank query its caller never sends gone, the copied scenes shared. One SWE-2 Flash Medium slice from
-      04:05 on 2026-12-19 in `4cc-studio-temp/sk_fixhelp2` (brief `.tmp/brief_fixhelp2.md`, the lead's
-      list of wrong versions `.tmp/perturb_fixhelp2.py`)
+    - [x] **fixhelp2** merged 2026-12-19 (`a6ffb347e`): the help window (`-4`, `-5`, `-8`, `-12`, `-14`,
+      `-23`, `-24`, `-27`, `-29`, `-37` to `-39`): an ordinary Messages visit seen to scroll, a tall
+      paragraph's match seen centred, no result row drawn selected with its own topic shown, comments that
+      say what egui does, `search`'s branch for a blank query its caller never sends gone, the one-tool
+      shell scene copied twenty times one helper. One SWE-2 Flash Medium slice from 04:05 to 04:21 in
+      `4cc-studio-temp/sk_fixhelp2` (brief `.tmp/brief_fixhelp2.md`, report `.tmp/brief_fixhelp2.notes.md`
+      there), landed first time. The lead's review: every wrong version of `.tmp/perturb_fixhelp2.py` red
+      (`.tmp/lead_checks.log` there), the 81 help window tests, clippy and fmt pass, no copy made; the
+      seven removed assertions are the blank query's, by the ruling, and the rest moved into
+      `jump_to_row_30` or the merged heading test. The lead reworded one test comment and moved the
+      `&&` exclusion's line pin from 678 to 676, where the removed branch put it
     - [ ] **fixwidgets2** the shared widgets (`-10`, `-17` to `-19`, `-26`, `-40` to `-50`): the slider's wheel
       against a bound and in both regions with inversion on and off, the 200% monitor's centre, the
       wheel's comments, the copied test setup. Not before `PES21GAME/readback`'s in-game run has started
@@ -10233,20 +10241,32 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       write a save, every one through the codec that rewrites every record, so the checks go by field
       group (DECISIONS 2026-12-19). On PES 2021 the game has shown only the save loading after a write,
       a player's name, and the aesthetics patch's look; PES 2019's read-back covers most groups there
-    - [ ] **readback** [after map] PES 2019's read-back (`.tmp/0_0_2/pes19/rb4/readback.md`) on PES
+    - [/] **readback** [after map] PES 2019's read-back (`.tmp/0_0_2/pes19/rb4/readback.md`) on PES
       2021: a Team TOML with every field set apart, imported by `import-toml` into a team of the
       game's own save (a save copied in is refused, k5d), each Edit mode row read against it: basic
-      info, abilities, positions, skills, COM styles, shirt numbers, edit flags, physique, strip,
-      motions, the team's names, colours, manager and stadium, and the PES 20+ fields no version has
-      shown (stronger hand, dribbling motion, playing attitude, the stadium flag). An in-game run.
-      The lead prepares the save first: a team of the live PES 2021 save exported with `export-toml`,
-      its values stepped apart as `.tmp/0_0_2/pes19/rb/make_stepped.py` did (PES 2021's stats include
-      tight possession and aggression, and the four PES 20+ fields), `import-toml` into the game's own
-      save, a round trip read back equal, and `expected.md`; then SWE-2.1 High is briefed from
-      `.tmp/0_0_2/pes19/brief_rb4.md` and `.tmp/lead/pes21game/map.md`
+      info, abilities, positions, skills, COM styles, shirt numbers, physique, strip, motions, the
+      team's names, colours and stadium, and the PES 20+ fields no version has shown (stronger
+      hand, dribbling motion, playing attitude, the stadium flag). An in-game run. The save is
+      ready (2026-12-19, in `.tmp/lead/pes21game/rb/`): the live save's team 701 (/3/, placeholders)
+      stepped by `make_stepped.py` there, 699 values on four players and the team, each unique
+      within its group where the range allows; the import printed no note; its export read back equal
+      but for the four players' `player` flag, which the import sets on a renamed player
+      (`compare.py`), and the save-wide `diff` lists only those four players. Not stepped: the
+      manager (a save refuses two teams one manager, and no command lists a free coach record),
+      the face fields PES 2021 has no slider for, and tactics (`tactics`). Brief
+      `.tmp/lead/pes21game/brief_rb21.md`, run by SWE-2.1 High (`duck.py --reviewer swe21`) once no
+      Devin sidekick runs (`fixhelp2`), the driver's PC lane held while PES runs
     - [ ] **tactics** [after map] the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
-      instructions, automatic settings, set pieces, lineup and bench. An in-game run
+      instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is
+      ready (2026-12-19, `.tmp/lead/pes21game/rb/tac.EDIT00000000`, `make_tactics.py` there): team
+      701's tactics set apart, each preset its own switches, sliders, instructions (Anchoring and
+      those PES 2021 stores one place later than PES 2019, three aimed at a player) and formations
+      copied from teams 832, 822 and 790, and its 23 players named by roster slot so the lineup,
+      bench and takers read off the screens. The import printed no note, its export reads back
+      equal but for the renamed players' `player` flag, and every other team is unchanged
+      (`compare_tac.py`); `expected_tactics.md` there. Briefed from `brief_rb21.md` once the
+      read-back's run ends
     - [ ] **window** [after readback] what only the window writes: a record moved in the player list
       (never seen in game), Reload and Save over the game's own write (P66, here on PES 2021), and
       Fix database's flag clears
