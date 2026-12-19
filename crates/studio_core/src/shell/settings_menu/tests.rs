@@ -7,6 +7,7 @@ use pes_version::PesVersion;
 use crate::help::HelpSection;
 use crate::pes_process::RunningPes;
 use crate::settings::{CommonSettings, Settings, Theme, pes_folder_pattern};
+use crate::shell::StudioApp;
 use crate::shell::sidebar::SETTINGS_LABEL;
 use crate::shell::test_harness::*;
 use crate::status::{ActionEffect, Notice, NoticeAction, NoticeKind};
@@ -80,6 +81,77 @@ fn open_menu(
     click(&egui_ctx, &mut shell.app, entry(&nodes, SETTINGS_LABEL));
     let nodes = clock_settled(&egui_ctx, &mut shell.app, 1.0).nodes;
     (shell, egui_ctx, nodes)
+}
+
+/// Clicks the "PES folder" row's edit and types `text` into it, select-all
+/// first: the sequence the path-row tests share.
+fn type_pes_folder(
+    egui_ctx: &egui::Context,
+    app: &mut StudioApp,
+    nodes: &[accesskit::Node],
+    text: &str,
+) {
+    click(
+        egui_ctx,
+        app,
+        widget_on_row(nodes, "PES folder", Role::TextInput),
+    );
+    frame(
+        egui_ctx,
+        app,
+        vec![
+            egui::Event::Key {
+                key: egui::Key::A,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::COMMAND,
+            },
+            egui::Event::Text(text.to_owned()),
+        ],
+        true,
+    );
+}
+
+/// Clicks `label`'s number box and types `text`, committing with Enter: the
+/// sequence the number-row tests share.
+fn type_into_number_box(
+    egui_ctx: &egui::Context,
+    app: &mut StudioApp,
+    nodes: &[accesskit::Node],
+    label: &str,
+    text: &str,
+) {
+    click(egui_ctx, app, widget_on_row(nodes, label, Role::SpinButton));
+    frame(
+        egui_ctx,
+        app,
+        vec![egui::Event::Text(text.to_owned())],
+        true,
+    );
+    frame(egui_ctx, app, vec![key(egui::Key::Enter, true)], true);
+}
+
+/// The gear click leaves the pointer on the rail, the sidebar's overlay open
+/// over the menu's left edge on the test's 800-point screen (the app lays
+/// out at least 1280 points wide, where the two never meet); resting it
+/// inside the menu closes the overlay. Hovers `label`'s text and settles,
+/// returning the settled nodes the tooltip is read from.
+fn hover_for_tooltip(
+    egui_ctx: &egui::Context,
+    app: &mut StudioApp,
+    nodes: &[accesskit::Node],
+    label: &str,
+) -> Vec<accesskit::Node> {
+    frame(
+        egui_ctx,
+        app,
+        hover(widget_on_row(nodes, "PES folder", Role::TextInput)),
+        true,
+    );
+    let nodes = clock_settled(egui_ctx, app, 0.6).nodes;
+    frame(egui_ctx, app, hover(text_node(&nodes, label)), true);
+    clock_settled(egui_ctx, app, 0.6).nodes
 }
 
 // ST-SET-01
@@ -284,19 +356,7 @@ fn a_threads_change_writes_the_common_setting_and_keeps_the_tool_tables() {
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
     click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
     let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
-    // A click on a DragValue turns it into a text field; type and press Enter.
-    click(
-        &egui_ctx,
-        &mut app,
-        widget_on_row(&nodes, "Threads", Role::SpinButton),
-    );
-    frame(
-        &egui_ctx,
-        &mut app,
-        vec![egui::Event::Text("1".to_owned())],
-        true,
-    );
-    frame(&egui_ctx, &mut app, vec![key(egui::Key::Enter, true)], true);
+    type_into_number_box(&egui_ctx, &mut app, &nodes, "Threads", "1");
     assert_eq!(ctx.common().thread_count, 1);
     frame(&egui_ctx, &mut app, Vec::new(), true);
 
@@ -318,22 +378,6 @@ fn a_threads_change_writes_the_common_setting_and_keeps_the_tool_tables() {
         "b's table as it was"
     );
     assert_eq!(ctx.common().thread_count, 1);
-}
-
-#[test]
-fn a_wheel_notch_over_threads_steps_the_thread_count_by_one() {
-    let (Shell { mut app, ctx, .. }, egui_ctx, nodes) = open_menu(test_settings);
-    assert_eq!(ctx.common().thread_count, 0, "the premise: automatic");
-    frame(
-        &egui_ctx,
-        &mut app,
-        wheel_notch(widget_on_row(&nodes, "Threads", Role::SpinButton), true),
-        true,
-    );
-    // Clock steps for any rest of the notch to show.
-    clock_settled(&egui_ctx, &mut app, 0.4);
-
-    assert_eq!(ctx.common().thread_count, 1, "one notch up is one more");
 }
 
 #[test]
@@ -370,18 +414,7 @@ fn the_memory_cap_row_accepts_a_fraction_of_a_percent() {
         0.5,
         "the test's pick really changes the setting"
     );
-    click(
-        &egui_ctx,
-        &mut app,
-        widget_on_row(&nodes, "Memory cap", Role::SpinButton),
-    );
-    frame(
-        &egui_ctx,
-        &mut app,
-        vec![egui::Event::Text("0.5".to_owned())],
-        true,
-    );
-    frame(&egui_ctx, &mut app, vec![key(egui::Key::Enter, true)], true);
+    type_into_number_box(&egui_ctx, &mut app, &nodes, "Memory cap", "0.5");
     assert_eq!(ctx.common().memory_cap_percent, 0.5);
 }
 
@@ -436,32 +469,10 @@ fn the_hide_id_rows_write_the_common_settings() {
         );
     }
 
-    click(
-        &egui_ctx,
-        &mut app,
-        widget_on_row(&nodes, "FPC hide boots ID", Role::SpinButton),
-    );
-    frame(
-        &egui_ctx,
-        &mut app,
-        vec![egui::Event::Text("60".to_owned())],
-        true,
-    );
-    frame(&egui_ctx, &mut app, vec![key(egui::Key::Enter, true)], true);
+    type_into_number_box(&egui_ctx, &mut app, &nodes, "FPC hide boots ID", "60");
     assert_eq!(ctx.common().fpc_hide_boots_id, 60);
 
-    click(
-        &egui_ctx,
-        &mut app,
-        widget_on_row(&nodes, "FPC hide gloves ID", Role::SpinButton),
-    );
-    frame(
-        &egui_ctx,
-        &mut app,
-        vec![egui::Event::Text("12".to_owned())],
-        true,
-    );
-    frame(&egui_ctx, &mut app, vec![key(egui::Key::Enter, true)], true);
+    type_into_number_box(&egui_ctx, &mut app, &nodes, "FPC hide gloves ID", "12");
     assert_eq!(ctx.common().fpc_hide_gloves_id, 12);
     assert_eq!(ctx.common().fpc_hide_boots_id, 60, "the boots write stands");
 }
@@ -596,23 +607,7 @@ fn the_invert_number_scrolling_row_writes_the_setting_and_turns_the_wheel() {
         .expect("the row is drawn");
     assert!(invert.y0 > theme.y0, "the row stands under Theme's");
 
-    // The gear click leaves the pointer on the rail, the sidebar's overlay
-    // open over the menu's left edge on the test's 800-point screen; resting
-    // it inside the menu closes the overlay before the hover below.
-    frame(
-        &egui_ctx,
-        &mut app,
-        hover(widget_on_row(&nodes, "PES folder", Role::TextInput)),
-        true,
-    );
-    clock_settled(&egui_ctx, &mut app, 0.6);
-    frame(
-        &egui_ctx,
-        &mut app,
-        hover(text_node(&nodes, "Invert number scrolling")),
-        true,
-    );
-    let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
+    let nodes = hover_for_tooltip(&egui_ctx, &mut app, &nodes, "Invert number scrolling");
     assert!(
         has_text(
             &nodes,
@@ -652,48 +647,19 @@ fn the_invert_number_scrolling_row_writes_the_setting_and_turns_the_wheel() {
 // keystroke.
 #[test]
 fn a_path_row_commits_on_enter_not_per_keystroke() {
-    let dir = test_dir("settings_path_commit");
-    let data = dir.join("data");
-    fs::create_dir_all(&data).unwrap();
-    let (a, calls_a) = stub("a", "A", None);
-    let Shell { mut app, ctx, .. } = shell_with(
-        test_settings(&dir),
-        vec![a],
-        &[],
-        Some(data.clone()),
-        vec![calls_a],
-    );
+    let (shell, egui_ctx, nodes) = open_menu(test_settings);
+    let Shell {
+        mut app, ctx, _dir, ..
+    } = shell;
+    let dir = _dir.as_ref().expect("open_menu keeps its folder").path();
     let before = ctx.common().pes_folder_path;
-    let egui_ctx = test_context();
 
     // The committed path is under the test's own folder: the next frame's exe
     // check lists it, so it must not reach a developer path. Its name holds the
     // selected PES 2019's year: a typed folder is stored as typed, never through
     // the `20**` rule a Browse pick goes through.
     let pes_folder = dir.join("PES2019").display().to_string();
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
-    click(
-        &egui_ctx,
-        &mut app,
-        widget_on_row(&nodes, "PES folder", Role::TextInput),
-    );
-    frame(
-        &egui_ctx,
-        &mut app,
-        vec![
-            egui::Event::Key {
-                key: egui::Key::A,
-                physical_key: None,
-                pressed: true,
-                repeat: false,
-                modifiers: egui::Modifiers::COMMAND,
-            },
-            egui::Event::Text(pes_folder.clone()),
-        ],
-        true,
-    );
+    type_pes_folder(&egui_ctx, &mut app, &nodes, &pes_folder);
     assert_eq!(
         ctx.common().pes_folder_path,
         before,
@@ -706,7 +672,7 @@ fn a_path_row_commits_on_enter_not_per_keystroke() {
         "Enter commits the edit"
     );
     frame(&egui_ctx, &mut app, Vec::new(), true);
-    let written = Settings::load(&data.join(crate::settings::SETTINGS_FILE_NAME)).unwrap();
+    let written = Settings::load(&dir.join(crate::settings::SETTINGS_FILE_NAME)).unwrap();
     assert_eq!(
         written.common.pes_folder_path,
         dir.join("PES2019").display().to_string()
@@ -717,43 +683,18 @@ fn a_path_row_commits_on_enter_not_per_keystroke() {
 // only on the edit's own focus loss, not on an Alt+Tab.
 #[test]
 fn a_path_row_edit_survives_the_window_losing_focus() {
-    let dir = test_dir("settings_focus_loss");
-    let data = dir.join("data");
-    fs::create_dir_all(&data).unwrap();
-    let (a, calls_a) = stub("a", "A", None);
-    let Shell { mut app, ctx, .. } = shell_with(
-        test_settings(&dir),
-        vec![a],
-        &[],
-        Some(data.clone()),
-        vec![calls_a],
-    );
-    let egui_ctx = test_context();
-
-    let pes_folder = dir.join("pes19").display().to_string();
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
-    click(
-        &egui_ctx,
-        &mut app,
-        widget_on_row(&nodes, "PES folder", Role::TextInput),
-    );
-    frame(
-        &egui_ctx,
-        &mut app,
-        vec![
-            egui::Event::Key {
-                key: egui::Key::A,
-                physical_key: None,
-                pressed: true,
-                repeat: false,
-                modifiers: egui::Modifiers::COMMAND,
-            },
-            egui::Event::Text(pes_folder.clone()),
-        ],
-        true,
-    );
+    let (shell, egui_ctx, nodes) = open_menu(test_settings);
+    let Shell {
+        mut app, ctx, _dir, ..
+    } = shell;
+    let pes_folder = _dir
+        .as_ref()
+        .expect("open_menu keeps its folder")
+        .path()
+        .join("pes19")
+        .display()
+        .to_string();
+    type_pes_folder(&egui_ctx, &mut app, &nodes, &pes_folder);
 
     // The window loses and regains focus mid-edit.
     frame(&egui_ctx, &mut app, Vec::new(), false);
@@ -843,9 +784,10 @@ fn the_common_fields_stand_24_apart_and_the_checkboxes_squares_8() {
         "Invert number scrolling",
         "Check for updates",
     ];
-    // The "A folder per version" toggle has no label of its own, and an empty
-    // one keeps it in the fields' column: without it a member would see the
-    // toggle under the labels, out of line with every checkbox below it.
+    // The grid's first column holds an empty cell for the "A folder per
+    // version" toggle, keeping its checkbox in the fields' column: without
+    // the cell a member would see the toggle under the labels, out of line
+    // with every checkbox below it.
     assert_eq!(
         toggle.bounds().expect("the toggle has bounds").x0,
         widget_on_row(&nodes, "Invert number scrolling", Role::CheckBox)
@@ -897,9 +839,11 @@ fn a_menu_pick_writes_pes_version_and_spends_the_auto_switch() {
         "the pick spent the once-per-life auto-switch"
     );
 
-    // A probe reporting another running version switches nothing at the next poll.
+    // A probe reporting another running version switches nothing at the next
+    // poll. The sidebar polls five seconds after its first frame or its last
+    // poll, neither later than this frame, so a frame 5.1 s on is past it.
     app.sidebar.probe = running_19;
-    frame_at(&egui_ctx, &mut app, Vec::new(), true, Some(5.0));
+    frame_after(&egui_ctx, &mut app, 5.1);
     assert_eq!(ctx.common().pes_version, PesVersion::Pes21);
 }
 
@@ -978,24 +922,7 @@ fn a_notice_with_open_settings_opens_the_menu_on_the_active_tool() {
 fn a_row_labels_tooltip_leads_with_the_settings_key() {
     let (Shell { mut app, .. }, egui_ctx, nodes) = open_menu(test_settings);
     egui_ctx.all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
-    // The gear click leaves the pointer on the rail, the sidebar's overlay
-    // open over the menu's left edge on the test's 800-point screen (the app
-    // lays out at least 1280 points wide, where the two never meet); resting
-    // it inside the menu closes the overlay before the hover below.
-    frame(
-        &egui_ctx,
-        &mut app,
-        hover(widget_on_row(&nodes, "PES folder", Role::TextInput)),
-        true,
-    );
-    clock_settled(&egui_ctx, &mut app, 0.6);
-    frame(
-        &egui_ctx,
-        &mut app,
-        hover(text_node(&nodes, "Threads")),
-        true,
-    );
-    let nodes = clock_settled(&egui_ctx, &mut app, 0.6).nodes;
+    let nodes = hover_for_tooltip(&egui_ctx, &mut app, &nodes, "Threads");
     assert!(
         has_text(
             &nodes,
@@ -1068,25 +995,23 @@ fn a_picked_pes_folder_stores_the_year_as_the_pattern() {
 // ST-SET-04
 #[test]
 fn a_folder_per_version_overrides_the_main_row_until_emptied() {
-    let dir = TestDir::new("settings_per_version");
-    let data = dir.path().join("data");
-    fs::create_dir_all(&data).unwrap();
-    let (a, calls_a) = stub("a", "A", None);
-    let mut settings = test_settings(dir.path());
-    settings.common.pes_version = PesVersion::Pes19;
-    settings.common.pes_folder_path = dir
+    let (shell, egui_ctx, nodes) = open_menu(|dir| {
+        let mut settings = test_settings(dir);
+        settings.common.pes_version = PesVersion::Pes19;
+        settings.common.pes_folder_path =
+            dir.join("Pro Evolution Soccer 20**").display().to_string();
+        settings
+    });
+    let Shell {
+        mut app, ctx, _dir, ..
+    } = shell;
+    let dir_path = _dir
+        .as_ref()
+        .expect("open_menu keeps its folder")
         .path()
-        .join("Pro Evolution Soccer 20**")
-        .display()
-        .to_string();
-    let main_row = settings.common.pes_folder_path.clone();
-    let Shell { mut app, ctx, .. } =
-        shell_with(settings, vec![a], &[], Some(data.clone()), vec![calls_a]);
-    let egui_ctx = test_context();
+        .to_path_buf();
+    let main_row = ctx.common().pes_folder_path;
 
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
     assert!(has_text(&nodes, "PES folder"), "the menu is open");
     assert!(
         !has_text(&nodes, "PES 2021 folder"),
@@ -1103,7 +1028,7 @@ fn a_folder_per_version_overrides_the_main_row_until_emptied() {
 
     // Type PES 2021's folder and commit with Enter: the file holds `21` alone,
     // the version resolves there, and PES 2019 keeps the main row's resolution.
-    let typed = dir.path().join("PES2021").display().to_string();
+    let typed = dir_path.join("PES2021").display().to_string();
     click(
         &egui_ctx,
         &mut app,
@@ -1126,7 +1051,7 @@ fn a_folder_per_version_overrides_the_main_row_until_emptied() {
     );
     frame(&egui_ctx, &mut app, vec![key(egui::Key::Enter, true)], true);
     frame(&egui_ctx, &mut app, Vec::new(), true);
-    let text = fs::read_to_string(data.join(crate::settings::SETTINGS_FILE_NAME)).unwrap();
+    let text = fs::read_to_string(dir_path.join(crate::settings::SETTINGS_FILE_NAME)).unwrap();
     let file: toml::Table = toml::from_str(&text).unwrap();
     let folders = file["common"]["pes_folders"].as_table().unwrap();
     assert_eq!(folders.len(), 1, "[common.pes_folders] holds 21 alone");
@@ -1140,7 +1065,7 @@ fn a_folder_per_version_overrides_the_main_row_until_emptied() {
     );
     assert_eq!(
         ctx.common().pes_folder(),
-        dir.path().join("Pro Evolution Soccer 2019"),
+        dir_path.join("Pro Evolution Soccer 2019"),
         "PES 2019 falls back to the main row"
     );
 
@@ -1153,13 +1078,13 @@ fn a_folder_per_version_overrides_the_main_row_until_emptied() {
 
     // Fix PES path for a running PES 2019: the version's own row takes the folder
     // as it is and the main row stands.
-    let running = dir.path().join("PES 2019");
+    let running = dir_path.join("PES 2019");
     app.apply_notice_effect(ActionEffect::FixPesPath {
         folder: running.clone(),
         version: PesVersion::Pes19,
     });
     frame(&egui_ctx, &mut app, Vec::new(), true);
-    let text = fs::read_to_string(data.join(crate::settings::SETTINGS_FILE_NAME)).unwrap();
+    let text = fs::read_to_string(dir_path.join(crate::settings::SETTINGS_FILE_NAME)).unwrap();
     let file: toml::Table = toml::from_str(&text).unwrap();
     let folders = file["common"]["pes_folders"].as_table().unwrap();
     assert_eq!(
@@ -1206,7 +1131,7 @@ fn a_folder_per_version_overrides_the_main_row_until_emptied() {
         frame(&egui_ctx, &mut app, vec![key(egui::Key::Enter, true)], true);
     }
     frame(&egui_ctx, &mut app, Vec::new(), true);
-    let text = fs::read_to_string(data.join(crate::settings::SETTINGS_FILE_NAME)).unwrap();
+    let text = fs::read_to_string(dir_path.join(crate::settings::SETTINGS_FILE_NAME)).unwrap();
     assert!(
         !text.contains("pes_folders"),
         "the entries are gone: {text}"
@@ -1226,22 +1151,16 @@ fn a_folder_per_version_overrides_the_main_row_until_emptied() {
 // ST-SET-04
 #[test]
 fn emptying_the_last_folder_of_a_version_leaves_the_rows_shown() {
-    let dir = TestDir::new("settings_per_version_reopened");
-    let data = dir.path().join("data");
-    fs::create_dir_all(&data).unwrap();
-    let (a, calls_a) = stub("a", "A", None);
-    let mut settings = test_settings(dir.path());
-    settings.common.pes_folders.insert(
-        PesVersion::Pes21,
-        dir.path().join("PES2021").display().to_string(),
-    );
-    let Shell { mut app, ctx, .. } =
-        shell_with(settings, vec![a], &[], Some(data.clone()), vec![calls_a]);
-    let egui_ctx = test_context();
+    let (shell, egui_ctx, nodes) = open_menu(|dir| {
+        let mut settings = test_settings(dir);
+        settings
+            .common
+            .pes_folders
+            .insert(PesVersion::Pes21, dir.join("PES2021").display().to_string());
+        settings
+    });
+    let Shell { mut app, ctx, .. } = shell;
 
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, SETTINGS_LABEL));
-    let nodes = clock_settled(&egui_ctx, &mut app, 1.0).nodes;
     assert!(
         entry(&nodes, "A folder per version").is_disabled(),
         "the saved override locks the toggle on"
