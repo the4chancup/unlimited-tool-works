@@ -53,7 +53,6 @@ fn readonly_test_cpk(temp: &ScratchFolder) {
     fs::set_permissions(&old, permissions).unwrap();
 }
 
-// TC-GUI-16
 #[test]
 fn badge_shows_only_in_the_compile_mode_and_prefers_running() {
     for mode in [Mode::Normal, Mode::Sideload, Mode::Test] {

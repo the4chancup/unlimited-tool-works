@@ -229,7 +229,6 @@ fn picking_largest_export_draws_the_heavier_export_first() {
     );
 }
 
-// TC-GUI-30
 #[test]
 fn the_sort_label_is_drawn_in_the_legend_s_weak_text() {
     let temp = sort_sandbox("view_sort_label_colour");

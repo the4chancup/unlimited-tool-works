@@ -379,7 +379,6 @@ fn an_outdated_list_drops_a_normal_autorun_and_test_mode_still_runs() {
     }
 }
 
-// TC-GUI-12
 #[test]
 fn a_running_compile_asks_for_a_frame_by_its_next_whole_second() {
     let temp = crate::testing::scratch("view_autorun_repaint");

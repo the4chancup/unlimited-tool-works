@@ -1,6 +1,6 @@
 //! The toolbar's Launch PES button: shown while the sideload mode is picked,
 //! starting the selected version's exe from its game folder, and disabled
-//! while that version runs (TC-GUI-17).
+//! while that version runs (TC-GUI-36).
 
 use std::io;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -76,7 +76,7 @@ fn sideload_scene(
     (temp, ctx, tool, window)
 }
 
-// TC-GUI-17
+// TC-GUI-36
 #[test]
 fn a_launch_pes_click_starts_the_selected_versions_exe() {
     let (launched, launch) = recorder();
@@ -97,7 +97,7 @@ fn a_launch_pes_click_starts_the_selected_versions_exe() {
     );
 }
 
-// TC-GUI-17
+// TC-GUI-36
 #[test]
 fn launch_pes_shows_only_while_the_sideload_mode_is_picked() {
     let ctx = settings_only_context();
@@ -128,7 +128,7 @@ fn launch_pes_shows_only_while_the_sideload_mode_is_picked() {
     );
 }
 
-// TC-GUI-17
+// TC-GUI-36
 #[test]
 fn launch_pes_is_disabled_while_the_selected_version_runs() {
     let (launched, launch) = recorder();
@@ -222,7 +222,7 @@ fn the_probe_is_read_at_most_once_every_5_seconds_in_compile_and_sideload_and_ne
     );
 }
 
-// TC-GUI-17
+// TC-GUI-36
 #[test]
 fn a_launch_that_fails_is_a_log_line() {
     let launch: crate::Launcher =
@@ -241,7 +241,7 @@ fn a_launch_that_fails_is_a_log_line() {
     );
 }
 
-// TC-GUI-17
+// TC-GUI-36
 #[test]
 fn a_second_click_after_a_start_launches_nothing() {
     let (launched, launch) = recorder();

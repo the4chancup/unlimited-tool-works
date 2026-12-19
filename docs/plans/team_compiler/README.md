@@ -213,11 +213,21 @@ TC-GUI-06  GIVEN an export checked at the last launch and unchanged since
 TC-GUI-07  GIVEN an export whose team is not on the teams list
            WHEN the view draws its row
            THEN the ID cell is red and editable; typing an ID in 701-920 and Enter writes it to
-                the data directory's teams_list.txt and every row revalidates; an entry out of
+                the data directory's teams_list.txt and every row revalidates; while the
+                re-check that write starts runs the cell offers no field; an entry out of
                 range keeps the cell red with the reason in its tooltip; an ID another team
-                holds asks "in use by {team}; reassign?" and writes only on yes; GIVEN the data
+                holds asks "in use by {team}; reassign?" and writes only on yes; GIVEN the
+                Teams list file setting changed while the question is open THEN the question
+                goes, the field keeps the typed ID and the list is unchanged; GIVEN the
+                setting changed while a run holds the grid THEN an ID entered is written to the
+                list the grid's check read, the file the setting now names untouched; GIVEN the data
                 directory not writable THEN the cell reverts, red, teams_list_read_only in its
-                tooltip, for an ID another team holds too, before any question
+                tooltip, for an ID another team holds too, before any question; GIVEN a
+                listed team, a referee export and an unlisted team WHEN the pointer rests on
+                their ID cells THEN a listed team's cell tooltip names its teams list file;
+                a referee export's blank cell's tooltip says it has no team ID; an unlisted
+                team's cell tooltip reads team_name_unknown and says to type the ID (701-920)
+                and press Enter
 TC-GUI-08  GIVEN a team export whose name carries neither Full nor Midcup
            WHEN the view draws its row
            THEN the row holds a Full and a Midcup button where its cells would be; clicking one
@@ -287,7 +297,13 @@ TC-GUI-12  GIVEN a run in flight
                 shows the stage, the elapsed time, the files written with their total size
                 so far and the memory in use; the Compile button reads Cancel; once the run
                 ends the strip reads `Compile finished in mm:ss · N files written (S MB)`, S
-                the written files' total size
+                the written files' total size; GIVEN Compile clicked before the grid's first
+                check ends, or an export copied into the exports folder after the last check,
+                THEN its outcomes show once the next check delivers rows; a finding the run
+                reports joins its cell's messages after the check's, or the label's for a
+                finding about the whole export, and a finding the check and the run both
+                report is listed once; a run's finding raises a cell's or the label's ring and never
+                lowers one
 TC-GUI-26  GIVEN no run in flight, the log showing All, and the grid with errors on two exports
                 and warnings on one
            WHEN the strip is drawn
@@ -314,12 +330,16 @@ TC-GUI-29  GIVEN an export holding a 1024 × 1024 PNG with an alpha channel and 
            THEN the PNG counts as DXT5 with its mips (about 1.3 MB) and the DDS as its payload,
                 and the window says the PNG is counted as DXT5 until a compile; GIVEN the PNG's
                 pixels all opaque and a compile run THEN it counts as DXT1 (about 0.7 MB);
-                GIVEN a .7z export before its deep check THEN its cells are not measured
+                GIVEN a .7z export before its deep check THEN its cells are not measured;
+                GIVEN Status picked WHEN VRAM is clicked THEN nothing changes, the unit
+                staying Disk; GIVEN Sizes picked WHEN VRAM is picked THEN the cells recolour
+                by the VRAM sizes
 TC-GUI-30  GIVEN three exports of 120, 480 and 300 MB, the 120 MB one holding the heaviest
                 player and the 300 MB one an Error
            WHEN Largest export, Largest player and Errors first are picked in turn
            THEN the rows read 480, 300, 120; then 120 first; then 300 first, the others in the
-                folder's order; and the same sorts work in Status
+                folder's order; and the same sorts work in Status; GIVEN a second check THEN
+                the picked sort still orders the rows
 TC-GUI-31  GIVEN an export with a logo, a kit whose main texture is kit.dds, and 22 of its 23
                 players with a portrait (player 20 without)
            WHEN the window opens on the kit, on the portraits cell, on the label and on
@@ -373,7 +393,11 @@ TC-GUI-13  GIVEN a run in flight over two exports
            WHEN Cancel is clicked
            THEN the run ends after the task or texture in progress, no CPK is written or
                 replaced and the previous outputs are as they were, every cell returns to its
-                check colors, and the log's last line says the run was cancelled
+                check colors, and the log's last line says the run was cancelled; GIVEN the
+                DpFileList upgrade in flight WHEN the toolbar is drawn THEN there is no
+                Cancel and Compile is disabled; GIVEN a run ends having written nothing THEN
+                every cell and the label return to their check states, as a cancelled run's
+                do
 TC-GUI-14  GIVEN an export holding a finding whose effective disposition is DropExport
            WHEN Compile is pressed
            THEN every player and kit cell of its row shows the blocked state, each one's
@@ -409,6 +433,15 @@ TC-GUI-17  manual  GIVEN the sideload mode selected and PES 21 installed in pes_
                    WHEN Launch PES is clicked
                    THEN PES2021.exe starts from that folder, not through Steam, and the button
                         is disabled while it runs
+TC-GUI-36  GIVEN PES 2021 installed in the game folder
+           WHEN the sideload mode is picked
+           THEN a Launch PES button shows, none in the normal mode; WHEN it is clicked THEN
+                PES2021.exe starts from the game folder; GIVEN PES 2021 running WHEN the
+                toolbar is drawn THEN the button is disabled, its tooltip naming the running
+                version, a click on it starting nothing; GIVEN PES 2019 running THEN the
+                button stays enabled and a click starts PES2021.exe; GIVEN the start fails
+                THEN the log gains an Error line naming the exe; GIVEN a start made THEN the
+                button stays disabled and a second click launches nothing
 TC-GUI-18  GIVEN `UTW --gui compiler compile` with an export in the exports folder
            WHEN the initial check completes
            THEN the compile starts by itself, its grid and log indistinguishable from a click's;
@@ -418,15 +451,22 @@ TC-GUI-18  GIVEN `UTW --gui compiler compile` with an export in the exports fold
                 does (a tool holding unsaved work is asked first, `core/gui.md` "Closing the
                 window") (`settings.md`:
                 warnings alone still close it), and stays open otherwise; a manual Compile click
-                with the setting on never closes it
+                with the setting on never closes it; GIVEN the check reports
+                dpfilelist_outdated THEN a normal autorun starts no run and logs no closing
+                line, while a Test-mode autorun still runs
 TC-GUI-19  GIVEN the settings menu open on the Compiler's section
            WHEN a row is changed: cpk_name typed and Enter pressed, a checkbox clicked, DDS
-                compression picked, or the part size cap typed and Enter pressed
+                compression picked, the Teams list file typed and Enter pressed, the part
+                size cap typed and Enter pressed, or the part size cap stepped by the wheel
+                or an arrow key
            THEN the settings file's [compiler] table holds the new value as the file spells it
                 (`true`, `"auto"`, a whole number of bytes), every other key as it was, and
                 the next compile writes a CPK of the new cpk_name; a text typed with no Enter
-                and no focus loss is not written; each row's label tooltip leads with its
-                settings key
+                and no focus loss is not written; a wheel notch or arrow key on the part size
+                cap steps it by one and writes it; entering a Teams list file checks the grid
+                again against it; drawing the form rewrites no stored value, one outside the
+                box's range included, until its row is edited; each row's label tooltip leads
+                with its settings key
 TC-GUI-20  GIVEN a referee export whose players.txt lists slots 1, 2 and 35, slots 1 and 35
                  backed by the same model folder
            WHEN the view draws its row
@@ -449,7 +489,11 @@ TC-GUI-23  GIVEN a run in flight over two exports, another tool's view active
            THEN the Compiler's view is active with its prompt; WHEN it keeps the window
                 THEN the run ends as it would have; GIVEN close chosen instead THEN the run is
                 cancelled as by TC-GUI-13 (no CPK written or replaced, the previous outputs as
-                they were) and the window closes after its last line, not before
+                they were) and the window closes after its last line, not before; GIVEN the
+                prompt left unanswered WHEN the run ends THEN the prompt closes and the
+                window stays; GIVEN the DpFileList upgrade in flight WHEN the close is
+                requested THEN it waits for the upgrade to end, no prompt drawn, then closes;
+                GIVEN no run in flight THEN nothing holds the close and no prompt is drawn
 TC-BIN-43  GIVEN fpc_hide_boots_id = 60 and fpc_hide_gloves_id = 12 in the common settings, and a
                 /co/ export whose slot 05 carries fpc_on and no boots or gloves
            WHEN it is compiled for PES 21
