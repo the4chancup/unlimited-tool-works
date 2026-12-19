@@ -96,7 +96,7 @@ each line saying what it waits on.
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
   the loop; its fixes run in three slices (`a1tcsurvfix`): the CLI tests' is merged (`a1fixcli`),
-  the view tests' (`a1fixview`) and the rest (`a1fixrest`) run.
+  the view tests' (`a1fixview`) too, and the rest runs (`a1fixrest`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -197,7 +197,7 @@ each line saying what it waits on.
   `conflict`'s round is ruled, ending its loop, and its closing fixes committed (`a1conflictfix`).
   The VTL12 Friendlies ruleset's rules are compared with VTLEditor's and VTL11's (`VTL12F/cmp`), four
   of VTLEditor's checks the wiki does not state are put to the cup's organizer, and its data block
-  is being written (`VTL12F`, `data`).
+  is committed (`VTL12F`, `data`), its wiring into the built-in rulesets running (`wire`).
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
@@ -3788,8 +3788,9 @@ and no phase closes with one outstanding.
     - [x] **a1fixcli** 2026-12-19, merge `91b779f10`: the fixes in `tests/cli/` and the scenarios,
       -2, -4, -5, -10, -19, -22 to -27, -31, -37, -38; -3 rejected at the merge, its wrong version
       reaching no comparison (rulings)
-    - [~] **a1fixview** the fixes in the view tests: -1, -6, -8, -9, -14, -16, -17, -28, -29, -34 to
-      -36, -40, -41, -43; running from 00:12 on 2026-12-19 in `4cc-studio-temp/sk_a1fixview`
+    - [x] **a1fixview** 2026-12-19, merge `ca3f774c9`: the fixes in the view tests, -1, -6, -8, -9,
+      -14, -16, -17, -28, -29, -34 to -36, -40, -41, -43; -16's official list with placeholders alone
+      added by the lead (rulings)
     - [~] **a1fixrest** the other fixes: -7, -11 to -13, -15, -18, -21, -32, -33, -39, -42, -44, -45,
       and B44's exclusion; running from 00:40 on 2026-12-19 in `4cc-studio-temp/sk_a1fixrest`
   - [x] **tcsurvdup** 2026-12-18, with this line's commit, by the lead: the copied test setup of two
@@ -10099,8 +10100,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       logo (the page's, 84 pixels high, `vtl12f.png`), and the four `aatf` tests that read every
       embedded ruleset read it too. The drafts show it: a template before VTL11 in the Ruleset
       editor's, a ruleset before VTL11 in the Save editor's, VTL10 gone from both lists. Not yet a
-      template nor in the Save editor's list in the build: its fixtures and that wiring are briefed
-      next
+      template nor in the Save editor's list in the build:
+      - [~] **wire** `templates.rs`' list takes VTL12 Friendlies before VTL11 and drops VTL10, the
+        tests that list it following; running from 01:06 on 2026-12-19 in
+        `4cc-studio-temp/sk_vtl12fwire`. At its merge the lead writes the spec's "Embedded
+        rulesets" (the list; its parity sentence, VTL12F's parity still to run) and the CHANGELOG
+        line, then looks at both built windows beside their drafts
+      - [ ] **fixtures** `fixtures/vtl12f.rs`, one for each rule the ruleset adds over VTL11's
     - [ ] **parity** the data block against VTLEditor's checker on PES 2021 saves
   - [ ] **PES21GAME** the Save editor fully tested against PES 2021 in the game (the maintainer,
     2026-12-18; plan `core/development_plan.md` "Release 0.1.0"), ready by 2027-01-03: every edit it
@@ -11318,11 +11324,12 @@ points there.
   names, and dropping the citations of tests of a look or of nothing the window shows:
   - [ ] **citfixtc** [after a1fixcli, a1fixview] `team_compiler`'s 34 others: eight GUI scenarios and
     TC-MOD-29 widened, a new scenario for the Launch PES button, ten citations dropped
-  - [ ] **citfixeu** `export_upgrader`'s 26: EU-GUI-01, -07, -08 and -11 widened (the referee
+  - [/] **citfixeu** `export_upgrader`'s 26: EU-GUI-01, -07, -08 and -11 widened (the referee
     test's citation moving to EU-GUI-07, the referee scenario), a new scenario for the detail
     window's From and To, one citation dropped. Briefed with `citfixrest` as one run
-    (`4cc-studio-temp/sk_citfixeu/.tmp/brief_citfixeu.md`), queued after `a2uwidgets1fix`
-  - [ ] **citfixrest** `save_editor`'s, `studio_core`'s and `export_grid`'s 13: a new scenario for the
+    (`4cc-studio-temp/sk_citfixeu/.tmp/brief_citfixeu.md`); ran from 00:57 to 01:04 on 2026-12-19,
+    its diff (this item's and `citfixrest`'s) to review
+  - [/] **citfixrest** `save_editor`'s, `studio_core`'s and `export_grid`'s 13: a new scenario for the
     Squad selection's cells apart, TC-GUI-09 widened, six citations dropped, ST-BAR-03's one rejected;
     in `citfixeu`'s run
 - [ ] **INDEXW** open: on 2026-12-18 at 12:08, `tend commit --merge sk/tcsurv7` failed with git's

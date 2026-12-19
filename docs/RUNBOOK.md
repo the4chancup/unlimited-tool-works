@@ -616,6 +616,12 @@ game's own files or a save holds it, or the crate's own readers and operations p
 ruling that rests on its absence names the count over the real exports (`scripts/census/`): a
 loop was once called ended on a defect that 192 real number atlases reach.
 
+**A new refusal in a format reader is run over the real files before it merges.** The brief's
+census counts the refused shape on the old code. The lead also runs the built reader over every
+real file of that format on this machine (the census's path list, or one from the Everything
+index) and lists what it refuses. A real file refused drops the rule: a census once missed a ball
+texture that a tighter record-size rule in `ftex` would have refused.
+
 **A surface is split** for a review at the crates' own boundaries: one crate, or a format
 crate's `format/`, `ops/` and `check.rs`, each with its plan sections. At converge the surface
 is one crate, or one coupled pair, never the phase.
