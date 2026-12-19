@@ -1212,11 +1212,12 @@ mod tests {
     #[test]
     fn a_fox_common_directory_in_another_letter_case_is_kept_as_written() {
         // An FMDL texture path into the game's Fox common directory in another letter
-        // case names the game's own folder, which the Export upgrader keeps as written.
+        // case names the game's own folder, which the Export upgrader keeps as written:
+        // for a player model it is no folder of the export.
         let directory = format!(
-            "{}team_folder/",
+            "{}sourceimages/",
             crate::paths::FOX_COMMON_DIRECTORY.to_uppercase()
         );
-        assert!(kept_game_directory(&directory));
+        assert!(!names_export_directory(&directory, TokenFolder::Player));
     }
 }

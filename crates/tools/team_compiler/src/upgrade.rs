@@ -994,8 +994,9 @@ mod tests {
         );
     }
 
-    // The Upgrade DpFileList dialog shows the preview's findings beside what it would do; a time on
-    // them would be a seconds-since-start figure the dialog never asked for.
+    // The Upgrade DpFileList dialog draws the preview; its findings reach the log as events,
+    // whose lines carry no time: a time would be a seconds-since-start figure the preview
+    // never asked for.
     #[test]
     fn the_upgrade_preview_s_findings_carry_no_time() {
         let temp = scratch("upgrade_preview_no_time");
@@ -1013,8 +1014,9 @@ mod tests {
         assert_findings_untimed(&events);
     }
 
-    // The same dialog's confirmed run shows the upgrade's findings; a time on them would be
-    // a seconds-since-start figure the dialog never asked for.
+    // The dialog's confirmed run reports its findings to the log as events the same way;
+    // their lines carry no time: a time would be a seconds-since-start figure the run
+    // never asked for.
     #[test]
     fn the_upgrade_s_findings_carry_no_time() {
         let temp = scratch("upgrade_no_time");
@@ -1023,7 +1025,7 @@ mod tests {
         let (events_tx, events) = crossbeam_channel::unbounded();
         let ctx = tool_context(temp.path(), "").with_events(events_tx);
 
-        run(&download, false, &BTreeSet::new(), &ctx).unwrap();
+        run(&download, true, &BTreeSet::new(), &ctx).unwrap();
 
         assert_findings_untimed(&events);
     }

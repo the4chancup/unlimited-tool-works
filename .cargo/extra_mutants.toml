@@ -18,6 +18,12 @@ description = "in validate: validation_pass arg 6: false becomes true | removed:
 why = "memory only: check never reads the decompressed content"
 
 [[exclude]]
+path = "crates/tools/team_compiler/src/cli.rs"
+kind = "bool"
+description = "in check_inputs: timestamps: false becomes true | removed: false"
+why = "the window hands check_inputs to validate, and only check::run and compile read timestamps"
+
+[[exclude]]
 path = "crates/tools/team_compiler/src/deep/materials.rs"
 kind = "bool"
 description = "in insert_link: self.textures.insert_link arg 1: true becomes false | removed: true"

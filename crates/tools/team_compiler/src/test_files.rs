@@ -221,8 +221,9 @@ mod tests {
         }
     }
 
-    // A member who leaves a player folder empty would compile it with no portrait, and the
-    // game draws that player without one.
+    // `complete` gives the empty `Players/09 - Empty` a portrait only because `list_under`
+    // reports empty folders to `missing`; left out of the listing, the export it builds
+    // holds no portrait for that player.
     #[test]
     fn an_empty_player_folder_is_given_a_portrait() {
         let temp = scratch("empty_player_portrait");

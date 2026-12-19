@@ -1348,15 +1348,18 @@ mod tests {
             .sized("Kits/all/kit_spec.dds", mb)
             .sized("Kits/all/kit_srm.dds", mb)
             .sized("Kits/all/kit_back.dds", mb);
-        checked_source(&export, vram)
+        checked_source(&export, vram, true)
     }
 
     /// `export` checked as the sizes tests' export is, the deep pass's VRAM map `vram`:
     /// parsed, validated against Pes 21 and resolved against the tests' teams list, as far
-    /// as it gets — an export the grammar or the list refuses resolves to `None`.
+    /// as it gets — an export the grammar or the list refuses resolves to `None`, unless
+    /// `must_resolve`, which unwraps the validation and the identity resolution so a
+    /// fixture that stops resolving fails the test that built it.
     fn checked_source(
         export: &TestExport,
         vram: Option<BTreeMap<ScopePath, u64>>,
+        must_resolve: bool,
     ) -> (CheckedSource, TeamsList) {
         let (listing, metadata) = export.listing();
         let parsed = parse_listing(listing, metadata).unwrap();
@@ -1371,9 +1374,13 @@ mod tests {
                 installed_portrait_slots: None,
             });
         let teams = TeamsList::parse("ID\tName\n702\t/a/\n").unwrap();
-        let resolved = report
-            .validated
-            .and_then(|validated| validated.resolve_identity(&teams).ok());
+        let resolved = if must_resolve {
+            Some(report.validated.unwrap().resolve_identity(&teams).unwrap())
+        } else {
+            report
+                .validated
+                .and_then(|validated| validated.resolve_identity(&teams).ok())
+        };
         let checked = CheckedSource {
             source: ExportSource {
                 export_id: ExportId(0),
@@ -1524,7 +1531,7 @@ mod tests {
         let export = TestExport::new("a Midcup Empty Kit", PesVersion::Pes21)
             .folder("Kits/p1")
             .sized("Players/03 - A/face.dds", 100);
-        let (checked, teams) = checked_source(&export, None);
+        let (checked, teams) = checked_source(&export, None, false);
         let row = export_row(checked, &teams).0;
         let RowBody::Lines(lines) = &row.body else {
             panic!("the row has cells")
@@ -1547,7 +1554,7 @@ mod tests {
         let export = TestExport::new("a Midcup Portraits", PesVersion::Pes21)
             .sized("PORTRAITS/05.dds", 100)
             .sized("Players/05 - A/face.dds", 100);
-        let (mut checked, teams) = checked_source(&export, None);
+        let (mut checked, teams) = checked_source(&export, None, true);
         checked.messages.push(Message {
             code: MessageCode {
                 tool_id: crate::messages::TOOL_ID,

@@ -686,10 +686,24 @@ mod tests {
                 false,
             ),
             (
-                "roster file and line",
-                roster.clone(),
-                changed(&roster, |message| {
-                    message.scope = roster_scope(1, "roster.txt", 3, Some(3));
+                "file path",
+                file.clone(),
+                changed(&file, |message| {
+                    message.scope = Scope::File {
+                        export_id: ExportId(1),
+                        path: path("Players/03 - B/model.fmdl"),
+                    };
+                }),
+                false,
+            ),
+            (
+                "folder against file",
+                folder.clone(),
+                changed(&folder, |message| {
+                    message.scope = Scope::File {
+                        export_id: ExportId(1),
+                        path: path("Players/01 - A"),
+                    };
                 }),
                 false,
             ),
