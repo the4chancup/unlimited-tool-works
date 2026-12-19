@@ -57,7 +57,7 @@ each line saying what it waits on.
 - Astra's second round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
-- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
+- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round under way (`S1cancelstop`),
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
@@ -169,7 +169,7 @@ each line saying what it waits on.
 - The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
   asks of 2026-12-12 (`SQUAD/s5/try`): drafted, built and merged (`sqshow`), its SWE-2 round ruled,
   ending its loop (`S1sqshow`), its fixes made (`s1sqshowfix`), and the tests' label lookup made to refuse a
-  label two widgets share (`uniquelabel`), its round owed; its look beside the draft is done, the toggle's chosen word now blue as the draft has it
+  label two widgets share (`uniquelabel`), its round under way (`S1uniquelabel`); its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
   are merged (`sparse`, `flicker`), and their SWE-2 loop ended with its second round (`S2sqsparse`), its
   closing fixes made (`s2sqsparsefix`); Astra's round is owed next; a sort with cells apart is
@@ -201,9 +201,10 @@ each line saying what it waits on.
   the minimum of three cards, where VTLEditor counts them, and five fixture gaps; one slice fixes them
   all next (`fix`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
   what it writes has been seen in game on PES 2019 only. The PES 2021 read-back is done
-  (`readback`): of 696 values the game shows, one differs, the skin colour `white`, which PES 2021
-  has no swatch for, an open finding under it. The tactics read-back is done too (`tactics`): of
-  the 144 values set apart, 134 show as written and none differs.
+  (`readback`): of 696 values the game shows, one differs, the skin colour `white`. PES 2021 draws
+  it as Light under a black swatch (`skin0`), so on PES 2021 it is to be written as Light. The
+  tactics read-back is done too (`tactics`): of the 144 values set apart, 134 show as written and
+  none differs.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
   ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
@@ -856,7 +857,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          review changed no code and added the spec, plan and decision texts. studio_core 676, team_compiler
          1,130 and its CLI suite 702, export_upgrader 332, studio 98; clippy and fmt clean. Ran on Opus 03:51
          to 04:30 in `4cc-studio-temp/sk_cancelstop` (brief and report `.tmp/brief_cancelstop*.md` there)
-         - [ ] **S1cancelstop** its SWE-2 loop's first round (shipped code). Briefed 2026-12-13 in
+         - [~] **S1cancelstop** its SWE-2 loop's first round (shipped code). Part A started 2026-12-19 09:08
+           (three Flash Max runs, `swe_trio.py`, the citation audit 0 new). Briefed 2026-12-13 in
            `4cc-studio-temp/review_s1cancelstop` at `1a2602e2e`, in three parts, each started when the round
            before it ends: the run's end and the cancel handle (`.tmp/s1cancelstop_a.md`), the compile's side
            (`.tmp/s1cancelstop_b.md`), the window and the docs (`.tmp/s1cancelstop_c.md`); queued behind the
@@ -2927,7 +2929,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               under its group's title, the Copy/swap menu checked for presence as before); the panic itself seen
               red on the Squad test's old first-`All` lookup. save_editor 1,359 and 68, clippy, fmt (the lead's
               rerun)
-              - [ ] **S1uniquelabel** its SWE-2 round (test code of shipped code); briefed in
+              - [~] **S1uniquelabel** its SWE-2 round (test code of shipped code), started 2026-12-19 09:10
+                (three Flash Max runs, `swe_trio.py`); briefed in
                 `4cc-studio-temp/review_s1uniquelabel` at `879f20aa5` (`.tmp/s1uniquelabel.md` there), its trio for
                 the hour from 11:01
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
@@ -3876,7 +3879,18 @@ and no phase closes with one outstanding.
     Compiler's draft, measured; the Export upgrader's draft moved there (DECISIONS 2026-12-19). Brief
     `.tmp/lead/brief_egsurvfix2.md`
   - [ ] **A3egsurv** [after egsurvfix2] Astra's third round, owed by the second's two real inputs, over
-    `egsurvfix2`, in the lead's queue of Astra rounds
+    `egsurvfix2`, in the lead's queue of Astra rounds. Brief ready
+    (`4cc-studio-temp/review_a3egsurv/.tmp/a3egsurv.md`, worktree at `42bb2bf87`)
+- [x] **3E75SURV** 2026-12-19, the 4 mutants the checkpoint pipeline at `3e757247f` missed (08:32 to 09:04,
+  `.tmp/pipeline_3e757247.log`; it passed, the gates here and on the VPS green): the corner radius of the
+  Compiler grid's sweep bar (`cells.rs`, `paint_sweep`) and of the bottom dock's grip (`dock.rs`,
+  `paint_grip`), each `height / 2.0` made `*` or `%`. `*` asks for 4, which egui clamps to half the height
+  when it draws (`epaint`'s `RoundedRect::new`), so only the shape shows it; `%` asks for 0, square ends.
+  Answered by the lead: the tests' finders of the bar and the grip assert the drafts' `border-radius: 1px`
+  on each shape found. All four wrong versions fail them (`tend perturb_check
+  .tmp/lead/perturb_3e75surv.py`, its log beside it); `export_grid`'s 126 and `studio_core`'s 727 lib
+  tests pass, clippy and rustfmt clean
+  - [ ] **S1ck3e75** its SWE-2 round, joined to the next round over `export_grid`'s or `studio_core`'s tests
 - [x] **TCSURV** 2026-12-19, closed with `a1tcsurvfix`: the survivors of `team_compiler`'s whole-crate mutation run of 2026-12-17 to 12-18, at
   `a57457089` (`mutants.rolling/team_compiler/result.json`, ended 08:05): 97 missed, one of them a timeout.
   Sorted and answered as `EGSURV`'s. It replaces `08AECSURV`'s part in this crate. The run before it, of
@@ -10325,14 +10339,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       It ended 07:36 (`rb/run/readback.md`, its shots in `rb/run/shots/`): 695 values the same, 56 with no
       row or number on PES 2021's screens, and one different, `skin0` below. The live save was put back
       (`f23b28df…`)
-      - [ ] **skin0** the Save editor's skin colour `white` stores 0, which PES 2019's Edit mode drew as
-        white skin. PES 2021's Skin Colour row shows a black swatch for it (`rb/run/shots/s0_skin.png`),
-        while the face is drawn light. Marco's report on the PES 2021 executable (`pes-re-face.md` §4,
-        `pes-kit-assembly.md` §8.2) gives the field as 1 to 6 with 0 and 7 special, the body textures
-        taken as `array[skin − 1]`, and no record holding 0 in the game's own data. The import and
-        export keep 0 (`rb/roundtrip_701.toml`). What 0 does to the body on PES 2021 is not seen yet: the
-        next check is a player with skin 0 and no body model in Edit mode's full-body view, beside one
-        with skin 1. Until then nothing changes in the editor
+      - [x] **skin0** 2026-12-19, what the Save editor's skin colour `white` (stored 0, white skin on
+        PES 2019) does on PES 2021: the body and face of a player with skin 0 are drawn as Light's, the
+        same as a skin-1 player's within capture noise, while Edit mode's Skin Colour row shows a black
+        swatch (RGB 0,0,0; Light's is 255,208,178). Marco's report on the executable (`pes-re-face.md`
+        §4, `pes-kit-assembly.md` §8.2) gives the colours as 1 to 6, none of the game's own players
+        at 0. Seen on SWE-2.1 High, 09:03 to 09:23, on a save from `make_skin0.py`
+        (`.tmp/lead/pes21game/rb/`: /3/'s slot 4, a standard body, at 0, the others at 1, all with
+        bare arms and legs); its notes and shots are `rb/skinrun/skin0.md` and `rb/skinrun/shots/`
+        (`s04_strip_zoom.png` beside `s05_strip_zoom.png`). The live save was put back (`f23b28df…`).
+        Ruled (DECISIONS 2026-12-19): on PES 21, `"white"` is a skin the version lacks
+        - [ ] **skin0fix** the ruling built: the compiler's `settings_value_out_of_range` and
+          `"light"` for `"white"` on PES 21, the Save editor's PES 21 skin list without it (its draft
+          first), an import's `import_value_capped` (plan `aesthetics_export/settings_toml.md`
+          "Player settings in exports (settings.toml)"). To brief
     - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is

@@ -22722,3 +22722,15 @@ Why: the two tools share one window, which the build places by one rule, while t
 had drifted apart. The Compiler's place keeps the column names in view; the Export upgrader's
 covered them.
 Plan: `team_compiler/gui.md` "Where it opens" edited; worklog `EGSURV/egsurvfix2`.
+
+## 2026-12-19 — settings.toml, save_editor — PES 21 has no White skin: `"white"` is written as Light
+Decision: on PES 21, `skin_color = "white"` (stored 0) is a skin the version lacks. The compiler
+narrows it with `settings_value_out_of_range` and writes `"light"`, the Save editor's skin list for
+a PES 21 save leaves it out, and an import onto a PES 21 save writes `"light"` with
+`import_value_capped`. PES 18 and 20 keep it until their Edit mode is looked at.
+Why: in game, a player with skin 0 draws the same body and face as one with skin 1, Light, while
+Edit mode's Skin Colour row shows him a black swatch (`PES21GAME/readback/skin0`, shots in
+`.tmp/lead/pes21game/rb/skinrun/`). The game's skin colours are 1 to 6, and no player in its own
+data holds 0. Writing 0 offers the member a skin the game does not draw.
+Plan: `aesthetics_export/settings_toml.md` "Player settings in exports (settings.toml)" edited;
+worklog `PES21GAME/readback/skin0/skin0fix`.

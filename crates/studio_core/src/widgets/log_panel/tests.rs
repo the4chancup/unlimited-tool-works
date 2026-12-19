@@ -916,7 +916,8 @@ fn the_chevron_collapses_to_the_header_and_the_open_height_survives() {
     );
 }
 
-/// The painted rects 24 points wide and 2 high: the divider's grip.
+/// The painted rects 24 points wide and 2 high: the divider's grip. Each one found is
+/// asserted to have the drafts' corner radius of 1.
 fn grips(shapes: &[egui::epaint::ClippedShape]) -> Vec<(egui::Rect, egui::Color32)> {
     shapes
         .iter()
@@ -925,6 +926,13 @@ fn grips(shapes: &[egui::epaint::ClippedShape]) -> Vec<(egui::Rect, egui::Color3
                 if (shape.rect.width() - 24.0).abs() < 0.01
                     && (shape.rect.height() - 2.0).abs() < 0.01 =>
             {
+                // The shape keeps the radius asked for; egui clamps it to half the
+                // height only when it draws, so a larger one draws the same.
+                assert_eq!(
+                    shape.corner_radius,
+                    egui::CornerRadius::same(1),
+                    "the drafts' border-radius: 1px: {shape:?}"
+                );
                 Some((shape.rect, shape.fill))
             }
             _ => None,

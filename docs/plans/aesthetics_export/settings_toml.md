@@ -8,6 +8,19 @@ Part of the [Aesthetics export plan](README.md). Section headings are unchanged 
 
 What exists of this is in `spec/aesthetics_export/settings_toml.md` "Player settings in exports (settings.toml)".
 
+**PES 21 has no White skin.** Its skin colours are 1 to 6, Light to Black, and no player in the
+game's own data holds 0. A stored 0, `"white"`, which PES 19 draws as white skin, draws on PES 21
+the same body and face as Light, while Edit mode's Skin Colour row shows a black swatch. So
+`"white"` is treated on PES 21 as a skin the version lacks, as `"custom"` is after PES 17:
+
+- the compiler narrows it with `settings_value_out_of_range` and writes `"light"`;
+- the Save editor's skin list for a PES 21 save holds the six;
+- a team file's `"white"` imported onto a PES 21 save is written `"light"`, with
+  `import_value_capped`.
+
+Writing 0 as authored would ask for a skin the game does not draw, and show the member a black
+swatch for it. PES 18 and 20 keep `"white"` until a look in their Edit mode shows otherwise.
+
 The save editor view can also **generate** these TOML files from an existing savefile, giving teams
 a migration path from the current workflow. Generation (`PlayerSettings::from_player_skipping`,
 shared with the Export upgrader) writes every key the save's version holds, so a generated file

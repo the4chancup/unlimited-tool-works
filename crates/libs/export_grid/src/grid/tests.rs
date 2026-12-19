@@ -1125,7 +1125,7 @@ fn set_in_flight(row: &mut Row, index: usize, since: f64) {
 
 /// The sweep bar `cell`'s frame drew, if any, and its clip: the filled rectangle in the
 /// strong text colour, 2 points tall with its bottom on the cell's bottom edge, crossing
-/// the cell's width.
+/// the cell's width. Each bar found is asserted to have the draft's corner radius of 1.
 fn sweep(drawn: &Drawn, cell: Rect) -> Option<(Rect, Rect)> {
     let strong = dark().strong_text_color();
     drawn
@@ -1140,6 +1140,13 @@ fn sweep(drawn: &Drawn, cell: Rect) -> Option<(Rect, Rect)> {
                     && painted.rect.right() > cell.left()
                     && painted.rect.left() < cell.right() =>
             {
+                // The shape keeps the radius asked for; egui clamps it to half the
+                // height only when it draws, so a larger one draws the same.
+                assert_eq!(
+                    painted.corner_radius,
+                    egui::CornerRadius::same(1),
+                    "the draft's border-radius: 1px: {painted:?}"
+                );
                 Some((painted.rect, *clip))
             }
             _ => None,
