@@ -857,8 +857,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          review changed no code and added the spec, plan and decision texts. studio_core 676, team_compiler
          1,130 and its CLI suite 702, export_upgrader 332, studio 98; clippy and fmt clean. Ran on Opus 03:51
          to 04:30 in `4cc-studio-temp/sk_cancelstop` (brief and report `.tmp/brief_cancelstop*.md` there)
-         - [~] **S1cancelstop** its SWE-2 loop's first round (shipped code). Part A started 2026-12-19 09:08
-           (three Flash Max runs, `swe_trio.py`, the citation audit 0 new). Briefed 2026-12-13 in
+         - [~] **S1cancelstop** its SWE-2 loop's first round (shipped code). Part A ran 2026-12-19 09:08 to
+           09:23 (three Flash Max runs, `swe_trio.py`, the citation audit 0 new), ruled 3 concerns, none
+           accepted (the worktree's `.tmp/duck_rulings.md`); part B started 09:24. Briefed 2026-12-13 in
            `4cc-studio-temp/review_s1cancelstop` at `1a2602e2e`, in three parts, each started when the round
            before it ends: the run's end and the cancel handle (`.tmp/s1cancelstop_a.md`), the compile's side
            (`.tmp/s1cancelstop_b.md`), the window and the docs (`.tmp/s1cancelstop_c.md`); queued behind the
@@ -10350,9 +10351,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`s04_strip_zoom.png` beside `s05_strip_zoom.png`). The live save was put back (`f23b28df…`).
         Ruled (DECISIONS 2026-12-19): on PES 21, `"white"` is a skin the version lacks
         - [ ] **skin0fix** the ruling built: the compiler's `settings_value_out_of_range` and
-          `"light"` for `"white"` on PES 21, the Save editor's PES 21 skin list without it (its draft
-          first), an import's `import_value_capped` (plan `aesthetics_export/settings_toml.md`
-          "Player settings in exports (settings.toml)"). To brief
+          `"light"` for `"white"` on PES 21, the Save editor's PES 21 skin list without it, an
+          import's `import_value_capped` (plan `aesthetics_export/settings_toml.md` "Player settings
+          in exports (settings.toml)"). Its draft is done (`save_editor.js`, `lacksSkin`): a PES 21
+          player's Skin row shows six swatches, PES 17's its eight unchanged
+          (`.tmp/vet/skin0_pes21.html`, `skin0_pes17.html`). To brief
     - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is

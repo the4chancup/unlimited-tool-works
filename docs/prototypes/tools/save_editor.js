@@ -6579,9 +6579,10 @@ function comStylesPanel(p) {
 // indices draw as a choice of the palette's entries;
 // the version-dependent motion ranges are the TOML comments'.
 function paletteRow(palette, value, put, p, label) {
-  const entries = palette === "skin" && isFox() ? PALETTES.skin.slice(0, 7) : PALETTES[palette];
+  const entries = PALETTES[palette].map((entry, i) => [entry, i])
+    .filter(([, i]) => palette !== "skin" || !lacksSkin(version(), i));
   return h("span", { class: "palette" + (aesUnlocked() ? "" : " off") },
-    entries.map(([lbl, hex], i) => h("span", {
+    entries.map(([[lbl, hex], i]) => h("span", {
       class: "swatch" + (i === value ? " on" : ""), style: "background:" + hex,
       title: lbl,
       onclick: () => { if (!aesUnlocked() || i === value) return;
@@ -9789,6 +9790,11 @@ const SHIRT_MAX = v => v === 16 ? 16 : v <= 19 ? 18 : 61;
 const NUMBER_MAX = v => v <= 18 ? 255 : 65535;
 // Custom skin (7) exists on PES 15 to 17 only.
 const CUSTOM_SKIN = v => v <= 17;
+// White skin (0) is no colour of PES 21's, which draws it as Light under a black swatch
+// (DECISIONS 2026-12-19).
+const WHITE_SKIN = v => v !== 21;
+// Whether version `v` lacks skin `s`: its list leaves it out, and an import writes Light (1).
+const lacksSkin = (v, s) => s === 7 && !CUSTOM_SKIN(v) || s === 0 && !WHITE_SKIN(v);
 const utf8Len = s => [...s].reduce((n, c) =>
   n + (c.codePointAt(0) < 0x80 ? 1 : c.codePointAt(0) < 0x800 ? 2 : 3), 0);
 // A name or shirt name cut to the save's field on import (DECISIONS 2026-10-21:
@@ -9982,8 +9988,9 @@ function ixWarnings(d) {
           warn("import_value_capped (path=" + key + ".appearance.face." + k
             + ", from=" + x + ", to=0)");
       }
-      if (ap.skin_color === 7 && !CUSTOM_SKIN(v))
-        warn("import_value_capped (path=" + key + ".appearance.skin_color, from=\"custom\", to=\"light\")");
+      if (lacksSkin(v, ap.skin_color))
+        warn("import_value_capped (path=" + key + ".appearance.skin_color, from=\""
+          + (ap.skin_color === 0 ? "white" : "custom") + "\", to=\"light\")");
     }
   }
   return out;
@@ -10117,7 +10124,7 @@ function ixWriteAesthetics(src, dst, d) {
   dst.base_copy_id = src.base_copy_id;
   const ap = src.appearance, da = dst.appearance;
   if (ap.skin_color !== undefined)
-    da.skin_color = ap.skin_color === 7 && !CUSTOM_SKIN(v) ? 1 : ap.skin_color;
+    da.skin_color = lacksSkin(v, ap.skin_color) ? 1 : ap.skin_color;
   if (ap.iris_color !== undefined) da.iris_color = ap.iris_color;
   Object.assign(da.physique, ap.physique || {});
   Object.assign(da.strip, ap.strip || {});
