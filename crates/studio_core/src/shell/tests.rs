@@ -977,7 +977,6 @@ fn a_failed_check_retries_only_once_the_period_passes() {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-// ST-UPD-01
 #[test]
 fn an_idle_window_wakes_for_the_moment_a_check_falls_due() {
     for check_on in [true, false] {

@@ -611,7 +611,6 @@ fn no_box_for_a_group_the_ruleset_lacks() {
 // With None clicked no shown column gives the headings' row an upward
 // heading: the row's height still comes from every heading the
 // version has, so the painted #, Name and Pos lie inside their cells.
-// SE-GUI-96
 #[test]
 fn none_keeps_the_frozen_headings_whole() {
     let path = gd_named("squad_show_none_head");
@@ -826,7 +825,6 @@ fn the_cards_short_names_table() {
 
 // Under Short the held chips are narrower than under Owned, so more of
 // a player's cards fit on screen: the first held column is narrower.
-// SE-GUI-96
 #[test]
 fn the_cards_short_columns_are_narrower() {
     let path = gd_named("squad_cards_width");

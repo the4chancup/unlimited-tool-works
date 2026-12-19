@@ -591,7 +591,7 @@ fn shared_worn_folder(
     }
 }
 
-// EU-GUI-11
+// EU-GUI-13
 #[test]
 fn a_folder_two_players_wear_shows_its_link_in_each_wearer_s_window() {
     shared_worn_folder(
@@ -605,7 +605,7 @@ fn a_folder_two_players_wear_shows_its_link_in_each_wearer_s_window() {
     );
 }
 
-// EU-GUI-11
+// EU-GUI-13
 #[test]
 fn a_gloves_folder_two_players_wear_shows_its_link_in_each_wearer_s_window() {
     shared_worn_folder(
@@ -622,7 +622,7 @@ fn a_gloves_folder_two_players_wear_shows_its_link_in_each_wearer_s_window() {
     );
 }
 
-// EU-GUI-11
+// EU-GUI-13
 #[test]
 fn a_folder_one_player_wears_moves_into_his_folder_or_stays_shared() {
     // Moved: on the Fox engine the one wearer's folder merges into his.
@@ -697,7 +697,7 @@ fn a_folder_one_player_wears_moves_into_his_folder_or_stays_shared() {
     );
 }
 
-// EU-GUI-11
+// EU-GUI-13
 #[test]
 fn a_folder_with_no_model_has_no_to_though_its_wearer_s_files_are_copied() {
     // A boots folder holding no model hides the player's boots: nothing of
@@ -760,7 +760,7 @@ fn a_folder_with_no_model_has_no_to_though_its_wearer_s_files_are_copied() {
     );
 }
 
-// EU-GUI-11
+// EU-GUI-13
 #[test]
 fn a_folder_that_merges_with_no_file_copied_still_names_his_folder() {
     // A one-wearer folder whose one file his face folder already holds, byte
@@ -964,7 +964,7 @@ fn face_cell<'a>(w: &'a Window, key: &str, group: usize, index: usize) -> &'a Ce
     cell
 }
 
-// EU-GUI-11
+// EU-GUI-13
 #[test]
 fn each_kit_cells_from_lists_only_its_own_inputs() {
     // `co Spring` with a second kit beside the first: K1's and K2's From each
@@ -1030,7 +1030,7 @@ fn each_kit_cells_from_lists_only_its_own_inputs() {
     }
 }
 
-// EU-GUI-11
+// EU-GUI-13
 #[test]
 fn a_hoisted_kit_texture_stays_in_each_kits_from() {
     // Three kits whose `kit_back` textures are byte-identical: the hoist
@@ -1088,7 +1088,7 @@ fn a_hoisted_kit_texture_stays_in_each_kits_from() {
     }
 }
 
-// EU-GUI-11
+// EU-GUI-13
 #[test]
 fn a_kit_input_two_fields_name_shows_once_in_from() {
     // MGGG's 1st config: its leg field names its own back's texture, so
@@ -1208,7 +1208,7 @@ fn the_team_files_and_portraits_cells_show_their_paths() {
     );
 }
 
-// EU-GUI-11
+// EU-GUI-13
 #[test]
 fn the_left_out_cell_shows_each_path_and_opens_nothing() {
     let (mut w, _) = read_window(
@@ -1319,7 +1319,7 @@ fn plans_portraits(read: &crate::upgrade::ExportRead) -> bool {
     })
 }
 
-// EU-GUI-11
+// EU-GUI-13
 #[test]
 fn the_portraits_cell_s_window_has_no_to_until_a_portraits_write_is_planned() {
     // `co Spring`'s one portrait lands in the player folder, not under

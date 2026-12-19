@@ -938,7 +938,6 @@ fn the_notice_group_centres_between_the_slots() {
 
 // ST-BAR-01's left slot centres its content in the bar's height (the
 // draft's `.bottom > span` `align-items: center`), not at its top.
-// ST-BAR-01
 #[test]
 fn the_version_label_centres_in_the_bars_height() {
     let Shell { mut app, .. } = shell();
