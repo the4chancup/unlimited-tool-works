@@ -443,16 +443,21 @@ mod tests {
     fn section_one_blocks_are_written_in_id_order() {
         // The descriptor table lists section-1 blocks in id order, so a
         // file read back sees them sorted even when the container held
-        // them unsorted.
+        // them unsorted — each id with its own bytes, not just the ids.
         let container = section1_container(&[(9, b"nine"), (5, b"five")]);
         let reread = FmdlContainer::read(&container.write()).unwrap();
         assert_eq!(
-            reread
-                .section1
-                .iter()
-                .map(|block| block.id)
-                .collect::<Vec<_>>(),
-            [5, 9]
+            reread.section1,
+            [
+                ByteBlock {
+                    id: 5,
+                    bytes: b"five".to_vec(),
+                },
+                ByteBlock {
+                    id: 9,
+                    bytes: b"nine".to_vec(),
+                },
+            ]
         );
     }
 

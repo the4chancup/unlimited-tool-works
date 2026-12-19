@@ -175,23 +175,13 @@ fn combine_keeps_emission_order_at_index_65535() {
 // them as two vertices, not weld the seam shut.
 #[test]
 fn combine_keeps_coincident_vertices_with_different_uvs_apart() {
-    let component = |uv: [f32; 2]| Mesh {
-        vertices: MeshVertices {
-            positions: vec![[0.0; 3]],
-            uvs: vec![vec![uv]],
-            uv_high_precision: vec![true],
-            bone_weights: Some(vec![[255, 0, 0, 0]]),
-            bone_indices: Some(vec![[0, 0, 0, 0]]),
-            ..MeshVertices::default()
-        },
-        faces: Vec::new(),
-        bone_group: vec![0],
-        material: 0,
-        alpha_flags: 0,
-        shadow_flags: 0,
-        has_antiblur_meshes: false,
-        is_antiblur_mesh: false,
-        custom_bounding_box: None,
+    // One vertex on bone 0 at the origin, its uv and precision set for
+    // the case; every other attribute comes from `grid`.
+    let component = |uv: [f32; 2]| {
+        let mut mesh = grid(1, 1, 1);
+        mesh.vertices.uvs[0][0] = uv;
+        mesh.vertices.uv_high_precision = vec![true];
+        mesh
     };
     let group = MeshGroup {
         name: SPLIT_GROUP_NAME.to_owned(),

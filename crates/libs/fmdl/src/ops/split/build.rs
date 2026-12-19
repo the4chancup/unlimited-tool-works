@@ -307,8 +307,9 @@ fn build_component(
                 vertex_count += sets[set].len();
             }
         }
-        // Nothing fits only when one position with one bone mapping is
-        // copied past the soft vertex limit, which no exporter writes.
+        // Nothing fits only when a face's distinct vertex sets together,
+        // or one loose set, pass the soft vertex limit — copy counts no
+        // exporter writes.
         if taken_faces.is_empty() && taken_loose.is_empty() {
             return Err(FmdlError::TooManyVertices(mesh.vertices.positions.len()));
         }
@@ -951,20 +952,20 @@ mod tests {
         a_fragment_of_faces_takes_the_highest(1);
     }
 
-    /// Thirty-one loose sets along coordinate `axis`, set `set` at `set`
-    /// on it and weighted to bone `set`: the same axis decides which
-    /// thirty the fragment takes.
-    fn a_fragment_of_loose_sets_takes_the_highest(axis: usize) {
-        const SETS: usize = BONE_LIMIT_SOFT + 1;
+    /// A skinned loose-fragment fixture over `positions`: one singleton
+    /// set per vertex, vertex `set` weighted fully to bone `set`, under a
+    /// star of `positions.len()` bones with no faces.
+    fn loose_fragment(positions: Vec<[f32; 3]>) -> (Mesh, Pieces, Model, Vec<Option<usize>>) {
+        let count = positions.len();
         let mesh = Mesh {
             vertices: crate::format::MeshVertices {
-                positions: (0..SETS).map(|set| on_axis(axis, set as f32)).collect(),
-                bone_weights: Some(vec![[255, 0, 0, 0]; SETS]),
-                bone_indices: Some((0..SETS).map(|set| [set as u8, 0, 0, 0]).collect()),
+                positions,
+                bone_weights: Some(vec![[255, 0, 0, 0]; count]),
+                bone_indices: Some((0..count).map(|set| [set as u8, 0, 0, 0]).collect()),
                 ..crate::format::MeshVertices::default()
             },
             faces: Vec::new(),
-            bone_group: (0..SETS).collect(),
+            bone_group: (0..count).collect(),
             material: 0,
             alpha_flags: 0,
             shadow_flags: 0,
@@ -972,8 +973,22 @@ mod tests {
             is_antiblur_mesh: false,
             custom_bounding_box: None,
         };
-        let pieces = singleton_pieces(SETS, (0..SETS).map(|set| vec![(set, 255)]).collect(), true);
-        let (model, parents) = star(SETS);
+        let pieces = singleton_pieces(
+            count,
+            (0..count).map(|set| vec![(set, 255)]).collect(),
+            true,
+        );
+        let (model, parents) = star(count);
+        (mesh, pieces, model, parents)
+    }
+
+    /// Thirty-one loose sets along coordinate `axis`, set `set` at `set`
+    /// on it and weighted to bone `set`: the same axis decides which
+    /// thirty the fragment takes.
+    fn a_fragment_of_loose_sets_takes_the_highest(axis: usize) {
+        const SETS: usize = BONE_LIMIT_SOFT + 1;
+        let (mesh, pieces, model, parents) =
+            loose_fragment((0..SETS).map(|set| on_axis(axis, set as f32)).collect());
         let loose = StorableItems {
             faces: HashSet::new(),
             loose: (0..SETS).collect(),
@@ -1004,15 +1019,17 @@ mod tests {
     // The fragment's axis must not depend on the order a HashSet yields
     // the loose sets: the same items inserted in opposite orders give the
     // same component. With no faces, the loose sets' points alone decide
-    // the axis — paired x/y points make xx == yy exactly, so the axis is
-    // pure accumulation rounding and an unsorted collection picks a
-    // different one — which drops a different set at the bone limit.
+    // the axis — their means are not zero and their cross-covariance is
+    // negative, so the principal axis runs along X minus Y, and rounding
+    // in the accumulation can turn its orientation, which decides the
+    // sets that survive the bone limit.
     #[test]
     fn the_fragment_axis_ignores_loose_set_order() {
         const SETS: usize = 126;
         // Set `set` sits on the x or y axis at radius 1e4 * (1 + pair % 8),
         // alternating axes so every radius contributes equally to xx and
-        // yy and the two diagonal sums tie up to rounding.
+        // yy; the diagonal sums stay close enough that rounding decides
+        // the axis's orientation.
         let positions: Vec<[f32; 3]> = (0..SETS)
             .map(|set| {
                 let r = 1.0e4f32 * (1.0 + (set / 2 % 8) as f32);
@@ -1023,24 +1040,7 @@ mod tests {
                 }
             })
             .collect();
-        let mesh = Mesh {
-            vertices: crate::format::MeshVertices {
-                positions,
-                bone_weights: Some(vec![[255, 0, 0, 0]; SETS]),
-                bone_indices: Some((0..SETS).map(|set| [set as u8, 0, 0, 0]).collect()),
-                ..crate::format::MeshVertices::default()
-            },
-            faces: Vec::new(),
-            bone_group: (0..SETS).collect(),
-            material: 0,
-            alpha_flags: 0,
-            shadow_flags: 0,
-            has_antiblur_meshes: false,
-            is_antiblur_mesh: false,
-            custom_bounding_box: None,
-        };
-        let (model, parents) = star(SETS);
-        let pieces = singleton_pieces(SETS, (0..SETS).map(|set| vec![(set, 255)]).collect(), true);
+        let (mesh, pieces, model, parents) = loose_fragment(positions);
 
         // Each HashSet gets its own random state, so iteration order varies
         // set to set; repeat so an order-dependent axis shows.

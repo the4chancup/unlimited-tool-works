@@ -628,65 +628,86 @@ fn a_loose_vertex_joins_the_climbed_subtree() {
     );
 }
 
-// Coincident vertices differing only in a zero-weight bone-index lane
-// share one equipresent set: the split key is the positive-weight bone
-// mapping, not the raw index lanes.
-#[test]
-fn coincident_vertices_share_the_mapping_key() {
-    const FILLERS: usize = 63_000;
-    let mut vertices = MeshVertices {
-        positions: Vec::new(),
-        normals: Some(Vec::new()),
-        tangents: Some(Vec::new()),
-        colors: Some(Vec::new()),
-        uvs: vec![Vec::new()],
-        uv_high_precision: vec![false],
-        bone_weights: Some(Vec::new()),
-        bone_indices: Some(Vec::new()),
+/// The weight and index lanes `positions_mesh` installs together.
+type BoneLanes = (Vec<[u8; 4]>, Vec<[u8; 4]>);
+
+/// A `Mesh` carrying only positions, optional bone lanes, faces and a
+/// bone group: the split key reads no other attribute, so normals,
+/// tangents, colours and uvs keep their defaults.
+fn positions_mesh(
+    positions: Vec<[f32; 3]>,
+    skin: Option<BoneLanes>,
+    faces: Vec<[u16; 3]>,
+    bones: usize,
+) -> Mesh {
+    let (bone_weights, bone_indices) = match skin {
+        Some((weights, indices)) => (Some(weights), Some(indices)),
+        None => (None, None),
     };
-    for position in [[0.0; 3], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]] {
-        vertices.positions.push(position);
-        push_attrs(&mut vertices, position, [0.0, 0.0]);
-        vertices.bone_weights.as_mut().unwrap().push([255, 0, 0, 0]);
-        vertices.bone_indices.as_mut().unwrap().push([0, 0, 0, 0]);
-    }
-    // Vertex 3: a loose copy of vertex 0 whose only difference is a
-    // zero-weight lane (index 7, weight 0).
-    vertices.positions.push([0.0; 3]);
-    push_attrs(&mut vertices, [0.0; 3], [0.0, 0.0]);
-    vertices.bone_weights.as_mut().unwrap().push([255, 0, 0, 0]);
-    vertices.bone_indices.as_mut().unwrap().push([0, 7, 0, 0]);
-    // Loose vertices at strictly higher projections fill the first
-    // component, so the copy is what spills over.
-    for filler in 0..FILLERS {
-        let position = [filler as f32 + 2.0, 0.0, 0.0];
-        vertices.positions.push(position);
-        push_attrs(&mut vertices, position, [0.0, 0.0]);
-        vertices.bone_weights.as_mut().unwrap().push([255, 0, 0, 0]);
-        vertices.bone_indices.as_mut().unwrap().push([0, 0, 0, 0]);
-    }
-    let mesh = Mesh {
-        vertices,
-        faces: vec![[0, 1, 2]],
-        bone_group: (0..40).collect(),
+    Mesh {
+        vertices: MeshVertices {
+            positions,
+            bone_weights,
+            bone_indices,
+            ..MeshVertices::default()
+        },
+        faces,
+        bone_group: (0..bones).collect(),
         material: 0,
         alpha_flags: 0,
         shadow_flags: 0,
         has_antiblur_meshes: false,
         is_antiblur_mesh: false,
         custom_bounding_box: None,
-    };
+    }
+}
+
+/// The 30 bones a coincident-vertex case's columns sit on: bones
+/// 0..=14 and 18..=32 of a 33-bone group, leaving 15, 16 and 17 free
+/// for the coincident pair.
+fn column_bones() -> Vec<u8> {
+    (0..=14u8).chain(18..=32).collect()
+}
+
+// Coincident vertices differing only in a zero-weight bone-index lane
+// share one equipresent set: the split key is the positive-weight bone
+// mapping, not the raw index lanes. The pair sits at one end of a
+// 33-bone grid whose bone limit forces a split, and the set travels
+// whole into the component its face lands in.
+#[test]
+fn coincident_vertices_share_the_mapping_key() {
+    const BONES: usize = 33;
+    const SEAM: [f32; 3] = [0.0, 0.0, 1.0];
+    let mut positions = vec![SEAM, SEAM];
+    let mut weights = vec![[255, 0, 0, 0]; 2];
+    // Vertex 1 is a loose copy of vertex 0 whose only difference is a
+    // zero-weight lane (index 7, weight 0).
+    let mut indices = vec![[15, 0, 0, 0], [15, 7, 0, 0]];
+    let mut faces = Vec::new();
+    for (column, &bone) in column_bones().iter().enumerate() {
+        let base = positions.len() as u16;
+        for corner in 0..3 {
+            positions.push([column as f32, corner as f32, 0.0]);
+            weights.push([255, 0, 0, 0]);
+            indices.push([bone, 0, 0, 0]);
+        }
+        faces.push([base, base + 1, base + 2]);
+    }
+    // The first face holds vertex 0 at the low-projection end; vertex 1
+    // stays unreferenced, so the pair's set travels with that face.
+    faces[0] = [0, 3, 4];
+    let mesh = positions_mesh(positions, Some((weights, indices)), faces, BONES);
     let faces_before = face_tuples(&mesh);
     let count_before = mesh.vertices.positions.len();
-    let mut model = grid_model(mesh, 40);
+    let mut model = grid_model(mesh, BONES);
     assert!(encode(&mut model, None).unwrap());
 
-    // One component holds both copies of position [0, 0, 0].
+    // One component holds both copies of the seam position.
     let holders: Vec<usize> = model
         .meshes
         .iter()
         .enumerate()
-        .filter(|(_, mesh)| mesh.vertices.positions.contains(&[0.0; 3]))
+        .filter(|(_, mesh)| mesh.vertices.positions.contains(&SEAM))
         .map(|(index, _)| index)
         .collect();
     assert_eq!(holders.len(), 1);
@@ -695,7 +716,7 @@ fn coincident_vertices_share_the_mapping_key() {
             .vertices
             .positions
             .iter()
-            .filter(|position| **position == [0.0; 3])
+            .filter(|position| **position == SEAM)
             .count(),
         2
     );
@@ -718,8 +739,9 @@ fn coincident_vertices_share_the_mapping_key() {
 /// 0..=14 and 17..=32: 31 bones used, over the 30-bone soft limit. The
 /// cluster under bone 16 fits alone; each ancestor adds its own bone's
 /// item until bone 1 reaches 30 bones and bone 0 would make 31. An item
-/// is a face when `with_faces`, else a loose vertex, its first corner at
-/// `[bone, 0, 0]`.
+/// is a face when `with_faces`, else a loose vertex; bones 0 and 1 swap
+/// X so the projection order disagrees with the bone order the climb
+/// walks, and every other item's first corner sits at `[bone, 0, 0]`.
 fn an_ancestor_bucket_holds_its_descendants(with_faces: bool) {
     let bones_used: Vec<usize> = (0..=14).chain(17..=32).collect();
     let corners: u16 = if with_faces { 3 } else { 1 };
@@ -737,7 +759,12 @@ fn an_ancestor_bucket_holds_its_descendants(with_faces: bool) {
     for &bone in &bones_used {
         let base = vertices.positions.len() as u16;
         for corner in 0..corners {
-            let position = [bone as f32, f32::from(corner), 0.0];
+            let x = match bone {
+                0 => 1.0,
+                1 => 0.0,
+                _ => bone as f32,
+            };
+            let position = [x, f32::from(corner), 0.0];
             vertices.positions.push(position);
             push_attrs(&mut vertices, position, [0.0, 0.0]);
             vertices.bone_weights.as_mut().unwrap().push([255, 0, 0, 0]);
@@ -768,18 +795,31 @@ fn an_ancestor_bucket_holds_its_descendants(with_faces: bool) {
 
     assert_eq!(model.meshes.len(), 2);
     components_under_limits(&model);
-    // The climbed bucket: an item on bone 14 (an ancestor of the base
-    // bone, never under it) and one on bone 20 (inside its subtree).
-    let first = &model.meshes[0].vertices.positions;
-    assert!(first.contains(&[14.0, 0.0, 0.0]));
-    assert!(first.contains(&[20.0, 0.0, 0.0]));
-    // Only bone 0's item is left for the second component.
-    assert!(
-        model.meshes[1]
-            .vertices
-            .positions
-            .contains(&[0.0, 0.0, 0.0])
+    // The partition is exact, resolved to model bones rather than read
+    // off positions (bones 0 and 1 swapped X): the first component is
+    // the climbed bucket, bones 1..=14 and 17..=32, and bone 0's item
+    // alone is left over.
+    let item_bones = |mesh: &Mesh| -> BTreeSet<usize> {
+        let indices: Vec<usize> = if with_faces {
+            mesh.faces
+                .iter()
+                .flatten()
+                .map(|&vertex| usize::from(vertex))
+                .collect()
+        } else {
+            (0..mesh.vertices.positions.len()).collect()
+        };
+        indices
+            .iter()
+            .flat_map(|&index| bone_mapping(mesh, index).unwrap())
+            .map(|(bone, _)| bone)
+            .collect()
+    };
+    assert_eq!(
+        item_bones(&model.meshes[0]),
+        (1..=14).chain(17..=32).collect()
     );
+    assert_eq!(item_bones(&model.meshes[1]), BTreeSet::from([0]));
 }
 
 #[test]
@@ -792,89 +832,66 @@ fn an_ancestor_bucket_holds_its_descendants_loose_vertices() {
     an_ancestor_bucket_holds_its_descendants(false);
 }
 
-/// Two coincident vertices at `[0, 0, 0]` — `a` weighted fully to bone 0,
+/// Two coincident vertices at `SEAM` — `a` weighted fully to bone 15,
 /// `b` carrying `b_weights`/`b_indices` — each referenced by a face at
-/// the opposite end of a face list one past the soft face limit, so the
-/// two faces land in different components. Asserts the position is held
-/// by exactly two components, one vertex each: a split key that ignores
-/// part of the bone mapping welds the pair into one equipresent set,
-/// and every component taking either face then emits both copies.
+/// the opposite end of a column chain on a 33-bone group, so the bone
+/// limit puts the two faces in different components, with loose
+/// vertices between. Asserts the position is held by exactly two
+/// components, one vertex each, and that each emitted vertex keeps its
+/// own source's bone mapping: a split that copied the first vertex's
+/// skinning onto both coincident vertices would pass a position count.
 fn coincident_vertices_split_apart(b_weights: [u8; 4], b_indices: [u8; 4]) {
-    const FILLER_FACES: usize = FACE_LIMIT_SOFT + 2;
-    let mut vertices = MeshVertices {
-        positions: vec![
-            [0.0; 3],
-            [0.0; 3],
-            [1000.0, 0.0, 0.0],
-            [-1000.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0],
-            [0.0, 2.0, 0.0],
-            [0.0, 3.0, 0.0],
-        ],
-        normals: Some(Vec::new()),
-        tangents: Some(Vec::new()),
-        colors: Some(Vec::new()),
-        uvs: vec![Vec::new()],
-        uv_high_precision: vec![false],
-        bone_weights: Some(Vec::new()),
-        bone_indices: Some(Vec::new()),
-    };
-    let lane_zero = [255, 0, 0, 0];
-    let zero_lane = [0, 0, 0, 0];
-    for index in 0..vertices.positions.len() {
-        let position = vertices.positions[index];
-        push_attrs(&mut vertices, position, [0.0, 0.0]);
-        vertices.bone_weights.as_mut().unwrap().push(if index == 1 {
-            b_weights
-        } else {
-            lane_zero
-        });
-        vertices.bone_indices.as_mut().unwrap().push(if index == 1 {
-            b_indices
-        } else {
-            zero_lane
-        });
+    const BONES: usize = 33;
+    const SEAM: [f32; 3] = [0.0, 0.0, 1.0];
+    const LOOSE: usize = 12;
+    // One column of three vertices per used bone at x = column index,
+    // weighted to that bone, so the fragment order runs first column to
+    // last and the bone limit takes the high columns first. The first
+    // and last faces hold the coincident pair instead of their column's
+    // first vertex, which stays behind as a loose vertex.
+    let mut positions = vec![SEAM, SEAM];
+    let mut weights = vec![[255, 0, 0, 0], b_weights];
+    let mut indices = vec![[15, 0, 0, 0], b_indices];
+    let mut faces = Vec::new();
+    for (column, &bone) in column_bones().iter().enumerate() {
+        let base = positions.len() as u16;
+        for corner in 0..3 {
+            positions.push([column as f32, corner as f32, 0.0]);
+            weights.push([255, 0, 0, 0]);
+            indices.push([bone, 0, 0, 0]);
+        }
+        faces.push([base, base + 1, base + 2]);
     }
-    // Face 0 holds vertex `a` at the high-projection end, the last face
-    // holds `b` at the low end, and the filler faces between them share
-    // three middle vertices — past the face limit the two ends cannot
-    // share a component.
-    let mut faces = vec![[0, 2, 4]];
-    faces.extend(std::iter::repeat_n([4, 5, 6], FILLER_FACES));
-    faces.push([1, 3, 6]);
-    let mesh = Mesh {
-        vertices,
-        faces,
-        bone_group: (0..40).collect(),
-        material: 0,
-        alpha_flags: 0,
-        shadow_flags: 0,
-        has_antiblur_meshes: false,
-        is_antiblur_mesh: false,
-        custom_bounding_box: None,
-    };
-    let mut model = grid_model(mesh, 40);
+    faces[0] = [0, 3, 4];
+    let last = column_bones().len() - 1;
+    faces[last] = [1, (2 + 3 * last + 1) as u16, (2 + 3 * last + 2) as u16];
+    for loose in 0..LOOSE {
+        positions.push([10.0 + loose as f32, 0.0, 5.0]);
+        weights.push([255, 0, 0, 0]);
+        indices.push([2 + loose as u8, 0, 0, 0]);
+    }
+    let mesh = positions_mesh(positions, Some((weights, indices)), faces, BONES);
+    let mut model = grid_model(mesh, BONES);
+    let expected = [
+        bone_mapping(&model.meshes[0], 0).unwrap(),
+        bone_mapping(&model.meshes[0], 1).unwrap(),
+    ];
     assert!(encode(&mut model, None).unwrap());
+    assert_eq!(model.meshes.len(), 2);
+    components_under_limits(&model);
 
-    let holders: Vec<usize> = model
-        .meshes
-        .iter()
-        .enumerate()
-        .filter(|(_, mesh)| mesh.vertices.positions.contains(&[0.0; 3]))
-        .map(|(index, _)| index)
-        .collect();
-    assert_eq!(holders.len(), 2);
-    for &holder in &holders {
-        assert_eq!(
-            model.meshes[holder]
-                .vertices
-                .positions
-                .iter()
-                .filter(|position| **position == [0.0; 3])
-                .count(),
-            1
-        );
+    let mut emitted = Vec::new();
+    for component in &model.meshes {
+        let seam: Vec<usize> = (0..component.vertices.positions.len())
+            .filter(|&index| component.vertices.positions[index] == SEAM)
+            .collect();
+        assert_eq!(seam.len(), 1);
+        emitted.push(bone_mapping(component, seam[0]).unwrap());
     }
+    emitted.sort();
+    let mut expected = expected.to_vec();
+    expected.sort();
+    assert_eq!(emitted, expected);
 }
 
 // Coincident vertices weighted to different bones are different
@@ -882,7 +899,7 @@ fn coincident_vertices_split_apart(b_weights: [u8; 4], b_indices: [u8; 4]) {
 // opposite ends of the fragment order, so each component holds one copy.
 #[test]
 fn coincident_vertices_on_different_bones_split_apart() {
-    coincident_vertices_split_apart([255, 0, 0, 0], [1, 0, 0, 0]);
+    coincident_vertices_split_apart([255, 0, 0, 0], [16, 0, 0, 0]);
 }
 
 // Coincident vertices whose lanes name the same bone but carry different
@@ -890,39 +907,15 @@ fn coincident_vertices_on_different_bones_split_apart() {
 // the split key, so each component again holds one copy.
 #[test]
 fn coincident_vertices_with_different_weights_split_apart() {
-    coincident_vertices_split_apart([128, 0, 0, 0], [0, 0, 0, 0]);
+    coincident_vertices_split_apart([128, 0, 0, 0], [15, 0, 0, 0]);
 }
 
-// One position copied past the soft vertex limit is a single
-// equipresent set no fragment can hold: encode refuses the mesh rather
-// than emit an over-limit component.
+// Vertex sets together past the soft vertex limit are equipresent sets
+// no fragment can hold: encode refuses the mesh rather than emit an
+// over-limit component.
 #[test]
 fn a_vertex_copied_past_the_soft_limit_is_refused() {
-    let mut vertices = MeshVertices {
-        positions: Vec::new(),
-        normals: Some(Vec::new()),
-        tangents: Some(Vec::new()),
-        colors: Some(Vec::new()),
-        uvs: vec![Vec::new()],
-        uv_high_precision: vec![false],
-        bone_weights: None,
-        bone_indices: None,
-    };
-    for _ in 0..65536 {
-        vertices.positions.push([0.0; 3]);
-        push_attrs(&mut vertices, [0.0; 3], [0.0, 0.0]);
-    }
-    let mesh = Mesh {
-        vertices,
-        faces: vec![[0, 1, 2]],
-        bone_group: Vec::new(),
-        material: 0,
-        alpha_flags: 0,
-        shadow_flags: 0,
-        has_antiblur_meshes: false,
-        is_antiblur_mesh: false,
-        custom_bounding_box: None,
-    };
+    let mesh = positions_mesh(vec![[0.0; 3]; 65536], None, vec![[0, 1, 2]], 0);
     let mut model = grid_model(mesh, 0);
     assert_eq!(
         encode(&mut model, None),
