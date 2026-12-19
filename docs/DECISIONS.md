@@ -22679,3 +22679,14 @@ Why: a check the pages do not state is the organizer's to confirm, and keeping i
 the editor members are checked with.
 Plan: `aatf_rules.md` "VTL12 Friendlies" edited; worklog `REL010/VTL12F`; the organizer's page is
 `vtl12f_rule_choices.html` in the workbook.
+
+## 2026-12-19 — save editor — PES 2021's in-game checks go by field group, not by control
+Decision: the Save editor's tests against PES 2021 read back in Edit mode each field group the
+save's codec writes (basic info, abilities, positions, skills, flags, appearance, team, tactics,
+a moved record, Reload and Save), from a save the Save editor wrote into the game's own save.
+They do not check each control or menu item that sets a field.
+Why: every save rewrites every player, team, roster and tactics record through one codec
+(`EditFile::to_bytes`), so a check per control (54 actions) would repeat its group's codec write,
+while which control sets which field is what the view tests show. Checking by control would cost
+dozens of in-game runs for no input the group's check misses.
+Plan: `core/development_plan.md` "Release 0.1.0" edited; worklog `REL010/PES21GAME`.

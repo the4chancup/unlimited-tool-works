@@ -198,8 +198,12 @@ each line saying what it waits on.
   `conflict`'s round is ruled, ending its loop, and its closing fixes committed (`a1conflictfix`).
   The VTL12 Friendlies ruleset's rules are compared with VTLEditor's and VTL11's (`VTL12F/cmp`), four
   of VTLEditor's checks the wiki does not state are put to the cup's organizer, and its data block
-  is committed (`VTL12F`, `data`), its wiring into the built-in rulesets merged (`wire`), its
-  built windows still to look at, and its fixtures merged (`fixtures`), their SWE-2 round owed.
+  is committed (`VTL12F`, `data`), its wiring into the built-in rulesets merged and seen in the
+  built windows (`wire`), and its fixtures merged (`fixtures`), their SWE-2 round running
+  (`S1vtl12f`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
+  what it writes has been seen in game on PES 2019 only, so a read-back on PES 2021 comes next.
+- The 200-line limit on a function (`FNCAP`) is on in clippy, each function already past it
+  marked to be split when a change next touches it (`lint`); its SWE-2 round is running (`S1fncap`).
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
@@ -210,9 +214,6 @@ each line saying what it waits on.
 - The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), and
   their tests are merged (`tests`); Astra's round over them is briefed and waits its turn
   (`A1fmdlsurv`).
-- The 200-line limit on a function (`FNCAP`) is on in clippy, each function already past it
-  marked to be split when a change next touches it (`lint`); its SWE-2 round waits for a free
-  Devin session (`S1fncap`).
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
   merged (`a1warnmenufix`); the next waits for the reviewer to be free.
@@ -3834,7 +3835,7 @@ and no phase closes with one outstanding.
   - [ ] **pesfallback** [after tests] `pes_model`'s split has the same fallback for when nothing fits a
     component: it becomes the same error when that crate's survivors are answered, so that the two
     splits refuse alike
-- [/] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
+- [~] **FNCAP** a function is at most 200 lines (the maintainer, 2026-12-18; DECISIONS that day):
   `clippy::too_many_lines` at that threshold. 50 functions pass it today: 35 outside the tests,
   14 in them, most in the Save editor's, and one example
   (`.tmp/lead/clippy200/out.json`, the lint run over every target). Each is split or carries an
@@ -3846,9 +3847,9 @@ and no phase closes with one outstanding.
     for code nobody is changing. By the lead, the attributes put in by a script from clippy's
     own list. `just clippy` passes; with one attribute taken out, and with the limit at 700,
     clippy failed on `fmdl`
-  - [ ] **S1fncap** [after lint] its one SWE-2 round (the lints' settings, the attributes and the
-    CONTRIBUTING line): briefed, `4cc-studio-temp/review_s1fncap/.tmp/s1fncap_brief.md`, after
-    `S2panicfix`'s round (rounds run one after another: `accounts.md`, the free models' hourly limit)
+  - [~] **S1fncap** [after lint] its one SWE-2 round (the lints' settings, the attributes and the
+    CONTRIBUTING line): three SWE-2 Flash Max runs from 02:27 on 2026-12-19 in
+    `4cc-studio-temp/review_s1fncap` (brief `.tmp/s1fncap_brief.md` there)
 - [~] **PANICS** the places most likely to panic on a member's file (the maintainer, 2026-12-18;
   DECISIONS that day). Shipped code indexes a slice without a check in 1,886 places
   (`clippy::indexing_slicing`, in `.tmp/lead/clippy60/out.json`), most in `fmdl`, `pes_savefile`, `model_convert`,
@@ -3910,14 +3911,15 @@ and no phase closes with one outstanding.
       (one real ball texture; the sweep stays on BC7, its same-size half kept as a test). Rulings
       beside the round's (`review_panicfix2/.tmp/s2panicfix_rulings.md`)
     - [x] **S3panicfix** 2026-12-19, the third SWE-2 round, over merge `590015baa`, ruled
-      (`4cc-studio-temp/review_panicfix3/.tmp/s3panicfix_rulings.md`): 1 accepted, 1 rejected, 2 nits
+      (`.tmp/lead/wt_archive/review_panicfix3/s3panicfix_rulings.md`): 1 accepted, 1 rejected, 2 nits
       fixed, so the SWE-2 loop ends. The accepted one stays a residual: a zlib chunk whose two size
       fields are one byte apart reads as raw once that byte is damaged. Both checks that would catch
       it are broken by real files (95 chunked frames whose pieces miss their record, 23,194 with
       more than 7 bytes left past their chunks: `.tmp/lead/census_chunk_sums.txt`), so a comment
       at the branch names it
     - [ ] **A1panicfix** Astra's round over the three fix commits and that comment, after the
-      queued ones (`.tmp/lead/astra_queue.md`)
+      queued ones (`.tmp/lead/astra_queue.md`); briefed in `4cc-studio-temp/review_a1panicfix`
+      (`.tmp/a1panicfix.md` there)
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
@@ -10102,28 +10104,46 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       its review round reads the Coverage table beside it. The data block is committed with its own
       logo (the page's, 84 pixels high, `vtl12f.png`), and the four `aatf` tests that read every
       embedded ruleset read it too. The drafts show it: a template before VTL11 in the Ruleset
-      editor's, a ruleset before VTL11 in the Save editor's, VTL10 gone from both lists. Not yet a
-      template nor in the Save editor's list in the build:
-      - [~] **wire** `templates.rs`' list takes VTL12 Friendlies before VTL11 and drops VTL10, the
-        tests that list it following, picking a template by name where they took its index; ran
-        from 01:06 to 01:26 on 2026-12-19 in `4cc-studio-temp/sk_vtl12fwire`. With its merge the
-        lead's spec ("Embedded rulesets", the file tree, VTL10 a test ruleset) and CHANGELOG lines
-        (VTL12 Friendlies added; VTL10 gone, Important). Owed: both built windows looked at beside
-        their drafts
+      editor's, a ruleset before VTL11 in the Save editor's, VTL10 gone from both lists, and the
+      build the same since `wire`:
+      - [x] **wire** 2026-12-19, merge `8c6ffffe1` (the slice `46786546a`), on SWE-2 Flash Medium:
+        `templates.rs`' list takes VTL12 Friendlies before VTL11 and drops VTL10, the tests picking a
+        template by name where they took its index; the spec's "Embedded rulesets" and two CHANGELOG
+        lines (VTL12 Friendlies added; VTL10 gone, Important)
+        manual: checked 2026-12-19, the release build at `aeb81b0db` beside the drafts: the Save
+        editor's dropdown and the Ruleset editor's start page list the same rulesets in the same
+        order, and the closed dropdown holds "/vt/ League 12 Friendlies" whole
+        (`.tmp/lead/vtl12look/`: `b_*.png` built, `draft_*.png` drafts)
       - [x] **fixtures** 2026-12-19, merge `261cf0db6` (the slice `db7391ab4`), on SWE-2 Flash
         Medium: `fixtures/vtl12f.rs`, a test on both sides of each rule the ruleset adds or drops over
         VTL11's. Briefed rather than written by hand: making the sample team legal took rounds of
         builds, and the lead's part, each fixture's outcome and the wrong version it must fail on,
         was the brief and its `perturb_check` list. All 24 wrong versions failed their tests, and
         `aatf`'s 451 tests, clippy and fmt pass (the lead's rerun)
-      - [ ] **S1vtl12f** the data block's and its fixtures' SWE-2 round, reading the plan's Coverage
-        table beside them
+      - [~] **S1vtl12f** the data block's and its fixtures' SWE-2 round, reading the plan's Coverage
+        table beside them, with `wire`'s list change (`46786546a`): three SWE-2 Flash Max runs from
+        02:20 on 2026-12-19 in `4cc-studio-temp/review_vtl12f` (brief `.tmp/s1vtl12f_brief.md` there)
     - [ ] **parity** the data block against VTLEditor's checker on PES 2021 saves
-  - [ ] **PES21GAME** the Save editor fully tested against PES 2021 in the game (the maintainer,
+  - [/] **PES21GAME** the Save editor fully tested against PES 2021 in the game (the maintainer,
     2026-12-18; plan `core/development_plan.md` "Release 0.1.0"), ready by 2027-01-03: every edit it
     writes, checked on a PES 2021 save the game loads
-    - [ ] **map** the list of every edit the Save editor writes, each with the in-game check that has
-      seen it on PES 2021 or none, a SWE-2 Flash search
+    - [x] **map** 2026-12-19, two SWE-2 Flash searches joined by the lead (`.tmp/lead/pes21game/map.md`,
+      the searches' findings in `4cc-studio-temp/search_pes21edits` and `search_pes21checks`): 54 actions
+      write a save, every one through the codec that rewrites every record, so the checks go by field
+      group (DECISIONS 2026-12-19). On PES 2021 the game has shown only the save loading after a write,
+      a player's name, and the aesthetics patch's look; PES 2019's read-back covers most groups there
+    - [ ] **readback** [after map] PES 2019's read-back (`.tmp/0_0_2/pes19/rb4/readback.md`) on PES
+      2021: a Team TOML with every field set apart, imported by `import-toml` into a team of the
+      game's own save (a save copied in is refused, k5d), each Edit mode row read against it: basic
+      info, abilities, positions, skills, COM styles, shirt numbers, edit flags, physique, strip,
+      motions, the team's names, colours, manager and stadium, and the PES 20+ fields no version has
+      shown (stronger hand, dribbling motion, playing attitude, the stadium flag). An in-game run
+    - [ ] **tactics** [after map] the Tactics read-back on PES 2021, as PES 2017's and 2019's
+      formation looks did: formations and positions, style switches, fluid formation, sliders,
+      instructions, automatic settings, set pieces, lineup and bench. An in-game run
+    - [ ] **window** [after readback] what only the window writes: a record moved in the player list
+      (never seen in game), Reload and Save over the game's own write (P66, here on PES 2021), and
+      Fix database's flag clears
   - [ ] **euview** the Export upgrader's window (`plans/export_upgrader.md` "GUI", its draft
     `docs/prototypes/tools/export_upgrader.js`), in slices:
     - [x] **run** the thinnest path end to end: `old_exports` listed one row an export, the Save
@@ -10955,7 +10975,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **S1a2uwidgets1fix** 2026-12-19, the SWE-2 round over those fixes (merge `322efc3ee`),
             ruled (`.tmp/lead/a1uwidgets1_rulings.md`): 4 accepted, every one a doc stating what the
             code no longer does, 4 rejected, 1 nit, so the loop ends; the four docs fixed by the lead
-          - [ ] **A3uwidgets1** [after a2uwidgets1fix] Astra's third round on the surface, after that SWE-2 loop
+          - [ ] **A3uwidgets1** [after a2uwidgets1fix] Astra's third round on the surface, after that SWE-2 loop;
+            briefed in `4cc-studio-temp/review_a3uwidgets1` (`.tmp/a3uwidgets1.md` there), queued after
+            `A1panicfix` (`.tmp/lead/astra_queue.md`)
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
         - [ ] **A1utests1** the Save editor's tests, 12 oldest (2026-11-21 to 11-23, 99 KB)

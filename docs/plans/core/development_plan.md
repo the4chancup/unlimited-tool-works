@@ -491,9 +491,13 @@ Export upgrader (Phase 6, structural migration; its glTF pass waits for Phase 7)
 portable bundle.
 
 The Save editor in 0.1.0 supports PES 2021 officially: every edit it writes has been tested
-against the game itself, on a PES 2021 save the game loads. It also carries the /vt/ League 12
-Friendlies ruleset (`aatf_rules.md` "VTL12 Friendlies"). Both are ready by 2027-01-03, two weeks
-before that cup's export deadline.
+against the game itself, on a PES 2021 save the game loads. What is checked in the game is
+each field group the save's codec writes, read back in Edit mode from a save the Save editor
+wrote, rather than each control. Every save rewrites every record through that one codec, so a check per control
+would only repeat its group's; which control sets which field is for the view tests to show.
+
+The Save editor in 0.1.0 also carries the /vt/ League 12 Friendlies ruleset (`aatf_rules.md`
+"VTL12 Friendlies"). Both are ready by 2027-01-03, two weeks before that cup's export deadline.
 
 Old-format exports reach the compiler through the upgrader. Red's Pre-Studio preview layout
 gets no dedicated input path, since few members are expected to use it. An AET referee
