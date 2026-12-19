@@ -60,7 +60,7 @@ each line saying what it waits on.
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round ruled (`S1cancelstop`), its fixes merged (`cancelstopfix`) and its second round run,
-  its run strip merged too (`strip`), its SWE-2 round under way (`S1strip`), and its close prompt merged (`close`), its
+  its run strip merged too (`strip`), its SWE-2 round run, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round run; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
@@ -83,7 +83,7 @@ each line saying what it waits on.
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
-  per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round ruled (`S2runcells`), its fixes merged (`s2runcellsfix`) and a third round owed, and the
+  per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round ruled (`S2runcells`), its fixes merged (`s2runcellsfix`) and a third round under way (`S3runcells`), and the
   first test of a real compile into the cells is merged (`rundrop`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1rundrop`), Astra's round owed;
   the light bar on a cell in flight is merged (`runbar`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1runbar`), Astra's round owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
@@ -221,7 +221,7 @@ each line saying what it waits on.
 
 - Review results kept unruled until low consumption mode ends: the first round over PES 2021's lack
   of a White skin (`S1skin0fix`), the second over the Compiler's Cancel (`S2cancelstop`),
-  the one over the close prompts (`S1close`), and the rework of the Save editor tests' label lookup
+  the one over the close prompts (`S1close`), the one over the run strip (`S1strip`), and the rework of the Save editor tests' label lookup
   (`s1uniquelabelfix`).
 - The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
   the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
@@ -911,8 +911,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            00:06 to 00:13 with no input (`23_ticks.png`), title and status bar read `The Compiler · 50/120 ·
            00:09` with the Save editor in view (`20_title_running.png`), and the end and cancel lines
            show (`17_close_prompt.png`, the first `23_ticks.png`); each in the draft's form
-         - [~] **S1strip** its SWE-2 loop's first round (shipped code), then Astra's: three parts in the
-           `LOWSWE` queue from 12:38 (`4cc-studio-temp/review_lowswe/.tmp/lowswe/S1strip_*.md`), their
+         - [/] **S1strip** its SWE-2 loop's first round (shipped code), then Astra's: four parts run in the
+           `LOWSWE` queue 12:38 to 14:51 (`4cc-studio-temp/review_lowswe/.tmp/lowswe/S1strip_*.md`), their
            reports kept unruled until low consumption mode ends
        - [x] **close** the Compiler's prompt when the window is closed during a compile (TC-GUI-23),
          through `hold_close`: Cancel and close, or Keep compiling; during the DpFileList upgrade the close
@@ -1252,9 +1252,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                  there), every test red on its ruling's wrong version; the lead's review swapped a
                  hand-written row walk for `export_grid::cell_places`. Merged 2026-12-14 (`a27e2877c`,
                  merge `70496f2ca`)
-               - [ ] **S3runcells** the loop's third round, over `s2runcellsfix` (`a27e2877c`), once no
-                 Devin sidekick runs. Briefed (`.tmp/s3runcells_brief.md`, one part, code and tests), to run in
-                 `4cc-studio-temp/review_runcells3` at `ea6936be3`
+               - [~] **S3runcells** the loop's third round, over `s2runcellsfix` (`a27e2877c`). Briefed
+                 (`.tmp/s3runcells_brief.md` in `4cc-studio-temp/review_runcells3` at `ea6936be3`), it runs instead
+                 in the `LOWSWE` queue from 14:51, two parts (`review_lowswe/.tmp/lowswe/S3runcells_*.md`), their
+                 reports kept unruled until low consumption mode ends
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time a frame first found the cell in
          flight, stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `3b66d16ec`): SWE-2 Flash, 22
@@ -11716,7 +11717,8 @@ points there.
   mode ends. A Flash search lists the rounds (`4cc-studio-temp/review_lowswe/.tmp/lowswe_inventory.jsonl`),
   `.tmp/lead/lowswe_briefs.py` writes a brief per round there, and `.tmp/lead/lowswe_queue.py` runs
   them from `.tmp/lowswe/queue.txt` (its log `queue.run.log` beside it; a `STOP` file there stops it).
-  Started 11:30 with `S1close`'s two parts
+  Started 11:30 with `S1close`'s two parts. At each watcher wake, the rounds the queue started since
+  the last wake are marked `[~]` and those it ended `[/]`, their Now lines with them, in one edit
 - [ ] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
