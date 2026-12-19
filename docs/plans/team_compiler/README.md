@@ -398,7 +398,8 @@ TC-GUI-13  GIVEN a run in flight over two exports
                 DpFileList upgrade in flight WHEN the toolbar is drawn THEN there is no
                 Cancel and Compile is disabled; GIVEN a run ends having written nothing THEN
                 every cell and the label return to their check states, as a cancelled run's
-                do
+                do; WHEN Cancel is pressed and the run ends on its own before the release THEN
+                the release, on the button now reading Compile, starts no compile
 TC-GUI-14  GIVEN an export holding a finding whose effective disposition is DropExport
            WHEN Compile is pressed
            THEN every player and kit cell of its row shows the blocked state, each one's

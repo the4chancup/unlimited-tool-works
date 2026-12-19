@@ -2954,8 +2954,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 - [~] **s1uniquelabelfix** the four fixes, one slice of test code, owing no round, widened to
                   the class: every helper of the Save editor's view tests refuses a second match through one
                   shared lookup, from a census of the helpers (`.tmp/lead/first_match_helpers.py`). Lookups
-                  written inline in a test's body are left. On Flash since 09:56 in
-                  `4cc-studio-temp/sk_s1ulfix` (brief `.tmp/brief_s1ulfix.md` there)
+                  written inline in a test's body are left. On Flash in `4cc-studio-temp/sk_s1ulfix` (brief
+                  `.tmp/brief_s1ulfix.md` there), 09:56 to 10:30: once unique, 111 tests found two matches in
+                  a handful of lookups (a dialog's heading alone in 81), past the brief's stop at six. Its
+                  rework, which anchors each after naming what tells the matches apart, resumed the session at
+                  10:50 (`.tmp/brief_s1ulfix_r1.md`); a view that draws one text twice stops it for the lead
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid

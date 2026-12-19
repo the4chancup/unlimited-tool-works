@@ -487,7 +487,9 @@ EU-GUI-08  GIVEN EU-GUI-03's five exports and the upgrade in flight
                 drawn; WHEN Cancel is clicked too late to stop the run THEN the run ends as a
                 finished run, its notice is published and the log has no cancelled line; WHEN
                 a cancelled run wrote nothing THEN the strip reads `0 written to exports` and
-                Switch to the Compiler takes no accent
+                Switch to the Compiler takes no accent; WHEN Cancel is pressed and the run
+                ends on its own before the release THEN the release, on the button now reading
+                Upgrade, starts no upgrade
 EU-GUI-09  GIVEN EU-GUI-01's folder
            WHEN a folder holding an old export is dropped on the view
            THEN it is copied into old_exports, listed and read; WHEN a folder of the same name

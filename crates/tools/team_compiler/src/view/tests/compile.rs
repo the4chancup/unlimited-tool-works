@@ -115,7 +115,6 @@ fn a_compile_click_through_the_tool_starts_a_run() {
     );
 }
 
-// TC-GUI-03
 // TC-GUI-13
 #[test]
 fn a_press_on_cancel_released_after_the_run_ends_starts_nothing() {
