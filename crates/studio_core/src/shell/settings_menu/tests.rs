@@ -12,6 +12,7 @@ use crate::shell::sidebar::SETTINGS_LABEL;
 use crate::shell::test_harness::*;
 use crate::status::{ActionEffect, Notice, NoticeAction, NoticeKind};
 use crate::tool::{AppPaths, CliError, StudioTool, ToolContext};
+use crate::widgets::queue_pick;
 
 mod common_rows;
 
@@ -713,8 +714,8 @@ fn a_path_row_edit_survives_the_window_losing_focus() {
     );
 }
 
-// A path row draws its Browse button right of the edit. The picker itself is
-// `rfd`'s native dialog, so the test sees the button, never a click.
+// A path row draws its Browse button right of the edit; what a Browse click
+// commits is `a_browsed_pes_folder_shows_its_pattern_on_the_next_frame`'s.
 #[test]
 fn a_path_row_draws_browse_right_of_the_edit() {
     let (_, _, nodes) = open_menu(test_settings);
@@ -724,6 +725,43 @@ fn a_path_row_draws_browse_right_of_the_edit() {
     assert!(
         centre(browse).x > centre(edit).x,
         "the button stands right of the edit"
+    );
+}
+
+// ST-SET-06
+#[test]
+fn a_browsed_pes_folder_shows_its_pattern_on_the_next_frame() {
+    let (shell, egui_ctx, nodes) = open_menu(test_settings);
+    let Shell {
+        mut app, ctx, _dir, ..
+    } = shell;
+    let dir = _dir.as_ref().expect("open_menu keeps its folder").path();
+    assert_eq!(
+        ctx.common().pes_version,
+        PesVersion::Pes19,
+        "premise: the selector sits at PES 2019"
+    );
+
+    // The picked folder sits under the test's own folder: the next frame's
+    // exe check lists it, so it must not reach a developer path.
+    queue_pick(dir.join("Pro Evolution Soccer 2019"));
+    click(
+        &egui_ctx,
+        &mut app,
+        widget_on_row(&nodes, "PES folder", Role::Button),
+    );
+    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    let shown = widget_on_row(&nodes, "PES folder", Role::TextInput)
+        .value()
+        .expect("the edit shows its text");
+    let stored = ctx.common().pes_folder_path;
+    assert_eq!(
+        shown, stored,
+        "the frame after the pick shows the stored value"
+    );
+    assert!(
+        stored.ends_with("Pro Evolution Soccer 20**"),
+        "the pick is stored with the selected version's year written 20**: {stored:?}"
     );
 }
 

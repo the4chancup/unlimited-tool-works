@@ -177,11 +177,31 @@ fn pick(kind: PathKind) -> Option<PathBuf> {
     }
 }
 
+// `pick`'s queued answers under `cargo test`, thread-local so tests running
+// at once never share a queue.
+#[cfg(all(not(target_arch = "wasm32"), test))]
+thread_local! {
+    static QUEUED_PICKS: std::cell::RefCell<std::collections::VecDeque<PathBuf>> =
+        const { std::cell::RefCell::new(std::collections::VecDeque::new()) };
+}
+
+/// Queues `path` as the next answer `pick` returns for a Browse click
+/// under `cargo test`: the stand-in for the native dialog a headless test
+/// cannot open. One queue per test thread.
+#[cfg(all(not(target_arch = "wasm32"), test))]
+pub(crate) fn queue_pick(path: PathBuf) {
+    QUEUED_PICKS.with(|queue| queue.borrow_mut().push_back(path));
+}
+
 /// `pick` under `cargo test`: a real dialog would open on the desktop and
-/// block the test, so the test fails instead.
+/// block the test, so it answers with the paths `queue_pick` queued, one
+/// per Browse click; with nothing queued it panics.
 #[cfg(all(not(target_arch = "wasm32"), test))]
 fn pick(_kind: PathKind) -> Option<PathBuf> {
-    panic!("a test reached a real file dialog: settings_row's Browse")
+    let queued = QUEUED_PICKS.with(|queue| queue.borrow_mut().pop_front());
+    let path = queued
+        .unwrap_or_else(|| panic!("a test reached a real file dialog: settings_row's Browse"));
+    Some(path)
 }
 
 /// `rfd`'s pickers are native-only, so the wasm row is the edit alone.

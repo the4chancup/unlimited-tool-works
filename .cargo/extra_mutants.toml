@@ -534,12 +534,6 @@ description = "in new: include_earlier: false becomes true | removed: false"
 why = "Report::open resets it before any read"
 
 [[exclude]]
-path = "crates/studio_core/src/shell/settings_menu/mod.rs"
-kind = "call"
-description = "in common_grid: the clone_from() statement is deleted | removed: self.pes_folder.clone_from(&common.pes_folder_path);"
-why = "it runs only on PathCommit::Picked, which only the system's folder dialog gives: under test the picker's stand-in panics, so no test reaches it; the manual ST-SET-06 covers it"
-
-[[exclude]]
 path = "crates/studio_core/src/shell/sidebar/mod.rs"
 kind = "bool"
 description = "in default: was_focused: false becomes true | removed: false"
