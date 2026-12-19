@@ -204,6 +204,10 @@ each line saying what it waits on.
   the minimum of three cards, where VTLEditor counts them, and five fixture gaps; one slice fixes them
   all next (`fix`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
   what it writes has been seen in game on PES 2019 only, so a read-back on PES 2021 comes next.
+- The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
+  written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
+  ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
+  running (`A2mutcore`).
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
@@ -211,10 +215,6 @@ each line saying what it waits on.
   their tests are merged (`tests`). Astra's round over them is ruled, ending its loop (`A1fmdlsurv`):
   21 test gaps, copies and wrong comments, which one slice fixes (`a1fix`), not briefed yet.
 
-- The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
-  written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
-  ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
-  briefed and waits its turn (`A2mutcore`).
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
   merged (`a1warnmenufix`); the next waits for the reviewer to be free.
@@ -3559,7 +3559,7 @@ and no phase closes with one outstanding.
     mutants_diff`, `just extra-mutants` is `tend extra_mutants`, and `just gates-remote` and `just
     remote` are `tend remote_gates`. The exclusion files in `.cargo/`, `crates/dev/extra_mutants`, the
     build slots and `just gates-wsl` stay. The cycle's own worklog holds the steps
-- [/] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
+- [~] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
   `59a46fca2` (`mutants.rolling/studio_core/result.json`): 124 missed or timed out, 1 untested.
   Each gets a test, an exclusion naming its equivalence, or a design finding
   (`CONTRIBUTING.md` "Mutation runs"). Most are in the widgets (the slider's 18) and the shell
@@ -3711,9 +3711,8 @@ and no phase closes with one outstanding.
     `GetWindowTextW`, which runs no frame of the app. Each time, the title went back to the idle one
     as the run ended (15:37:25 and 15:39:06), and the captures show "Compile finished" and Compile
     idle (`.tmp/lead/ttl04/02_ended.png`, `03_ended_focused.png`)
-  - [/] **A2mutcore** Astra's second round, owed by the first's two real inputs, over the four fix
-    slices' commits: briefed in `4cc-studio-temp/review_a2mutcore` at `dbaf9ccab`, waiting its turn
-    in Astra's queue
+  - [~] **A2mutcore** Astra's second round, owed by the first's two real inputs, over the four fix
+    slices' commits: from 02:59 on 2026-12-19 in `4cc-studio-temp/review_a2mutcore` at `dbaf9ccab`
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
