@@ -99,7 +99,7 @@ mod tests {
     use egui::accesskit::{self, Role, Toggled};
 
     use super::*;
-    use crate::widgets::test_support::click_at;
+    use crate::widgets::test_support::{accessible_context, click_at};
 
     /// The five items of the test combo.
     const ITEMS: [&str; 5] = ["First", "Second", "Third", "Fourth", "Fifth"];
@@ -124,11 +124,8 @@ mod tests {
 
     impl Window {
         fn new(scroll: bool) -> Window {
-            let ctx = egui::Context::default();
-            ctx.enable_accesskit();
-            crate::theme::install(&ctx);
             Window {
-                ctx,
+                ctx: accessible_context(),
                 selected: 1,
                 rows: Vec::new(),
                 ids: Vec::new(),
@@ -387,12 +384,10 @@ mod tests {
         );
 
         // Opened again, a click on the row that is now current picks
-        // nothing and marks no change: a combo that marked every click
-        // would keep the pick out of the member's undo the other way.
-        window.frame(Vec::new());
-        window.click(window.button.center());
-        window.frame(Vec::new());
-        assert_eq!(window.rows.len(), ITEMS.len(), "premise: the list reopened");
+        // nothing and marks no change: a combo marking every click would
+        // record a change, and an undo entry, for a click that changed
+        // nothing.
+        open(&mut window);
         window.click(window.rows[3].center());
         assert_eq!(window.selected, 3, "the current row's click keeps the pick");
         assert_eq!(

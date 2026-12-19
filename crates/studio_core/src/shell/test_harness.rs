@@ -18,6 +18,7 @@ use crate::help::{HelpSection, HelpTarget};
 use crate::settings::Settings;
 use crate::status::ToolActivity;
 use crate::tool::{AppPaths, CliError, PlannedTool, StudioTool, ToolContext};
+pub(super) use crate::widgets::test_support::centre;
 use crate::widgets::test_support::wheel_notch_at;
 use crate::widgets::{LogLine, LogPanel, PathKind, checkbox_without_text, path_row};
 
@@ -544,10 +545,7 @@ pub(super) struct FrameOutput {
 /// (`crate::theme::install`), so every shell test draws what a member
 /// sees.
 pub(super) fn test_context() -> egui::Context {
-    let ctx = egui::Context::default();
-    ctx.enable_accesskit();
-    crate::theme::install(&ctx);
-    ctx
+    crate::widgets::test_support::accessible_context()
 }
 
 /// One headless frame of the shell on an 800 by 600 screen with `events` as its input
@@ -752,15 +750,6 @@ pub(super) fn entry<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a access
         .iter()
         .find(|node| node.label() == Some(label))
         .unwrap_or_else(|| panic!("no widget labeled {label:?}"))
-}
-
-/// The centre of `node`'s bounds.
-pub(super) fn centre(node: &accesskit::Node) -> egui::Pos2 {
-    let bounds = node.bounds().expect("a widget has bounds");
-    egui::pos2(
-        ((bounds.x0 + bounds.x1) / 2.0) as f32,
-        ((bounds.y0 + bounds.y1) / 2.0) as f32,
-    )
 }
 
 /// The primary button pressed (or released) at the centre of `node`'s bounds, with the

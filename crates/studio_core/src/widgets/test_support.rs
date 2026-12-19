@@ -1,6 +1,18 @@
 //! Test helpers the widgets' test modules share: the suite's context and one
 //! frame drawn headless.
 
+use egui::accesskit;
+
+/// A context with AccessKit on and the suite's theme installed
+/// (`crate::theme::install`), as the window has it: the shell harness's
+/// `test_context`.
+pub(crate) fn accessible_context() -> egui::Context {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    crate::theme::install(&ctx);
+    ctx
+}
+
 /// A context with the suite's look installed, as the window has it, in
 /// `theme`.
 pub(super) fn context(theme: egui::Theme) -> egui::Context {
@@ -48,6 +60,36 @@ pub(super) fn frame_at<R>(
     // purpose.
     output.drop_without_applying_deltas();
     (shapes, result.expect("run_ui calls the closure"))
+}
+
+/// The centre of `bounds`, where a click lands.
+pub(crate) fn centre_of(bounds: accesskit::Rect) -> egui::Pos2 {
+    egui::pos2(
+        ((bounds.x0 + bounds.x1) / 2.0) as f32,
+        ((bounds.y0 + bounds.y1) / 2.0) as f32,
+    )
+}
+
+/// The centre of `node`'s bounds, where a click lands.
+pub(crate) fn centre(node: &accesskit::Node) -> egui::Pos2 {
+    centre_of(node.bounds().expect("a widget has bounds"))
+}
+
+/// `button` pressed (or released) at `pos`, the pointer moved there first.
+pub(crate) fn button_at(
+    pos: egui::Pos2,
+    button: egui::PointerButton,
+    pressed: bool,
+) -> Vec<egui::Event> {
+    vec![
+        egui::Event::PointerMoved(pos),
+        egui::Event::PointerButton {
+            pos,
+            button,
+            pressed,
+            modifiers: egui::Modifiers::default(),
+        },
+    ]
 }
 
 /// The primary button's press and release at `at`, one event list each:

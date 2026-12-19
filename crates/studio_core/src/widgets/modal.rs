@@ -190,19 +190,10 @@ mod tests {
     use egui::accesskit;
 
     use super::*;
-    use crate::widgets::test_support::click_at;
+    use crate::widgets::test_support::{accessible_context, click_at};
 
     /// The id the test modals and their areas go by.
     const ID: &str = "modal_test";
-
-    /// The test context: the suite's theme installed, AccessKit on, so the
-    /// title's label has a node.
-    fn context() -> egui::Context {
-        let ctx = egui::Context::default();
-        ctx.enable_accesskit();
-        crate::theme::install(&ctx);
-        ctx
-    }
 
     /// Draws `contents` for a few frames on a `screen`-sized screen, so an
     /// area settles past its sizing pass. Returns the last frame's
@@ -337,15 +328,6 @@ mod tests {
         (under, page_rect)
     }
 
-    /// The point two points inside the dialog page's left edge, mid-height,
-    /// read from frames with the page drawn: the spot where a click is kept
-    /// from what lies under only by the page's own sense.
-    fn page_edge_point(ctx: &egui::Context) -> egui::Pos2 {
-        let (_, page_rect) = run_under_page(ctx, true, vec![Vec::new(), Vec::new()]);
-        let rect = page_rect.expect("the page drew");
-        egui::pos2(rect.left() + 2.0, rect.center().y)
-    }
-
     /// A click at `pos` over the button `under_page` draws — the page
     /// drawn or not: whether the button's response reports it.
     fn click_reaches(ctx: &egui::Context, page: bool, pos: egui::Pos2) -> bool {
@@ -385,7 +367,7 @@ mod tests {
 
     #[test]
     fn a_short_dialog_is_360_wide_with_its_button_at_the_right_under_the_body() {
-        let ctx = context();
+        let ctx = accessible_context();
         let ((label, ok), outer, title) = draw(&ctx, "Kit slot assignments", |ui| {
             let label = ui.weak("(this version does not store kit slots)").rect;
             let ok = modal_buttons(ui, |ui| ui.button("OK").rect);
@@ -402,7 +384,7 @@ mod tests {
 
     #[test]
     fn a_short_dialog_fitting_its_contents_is_as_wide_as_its_widest_line() {
-        let ctx = context();
+        let ctx = accessible_context();
         let (label, outer, title) = draw_through(&ctx, "Kit slot assignments", true, |ui| {
             let label = ui.weak("(this version does not store kit slots)").rect;
             modal_buttons(ui, |ui| ui.button("OK"));
@@ -418,7 +400,7 @@ mod tests {
 
     #[test]
     fn a_body_wider_than_the_minimum_widens_the_modal_and_the_title_stays_centred_over_it() {
-        let ctx = context();
+        let ctx = accessible_context();
         let (_, outer, title) = draw(&ctx, "Kit slot assignments", |ui| {
             // A body exactly 600 points wide, whatever the font.
             ui.allocate_exact_size(egui::vec2(600.0, 20.0), egui::Sense::hover());
@@ -431,7 +413,7 @@ mod tests {
 
     #[test]
     fn a_title_wider_than_its_body_sizes_a_modal_fitting_its_contents() {
-        let ctx = context();
+        let ctx = accessible_context();
         let (_, outer, title) = draw_through(
             &ctx,
             "Kit slot assignments for every player of the team",
@@ -448,7 +430,7 @@ mod tests {
 
     #[test]
     fn a_sentence_stands_8_over_the_control_under_it_and_10_over_the_buttons_when_last() {
-        let ctx = context();
+        let ctx = accessible_context();
         let ((sentence, field, last, ok), _, _) = draw(&ctx, "Set all stats", |ui| {
             let sentence = ui.label("Set all of the player's ability stats to").rect;
             modal_sentence_gap(ui);
@@ -463,7 +445,7 @@ mod tests {
 
     #[test]
     fn a_dialog_forms_rows_stand_24_apart_and_what_follows_it_6_under_its_last_row() {
-        let ctx = context();
+        let ctx = accessible_context();
         // Each row's control is exactly 18 points high, whatever the font.
         let control = |ui: &mut egui::Ui| {
             ui.allocate_exact_size(egui::vec2(120.0, 18.0), egui::Sense::hover())
@@ -492,7 +474,7 @@ mod tests {
 
     #[test]
     fn a_wide_dialogs_button_row_ends_at_its_body_and_does_not_widen_it() {
-        let ctx = context();
+        let ctx = accessible_context();
         let ((close, copy), outer, _) = draw(&ctx, "Copy layout", |ui| {
             // A body exactly 500 points wide, whatever the font.
             ui.allocate_exact_size(egui::vec2(500.0, 40.0), egui::Sense::hover());
@@ -514,7 +496,7 @@ mod tests {
     // itself does.
     #[test]
     fn a_dialog_page_centres_on_its_rect_and_registers_no_modal_layer() {
-        let ctx = context();
+        let ctx = accessible_context();
         let rect = egui::Rect::from_min_max(egui::pos2(60.0, 0.0), egui::pos2(860.0, 600.0));
         let ((), outer, title) = draw_page(&ctx, rect, "Ruleset editor", |ui| {
             ui.label("the start page's entries");
@@ -545,7 +527,7 @@ mod tests {
     // A short page is as wide as a short dialog: `modal`'s 360 points.
     #[test]
     fn a_short_dialog_page_is_360_wide() {
-        let ctx = context();
+        let ctx = accessible_context();
         let rect = egui::Rect::from_min_max(egui::pos2(60.0, 0.0), egui::pos2(860.0, 600.0));
         let ((), outer, _) = draw_page(&ctx, rect, "Save editor", |ui| {
             ui.label("PES 2021");
@@ -558,13 +540,19 @@ mod tests {
     // click sense the click falls through to the button beneath.
     #[test]
     fn a_click_inside_a_dialog_page_does_not_reach_what_lies_under_it() {
-        let pos = page_edge_point(&context());
+        let ctx = accessible_context();
+        // Two frames settle the page; the point two points inside its left
+        // edge, mid-height, is where a click is kept from what lies under
+        // only by the page's own sense.
+        let (_, page) = run_under_page(&ctx, true, vec![Vec::new(), Vec::new()]);
+        let page = page.expect("the page drew");
+        let pos = egui::pos2(page.left() + 2.0, page.center().y);
         assert!(
-            click_reaches(&context(), false, pos),
+            click_reaches(&ctx, false, pos),
             "premise: with no page drawn the click reaches the button"
         );
         assert!(
-            !click_reaches(&context(), true, pos),
+            !click_reaches(&ctx, true, pos),
             "the page keeps the click from the button beneath"
         );
     }

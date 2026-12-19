@@ -218,7 +218,7 @@ mod tests {
     use egui::epaint::{ColorMode, Shape};
 
     use super::*;
-    use crate::widgets::test_support::click_at;
+    use crate::widgets::test_support::{centre, click_at};
 
     /// The selection blue a checked box or selected radio button is filled in.
     const BLUE: egui::Color32 = egui::Color32::from_rgb(0x00, 0x5c, 0x80);
@@ -670,25 +670,14 @@ mod tests {
             assert_eq!(checkbox(label).toggled(), Some(toggled), "{label}");
         }
 
-        // A click on the mixed box: a press frame, then the release frame
+        // A click on a mixed box: a press frame, then the release frame
         // `clicked()` lands on.
-        let centre_of = |label: &str| {
-            let bounds = checkbox(label).bounds().expect("bounds");
-            egui::pos2(
-                ((bounds.x0 + bounds.x1) / 2.0) as f32,
-                ((bounds.y0 + bounds.y1) / 2.0) as f32,
-            )
-        };
-        let [press, release] = click_at(centre_of("Mixed off"));
-        access_frame(&ctx, press, &mut draw);
-        let (_, clicked) = access_frame(&ctx, release, &mut draw);
-        assert!(clicked[0], "its response reports the change");
-
-        // The same on the mixed box that sat checked: the click unticks it.
-        let [press, release] = click_at(centre_of("Mixed on"));
-        access_frame(&ctx, press, &mut draw);
-        let (_, clicked_on) = access_frame(&ctx, release, &mut draw);
-        assert!(clicked_on[1], "its response reports the change");
+        for (label, index) in [("Mixed off", 0), ("Mixed on", 1)] {
+            let [press, release] = click_at(centre(checkbox(label)));
+            access_frame(&ctx, press, &mut draw);
+            let (_, clicked) = access_frame(&ctx, release, &mut draw);
+            assert!(clicked[index], "{label}'s response reports the change");
+        }
         assert!(held[0], "the first click ticked the mixed box");
         assert!(!held[1], "the second unticked the checked mixed box");
     }
