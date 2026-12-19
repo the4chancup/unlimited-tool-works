@@ -497,21 +497,36 @@ EU-GUI-10  manual  GIVEN the view open
                    THEN the native picker opens in the selected version's save folder and the
                         picked file fills the field
 EU-GUI-11  GIVEN EU-GUI-03's exports, one with an Error on its Note
-           WHEN the pointer rests on a face cell, on a Files box and on the Error's log line
-           THEN the detail window opens on each as the Compiler's does (TC-GUI-09, TC-GUI-15),
-                and a click pins it as there (TC-GUI-24); WHEN a face cell is double-clicked
-                THEN the face folder of the old export opens in the file manager, and nothing
-                opens for a player with no face folder, in a folder export or an archive; WHEN Esc
-                is pressed THEN the window closes; GIVEN the label's window of the export with
-                the Error THEN it offers Copy messages, which puts its log lines on the
-                clipboard; the window of each of that export's cells says `An export with an
-                Error is not written: fix the red cell first`, and neither its label's window
-                nor a clean export's cell's says it; GIVEN an archive export THEN its label's
-                window says the archive was extracted to read it, and WHEN a kit cell is
-                double-clicked THEN the file manager selects the archive, not a folder inside
-                it; GIVEN an export not yet read THEN its label's window says `Not read yet`;
-                WHEN a finding's code is clicked in the window THEN the help opens at that
-                finding's message
+           WHEN the pointer rests on a cell, a Files box, the label or a log
+                line THEN the detail window opens on it — a box's and a log
+                line's on its cell —
+                as the Compiler's does (TC-GUI-09, TC-GUI-15), and a click
+                pins it as there (TC-GUI-24); WHEN Esc is pressed THEN the
+                window closes; GIVEN a read export THEN a face cell's window
+                is titled for its face, shows `Ready`, From the face folder
+                and To the player folder, and paints no top box; the label's
+                window's From is the old export and its To the output's
+                folder; GIVEN an export not yet read THEN its label's window
+                says `Not read yet`, never `Unchecked`; GIVEN the export
+                with the Error THEN the window of each of its cells but the
+                label's says `An export with an Error is not written: fix
+                the red cell first`, and neither the label's window nor a
+                clean export's cell's says it; GIVEN an archive export THEN
+                its label's window says the archive was extracted to read
+                it, a folder export's label's window saying the folder
+                alone; GIVEN a kit cell THEN its window's From lists the
+                kit's own inputs in order, the Note's colors line only when
+                the Note gives the kit one, and its To is the kit's folder;
+                GIVEN the Note, Logo, Common, Collar and portraits cells
+                THEN each window's From is the old path it is read from and
+                its To the path or paths it is written to; WHEN a finding's
+                code is clicked in a window THEN the help opens at that
+                finding's message; a label's window offers Copy messages
+                when the export has log lines, which puts them on the
+                clipboard, and offers none when it has none; WHEN an Error
+                log line is clicked THEN its cell is outlined and its window
+                pinned, and an Info line's click leaves the pin and the
+                outline as they were
 EU-GUI-12  GIVEN the strip's counts with the log collapsed
            WHEN `cannot be read` is clicked
            THEN the log opens on Errors; the counts are in the link blue while the log is
@@ -535,6 +550,23 @@ EU-GUI-13  GIVEN a /co/ export in old_exports holding kits, boots and gloves fol
                 is planned, then To `Portraits`; WHEN the left-out cell's window is opened
                 THEN it lists each left-out path and says they are not carried, and a
                 double-click on it opens nothing
+EU-GUI-14  GIVEN a /co/ export in old_exports holding its players' face
+                 folders, a worn boots folder and collars, kit configs and
+                 textures and its Note, and the same export zipped as an
+                 archive beside it, on a PES 21 save holding /co/
+           WHEN a cell of the folder export that stands for an old path is
+                double-clicked THEN the old path it is read from first opens:
+                a folder, or a file shown selected in its folder; WHEN a kit
+                cell of the folder export is double-clicked THEN its first
+                input's file is selected, or the Note where the Note alone
+                gives the kit; WHEN the folder export's label is
+                double-clicked THEN the old export's own folder opens; WHEN
+                a face or kit cell, or the label, of the archive is
+                double-clicked THEN the archive is selected; WHEN the
+                window's Open the old folder is clicked THEN the old
+                export's folder opens, not the cell's own path; WHEN a
+                player cell with no face folder is double-clicked THEN
+                nothing opens, in the folder export and the archive alike
 ```
 
 **0.0.2-ux1 scope.** The progress line ("CLI"). Observed through the console printer's
