@@ -43,6 +43,8 @@ each line saying what it waits on.
 
 **Being worked on now**
 
+- Low consumption mode, until the Claude usage reset: every review round owed runs once on SWE-2.1,
+  its results kept for after the reset (`LOWSWE`).
 - The development cycle's move out of this repository (`ATTACH`) is done: everything has left but
   the cleanup of builds, which stays. The mutation runs left last (`MUTATION`), and the first
   pipeline on them has passed. A change this project needs from the cycle now goes to the cycle's
@@ -939,7 +941,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [~] **S1close** its SWE-2 round (shipped code), with `S1stripclose` as its part B, both over the
            prompt as it now stands in `studio_core`, in `4cc-studio-temp/review_s1close` at `452024a5d`,
            rulings in its `.tmp/duck_rulings.md`. Part A, the Compiler's prompt and the shared widget
-           (`.tmp/s1close_a.md`), started 2026-12-19 11:14 on Flash Max (citation audit 0 new)
+           (`.tmp/s1close_a.md`), was refused at its 11:14 start (two more sessions past the limit), so
+           both parts run first in the `LOWSWE` queue, one SWE-2.1 run each (citation audit 0 new)
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
        code 0 when `quick_compile_close_on_success` is on (TC-GUI-18, ST-RUN-03), the setting's row in the
        Compiler's settings section. Merged 2026-12-13 (`sk/autorun`, `1daa1688c`): Opus, landed first time;
@@ -11693,6 +11696,12 @@ points there.
   - [x] **S1mut21da** its one review round, over `recheckpath` and `survivors`. Closed 2026-12-17:
     four concerns accepted, fixed with this line's commit. The size tests now have a player with a
     portrait of his own, and check the portraits cell's VRAM
+- [~] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
+  2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
+  mode ends. A Flash search lists the rounds (`4cc-studio-temp/review_lowswe/.tmp/lowswe_inventory.jsonl`),
+  `.tmp/lead/lowswe_briefs.py` writes a brief per round there, and `.tmp/lead/lowswe_queue.py` runs
+  them from `.tmp/lowswe/queue.txt` (its log `queue.run.log` beside it; a `STOP` file there stops it).
+  Started 11:30 with `S1close`'s two parts
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
   against the exe's path, which Windows gives with junctions followed, so `testbuild2`'s walk, naming its
   copy through `4cc-studio-temp`'s C: junction, met "the portable copy is not running" at its first
