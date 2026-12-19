@@ -503,7 +503,9 @@ EU-GUI-11  GIVEN EU-GUI-03's exports, one with an Error on its Note
                 THEN the face folder of the old export opens in the file manager; WHEN Esc
                 is pressed THEN the window closes; GIVEN the label's window of the export with
                 the Error THEN it offers Copy messages, which puts its log lines on the
-                clipboard; GIVEN an archive export THEN its label's window says the archive
+                clipboard; the window of each of that export's cells says `An export with an
+                Error is not written: fix the red cell first`, and neither its label's window
+                nor a clean export's cell's says it; GIVEN an archive export THEN its label's window says the archive
                 was extracted to read it; GIVEN an export not yet read THEN its label's window
                 says `Not read yet`; WHEN a finding's code is clicked in the window THEN the
                 help opens at that finding's message

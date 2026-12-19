@@ -52,7 +52,7 @@ each line saying what it waits on.
   process on a size field read unchecked. Their fix is merged (`fix`), its first review round
   is ruled (`S1panicfix`) and its fixes are merged (`s1panicfixfix`); the second round is ruled
   (`S2panicfix`), 5 of 11 accepted, four on a real input, and its fixes are merged where a census
-  of real files allowed them (`s2panicfixfix`); a third round is owed.
+  of real files allowed them (`s2panicfixfix`); the third round runs (`S3panicfix`).
 - Astra's round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A1egsurv`) and its fixes are merged (`egsurvfix`); a second Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
@@ -95,8 +95,7 @@ each line saying what it waits on.
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
-  the loop; its fixes run in three slices (`a1tcsurvfix`): the CLI tests' is merged (`a1fixcli`),
-  the view tests' (`a1fixview`) too, and the rest runs (`a1fixrest`).
+  the loop; its fixes are merged (`a1tcsurvfix`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -145,7 +144,8 @@ each line saying what it waits on.
   input, and its fixes are merged (`a1uwidgets1fix`). Their SWE-2 round (`S1a1uwidgets1fix`) is ruled, 8 of 10
   accepted, none on a real input, which ends that loop; its fixes are merged (`s1uw1fixfix`), and Astra's
   second round is ruled (`A2uwidgets1`), 17 of 21 accepted, one on a real input; its fixes are merged
-  (`a2uwidgets1fix`), their SWE-2 round and a third Astra round owed after them.
+  (`a2uwidgets1fix`), their SWE-2 round runs (`S1a2uwidgets1fix`), and a third Astra round is owed
+  after it.
 - The SWE-2 round over `s1`'s Copy/swap stats fix ruled, ending its loop; its fixes (`s1a1s1bfixfix`) made; Astra's second round on the part owed.
 - Astra's round over the Conditioning name ruled, which closes its reviews; its fixes (`a1condnamefix`) merged.
 - The one SWE-2 round on the review round's grouping (`S1swetrio`) ruled, none of its 7 accepted on a
@@ -3755,7 +3755,7 @@ and no phase closes with one outstanding.
   - [ ] **A2egsurv** [after egsurvfix] Astra's second round, owed by the first's two real inputs, over
     the fix slice and the checkpoint's exclusion: briefed in `4cc-studio-temp/review_a2egsurv`
     (`.tmp/a2egsurv.md`, worktree at `820b7a69a`), sixth in the lead's queue of Astra rounds
-- [~] **TCSURV** the survivors of `team_compiler`'s whole-crate mutation run of 2026-12-17 to 12-18, at
+- [x] **TCSURV** 2026-12-19, closed with `a1tcsurvfix`: the survivors of `team_compiler`'s whole-crate mutation run of 2026-12-17 to 12-18, at
   `a57457089` (`mutants.rolling/team_compiler/result.json`, ended 08:05): 97 missed, one of them a timeout.
   Sorted and answered as `EGSURV`'s. It replaces `08AECSURV`'s part in this crate. The run before it, of
   2026-12-16, left 86 missed and 21 untested
@@ -3781,18 +3781,12 @@ and no phase closes with one outstanding.
     what no run does, B44 among them, now ruled equivalent. Its fixes owe no round. The triage rule in
     CONTRIBUTING's "Mutation runs" now asks for the caller real runs take and the wrong version a
     person would write
-  - [~] **a1tcsurvfix** [after A1tcsurv] the accepted concerns' fixes, each from its ruling's
-    "weighed:" line, in three slices on SWE-2 Flash Medium on disjoint files, each with a
-    `tend perturb_check` list that takes the survivor slices' wrong versions by label and adds the
-    ones each ruling names:
-    - [x] **a1fixcli** 2026-12-19, merge `91b779f10`: the fixes in `tests/cli/` and the scenarios,
-      -2, -4, -5, -10, -19, -22 to -27, -31, -37, -38; -3 rejected at the merge, its wrong version
-      reaching no comparison (rulings)
-    - [x] **a1fixview** 2026-12-19, merge `ca3f774c9`: the fixes in the view tests, -1, -6, -8, -9,
-      -14, -16, -17, -28, -29, -34 to -36, -40, -41, -43; -16's official list with placeholders alone
-      added by the lead (rulings)
-    - [~] **a1fixrest** the other fixes: -7, -11 to -13, -15, -18, -21, -32, -33, -39, -42, -44, -45,
-      and B44's exclusion; running from 00:40 on 2026-12-19 in `4cc-studio-temp/sk_a1fixrest`
+  - [x] **a1tcsurvfix** 2026-12-19, the accepted concerns' fixes in three slices on SWE-2 Flash
+    Medium, each red on its `tend perturb_check` list: `a1fixcli` (merge `91b779f10`, the CLI tests
+    and scenarios; -3 rejected at the merge, its wrong version reaching no comparison), `a1fixview`
+    (merge `ca3f774c9`, the view tests; -16's case with placeholders alone added by the lead) and
+    `a1fixrest` (merge `402b70d57`, the unit tests and B44's exclusion; -32's packed names asserted
+    as the pair with the neck's dummy). Rulings in `.tmp/duck_rulings.md`
   - [x] **tcsurvdup** 2026-12-18, with this line's commit, by the lead: the copied test setup of two
     slices, each scene now built by one helper. The two letter-case picture tests share the renamed
     file's scene (`view/tests/pictures.rs`), the two FTEX portrait tests one compile taking the level
@@ -3913,8 +3907,9 @@ and no phase closes with one outstanding.
       frame read short, a face count unlike its mesh's, and -1's exact record size above 128 bytes
       (one real ball texture; the sweep stays on BC7, its same-size half kept as a test). Rulings
       beside the round's (`review_panicfix2/.tmp/s2panicfix_rulings.md`)
-    - [ ] **S3panicfix** [after s2panicfixfix] the third SWE-2 round, owed by the second's four accepted
-      with real inputs; then Astra's round
+    - [~] **S3panicfix** the third SWE-2 round, owed by the second's four accepted with real inputs,
+      over merge `590015baa`; running from 01:19 on 2026-12-19 in `4cc-studio-temp/review_panicfix3`;
+      then Astra's round
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left
@@ -10941,7 +10936,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             the ruleset changes, so a gesture's lines show highlighted while it goes on; the round's
             test and comment findings answered, the copied test helpers shared. The lead's rerun:
             every test green, the three planted wrong versions red
-          - [ ] **S1a2uwidgets1fix** [after a2uwidgets1fix] the SWE-2 round over those fixes
+          - [~] **S1a2uwidgets1fix** the SWE-2 round over those fixes (merge `322efc3ee`), running from
+            01:19 on 2026-12-19 in `4cc-studio-temp/review_s1a2uw`; the citation audit's two new flags
+            ruled first
           - [ ] **A3uwidgets1** [after a2uwidgets1fix] Astra's third round on the surface, after that SWE-2 loop
         - [ ] **A1uwidgets2** the widgets' "non-free cards" rename (`4e11b0948`, 121 KB)
         - [ ] **A1uwidgets3** the widgets' last 18 (2026-11-23 to 12-10, 83 KB)
@@ -11324,14 +11321,12 @@ points there.
   names, and dropping the citations of tests of a look or of nothing the window shows:
   - [ ] **citfixtc** [after a1fixcli, a1fixview] `team_compiler`'s 34 others: eight GUI scenarios and
     TC-MOD-29 widened, a new scenario for the Launch PES button, ten citations dropped
-  - [/] **citfixeu** `export_upgrader`'s 26: EU-GUI-01, -07, -08 and -11 widened (the referee
-    test's citation moving to EU-GUI-07, the referee scenario), a new scenario for the detail
-    window's From and To, one citation dropped. Briefed with `citfixrest` as one run
-    (`4cc-studio-temp/sk_citfixeu/.tmp/brief_citfixeu.md`); ran from 00:57 to 01:04 on 2026-12-19,
-    its diff (this item's and `citfixrest`'s) to review
-  - [/] **citfixrest** `save_editor`'s, `studio_core`'s and `export_grid`'s 13: a new scenario for the
-    Squad selection's cells apart, TC-GUI-09 widened, six citations dropped, ST-BAR-03's one rejected;
-    in `citfixeu`'s run
+  - [x] **citfixeu** 2026-12-19, merge `2d823c194`: `export_upgrader`'s 26, EU-GUI-01, -07, -08 and
+    -11 widened, EU-GUI-13 new for the detail window's From and To, one citation dropped; the lead
+    reworded the clauses that used the code's names and moved the gloves test to EU-GUI-13 too
+  - [x] **citfixrest** 2026-12-19, in `citfixeu`'s merge: `save_editor`'s, `studio_core`'s and
+    `export_grid`'s 13, SE-GUI-114 new for the Squad selection's cells apart, TC-GUI-09 widened, six
+    citations dropped, ST-BAR-03's one rejected
 - [ ] **INDEXW** open: on 2026-12-18 at 12:08, `tend commit --merge sk/tcsurv7` failed with git's
   "fatal: unable to write .git/index" after writing the branch's five files into main's working tree,
   with no merge left in progress. The lead put the five back at HEAD (each equal to the branch's) and
