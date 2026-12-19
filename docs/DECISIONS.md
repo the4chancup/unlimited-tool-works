@@ -22712,3 +22712,13 @@ end showed with or without the wake. The one run that repaints nothing by itself
 DpFileList upgrade, needs an install holding an outdated `DpFileList.bin`. From the frame, every
 shell test reaches the wake, and the test reads what the window would be asked.
 Plan: `core/gui.md` "Event wiring" and ST-TTL-04 edited; worklog `MUTCORE/a2mutcorefix/ttl04tool`.
+
+## 2026-12-19 — export_grid — the detail window opens at the grid's right edge, just under its title row
+Decision: in the Compiler and the Export upgrader alike, a detail window the member has not moved
+opens with its right edge on the grid's right edge and its top just under the grid's title row.
+The Export upgrader's draft moves there from its own place, 8 points inside the grid's right and
+5 above its top.
+Why: the two tools share one window, which the build places by one rule, while their drafts
+had drifted apart. The Compiler's place keeps the column names in view; the Export upgrader's
+covered them.
+Plan: `team_compiler/gui.md` "Where it opens" edited; worklog `EGSURV/egsurvfix2`.

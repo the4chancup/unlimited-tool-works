@@ -54,8 +54,9 @@ each line saying what it waits on.
   (`S2panicfix`), 5 of 11 accepted, four on a real input, and its fixes are merged where a census
   of real files allowed them (`s2panicfixfix`); the third round is ruled, ending the SWE-2 loop
   (`S3panicfix`), and Astra's round is owed.
-- Astra's round over the tests and exclusions that answer `export_grid`'s survivors is ruled
-  (`A1egsurv`) and its fixes are merged (`egsurvfix`); a second Astra round is owed over them.
+- Astra's second round over the tests and exclusions that answer `export_grid`'s survivors is ruled
+  (`A2egsurv`): the detail window's pin and place still differ from the draft, and its fixes
+  come next, then a third round.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -199,9 +200,10 @@ each line saying what it waits on.
   (`S1vtl12f`), ending the loop. It found that the ruleset leaves a medal's free A positions out of
   the minimum of three cards, where VTLEditor counts them, and five fixture gaps; one slice fixes them
   all next (`fix`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
-  what it writes has been seen in game on PES 2019 only. The PES 2021 read-back's first in-game run
-  read nothing: Windows showed a single 640x480 display, the 4K monitor most likely in standby
-  (`readback`). It and the tactics run (`tactics`) go next on the virtual monitor, now that no fix slice runs.
+  what it writes has been seen in game on PES 2019 only. The PES 2021 read-back is done
+  (`readback`): of 696 values the game shows, one differs, the skin colour `white`, which PES 2021
+  has no swatch for, an open finding under it. The tactics read-back is done too (`tactics`): of
+  the 144 values set apart, 134 show as written and none differs.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
   ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
@@ -3857,9 +3859,20 @@ and no phase closes with one outstanding.
     (`.tmp/pipeline_4535fea0.log`) missed one mutant, the detail window's inner width with `2.0 * stroke` made
     `2.0 / stroke`: the same while the stroke is 1 wide, as both egui themes make it, so it is
     excluded in `.cargo/mutants.toml`
-  - [ ] **A2egsurv** [after egsurvfix] Astra's second round, owed by the first's two real inputs, over
-    the fix slice and the checkpoint's exclusion: briefed in `4cc-studio-temp/review_a2egsurv`
-    (`.tmp/a2egsurv.md`, worktree at `820b7a69a`), sixth in the lead's queue of Astra rounds
+  - [x] **A2egsurv** [after egsurvfix] 2026-12-19: Astra's second round over the fix slice and the
+    checkpoint's exclusion, ruled (`4cc-studio-temp/review_a2egsurv/.tmp/duck_rulings.md`). Of 19
+    concerns, 18 accepted and one a nit. Two change what a member sees: the pin shows a border under
+    the pointer and while pressed, which the draft's has not, and the window's right edge stands 8
+    points left of the draft's, which sits on the grid's right edge (the first round read the draft's
+    place against the grid, not the whole view). The rest are tests that compare with the constant
+    they test, looser checks, copied setup and wrong comments
+  - [ ] **egsurvfix2** [after A2egsurv] the second round's fixes, one slice: the pin with no border, the
+    window opening on the grid's right edge just under its title row (the Compiler's draft, measured; the
+    Export upgrader's draft moved there, DECISIONS 2026-12-19), and the tests reading the draft's numbers.
+    Briefed (`.tmp/lead/brief_egsurvfix2.md`, wrong versions `.tmp/lead/perturb_egsurvfix2.py`); it
+    starts once PES 2021 is closed. Its review runs `tend clones --diff` over the tests, the copied
+    setup having come back twice
+  - [ ] **A3egsurv** [after egsurvfix2] Astra's third round, owed by the second's two real inputs
 - [x] **TCSURV** 2026-12-19, closed with `a1tcsurvfix`: the survivors of `team_compiler`'s whole-crate mutation run of 2026-12-17 to 12-18, at
   `a57457089` (`mutants.rolling/team_compiler/result.json`, ended 08:05): 97 missed, one of them a timeout.
   Sorted and answered as `EGSURV`'s. It replaces `08AECSURV`'s part in this crate. The run before it, of
@@ -10278,7 +10291,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       write a save, every one through the codec that rewrites every record, so the checks go by field
       group (DECISIONS 2026-12-19). On PES 2021 the game has shown only the save loading after a write,
       a player's name, and the aesthetics patch's look; PES 2019's read-back covers most groups there
-    - [/] **readback** [after map] PES 2019's read-back (`.tmp/0_0_2/pes19/rb4/readback.md`) on PES
+    - [x] **readback** [after map] PES 2019's read-back (`.tmp/0_0_2/pes19/rb4/readback.md`) on PES
       2021: a Team TOML with every field set apart, imported by `import-toml` into a team of the
       game's own save (a save copied in is refused, k5d), each Edit mode row read against it: basic
       info, abilities, positions, skills, COM styles, shirt numbers, physique, strip, motions, the
@@ -10302,10 +10315,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       on this PC's one GPU, left), and the display-mode script; the lead stopped it, put the live save
       back (`f23b28df…`) and closed the game. Its files are in `rb/run1_stopped/`. `scripts/ingame/README.md`
       now says a check stops on a capture with no game and never changes OBS, Windows, the display mode
-      or the registry. Next run: once the four Devin sidekicks have ended, on the virtual monitor
-      (`scripts/built_window/vdisplay.py on`, `monitors.py` showing it as the only display) unless the 4K
-      is awake; whether PES and OBS's capture work on it is the first thing the run shows
-    - [ ] **tactics** [after map] the Tactics read-back on PES 2021, as PES 2017's and 2019's
+      or the registry. The second run started 06:03 on the virtual monitor (`scripts/built_window/vdisplay.py
+      on`), the only display once on, at 1920x1080. The lead's launch before it showed PES windowed at
+      1280x720 there and OBS capturing it, black on the first shot after OBS starts and right on the next.
+      It ended 07:36 (`rb/run/readback.md`, its shots in `rb/run/shots/`): 695 values the same, 56 with no
+      row or number on PES 2021's screens, and one different, `skin0` below. The live save was put back
+      (`f23b28df…`)
+      - [ ] **skin0** the Save editor's skin colour `white` stores 0, which PES 2019's Edit mode drew as
+        white skin. PES 2021's Skin Colour row shows a black swatch for it (`rb/run/shots/s0_skin.png`),
+        while the face is drawn light. Marco's report on the PES 2021 executable (`pes-re-face.md` §4,
+        `pes-kit-assembly.md` §8.2) gives the field as 1 to 6 with 0 and 7 special, the body textures
+        taken as `array[skin − 1]`, and no record holding 0 in the game's own data. The import and
+        export keep 0 (`rb/roundtrip_701.toml`). What 0 does to the body on PES 2021 is not seen yet: the
+        next check is a player with skin 0 and no body model in Edit mode's full-body view, beside one
+        with skin 1. Until then nothing changes in the editor
+    - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is
       ready (2026-12-19, `.tmp/lead/pes21game/rb/tac.EDIT00000000`, `make_tactics.py` there): team
@@ -10313,9 +10337,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       those PES 2021 stores one place later than PES 2019, three aimed at a player) and formations
       copied from teams 832, 822 and 790, and its 23 players named by roster slot so the lineup,
       bench and takers read off the screens. The import printed no note, its export reads back
-      equal but for the renamed players' `player` flag, and every other team is unchanged
-      (`compare_tac.py`); `expected_tactics.md` there. Brief `.tmp/lead/pes21game/brief_tac21.md`,
-      run after the read-back's, on the same hold
+      equal but for the renamed players' `player` flag (`compare_tac.py`), and every other team is
+      unchanged (`expected_tactics.md` there). Run on SWE-2.1 High from 07:39 to 08:29 on the virtual
+      monitor (brief `.tmp/lead/pes21game/brief_tac21.md`, report `rb/tacrun/tactics.md`, its shots in
+      `rb/tacrun/shots/`): 134 values the same, none different, 10 with no row in Edit mode (numbers in
+      attack and in defence, man marking, and the automatic preset change, whose Support Settings row
+      PES 2021 lacks; the Switch Preset Tactics row beside it is another byte, `pes_savefile/model.md`).
+      Formation 3's own positions show only with fluid formation on, so they went unseen. A control
+      team's preset 1 differed, as it should. The live save was put back (`f23b28df…`)
     - [ ] **window** [after readback] what only the window writes: a record moved in the player list
       (never seen in game), Reload and Save over the game's own write (P66, here on PES 2021), and
       Fix database's flag clears
