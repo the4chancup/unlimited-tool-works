@@ -17,7 +17,7 @@ pub struct Template {
     /// The template's ruleset.
     pub ruleset: Ruleset,
     /// Its CUSTOM CHECKS section as the embedded file carries it, `None`
-    /// when it has none (VTL11 and VTL10 alone carry checks).
+    /// when it has none (the VTL ones alone carry checks).
     pub custom_checks: Option<String>,
 }
 
@@ -44,14 +44,14 @@ const BLOCKS: &[(&str, &str, &str)] = &[
         include_str!("../rulesets/vgl26.rhai"),
     ),
     (
+        "vtl12f",
+        "/vt/ League 12 Friendlies",
+        include_str!("../rulesets/vtl12f.rhai"),
+    ),
+    (
         "vtl11",
         "/vt/ League 11",
         include_str!("../rulesets/vtl11.rhai"),
-    ),
-    (
-        "vtl10",
-        "/vt/ League 10",
-        include_str!("../rulesets/vtl10.rhai"),
     ),
     (
         "dbc7",
@@ -61,7 +61,7 @@ const BLOCKS: &[(&str, &str, &str)] = &[
 ];
 
 /// The start page's templates, in its order: Autumn 26, Spring 26, VGL27,
-/// VGL26, VTL11, VTL10, DBC7.
+/// VGL26, VTL12 Friendlies, VTL11, DBC7.
 ///
 /// Panics only if an embedded file does not load, which a test rules out.
 pub fn templates() -> Vec<Template> {
@@ -114,8 +114,8 @@ mod tests {
                 "4cc Spring 26",
                 "/vg/ League 27",
                 "/vg/ League 26",
+                "/vt/ League 12 Friendlies",
                 "/vt/ League 11",
-                "/vt/ League 10",
                 "Divegrass Before Christmas 7"
             ]
         );
@@ -135,7 +135,7 @@ mod tests {
         assert_eq!(
             stems,
             [
-                "autumn26", "spring26", "vgl27", "vgl26", "vtl11", "vtl10", "dbc7"
+                "autumn26", "spring26", "vgl27", "vgl26", "vtl12f", "vtl11", "dbc7"
             ]
         );
         for template in templates() {

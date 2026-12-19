@@ -616,16 +616,19 @@ fn edit_ruleset(view: &mut RulesetView, edit: impl FnOnce(&mut aatf::Ruleset)) {
     refresh_preview(view);
 }
 
-/// The start page's embedded template `name`'s ruleset: `start`'s
-/// `templates` parses the seven once, where `aatf::templates` would
-/// compile them again on every call.
-fn template(name: &str) -> aatf::Ruleset {
+/// The start page's embedded template named `name` (its ruleset's
+/// `name`): `start`'s `templates` parses the seven once, where
+/// `aatf::templates` would compile them again on every call.
+fn template_named(name: &str) -> &'static aatf::Template {
     super::start::templates()
         .iter()
         .find(|template| template.ruleset.name == name)
         .unwrap_or_else(|| panic!("a template named {name}"))
-        .ruleset
-        .clone()
+}
+
+/// The start page's embedded template `name`'s ruleset.
+fn template(name: &str) -> aatf::Ruleset {
+    template_named(name).ruleset.clone()
 }
 
 /// A fresh context, headless window and view.

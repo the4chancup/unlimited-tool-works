@@ -12,8 +12,8 @@ const BUILTINS: [&str; 7] = [
     "4cc Spring 26",
     "/vg/ League 27",
     "/vg/ League 26",
+    "/vt/ League 12 Friendlies",
     "/vt/ League 11",
-    "/vt/ League 10",
     "Divegrass Before Christmas 7",
 ];
 

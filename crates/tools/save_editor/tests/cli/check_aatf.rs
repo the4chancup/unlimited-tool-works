@@ -529,7 +529,7 @@ fn rules_names_a_built_in_ruleset_by_its_stem() {
     check(&sandbox, "EDIT", &["--teams", "701", "--rules", "nosuch"]).assert_refused(
         2,
         &[
-            "nosuch", "autumn26", "spring26", "vgl27", "vgl26", "vtl11", "vtl10", "dbc7",
+            "nosuch", "autumn26", "spring26", "vgl27", "vgl26", "vtl12f", "vtl11", "dbc7",
         ],
     );
 

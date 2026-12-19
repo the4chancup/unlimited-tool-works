@@ -32,8 +32,8 @@ fn the_start_page_offers_its_entries_in_order() {
             "4cc Spring 26",
             "/vg/ League 27",
             "/vg/ League 26",
+            "/vt/ League 12 Friendlies",
             "/vt/ League 11",
-            "/vt/ League 10",
             "Divegrass Before Christmas 7",
             "Blank: one tier, no height brackets, universal rules set",
             "Sensible",
@@ -60,7 +60,7 @@ fn the_start_pages_template_buttons_fill_its_frame() {
     let longest = bounds("Blank: one tier, no height brackets, universal rules set");
     for label in [
         "4cc Spring 26",
-        "/vt/ League 10",
+        "/vt/ League 11",
         "Divegrass Before Christmas 7",
     ] {
         let short = bounds(label);
@@ -333,8 +333,8 @@ fn the_first_start_page_is_the_dialogs_frame_not_a_modal() {
             "4cc Spring 26",
             "/vg/ League 27",
             "/vg/ League 26",
+            "/vt/ League 12 Friendlies",
             "/vt/ League 11",
-            "/vt/ League 10",
             "Divegrass Before Christmas 7",
             "Blank: one tier, no height brackets, universal rules set",
             "Sensible",
