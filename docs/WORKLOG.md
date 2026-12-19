@@ -105,10 +105,6 @@ each line saying what it waits on.
   round is briefed. The Sort control is merged too (`sizes3`) and seen in the built window, its SWE-2 round
   owed. The VRAM sizes and the Disk | VRAM pair are merged (`sizes2a`) and seen in the built window
   (`sizes2alook`), its SWE-2 round owed.
-- The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
-  the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
-  draft (`sqclearlook`); their SWE-2 round is owed. The Pos cell outlined in a medal tier's colour is
-  merged (`sqmedal`), its SWE-2 round running (`S1sqmedal`).
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 round owed.
@@ -204,12 +200,19 @@ each line saying what it waits on.
   the minimum of three cards, where VTLEditor counts them, and five fixture gaps; one slice fixes them
   all next (`fix`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
   what it writes has been seen in game on PES 2019 only, so a read-back on PES 2021 comes next.
+
+**Started, paused** (what waits on the maintainer is named in its item)
+
+- The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
+  the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
+  draft (`sqclearlook`); their SWE-2 round is owed. The Pos cell outlined in a medal tier's colour is
+  merged (`sqmedal`), its SWE-2 round ruled (`S1sqmedal`), its fixes next (`sqmedalfix`), then Astra's round
+  (`A1sqmedal`).
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
   ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
-  running (`A2mutcore`).
-
-**Started, paused** (what waits on the maintainer is named in its item)
+  ruled (`A2mutcore`), with one real input, so its fixes (`a2mutcorefix`) and a third round
+  (`A3mutcore`) follow.
 
 - The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), and
   their tests are merged (`tests`). Astra's round over them is ruled, ending its loop (`A1fmdlsurv`):
@@ -2736,9 +2739,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           by the free models' hourly limit and resumed; its red runs failed as named. The lead's review shared
           the Gameplan test's outline search and colour table with the new test instead of a copy, and saw the
           test fail on medals looked up by the row's place. save_editor 1,385 and 68, clippy and fmt clean
-          - [~] **S1sqmedal** its SWE-2 loop (shipped code), then Astra's round. Its first round: three
-            SWE-2 Flash Max runs from 02:46 on 2026-12-19 in `4cc-studio-temp/review_s1sqmedal` at
-            `5350d2a14` (`.tmp/s1sqmedal_brief.md`, diff `.tmp/sqmedal.diff`)
+          - [x] **S1sqmedal** 2026-12-19: its SWE-2 loop's first round, three SWE-2 Flash Max runs in
+            `4cc-studio-temp/review_s1sqmedal` at `5350d2a14`, ruled (`.tmp/s1sqmedal_rulings.md` there):
+            3 of 5 accepted, so the loop ends. A test helper made public that nothing outside its module
+            calls, four docs naming the pitch as the medals' only reader, and the outline's corner radius
+            written as a number, which the corner-radius gate does not read in that form
+            - [ ] **sqmedalfix** the three fixes and the nit, the lead's
+            - [ ] **A1sqmedal** Astra's round, owed since the Save editor writes the member's save, over
+              `sqmedal` and `sqmedalfix` (Astra's queue)
+          - [ ] **radiusgate** `scripts/gates/corner_radius.py` reads the painter's radius argument too
+            (`rect_stroke(`, `rect_filled(`, `rect(`), a `0` allowed for square fills, the control for
+            `S1sqmedal-5`. The two other radii it would find today, both `1.0`, are ruled in the same step:
+            `export_grid/src/cells.rs:582` and `studio_core/src/widgets/dock.rs:26`
         - [x] **sqclear** the build: a click on the table's empty space clears the selection (the maintainer,
           2026-12-12; the plan's bullet "Clearing the selection", DECISIONS 2026-12-12). Drafted (`SQ.none`, the
           scroller's `onmousedown`, `squadKey`, `squadCopy`, `squadPaste`); `.tmp/lead/squad_empty_click_probe.py`
@@ -3559,7 +3571,7 @@ and no phase closes with one outstanding.
     mutants_diff`, `just extra-mutants` is `tend extra_mutants`, and `just gates-remote` and `just
     remote` are `tend remote_gates`. The exclusion files in `.cargo/`, `crates/dev/extra_mutants`, the
     build slots and `just gates-wsl` stay. The cycle's own worklog holds the steps
-- [~] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
+- [/] **MUTCORE** the survivors of `studio_core`'s whole-crate mutation run of 2026-12-17, at
   `59a46fca2` (`mutants.rolling/studio_core/result.json`): 124 missed or timed out, 1 untested.
   Each gets a test, an exclusion naming its equivalence, or a design finding
   (`CONTRIBUTING.md` "Mutation runs"). Most are in the widgets (the slider's 18) and the shell
@@ -3711,8 +3723,20 @@ and no phase closes with one outstanding.
     `GetWindowTextW`, which runs no frame of the app. Each time, the title went back to the idle one
     as the run ended (15:37:25 and 15:39:06), and the captures show "Compile finished" and Compile
     idle (`.tmp/lead/ttl04/02_ended.png`, `03_ended_focused.png`)
-  - [~] **A2mutcore** Astra's second round, owed by the first's two real inputs, over the four fix
-    slices' commits: from 02:59 on 2026-12-19 in `4cc-studio-temp/review_a2mutcore` at `dbaf9ccab`
+  - [x] **A2mutcore** 2026-12-19: Astra's second round, owed by the first's two real inputs, over the four
+    fix slices' commits, in `4cc-studio-temp/review_a2mutcore` at `dbaf9ccab`, ruled
+    (`.tmp/lead/a2mutcore_rulings.md`): 44 of 50 accepted, one a real input. The status bar's Reset
+    button stays hidden when a member maximizes the window again after a reset, since the size it was
+    clicked at is never forgotten (ST-BAR-06). Two manual scenarios that exclusions name as covering their
+    code cannot fail without it: ST-TTL-04 passes on the sidebar's own five-second repaint, so `ttl04`'s
+    check shows nothing sure about the idle wake, and ST-SET-06 shows the pattern without that code once
+    a later frame is drawn. The rest are tests that still pass
+    on wrong code, comments that state what egui or the code does not do, and copied test setup
+  - [ ] **a2mutcorefix** the accepted concerns, in slices split by the files they touch; the plan's two
+    scenarios and the exclusions are the lead's, ST-SET-06's THEN rewritten once the frame that first draws
+    the edit after a pick is read in the code
+    - [ ] **ttl04again** ST-TTL-04 checked again on a release build, the PES version picked by hand first
+  - [ ] **A3mutcore** Astra's third round, owed by `A2mutcore`'s real input, over `a2mutcorefix`
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
