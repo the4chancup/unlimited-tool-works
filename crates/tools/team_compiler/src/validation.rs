@@ -2490,7 +2490,8 @@ mod tests {
             ("Players/03 - A/face_high.fmdl", 1),
             ("Players/03 - A/jessie/fpc_on", 1),
         ];
-        let (export, _) = resolved_with_check("co Midcup Names", &files, &[], None, false);
+        let (export, issues) = resolved_with_check("co Midcup Names", &files, &[], None, false);
+        assert_eq!(issues, ["file_type_disallowed"]);
         assert_eq!(names(&export, PesVersion::Pes21), Vec::<String>::new());
     }
 }

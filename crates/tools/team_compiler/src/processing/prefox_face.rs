@@ -2221,13 +2221,7 @@ mod tests {
         let textures = BTreeMap::from([("skin".to_owned(), "Skin".to_owned())]);
         let linked = BTreeMap::new();
         let places = by_name(&[(&textures, &HOME), (&linked, &COMMON)]);
-        let path = ScopePath::new("Players/05 - A/face_high.mtl").unwrap();
-        let file = FileDescriptor {
-            size: 1,
-            kind: FileKind::Mtl,
-            source: path.clone(),
-            path,
-        };
+        let file = descriptor("Players/05 - A", "face_high.mtl", FileKind::Mtl);
 
         let Ok(member) = rewritten_materials(&file, &set.write(), &places) else {
             panic!("the member's `.mtl` reads");
@@ -2357,13 +2351,7 @@ mod tests {
         let textures = BTreeMap::new();
         let common_home = TextureDirectory::plain(common.to_owned());
         let places = by_name(&[(&textures, &HOME), (&textures, &common_home)]);
-        let path = ScopePath::new("Players/05 - A/face_high.mtl").unwrap();
-        let file = FileDescriptor {
-            size: 1,
-            kind: FileKind::Mtl,
-            source: path.clone(),
-            path,
-        };
+        let file = descriptor("Players/05 - A", "face_high.mtl", FileKind::Mtl);
         let Ok(member) = read_materials(&file, &set_at("./", "dummy_kit.dds").write(), &places)
         else {
             panic!("the member's `.mtl` reads");
@@ -2461,28 +2449,6 @@ mod tests {
         }
     }
 
-    /// The `FileDescriptor` of `Players/05 - A/` name, a `.model`.
-    fn model_descriptor(folder: &ScopePath, name: &str) -> FileDescriptor {
-        let path = ScopePath::new(&format!("{}/{name}", folder.as_str())).unwrap();
-        FileDescriptor {
-            size: 1,
-            kind: FileKind::Model(ModelFormat::PesModel),
-            source: path.clone(),
-            path,
-        }
-    }
-
-    /// The `FileDescriptor` of `Players/05 - A/` name, a `.mtl`.
-    fn mtl_descriptor(folder: &ScopePath, name: &str) -> FileDescriptor {
-        let path = ScopePath::new(&format!("{}/{name}", folder.as_str())).unwrap();
-        FileDescriptor {
-            size: 1,
-            kind: FileKind::Mtl,
-            source: path.clone(),
-            path,
-        }
-    }
-
     #[test]
     fn a_set_of_kitf_alone_is_listed_as_kitn_and_completed_from_it() {
         // `pants_KIT1` is no token (the token is spelled exactly so): an ordinary model
@@ -2490,18 +2456,9 @@ mod tests {
         // for every kit number the export defines.
         let folder = ScopePath::new("Players/05 - A").unwrap();
         let model = FileKind::Model(ModelFormat::PesModel);
-        let descriptor = |name: &str| {
-            let path = ScopePath::new(&format!("{}/{name}", folder.as_str())).unwrap();
-            FileDescriptor {
-                size: 1,
-                kind: model,
-                source: path.clone(),
-                path,
-            }
-        };
-        let kit1 = descriptor("pants_KIT1.model");
-        let kitf = descriptor("pants_kitF.model");
-        let mtl = mtl_descriptor(&folder, "pants_kitF.mtl");
+        let kit1 = descriptor(folder.as_str(), "pants_KIT1.model", model);
+        let kitf = descriptor(folder.as_str(), "pants_kitF.model", model);
+        let mtl = descriptor(folder.as_str(), "pants_kitF.mtl", FileKind::Mtl);
         let models = [
             face_model(&folder, &kit1, &mtl, "pants_KIT1"),
             face_model(&folder, &kitf, &mtl, "pants_kitF"),
@@ -2545,10 +2502,11 @@ mod tests {
         // `pants_kit2.mtl` at the root, where the entry's respelled `material` looks, not
         // beside the fallback's `jessie/pants_kitF.mtl`.
         let folder = ScopePath::new("Players/05 - A").unwrap();
-        let kit1 = model_descriptor(&folder, "jessie/pants_kit1.model");
-        let kitf = model_descriptor(&folder, "jessie/pants_kitF.model");
-        let mtl = mtl_descriptor(&folder, "pants_kit1.mtl");
-        let kitf_mtl = mtl_descriptor(&folder, "jessie/pants_kitF.mtl");
+        let model = FileKind::Model(ModelFormat::PesModel);
+        let kit1 = descriptor(folder.as_str(), "jessie/pants_kit1.model", model);
+        let kitf = descriptor(folder.as_str(), "jessie/pants_kitF.model", model);
+        let mtl = descriptor(folder.as_str(), "pants_kit1.mtl", FileKind::Mtl);
+        let kitf_mtl = descriptor(folder.as_str(), "jessie/pants_kitF.mtl", FileKind::Mtl);
         let models = [
             face_model(&folder, &kit1, &mtl, "pants_kit1"),
             face_model(&folder, &kitf, &kitf_mtl, "pants_kitF"),
@@ -2593,12 +2551,13 @@ mod tests {
         // Two sets: `pants`'s fallback is its `kitF` member, `socks`'s its listed
         // `socks_kit1` — each completion's copies come from its own set's fallback.
         let folder = ScopePath::new("Players/05 - A").unwrap();
-        let pants1 = model_descriptor(&folder, "pants_kit1.model");
-        let pantsf = model_descriptor(&folder, "pants_kitF.model");
-        let socks1 = model_descriptor(&folder, "socks_kit1.model");
-        let socks2 = model_descriptor(&folder, "socks_kit2.model");
-        let mtl = mtl_descriptor(&folder, "pants_kitF.mtl");
-        let socks_mtl = mtl_descriptor(&folder, "socks.mtl");
+        let model = FileKind::Model(ModelFormat::PesModel);
+        let pants1 = descriptor(folder.as_str(), "pants_kit1.model", model);
+        let pantsf = descriptor(folder.as_str(), "pants_kitF.model", model);
+        let socks1 = descriptor(folder.as_str(), "socks_kit1.model", model);
+        let socks2 = descriptor(folder.as_str(), "socks_kit2.model", model);
+        let mtl = descriptor(folder.as_str(), "pants_kitF.mtl", FileKind::Mtl);
+        let socks_mtl = descriptor(folder.as_str(), "socks.mtl", FileKind::Mtl);
         let models = [
             face_model(&folder, &pants1, &mtl, "pants_kit1"),
             face_model(&folder, &pantsf, &mtl, "pants_kitF"),
@@ -2698,9 +2657,10 @@ mod tests {
         assert_eq!(respelled_material("a_kit2.mtl", 1), "a_kit2.mtl");
     }
 
-    /// Player 05's own file `name` of `kind`, as the export's listing gives it.
-    fn own_file(name: &str, kind: FileKind) -> FileDescriptor {
-        let path = ScopePath::new(&format!("Players/05 - A/{name}")).unwrap();
+    /// The `FileDescriptor` of `folder`/`name`, a file of `kind`, as the export's
+    /// listing gives it.
+    fn descriptor(folder: &str, name: &str, kind: FileKind) -> FileDescriptor {
+        let path = ScopePath::new(&format!("{folder}/{name}")).unwrap();
         FileDescriptor {
             size: 1,
             kind,
@@ -2737,7 +2697,7 @@ mod tests {
     #[test]
     fn a_mtl_two_entries_name_under_two_spellings_is_packed_once_under_the_first() {
         let folder = ScopePath::new("Players/05 - A").unwrap();
-        let own = [own_file("face.mtl", FileKind::Mtl)];
+        let own = [descriptor(folder.as_str(), "face.mtl", FileKind::Mtl)];
         let places = face_places(&["Skin"]);
         let mut face = own_face(&own, &[], &folder, &places);
         let mut files =
@@ -2762,9 +2722,9 @@ mod tests {
         let model = FileKind::Model(ModelFormat::PesModel);
         // A `.mtl` variant sits beside the models: a `.model` reference packs the models only.
         let own = [
-            own_file("pants_kit1.model", model),
-            own_file("pants_kit1.mtl", FileKind::Mtl),
-            own_file("pants_kit2.model", model),
+            descriptor(folder.as_str(), "pants_kit1.model", model),
+            descriptor(folder.as_str(), "pants_kit1.mtl", FileKind::Mtl),
+            descriptor(folder.as_str(), "pants_kit2.model", model),
         ];
         let places = face_places(&[]);
         let mut face = own_face(&own, &[], &folder, &places);
@@ -2789,8 +2749,8 @@ mod tests {
         let folder = ScopePath::new("Players/05 - A").unwrap();
         let model = FileKind::Model(ModelFormat::PesModel);
         let own = [
-            own_file("pants_kit1.model", model),
-            own_file("pants_kitF.model", model),
+            descriptor(folder.as_str(), "pants_kit1.model", model),
+            descriptor(folder.as_str(), "pants_kitF.model", model),
         ];
         let places = face_places(&[]);
         let mut face = own_face(&own, &[1, 2, 3], &folder, &places);
@@ -2832,9 +2792,9 @@ mod tests {
         let folder = ScopePath::new("Players/05 - A").unwrap();
         let model = FileKind::Model(ModelFormat::PesModel);
         let own = [
-            own_file("pants_kit1.model", model),
-            own_file("pants_kit3.model", model),
-            own_file("PANTS_KIT2.MODEL", model),
+            descriptor(folder.as_str(), "pants_kit1.model", model),
+            descriptor(folder.as_str(), "pants_kit3.model", model),
+            descriptor(folder.as_str(), "PANTS_KIT2.MODEL", model),
         ];
         let places = face_places(&[]);
         let mut face = own_face(&own, &[1, 2, 3], &folder, &places);
@@ -2883,15 +2843,6 @@ mod tests {
         let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hand_split");
         let fmdl_bytes = fs::read(manifest.join("body.fmdl")).unwrap();
         let mtl_bytes = fs::read(manifest.join("body.mtl")).unwrap();
-        let descriptor = |folder: &str, name: &str, kind: FileKind| {
-            let path = ScopePath::new(&format!("{folder}/{name}")).unwrap();
-            FileDescriptor {
-                size: 1,
-                kind,
-                source: path.clone(),
-                path,
-            }
-        };
         let fmdl = descriptor(
             "Players/05 - A",
             "body.fmdl",
@@ -2934,7 +2885,7 @@ mod tests {
             compress_dds: false,
         };
         let mut files = TaskFiles::from([
-            (fmdl.path.clone(), fmdl_bytes.clone()),
+            (fmdl.path.clone(), fmdl_bytes),
             (mtl.path.clone(), mtl_bytes),
         ]);
         let mut findings = Vec::new();
@@ -2943,35 +2894,17 @@ mod tests {
             .ok()
             .expect("the face compiles");
 
-        // The bytes the conversion packs today: the same conversion, pointed as the task
-        // points it.
-        let name = named_on_folder(&fmdl.path, &folder.path);
-        let mut expected_findings = Vec::new();
-        let conversion = fmdl_for_pre_fox(
-            &name,
-            &fmdl_bytes,
-            None,
-            &ctx,
-            &mut expected_findings,
-            ConvertedMaterials::Converted,
-        )
-        .ok()
-        .unwrap();
-        let mut materials = conversion.materials;
-        let home = folder.textures.directory(Engine::PreFox, 714);
-        let common_home = paths::common_home(Engine::PreFox, 714);
-        let places = FolderPlaces {
-            textures: TextureFolders::default(),
-            home: &home,
-            common_directory: &common_home,
-        };
-        point_converted_materials(
-            &mut materials,
-            &home.of(""),
-            places.of(&folder.path, &fmdl.path),
-            &paths::common_texture_directory(Engine::PreFox, 714),
-        );
-        assert_eq!(contents["body.mtl"], materials.write());
+        // The material sets packed are the face's own: the converted FMDL's `body.mtl` and
+        // the `face_neck` dummy's; the linked shared face's own `body.mtl` of the same stem
+        // is not packed beside it.
+        let mtls: Vec<&str> = contents
+            .keys()
+            .filter(|name| name.ends_with(".mtl"))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(mtls, ["body.mtl", "dummy.mtl"]);
+        let set = MaterialSet::read(&contents["body.mtl"]).unwrap();
+        assert_eq!(paths(&set), Vec::<String>::new());
     }
 
     #[test]

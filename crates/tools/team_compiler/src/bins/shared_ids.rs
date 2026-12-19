@@ -142,18 +142,24 @@ mod tests {
         );
     }
 
-    // A shared folder compiled again under a new ID would keep its old one in the CPK's
-    // record, so the record would bill one folder for two IDs and a later Midcup compile
-    // would keep both.
+    // A hand-edited record can hold two spellings of one folder; the merge keeps the
+    // assigned ID alone of them and every unrelated entry.
     #[test]
-    fn a_folder_given_a_new_id_leaves_its_old_one() {
+    fn a_record_with_two_spellings_of_one_folder_keeps_the_assigned_id_alone() {
         let record = SharedIds {
-            boots: BTreeMap::from([(645, "Crocs".to_owned())]),
+            boots: BTreeMap::from([
+                (640, "adidas".to_owned()),
+                (645, "Crocs".to_owned()),
+                (650, "crocs".to_owned()),
+            ]),
             ..SharedIds::default()
         };
 
-        let extended = record.extended(SharedKind::Boots, &[(700, "crocs".to_owned())]);
+        let extended = record.extended(SharedKind::Boots, &[(645, "Crocs".to_owned())]);
 
-        assert_eq!(extended.boots, BTreeMap::from([(700, "crocs".to_owned())]));
+        assert_eq!(
+            extended.boots,
+            BTreeMap::from([(640, "adidas".to_owned()), (645, "Crocs".to_owned())])
+        );
     }
 }

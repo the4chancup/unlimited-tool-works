@@ -186,7 +186,9 @@ impl ContentPass {
 struct KeptCommon {
     /// The kept files, in `Common/`'s order.
     files: Vec<FileDescriptor>,
-    /// The materials of the kept pre-Fox models and material sets, by export path.
+    /// The materials of the pre-Fox models and material sets the initial filter kept, by
+    /// export path. A `.mtl` the texture findings drop later leaves its materials here;
+    /// they are read only through a pairing, which takes its `.mtl` from the kept files.
     materials: BTreeMap<ScopePath, Vec<MaterialRead>>,
     /// The stems, folded, of the kept textures, which the export's Common textures task packs,
     /// each kit set's member under its set's `kitN` reference key too (`kit_lookup_keys`).
@@ -2226,6 +2228,20 @@ mod tests {
         on_folder(code, scope, context, Disposition::Keep)
     }
 
+    /// `finding` is the `source_read_failed` a `missing` file leaves: on its folder, the
+    /// folder dropped and never passed through, the context the file's path and an error.
+    fn assert_source_read_failed(finding: &ContentFinding, root: &Path, missing: &str) {
+        assert_eq!(finding.code, "source_read_failed");
+        let (place, _) = missing.rsplit_once('/').unwrap();
+        assert_eq!(finding.scope, folder(place));
+        assert_eq!(finding.disposition, Disposition::DropFolder);
+        assert!(!finding.pass_through_eligible);
+        let file: PathBuf = root.join(missing);
+        assert_eq!(finding.context[0], ("path", file.display().to_string()));
+        assert_eq!(finding.context[1].0, "error");
+        assert_eq!(finding.context.len(), 2);
+    }
+
     #[test]
     fn a_common_model_s_far_vertex_drops_the_file() {
         let temp = scratch("deep_common");
@@ -2441,14 +2457,7 @@ mod tests {
         let [finding, readable] = findings.as_slice() else {
             panic!("{findings:?}");
         };
-        assert_eq!(finding.code, "source_read_failed");
-        assert_eq!(finding.scope, folder("Players/03 - A"));
-        assert_eq!(finding.disposition, Disposition::DropFolder);
-        assert!(!finding.pass_through_eligible);
-        let missing: PathBuf = temp.path().join("Players/03 - A/boots.fmdl");
-        assert_eq!(finding.context[0], ("path", missing.display().to_string()));
-        assert_eq!(finding.context[1].0, "error");
-        assert_eq!(finding.context.len(), 2);
+        assert_source_read_failed(finding, temp.path(), "Players/03 - A/boots.fmdl");
         assert_eq!(
             *readable,
             counted(
@@ -2475,14 +2484,7 @@ mod tests {
         let [finding] = findings.as_slice() else {
             panic!("{findings:?}");
         };
-        assert_eq!(finding.code, "source_read_failed");
-        assert_eq!(finding.scope, folder("Players/03 - A"));
-        assert_eq!(finding.disposition, Disposition::DropFolder);
-        assert!(!finding.pass_through_eligible);
-        let missing: PathBuf = temp.path().join("Players/03 - A/face_diff.bin");
-        assert_eq!(finding.context[0], ("path", missing.display().to_string()));
-        assert_eq!(finding.context[1].0, "error");
-        assert_eq!(finding.context.len(), 2);
+        assert_source_read_failed(finding, temp.path(), "Players/03 - A/face_diff.bin");
     }
 
     #[test]
