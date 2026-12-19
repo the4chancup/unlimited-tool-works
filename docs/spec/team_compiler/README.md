@@ -1027,7 +1027,9 @@ TC-MOD-29  GIVEN slot 05 holding a boots .model one of whose bones stores a sing
            THEN model_conversion_failed is reported naming the file and that model's package is
                 left out (the face FMDL's: the face CPK); for the boots, the folder's blank face
                 and its textures stand (a task's failure is its package's, as every task
-                failure), and with pass_through on the boots are still left out
+                failure), and with pass_through on the boots are still left out; the failed
+                package's task ends done with errors and the folder's other tasks done, none
+                error
 TC-MOD-30  GIVEN slot 05 holding a .model with a vertex 6000 units from the origin
            WHEN the export is compiled for PES 21
            THEN vertex_too_far_from_origin is reported naming the .model and the folder dropped

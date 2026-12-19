@@ -832,7 +832,6 @@ fn in_flight(
     (temp, ctx, tool, release, place)
 }
 
-// TC-GUI-12
 #[test]
 fn a_cell_in_flight_is_stamped_at_the_frames_time_once_and_forgets_it_at_done() {
     let (_temp, ctx, mut tool, release, place) = in_flight("run_cells_stamp");
@@ -1009,7 +1008,6 @@ fn a_done_cell_is_painted_in_the_done_fill() {
     end_run(&mut tool, &ctx, release);
 }
 
-// TC-GUI-12
 #[test]
 fn a_frame_with_nothing_new_leaves_the_run_cells_version() {
     let (_temp, ctx, mut tool, release, _place) = in_flight("run_cells_stamp_version");
@@ -1035,7 +1033,6 @@ fn a_frame_with_nothing_new_leaves_the_run_cells_version() {
 
 // Two cells set off on different frames each keep their own frame's time, so their bars
 // do not move in step.
-// TC-GUI-12
 #[test]
 fn a_second_cell_in_flight_takes_its_own_frame_s_stamp() {
     let (_temp, ctx, mut tool, release, _place) = in_flight("run_cells_stamp_two");
@@ -1071,7 +1068,6 @@ fn a_second_cell_in_flight_takes_its_own_frame_s_stamp() {
 
 // The frame that stamps a cell moves the version itself, so the rows are rebuilt with its
 // time even when nothing else changed since the last rebuild.
-// TC-GUI-12
 #[test]
 fn a_frame_that_stamps_a_cell_moves_the_run_cells_version() {
     let (_temp, ctx, mut tool, release, _place) = in_flight("run_cells_stamp_moves");
@@ -1088,7 +1084,7 @@ fn a_frame_that_stamps_a_cell_moves_the_run_cells_version() {
 
 // A referee past the 23rd is drawn on the export's second line, and his task's outcome
 // reaches that cell.
-// TC-GUI-12, TC-GUI-20
+// TC-GUI-12
 #[test]
 fn a_referee_on_the_second_line_shows_his_task_s_outcome() {
     let (_temp, ctx, mut tool, release) = compiling("run_cells_referee_line", |root| {

@@ -1939,7 +1939,7 @@ fn a_refs_export_beside_a_team_goes_into_its_own_cpk_promoted_after_the_team_s()
     );
 }
 
-// TC-REF-02, TC-PLN-04, ST-CLI-03
+// ST-CLI-03
 #[test]
 fn complete_counts_every_entry_and_its_bytes_the_overrides_and_the_refs_cpk_s_included() {
     let sandbox = Sandbox::new("ref_beside_team_bytes");
