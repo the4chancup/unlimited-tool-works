@@ -413,6 +413,22 @@ fn click_on(
     frame(window, Vec::new())
 }
 
+/// One frame of the bare view over `log` and `detail` — no rows, no check running —
+/// for `click_on` and the tests that draw the toolbar alone: the events it is given,
+/// its nodes returned.
+fn view_frame<'a>(
+    ctx: &'a ToolContext,
+    log: &'a RunLog,
+    panel: &'a mut LogPanel,
+    detail: &'a mut GridDetail,
+) -> impl FnMut(&mut Headless, Vec<egui::Event>) -> Vec<accesskit::Node> + 'a {
+    move |window, events| {
+        window
+            .frame(events, |ui| show(ui, ctx, log, panel, &[], false, detail))
+            .1
+    }
+}
+
 /// A click on the node `nodes` holds labelled `label`, on `tool`'s view: press, release,
 /// then the frame after, whose nodes it returns.
 fn click_labeled(

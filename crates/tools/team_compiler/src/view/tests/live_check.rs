@@ -90,16 +90,18 @@ fn a_tool_switch_or_a_theme_change_starts_no_check() {
     let mut window = Headless::new();
     first_check(&mut tool, &ctx, &mut window);
 
+    let checked = tool.checked_settings.clone();
     settings.lock().unwrap().common.last_tool = Some("save-editor".to_owned());
     tool.tick(&ctx);
-    assert!(
-        !tool.live_check.is_running(),
+    assert_eq!(
+        tool.checked_settings, checked,
         "a tool switch starts no check"
     );
+    let checked = tool.checked_settings.clone();
     settings.lock().unwrap().common.theme = studio_core::Theme::Light;
     tool.tick(&ctx);
-    assert!(
-        !tool.live_check.is_running(),
+    assert_eq!(
+        tool.checked_settings, checked,
         "a theme change starts no check"
     );
 }
@@ -116,18 +118,23 @@ fn the_wheel_the_update_check_and_the_window_s_own_records_start_no_check() {
     let mut window = Headless::new();
     first_check(&mut tool, &ctx, &mut window);
 
+    let mut checked = tool.checked_settings.clone();
     settings.lock().unwrap().common.invert_number_scrolling = true;
     tool.tick(&ctx);
-    assert!(!tool.live_check.is_running(), "invert_number_scrolling");
+    assert_eq!(tool.checked_settings, checked, "invert_number_scrolling");
+    checked = tool.checked_settings.clone();
     settings.lock().unwrap().common.check_for_updates = false;
     tool.tick(&ctx);
-    assert!(!tool.live_check.is_running(), "check_for_updates");
+    assert_eq!(tool.checked_settings, checked, "check_for_updates");
+    checked = tool.checked_settings.clone();
     settings.lock().unwrap().common.skipped_version = Some("0.0.0".to_owned());
     tool.tick(&ctx);
-    assert!(!tool.live_check.is_running(), "skipped_version");
+    assert_eq!(tool.checked_settings, checked, "skipped_version");
+    checked = tool.checked_settings.clone();
     settings.lock().unwrap().common.last_run_version = Some("0.0.0".to_owned());
     tool.tick(&ctx);
-    assert!(!tool.live_check.is_running(), "last_run_version");
+    assert_eq!(tool.checked_settings, checked, "last_run_version");
+    checked = tool.checked_settings.clone();
     settings.lock().unwrap().common.window_main = Some(studio_core::settings::WindowPlace {
         x: 0.0,
         y: 0.0,
@@ -137,7 +144,7 @@ fn the_wheel_the_update_check_and_the_window_s_own_records_start_no_check() {
         maximized: false,
     });
     tool.tick(&ctx);
-    assert!(!tool.live_check.is_running(), "window_main");
+    assert_eq!(tool.checked_settings, checked, "window_main");
 }
 
 // The exports folder is a setting the check reads: pointing it elsewhere checks the

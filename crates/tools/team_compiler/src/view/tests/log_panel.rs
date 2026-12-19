@@ -501,16 +501,32 @@ fn player_without_portrait(root: &Path) {
     );
 }
 
+/// The player-warning line's right-click menu over `scene`, its `Open folder` entry
+/// asserted drawn: the scene both Open-folder picks start from.
+fn open_folder_menu(scene: &mut ToolScene, nodes: &[accesskit::Node]) {
+    let nodes = scene.right_click(on_line(nodes, " at Players/03 - A"));
+    assert!(labeled(&nodes, "Open folder"), "the line's menu");
+}
+
+/// Asserts the file manager was handed player 03 - A's folder alone, once: what the
+/// line's Open folder asks for.
+fn opened_player_folder(scene: &ToolScene) {
+    let folder = scene
+        .temp
+        .path()
+        .join("exports/co Full Spring/Players/03 - A");
+    assert_eq!(scene.opened(), [opened(Some(&Open::Folder(folder)))]);
+}
+
 // TC-GUI-35
 #[test]
 fn a_player_s_warning_line_opens_his_folder_from_its_menu_and_no_window_while_it_is_up() {
     let (mut scene, nodes) = ToolScene::new("view_log_menu_folder", player_without_portrait);
-    let nodes = scene.right_click(on_line(&nodes, " at Players/03 - A"));
-    assert!(labeled(&nodes, "Open folder"), "the line's menu");
+    open_folder_menu(&mut scene, &nodes);
     // Past the delay after which a line the pointer rests on opens its cell's window:
     // twelve frames of a 60th of a second, egui's default frame time.
-    let mut nodes = nodes;
-    for _ in 0..12 {
+    let mut nodes = scene.frame(Vec::new());
+    for _ in 0..11 {
         nodes = scene.frame(Vec::new());
     }
     assert!(
@@ -518,11 +534,7 @@ fn a_player_s_warning_line_opens_his_folder_from_its_menu_and_no_window_while_it
         "no window while the menu is up"
     );
     let nodes = scene.click_labeled(&nodes, "Open folder");
-    let folder = scene
-        .temp
-        .path()
-        .join("exports/co Full Spring/Players/03 - A");
-    assert_eq!(scene.opened(), [opened(Some(&Open::Folder(folder)))]);
+    opened_player_folder(&scene);
     assert!(!labeled(&nodes, "Open folder"), "the menu closed");
 }
 
@@ -533,16 +545,11 @@ fn a_player_s_warning_line_opens_his_folder_from_its_menu_and_no_window_while_it
 #[test]
 fn the_log_line_s_open_folder_picked_without_the_pointer_closes_its_menu() {
     let (mut scene, nodes) = ToolScene::new("view_log_menu_kb_folder", player_without_portrait);
-    let nodes = scene.right_click(on_line(&nodes, " at Players/03 - A"));
-    assert!(labeled(&nodes, "Open folder"), "the line's menu");
+    open_folder_menu(&mut scene, &nodes);
     scene.frame(vec![key(egui::Key::ArrowDown)]);
     scene.frame(vec![key(egui::Key::Enter)]);
     let nodes = scene.frame(Vec::new());
-    let folder = scene
-        .temp
-        .path()
-        .join("exports/co Full Spring/Players/03 - A");
-    assert_eq!(scene.opened(), [opened(Some(&Open::Folder(folder)))]);
+    opened_player_folder(&scene);
     assert!(!labeled(&nodes, "Open folder"), "the menu closed");
 }
 

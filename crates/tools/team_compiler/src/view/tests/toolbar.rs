@@ -520,7 +520,6 @@ fn painted_corners(window: &Headless, node: &accesskit::Node) -> egui::CornerRad
 // The split button's shared edge is square — the arrow's left corners and the main
 // part's right ones — so the two read as one control; rounding them would open a notch
 // in the seam a member sees between the arrow and Compile.
-// TC-GUI-11
 #[test]
 fn the_split_button_s_shared_corners_are_square() {
     let ctx = settings_only_context();
@@ -528,13 +527,10 @@ fn the_split_button_s_shared_corners_are_square() {
     let mut panel = LogPanel::new(TOOL_ID);
     let mut detail = GridDetail::new();
     let mut window = Headless::new();
+    let mut frame = view_frame(&ctx, &log, &mut panel, &mut detail);
     // A widget is styled from its state on the frame before, so a second frame paints it.
-    window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
-    });
-    let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
-    });
+    frame(&mut window, Vec::new());
+    let nodes = frame(&mut window, Vec::new());
     let radius = window
         .ctx
         .style_of(window.ctx.theme())
@@ -565,13 +561,7 @@ fn the_toolbar_keeps_its_height_when_its_top_edge_is_dragged() {
     let mut panel = LogPanel::new(TOOL_ID);
     let mut detail = GridDetail::new();
     let mut window = Headless::new();
-    let mut frame = |window: &mut Headless, events| {
-        window
-            .frame(events, |ui| {
-                show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
-            })
-            .1
-    };
+    let mut frame = view_frame(&ctx, &log, &mut panel, &mut detail);
     frame(&mut window, Vec::new());
     let nodes = frame(&mut window, Vec::new());
     let compile = node_rect(button(&nodes, "Compile")).expect("the Compile button");
