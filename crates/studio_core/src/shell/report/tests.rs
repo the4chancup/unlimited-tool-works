@@ -802,6 +802,33 @@ fn session_folder(
     name
 }
 
+/// A shell whose data folder's `sessions` holds two earlier sessions —
+/// 4242 left unended, 4243 ended, one step each — its "Report a
+/// problem" dialog opened from the sidebar's entry.
+fn two_session_report() -> (Shell, egui::Context) {
+    let mut shell = shell();
+    let egui_ctx = test_context();
+    let sessions_root = shell
+        .ctx
+        .paths()
+        .data_dir
+        .as_ref()
+        .unwrap()
+        .join("sessions");
+    session_folder(&sessions_root, 4242, 30, 15, vec![step("a step")], None);
+    session_folder(
+        &sessions_root,
+        4243,
+        31,
+        15,
+        vec![step("a step")],
+        Some(SessionEnd::Ended),
+    );
+    let nodes = frame(&egui_ctx, &mut shell.app, Vec::new(), true).nodes;
+    click(&egui_ctx, &mut shell.app, entry(&nodes, REPORT_LABEL));
+    (shell, egui_ctx)
+}
+
 // The box lists each kept session but the window's own, unticked, its line
 // the draft's. Unticked, the saved zip holds no `sessions/` entry; ticked,
 // each listed session lands in it as a bundle of its own, which
@@ -1014,24 +1041,8 @@ fn the_box_lists_the_kept_sessions_and_ticked_packs_each() {
 // ST-REP-09
 #[test]
 fn the_box_and_its_lines_stand_as_the_draft_spaces_them() {
-    let Shell {
-        mut app, ctx, _dir, ..
-    } = shell();
-    let egui_ctx = test_context();
-    let sessions_root = ctx.paths().data_dir.as_ref().unwrap().join("sessions");
-    session_folder(&sessions_root, 4242, 30, 15, vec![step("a step")], None);
-    session_folder(
-        &sessions_root,
-        4243,
-        31,
-        15,
-        vec![step("a step")],
-        Some(SessionEnd::Ended),
-    );
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, REPORT_LABEL));
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+    let (mut shell, egui_ctx) = two_session_report();
+    let nodes = frame(&egui_ctx, &mut shell.app, Vec::new(), true).nodes;
 
     let last = line_bounds(&nodes, "utw.log, the version");
     let box_row = earlier_box(&nodes).bounds().expect("the box is drawn");
@@ -1088,27 +1099,11 @@ fn the_box_and_its_lines_stand_as_the_draft_spaces_them() {
 // ST-REP-09
 #[test]
 fn the_session_lines_paint_in_the_text_colour_and_the_note_in_the_weak() {
-    let Shell {
-        mut app, ctx, _dir, ..
-    } = shell();
-    let egui_ctx = test_context();
-    let sessions_root = ctx.paths().data_dir.as_ref().unwrap().join("sessions");
-    session_folder(&sessions_root, 4242, 30, 15, vec![step("a step")], None);
-    session_folder(
-        &sessions_root,
-        4243,
-        31,
-        15,
-        vec![step("a step")],
-        Some(SessionEnd::Ended),
-    );
-
-    let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, REPORT_LABEL));
+    let (mut shell, egui_ctx) = two_session_report();
     // The modal fades in over its first frames, every plain label's
     // painted colour dimmed with it; a settled one paints the text at
     // full alpha.
-    let out = clock_settled(&egui_ctx, &mut app, 2.0);
+    let out = clock_settled(&egui_ctx, &mut shell.app, 2.0);
 
     let visuals = egui_ctx.global_style().visuals.clone();
     assert_ne!(
@@ -1139,8 +1134,8 @@ fn the_session_lines_paint_in_the_text_colour_and_the_note_in_the_weak() {
     };
     check(&out, "with the box clear");
 
-    click(&egui_ctx, &mut app, earlier_box(&out.nodes));
-    let out = frame(&egui_ctx, &mut app, Vec::new(), true);
+    click(&egui_ctx, &mut shell.app, earlier_box(&out.nodes));
+    let out = frame(&egui_ctx, &mut shell.app, Vec::new(), true);
     assert_eq!(
         earlier_box(&out.nodes).toggled(),
         Some(accesskit::Toggled::True),
