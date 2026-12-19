@@ -11720,9 +11720,15 @@ points there.
   2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
   mode ends. A Flash search lists the rounds (`4cc-studio-temp/review_lowswe/.tmp/lowswe_inventory.jsonl`),
   `.tmp/lead/lowswe_briefs.py` writes a brief per round there, and `.tmp/lead/lowswe_queue.py` runs
-  them from `.tmp/lowswe/queue.txt` (its log `queue.run.log` beside it; a `STOP` file there stops it).
-  Started 11:30 with `S1close`'s two parts. The queued rounds' own items keep their marks until the
-  queue is done, then all are updated in one edit: the queue's log is the record meanwhile
+  them from `.tmp/lowswe/queue.txt` (a `STOP` file there stops it). Its logs beside it are the record:
+  `queue.run.log` to the PC's restart, `queue.run2.log` since. Started 11:30 with `S1close`'s two parts.
+  The queued rounds' own items keep their marks until the queue is done, then all are updated in one edit
+  - [x] **restartfail** 2026-12-19, a failure: the PC's restart at the maintainer's word killed the Devin
+    CLI during `S1sizes3`, and the queue marked it and the next four briefs (`S1toolbar1`, `S1toolbar2`
+    a and b, `S1runpes`) done with exit 1 in the same minute, since it marked any exit done. Their
+    markers were undone (`.tmp/lead/lowswe_unmark.py`; `S1sizes3`'s partial findings kept as
+    `.findings.failed1.md`) and the queue relaunched at 22:18. It now stops on a failed run, marking
+    nothing, so a relaunch runs that brief again
 - [ ] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
