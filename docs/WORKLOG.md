@@ -169,7 +169,7 @@ each line saying what it waits on.
 - The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
   asks of 2026-12-12 (`SQUAD/s5/try`): drafted, built and merged (`sqshow`), its SWE-2 round ruled,
   ending its loop (`S1sqshow`), its fixes made (`s1sqshowfix`), and the tests' label lookup made to refuse a
-  label two widgets share (`uniquelabel`), its round under way (`S1uniquelabel`); its look beside the draft is done, the toggle's chosen word now blue as the draft has it
+  label two widgets share (`uniquelabel`), its round ruled, ending its loop with four fixes owed (`S1uniquelabel`); its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
   are merged (`sparse`, `flicker`), and their SWE-2 loop ended with its second round (`S2sqsparse`), its
   closing fixes made (`s2sqsparsefix`); Astra's round is owed next; a sort with cells apart is
@@ -2930,10 +2930,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
               under its group's title, the Copy/swap menu checked for presence as before); the panic itself seen
               red on the Squad test's old first-`All` lookup. save_editor 1,359 and 68, clippy, fmt (the lead's
               rerun)
-              - [~] **S1uniquelabel** its SWE-2 round (test code of shipped code), started 2026-12-19 09:10
-                (three Flash Max runs, `swe_trio.py`); briefed in
-                `4cc-studio-temp/review_s1uniquelabel` at `879f20aa5` (`.tmp/s1uniquelabel.md` there), its trio for
-                the hour from 11:01
+              - [x] **S1uniquelabel** 2026-12-19, its SWE-2 round (test code of shipped code): three Flash Max
+                runs, 09:10 to 09:37, in `4cc-studio-temp/review_s1uniquelabel`; ruled 8 concerns, 4 accepted,
+                none on a real input, so the loop ends (`.tmp/duck_rulings.md` there): lookups that still take
+                a first match or an index, `row()`, the Scissors chip's hover, `copy_swap_button` and
+                `boglo_fields`
+                - [ ] **s1uniquelabelfix** the four fixes, one slice of test code, owing no round. To brief
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
