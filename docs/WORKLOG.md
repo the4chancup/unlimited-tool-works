@@ -3813,7 +3813,8 @@ and no phase closes with one outstanding.
       the settings tests pass, clippy clean (`.tmp/lead/checks_pick_sidebar.log`); fmt and the
       pinned-exclusion check clean once the lead's line was formatted and the pin moved
   - [ ] **A3mutcore** Astra's third round, owed by `A2mutcore`'s real input, over `a2mutcorefix`: its
-    slices are all merged, so it is next in Astra's queue (`.tmp/lead/astra_queue.md`)
+    slices are all merged, and its brief is ready in `4cc-studio-temp/review_a3mutcore` (`.tmp/a3mutcore.md`
+    there), waiting its turn in Astra's queue (`.tmp/lead/astra_queue.md`)
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
   crate has not changed since. Each gets a test, an exclusion naming its equivalence, or a design
@@ -10247,7 +10248,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **mincards** 2026-12-19, with this line's commit, by the lead: the twelve colour specials
           give `cards: 1` in place of `a_positions: 1`, so a medal's free A within his colour costs a
           card the special gives back and counts toward the minimum of three as in VTLEditor; the
-          Coverage rows and the organizer's page say so (DECISIONS 2026-12-19). `aatf`'s 451 tests pass
+          Coverage rows and the organizer's page say so (DECISIONS 2026-12-19). `aatf`'s 451 tests pass.
+          The Ruleset editor's summary golden and its draft's copy of the ruleset kept the old effect,
+          which only the checkpoint on `b64e7e99` caught (2026-12-19 05:33): no commit check runs
+          `ruleset_editor`'s tests for a ruleset file. Both now give the card; a slip met once, so no
+          check is added
         - [/] **fixtures** the five fixture gaps and a fixture for `mincards` (a medal with a free A
           within his colour and two non-trick cards passes), its `perturb_check` list built from the
           data block (each value VTL11 held differently set back, each list entry dropped, each tier
