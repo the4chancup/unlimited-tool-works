@@ -205,7 +205,9 @@ each line saying what it waits on.
   ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
   ruled (`A2mutcore`), with one real input, so its fixes are being made (`a2mutcorefix`). The status
   bar's and the settings menu's are merged (`fixshell2`), and the window's idle wake has a test in
-  place of its manual check (`ttl04tool`); Astra's third round follows the rest.
+  place of its manual check (`ttl04tool`). The help window's are being made (`fixhelp2`); the other
+  slices wait until the PES 2021 read-back's in-game run has started, and Astra's third round follows
+  them.
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
@@ -3762,6 +3764,21 @@ and no phase closes with one outstanding.
       search, `4cc-studio-temp/search_ttl04tool/.tmp/ttl04tool_search.findings.md`), needs an install
       holding an outdated `DpFileList.bin`. Each of the three wrong versions failed its test
       (`.tmp/lead/perturb_ttl04wake.py`). Made by the lead, so `A3mutcore` reviews it with the rest
+    - [~] **fixhelp2** the help window (`-4`, `-5`, `-8`, `-12`, `-14`, `-23`, `-24`, `-27`, `-29`, `-37` to
+      `-39`): an ordinary Messages visit seen to scroll, a tall paragraph's match seen centred, no result
+      row drawn selected with its own topic shown, comments that say what egui does, `search`'s branch for
+      a blank query its caller never sends gone, the copied scenes shared. One SWE-2 Flash Medium slice from
+      04:05 on 2026-12-19 in `4cc-studio-temp/sk_fixhelp2` (brief `.tmp/brief_fixhelp2.md`, the lead's
+      list of wrong versions `.tmp/perturb_fixhelp2.py`)
+    - [ ] **fixwidgets2** the shared widgets (`-10`, `-17` to `-19`, `-26`, `-40` to `-50`): the slider's wheel
+      against a bound and in both regions with inversion on and off, the 200% monitor's centre, the
+      wheel's comments, the copied test setup. Not before `PES21GAME/readback`'s in-game run has started
+      (the overseer, 2026-12-19: a Devin sidekick running blocks it)
+    - [ ] **fixsidebar2** the sidebar, the report and the session journal (`-6`, `-7`, `-28`, `-34`), with
+      the same hold
+    - [ ] **fixpick** `-3`: the test build's stand-in for the folder dialog returns a path the test
+      queues, a unit test picks a folder and reads the next frame's edit, and the Browse exclusion goes;
+      the same hold
   - [ ] **A3mutcore** Astra's third round, owed by `A2mutcore`'s real input, over `a2mutcorefix`
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
