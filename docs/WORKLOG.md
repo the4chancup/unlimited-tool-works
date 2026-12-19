@@ -11717,8 +11717,8 @@ points there.
   mode ends. A Flash search lists the rounds (`4cc-studio-temp/review_lowswe/.tmp/lowswe_inventory.jsonl`),
   `.tmp/lead/lowswe_briefs.py` writes a brief per round there, and `.tmp/lead/lowswe_queue.py` runs
   them from `.tmp/lowswe/queue.txt` (its log `queue.run.log` beside it; a `STOP` file there stops it).
-  Started 11:30 with `S1close`'s two parts. At each watcher wake, the rounds the queue started since
-  the last wake are marked `[~]` and those it ended `[/]`, their Now lines with them, in one edit
+  Started 11:30 with `S1close`'s two parts. The queued rounds' own items keep their marks until the
+  queue is done, then all are updated in one edit: the queue's log is the record meanwhile
 - [ ] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
