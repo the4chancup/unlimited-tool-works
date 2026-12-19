@@ -10896,6 +10896,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     Seen: right after Switch the Compiler still listed the folder as it was before the upgrade, since
     the exports folder watcher is not built (`GRID/rest/watcher`); the compile's end showed them. The
     card `test-build-compiler-upgrader` rewritten for this build, that gap in its "Not built yet"
+  - [x] **testbuild3** 2026-12-19, an up-to-date build for the tasks page's cards: main at
+    `b073a42df` merged into `sk/testbuild` (`e5b8ba47e`), version `0.1.0-test.3` (`c73fb1bbd`), packed
+    11:51 to 11:56 and copied to `4cc-studio-temp/tasks_build/` (its checksum checked). A fresh unpack
+    opened on the Compiler with the upgrader on the sidebar (`.tmp/lead/testbuild3_check/start.png`);
+    not walked further. The tasks page names it for every card
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
