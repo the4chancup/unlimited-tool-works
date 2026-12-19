@@ -3751,13 +3751,19 @@ and no phase closes with one outstanding.
       is drawn again when the window is maximized again. One SWE-2 Flash Medium slice from 03:26 on
       2026-12-19 in `4cc-studio-temp/sk_fixshell2` (brief `.tmp/brief_fixshell2.md`, the lead's list of
       wrong versions `.tmp/perturb_fixshell2.py`)
-    - [~] **ttl04tool** ST-TTL-04 rewritten around a run that repaints nothing by itself, then checked
+    - [/] **ttl04tool** ST-TTL-04 rewritten around a run that repaints nothing by itself, then checked
       again on a release build. Three timed repaints show a run's end without the wake: the Compiler
       ticks its elapsed time once a second while it compiles (`team_compiler/src/lib.rs:590`), the
       sidebar looks for a running PES every five seconds until the version is changed by hand, and a
       due update check wakes the window. So no compile can show the wake, and the scenario needs another
-      tool's background run. Which one has none of its own: a SWE-2 Flash Medium search from 03:30 on
-      2026-12-19 in `4cc-studio-temp/search_ttl04tool` (`.tmp/ttl04tool_search.md`)
+      tool's background run. Which one has none of its own: a SWE-2 Flash Medium search, 03:30 to 03:33
+      on 2026-12-19 in `4cc-studio-temp/search_ttl04tool` (`.tmp/ttl04tool_search.findings.md`). Its
+      answer, not yet read against the code: only the Compiler's DpFileList upgrade, since the
+      one-second tick runs for a compile alone (`gui_run.rs:363-367`) and the grid's check must have
+      ended before it starts (its 100 ms repaint). Every other run repaints by itself: the Save
+      editor's workers ask egui directly, the upgrader's read and run every 100 ms. The upgrade shows
+      only on an install holding the cup's outdated `DpFileList.bin`; how to give the PES 2017 test
+      install one is the next step, then the scenario is rewritten around it
   - [ ] **A3mutcore** Astra's third round, owed by `A2mutcore`'s real input, over `a2mutcorefix`
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
@@ -10187,11 +10193,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           give `cards: 1` in place of `a_positions: 1`, so a medal's free A within his colour costs a
           card the special gives back and counts toward the minimum of three as in VTLEditor; the
           Coverage rows and the organizer's page say so (DECISIONS 2026-12-19). `aatf`'s 451 tests pass
-        - [~] **fixtures** the five fixture gaps and a fixture for `mincards` (a medal with a free A
+        - [/] **fixtures** the five fixture gaps and a fixture for `mincards` (a medal with a free A
           within his colour and two non-trick cards passes), its `perturb_check` list built from the
           data block (each value VTL11 held differently set back, each list entry dropped, each tier
-          taken off each special; 148 wrong versions in six groups). On SWE-2 Flash Medium from 03:03 on
-          2026-12-19 in `4cc-studio-temp/sk_vtl12ffix2` (brief `.tmp/brief_vtl12ffix2.md` there). Its
+          taken off each special; 148 wrong versions in six groups). On SWE-2 Flash Medium from 03:03 to
+          03:34 on 2026-12-19 in `4cc-studio-temp/sk_vtl12ffix2` (brief `.tmp/brief_vtl12ffix2.md`, report
+          `.tmp/brief_vtl12ffix2.notes.md` there), its diff not reviewed yet. Its
           merge waits for the maintainer's answer on the questions card `fixtures-by-hand-split` (the
           code a sidekick writes from the lead's outcomes and wrong versions); if no, the lead writes
           them. Its `mincards` group is also `mincards`' red run, which its commit lacked
@@ -10213,7 +10220,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       game's own save (a save copied in is refused, k5d), each Edit mode row read against it: basic
       info, abilities, positions, skills, COM styles, shirt numbers, edit flags, physique, strip,
       motions, the team's names, colours, manager and stadium, and the PES 20+ fields no version has
-      shown (stronger hand, dribbling motion, playing attitude, the stadium flag). An in-game run
+      shown (stronger hand, dribbling motion, playing attitude, the stadium flag). An in-game run.
+      The lead prepares the save first: a team of the live PES 2021 save exported with `export-toml`,
+      its values stepped apart as `.tmp/0_0_2/pes19/rb/make_stepped.py` did (PES 2021's stats include
+      tight possession and aggression, and the four PES 20+ fields), `import-toml` into the game's own
+      save, a round trip read back equal, and `expected.md`; then SWE-2.1 High is briefed from
+      `.tmp/0_0_2/pes19/brief_rb4.md` and `.tmp/lead/pes21game/map.md`
     - [ ] **tactics** [after map] the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run
