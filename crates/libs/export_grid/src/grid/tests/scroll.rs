@@ -141,14 +141,10 @@ fn a_go_to_scrolls_the_cell_to_just_under_the_title_row() {
     // A wheel delta under 8 points lands at once; a big one is smoothed over
     // frames, and each of those frames' wheel handling would keep clearing
     // the scroll-to-cell's target.
-    let mut to_bottom = vec![egui::Event::PointerMoved(pos2(600.0, 300.0))];
-    to_bottom.extend((0..90).map(|_| egui::Event::MouseWheel {
-        unit: egui::MouseWheelUnit::Point,
-        delta: vec2(0.0, -7.0),
-        phase: egui::TouchPhase::Move,
-        source: egui::MouseWheelSource::Wheel,
-        modifiers: egui::Modifiers::default(),
-    }));
+    let mut to_bottom = Vec::new();
+    for _ in 0..90 {
+        to_bottom.extend(wheel(pos2(600.0, 300.0), vec2(0.0, -7.0)));
+    }
     grid_frame(&mut window, &rows, &mut detail, to_bottom);
     grid_frame(&mut window, &rows, &mut detail, Vec::new());
     assert!(
@@ -198,14 +194,10 @@ fn a_go_to_scrolls_the_cell_to_just_under_the_title_row() {
     // Wheel steps after the settle stay where they land: the
     // scroll-to-cell's target was taken once, so nothing pulls the
     // view back to the first row.
-    let mut steps = vec![egui::Event::PointerMoved(pos2(600.0, 300.0))];
-    steps.extend((0..10).map(|_| egui::Event::MouseWheel {
-        unit: egui::MouseWheelUnit::Point,
-        delta: vec2(0.0, -7.0),
-        phase: egui::TouchPhase::Move,
-        source: egui::MouseWheelSource::Wheel,
-        modifiers: egui::Modifiers::default(),
-    }));
+    let mut steps = Vec::new();
+    for _ in 0..10 {
+        steps.extend(wheel(pos2(600.0, 300.0), vec2(0.0, -7.0)));
+    }
     grid_frame(&mut window, &rows, &mut detail, steps);
     grid_frame(&mut window, &rows, &mut detail, Vec::new());
     let offset = scroll_offset_of(&ctx).y;
@@ -312,14 +304,10 @@ fn a_go_to_brings_a_cell_scrolled_out_across_into_view() {
         if scroll_offset_of(&ctx).x > eleven.right() {
             break;
         }
-        let mut events = vec![egui::Event::PointerMoved(pos2(300.0, 300.0))];
-        events.extend((0..10).map(|_| egui::Event::MouseWheel {
-            unit: egui::MouseWheelUnit::Point,
-            delta: vec2(-7.0, 0.0),
-            phase: egui::TouchPhase::Move,
-            source: egui::MouseWheelSource::Wheel,
-            modifiers: egui::Modifiers::default(),
-        }));
+        let mut events = Vec::new();
+        for _ in 0..10 {
+            events.extend(wheel(pos2(300.0, 300.0), vec2(-7.0, 0.0)));
+        }
         grid_frame(&mut window, &rows, &mut detail, events);
         grid_frame(&mut window, &rows, &mut detail, Vec::new());
     }
@@ -363,5 +351,12 @@ fn a_go_to_brings_a_cell_scrolled_out_across_into_view() {
     assert!(
         screen.contains_rect(eleven),
         "\"11\" wholly inside the screen: {eleven:?} vs {screen:?}"
+    );
+    // Brought in from the left, the cell lands where egui puts a rect scrolled into view:
+    // its target, the cell grown by the outline's 2, one item spacing (8) inside the
+    // view's left edge, here the screen's.
+    assert!(
+        (eleven.left() - (screen.left() + 8.0 + 2.0)).abs() < 0.01,
+        "\"11\" 10 inside the view's left: {eleven:?}"
     );
 }

@@ -305,11 +305,9 @@ mod tests {
         bar(Vec::new()).one("Unchecked");
     }
 
-    /// The expanded Sizes legend's drawing.
-    fn sizes_legend() -> crate::testing::Drawn {
-        Headless::new().frame(Vec::new(), |ui| {
-            legend(ui, "sizes", LegendContent::Sizes, |_| {})
-        })
+    /// One frame of the legend bar showing `content`, with no controls.
+    fn legend_drawn(content: LegendContent<'_>) -> crate::testing::Drawn {
+        Headless::new().frame(Vec::new(), |ui| legend(ui, "legend", content, |_| {}))
     }
 
     /// The one swatch painted in `fill` (the swatches are no nodes, they are painted rects).
@@ -360,10 +358,7 @@ mod tests {
     // previous one (the draft's column gap, a 14 space plus the layout's 2 spacing).
     #[test]
     fn the_legend_lays_swatches_names_and_columns_out_as_the_draft() {
-        let mut window = Headless::new();
-        let drawn = window.frame(Vec::new(), |ui| {
-            legend(ui, "legend", LegendContent::States(&COLUMNS), |_| {})
-        });
+        let drawn = legend_drawn(LegendContent::States(&COLUMNS));
         let visuals = crate::testing::dark();
         let unchecked = swatch(&drawn, look(CellState::Unchecked, None, &visuals).fill);
         let checking = swatch(&drawn, look(CellState::Checking, None, &visuals).fill);
@@ -402,9 +397,7 @@ mod tests {
 
     #[test]
     fn a_line_runs_under_the_bar_across_the_legends_width() {
-        let drawn = Headless::new().frame(Vec::new(), |ui| {
-            legend(ui, "legend", LegendContent::States(&COLUMNS), |_| {})
-        });
+        let drawn = legend_drawn(LegendContent::States(&COLUMNS));
         let stroke = crate::testing::dark().widgets.noninteractive.bg_stroke;
         let lines: Vec<[egui::Pos2; 2]> = crate::testing::lines(&drawn, stroke)
             .into_iter()
@@ -420,9 +413,7 @@ mod tests {
     // A name's node is no proof it is painted: the name is a text run beside its swatch.
     #[test]
     fn each_entrys_name_is_painted_beside_its_swatch() {
-        let drawn = Headless::new().frame(Vec::new(), |ui| {
-            legend(ui, "legend", LegendContent::States(&COLUMNS), |_| {})
-        });
+        let drawn = legend_drawn(LegendContent::States(&COLUMNS));
         let visuals = crate::testing::dark();
         for (fill, name) in [
             (look(CellState::Unchecked, None, &visuals).fill, "Unchecked"),
@@ -443,7 +434,7 @@ mod tests {
     // columns 16 apart.
     #[test]
     fn the_sizes_legend_lays_each_kinds_column_out_as_the_draft() {
-        let drawn = sizes_legend();
+        let drawn = legend_drawn(LegendContent::Sizes);
         let runs = text_runs(&drawn);
         let title = runs
             .iter()
@@ -537,7 +528,7 @@ mod tests {
     // rows, right of the Export column's end.
     #[test]
     fn the_sizes_legend_centres_a_cell_not_measured_over_both_rows() {
-        let drawn = sizes_legend();
+        let drawn = legend_drawn(LegendContent::Sizes);
         let visuals = crate::testing::dark();
         let unmeasured = swatch(&drawn, look(CellState::Unchecked, None, &visuals).fill);
         let export_last = text_rect(text_shape(&drawn, "500 MB"));
@@ -580,11 +571,8 @@ mod tests {
     // A screen reader announces every legend name once, as enabled.
     #[test]
     fn every_name_in_either_legend_reads_as_enabled() {
-        let mut window = Headless::new();
-        let states = window.frame(Vec::new(), |ui| {
-            legend(ui, "states", LegendContent::States(&COLUMNS), |_| {})
-        });
-        let sizes = sizes_legend();
+        let states = legend_drawn(LegendContent::States(&COLUMNS));
+        let sizes = legend_drawn(LegendContent::Sizes);
         for (drawn, names) in [
             (&states, ["Unchecked", "Checking", "Warning"].as_slice()),
             (
@@ -602,6 +590,11 @@ mod tests {
                     })
                     .collect();
                 assert_eq!(nodes.len(), 1, "one node reads {name:?}");
+                assert_eq!(
+                    nodes[0].role(),
+                    egui::accesskit::Role::Label,
+                    "{name:?} reads as a label"
+                );
                 assert!(!nodes[0].is_disabled(), "{name:?} reads disabled");
             }
         }

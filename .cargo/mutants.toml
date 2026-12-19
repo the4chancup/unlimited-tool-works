@@ -528,8 +528,11 @@ exclude_re = [
     # the same `false`.
     "studio/src/crash_dump\\.rs:\\d+:\\d+: replace > with >= in wait_until",
     # export_grid: `text_colour`'s `weight > 125.0` -> `>=` differs only on a fill weighing
-    # exactly 125.0, and a cell's fill is one of the theme's fixed colours (`look`), none of
-    # which does. Re-check if a fill colour changes.
+    # exactly 125.0. A cell's fill is a theme colour or a Sizes blend between two of them;
+    # the weight is linear in the channels, so a blend weighs between its ends' weights
+    # (rounding moves it at most 0.5), and the Sizes ends weigh 136.6, 156.5 and 130.0 in
+    # both palettes — the lightest blend about 129.5 — so none weighs 125.0. Re-check if a
+    # fill colour changes.
     "export_grid/src/cells\\.rs:\\d+:\\d+: replace > with >= in text_colour",
     # export_grid: `open_in_file_manager` only hands the path to
     # `studio_core::files::open_folder` or `show_in_folder`, which start the OS file
@@ -542,7 +545,7 @@ exclude_re = [
     "export_grid/src/cells\\.rs:\\d+:\\d+: replace < with <= in size_fill",
     # export_grid: `tile`'s `2.0 * TILE_GAP` -> `2.0 + TILE_GAP` is the same while the gap is 2.
     # Re-check if `TILE_GAP` changes.
-    "export_grid/src/detail\\.rs:932:47: replace \\* with \\+",
+    "export_grid/src/detail\\.rs:934:47: replace \\* with \\+",
     # export_grid: `buttons_height`'s `max` returns the theme's interact height (18) for the
     # text's height plus 2, plus 3 (`* -> +`), minus 2 (`+ -> -`) or plus 2 (`* -> /`): the
     # theme's button padding is 1 (`studio_core::theme`). Re-check if the theme's spacing changes.
@@ -551,20 +554,20 @@ exclude_re = [
     # export_grid: the detail window's inner width, `WIDTH - 2.0 * stroke` -> `2.0 / stroke`, is
     # the same while the window's stroke is 1 wide, as both egui themes make it and the app
     # leaves it. Re-check if the theme sets `window_stroke`.
-    "export_grid/src/detail\\.rs:577:50: replace \\* with /",
+    "export_grid/src/detail\\.rs:578:50: replace \\* with /",
     # export_grid: the detail window's time tests (the hover delay's repaint, the grace after a
     # hover window closed, "Copied" and its repaint, the pinning click's hold) as `<=` or `>=`
     # differ only when a frame's clock reads exactly the boundary, which a real clock never
     # lands on.
-    "export_grid/src/detail\\.rs:386:25: replace > with >=",
-    "export_grid/src/detail\\.rs:403:60: replace < with <=",
-    "export_grid/src/detail\\.rs:544:70: replace < with <=",
-    "export_grid/src/detail\\.rs:558:38: replace < with <=",
-    "export_grid/src/detail\\.rs:621:23: replace > with >=",
+    "export_grid/src/detail\\.rs:384:25: replace > with >=",
+    "export_grid/src/detail\\.rs:401:60: replace < with <=",
+    "export_grid/src/detail\\.rs:545:70: replace < with <=",
+    "export_grid/src/detail\\.rs:559:38: replace < with <=",
+    "export_grid/src/detail\\.rs:622:23: replace > with >=",
     # export_grid: the pinning click's hold, `pos.distance(spot) < dist` -> `<=`, differs only
     # for a pointer exactly at egui's click distance within its double-click delay; egui's own
     # double-click test is strict there too.
-    "export_grid/src/detail\\.rs:558:90: replace < with <=",
+    "export_grid/src/detail\\.rs:559:90: replace < with <=",
     # studio_core: `open_folder` and `show_in_folder` only start the OS file manager on the
     # command `folder_command` or `select_command` builds, which `files.rs`'s own tests check;
     # no test drives the OS, and under nextest both refuse to (`refuse_under_nextest`).

@@ -201,7 +201,14 @@ pub fn show(
         checking,
         catalog: sources.catalog,
     };
-    let window = detail.window(ui, id, scroll.inner_rect, &contents, sources.pictures);
+    let window = detail.window(
+        ui,
+        id,
+        scroll.inner_rect,
+        rows_top,
+        &contents,
+        sources.pictures,
+    );
     let double_clicked = scroll.inner.and_then(|cell| open_of(rows, &cell));
     GridResponse {
         open: double_clicked.or(window.open),

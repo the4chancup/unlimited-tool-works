@@ -284,6 +284,9 @@ struct Scene {
     /// A button drawn before the grid, opening its `egui::Popup::menu` on a click (the
     /// Compiler toolbar's Compile mode menu draws before the grid too).
     menu: bool,
+    /// Points the grid's right edge stands inside the screen's right, as a panel's
+    /// margin leaves it; 0 unless a test narrows the grid.
+    right_margin: f32,
     /// An `egui::Window` drawn over `rect` every frame (the Help window over the detail
     /// window). `help_clicked` holds whether its button has taken a click; `help_text` is
     /// its text box's text (the Help window's search box).
@@ -320,6 +323,7 @@ impl Scene {
             modal: false,
             modal_closed: false,
             menu: false,
+            right_margin: 0.0,
             help: None,
             help_clicked: false,
             help_text: String::new(),
@@ -341,6 +345,7 @@ impl Scene {
             modal,
             modal_closed,
             menu,
+            right_margin,
             help,
             help_clicked,
             help_text,
@@ -362,18 +367,26 @@ impl Scene {
                     ui.label("An entry");
                 });
             }
-            let response = show(
-                ui,
-                "grid",
-                columns,
-                rows,
-                crate::Painting {
-                    checking: *checking,
-                    ..Default::default()
-                },
-                detail,
-                &mut sources,
-            );
+            // The grid's room: what the frame has left, less `right_margin` at its
+            // right when a test narrows it.
+            let right = ui.available_rect_before_wrap().right() - *right_margin;
+            let room = ui.available_rect_before_wrap().with_max_x(right);
+            let response = ui
+                .scope_builder(egui::UiBuilder::new().max_rect(room), |ui| {
+                    show(
+                        ui,
+                        "grid",
+                        columns,
+                        rows,
+                        crate::Painting {
+                            checking: *checking,
+                            ..Default::default()
+                        },
+                        detail,
+                        &mut sources,
+                    )
+                })
+                .inner;
             if *modal {
                 *modal_closed |= egui::Modal::new(egui::Id::unique("modal"))
                     .show(ui.ctx(), |ui| {
@@ -1034,6 +1047,11 @@ fn esc_in_the_help_windows_text_box_defocuses_it_and_the_window_stays() {
 
 /// The detail window's painted rect: the one panel-fill rectangle of its width.
 fn window_rect(drawn: &Drawn) -> Rect {
+    window_rect_filled(drawn, dark().panel_fill)
+}
+
+/// `window_rect` against `fill`, for a caller that reads the theme's fill once.
+fn window_rect_filled(drawn: &Drawn, fill: Color32) -> Rect {
     fn rects(shape: &Shape, into: &mut Vec<(Rect, Color32)>) {
         match shape {
             Shape::Rect(shape) => into.push((shape.rect, shape.fill)),
@@ -1041,7 +1059,6 @@ fn window_rect(drawn: &Drawn) -> Rect {
             _ => {}
         }
     }
-    let fill = dark().panel_fill;
     let mut all = Vec::new();
     for shape in &drawn.shapes {
         rects(shape, &mut all);
@@ -1633,8 +1650,8 @@ const K6: Place = Place::Position {
     index: 6,
 };
 
-/// The rectangles the frame stroked in the selection colour, 2 points wide: the
-/// outline, each with its index in the frame's shapes for its clip.
+/// The rectangles the frame stroked in the selection colour, 2 points wide (the
+/// draft's outline): each with its index in the frame's shapes for its clip.
 fn outlines(drawn: &Drawn) -> Vec<(usize, Rect)> {
     let colour = dark().selection.stroke.color;
     drawn
@@ -1642,9 +1659,7 @@ fn outlines(drawn: &Drawn) -> Vec<(usize, Rect)> {
         .iter()
         .enumerate()
         .filter_map(|(index, shape)| match shape {
-            Shape::Rect(rect)
-                if rect.stroke.color == colour && rect.stroke.width == OUTLINE_WIDTH =>
-            {
+            Shape::Rect(rect) if rect.stroke.color == colour && rect.stroke.width == 2.0 => {
                 Some((index, rect.rect))
             }
             _ => None,

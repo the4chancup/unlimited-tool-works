@@ -62,6 +62,9 @@ fn copy_messages_puts_the_export_s_log_lines_on_the_clipboard() {
     scene.wait(APART);
     let button = scene.idle().one("Copy messages").center();
     scene.frame(press(button));
+    // "Copied" reads for 1.5 s from the release frame's clock; each frame adds
+    // FRAME to it, so the waits below land the checks just either side.
+    let released = scene.window.time;
     let (_, drawn) = scene.frame(release(button));
     assert_eq!(
         clipboard(&drawn),
@@ -82,8 +85,16 @@ fn copy_messages_puts_the_export_s_log_lines_on_the_clipboard() {
         "a repaint when Copied ends: {:?}",
         drawn.repaint_delay
     );
-    scene.wait(COPIED_FOR);
-    scene.idle().one("Copy messages");
+    scene.wait(1.4 - (scene.window.time - released));
+    scene.idle().one("Copied");
+    scene.wait(1.6 - (scene.window.time - released));
+    let drawn = scene.idle();
+    drawn.one("Copy messages");
+    assert!(
+        drawn.all("Copied").is_empty(),
+        "\"Copied\" is gone: {:?}",
+        drawn.all("Copied")
+    );
 }
 
 // TC-GUI-25
@@ -103,65 +114,39 @@ fn copy_messages_is_on_a_label_with_log_lines_alone() {
 }
 
 // A member clicking a cell sees its window open at the grid's top right corner: the
-// window's outer box WIDTH wide, its right edge INSET inside the grid's right and its
-// top INSET below the grid's top — the grid standing below the screen's top, as under
-// the Compiler's toolbar.
+// window's outer box 300 wide, its right edge on the grid's right and its top at the
+// title row's bottom — the grid standing below the screen's top, as under the
+// Compiler's toolbar, and 8 inside the screen's right, as the central panel's margin
+// leaves it.
 #[test]
-fn the_window_opens_at_the_grid_s_top_right_inset() {
+fn the_window_opens_at_the_grid_s_top_right_under_its_title_row() {
     let mut scene = Scene::new();
-    // A button stands above the grid, as the Compiler's toolbar does: the grid's top
-    // is not the screen's, so a window placed against the screen would cover it.
+    // A button stands above the grid, as the Compiler's toolbar does, and the grid
+    // ends 8 inside the screen's right: neither the screen's top nor its right is
+    // the grid's, so a window placed against the screen would sit wrong.
     scene.menu = true;
+    scene.right_margin = 8.0;
     let at = spots(&scene.idle());
     let (_, drawn) = scene.click(at.three);
     let window = window_rect(&drawn);
-    // The grid's right and top edges are the title row cover's: the cover is painted
-    // as wide as the rows' view at the grid's top.
+    // The grid's right and the title row's bottom are the cover's: the cover is
+    // painted as wide as the rows' view at the grid's top.
     let cover = cover(&drawn);
     assert!(
-        cover.top() > 0.0,
-        "premise: the grid's top below the screen's top: {cover:?}"
+        cover.top() > 0.0 && cover.right() < scene.window.screen.x,
+        "premise: the grid below the screen's top and inside its right: {cover:?}"
     );
-    assert_eq!(
-        window.width(),
-        WIDTH,
-        "the outer box WIDTH wide: {window:?}"
-    );
+    assert_eq!(window.width(), 300.0, "the outer box 300 wide: {window:?}");
     assert_eq!(
         window.right(),
-        cover.right() - INSET,
-        "the right edge INSET left of the grid's: {window:?} vs {cover:?}"
+        cover.right(),
+        "the right edge on the grid's: {window:?} vs {cover:?}"
     );
-    assert_eq!(
-        window.top(),
-        cover.top() + INSET,
-        "the top INSET below the grid's: {window:?} vs {cover:?}"
-    );
-}
-
-// A member copying a label's log lines sees "Copied" for the moment it lasts and
-// then the button's own words again.
-#[test]
-fn copied_reads_for_its_time_after_the_click_and_then_goes() {
-    let mut scene = Scene::new();
-    let at = spots(&scene.idle());
-    scene.click(at.label);
-    scene.wait(APART);
-    let button = scene.idle().one("Copy messages").center();
-    scene.frame(press(button));
-    scene.frame(release(button));
-    scene.idle().one("Copied");
-    // "Copied" reads for COPIED_FOR after the click: still there a tenth of a
-    // second before it ends, gone a fifth of a second past that check.
-    scene.wait(COPIED_FOR - 0.1);
-    scene.idle().one("Copied");
-    scene.wait(0.2);
-    let drawn = scene.idle();
-    drawn.one("Copy messages");
+    // The window's position rounds to whole pixels (egui's Area does), so its
+    // painted top can sit half a point off the title row's bottom.
     assert!(
-        drawn.all("Copied").is_empty(),
-        "\"Copied\" is gone: {:?}",
-        drawn.all("Copied")
+        (window.top() - cover.bottom()).abs() <= 0.5,
+        "the top under the title row: {window:?} vs {cover:?}"
     );
 }
 
@@ -227,24 +212,9 @@ fn a_long_title_is_cut_short_of_the_pin_and_of_the_window_s_edge() {
     check_title(&scene, &drawn, window.right() - 5.0);
 }
 
-/// A fill painted inside `rect` that is not the window's own panel fill: a framed
-/// button's, were the pin one. The button's painted rect is its own allocated rect,
-/// inside the pin's, so `fill_at`'s exact match cannot see it.
-fn foreign_fill(drawn: &Drawn, rect: Rect) -> Option<Color32> {
-    let panel = dark().panel_fill;
-    drawn.shapes.iter().find_map(|shape| match shape {
-        Shape::Rect(painted)
-            if painted.fill.a() > 0 && painted.fill != panel && painted.rect.intersects(rect) =>
-        {
-            Some(painted.fill)
-        }
-        _ => None,
-    })
-}
-
 // A member sees the pin as the glyph alone while the pointer rests on the grid's
 // empty space, and the theme's hover fill under it while the pointer rests on the
-// pin: the draft's frame0 button.
+// pin: the draft's frame0 button, which shows no border in any state.
 #[test]
 fn the_pin_button_fills_on_hover_alone() {
     let mut scene = Scene::new();
@@ -253,27 +223,36 @@ fn the_pin_button_fills_on_hover_alone() {
     scene.hover(at.empty);
     let drawn = scene.settled();
     assert!(shows(&drawn, "/co/ 03"), "premise: still pinned");
-    // The pin button's rect: BAR_HEIGHT square, its right edge 4 points inside the
-    // bar's, which stands one stroke inside the window's.
+    // The pin button's own rect: its node's bounds, the one labelled with the pin
+    // glyph (the badge's glyph is painted text, no node).
+    let pin = drawn.one(PIN);
+    // Its place: BAR_HEIGHT square, its right edge 4 points inside the bar's, which
+    // stands one stroke inside the window's.
     let window = window_rect(&drawn);
-    let pin = Rect::from_min_size(
+    let place = Rect::from_min_size(
         pos2(window.right() - 1.0 - BAR_HEIGHT - 4.0, window.top() + 1.0),
         Vec2::splat(BAR_HEIGHT),
     );
-    assert_eq!(drawn.one(PIN).center(), pin.center(), "the pin's place");
+    assert_eq!(pin.center(), place.center(), "the pin's place");
+    // No shape strokes the button's rect wider than 0: a framed button's border
+    // would stand on it in the hovered and pressed states.
+    let no_stroke = |drawn: &Drawn| {
+        !drawn.shapes.iter().any(|shape| match shape {
+            Shape::Rect(painted) => painted.rect == pin && painted.stroke.width > 0.0,
+            _ => false,
+        })
+    };
     // The pointer rests on the grid's empty space: no fill over the pin.
-    assert_eq!(
-        foreign_fill(&drawn, pin),
-        None,
-        "no fill over the pin button"
-    );
+    assert_eq!(drawn.fill_at(pin), None, "no fill over the pin button");
+    assert!(no_stroke(&drawn), "no stroke on the pin button");
 
-    // The pointer rests on the pin: the hover fill lies under it.
-    let drawn = scene.hover(drawn.one(PIN).center());
+    // The pointer rests on the pin: the hover fill lies under it, still no stroke.
+    let drawn = scene.hover(pin.center());
     let hover = dark().widgets.hovered.weak_bg_fill;
-    let fills = drawn.shapes.iter().any(|shape| match shape {
-        Shape::Rect(painted) => painted.fill == hover && painted.rect.intersects(pin),
-        _ => false,
-    });
-    assert!(fills, "the hover fill under the pin: {pin:?}");
+    assert_eq!(
+        drawn.fill_at(pin),
+        Some(hover),
+        "the hover fill under the pin"
+    );
+    assert!(no_stroke(&drawn), "no stroke on the hovered pin button");
 }

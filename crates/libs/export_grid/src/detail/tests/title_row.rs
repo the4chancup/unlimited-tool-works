@@ -10,11 +10,7 @@ fn a_pinned_cell_scrolled_under_the_title_row_shows_no_badge() {
     let first_row = scene.idle().one("03").top();
     // The rows scrolled up by 10 more than the title row's height: 03 stands whole under
     // it, its row still in view and drawn.
-    scene.frame(wheel(at.empty, vec2(0.0, -first_row - 10.0)));
-    // egui spreads a wheel's delta over the frames that follow: a second has passed it all.
-    scene.wait(1.0);
-    scene.idle();
-    let drawn = scene.idle();
+    let drawn = scrolled_by(&mut scene, &at, -first_row - 10.0);
     let three = drawn.one("03");
     assert!(
         three.bottom() > 0.0 && three.bottom() <= first_row,
@@ -28,13 +24,12 @@ fn a_pinned_cell_scrolled_under_the_title_row_shows_no_badge() {
 #[test]
 fn the_title_row_takes_the_pointer_for_a_cell_scrolled_under_it() {
     let mut scene = scrolling_scene();
-    let first_row = scene.idle().one("03").top();
+    let drawn = scene.idle();
+    let at = spots(&drawn);
+    let first_row = drawn.one("03").top();
     // The rows scrolled up by one row: /co/'s row stands under the title row, still in
     // view and drawn, with the first /a/ row just below it.
-    scene.frame(wheel(pos2(600.0, 300.0), vec2(0.0, -28.0)));
-    scene.wait(1.0);
-    scene.idle();
-    let drawn = scene.idle();
+    let drawn = scrolled_by(&mut scene, &at, -28.0);
     let three = drawn.one("03");
     assert!(
         three.center().y < first_row,
@@ -76,7 +71,8 @@ pub(super) fn cover(drawn: &Drawn) -> Rect {
 }
 
 /// /co/'s grid with 30 spare rows under it and its scroll animation off: the rows
-/// scroll, and a scroll lands in the frame that carries it.
+/// scroll, a programmatic scroll landing at once while a wheel's delta over 8
+/// points spreads over the frames that follow.
 fn scrolling_scene() -> Scene {
     let mut scene = Scene::new();
     scene.window.ctx.global_style_mut(|style| {
@@ -122,7 +118,8 @@ fn scrolled_by(scene: &mut Scene, at: &Spots, delta: f32) -> Drawn {
 }
 
 // A member scrolling the outlined cell's row up under the title row sees the outline
-// the log line drew end at the rows' top edge, never painted over the title row.
+// the log line drew cut at the first row's outline reach — OUTLINE_WIDTH above the
+// rows' top — never painted over the title row.
 #[test]
 fn an_outline_under_the_title_row_is_cut_at_the_rows_top() {
     let (mut scene, at, first_row) = scrolled();
@@ -145,30 +142,37 @@ fn an_outline_under_the_title_row_is_cut_at_the_rows_top() {
 }
 
 /// The wheel scroll, in points, that puts the pinned cell's badge centre 6 points
-/// above the top of the clip its disc is cut to: the centre stands `BADGE_INSET`
-/// under the cell's top and the clip's top `BADGE_RADIUS - BADGE_INSET` above the
-/// cover's bottom, so the cell's top goes `BADGE_RADIUS + 6` points up.
+/// above the top of the clip its disc is cut to: the badge's radius plus the gap,
+/// its insets cancelling.
 const BADGE_SCROLL: f32 = BADGE_RADIUS + 6.0;
 
 // A member scrolling the pinned cell's badge under the title row sees it cut where a
-// first row's badge reaches: the rows' top edge lifted by the badge's reach above its
-// centre, so the disc's bottom sliver still shows, ending above the rows.
+// first row's badge reaches: the badge's clip lifts by its reach above the cell's
+// top (`BADGE_RADIUS - BADGE_INSET`), so the disc's bottom sliver still shows,
+// ending above the rows.
 #[test]
 fn a_badge_under_the_title_row_is_cut_where_a_first_rows_badge_reaches() {
     let (mut scene, at, _) = scrolled();
     let drawn = scrolled_by(&mut scene, &at, -BADGE_SCROLL);
     let cover = cover(&drawn);
-    // The premise the scroll was built for: the badge's centre stands 6 points above
-    // the clip's top, its 7-point disc reaching 1 point under it, the sliver ending
-    // 4 points above the rows.
-    let three = drawn.one("03");
-    let clip_top = cover.bottom() - (BADGE_RADIUS - BADGE_INSET);
-    let centre_y = three.top() + BADGE_INSET;
+    // The premise the scroll was built for, read off the painted disc: its bottom
+    // stands 1 point under the clip's top and 4 above the cover's bottom.
+    let (index, _) = badge(&drawn).expect("the badge's disc reaches the clip");
+    let Shape::Circle(disc) = &drawn.shapes[index] else {
+        panic!("the badge's shape is its disc: {:?}", drawn.shapes[index])
+    };
+    let bottom = disc.center.y + disc.radius;
+    let clip_top = drawn.clips[index].top();
     assert!(
-        (clip_top - centre_y - 6.0).abs() < 0.01,
-        "premise: the badge's centre 6 above the clip's top: {centre_y} vs {clip_top}"
+        (bottom - clip_top - 1.0).abs() < 0.01,
+        "the disc's bottom 1 under the clip's top: {bottom} vs {clip_top}"
     );
-    let (index, _) = badge(&drawn).expect("the badge is painted while its disc reaches the rows");
+    assert!(
+        (cover.bottom() - bottom - 4.0).abs() < 0.01,
+        "the disc's bottom 4 above the cover's bottom: {bottom} vs {}",
+        cover.bottom()
+    );
+    let clip_top = cover.bottom() - (BADGE_RADIUS - BADGE_INSET);
     let expected = Rect::from_min_max(
         pos2(cover.left(), clip_top),
         pos2(cover.right(), scene.window.screen.y),

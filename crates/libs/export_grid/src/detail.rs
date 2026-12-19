@@ -35,8 +35,6 @@ const BAR_HEIGHT: f32 = 22.0;
 const BODY_MARGIN: i8 = 8;
 /// The room above each finding.
 const FINDING_GAP: f32 = 6.0;
-/// The window's distance from the grid's right and top edges until it is moved.
-const INSET: f32 = 8.0;
 /// The pin, on a pinned cell and in the window's title bar.
 const PIN: &str = "📌";
 /// The pin badge's radius, and its glyph's size on the badge and in the title bar.
@@ -504,12 +502,15 @@ impl Detail {
     }
 
     /// The window over the grid drawn in `grid`, on the pinned cell or the one a hover
-    /// opened, if any, from the grid's `contents`, its top box from `pictures`.
+    /// opened, if any, from the grid's `contents`, its top box from `pictures`. `title` is
+    /// the height of the grid's title row: the window opens under it, its right edge on the
+    /// grid's right.
     pub(crate) fn window(
         &mut self,
         ui: &egui::Ui,
         id: egui::Id,
         grid: Rect,
+        title: f32,
         contents: &Contents,
         pictures: &mut dyn FnMut(&PictureFile) -> Option<TextureHandle>,
     ) -> GridResponse {
@@ -536,7 +537,7 @@ impl Detail {
             return response;
         };
         let pinned = self.pinned.is_some();
-        let default = pos2(grid.right() - INSET - WIDTH, grid.top() + INSET);
+        let default = pos2(grid.right() - WIDTH, grid.top() + title);
         let at = self.position.unwrap_or(default);
         let copied = self
             .copied
@@ -575,7 +576,7 @@ impl Detail {
                     .inner_margin(0)
                     .show(ui, |ui| {
                         ui.set_width(WIDTH - 2.0 * visuals.window_stroke().width);
-                        let title = title(columns, row, cell, key.place);
+                        let title = cell_title(columns, row, cell, key.place);
                         let bar = title_bar(ui, &title, pinned);
                         unpin = bar.unpin;
                         // The frame a drag starts on carries the pointer's way onto the bar.
@@ -653,7 +654,7 @@ fn find<'a>(rows: &'a [Row], key: &CellKey) -> Option<(&'a Row, &'a Cell)> {
 /// The window's title: the cell's own when it has one; else the team for its label, and for
 /// another cell the team and the cell's text, or, alone in its column group, the group's
 /// title (`/a/ portraits`).
-fn title(columns: &Columns, row: &Row, cell: &Cell, place: Place) -> String {
+fn cell_title(columns: &Columns, row: &Row, cell: &Cell, place: Place) -> String {
     if let Some(title) = &cell.title {
         return title.clone();
     }
@@ -710,8 +711,9 @@ fn title_bar(ui: &mut egui::Ui, title: &str, pinned: bool) -> Bar {
             pos2(bar.right() - pin_width - 4.0, bar.top()),
             vec2(pin_width, BAR_HEIGHT),
         );
-        let button =
-            egui::Button::new(RichText::new(PIN).size(BAR_GLYPH)).frame_when_inactive(false);
+        let button = egui::Button::new(RichText::new(PIN).size(BAR_GLYPH))
+            .frame_when_inactive(false)
+            .stroke(Stroke::NONE);
         unpin = ui.put(pin, button).on_hover_text("Unpin").clicked();
     }
     let stroke = ui.visuals().widgets.noninteractive.bg_stroke;
