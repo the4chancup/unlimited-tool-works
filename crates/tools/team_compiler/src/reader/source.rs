@@ -159,8 +159,8 @@ pub(super) fn list(source: &ExportSource) -> Result<Listed, SourceFailure> {
 /// each file from disk. An archive is opened on the first read and stays open for the later
 /// reads, so its header is read once per source; a `.7z` is decompressed whole on that first
 /// read and held under a permit for its whole decompressed size until the source is dropped
-/// or its permit handed on (`into_permit`), a cancelled run's taken without waiting for room
-/// (`MemoryBudget::charge`). A `.7z` that `compile` keeps from its check to its
+/// or its permit handed on (`into_permit`); in a cancelled run the permit is taken without
+/// waiting for room (`MemoryBudget::charge`). A `.7z` that `compile` keeps from its check to its
 /// tasks (`validation::keeps_archive`) is read by both through the one source; any other
 /// export's tasks read through a source of their own.
 ///

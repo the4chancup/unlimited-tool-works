@@ -1,5 +1,6 @@
-//! The Compile button: a click reported on release, disabled while a run is in
-//! flight, and the run a click starts.
+//! The Compile button: a click reported on release, Cancel while a compile
+//! runs, disabled while the DpFileList upgrade runs, and the run a click
+//! starts.
 
 use super::*;
 
@@ -112,4 +113,99 @@ fn a_compile_click_through_the_tool_starts_a_run() {
         tool.run_log.texts(),
         tracer_compile_log(root, "egg Midcup Tracer")
     );
+}
+
+// TC-GUI-03
+// TC-GUI-13
+#[test]
+fn a_press_on_cancel_released_after_the_run_ends_starts_nothing() {
+    // A folder of the test's own: a release that started a compile would run it there.
+    let temp = sandbox("view_cancel_release");
+    let root = temp.path();
+    install_pes(root);
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let (release_run, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until);
+    let mut window = Headless::new();
+    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let target = centre(button(&nodes, "Cancel"));
+    window.frame(press(target), |ui| tool.view(ui, &ctx));
+    // The run ends while the press is held: the release lands on the button
+    // as it then reads, Compile.
+    release_run.send(()).unwrap();
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    assert!(
+        labeled(&nodes, "Compile"),
+        "premise: the button reads Compile"
+    );
+    window.frame(release(target), |ui| tool.view(ui, &ctx));
+    assert!(
+        !tool.run_log.is_running(),
+        "a press on Cancel released on Compile started a run"
+    );
+}
+
+// TC-GUI-13
+#[test]
+fn a_cancel_through_the_tool_stops_its_compile() {
+    let temp = sandbox("view_cancel_compile");
+    let root = temp.path();
+    install_pes(root);
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    let target = centre(button(&nodes, "Compile"));
+    window.frame(press(target), |ui| tool.view(ui, &ctx));
+    window.frame(release(target), |ui| tool.view(ui, &ctx));
+    assert!(
+        tool.run_log.is_running(),
+        "premise: the click started a compile"
+    );
+    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    assert!(
+        tool.run_log.is_running(),
+        "premise: the compile is still running"
+    );
+    let at = centre(button(&nodes, "Cancel"));
+    window.frame(press(at), |ui| tool.view(ui, &ctx));
+    window.frame(release(at), |ui| tool.view(ui, &ctx));
+    assert!(
+        tool.run_log.cancelled(),
+        "the click reached the compile's Cancel"
+    );
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    assert_eq!(
+        tool.run_log.texts().last().map(String::as_str),
+        Some("Warning - The run was cancelled")
+    );
+    assert!(
+        !holds_cpk(&root.join("output")),
+        "the output folder holds a CPK"
+    );
+    assert!(
+        !root.join("PES/download/4cc_99_test.cpk").exists(),
+        "the run's CPK was not installed"
+    );
+}
+
+/// Whether `folder` holds a `.cpk` file anywhere below it.
+fn holds_cpk(folder: &Path) -> bool {
+    fs::read_dir(folder)
+        .map(|entries| {
+            entries.filter_map(|entry| entry.ok()).any(|entry| {
+                let path = entry.path();
+                (path.is_dir() && holds_cpk(&path))
+                    || path.extension().is_some_and(|ext| ext == "cpk")
+            })
+        })
+        .unwrap_or(false)
 }
