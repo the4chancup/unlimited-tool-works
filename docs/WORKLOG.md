@@ -204,10 +204,12 @@ each line saying what it waits on.
   the minimum of three cards, where VTLEditor counts them, and five fixture gaps; one slice fixes them
   all next (`fix`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
   what it writes has been seen in game on PES 2019 only, so a read-back on PES 2021 comes next.
-- The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), and
-  their tests are merged (`tests`); Astra's round over them is running (`A1fmdlsurv`).
 
 **Started, paused** (what waits on the maintainer is named in its item)
+
+- The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), and
+  their tests are merged (`tests`). Astra's round over them is ruled, ending its loop (`A1fmdlsurv`):
+  21 test gaps, copies and wrong comments, which one slice fixes (`a1fix`), not briefed yet.
 
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
@@ -3803,7 +3805,7 @@ and no phase closes with one outstanding.
     reading (not run), the two collide and the face fails to compile. No real export holds the pair:
     of the 7950 `.fmdl` files the file index knows outside this repository's trees, the one beside a
     `.mtl` of its stem with no `.model` is a ball experiment (`.tmp/lead/fmdl_mtl_census.py`)
-- [~] **FMDLSURV** the survivors of `fmdl`'s whole-crate mutation run, ended 2026-12-18 08:44 at
+- [/] **FMDLSURV** the survivors of `fmdl`'s whole-crate mutation run, ended 2026-12-18 08:44 at
   `605b16228` (`mutants.rolling/fmdl/result.json`): 40 missed, nine of them timeouts. Sorted and
   answered as `TCSURV`'s. The crate had no survivor left at its convergence of 2026-09-27; 36 of these
   are the extra kinds added since (`normalize` and `order`, then `call`), which no earlier run of it made
@@ -3811,8 +3813,8 @@ and no phase closes with one outstanding.
     survivor its bucket with its evidence (`4cc-studio-temp/fmdlsurv/.tmp/fmdlsurv_{a,b}.findings.md`),
     and the lead ruled them (`.tmp/lead/fmdlsurv_rulings.md`). 27 get a test. Seven are caught already:
     each hangs its test. Six leave with their code: a write of zeros over zeros, and the split's
-    fallback for when nothing fits a component. Only a position copied over 63000 times with one bone
-    mapping reaches that fallback, which becomes an error
+    fallback for when nothing fits a component. Only positions copied thousands of times reach that
+    fallback (sets past 63000 vertices on one face's corners together), which becomes an error
   - [x] **tests** [after sort] the tests and the code that goes, in two slices on SWE-2 Flash Medium,
     each brief in its worktree under `4cc-studio-temp/sk_<slice>/.tmp/`
     - [x] **fmdlsurv1** 2026-12-18 (`764ac43e9`, the slice `0946a6265`): the reading and writing of the
@@ -3829,8 +3831,16 @@ and no phase closes with one outstanding.
       the decode tests' coincident pair into helpers. The lead's rerun: each of the fourteen wrong
       versions failed its test, `fmdl`'s 223 tests pass, clippy and fmt clean
       (`4cc-studio-temp/sk_fmdlsurv2/.tmp/perturb_lead.out`)
-  - [~] **A1fmdlsurv** [after tests] Astra's round over the slices and the code that goes: from 02:46
-    on 2026-12-19 in `4cc-studio-temp/review_a1fmdlsurv` at `ea70ae4ed` (`.tmp/a1fmdlsurv.md`)
+  - [x] **A1fmdlsurv** 2026-12-19, Astra's round over the slices and the code that goes, ruled
+    (`4cc-studio-temp/review_a1fmdlsurv/.tmp/duck_rulings.md`): 21 accepted, none reach (a), so
+    Astra's loop ends. Nine tests pass on a likely wrong version (the climb bypassed or stopped short,
+    UV offsets `[0, 0, 8, 8]`, skinning copied onto coincident vertices, v at one precision, a header
+    lowercased whole, the base texture found by name, payloads left unsorted, one string reference),
+    seven copy setup or cost far more than their case (20,004 faces to part two), and five sentences
+    are wrong (the rulings' "slow, not hangs" for B2 and B4, three comments, a face count)
+  - [ ] **a1fix** [after A1fmdlsurv] the 21 rulings in one slice with no round of its own (a loop's
+    closing fixes), its `perturb_check` list naming each concern's wrong version, and whether the
+    tests answering B2 and B4 fail within seconds on them rather than hang
   - [ ] **pesfallback** [after tests] `pes_model`'s split has the same fallback for when nothing fits a
     component: it becomes the same error when that crate's survivors are answered, so that the two
     splits refuse alike
@@ -10132,10 +10142,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           give `cards: 1` in place of `a_positions: 1`, so a medal's free A within his colour costs a
           card the special gives back and counts toward the minimum of three as in VTLEditor; the
           Coverage rows and the organizer's page say so (DECISIONS 2026-12-19). `aatf`'s 451 tests pass
-        - [ ] **fixtures** the five fixture gaps and a fixture for `mincards` (a medal with a free A
-          within his colour and two non-trick cards passes), on SWE-2 Flash Medium, its `perturb_check`
-          list built from the data block (each value VTL11 held differently set back, each list entry
-          dropped, each tier taken off each special)
+        - [~] **fixtures** the five fixture gaps and a fixture for `mincards` (a medal with a free A
+          within his colour and two non-trick cards passes), its `perturb_check` list built from the
+          data block (each value VTL11 held differently set back, each list entry dropped, each tier
+          taken off each special; 148 wrong versions in six groups). On SWE-2 Flash Medium from 03:03 on
+          2026-12-19 in `4cc-studio-temp/sk_vtl12ffix2` (brief `.tmp/brief_vtl12ffix2.md` there). Its
+          merge waits for the maintainer's answer on the questions card `fixtures-by-hand-split` (the
+          code a sidekick writes from the lead's outcomes and wrong versions); if no, the lead writes
+          them. Its `mincards` group is also `mincards`' red run, which its commit lacked
       - [ ] **A1vtl12f** [after fix] the tier 2 paid round on Astra, over the ruleset, its fixtures and
         the fix
     - [ ] **parity** the data block against VTLEditor's checker on PES 2021 saves; among its cases a
