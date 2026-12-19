@@ -57,6 +57,9 @@ each line saying what it waits on.
 - Astra's second round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
+- PES 2021 has no White skin: the Compiler, the Save editor and a Team TOML import now treat
+  `"white"` there as a skin the version lacks (`skin0fix`), and its first review round is under way
+  (`S1skin0fix`).
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round ruled (`S1cancelstop`), its fixes merged (`cancelstopfix`) and its second round under way (`S2cancelstop`),
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -3916,8 +3919,8 @@ and no phase closes with one outstanding.
   Compiler grid's sweep bar (`cells.rs`, `paint_sweep`) and of the bottom dock's grip (`dock.rs`,
   `paint_grip`), each `height / 2.0` made `*` or `%`. `*` asks for 4, which egui clamps to half the height
   when it draws (`epaint`'s `RoundedRect::new`), so only the shape shows it; `%` asks for 0, square ends.
-  Answered by the lead: the tests' finders of the bar and the grip assert the drafts' `border-radius: 1px`
-  on each shape found. All four wrong versions fail them (`tend perturb_check
+  Answered by the lead: the tests' finders of the bar and the grip assert the drafts' 1px corner radius on
+  each shape found. All four wrong versions fail them (`tend perturb_check
   .tmp/lead/perturb_3e75surv.py`, its log beside it); `export_grid`'s 126 and `studio_core`'s 727 lib
   tests pass, clippy and rustfmt clean
   - [ ] **S1ck3e75** its SWE-2 round, joined to the next round over `export_grid`'s or `studio_core`'s tests
@@ -10387,7 +10390,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           Medium, 09:54 to 10:31 in `4cc-studio-temp/sk_skin0fix`, landed first time, its twelve wrong
           versions red. One test's tolerated refusals gained `UnknownLabel`: a PES 21 fixture player
           stores skin 0, which a patch of his own settings now carries as `"white"`
-          - [ ] **S1skin0fix** its SWE-2 round (shipped code), over `a3bf13fb5`
+          - [~] **S1skin0fix** its SWE-2 loop's first round (shipped code), over `a3bf13fb5`, in
+            `4cc-studio-temp/review_s1skin0fix` at `25a58a504`, rulings in its `.tmp/duck_rulings.md`. Two
+            parts on Flash Max, both started 2026-12-19 11:06 (citation audit 0 new): the library
+            (`.tmp/s1skin0fix_a.md`) and the tools with the docs (`.tmp/s1skin0fix_b.md`)
     - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is
