@@ -55,8 +55,8 @@ each line saying what it waits on.
   of real files allowed them (`s2panicfixfix`); the third round is ruled, ending the SWE-2 loop
   (`S3panicfix`), and Astra's round is owed.
 - Astra's second round over the tests and exclusions that answer `export_grid`'s survivors is ruled
-  (`A2egsurv`): the detail window's pin and place still differ from the draft, and its fixes
-  come next, then a third round.
+  (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
+  the draft. A third Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
@@ -3866,13 +3866,17 @@ and no phase closes with one outstanding.
     points left of the draft's, which sits on the grid's right edge (the first round read the draft's
     place against the grid, not the whole view). The rest are tests that compare with the constant
     they test, looser checks, copied setup and wrong comments
-  - [ ] **egsurvfix2** [after A2egsurv] the second round's fixes, one slice: the pin with no border, the
-    window opening on the grid's right edge just under its title row (the Compiler's draft, measured; the
-    Export upgrader's draft moved there, DECISIONS 2026-12-19), and the tests reading the draft's numbers.
-    Briefed (`.tmp/lead/brief_egsurvfix2.md`, wrong versions `.tmp/lead/perturb_egsurvfix2.py`); it
-    starts once PES 2021 is closed. Its review runs `tend clones --diff` over the tests, the copied
-    setup having come back twice
-  - [ ] **A3egsurv** [after egsurvfix2] Astra's third round, owed by the second's two real inputs
+  - [x] **egsurvfix2** [after A2egsurv] 2026-12-19 (`42bb2bf87`, the slice `e022ea3c7`), on SWE-2 Flash
+    Medium: the pin shows no border, and the window opens on the grid's right edge under its title row.
+    The lead's review added two checks the slice left out: where a cell scrolled in from the left lands
+    (egui's item spacing, 8, before the outline's 2, which the brief had missed), and the pin's place in
+    the title bar, an assertion the slice had removed. Each of the twelve wrong versions failed its test
+    (`.tmp/lead/perturb_egsurvfix2.log`), the pin's place too by hand; the crate's 126 tests pass, clippy,
+    fmt and `tend clones --diff` clean; the line-pinned exclusions moved with the lines. The place is the
+    Compiler's draft, measured; the Export upgrader's draft moved there (DECISIONS 2026-12-19). Brief
+    `.tmp/lead/brief_egsurvfix2.md`
+  - [ ] **A3egsurv** [after egsurvfix2] Astra's third round, owed by the second's two real inputs, over
+    `egsurvfix2`, in the lead's queue of Astra rounds
 - [x] **TCSURV** 2026-12-19, closed with `a1tcsurvfix`: the survivors of `team_compiler`'s whole-crate mutation run of 2026-12-17 to 12-18, at
   `a57457089` (`mutants.rolling/team_compiler/result.json`, ended 08:05): 97 missed, one of them a timeout.
   Sorted and answered as `EGSURV`'s. It replaces `08AECSURV`'s part in this crate. The run before it, of
