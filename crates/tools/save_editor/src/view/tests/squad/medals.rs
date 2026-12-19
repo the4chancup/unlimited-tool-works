@@ -34,7 +34,8 @@ fn row_top(nodes: &[accesskit::Node], slot: usize, name: &str) -> f64 {
 }
 
 /// Each drawn row's Pos cell carries its roster slot's medal outline —
-/// the cell shrunk 1, 1, 1 and 2, stroked 1.5 inside in the tier's
+/// the cell inset 1 at the left, top and right and 2 at the bottom,
+/// stroked 1.5 inside in the tier's
 /// colour — or none for `None`; `rows` is `(slot, display name, medal)`
 /// per drawn row and `when` names the step in the messages.
 fn assert_pos_outlines(

@@ -419,7 +419,8 @@ pub(crate) struct SaveView {
     /// thread such a run made one wheel notch over a stat box cost over
     /// 100 ms.
     cards: abilities::Cards,
-    /// The pitch badges' medal letters per roster slot, computed on a
+    /// The medal per roster slot that outlines the pitch badges and the
+    /// Squad table's Pos cells, computed on a
     /// worker thread for a `MedalKey`: the last answer with its key and
     /// the run in flight. `player_tier` runs again only when the key
     /// differs, not on every frame.
@@ -516,7 +517,8 @@ pub(crate) struct BadgeKey {
     ruleset: String,
 }
 
-/// What the pitch badges' medal letters were computed for: the Cards
+/// What the medals of the pitch badges and the Squad Pos cells were
+/// computed for: the Cards
 /// left badge's `BadgeKey` minus the selection — a change of the open
 /// save (`Session::revision`), of the team or of the ruleset recomputes
 /// them. Until the new ones land, the badges draw the kept ones if only

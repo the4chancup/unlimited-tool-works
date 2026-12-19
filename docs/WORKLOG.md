@@ -206,8 +206,8 @@ each line saying what it waits on.
 - The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
   the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
   draft (`sqclearlook`); their SWE-2 round is owed. The Pos cell outlined in a medal tier's colour is
-  merged (`sqmedal`), its SWE-2 round ruled (`S1sqmedal`), its fixes next (`sqmedalfix`), then Astra's round
-  (`A1sqmedal`).
+  merged (`sqmedal`), its SWE-2 round ruled (`S1sqmedal`) and its fixes made (`sqmedalfix`); Astra's
+  round (`A1sqmedal`) is next.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
   ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
@@ -2744,7 +2744,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             3 of 5 accepted, so the loop ends. A test helper made public that nothing outside its module
             calls, four docs naming the pitch as the medals' only reader, and the outline's corner radius
             written as a number, which the corner-radius gate does not read in that form
-            - [ ] **sqmedalfix** the three fixes and the nit, the lead's
+            - [x] **sqmedalfix** 2026-12-19, the lead's, with this line's commit: `current_medal_key` private
+              again, the shared medals' docs and log lines name both screens, the outline takes the
+              theme's corner radius, and the test helper's doc names the inset's sides. No test pins
+              the radius: a number written there is the corner-radius gate's to refuse (`radiusgate`).
+              The medal tests (9) pass, clippy and fmt clean
             - [ ] **A1sqmedal** Astra's round, owed since the Save editor writes the member's save, over
               `sqmedal` and `sqmedalfix` (Astra's queue)
           - [ ] **radiusgate** `scripts/gates/corner_radius.py` reads the painter's radius argument too

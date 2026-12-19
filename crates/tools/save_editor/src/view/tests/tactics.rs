@@ -4063,7 +4063,7 @@ pub(super) fn medal_colour(medal: team_widgets::tactics::Medal) -> egui::Color32
 
 /// The `MedalKey` a frame of `view` asks the medals for: the session's
 /// revision, the selected team and the active ruleset.
-pub(super) fn current_medal_key(view: &SaveView) -> MedalKey {
+fn current_medal_key(view: &SaveView) -> MedalKey {
     let team = match view.selected {
         Some(Selection::Team(id)) | Some(Selection::Player(id, _)) => id,
         None => panic!("a team is selected"),

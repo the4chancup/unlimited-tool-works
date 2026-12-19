@@ -1042,7 +1042,7 @@ pub(super) fn show(
                     pos_cell.min + egui::vec2(1.0, 1.0),
                     pos_cell.max - egui::vec2(1.0, 2.0),
                 ),
-                2.0,
+                ui.visuals().widgets.noninteractive.corner_radius,
                 egui::Stroke::new(1.5, medal.colour(palette(ui.visuals()))),
                 egui::StrokeKind::Inside,
             );
