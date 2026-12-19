@@ -27,12 +27,14 @@ fn many_findings_scroll_inside_a_window_that_stays_on_screen() {
         .collect();
     let (_, mut drawn) = scene.click(at.label);
     // The window grows into its findings' height a frame at a time: draw until its
-    // rect stops changing, bounded so a window that never settles fails.
-    let mut previous = window_rect(&drawn);
+    // rect stops changing, bounded so a window that never settles fails. The theme's
+    // fill is read once: `dark()` builds a context per call.
+    let panel = dark().panel_fill;
+    let mut previous = window_rect_filled(&drawn, panel);
     let mut settled = false;
     for _ in 0..30 {
         let next = scene.idle();
-        let rect = window_rect(&next);
+        let rect = window_rect_filled(&next, panel);
         if rect == previous {
             drawn = next;
             settled = true;

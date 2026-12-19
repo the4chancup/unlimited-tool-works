@@ -584,7 +584,8 @@ pub(crate) fn paint_sweep(
 
 /// The text colour on `fill`: a soft dark grey on a light fill, a soft light grey on a dark
 /// one, whatever the theme. The threshold is 125, not the usual 140: the error red weighs 130
-/// and reads poorly under light text, and no other fill lies between.
+/// and reads poorly under light text. Every other fill is a theme colour or a Sizes blend
+/// between two of them, and a blend weighs between its ends' weights, none near 125.
 fn text_colour(fill: Color32, visuals: &egui::Visuals) -> Color32 {
     let colours = palette(visuals);
     let weight =
