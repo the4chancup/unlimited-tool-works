@@ -54,8 +54,6 @@ each line saying what it waits on.
   (`S2panicfix`), 5 of 11 accepted, four on a real input, and its fixes are merged where a census
   of real files allowed them (`s2panicfixfix`); the third round is ruled, ending the SWE-2 loop
   (`S3panicfix`), and Astra's round is owed.
-- The citation audit's new flags (`CITFLAGS`): every slice is merged but the split of EU-GUI-11,
-  which runs (`citfixeu11`).
 - Astra's round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A1egsurv`) and its fixes are merged (`egsurvfix`); a second Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
@@ -11329,30 +11327,14 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to the maintainer's questions page, and an issue that waits on one
 points there.
 
-- [~] **CITFLAGS** open: the citation audit, run 2026-12-18 22:06 for the first time since
-  2026-12-12 although the runbook asks for it before every review round over code, lists 80 new
-  flags (`snap.out/citations.md`): most in `team_compiler`'s and `export_upgrader`'s tests, the
-  rest in `save_editor`, `studio_core` and `export_grid`. All 80 are ruled, 78 accepted and 2
-  rejected, each row's reason naming its fix (`scripts/gates/citation_rulings.md`, 2026-12-18), and the
-  audit then reads 0 new. `a1tcsurvfix` makes the eight fixes Astra named; the rest are slices of
-  their own, each widening scenarios with the cases their tests check, adding the scenarios a row
-  names, and dropping the citations of tests of a look or of nothing the window shows:
-  - [x] **citfixtc** 2026-12-19, merge `34e72f002`: `team_compiler`'s 34 others, eight GUI scenarios
-    and TC-MOD-29 widened, TC-GUI-36 new for the Launch PES button, ten citations dropped; the lead
-    reworded two clauses and widened TC-GUI-12 with the one flag the merge raised. TC-GUI-17, the
-    manual launch in the game, is unproven now: only those tests' citations counted it proven, and
-    its in-game check was never logged. The audit then read 0 new
-  - [x] **citfixeu** 2026-12-19, merge `2d823c194`: `export_upgrader`'s 26, EU-GUI-01, -07, -08 and
-    -11 widened, EU-GUI-13 new for the detail window's From and To, one citation dropped; the lead
-    reworded the clauses that used the code's names and moved the gloves test to EU-GUI-13 too
-  - [~] **citfixeu11** EU-GUI-11 split: what a double-click or the old-folder button opens moves to a
-    new EU-GUI-14, its seven tests citing it; on SWE-2 Flash Medium, running from 02:02 on 2026-12-19 in
-    `4cc-studio-temp/sk_citfixeu11`. Each clause added to EU-GUI-11 on 2026-12-19 dropped
-    other tests of it under the audit's bar, three after the last, so the scenario had grown too long
-    to read against one test (rows `b28c4fc5b155a302` and the two after it)
-  - [x] **citfixrest** 2026-12-19, in `citfixeu`'s merge: `save_editor`'s, `studio_core`'s and
-    `export_grid`'s 13, SE-GUI-114 new for the Squad selection's cells apart, TC-GUI-09 widened, six
-    citations dropped, ST-BAR-03's one rejected
+- [x] **CITFLAGS** 2026-12-19, last merge `39121aacd`: the citation audit's 80 new flags of
+  2026-12-18, and the 7 its fixes raised, ruled (`scripts/gates/citation_rulings.md`) and fixed in
+  four slices (`citfixeu`, `citfixrest`, `citfixtc`, `citfixeu11`) and `a1tcsurvfix`: scenarios
+  widened with the cases their tests check, EU-GUI-13, EU-GUI-14, SE-GUI-114 and TC-GUI-36 new
+  (EU-GUI-14 split from EU-GUI-11, which had grown too long to read against one test), the
+  citations of tests of a look or of nothing the window shows dropped. The audit reads 0 new.
+  TC-GUI-17, the manual launch in the game, is unproven now: only its tests' citations counted it
+  proven, and its in-game check was never logged
 - [ ] **FIXDUP** the rulesets' fixture files copy the same tests: `apply_tier_then_check` and the
   team-legalizing skeleton stand in nine files under `crates/libs/aatf/src/fixtures/` (`tend clones
   --diff b955fac71` in `sk_vtl12ffix`, 48 copies the VTL12 Friendlies file repeated), against
