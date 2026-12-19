@@ -317,7 +317,7 @@ fn a_face_cells_window_shows_its_paths_and_the_label_s_the_output() {
     from_over_to(&nodes, "old_exports/co Spring", "exports/co Full Spring");
 }
 
-// EU-GUI-11
+// EU-GUI-14
 #[test]
 fn a_double_click_opens_the_old_path() {
     let mut w = open("detail_double_click", PesVersion::Pes21);
@@ -364,7 +364,7 @@ fn a_double_click_opens_the_old_path() {
     );
 }
 
-// EU-GUI-11
+// EU-GUI-14
 #[test]
 fn each_kind_of_cell_opens_its_old_path_on_a_double_click() {
     // A worn cell opens its folder, the Note cell selects the Note, a
@@ -413,7 +413,7 @@ fn each_kind_of_cell_opens_its_old_path_on_a_double_click() {
     );
 }
 
-// EU-GUI-11
+// EU-GUI-14
 #[test]
 fn a_player_cell_with_no_face_folder_opens_nothing() {
     // Slot 06 alone wears `Boots/k0430 - Crocs`, which moves into his folder:
@@ -445,7 +445,7 @@ fn a_player_cell_with_no_face_folder_opens_nothing() {
     assert_eq!(*opened.lock().unwrap(), vec![], "the archive's cell");
 }
 
-// EU-GUI-11
+// EU-GUI-14
 #[test]
 fn the_old_folder_button_hands_the_file_manager_the_export() {
     let mut w = open("detail_old_folder_button", PesVersion::Pes21);
@@ -806,7 +806,7 @@ fn a_folder_that_merges_with_no_file_copied_still_names_his_folder() {
     );
 }
 
-// EU-GUI-11
+// EU-GUI-14
 #[test]
 fn a_kit_the_note_alone_gives_selects_the_note() {
     // `co Spring` has no kit config or texture: its K1 is the Note's line
@@ -859,7 +859,7 @@ fn an_archive_exports_label_says_it_was_extracted() {
     );
 }
 
-// EU-GUI-11
+// EU-GUI-11, EU-GUI-14
 #[test]
 fn a_kit_cell_shows_its_inputs_and_opens_the_first() {
     let config = kit_config();
@@ -1249,7 +1249,7 @@ fn the_left_out_cell_shows_each_path_and_opens_nothing() {
     );
 }
 
-// EU-GUI-11
+// EU-GUI-14
 #[test]
 fn an_archive_export_s_kit_cell_selects_the_archive() {
     let mut w = open("detail_kit_archive", PesVersion::Pes21);
