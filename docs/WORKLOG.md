@@ -201,7 +201,7 @@ each line saying what it waits on.
   all next (`fix`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
   what it writes has been seen in game on PES 2019 only. The PES 2021 read-back's first in-game run
   read nothing: Windows showed a single 640x480 display, the 4K monitor most likely in standby
-  (`readback`). It and the tactics run (`tactics`) go next on the virtual monitor, once the fix slices end.
+  (`readback`). It and the tactics run (`tactics`) go next on the virtual monitor, now that no fix slice runs.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
   ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
@@ -221,7 +221,9 @@ each line saying what it waits on.
 
 - The survivors of `fmdl`'s whole-crate mutation run are sorted and ruled (`FMDLSURV`, `sort`), and
   their tests are merged (`tests`). Astra's round over them is ruled, ending its loop (`A1fmdlsurv`):
-  21 test gaps, copies and wrong comments, which one slice is fixing (`a1fix`).
+  21 test gaps, copies and wrong comments, whose fixes are merged (`a1fix`). `pes_model`'s split
+  will refuse a mesh that nothing fits, as `fmdl`'s now does, once that crate's survivors are
+  answered (`pesfallback`).
 
 - The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
@@ -2762,10 +2764,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             reads the radius the painter's and `RectShape`'s calls take as their second argument, across
             the lines a call breaks over, 0 passing for square fills: the control for `S1sqmedal-5`. It
             found two more, the bar that sweeps a compiling cell and the bottom dock's grip, both 1 point on a line
-            2 points high, as their drafts' `border-radius: 1px`: lines with round ends, so each is now
+            2 points high, as their drafts draw them: lines with round ends, so each is now
             written as half its line's height. Six wrong versions of the change each failed its tests
             (`.tmp/lead/perturb_radiusgate.py`), which pass on Windows and in WSL; clippy and fmt clean.
-            No review round: a later change to a gate gets one only after a wrong result in real use
+            No review round: a later change to a gate gets one only after a wrong result in real use.
+            Its page check then failed the checkpoint on `49ebddbe` (2026-12-19 05:16): this line
+            quoted the drafts' CSS radius, and the roadmap page carries the worklog's text. The line
+            no longer quotes it; a slip met once, so the gate is unchanged
         - [x] **sqclear** the build: a click on the table's empty space clears the selection (the maintainer,
           2026-12-12; the plan's bullet "Clearing the selection", DECISIONS 2026-12-12). Drafted (`SQ.none`, the
           scroller's `onmousedown`, `squadKey`, `squadCopy`, `squadPaste`); `.tmp/lead/squad_empty_click_probe.py`
@@ -3933,11 +3938,15 @@ and no phase closes with one outstanding.
     lowercased whole, the base texture found by name, payloads left unsorted, one string reference),
     seven copy setup or cost far more than their case (20,004 faces to part two), and five sentences
     are wrong (the rulings' "slow, not hangs" for B2 and B4, three comments, a face count)
-  - [~] **a1fix** [after A1fmdlsurv] the 21 rulings in one slice with no round of its own (a loop's
-    closing fixes), its `perturb_check` list naming each concern's wrong version, and whether the
-    tests answering B2 and B4 fail within seconds on them rather than hang. One SWE-2 Flash Medium
-    slice since 04:57 in `4cc-studio-temp/sk_a1fix` (brief `.tmp/brief_a1fix.md` there); the brief names
-    each wrong version and the slice writes the list, which the lead reads against the concerns
+  - [x] **a1fix** 2026-12-19 (`46103836d`, merge `1c4776419`), the 21 rulings in one SWE-2 Flash Medium
+    slice with no round of its own (a loop's closing fixes). The climb's test swaps two bones along X
+    and asserts the exact partition. The coincident-vertex cases part two faces on a 33-bone grid, in
+    place of 20,004 faces, and compare each emitted bone mapping with its source's. The other tests
+    get the input that tells each wrong version apart. B2 and B4 fail in under 0.1 s, no hang. The
+    lead's rerun: the slice's 16 wrong versions and the lead's one more (the first vertex's bone
+    indices copied at emit) each failed its test's own assertion, `fmdl`'s 233 tests pass, clippy, fmt,
+    the pinned exclusions and `tend clones --diff` clean (`.tmp/lead/checks_a1fix.log`). The lead
+    corrected one comment (the v pair's gap, 2^-12, is under half the step between halves at 1.0)
   - [ ] **pesfallback** [after tests] `pes_model`'s split has the same fallback for when nothing fits a
     component: it becomes the same error when that crate's survivors are answered, so that the two
     splits refuse alike
