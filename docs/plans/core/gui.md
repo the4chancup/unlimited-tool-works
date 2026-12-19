@@ -986,6 +986,10 @@ calling `egui::Context::request_repaint_after`. It is GUI-neutral like the match
 in `architecture.md` "Tool plugin interface", but takes a delay; the feed's own stays `Fn()`,
 since a publish always wants the next frame.
 
+The shell offers the callback on every frame, and only the first installs it, rather than
+installing it once where the window is created: that code runs only with a real window, which
+no test opens, while a test's frames run the same frame code as the window's (ST-TTL-04).
+
 `ToolContext::emit` calls the callback with no delay after each send, on every sink
 `with_events` makes. The next frame's `tick` then drains the event whichever view is drawn, or
 none while the window is hidden, so a compile behind the Save editor's view still ends its
@@ -1918,10 +1922,11 @@ ST-TTL-03   GIVEN the window focused, two stub tools, the second's view active, 
             THEN the emit requests a repaint, and the next frame's tick drains the event into
                  the first tool's state (its activity ended, the title the second's idle one) without its
                  view being drawn
-ST-TTL-04   manual  GIVEN the built window on Windows, focused, with the Compiler's view active
-            WHEN a compile is started and nothing is touched until it ends
-            THEN its end shows with no input: the run's activity is gone from the status bar,
-                 and the title is the idle one
+ST-TTL-04   GIVEN the shell past its first frame, and a run's ToolContext sink made before it
+            WHEN the run emits an event on its own thread, then asks for a frame in 2 s, and no
+                 frame runs
+            THEN egui is asked for a frame at once, then for one in 2 s: the shell installs the
+                 window's wake itself, so an idle window shows a run's end
 ```
 
 **Help**

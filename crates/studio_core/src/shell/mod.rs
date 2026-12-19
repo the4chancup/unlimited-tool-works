@@ -740,6 +740,16 @@ impl StudioApp {
 
 impl eframe::App for StudioApp {
     fn logic(&mut self, egui_ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // The wake asks for a frame when a run's event or end arrives with no input, so an
+        // idle window still shows it. It is offered on every frame, as a test's frames reach
+        // it too, and only the first installs it. The context's clones share the wake slot,
+        // so a run's `with_events` sink made before the first frame still wakes the window.
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let egui_ctx = egui_ctx.clone();
+            self.ctx
+                .set_wake(move |delay| egui_ctx.request_repaint_after(delay));
+        }
         // The setting, never the system's theme, decides. It is applied once per change, so a
         // change is live at the next frame.
         let common = self.ctx.common();
@@ -1083,11 +1093,6 @@ pub fn run_gui(mut app: StudioApp) -> anyhow::Result<Option<PathBuf>> {
             #[cfg(windows)]
             taskbar::set_relaunch(creation);
             crate::theme::install(&creation.egui_ctx);
-            // The context's clones share the wake slot, so a `with_events` sink made before
-            // the window exists still wakes it.
-            let egui_ctx = creation.egui_ctx.clone();
-            app.ctx
-                .set_wake(move |delay| egui_ctx.request_repaint_after(delay));
             Ok(Box::new(app))
         }),
     )

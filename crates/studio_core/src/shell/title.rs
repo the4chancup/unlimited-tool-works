@@ -344,4 +344,38 @@ mod tests {
         );
         assert_eq!(calls[0].views(), 0, "the first stub's view was not drawn");
     }
+
+    // ST-TTL-04
+    #[test]
+    fn a_runs_event_with_no_input_asks_the_window_for_a_frame_at_once() {
+        let Shell {
+            mut app, ctx, _dir, ..
+        } = shell();
+        let egui_ctx = test_context();
+        // The run's sink is made before the first frame, as the sink of a run started
+        // with the window can be.
+        let (events_tx, _events_rx) = unbounded();
+        let run_ctx = ctx.with_events(events_tx);
+        frame(&egui_ctx, &mut app, Vec::new(), true);
+        // The frame's own requests are left out: only what the emit asks is read.
+        let requested = Arc::new(std::sync::Mutex::new(Vec::new()));
+        egui_ctx.set_repaint_observer({
+            let requested = Arc::clone(&requested);
+            move |info| requested.lock().unwrap().push(info.delay)
+        });
+
+        // The run emits on its own thread while no frame runs, then asks for a frame
+        // at a deadline of its own.
+        std::thread::spawn(move || {
+            run_ctx.emit(envelope());
+            run_ctx.request_repaint_after(Duration::from_secs(2));
+        })
+        .join()
+        .unwrap();
+        assert_eq!(
+            requested.lock().unwrap().as_slice(),
+            [Duration::ZERO, Duration::from_secs(2)],
+            "the emit asked egui for a frame at once, the deadline with its delay"
+        );
+    }
 }

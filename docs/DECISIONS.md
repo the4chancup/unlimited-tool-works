@@ -22700,3 +22700,15 @@ ones within his colour included (`cardsSwappedForAPositions`), and its checks st
 silent (the entry of 2026-12-18). With `a_positions: 1`, the free A counted for nothing, so a medal
 VTLEditor passes failed ours. The schema says it without a new field or a custom check.
 Plan: `aatf_rules.md` "Coverage of the VTL12 Friendlies rules" edited; worklog `REL010/VTL12F/fix`.
+
+## 2026-12-19 — studio_core — the shell installs the window's wake from its frames, and ST-TTL-04 is a test
+Decision: the shell offers the repaint wake to its `ToolContext` on every frame, and only the first
+call installs it; `run_gui`'s app creator no longer installs it. ST-TTL-04 is no longer manual: a
+test drives a frame, emits from a run's thread with no frame after, and reads egui's repaint requests.
+Why: installed in the creator, the wake ran only with a real window, so its one check was manual, and
+a manual run hardly shows it. A compile repaints the window once a second by itself, the sidebar
+looks for a running PES every five seconds, and a due update check wakes the window too, so a run's
+end showed with or without the wake. The one run that repaints nothing by itself, the Compiler's
+DpFileList upgrade, needs an install holding an outdated `DpFileList.bin`. From the frame, every
+shell test reaches the wake, and the test reads what the window would be asked.
+Plan: `core/gui.md` "Event wiring" and ST-TTL-04 edited; worklog `MUTCORE/a2mutcorefix/ttl04tool`.

@@ -378,14 +378,12 @@ impl ToolContext {
         &self.settings
     }
 
-    /// Installs the repaint waker; `run_gui` calls it inside the window's creator closure, on
-    /// the context it already holds. A second call is a no-op. Public so a tool's tests can
-    /// install one that records the delays the tool asks for.
+    /// Installs the repaint waker; the shell calls it on every frame with the window's
+    /// context, so only the first call installs one and a later call is a no-op. Public so a
+    /// tool's tests can install one that records the delays the tool asks for.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_wake(&self, wake: impl Fn(Duration) + Send + Sync + 'static) {
-        if self.wake.set(Wake(Box::new(wake))).is_err() {
-            debug!("a repaint wake is already installed");
-        }
+        self.wake.get_or_init(|| Wake(Box::new(wake)));
     }
 
     /// Asks the GUI for a frame after `delay`: a tool's own deadlines (timers it checks in

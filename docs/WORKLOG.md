@@ -203,9 +203,9 @@ each line saying what it waits on.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
   ruled (`A1mutcore`) and its fixes are merged (`a1mutcorefix`); its second round over them is
-  ruled (`A2mutcore`), with one real input, so its fixes are being made (`a2mutcorefix`), the status
-  bar's and the settings menu's first (`fixshell2`), and a search looks for a background run that can
-  show the window's idle wake (`ttl04tool`); Astra's third round follows them.
+  ruled (`A2mutcore`), with one real input, so its fixes are being made (`a2mutcorefix`). The status
+  bar's and the settings menu's are merged (`fixshell2`), and the window's idle wake has a test in
+  place of its manual check (`ttl04tool`); Astra's third round follows the rest.
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
@@ -3725,7 +3725,8 @@ and no phase closes with one outstanding.
       pass is kept by the scroll area, and the jump stays pending until the rows are drawn. The lead's
       rerun: each of the eleven wrong versions failed its test, the help window's 82 and the sidebar's 67
       tests pass, clippy and fmt clean (`4cc-studio-temp/sk_fixhelp/.tmp/lead_verify.log`)
-  - [x] **ttl04** 2026-12-18: ST-TTL-04 manual: checked 2026-12-18 by the lead on a release build of
+  - [x] **ttl04** 2026-12-18, superseded by `ttl04tool` (the timed repaints showed the end without the
+    wake): a run of the idle wake's old manual check by the lead on a release build of
     `ab4819338` (`look_grid`, the Compiler made clickable) on Windows, with thirteen real exports for
     PES 2017. A compile was started by a posted click on Compile and the window was left alone, both
     with the window at the back and brought to the front before the click; the title was read with
@@ -3746,24 +3747,21 @@ and no phase closes with one outstanding.
     returns a path the test queues instead of panicking, so a unit test picks a folder and reads the edit
     on the next frame; the Browse exclusion then goes. A manual check cannot tell the two apart: which
     frames run after the dialog closes is not known
-    - [~] **fixshell2** the status bar and the settings menu (`-9`, `-11`, `-15`, `-16`, `-25`, `-30` to `-33`,
-      `-35`, `-36`): the Reset button forgets the window it was tried at once the window changes, so it
-      is drawn again when the window is maximized again. One SWE-2 Flash Medium slice from 03:26 on
-      2026-12-19 in `4cc-studio-temp/sk_fixshell2` (brief `.tmp/brief_fixshell2.md`, the lead's list of
-      wrong versions `.tmp/perturb_fixshell2.py`)
-    - [/] **ttl04tool** ST-TTL-04 rewritten around a run that repaints nothing by itself, then checked
-      again on a release build. Three timed repaints show a run's end without the wake: the Compiler
-      ticks its elapsed time once a second while it compiles (`team_compiler/src/lib.rs:590`), the
-      sidebar looks for a running PES every five seconds until the version is changed by hand, and a
-      due update check wakes the window. So no compile can show the wake, and the scenario needs another
-      tool's background run. Which one has none of its own: a SWE-2 Flash Medium search, 03:30 to 03:33
-      on 2026-12-19 in `4cc-studio-temp/search_ttl04tool` (`.tmp/ttl04tool_search.findings.md`). Its
-      answer, not yet read against the code: only the Compiler's DpFileList upgrade, since the
-      one-second tick runs for a compile alone (`gui_run.rs:363-367`) and the grid's check must have
-      ended before it starts (its 100 ms repaint). Every other run repaints by itself: the Save
-      editor's workers ask egui directly, the upgrader's read and run every 100 ms. The upgrade shows
-      only on an install holding the cup's outdated `DpFileList.bin`; how to give the PES 2017 test
-      install one is the next step, then the scenario is rewritten around it
+    - [x] **fixshell2** 2026-12-19 (`add4f7b16`, the slice `bc1cedd21`): the status bar and the settings
+      menu (`-9`, `-11`, `-15`, `-16`, `-25`, `-30` to `-33`, `-35`, `-36`). The Reset button forgets the
+      window it was tried at once the window changes, so it is drawn again when the window is maximized
+      again. The tried window is keyed in points: a resize that changes the zoom passes a frame at the
+      old zoom, which forgets the try, so a key in pixels told no more windows apart (the lead's review,
+      `.tmp/lead/fixshell2_review.md`). Each of the fourteen wrong versions failed its test; the shell's
+      343 tests pass, clippy and fmt clean
+    - [x] **ttl04tool** 2026-12-19, with this line's commit: ST-TTL-04 is a test, no longer manual (DECISIONS).
+      The shell offers the window's wake on every frame and only the first installs it, so the test
+      drives a frame, emits from a run's thread and reads egui's repaint requests; `run_gui`'s install
+      and its exclusion are gone. No manual run showed the wake for sure: a compile repaints once a
+      second by itself, and the one run that does not, the Compiler's DpFileList upgrade (a SWE-2
+      search, `4cc-studio-temp/search_ttl04tool/.tmp/ttl04tool_search.findings.md`), needs an install
+      holding an outdated `DpFileList.bin`. Each of the three wrong versions failed its test
+      (`.tmp/lead/perturb_ttl04wake.py`). Made by the lead, so `A3mutcore` reviews it with the rest
   - [ ] **A3mutcore** Astra's third round, owed by `A2mutcore`'s real input, over `a2mutcorefix`
 - [/] **EGSURV** the survivors of `export_grid`'s whole-crate mutation run of 2026-12-16, at
   `2be50ea70` (`mutants.rolling/export_grid/result.json`): 137 missed, 77 of them in the legend. The
@@ -10198,7 +10196,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           data block (each value VTL11 held differently set back, each list entry dropped, each tier
           taken off each special; 148 wrong versions in six groups). On SWE-2 Flash Medium from 03:03 to
           03:34 on 2026-12-19 in `4cc-studio-temp/sk_vtl12ffix2` (brief `.tmp/brief_vtl12ffix2.md`, report
-          `.tmp/brief_vtl12ffix2.notes.md` there), its diff not reviewed yet. Its
+          `.tmp/brief_vtl12ffix2.notes.md` there). Reviewed by the lead on 2026-12-19: every wrong
+          version red. The lead fixed a card-limit setup that already held Weighted Pass, so the
+          Weighted Pass test gave a player the card twice, and three comments with wrong facts
+          (`.tmp/lead_review.md` there); the tree, uncommitted, holds the slice and the fixes. Its
           merge waits for the maintainer's answer on the questions card `fixtures-by-hand-split` (the
           code a sidekick writes from the lead's outcomes and wrong versions); if no, the lead writes
           them. Its `mincards` group is also `mincards`' red run, which its commit lacked
