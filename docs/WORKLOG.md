@@ -10345,6 +10345,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           them. Its `mincards` group is also `mincards`' red run, which its commit lacked
       - [ ] **A1vtl12f** [after fix] the tier 2 paid round on Astra, over the ruleset, its fixtures and
         the fix
+    - [x] **early** 2026-12-19, the cup's organizer has 0.1.0-test.3 (`testbuild3`, main at `b073a42df`)
+      as a private early build, told to leave the Compiler and the upgrader aside: a finding they report
+      is read against that commit. Shared before `parity` and `A1vtl12f`
     - [ ] **parity** the data block against VTLEditor's checker on PES 2021 saves; among its cases a
       medal rated A at positions of his own colour with fewer than three non-trick cards
       (`S1vtl12f-1`'s prevention line)
