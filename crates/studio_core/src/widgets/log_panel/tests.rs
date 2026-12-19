@@ -4,7 +4,7 @@ use egui::accesskit::{self, Role, Toggled};
 
 use super::*;
 use crate::events::{Disposition, ExportId, Message, Scope};
-use crate::widgets::test_support::click_at;
+use crate::widgets::test_support::{accessible_context, button_at, centre, centre_of, click_at};
 use vtree::ScopePath;
 
 /// A headless window: one egui context with AccessKit on, run a frame at a time
@@ -17,11 +17,9 @@ struct Headless {
 
 impl Headless {
     fn new() -> Headless {
-        let ctx = egui::Context::default();
-        ctx.enable_accesskit();
         // The window draws with these fonts and style; the test measures
         // what a member sees, whichever crates the build unifies.
-        crate::theme::install(&ctx);
+        let ctx = accessible_context();
         Headless {
             ctx,
             shapes: Vec::new(),
@@ -97,28 +95,6 @@ fn bounds(nodes: &[accesskit::Node], text: &str) -> accesskit::Rect {
         .expect("a drawn node has bounds")
 }
 
-/// The centre of `node`'s bounds, where a click lands.
-fn centre(node: &accesskit::Node) -> egui::Pos2 {
-    let bounds = node.bounds().expect("a widget has bounds");
-    egui::pos2(
-        ((bounds.x0 + bounds.x1) / 2.0) as f32,
-        ((bounds.y0 + bounds.y1) / 2.0) as f32,
-    )
-}
-
-/// `button` pressed (or released) at `pos`, the pointer moved there first.
-fn button_at(pos: egui::Pos2, button: egui::PointerButton, pressed: bool) -> Vec<egui::Event> {
-    vec![
-        egui::Event::PointerMoved(pos),
-        egui::Event::PointerButton {
-            pos,
-            button,
-            pressed,
-            modifiers: egui::Modifiers::default(),
-        },
-    ]
-}
-
 /// A wheel of `delta` points at `pos` (positive scrolls up, negative down), the
 /// pointer moved there first: egui's wheel lands on the scroll area under it.
 fn wheel_at(pos: egui::Pos2, delta: f32) -> Vec<egui::Event> {
@@ -188,6 +164,11 @@ fn panel_height(ctx: &egui::Context, salt: egui::Id) -> f32 {
         .height()
 }
 
+/// A `LogPanel` under the id "test-log" and a `Headless` window to draw it.
+fn test_log() -> (LogPanel, Headless) {
+    (LogPanel::new("test-log"), Headless::new())
+}
+
 fn plain_lines(count: usize) -> Vec<LogLine> {
     (1..=count)
         .map(|n| LogLine::plain(Severity::Info, format!("log line {n}")))
@@ -198,8 +179,7 @@ fn plain_lines(count: usize) -> Vec<LogLine> {
 #[test]
 fn only_the_capped_tail_of_the_log_is_drawn() {
     let lines = plain_lines(350);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let nodes = window.idle(&mut panel, &lines);
     assert!(
         !shows(&nodes, "log line 1"),
@@ -243,8 +223,7 @@ fn scrolling_up_pauses_the_follow_and_the_jump_button_returns_to_the_bottom() {
     // 200 lines: over the body's ~11-row view but under the cap, so the drawn
     // window cannot slide underneath the assertion.
     let mut lines = plain_lines(200);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     window.idle(&mut panel, &lines);
 
     // Wheel up over the body; egui drains the delta over a few frames.
@@ -341,8 +320,7 @@ fn scrolling_up_pauses_the_follow_and_the_jump_button_returns_to_the_bottom() {
 #[test]
 fn a_paused_log_past_the_cap_holds_the_lines_it_had() {
     let mut lines = plain_lines(310);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let nodes = window.idle(&mut panel, &lines);
     // Over the cap, the drawn window is the last 300: line 11 is its first.
     assert!(shows(&nodes, "log line 11"), "the capped tail is drawn");
@@ -391,8 +369,7 @@ fn a_paused_log_past_the_cap_holds_the_lines_it_had() {
 #[test]
 fn a_wheel_stopping_a_point_short_of_the_end_leaves_the_bottom_too() {
     let mut lines = plain_lines(200);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     window.idle(&mut panel, &lines);
     // Stuck at the end, the offset is the clamped maximum.
     let max = scroll_offset(&window.ctx, &panel);
@@ -464,8 +441,7 @@ fn two_panels_have_separate_scroll_state() {
 fn a_new_runs_shorter_log_resets_the_jump_count() {
     // 300 lines scrolled well up, three lines arriving.
     let mut lines = plain_lines(300);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     window.idle(&mut panel, &lines);
     window.show(
         &mut panel,
@@ -496,8 +472,7 @@ fn a_new_runs_shorter_log_resets_the_jump_count() {
 #[test]
 fn the_filter_chips_show_their_selected_state() {
     let lines = vec![LogLine::plain(Severity::Info, "an info line")];
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     // A selectable_label reports its selected state as a toggle (as the help
     // tree's topics do).
     let toggled = |nodes: &[accesskit::Node], label: &str| {
@@ -523,8 +498,7 @@ fn the_filter_chips_show_their_selected_state() {
 #[test]
 fn a_collapsed_log_shows_no_filter_chips_and_keeps_its_count() {
     let lines = plain_lines(2);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let chip = |nodes: &[accesskit::Node], label: &str| {
         nodes
             .iter()
@@ -553,8 +527,7 @@ fn a_collapsed_log_shows_no_filter_chips_and_keeps_its_count() {
 #[test]
 fn the_picked_chip_draws_its_blue_with_its_edge() {
     let lines = vec![LogLine::plain(Severity::Info, "an info line")];
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let nodes = window.idle(&mut panel, &lines);
     let chip = entry(&nodes, "All").bounds().expect("the All chip");
     let visuals = &window.ctx.global_style().visuals;
@@ -594,8 +567,7 @@ fn the_picked_chip_draws_its_blue_with_its_edge() {
 #[test]
 fn at_the_bottom_arriving_lines_show_no_jump_button() {
     let mut lines = plain_lines(200);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let nodes = window.idle(&mut panel, &lines);
     assert!(!has_jump(&nodes), "stuck at the bottom, no jump button");
 
@@ -612,8 +584,7 @@ fn a_log_shorter_than_the_view_shows_no_jump_button() {
     // A run's first lines fit the view: egui's offset stays 0 above a negative
     // end, and that is the bottom too.
     let mut lines = plain_lines(3);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     window.idle(&mut panel, &lines);
 
     lines.extend((4..=5).map(|n| LogLine::plain(Severity::Info, format!("log line {n}"))));
@@ -625,8 +596,7 @@ fn a_log_shorter_than_the_view_shows_no_jump_button() {
 #[test]
 fn scrolled_up_without_arrivals_shows_no_jump_button() {
     let lines = plain_lines(200);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     window.idle(&mut panel, &lines);
     window.show(
         &mut panel,
@@ -646,8 +616,7 @@ fn scrolled_up_without_arrivals_shows_no_jump_button() {
 #[test]
 fn scrolling_back_to_the_bottom_by_wheel_resumes_the_follow() {
     let mut lines = plain_lines(200);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     window.idle(&mut panel, &lines);
     // Up by the wheel, then back down to the bottom the same way.
     window.show(
@@ -704,8 +673,7 @@ fn the_filter_chips_hide_lines_without_dropping_them() {
         "an error line",
         "a fatal line",
     ];
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let nodes = window.idle(&mut panel, &lines);
     for text in all {
         assert!(shows(&nodes, text), "All draws {text}");
@@ -753,8 +721,7 @@ fn one_line_of_each() -> Vec<LogLine> {
 #[test]
 fn show_only_opens_a_collapsed_log_on_the_lines_its_filter_keeps() {
     let lines = one_line_of_each();
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let nodes = window.idle(&mut panel, &lines);
     click(&mut window, &mut panel, &lines, entry(&nodes, "▾"));
     let nodes = window.idle(&mut panel, &lines);
@@ -776,8 +743,7 @@ fn show_only_opens_a_collapsed_log_on_the_lines_its_filter_keeps() {
 #[test]
 fn collapse_leaves_the_header_alone() {
     let lines = one_line_of_each();
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let nodes = window.idle(&mut panel, &lines);
     assert!(shows(&nodes, "an info line"), "open: the lines are drawn");
 
@@ -838,8 +804,7 @@ fn wells(shapes: &[egui::epaint::ClippedShape], visuals: &egui::Visuals) -> Vec<
 #[test]
 fn the_log_opens_with_a_180_point_well() {
     let lines = plain_lines(5);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     window.idle(&mut panel, &lines);
     let visuals = window.ctx.style_of(window.ctx.theme()).visuals.clone();
     let wells = wells(&window.shapes, &visuals);
@@ -856,8 +821,7 @@ fn the_log_opens_with_a_180_point_well() {
 #[test]
 fn the_chevron_collapses_to_the_header_and_the_open_height_survives() {
     let lines = plain_lines(20);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let (open, collapsed) = panel.dock.panel_ids();
     let (nodes, central) = with_central(&mut window, &mut panel, &lines);
     let open_height = panel_height(&window.ctx, open);
@@ -975,8 +939,7 @@ fn grips(shapes: &[egui::epaint::ClippedShape]) -> Vec<(egui::Rect, egui::Color3
 #[test]
 fn an_open_docks_divider_carries_the_grip() {
     let lines = plain_lines(5);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let nodes = window.idle(&mut panel, &lines);
     let (open, _) = panel.dock.panel_ids();
     let outer = egui::PanelState::load(&window.ctx, panel_id(open))
@@ -1015,8 +978,7 @@ fn an_open_docks_divider_carries_the_grip() {
 #[test]
 fn a_panel_shown_after_the_dock_never_covers_the_grip() {
     let lines = plain_lines(5);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     with_central(&mut window, &mut panel, &lines);
     // The grip's shape with its index in the frame's paint list: a cover-up
     // is a filled rect painted after it (this frame draws the one layer —
@@ -1252,8 +1214,7 @@ fn the_head_and_the_text_after_the_code_are_drawn() {
         &[("file", "boots.fmdl")],
     );
     let line = LogLine::finding(Some("/co/"), &message);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let nodes = window.idle(&mut panel, &[line]);
     assert!(shows(&nodes, "Warning - /co/ - "), "the head is drawn");
     assert!(
@@ -1287,6 +1248,21 @@ fn respond(
     response
 }
 
+/// A click at `at`, returning `respond`'s answer on the press frame and
+/// on the release.
+fn click_respond(
+    window: &mut Headless,
+    panel: &mut LogPanel,
+    lines: &[LogLine],
+    at: egui::Pos2,
+) -> [LogResponse; 2] {
+    let [press, release] = click_at(at);
+    [
+        respond(window, panel, lines, press),
+        respond(window, panel, lines, release),
+    ]
+}
+
 /// A spot on the second line, right of its text, where no widget of the line's text is:
 /// the line senses the pointer over its whole row.
 fn right_of_second_line(nodes: &[accesskit::Node]) -> egui::Pos2 {
@@ -1297,8 +1273,7 @@ fn right_of_second_line(nodes: &[accesskit::Node]) -> egui::Pos2 {
 #[test]
 fn the_line_under_the_pointer_is_reported_over_its_whole_row() {
     let lines = three_lines();
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let at = right_of_second_line(&window.idle(&mut panel, &lines));
     let response = respond(
         &mut window,
@@ -1316,24 +1291,15 @@ fn a_click_on_a_line_is_reported() {
     // Right of the text, on the head's label, and on the text after the code:
     // the line's labels take the clicks that land on them.
     for spot in ["row", "head", "text"] {
-        let mut panel = LogPanel::new("test-log");
-        let mut window = Headless::new();
+        let (mut panel, mut window) = test_log();
         let nodes = window.idle(&mut panel, &lines);
         let at = match spot {
             "row" => right_of_second_line(&nodes),
-            "head" => {
-                let head = bounds(&nodes, &lines[1].head);
-                egui::pos2(
-                    ((head.x0 + head.x1) / 2.0) as f32,
-                    ((head.y0 + head.y1) / 2.0) as f32,
-                )
-            }
+            "head" => centre_of(bounds(&nodes, &lines[1].head)),
             _ => on_line_text(&nodes, " at Players/01 - T"),
         };
-        let [press, release] = click_at(at);
-        let pressed = respond(&mut window, &mut panel, &lines, press);
+        let [pressed, released] = click_respond(&mut window, &mut panel, &lines, at);
         assert_eq!(pressed.clicked, None, "not before the release, {spot}");
-        let released = respond(&mut window, &mut panel, &lines, release);
         assert_eq!(released.clicked, Some(1), "the released click, {spot}");
         assert_eq!(released.hovered, Some(1), "the spot is on the line, {spot}");
         assert_eq!(released.help, None);
@@ -1360,17 +1326,14 @@ fn a_filtered_line_s_click_reports_its_index_in_the_log() {
         LogLine::plain(Severity::Info, "another info line"),
         LogLine::plain(Severity::Error, "an error line"),
     ];
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let nodes = window.idle(&mut panel, &lines);
     let nodes = click(&mut window, &mut panel, &lines, entry(&nodes, "Errors"));
     assert!(shows(&nodes, "an error line"), "premise: it alone is drawn");
     assert!(!shows(&nodes, "a warning line"));
 
     let at = on_line_text(&nodes, "an error line");
-    let [press, release] = click_at(at);
-    respond(&mut window, &mut panel, &lines, press);
-    let released = respond(&mut window, &mut panel, &lines, release);
+    let [_, released] = click_respond(&mut window, &mut panel, &lines, at);
     assert_eq!(released.clicked, Some(3), "the index in the log");
 }
 
@@ -1385,8 +1348,7 @@ fn a_filtered_line_s_click_reports_its_index_while_the_log_is_paused() {
         LogLine::plain(Severity::Info, "another info line"),
     ];
     lines.extend((1..=20).map(|n| LogLine::plain(Severity::Error, format!("error line {n}"))));
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let nodes = window.idle(&mut panel, &lines);
     click(&mut window, &mut panel, &lines, entry(&nodes, "Errors"));
     // Wheel up over the body; egui drains the delta over a few frames.
@@ -1408,22 +1370,17 @@ fn a_filtered_line_s_click_reports_its_index_while_the_log_is_paused() {
         "paused with nothing arriving, no jump button"
     );
     let at = on_line_text(&nodes, "error line 1");
-    let [press, release] = click_at(at);
-    respond(&mut window, &mut panel, &lines, press);
-    let released = respond(&mut window, &mut panel, &lines, release);
+    let [_, released] = click_respond(&mut window, &mut panel, &lines, at);
     assert_eq!(released.clicked, Some(3), "the index in the log");
 }
 
 #[test]
 fn a_click_on_a_line_s_code_link_opens_the_help_and_is_not_the_line_s_click() {
     let lines = three_lines();
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let nodes = window.idle(&mut panel, &lines);
     let at = centre(entry(&nodes, "player_unlisted"));
-    let [press, release] = click_at(at);
-    respond(&mut window, &mut panel, &lines, press);
-    let released = respond(&mut window, &mut panel, &lines, release);
+    let [_, released] = click_respond(&mut window, &mut panel, &lines, at);
     let help = released.help.expect("the help asked for");
     assert_eq!(help.code, "player_unlisted");
     assert_eq!(released.clicked, None);
@@ -1477,8 +1434,7 @@ fn a_right_click_opens_the_menu_given_for_the_line_s_index_in_the_log() {
         ("the first error line", true),
         ("the second error line", false),
     ] {
-        let mut panel = LogPanel::new("test-log");
-        let mut window = Headless::new();
+        let (mut panel, mut window) = test_log();
         let nodes = window.idle(&mut panel, &lines);
         let nodes = click(&mut window, &mut panel, &lines, entry(&nodes, "Errors"));
         assert!(
@@ -1494,8 +1450,7 @@ fn a_right_click_opens_the_menu_given_for_the_line_s_index_in_the_log() {
 #[test]
 fn a_right_click_on_a_line_s_code_link_opens_the_line_s_menu() {
     let lines = three_lines();
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let at = centre(entry(&window.idle(&mut panel, &lines), "player_unlisted"));
     let (_, nodes) = right_click(&mut window, &mut panel, &lines, at);
     assert!(
@@ -1507,8 +1462,7 @@ fn a_right_click_on_a_line_s_code_link_opens_the_line_s_menu() {
 #[test]
 fn a_right_click_on_a_line_is_not_its_click() {
     let lines = three_lines();
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let at = right_of_second_line(&window.idle(&mut panel, &lines));
     let (released, nodes) = right_click(&mut window, &mut panel, &lines, at);
     assert!(
@@ -1553,8 +1507,7 @@ fn a_long_line_wraps_under_the_text_after_its_head() {
         (&no_export, &after_code),
         (&plain, &plain.body),
     ] {
-        let mut panel = LogPanel::new("test-log");
-        let mut window = Headless::new();
+        let (mut panel, mut window) = test_log();
         // A short line after the long one, which must stand below the long
         // one's last wrapped row.
         let lines = [line.clone(), LogLine::plain(Severity::Info, "next")];
@@ -1617,9 +1570,7 @@ fn a_long_line_wraps_under_the_text_after_its_head() {
             // A click on the wrapped line's code link asks for the help, and is
             // not the line's click.
             let at = centre(entry(&nodes, &code.code));
-            let [press, release] = click_at(at);
-            respond(&mut window, &mut panel, &lines, press);
-            let released = respond(&mut window, &mut panel, &lines, release);
+            let [_, released] = click_respond(&mut window, &mut panel, &lines, at);
             assert_eq!(
                 released.help.as_ref().map(|help| help.code.as_ref()),
                 Some(code.code.as_ref()),
@@ -1675,8 +1626,7 @@ fn the_lines_stand_one_monospace_row_apart() {
         LogLine::plain(Severity::Info, "the first line"),
         LogLine::plain(Severity::Info, "the second line"),
     ];
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let mut row = 0.0;
     let nodes = window.frame(Vec::new(), |ui| {
         row = ui.text_style_height(&egui::TextStyle::Monospace);
@@ -1696,8 +1646,7 @@ fn the_lines_stand_one_monospace_row_apart() {
 #[test]
 fn the_chevrons_tooltip_names_the_docks_noun() {
     let lines = plain_lines(5);
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
+    let (mut panel, mut window) = test_log();
     let nodes = window.idle(&mut panel, &lines);
     assert_eq!(entry(&nodes, "▾").description(), Some("Collapse the log"));
     let nodes = click(&mut window, &mut panel, &lines, entry(&nodes, "▾"));

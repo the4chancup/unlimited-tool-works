@@ -81,7 +81,7 @@ mod tests {
 
     use super::*;
     use crate::widgets::menu_button;
-    use crate::widgets::test_support::click_at;
+    use crate::widgets::test_support::{accessible_context, centre, click_at};
 
     /// One frame of a toolbar holding the "Player" and "Team" menus, a
     /// separator between them, then a "Framed" button in the framed scope,
@@ -130,25 +130,10 @@ mod tests {
         )
     }
 
-    fn context() -> egui::Context {
-        let ctx = egui::Context::default();
-        ctx.enable_accesskit();
-        crate::theme::install(&ctx);
-        ctx
-    }
-
     fn button<'a>(nodes: &'a [accesskit::Node], label: &str) -> Option<&'a accesskit::Node> {
         nodes
             .iter()
             .find(|node| node.role() == Role::Button && node.label() == Some(label))
-    }
-
-    fn centre(node: &accesskit::Node) -> egui::Pos2 {
-        let bounds = node.bounds().expect("a drawn button has bounds");
-        egui::pos2(
-            ((bounds.x0 + bounds.x1) / 2.0) as f32,
-            ((bounds.y0 + bounds.y1) / 2.0) as f32,
-        )
     }
 
     /// Whether a filled or stroked rectangle the size of `node`'s bounds
@@ -207,7 +192,7 @@ mod tests {
 
     #[test]
     fn a_menu_button_in_the_bar_paints_no_frame_at_rest_and_the_framed_scope_does() {
-        let ctx = context();
+        let ctx = accessible_context();
         let (nodes, shapes, _) = frame(&ctx, Vec::new());
         let outside = button(&nodes, "Outside \u{23f7}").expect("the menu outside the toolbar");
         assert!(
@@ -228,7 +213,7 @@ mod tests {
 
     #[test]
     fn with_one_menu_open_hovering_another_menus_button_opens_that_one() {
-        let ctx = context();
+        let ctx = accessible_context();
         let (nodes, _, _) = frame(&ctx, Vec::new());
         let player = centre(button(&nodes, "Player \u{23f7}").expect("the Player menu button"));
         let team = centre(button(&nodes, "Team \u{23f7}").expect("the Team menu button"));
@@ -256,7 +241,7 @@ mod tests {
 
     #[test]
     fn hovering_a_menus_button_with_none_open_opens_nothing() {
-        let ctx = context();
+        let ctx = accessible_context();
         let (nodes, _, _) = frame(&ctx, Vec::new());
         let team = centre(button(&nodes, "Team \u{23f7}").expect("the Team menu button"));
         frame(&ctx, vec![egui::Event::PointerMoved(team)]);
@@ -268,7 +253,7 @@ mod tests {
     // buttons do: a menu in the bar is as wide as the same menu outside it.
     #[test]
     fn a_menu_in_the_bar_is_as_wide_as_the_same_menu_outside_it() {
-        let ctx = context();
+        let ctx = accessible_context();
         let input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -292,7 +277,7 @@ mod tests {
 
     #[test]
     fn a_separator_is_a_one_point_line_with_room_each_side_and_the_bars_height_less_one() {
-        let ctx = context();
+        let ctx = accessible_context();
         let (nodes, shapes, separator) = frame(&ctx, Vec::new());
         let player = button(&nodes, "Player \u{23f7}")
             .and_then(accesskit::Node::bounds)

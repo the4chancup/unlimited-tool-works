@@ -344,7 +344,6 @@ mod tests {
     struct Window {
         ctx: egui::Context,
         time: f64,
-        pointer: egui::Pos2,
         text: String,
         value: u8,
         selected: usize,
@@ -366,7 +365,6 @@ mod tests {
             let mut window = Window {
                 ctx: egui::Context::default(),
                 time: 0.0,
-                pointer: egui::Pos2::ZERO,
                 text: String::new(),
                 value: 180,
                 selected: 1,
@@ -462,7 +460,6 @@ mod tests {
         /// One notch of the wheel (`up` or down) with the pointer at `at`,
         /// then frames until egui's smoothing of it is spent.
         fn notch(&mut self, at: egui::Pos2, up: bool) {
-            self.pointer = at;
             self.frame(wheel_notch_at(at, up));
             self.settle();
         }
@@ -475,12 +472,10 @@ mod tests {
             }
         }
 
-        /// Frames with no input until `seconds` have passed.
+        /// One frame `seconds` after the last, with no input: the pane's
+        /// rest reads the input time, so one step spends it.
         fn rest(&mut self, seconds: f64) {
-            let until = self.time + seconds;
-            while self.time < until {
-                self.frame(Vec::new());
-            }
+            self.step(Vec::new(), seconds);
         }
     }
 
@@ -626,15 +621,11 @@ mod tests {
         window.frame(wheel_notch_at(at, true));
         assert!(!field_focused(&window), "the notch took the keyboard");
         assert_eq!(window.value, 180, "no step on the notch's frame");
-        let before = repaints.load(std::sync::atomic::Ordering::Relaxed);
-        window.frame(Vec::new());
+        let delay_asked = repaint_requests(&mut window, &repaints);
         assert_eq!(window.value, 180, "nor on the next");
-        let delay_asked = repaints.load(std::sync::atomic::Ordering::Relaxed) - before;
         window.frame(Vec::new());
         assert_eq!(window.value, 181, "the step comes on the frame after");
-        let before = repaints.load(std::sync::atomic::Ordering::Relaxed);
-        window.frame(Vec::new());
-        let rest_asked = repaints.load(std::sync::atomic::Ordering::Relaxed) - before;
+        let rest_asked = repaint_requests(&mut window, &repaints);
         assert!(
             delay_asked > rest_asked,
             "the frame inside the delay asks for the one the step comes on"
@@ -825,9 +816,18 @@ mod tests {
         count
     }
 
+    /// One frame with no input on `window`, returning the repaint
+    /// requests it made.
+    fn repaint_requests(window: &mut Window, repaints: &std::sync::atomic::AtomicUsize) -> usize {
+        let before = repaints.load(std::sync::atomic::Ordering::Relaxed);
+        window.frame(Vec::new());
+        repaints.load(std::sync::atomic::Ordering::Relaxed) - before
+    }
+
     /// Asserts no repaint is asked for on a frame with the pointer over the
-    /// drag value and no wheel, so a repaint asked on a later frame is the
-    /// wheel code's own. The pointer stays where the move left it.
+    /// drag value and no wheel: a resting pointer asks for nothing, the
+    /// premise for comparing two wheel frames. The pointer stays where the
+    /// move left it.
     fn assert_no_repaint_without_wheel(window: &mut Window) {
         window.frame(vec![egui::Event::PointerMoved(window.drag_rect.center())]);
         window.settle();
@@ -837,12 +837,10 @@ mod tests {
         );
     }
 
-    // A notch that steps the control has to wake the window for the rest of
-    // a fast turn and the next step: without the ask a real window would
-    // stop redrawing and the turn would stall mid-way. egui itself asks
-    // for repaints while it smooths the notch's scroll delta, the same on
-    // every frame, so the step frame is held against the rest frame that
-    // follows it: only the wheel code's ask makes it ask for more.
+    // A notch that steps the control has to ask for the frame the rest of
+    // a fast turn comes on: the frame that steps asks for more repaints
+    // than the rest frame after it, egui's own asks being the same on
+    // both.
     #[test]
     fn a_step_asks_for_another_frame() {
         let mut window = Window::new();
@@ -856,13 +854,9 @@ mod tests {
         assert_eq!(window.value, 179, "premise: the first notch stepped");
         window.frame(Vec::new());
         assert_eq!(window.value, 178, "the turn's rest keeps stepping");
-        let before = repaints.load(std::sync::atomic::Ordering::Relaxed);
-        window.frame(Vec::new());
+        let step_asked = repaint_requests(&mut window, &repaints);
         assert_eq!(window.value, 177, "the last of the rest stepped");
-        let step_asked = repaints.load(std::sync::atomic::Ordering::Relaxed) - before;
-        let before = repaints.load(std::sync::atomic::Ordering::Relaxed);
-        window.frame(Vec::new());
-        let rest_asked = repaints.load(std::sync::atomic::Ordering::Relaxed) - before;
+        let rest_asked = repaint_requests(&mut window, &repaints);
         assert!(
             step_asked > rest_asked,
             "a frame that steps asks for another"

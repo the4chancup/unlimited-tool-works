@@ -47,15 +47,7 @@ mod tests {
     use egui::accesskit;
 
     use super::*;
-    use crate::widgets::test_support::click_at;
-
-    /// The test context: AccessKit on, the app's fonts and style.
-    fn window() -> egui::Context {
-        let ctx = egui::Context::default();
-        ctx.enable_accesskit();
-        crate::theme::install(&ctx);
-        ctx
-    }
+    use crate::widgets::test_support::{accessible_context, centre_of, click_at};
 
     /// One frame of the prompt with `events` as its input: the choice it
     /// returned and the frame's AccessKit nodes.
@@ -95,20 +87,12 @@ mod tests {
             .unwrap_or_else(|| panic!("no widget labeled {label:?}"))
     }
 
-    /// The centre of `bounds`, where a click lands.
-    fn centre(bounds: accesskit::Rect) -> egui::Pos2 {
-        egui::pos2(
-            ((bounds.x0 + bounds.x1) / 2.0) as f32,
-            ((bounds.y0 + bounds.y1) / 2.0) as f32,
-        )
-    }
-
     /// `label`'s button clicked: two settling frames to place the modal, the
     /// press and release frames; the choice the release frame returned.
     fn click(ctx: &egui::Context, label: &str) -> Option<CloseChoice> {
         let _ = frame(ctx, Vec::new());
         let (_, nodes) = frame(ctx, Vec::new());
-        let at = centre(button_bounds(&nodes, label));
+        let at = centre_of(button_bounds(&nodes, label));
         let [press, release] = click_at(at);
         let _ = frame(ctx, press);
         let (choice, _) = frame(ctx, release);
@@ -117,7 +101,7 @@ mod tests {
 
     #[test]
     fn the_second_button_answers_keep() {
-        let ctx = window();
+        let ctx = accessible_context();
         assert!(
             matches!(click(&ctx, "Keep upgrading"), Some(CloseChoice::Keep)),
             "the second button answers Keep"
@@ -126,7 +110,7 @@ mod tests {
 
     #[test]
     fn the_cancel_button_answers_cancel_and_close() {
-        let ctx = window();
+        let ctx = accessible_context();
         assert!(
             matches!(
                 click(&ctx, "Cancel and close"),
@@ -138,7 +122,7 @@ mod tests {
 
     #[test]
     fn escape_answers_keep() {
-        let ctx = window();
+        let ctx = accessible_context();
         let _ = frame(&ctx, Vec::new());
         let escape = |pressed| egui::Event::Key {
             key: egui::Key::Escape,

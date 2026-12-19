@@ -117,7 +117,7 @@ mod tests {
     use egui::accesskit::{self, Role};
 
     use super::*;
-    use crate::widgets::test_support::click_at;
+    use crate::widgets::test_support::{accessible_context, button_at, centre, click_at};
 
     /// The widget a `frame`'s toolbar holds: `menu_button`, alone or inside
     /// a `toolbar` (whose `MenuBar` brings its own menu configuration), or
@@ -220,35 +220,9 @@ mod tests {
         )
     }
 
-    /// The centre of a node's bounds.
-    fn centre(node: &accesskit::Node) -> egui::Pos2 {
-        rect(node).center()
-    }
-
-    /// `button` pressed (or released) at `pos`, the pointer moved there first.
-    fn button_at(pos: egui::Pos2, button: egui::PointerButton, pressed: bool) -> Vec<egui::Event> {
-        vec![
-            egui::Event::PointerMoved(pos),
-            egui::Event::PointerButton {
-                pos,
-                button,
-                pressed,
-                modifiers: egui::Modifiers::default(),
-            },
-        ]
-    }
-
-    /// A context with AccessKit on and the suite's theme.
-    fn themed() -> egui::Context {
-        let ctx = egui::Context::default();
-        ctx.enable_accesskit();
-        crate::theme::install(&ctx);
-        ctx
-    }
-
     #[test]
     fn the_label_ends_in_the_arrow_and_a_click_opens_the_menu() {
-        let ctx = themed();
+        let ctx = accessible_context();
         let item = |ui: &mut egui::Ui| ui.button("Set edited flag");
         let nodes = frame(&ctx, Vec::new(), Widget::MenuButton, item).nodes;
         let team = button(&nodes, "Team \u{23f7}").expect("the menu button reads \"Team ⏷\"");
@@ -327,7 +301,7 @@ mod tests {
         // own menu configuration must not cost the entries their meeting rows.
         for widget in [Widget::MenuButton, Widget::ToolbarMenu] {
             let mut menu = ThreeEntries {
-                ctx: themed(),
+                ctx: accessible_context(),
                 widget,
                 rects: Vec::new(),
                 acted: [false; 3],
@@ -407,6 +381,12 @@ mod tests {
         drawn
     }
 
+    /// The area rect of the menu `drawn` opened, the popup its button owns.
+    fn menu_rect<R>(ctx: &egui::Context, drawn: &Drawn<R>) -> egui::Rect {
+        ctx.memory(|memory| memory.area_rect(drawn.button.id.with("popup")))
+            .expect("the open menu's area")
+    }
+
     /// A `menu_above` menu clicked open on the "Team" button.
     fn open_above<R>(ctx: &egui::Context, contents: impl FnMut(&mut egui::Ui) -> R) -> Drawn<R> {
         open_on_click(ctx, Widget::MenuAbove, "Team", contents)
@@ -415,7 +395,7 @@ mod tests {
     // ST-COMBO-02
     #[test]
     fn the_upward_menus_entries_meet_as_a_downward_ones_do() {
-        let ctx = themed();
+        let ctx = accessible_context();
         let drawn = open_above(&ctx, entry);
         let first = rect(button(&drawn.nodes, "Set edited flag").expect("the first entry"));
         let second = rect(button(&drawn.nodes, "Clear edited flag").expect("the second entry"));
@@ -452,13 +432,11 @@ mod tests {
     fn the_context_menu_s_entry_is_21_high_and_the_menu_160_wide_unless_the_entry_is_wider() {
         let long = "An entry whose label alone is far wider than the menu's least width";
         for (label, wider) in [("Open folder", false), (long, true)] {
-            let ctx = themed();
+            let ctx = accessible_context();
             let drawn = open_context(&ctx, |ui| ui.button(label).clicked());
             let entry = rect(button(&drawn.nodes, label).expect("the entry"));
             assert_eq!(entry.height(), 21.0, "the entry is 21 high: {entry:?}");
-            let menu = ctx
-                .memory(|memory| memory.area_rect(drawn.button.id.with("popup")))
-                .expect("the open menu's area");
+            let menu = menu_rect(&ctx, &drawn);
             if wider {
                 assert!(
                     menu.width() > 161.0 && menu.contains_rect(entry),
@@ -479,13 +457,11 @@ mod tests {
         // Every toolbar's menus sit in its `MenuBar`; a panel's own menu
         // (the tactics' Copy/swap) stands alone.
         for widget in [Widget::ToolbarMenu, Widget::MenuButton] {
-            let ctx = themed();
+            let ctx = accessible_context();
             let drawn = open_on_click(&ctx, widget, "Team \u{23f7}", |ui| {
                 ui.button("Undo").clicked()
             });
-            let menu = ctx
-                .memory(|memory| memory.area_rect(drawn.button.id.with("popup")))
-                .expect("the open menu's area");
+            let menu = menu_rect(&ctx, &drawn);
             assert!(
                 (menu.width() - 160.0).abs() <= 0.5,
                 "the menu is 160 wide with its frame: {menu:?}"
@@ -496,11 +472,9 @@ mod tests {
     // ST-COMBO-03
     #[test]
     fn the_upward_menu_is_160_wide_with_its_frame() {
-        let ctx = themed();
+        let ctx = accessible_context();
         let drawn = open_above(&ctx, |ui| ui.button("Undo").clicked());
-        let menu = ctx
-            .memory(|memory| memory.area_rect(drawn.button.id.with("popup")))
-            .expect("the open menu's area");
+        let menu = menu_rect(&ctx, &drawn);
         assert!(
             (menu.width() - 160.0).abs() <= 0.5,
             "the menu is 160 wide with its frame: {menu:?}"
@@ -509,11 +483,9 @@ mod tests {
 
     #[test]
     fn menu_above_opens_its_menu_two_points_above_the_buttons_right_edge() {
-        let ctx = themed();
+        let ctx = accessible_context();
         let drawn = open_above(&ctx, entry);
-        let menu = ctx
-            .memory(|memory| memory.area_rect(drawn.button.id.with("popup")))
-            .expect("the open menu's area");
+        let menu = menu_rect(&ctx, &drawn);
         let anchor = drawn.button.rect;
         assert!(
             (menu.max.x - anchor.max.x).abs() <= 0.5,
@@ -527,7 +499,7 @@ mod tests {
 
     #[test]
     fn menu_above_returns_the_entry_s_result_and_closes_on_its_click() {
-        let ctx = themed();
+        let ctx = accessible_context();
         let drawn = open_above(&ctx, entry);
         let pos = centre(button(&drawn.nodes, "Set edited flag").expect("the entry"));
         let [press, release] = click_at(pos);
@@ -543,7 +515,7 @@ mod tests {
 
     #[test]
     fn menu_above_closes_on_a_second_click_on_the_button() {
-        let ctx = themed();
+        let ctx = accessible_context();
         let drawn = open_above(&ctx, entry);
         let pos = centre(button(&drawn.nodes, "Team").expect("the Team button"));
         for events in click_at(pos) {

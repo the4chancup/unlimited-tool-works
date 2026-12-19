@@ -129,15 +129,7 @@ mod tests {
     use super::super::log_panel::LogLine;
     use super::*;
     use crate::events::Severity;
-    use crate::widgets::test_support::click_at;
-
-    /// A headless window's context: AccessKit on, the app's fonts and style.
-    fn window() -> egui::Context {
-        let ctx = egui::Context::default();
-        ctx.enable_accesskit();
-        crate::theme::install(&ctx);
-        ctx
-    }
+    use crate::widgets::test_support::{accessible_context, click_at};
 
     /// One frame over a `width` by 600 screen with `events` as its input: the
     /// frame's AccessKit nodes.
@@ -252,7 +244,7 @@ mod tests {
 
     #[test]
     fn the_strip_draws_its_parts_left_to_right_on_one_line() {
-        let ctx = window();
+        let ctx = accessible_context();
         let parts = counts(&summary_counts(14, 6, 3, 1));
         let mut panel = LogPanel::new("strip-test-log");
         let nodes = frame(&ctx, 800.0, Vec::new(), |ui| {
@@ -275,7 +267,7 @@ mod tests {
 
     #[test]
     fn a_part_cut_short_is_the_last_one_drawn() {
-        let ctx = window();
+        let ctx = accessible_context();
         let parts = counts(&summary_counts(14, 6, 3, 1));
         let mut panel = LogPanel::new("strip-test-log");
         let wide = frame(&ctx, 800.0, Vec::new(), |ui| {
@@ -299,7 +291,7 @@ mod tests {
 
     #[test]
     fn a_click_on_a_count_opens_the_log_on_its_lines() {
-        let ctx = window();
+        let ctx = accessible_context();
         let parts = counts(&summary_counts(14, 0, 3, 0));
         let mut panel = LogPanel::new("strip-test-log");
         panel.collapse();
