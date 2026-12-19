@@ -857,8 +857,8 @@ fn apply_text(
 /// keys the target cannot hold are pre-adjusted on a clone: a `PlayerField`
 /// the version lacks, or a face or hair key of the other layout (`held_on`),
 /// is dropped with a `NotInThisVersion` note, a face type
-/// over `face_type_cap` resets to 0 with a `Capped` note, and a custom skin
-/// on a target without one becomes `light`. A `Capped` note carries the
+/// over `face_type_cap` resets to 0 with a `Capped` note, and a skin colour
+/// the target lacks becomes `light`. A `Capped` note carries the
 /// two values as the document writes them.
 /// Same-version documents write the values as stored (a
 /// `SettingsError` — a `Some` the version lacks — propagates).
@@ -917,11 +917,16 @@ fn apply_appearance_table(
                 }
             }
         }
-        if appearance.skin_color == Some(7) && !fpc::custom_skin_available(context.to) {
+        let skins = SettingKey::SkinColor
+            .version_kind(context.to)
+            .expect("every version stores a skin colour");
+        if let Some(skin) = appearance.skin_color
+            && !skins.accepts_stored(skin)
+        {
             set_appearance(&mut appearance, SettingKey::SkinColor, Some(1));
             notes.push(ImportNote::Capped {
                 path: format!("{path}.appearance.skin_color"),
-                from: capped_form(SettingKey::SkinColor, 7),
+                from: capped_form(SettingKey::SkinColor, skin),
                 to: capped_form(SettingKey::SkinColor, 1),
             });
         }

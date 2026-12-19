@@ -318,13 +318,25 @@ pub enum Kind {
     Mapped(&'static [u8]),
     /// Stored 0/1.
     Bool,
-    /// Stored value = index into the list of pairs: the name the file writes, then the words
-    /// the Save editor shows for it. Both columns are spelled out in the table, never one made
-    /// from the other, since the game's capitals follow no rule.
-    Labels(&'static [(&'static str, &'static str)]),
+    /// Stored value = `first` + index into the list of pairs: the name the file writes, then
+    /// the words the Save editor shows for it. Both columns are spelled out in the table, never
+    /// one made from the other, since the game's capitals follow no rule. `first` is 0 in the
+    /// key table (`Kind::labels`); only `SettingKey::version_kind` narrows a list from its start
+    /// (PES 21's skin colours), so code that reads the key table's kind ignores it.
+    Labels {
+        /// The name the file writes, then the words the Save editor shows, per entry.
+        pairs: &'static [(&'static str, &'static str)],
+        /// The stored value of `pairs[0]`.
+        first: u8,
+    },
 }
 
 impl Kind {
+    /// A key table's label list, its first pair stored as 0.
+    pub(crate) const fn labels(pairs: &'static [(&'static str, &'static str)]) -> Kind {
+        Kind::Labels { pairs, first: 0 }
+    }
+
     /// Whether a stored `u8` is one the kind can represent. A hostile save
     /// can hold a value outside it (a 2-bit label field reading 3); the
     /// parser never produces one and `from_player` refuses it.
@@ -336,7 +348,9 @@ impl Kind {
             Kind::PlusOne { max } => u16::from(stored) <= u16::from(max) + 1,
             Kind::Mapped(map) => map.contains(&stored),
             Kind::Bool => stored <= 1,
-            Kind::Labels(labels) => usize::from(stored) < labels.len(),
+            Kind::Labels { pairs, first } => stored
+                .checked_sub(first)
+                .is_some_and(|index| usize::from(index) < pairs.len()),
         }
     }
 }
@@ -439,7 +453,8 @@ const WRIST_TAPE_COLORS: &[(&str, &str)] = &[
 ];
 
 /// The skin colours: the editor's seven presets, then the custom skin
-/// (the invisible body), which PES 15 to 17 alone have.
+/// (the invisible body), which PES 15 to 17 alone have. PES 21 lacks the
+/// first, White (`skin_kind`).
 const SKIN_COLORS: &[(&str, &str)] = &[
     ("white", "White"),
     ("light", "Light"),
@@ -622,14 +637,14 @@ impl SettingKey {
             SettingKey::SkinColor => KeySpec {
                 table: KeyTable::Appearance,
                 name: "skin_color",
-                kind: Kind::Labels(SKIN_COLORS),
-                comment: "\"white\", \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\", \"custom\" (invisible body, PES 15 to 17 only)",
+                kind: Kind::labels(SKIN_COLORS),
+                comment: "\"white\" (not PES 21), \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\", \"custom\" (invisible body, PES 15 to 17 only)",
                 default: Some(1),
             },
             SettingKey::IrisColor => KeySpec {
                 table: KeyTable::Appearance,
                 name: "iris_color",
-                kind: Kind::Labels(&[
+                kind: Kind::labels(&[
                     ("black", "Black"),
                     ("dark_brown", "Dark brown"),
                     ("brown", "Brown"),
@@ -662,7 +677,7 @@ impl SettingKey {
             SettingKey::Sleeves => KeySpec {
                 table: KeyTable::Strip,
                 name: "sleeves",
-                kind: Kind::Labels(&[
+                kind: Kind::labels(&[
                     ("seasonal", "Seasonal"),
                     ("short", "Short"),
                     ("long", "Long"),
@@ -674,7 +689,7 @@ impl SettingKey {
             SettingKey::Inners => KeySpec {
                 table: KeyTable::Strip,
                 name: "inners",
-                kind: Kind::Labels(&[
+                kind: Kind::labels(&[
                     ("off", "Off"),
                     ("normal", "Normal"),
                     ("turtleneck", "Turtleneck"),
@@ -685,7 +700,7 @@ impl SettingKey {
             SettingKey::Socks => KeySpec {
                 table: KeyTable::Strip,
                 name: "socks",
-                kind: Kind::Labels(&[
+                kind: Kind::labels(&[
                     ("standard", "Standard"),
                     ("long", "Long"),
                     ("short", "Short"),
@@ -696,7 +711,7 @@ impl SettingKey {
             SettingKey::Undershorts => KeySpec {
                 table: KeyTable::Strip,
                 name: "undershorts",
-                kind: Kind::Labels(&[
+                kind: Kind::labels(&[
                     ("off", "Off"),
                     ("short", "Short"),
                     ("winter_long", "Winter Long"),
@@ -710,7 +725,7 @@ impl SettingKey {
             SettingKey::WristTaping => KeySpec {
                 table: KeyTable::Strip,
                 name: "wrist_taping",
-                kind: Kind::Labels(&[
+                kind: Kind::labels(&[
                     ("off", "Off"),
                     ("right", "Right"),
                     ("left", "Left"),
@@ -722,21 +737,21 @@ impl SettingKey {
             SettingKey::WristTapeColorLeft => KeySpec {
                 table: KeyTable::Strip,
                 name: "wrist_tape_color_left",
-                kind: Kind::Labels(WRIST_TAPE_COLORS),
+                kind: Kind::labels(WRIST_TAPE_COLORS),
                 comment: "\"strip_color\", \"white\", \"black\", \"beige\"",
                 default: Some(0),
             },
             SettingKey::WristTapeColorRight => KeySpec {
                 table: KeyTable::Strip,
                 name: "wrist_tape_color_right",
-                kind: Kind::Labels(WRIST_TAPE_COLORS),
+                kind: Kind::labels(WRIST_TAPE_COLORS),
                 comment: "\"strip_color\", \"white\", \"black\", \"beige\"",
                 default: Some(0),
             },
             SettingKey::Spectacles => KeySpec {
                 table: KeyTable::Strip,
                 name: "spectacles",
-                kind: Kind::Labels(&[
+                kind: Kind::labels(&[
                     ("none", "None"),
                     ("rectangle_rimless", "Rectangle rimless"),
                     ("rectangle_half_frame", "Rectangle half frame"),
@@ -752,7 +767,7 @@ impl SettingKey {
             SettingKey::SpectaclesColor => KeySpec {
                 table: KeyTable::Strip,
                 name: "spectacles_color",
-                kind: Kind::Labels(STRIP_COLORS),
+                kind: Kind::labels(STRIP_COLORS),
                 comment: "\"white\", \"black\", \"red\", \"blue\", \"yellow\", \"green\", \"pink\", \"turquoise\"",
                 default: Some(0),
             },
@@ -760,7 +775,7 @@ impl SettingKey {
             SettingKey::GlovesColor => KeySpec {
                 table: KeyTable::Strip,
                 name: "gloves_color",
-                kind: Kind::Labels(STRIP_COLORS),
+                kind: Kind::labels(STRIP_COLORS),
                 comment: "\"white\", \"black\", \"red\", \"blue\", \"yellow\", \"green\", \"pink\", \"turquoise\"",
                 default: Some(0),
             },
@@ -1010,7 +1025,7 @@ impl SettingKey {
             SettingKey::EyebrowStyle => KeySpec {
                 table: KeyTable::Face,
                 name: "eyebrow_style",
-                kind: Kind::Labels(&[("normal", "Normal"), ("thick", "Thick"), ("thin", "Thin")]),
+                kind: Kind::labels(&[("normal", "Normal"), ("thick", "Thick"), ("thin", "Thin")]),
                 comment: "\"normal\", \"thick\", \"thin\"",
                 default: Some(0),
             },
@@ -1102,7 +1117,7 @@ impl SettingKey {
             SettingKey::HairAccessoryColor => KeySpec {
                 table: KeyTable::Hair,
                 name: "accessory_color",
-                kind: Kind::Labels(&[
+                kind: Kind::labels(&[
                     ("white", "White"),
                     ("dark_grey", "Dark grey"),
                     ("red", "Red"),
@@ -1195,7 +1210,7 @@ impl SettingKey {
             SettingKey::Pes15HairType => KeySpec {
                 table: KeyTable::Hair,
                 name: "pes15_type",
-                kind: Kind::Labels(&[
+                kind: Kind::labels(&[
                     ("none", "None"),
                     ("straight", "Straight"),
                     ("wavy", "Wavy"),
@@ -1394,13 +1409,12 @@ impl SettingKey {
 
     /// The `Kind` `version` bounds the key to: the widest range narrowed to
     /// the version's own, from the same tables `spec` draws the widest from
-    /// (the measured motion tops, the face-type caps, and the skin's list
-    /// without its `custom` last pair where the version lacks it,
-    /// `custom_skin_available`). `None`
+    /// (the measured motion tops, the face-type caps, and the skin colours
+    /// the version has, `skin_kind`). `None`
     /// for a key the version does not store (`held_on`): that is a drop with
     /// no finding, not a narrowing. Every key without a per-version table
     /// entry keeps its widest range, which every version holding it shares.
-    pub(crate) fn version_kind(self, version: PesVersion) -> Option<Kind> {
+    pub fn version_kind(self, version: PesVersion) -> Option<Kind> {
         if !held_on(self, version) {
             return None;
         }
@@ -1418,17 +1432,13 @@ impl SettingKey {
                     | Kind::PlusOne { .. }
                     | Kind::Mapped(_)
                     | Kind::Bool
-                    | Kind::Labels(_) => spec.kind,
+                    | Kind::Labels { .. } => spec.kind,
                 },
                 None => spec.kind,
             },
             Source::Face(field) => match face_type_cap(version, field) {
                 Some(cap) => Kind::Number { min: 0, max: cap },
-                None if self == SettingKey::SkinColor && !fpc::custom_skin_available(version) => {
-                    // The seven presets, a slice of the one list: the
-                    // custom skin the version lacks is its last pair.
-                    Kind::Labels(&SKIN_COLORS[..7])
-                }
+                None if self == SettingKey::SkinColor => skin_kind(version),
                 None => spec.kind,
             },
             Source::NoseAngle => spec.kind,
@@ -1441,6 +1451,22 @@ impl SettingKey {
     pub(crate) fn is_ingame_face(self) -> bool {
         self == SettingKey::IrisColor
             || matches!(self.spec().table, KeyTable::Face | KeyTable::Hair)
+    }
+}
+
+/// The skin colours `version` has, a slice of the one list: PES 21 draws a stored 0, White,
+/// as Light (under a black swatch in Edit mode), so its list starts at Light; the custom skin,
+/// the last pair, is PES 15 to 17's alone (`fpc::custom_skin_available`).
+fn skin_kind(version: PesVersion) -> Kind {
+    let first = if version == PesVersion::Pes21 { 1 } else { 0 };
+    let end = if fpc::custom_skin_available(version) {
+        8
+    } else {
+        7
+    };
+    Kind::Labels {
+        pairs: &SKIN_COLORS[usize::from(first)..end],
+        first,
     }
 }
 

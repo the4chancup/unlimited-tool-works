@@ -739,21 +739,22 @@ fn label_on_row<'a>(
     })
 }
 
-// The Skin palette draws the palette's entries: on Fox the Custom entry
-// is dropped (0 to 6), on PES 17 the whole palette (0 to 7); the held
-// index's swatch reports selected; a stored value past the top draws its
-// number after the swatches, one at the top none.
+// The Skin palette draws the skin colours the version has: on PES 21 the
+// six (White it lacks stays out, Custom too), on PES 20 the seven (White
+// among them, Custom still out), on PES 17 the whole palette; the held
+// index's swatch reports selected; a stored value outside the drawn
+// entries draws its number after the swatches.
 #[test]
 fn the_skin_palette_draws_its_entries_held_swatch_and_a_past_top_number() {
     let path = fixture(PesVersion::Pes21, "palette_skin");
-    // Held at 3 ("Skin Medium"), then past the top (7, a PES 21 save can
-    // hold it) for the number case.
+    // Held at 0 (outside the drawn entries), then at 1 ("Skin Light"),
+    // then past the top (7, a PES 21 save can hold it) and at it (6).
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     file.player_mut(70101)
         .unwrap()
         .appearance
         .ingame_face
-        .set(IngameFaceField::SkinColor, 3)
+        .set(IngameFaceField::SkinColor, 0)
         .unwrap();
     file.save(&path).unwrap();
     let mut view = SaveView::new();
@@ -765,22 +766,42 @@ fn the_skin_palette_draws_its_entries_held_swatch_and_a_past_top_number() {
 
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let swatches = skin_swatches(&nodes);
-    assert_eq!(
-        swatches.len(),
-        7,
-        "Fox draws entries 0 to 6, Custom dropped"
-    );
+    assert_eq!(swatches.len(), 6, "PES 21 draws entries 1 to 6");
+    for absent in ["Skin White", "Skin Custom"] {
+        assert!(
+            !swatches.iter().any(|sw| sw.label() == Some(absent)),
+            "no {absent} swatch on PES 21"
+        );
+    }
     assert!(
-        !swatches.iter().any(|sw| sw.label() == Some("Skin Custom")),
-        "no Custom swatch on PES 21"
+        label_on_row(&nodes, swatches[0], "0").is_some(),
+        "the undrawn stored 0's number draws"
     );
+
+    // A stored value inside the drawn entries holds its swatch and draws
+    // no number.
+    file.player_mut(70101)
+        .unwrap()
+        .appearance
+        .ingame_face
+        .set(IngameFaceField::SkinColor, 1)
+        .unwrap();
+    file.save(&path).unwrap();
+    view.open(&path);
+    open_appearance(&mut window, &mut view);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let swatches = skin_swatches(&nodes);
     let held: Vec<&accesskit::Node> = swatches
         .iter()
         .copied()
         .filter(|sw| sw.toggled() == Some(accesskit::Toggled::True))
         .collect();
     assert_eq!(held.len(), 1, "exactly the held swatch is selected");
-    assert_eq!(held[0].label(), Some("Skin Medium"), "skin 3 held");
+    assert_eq!(held[0].label(), Some("Skin Light"), "skin 1 held");
+    assert!(
+        label_on_row(&nodes, swatches[0], "1").is_none(),
+        "a drawn value draws no number"
+    );
 
     // A stored value past the top draws its number after the swatches.
     file.player_mut(70101)
@@ -815,6 +836,22 @@ fn the_skin_palette_draws_its_entries_held_swatch_and_a_past_top_number() {
         "a value at the top draws no number"
     );
 
+    // PES 20 keeps White: seven swatches, White among them.
+    let path20 = fixture(PesVersion::Pes20, "palette_skin_20");
+    let mut view20 = SaveView::new();
+    view20.open(&path20);
+    view20.aesthetics_from_exports = true;
+    view20.edit_aesthetics = true;
+    let mut window20 = Headless::sized(DEFAULT_PANE.x, 700.0);
+    open_appearance(&mut window20, &mut view20);
+    let (_, nodes, _) = window20.frame(Vec::new(), |ui| show(ui, &mut view20, &|| Vec::new()));
+    let swatches = skin_swatches(&nodes);
+    assert_eq!(swatches.len(), 7, "PES 20 draws entries 0 to 6");
+    assert!(
+        swatches.iter().any(|sw| sw.label() == Some("Skin White")),
+        "White on PES 20"
+    );
+
     // Pre-Fox draws the whole palette, Custom included.
     let path17 = fixture(PesVersion::Pes17, "palette_skin_17");
     let mut view17 = SaveView::new();
@@ -830,6 +867,22 @@ fn the_skin_palette_draws_its_entries_held_swatch_and_a_past_top_number() {
         swatches.iter().any(|sw| sw.label() == Some("Skin Custom")),
         "Custom on PES 17"
     );
+}
+
+// `Palette::shown` names a stored value the palette draws and shows its
+// number for one it does not: PES 21's skin lacks White, so a stored 0
+// draws "0" while its 1 names "Light"; PES 20's 0 is "White".
+#[test]
+fn a_palette_shows_a_value_it_does_not_draw_as_its_number() {
+    let palette = |version| {
+        crate::view::appearance::fields::palette(
+            version,
+            pes_savefile::settings_toml::SettingKey::SkinColor,
+        )
+    };
+    assert_eq!(palette(PesVersion::Pes21).shown(0), "0");
+    assert_eq!(palette(PesVersion::Pes21).shown(1), "Light");
+    assert_eq!(palette(PesVersion::Pes20).shown(0), "White");
 }
 
 // The strip and motion grids break a row after the draft's cells (three

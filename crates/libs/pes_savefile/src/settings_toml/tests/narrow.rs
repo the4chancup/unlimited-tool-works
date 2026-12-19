@@ -121,6 +121,30 @@ fn a_custom_skin_resets_only_where_the_target_lacks_one() {
     assert_eq!(settings.get(SettingKey::SkinColor), Some(7));
 }
 
+/// White is no skin of PES 21's, which draws it as Light: kept on 20,
+/// reset to the default `"light"` on 21 and reported with the file's own
+/// text — the name it wrote and the six names the version keeps.
+#[test]
+fn a_white_skin_resets_only_on_pes_21() {
+    let mut settings = PlayerSettings::parse("[appearance]\nskin_color = \"white\"\n")
+        .expect("inside the widest range");
+    let narrowed = settings.narrow_to(PesVersion::Pes21);
+    assert_eq!(
+        narrowed,
+        [NarrowedValue {
+            key: "appearance.skin_color".to_string(),
+            value: "\"white\"".to_string(),
+            range: "\"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\"".to_string(),
+        }]
+    );
+    assert_eq!(settings.get(SettingKey::SkinColor), Some(1));
+
+    let mut settings = PlayerSettings::parse("[appearance]\nskin_color = \"white\"\n")
+        .expect("inside the widest range");
+    assert_eq!(settings.narrow_to(PesVersion::Pes20), []);
+    assert_eq!(settings.get(SettingKey::SkinColor), Some(0));
+}
+
 /// A value at the target's cap is inside its range: left alone and
 /// unreported, on an unmeasured cap (PES 18, the field's bits) and a
 /// measured one (PES 21).

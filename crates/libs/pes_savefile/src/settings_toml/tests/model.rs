@@ -1366,7 +1366,7 @@ fn the_key_specs_match_the_plan_table() {
     let comments: [&str; 132] = [
         "\"\" = default (fpc_on: hidden; fpc_off: 0; no marker: 0, or the save's ID in a Midcup export); 0 to 100, a stock boots model; ignored when the folder has boots models or a boots link (pre-Fox face.xml boots do not count)",
         "\"\" = default (fpc_on: hidden; fpc_off: 0; no marker: 0, or the save's ID in a Midcup export); 0 to 100, a stock gloves model (0 = normal hands); ignored when the folder has gloves models or a gloves link (pre-Fox face.xml gloves do not count)",
-        "\"white\", \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\", \"custom\" (invisible body, PES 15 to 17 only)",
+        "\"white\" (not PES 21), \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\", \"custom\" (invisible body, PES 15 to 17 only)",
         "\"black\", \"dark_brown\", \"brown\", \"sable\", \"navy_blue\", \"charcoal\", \"gray\", \"blue\", \"sienna\", \"green\", \"violet\"",
         "-7 to 7",
         "-7 to 7",
@@ -1519,9 +1519,9 @@ fn the_key_specs_match_the_plan_table() {
             spec.table
         );
         match spec.kind {
-            Kind::Labels(labels) => {
-                assert!(!labels.is_empty(), "{key:?} labels");
-                for (name, words) in labels {
+            Kind::Labels { pairs, .. } => {
+                assert!(!pairs.is_empty(), "{key:?} labels");
+                for (name, words) in pairs {
                     assert!(
                         name.bytes().all(|byte| byte.is_ascii_lowercase()
                             || byte.is_ascii_digit()

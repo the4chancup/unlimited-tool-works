@@ -6,7 +6,7 @@
 use pes_savefile::model::{PlayerAppearance, PlayerMotion};
 use pes_savefile::schema::fields::PlayerField;
 use pes_savefile::settings_toml::{Kind, SettingKey};
-use pes_version::{Engine, PesVersion};
+use pes_version::PesVersion;
 
 use crate::view::abilities::SmallStat;
 
@@ -318,60 +318,53 @@ const IRIS_COLORS: [[u8; 3]; 11] = [
 ];
 
 /// What a palette row draws: the widget label's stem, the settings key the
-/// entry names come from, the last index drawn and the swatch
+/// entry names come from, the first and last index drawn and the swatch
 /// colours (the draft's approximations).
 pub(crate) struct Palette {
     /// The swatch labels' stem (`"Skin"`, `"Iris"`).
     pub(crate) label: &'static str,
     /// The settings key the entry names come from (`option_name`).
     pub(super) key: SettingKey,
-    /// The last entry index drawn (`combo_options`' last, skin's one less
-    /// on Fox).
+    /// The first entry index drawn: 1 for PES 21's skin, which lacks
+    /// White, else 0.
+    pub(super) first: u8,
+    /// The last entry index drawn.
     pub(super) top: u8,
-    /// The swatch colours, `top` + 1 of them.
+    /// The swatch colours, one per stored index up to the key's top.
     pub(super) colors: &'static [[u8; 3]],
 }
 
 impl Palette {
     /// `stored` as the palette shows it: its swatch name, or its number
-    /// when past the drawn entries (a Fox save's Custom skin draws as 7).
+    /// when outside the drawn entries (a Fox save's Custom skin draws as
+    /// 7, a PES 21 save's White as 0).
     pub(crate) fn shown(&self, stored: u8) -> String {
-        if stored > self.top {
-            stored.to_string()
-        } else {
+        if (self.first..=self.top).contains(&stored) {
             option_name(self.key, stored)
+        } else {
+            stored.to_string()
         }
     }
 }
 
 /// The palette `key` draws at `version`, the Colors group's swatch rows
 /// and the colour diff rows' label and shown value: its label stem,
-/// swatch set and drawn top.
+/// swatch set and drawn entries.
 pub(crate) fn palette(version: PesVersion, key: SettingKey) -> Palette {
     let (label, colors) = match key {
         SettingKey::SkinColor => ("Skin", SKIN_COLORS.as_slice()),
         SettingKey::IrisColor => ("Iris", IRIS_COLORS.as_slice()),
         _ => unreachable!("{key:?} is not a palette key"),
     };
+    let Some(Kind::Labels { pairs, first }) = key.version_kind(version) else {
+        unreachable!("{key:?} has no label list at {version:?}")
+    };
     Palette {
         label,
         key,
-        top: palette_top(version, key),
+        first,
+        top: first + u8::try_from(pairs.len() - 1).expect("a palette's names fit u8"),
         colors,
-    }
-}
-
-/// `key`'s drawn top at `version`: the last index of `combo_options`' list
-/// on every palette but the skin's on Fox, which drops the Custom entry
-/// (the three pre-Fox versions alone have it).
-fn palette_top(version: PesVersion, key: SettingKey) -> u8 {
-    let top = u8::try_from(combo_options(key).len() - 1).expect("a palette's names fit u8");
-    if key != SettingKey::SkinColor {
-        return top;
-    }
-    match version.engine() {
-        Engine::PreFox => top,
-        Engine::Fox => top - 1,
     }
 }
 
@@ -381,7 +374,7 @@ fn palette_top(version: PesVersion, key: SettingKey) -> u8 {
 /// true/false key, draws its own words).
 pub(super) fn combo_options(key: SettingKey) -> Vec<String> {
     match key.spec().kind {
-        Kind::Labels(pairs) => pairs.iter().map(|(_, words)| (*words).to_owned()).collect(),
+        Kind::Labels { pairs, .. } => pairs.iter().map(|(_, words)| (*words).to_owned()).collect(),
         Kind::Number { .. }
         | Kind::Signed { .. }
         | Kind::OneBased { .. }
@@ -495,7 +488,7 @@ mod tests {
         }
         // Every Labels key has its row: one added later is not left out.
         for key in SettingKey::ALL {
-            if matches!(key.spec().kind, Kind::Labels(_)) {
+            if matches!(key.spec().kind, Kind::Labels { .. }) {
                 assert!(
                     cases.iter().any(|(listed, _)| *listed == key),
                     "{key:?} has no row"

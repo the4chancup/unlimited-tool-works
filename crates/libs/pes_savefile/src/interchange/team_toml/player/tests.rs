@@ -1153,11 +1153,12 @@ fn a_face_type_over_the_cap_resets_and_at_the_cap_is_untouched() {
     assert_eq!(face_value(&players), cap);
 }
 
-/// Skin 7 resets to 1 with a `Capped` note where the target has no
-/// custom skin (PES 18+), stands on PES 17, and an ordinary preset skin
-/// never notes.
+/// A skin the target lacks resets to 1 with a `Capped` note: skin 7, the
+/// custom skin, where the target has none (PES 18+), and skin 0, White,
+/// on PES 21. Both stand where the target has them, and an ordinary
+/// preset skin never notes.
 #[test]
-fn skin_seven_resets_only_where_the_target_has_no_custom_skin() {
+fn a_skin_the_target_lacks_resets_to_light_and_notes_it() {
     let apply = |from: PesVersion, to: PesVersion, skin: u8| {
         let (file, _) = open(to);
         let (team, slot) = first_slot(&file);
@@ -1217,6 +1218,23 @@ fn skin_seven_resets_only_where_the_target_has_no_custom_skin() {
     assert!(notes.is_empty(), "{notes:?}");
     assert_ne!(before, 2, "a write of 2 would be invisible");
     assert_eq!(stored, 2);
+
+    let (slot, notes, stored, before) = apply(PesVersion::Pes19, PesVersion::Pes21, 0);
+    assert_eq!(
+        notes,
+        vec![ImportNote::Capped {
+            path: format!("players.{:02}.appearance.skin_color", slot + 1),
+            from: "\"white\"".to_string(),
+            to: "\"light\"".to_string(),
+        }]
+    );
+    assert_ne!(before, 1, "a reset to 1 would be invisible");
+    assert_eq!(stored, 1);
+
+    let (_, notes, stored, before) = apply(PesVersion::Pes21, PesVersion::Pes20, 0);
+    assert!(notes.is_empty(), "{notes:?}");
+    assert_ne!(before, 0, "a write of 0 would be invisible");
+    assert_eq!(stored, 0);
 }
 
 /// A name longer than the target field writes its `crop_player_text`
