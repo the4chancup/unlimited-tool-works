@@ -25,10 +25,11 @@ pub(super) struct StatusBar {
     notice: Option<Notice>,
     /// egui time of the frame a no-action notice was first drawn.
     notice_shown_at: Option<f64>,
-    /// The window as it was when Reset window was last clicked: whether it was
-    /// maximized, and its size. While the window still reports exactly that, the
-    /// click changed nothing (a window manager can refuse the size asked for), so
-    /// the button is not drawn: it would do nothing again.
+    /// The window a Reset window click was tried at: whether it was
+    /// maximized, and its size. While the window still reports
+    /// exactly that, the click changed nothing (a window manager can refuse
+    /// the size asked for), so the button is not drawn: it would do nothing
+    /// again. A window reporting anything else forgets the try.
     reset_tried: Option<(bool, Option<egui::Vec2>)>,
 }
 
@@ -262,9 +263,14 @@ impl StatusBar {
                 );
                 let window = (
                     viewport.maximized == Some(true),
-                    screen_rect.map(|rect| (rect.size() * zoom).round()),
+                    screen_rect.map(|rect| rect.size()),
                 );
-                if self.reset_tried != Some(window)
+                // A window other than the one a Reset was tried at forgets the try:
+                // maximized again after a Reset it followed, it draws the button again.
+                if self.reset_tried != Some(window) {
+                    self.reset_tried = None;
+                }
+                if self.reset_tried.is_none()
                     && window_size::off_design_size(
                         &viewport,
                         screen_rect,

@@ -44,7 +44,8 @@ fn a_stored_value_outside_a_rows_range_shows_as_stored() {
 }
 
 // A member who turns the wheel over a number box changes its setting: one
-// notch up is one more, and only that row's setting moves.
+// notch up is one more, a notch down at a range's bottom changes nothing,
+// and only that row's setting moves.
 #[test]
 fn a_wheel_notch_over_a_number_box_writes_its_setting() {
     let (Shell { mut app, ctx, .. }, egui_ctx, mut nodes) = open_menu(test_settings);
@@ -61,18 +62,28 @@ fn a_wheel_notch_over_a_number_box_writes_its_setting() {
     assert_eq!(
         ctx.common().fpc_hide_gloves_id,
         11,
-        "the premise: the gloves ID's default"
+        "the premise: the gloves ID's default, the bottom of its range"
     );
+    assert_eq!(ctx.common().thread_count, 0, "the premise: automatic");
 
-    for (label, expected) in [
-        ("Memory cap", (81.0_f32, 55_u16, 11_u16)),
-        ("FPC hide boots ID", (81.0, 56, 11)),
-        ("FPC hide gloves ID", (81.0, 56, 12)),
+    // Each row: the label, whether the notch goes up, and the four settings
+    // after it — a notch down over the gloves ID at the bottom of its range
+    // (11 to 100) moves nothing.
+    for (label, up, expected) in [
+        (
+            "FPC hide gloves ID",
+            false,
+            (80.0_f32, 55_u16, 11_u16, 0_usize),
+        ),
+        ("Memory cap", true, (81.0, 55, 11, 0)),
+        ("FPC hide boots ID", true, (81.0, 56, 11, 0)),
+        ("FPC hide gloves ID", true, (81.0, 56, 12, 0)),
+        ("Threads", true, (81.0, 56, 12, 1)),
     ] {
         frame(
             &egui_ctx,
             &mut app,
-            wheel_notch(widget_on_row(&nodes, label, Role::SpinButton), true),
+            wheel_notch(widget_on_row(&nodes, label, Role::SpinButton), up),
             true,
         );
         // Clock steps for any rest of the notch to show.
@@ -82,10 +93,12 @@ fn a_wheel_notch_over_a_number_box_writes_its_setting() {
             (
                 common.memory_cap_percent,
                 common.fpc_hide_boots_id,
-                common.fpc_hide_gloves_id
+                common.fpc_hide_gloves_id,
+                common.thread_count
             ),
             expected,
-            "a notch over {label}: its setting one higher, the others as before"
+            "a notch {} over {label}",
+            if up { "up" } else { "down" }
         );
     }
 }
