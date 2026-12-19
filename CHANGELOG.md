@@ -20,9 +20,14 @@
   dreadlocks; PES 15 only` becomes `"dreadlocks"`). An `aesthetics_patch.toml` the
   Compiler wrote before this release is refused too: compile the export again for a new
   one. Team TOML files write the names too, and still import a number.
+- **Save editor and Ruleset editor**: /vt/ League 10 is no longer a built-in ruleset or a
+  template. A Save editor that had it picked falls back to 4cc Autumn 26 with a notice: pick
+  your cup's ruleset again in the dropdown.
 
 ### Useful
 
+- **Save editor and Ruleset editor**: added the /vt/ League 12 Friendlies ruleset, in the Save
+  editor's ruleset dropdown and as a Ruleset editor template.
 - **Save editor and Ruleset editor**: the color picker's hex field now also accepts
   `0xRRGGBB`, as Kit Manager writes colors.
 - **Save editor**: Team TOML files now write the automatic substitution setting by name

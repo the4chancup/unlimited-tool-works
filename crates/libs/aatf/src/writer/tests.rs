@@ -302,7 +302,7 @@ fn an_empty_card_group_writes_an_empty_list() {
 }
 
 /// Every embedded ruleset: written, read back equal, written again
-/// byte-identical. `vtl10` and `vtl11` end in a CUSTOM CHECKS
+/// byte-identical. The VTL ones end in a CUSTOM CHECKS
 /// section the writer does not carry, so the comparison is of the
 /// `Ruleset`s, not of the written text to the file.
 #[test]

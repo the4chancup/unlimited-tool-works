@@ -529,11 +529,12 @@ member picks their cup's rules from the Save editor's ruleset dropdown (`spec/sa
 never a copy a member can lose. They are the Ruleset editor's templates too.
 
 In the dropdown's order, by description: `4cc Autumn 26`, `4cc Spring 26`, `/vg/ League 27`,
-`/vg/ League 26`, `/vt/ League 11`, `/vt/ League 10`, `Divegrass Before Christmas 7`; the first
-is the default and the fallback. Each file's `name` is its description:
+`/vg/ League 26`, `/vt/ League 12 Friendlies`, `/vt/ League 11`, `Divegrass Before Christmas 7`;
+the first is the default and the fallback. Each file's `name` is its description:
 
 - for the 4cc's own cups, `4cc` then the season and its year's last two digits;
-- for VGL and VTL, the league's name then its edition number, which counts editions, not years;
+- for VGL and VTL, the league's name then its edition number, which counts editions, not years,
+  and `Friendlies` after it for that edition's friendlies;
 - for DBC7, the cup's name then its edition.
 
 The dropdown reads these descriptions from a table: `libs/aatf` keeps each one's stem and
@@ -542,8 +543,9 @@ Loading the seven files only for their names took about 30 ms in a test build, w
 that draws the Save editor paid, since nextest runs each test in its own process. The table costs an edit when a file's `name` changes, which the
 test catches.
 
-All seven are the ones the parity runs checked ("Development phase and verification"; DBC7's,
-`plans/aatf_rules.md` "Development phase and verification").
+The parity runs checked all of them but VTL12 Friendlies ("Development phase and verification";
+DBC7's, `plans/aatf_rules.md` "Development phase and verification"), whose run is still to come
+(`plans/aatf_rules.md` "VTL12 Friendlies").
 
 `libs/aatf` keeps the latest two rulesets of each kind of cup with an organization of its own,
 the 4cc's own (the official AATF), VGL (/vg/ League) and VTL (/vt/ League), and one more, DBC7
@@ -818,7 +820,7 @@ message prints its own bracket's count (before it, the 185 cm count for every br
 
 ## VTL10
 
-A template, transcribed from the VTLEditor fork at `2cf222f` (2026-03-01), the last commit before
+A test ruleset since VTL12 Friendlies joined the list ("Embedded rulesets"), transcribed from the VTLEditor fork at `2cf222f` (2026-03-01), the last commit before
 VTL10's first matchday on 2026-03-13: `5b78e5b` ("small aatf changes", 2026-04-12) and `4333325`
 ("post vtl10 update") came during the cup and are not its ruleset. It differs from VTL11 in:
 
@@ -1222,8 +1224,10 @@ crates/libs/aatf/
 │   ├── vgl25.rhai
 │   ├── vgl26.rhai
 │   ├── vgl27.rhai
+│   ├── vtl12f.rhai
 │   ├── vtl11.rhai
-│   └── vtl10.rhai
+│   ├── vtl10.rhai
+│   └── dbc7.rhai
 └── sample/             # team.toml, the sample team load step 3 runs (a Team TOML document),
                         # and README.md
 ```
