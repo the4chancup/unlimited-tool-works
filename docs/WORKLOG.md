@@ -195,8 +195,9 @@ each line saying what it waits on.
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
   `conflict`'s round is ruled, ending its loop, and its closing fixes committed (`a1conflictfix`).
-  The VTL12 Friendlies ruleset's rules are compared with VTLEditor's and VTL11's (`VTL12F/cmp`), four
-  of VTLEditor's checks the wiki does not state are put to the cup's organizer, and its data block
+  The VTL12 Friendlies ruleset's rules are compared with VTLEditor's and VTL11's (`VTL12F/cmp`), the cup's
+  organizer kept all four of VTLEditor's checks the wiki does not state (`organizer`) and has the
+  third test build as a private early build (`early`), and its data block
   is committed (`VTL12F`, `data`), its wiring into the built-in rulesets merged and seen in the
   built windows (`wire`), and its fixtures merged (`fixtures`). Their SWE-2 round is ruled
   (`S1vtl12f`), ending the loop. It found that the ruleset leaves a medal's free A positions out of
