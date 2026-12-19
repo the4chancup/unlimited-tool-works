@@ -2,29 +2,18 @@
 
 use super::*;
 
-/// Alpha's chapter with its first topic's body replaced by one whose second
-/// paragraph links `[the messages](a#messages)` to the chapter's own
-/// Messages topic, which exists because the chapter has catalog rows.
-fn messages_link_section() -> HelpSection {
-    let mut section = alpha_section();
-    section.topics[0].body =
-        "Alpha writes TEAMS.\n\nSee [the messages](a#messages) for the catalog.\n";
-    section
-}
-
 // A topic body may link to its chapter's Messages topic the way it links to
 // another topic: the click opens the catalog, not a URL.
 #[test]
 fn a_link_to_a_chapter_s_messages_opens_its_messages_topic() {
     let dir = TestDir::new("help_msglink");
-    let (a, calls_a) = stub_help("a", "Alpha", None, messages_link_section());
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![a],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_a],
-    );
+    // Alpha's chapter whose first topic's body links `[the messages](a#messages)`
+    // to the chapter's own Messages topic, which exists because the chapter
+    // has catalog rows.
+    let mut section = alpha_section();
+    section.topics[0].body =
+        "Alpha writes TEAMS.\n\nSee [the messages](a#messages) for the catalog.\n";
+    let Shell { mut app, .. } = stub_shell(dir.path(), "a", "Alpha", section);
     app.ctx.switch_to_tool("a");
     let egui_ctx = test_context();
 

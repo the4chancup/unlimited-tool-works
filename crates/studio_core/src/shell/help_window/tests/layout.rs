@@ -42,6 +42,26 @@ fn pane_label<'a>(
     })
 }
 
+/// `text`'s heading in the topic pane — the `Label` node right of
+/// `pane_left` — asserted drawn in the heading style; its bounds come
+/// back for the caller's position checks.
+fn pane_heading(
+    egui_ctx: &egui::Context,
+    out: &FrameOutput,
+    text: &str,
+    pane_left: f64,
+) -> accesskit::Rect {
+    let bounds = pane_label(&out.nodes, text, pane_left)
+        .and_then(accesskit::Node::bounds)
+        .unwrap_or_else(|| panic!("no {text:?} heading in the topic pane"));
+    assert_eq!(
+        pane_text_format(&out.shapes, text, pane_left).font_id,
+        egui::TextStyle::Heading.resolve(&egui_ctx.global_style()),
+        "the {text:?} heading is drawn in the heading style"
+    );
+    bounds
+}
+
 // egui's fold offer is a title-bar button: the help window never shows one,
 // and a double-click on its title cannot fold it either — the body stays.
 #[test]
@@ -173,44 +193,12 @@ fn the_tree_s_scroll_area_keeps_the_panel_s_width() {
     );
 }
 
-// The Messages topic is headed "Messages" in the topic pane, above the
-// table's header row — not the tree's own entry of the same name.
-#[test]
-fn the_messages_topic_is_headed_messages() {
-    let dir = TestDir::new("help_msghead");
-    let Shell { mut app, .. } = help_shell(dir.path());
-    let egui_ctx = test_context();
-
-    frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
-    let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
-    click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-    let out = clock_settled(&egui_ctx, &mut app, 0.5);
-    let nodes = &out.nodes;
-    assert_eq!(app.help_window.showing(), Some(("b", "messages")));
-
-    let pane_left = search_box(nodes).bounds().unwrap().x0 + 220.0;
-    let heading = pane_label(nodes, "Messages", pane_left)
-        .and_then(accesskit::Node::bounds)
-        .expect("a \"Messages\" heading in the topic pane");
-    let code_head = pane_label(nodes, "Code", pane_left)
-        .and_then(accesskit::Node::bounds)
-        .expect("the table's Code header in the topic pane");
-    assert!(
-        heading.y1 <= code_head.y0 + 0.5,
-        "the heading stands above the table's header row ({heading:?} vs {code_head:?})"
-    );
-    assert_eq!(
-        pane_text_format(&out.shapes, "Messages", pane_left).font_id,
-        egui::TextStyle::Heading.resolve(&egui_ctx.global_style()),
-        "the Messages heading is drawn in the heading style"
-    );
-}
-
 // A written topic is headed by its title in the topic pane, above its first
 // paragraph — the tree's entry of the same title is a button, not this. The
 // first paragraph follows the heading by the item spacing alone: the
 // paragraph gap is for paragraphs after the first, not for the heading's own
-// paragraph.
+// paragraph. The Messages topic is headed "Messages" the same way, above the
+// table's header row — not the tree's own entry of the same name.
 #[test]
 fn a_topic_is_headed_by_its_title() {
     let dir = TestDir::new("help_topichead");
@@ -223,9 +211,7 @@ fn a_topic_is_headed_by_its_title() {
     assert_eq!(app.help_window.showing(), Some(("b", "beta-topic")));
 
     let pane_left = search_box(nodes).bounds().unwrap().x0 + 220.0;
-    let heading = pane_label(nodes, "Beta topic", pane_left)
-        .and_then(accesskit::Node::bounds)
-        .expect("a \"Beta topic\" heading in the topic pane");
+    let heading = pane_heading(&egui_ctx, &out, "Beta topic", pane_left);
     let paragraph = label_bounds(nodes, "Beta does things.")
         .and_then(accesskit::Node::bounds)
         .expect("the topic's first paragraph");
@@ -239,40 +225,69 @@ fn a_topic_is_headed_by_its_title() {
         (gap - f64::from(item_spacing)).abs() <= 1.0,
         "the heading's paragraph follows by the item spacing alone: {gap} vs {item_spacing}"
     );
-    assert_eq!(
-        pane_text_format(&out.shapes, "Beta topic", pane_left).font_id,
-        egui::TextStyle::Heading.resolve(&egui_ctx.global_style()),
-        "the topic's heading is drawn in the heading style"
+
+    // The Messages topic's heading stands over the table's header row.
+    click(&egui_ctx, &mut app, entry(nodes, "Messages"));
+    let out = clock_settled(&egui_ctx, &mut app, 0.5);
+    let nodes = &out.nodes;
+    assert_eq!(app.help_window.showing(), Some(("b", "messages")));
+
+    let pane_left = search_box(nodes).bounds().unwrap().x0 + 220.0;
+    let heading = pane_heading(&egui_ctx, &out, "Messages", pane_left);
+    let code_head = pane_label(nodes, "Code", pane_left)
+        .and_then(accesskit::Node::bounds)
+        .expect("the table's Code header in the topic pane");
+    assert!(
+        heading.y1 <= code_head.y0 + 0.5,
+        "the heading stands above the table's header row ({heading:?} vs {code_head:?})"
     );
 }
 
-// A jump's scroll is asked on a drawn pass, not the table's invisible sizing
-// one: the Messages table's first show is a sizing pass, its second has
-// none — the pane must still scroll for the member either way.
+// A jump's scroll is spent on a drawn pass — the Messages table's first
+// show is an invisible sizing pass, its second drawn — and an ordinary
+// visit with no row highlighted spends it too. A jump never asked pins
+// the pane at its top; one carried past the row puts the row over the
+// clip's top edge.
 #[test]
 fn a_jump_s_scroll_lands_on_a_drawn_pass() {
     let dir = TestDir::new("help_drawnpass");
-    let (b, calls_b) = stub_help("b", "Beta", None, rows_section());
-    let Shell { mut app, .. } = shell_with(
-        test_settings(dir.path()),
-        vec![b],
-        &[],
-        Some(dir.path().to_path_buf()),
-        vec![calls_b],
-    );
+    let Shell { mut app, .. } = stub_shell(dir.path(), "b", "Beta", rows_section());
     app.ctx.switch_to_tool("b");
     let egui_ctx = test_context();
 
     frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
     let nodes = clock_settled(&egui_ctx, &mut app, 0.5).nodes;
 
-    // The table's first show: its sizing pass is the one a jump's scroll
-    // must not be spent on.
+    // The table's first show is a sizing pass, its second drawn; this
+    // ordinary visit — no row highlighted — spends the pending jump on
+    // the drawn pass all the same.
     click(&egui_ctx, &mut app, entry(&nodes, "Messages"));
-    clock_settled(&egui_ctx, &mut app, 0.5);
+    let out = clock_settled(&egui_ctx, &mut app, 0.5);
+    let nodes = &out.nodes;
 
-    // Away to a topic; the return is a search jump anchored on row_30, whose
-    // scroll the table's second show must land on a drawn pass.
+    // A member's wheel over the pane: a jump never spent would hold the
+    // pane at its top and move nothing.
+    let before = label_bounds(nodes, "row_00")
+        .and_then(accesskit::Node::bounds)
+        .expect("row_00's node")
+        .y0;
+    frame(
+        &egui_ctx,
+        &mut app,
+        wheel_notch(help_window_node(nodes).expect("the window is drawn"), false),
+        true,
+    );
+    let out = clock_settled(&egui_ctx, &mut app, 0.5);
+    let after = label_bounds(&out.nodes, "row_00")
+        .and_then(accesskit::Node::bounds)
+        .expect("row_00's node")
+        .y0;
+    assert!(
+        before - after >= 20.0,
+        "the wheel moved row_00 up the pane: {before} -> {after}"
+    );
+
+    // Away to a topic; the return is a search jump anchored on row_30.
     let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
     click(&egui_ctx, &mut app, entry(&nodes, "Beta topic"));
     clock_settled(&egui_ctx, &mut app, 0.5);
@@ -286,13 +301,22 @@ fn a_jump_s_scroll_lands_on_a_drawn_pass() {
     assert_eq!(app.help_window.showing(), Some(("b", "messages")));
     assert_eq!(app.help_window.highlight(), (None, Some("row_30")));
 
-    // row_30 stands whole inside the pane's clip — a scroll spent on a
-    // sizing pass, or never asked, leaves it below the fold; one that
-    // carried it past the top leaves it over the clip's top edge.
-    let clip = pane_clip(&out.shapes, "row_30");
+    // row_30 stands whole inside the pane's clip: a jump never asked
+    // leaves it below the fold, one carried past the row over the clip's
+    // top edge. A row's node keeps its laid-out bounds even below the
+    // window, so the window check fails first on a jump that never scrolled.
     let row_30 = label_bounds(&out.nodes, "row_30")
         .and_then(accesskit::Node::bounds)
         .expect("row_30's node");
+    let window = help_window_node(&out.nodes)
+        .expect("the window is drawn")
+        .bounds()
+        .unwrap();
+    assert!(
+        row_30.y0 >= window.y0 && row_30.y1 <= window.y1,
+        "row_30 ({row_30:?}) stands inside the window {window:?}"
+    );
+    let clip = pane_clip(&out.shapes, "row_30");
     assert!(
         row_30.y0 >= f64::from(clip.min.y) && row_30.y1 <= f64::from(clip.max.y),
         "row_30 ({row_30:?}) stands inside the pane's clip {clip:?}"

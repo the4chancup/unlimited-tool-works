@@ -631,7 +631,7 @@ exclude_re = [
     # laid out at the widths fixed before the grid, as a drawn pass lays it out, and the scroll area
     # keeps the target asked on that pass and moves to it over the next frames, so the row lands
     # where a drawn pass's request would have taken it.
-    "studio_core/src/shell/help_window\\.rs:678:23: replace && with \\|\\|",
+    "studio_core/src/shell/help_window\\.rs:676:23: replace && with \\|\\|",
     # studio_core: the `probe` of `pes_process.rs` for a system that is neither Windows nor
     # Linux is compiled on no tested OS, and one of its two mutants, `vec![]`, is the
     # `Vec::new()` it returns. Pinned to that arm: the other two stay measured.
