@@ -302,8 +302,9 @@ TC-GUI-12  GIVEN a run in flight
                 THEN its outcomes show once the next check delivers rows; a finding the run
                 reports joins its cell's messages after the check's, or the label's for a
                 finding about the whole export, and a finding the check and the run both
-                report is listed once; a run's finding raises a cell's or the label's ring and never
-                lowers one
+                report is listed once; a run's finding raises a cell's or the label's ring and
+                never lowers one; GIVEN an ID cell's "in use by" note THEN the note and the
+                run's outcomes are both drawn, whichever came first
 TC-GUI-26  GIVEN no run in flight, the log showing All, and the grid with errors on two exports
                 and warnings on one
            WHEN the strip is drawn

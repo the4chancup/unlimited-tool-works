@@ -54,8 +54,8 @@ each line saying what it waits on.
   (`S2panicfix`), 5 of 11 accepted, four on a real input, and its fixes are merged where a census
   of real files allowed them (`s2panicfixfix`); the third round is ruled, ending the SWE-2 loop
   (`S3panicfix`), and Astra's round is owed.
-- The citation audit's new flags (`CITFLAGS`): `export_upgrader`'s and the rest are merged, and the
-  Compiler's run as the last slice (`citfixtc`).
+- The citation audit's new flags (`CITFLAGS`): every slice is merged but the split of EU-GUI-11,
+  which runs (`citfixeu11`).
 - Astra's round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A1egsurv`) and its fixes are merged (`egsurvfix`); a second Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
@@ -11337,19 +11337,26 @@ points there.
   audit then reads 0 new. `a1tcsurvfix` makes the eight fixes Astra named; the rest are slices of
   their own, each widening scenarios with the cases their tests check, adding the scenarios a row
   names, and dropping the citations of tests of a look or of nothing the window shows:
-  - [~] **citfixtc** `team_compiler`'s 34 others: eight GUI scenarios and TC-MOD-29 widened, a new
-    scenario for the Launch PES button (TC-GUI-36), ten citations dropped; on SWE-2 Flash Medium, running
-    from 01:55 on 2026-12-19 in `4cc-studio-temp/sk_citfixtc`
+  - [x] **citfixtc** 2026-12-19, merge `34e72f002`: `team_compiler`'s 34 others, eight GUI scenarios
+    and TC-MOD-29 widened, TC-GUI-36 new for the Launch PES button, ten citations dropped; the lead
+    reworded two clauses and widened TC-GUI-12 with the one flag the merge raised. TC-GUI-17, the
+    manual launch in the game, is unproven now: only those tests' citations counted it proven, and
+    its in-game check was never logged. The audit then read 0 new
   - [x] **citfixeu** 2026-12-19, merge `2d823c194`: `export_upgrader`'s 26, EU-GUI-01, -07, -08 and
     -11 widened, EU-GUI-13 new for the detail window's From and To, one citation dropped; the lead
     reworded the clauses that used the code's names and moved the gloves test to EU-GUI-13 too
-  - [ ] **citfixeu11** EU-GUI-11 split: what a double-click or the old-folder button opens moves to a
-    new EU-GUI-14, its seven tests citing it. Each clause added to EU-GUI-11 on 2026-12-19 dropped
+  - [~] **citfixeu11** EU-GUI-11 split: what a double-click or the old-folder button opens moves to a
+    new EU-GUI-14, its seven tests citing it; on SWE-2 Flash Medium, running from 02:02 on 2026-12-19 in
+    `4cc-studio-temp/sk_citfixeu11`. Each clause added to EU-GUI-11 on 2026-12-19 dropped
     other tests of it under the audit's bar, three after the last, so the scenario had grown too long
     to read against one test (rows `b28c4fc5b155a302` and the two after it)
   - [x] **citfixrest** 2026-12-19, in `citfixeu`'s merge: `save_editor`'s, `studio_core`'s and
     `export_grid`'s 13, SE-GUI-114 new for the Squad selection's cells apart, TC-GUI-09 widened, six
     citations dropped, ST-BAR-03's one rejected
+- [ ] **FIXDUP** the rulesets' fixture files copy the same tests: `apply_tier_then_check` and the
+  team-legalizing skeleton stand in nine files under `crates/libs/aatf/src/fixtures/` (`tend clones
+  --diff b955fac71` in `sk_vtl12ffix`, 48 copies the VTL12 Friendlies file repeated), against
+  CONTRIBUTING's test-helper rule; one helper in `fixtures/mod.rs` each file calls with its tiers
 - [ ] **INDEXW** open: on 2026-12-18 at 12:08, `tend commit --merge sk/tcsurv7` failed with git's
   "fatal: unable to write .git/index" after writing the branch's five files into main's working tree,
   with no merge left in progress. The lead put the five back at HEAD (each equal to the branch's) and
