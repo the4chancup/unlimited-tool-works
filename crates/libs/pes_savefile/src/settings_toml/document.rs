@@ -127,7 +127,7 @@ pub(crate) fn toml_form(
         Kind::Bool => (stored != 0).into(),
         // Strict mode's accepts_stored bounds `stored` to a name; stored
         // mode falls back to the integer for a width-valid value with none.
-        Kind::Labels(labels) => labels
+        Kind::Labels { pairs, .. } => pairs
             .get(usize::from(stored))
             .map_or_else(|| i64::from(stored).into(), |(name, _)| (*name).into()),
     })
@@ -145,7 +145,9 @@ pub(crate) fn file_number(kind: Kind, stored: u8) -> i64 {
         Kind::Signed { limit } => i64::from(stored) - i64::from(limit),
         Kind::OneBased { .. } => i64::from(stored) + 1,
         Kind::PlusOne { .. } => i64::from(stored) - 1,
-        Kind::Number { .. } | Kind::Mapped(_) | Kind::Bool | Kind::Labels(_) => i64::from(stored),
+        Kind::Number { .. } | Kind::Mapped(_) | Kind::Bool | Kind::Labels { .. } => {
+            i64::from(stored)
+        }
     }
 }
 
@@ -161,7 +163,7 @@ pub(crate) fn range_text(kind: Kind) -> String {
         Kind::PlusOne { max } => format!("-1 to {max}"),
         Kind::Mapped(map) => format!("0 to {}", map.len() - 1),
         Kind::Bool => "true, false".to_string(),
-        Kind::Labels(labels) => labels
+        Kind::Labels { pairs, .. } => pairs
             .iter()
             .map(|(name, _)| format!("\"{name}\""))
             .collect::<Vec<_>>()
@@ -342,9 +344,9 @@ fn value(
                 key: dotted.to_string(),
                 expected: "true or false",
             }),
-        Kind::Labels(labels) => {
+        Kind::Labels { pairs, .. } => {
             if let Some(text) = item.as_value().and_then(|v| v.as_str()) {
-                labels
+                pairs
                     .iter()
                     .position(|(name, _)| *name == text)
                     .map(|index| u8::try_from(index).expect("labels fit u8"))

@@ -224,7 +224,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "settings_value_out_of_range",
         CatalogSeverity::Warning,
         r#"A `settings.toml` or `ingame_face.toml` value is inside its key's widest range but outside the range of the version compiled for."#,
-        r#"The key's default is written in its place (a face type of 0, the template's motion, a custom skin written as `light`)."#,
+        r#"The key's default is written in its place (a face type of 0, the template's motion, `light` for a skin colour the version lacks)."#,
     ),
     (
         "settings_toml_name_shared",

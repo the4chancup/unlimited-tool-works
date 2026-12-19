@@ -746,7 +746,7 @@ fn every_labels_key_is_covered_by_a_round_trip() {
         .map(|(key, _)| *key)
         .collect();
     for key in SettingKey::ALL {
-        if matches!(key.spec().kind, Kind::Labels(_)) {
+        if matches!(key.spec().kind, Kind::Labels { .. }) {
             assert!(
                 covered.contains(&key),
                 "{key:?} has no every-name round trip"
@@ -1045,7 +1045,25 @@ fn accepts_stored_bounds_each_kind() {
         (Kind::PlusOne { max: 6 }, 0, 8),
         (Kind::Mapped(&[0, 5, 6, 7, 1, 3, 2, 8, 4]), 8, 9),
         (Kind::Bool, 1, 2),
-        (Kind::Labels(&[("a", "A"), ("b", "B")]), 1, 2),
+        // A `Labels` list starting past 0 (a version's narrowed skin): its
+        // first pair's stored value accepted, one below and one past the
+        // end refused.
+        (
+            Kind::Labels {
+                pairs: &[("a", "A"), ("b", "B")],
+                first: 1,
+            },
+            1,
+            0,
+        ),
+        (
+            Kind::Labels {
+                pairs: &[("a", "A"), ("b", "B")],
+                first: 1,
+            },
+            2,
+            3,
+        ),
     ] {
         assert!(kind.accepts_stored(accepted), "{kind:?} {accepted}");
         assert!(!kind.accepts_stored(refused), "{kind:?} {refused}");

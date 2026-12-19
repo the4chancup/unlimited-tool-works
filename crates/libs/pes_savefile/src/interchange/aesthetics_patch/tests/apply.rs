@@ -621,48 +621,64 @@ fn a_motion_past_the_patch_versions_top_is_refused() {
     }
 }
 
-/// A custom skin exists on PES 15 to 17 only: a PES 18 patch's
-/// `skin_color = "custom"` parses against the widest list and is refused
-/// at apply naming the seven the version has, the save untouched.
+/// A skin the patch's version lacks is refused at apply: a PES 18
+/// patch's `skin_color = "custom"` (stored 7) parses against the widest
+/// list and names the seven the version has, and a PES 21 patch's
+/// `"white"` (stored 0) names the six — the save untouched either way.
 #[test]
-fn a_custom_skin_on_a_version_without_one_is_refused() {
-    let (mut save, _) = open(PesVersion::Pes18);
-    let before = save.players().to_vec();
-    let teams = save.teams().to_vec();
-    let patch = patch_at(
-        PesVersion::Pes18,
-        vec![team(
-            701,
-            BTreeMap::from([(
-                5,
-                look(AppearanceSettings {
-                    skin_color: Some(7),
-                    ..AppearanceSettings::default().resolved(PesVersion::Pes18)
-                }),
-            )]),
-        )],
-    );
-    let text = patch.to_toml().expect("emits");
-    assert!(text.contains("skin_color = \"custom\""), "{text}");
-    let patch = AestheticsPatch::parse(&text).expect("a PES 18 patch's custom skin parses");
-    let err = patch.apply(&mut save).expect_err("refused");
-    match &err {
-        PatchError::Settings(SettingsError::UnknownLabel {
-            key,
-            label,
-            allowed,
-        }) => {
-            assert_eq!(key, "teams[0].players.05.appearance.skin_color");
-            assert_eq!(label, "custom");
-            assert_eq!(
-                allowed,
-                "\"white\", \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\""
-            );
+fn a_skin_the_version_lacks_is_refused() {
+    for (version, stored, label, allowed) in [
+        (
+            PesVersion::Pes18,
+            7,
+            "custom",
+            "\"white\", \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\"",
+        ),
+        (
+            PesVersion::Pes21,
+            0,
+            "white",
+            "\"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\"",
+        ),
+    ] {
+        let (mut save, _) = open(version);
+        let before = save.players().to_vec();
+        let teams = save.teams().to_vec();
+        let patch = patch_at(
+            version,
+            vec![team(
+                701,
+                BTreeMap::from([(
+                    5,
+                    look(AppearanceSettings {
+                        skin_color: Some(stored),
+                        ..AppearanceSettings::default().resolved(version)
+                    }),
+                )]),
+            )],
+        );
+        let text = patch.to_toml().expect("emits");
+        assert!(
+            text.contains(&format!("skin_color = \"{label}\"")),
+            "{text}"
+        );
+        let patch = AestheticsPatch::parse(&text).expect("the patch's skin parses");
+        let err = patch.apply(&mut save).expect_err("refused");
+        match &err {
+            PatchError::Settings(SettingsError::UnknownLabel {
+                key,
+                label: got_label,
+                allowed: got_allowed,
+            }) => {
+                assert_eq!(key, "teams[0].players.05.appearance.skin_color");
+                assert_eq!(got_label, label);
+                assert_eq!(got_allowed, allowed);
+            }
+            other => panic!("{other:?}"),
         }
-        other => panic!("{other:?}"),
+        assert_eq!(save.players(), &before[..]);
+        assert_eq!(save.teams(), &teams[..]);
     }
-    assert_eq!(save.players(), &before[..]);
-    assert_eq!(save.teams(), &teams[..]);
 }
 
 /// The kind's range check the field's width does not see: `free_kick`
@@ -914,8 +930,8 @@ fn the_patch_lands_on_the_player_id_not_the_slot() {
 /// makes his own — his appearance id where the version has one and his
 /// base copy — and a player already carrying those ids keeps his record's
 /// bytes whole, on every version's fixture save. A real save can hold a
-/// value past the version's editor range (a celebration, a face type):
-/// a patch cannot carry it, so its apply is refused and counted, the
+/// value past the version's editor range (a celebration, a face type) or a
+/// skin the version lacks: a patch cannot carry it, so its apply is refused and counted, the
 /// byte-level premise standing on the players the patch does carry.
 #[test]
 fn a_players_own_settings_applied_by_the_patch_change_only_his_ids() {
@@ -960,7 +976,9 @@ fn a_players_own_settings_applied_by_the_patch_change_only_his_ids() {
             match patch.apply(&mut save) {
                 Ok(summary) => applied.push(summary.applied_players.contains(&before.id)),
                 Err(PatchError::Settings(
-                    SettingsError::OutOfRange { .. } | SettingsError::NotInThisVersion { .. },
+                    SettingsError::OutOfRange { .. }
+                    | SettingsError::NotInThisVersion { .. }
+                    | SettingsError::UnknownLabel { .. },
                 )) => {
                     unexpressible += 1;
                     applied.push(false);

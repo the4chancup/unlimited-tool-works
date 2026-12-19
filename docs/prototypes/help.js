@@ -271,7 +271,7 @@ const BUILD_HELP = {
         },
         {
           "code": "settings_value_out_of_range",
-          "effect": "The key's default is written in its place (a face type of 0, the template's motion, a custom skin written as `light`).",
+          "effect": "The key's default is written in its place (a face type of 0, the template's motion, `light` for a skin colour the version lacks).",
           "severity": "Warning",
           "when": "A `settings.toml` or `ingame_face.toml` value is inside its key's widest range but outside the range of the version compiled for."
         },
@@ -1549,9 +1549,9 @@ const BUILD_HELP = {
         },
         {
           "code": "import_value_capped",
-          "effect": "The value is lowered (the face type to 0, the motion to its last, the skin to light), and the rest of the import is written.",
+          "effect": "The value is replaced (the face type by 0, the motion by its last, the skin by light), and the rest of the import is written.",
           "severity": "Warning",
-          "when": "The team file holds a value above what the save's version stores: a face type above its cap, a motion above its last, or a custom skin it has no slot for."
+          "when": "The team file holds a value outside what the save's version offers: a face type above its cap, a motion above its last, or a skin colour it lacks."
         },
         {
           "code": "import_slot_empty",
