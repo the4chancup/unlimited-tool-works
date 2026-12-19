@@ -313,17 +313,22 @@ pub(crate) fn show(
                         mode_label(*mode)
                     }
                 };
-                let compile = add_enabled(
-                    ui,
-                    matches!(state, CompileState::Enabled | CompileState::Cancel),
-                    egui::Button::new(label)
-                        .min_size(egui::vec2(MAIN_MIN_WIDTH, 0.0))
-                        .corner_radius(egui::CornerRadius {
-                            ne: 0,
-                            se: 0,
-                            ..radius
-                        }),
-                );
+                // egui pairs a release with the id pressed, so Cancel and Compile are two ids.
+                let compile = ui
+                    .push_id(matches!(state, CompileState::Cancel), |ui| {
+                        add_enabled(
+                            ui,
+                            matches!(state, CompileState::Enabled | CompileState::Cancel),
+                            egui::Button::new(label)
+                                .min_size(egui::vec2(MAIN_MIN_WIDTH, 0.0))
+                                .corner_radius(egui::CornerRadius {
+                                    ne: 0,
+                                    se: 0,
+                                    ..radius
+                                }),
+                        )
+                    })
+                    .inner;
                 let compile = match state {
                     CompileState::Off(tip) => compile.on_disabled_hover_text(tip),
                     CompileState::Enabled | CompileState::Cancel | CompileState::Running => compile,

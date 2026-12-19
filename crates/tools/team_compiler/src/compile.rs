@@ -8,8 +8,8 @@
 //! output folder: in multi-CPK mode, the bins CPK and the teams parts; with a refs export that
 //! is not disabled, the refs CPK too; in test and sideload mode, the loose tree promoted to
 //! its place. The staging is discarded instead when writing or promoting it fails, when a
-//! team does not fit the teams parts, or when an export's file changes while it is read, so
-//! the previous CPK stays as it was.
+//! team does not fit the teams parts, or when an export's file changes while it is read, or
+//! when the run is cancelled, so the previous CPK stays as it was.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -103,8 +103,8 @@ pub(crate) struct RunningGame {
 
 /// The two destinations a run's outputs go to, resolved on the command line: the output
 /// folder, and the local save the `aesthetics_patch.toml` is applied to when the game loads the
-/// run's output. Also how the savefile step treats the compile target's game running, and the
-/// window's Cancel.
+/// run's output. It also says how the savefile step treats the compile target's game running,
+/// and carries the window's Cancel.
 pub(crate) struct RunPaths {
     pub(crate) output_folder: PathBuf,
     pub(crate) savefile_path: SavefilePath,
@@ -2494,8 +2494,9 @@ mod tests {
         names
     }
 
-    /// The findings of `messages` at Error or above, as `<code> (<severity>)`: what a
-    /// cancelled run must not report, a failed read or a texture task's failure among them.
+    /// The findings of `messages` at Error or above, as `<code> (<severity>)`: what the
+    /// cancel must not add to these clean exports' run, a failed read or a texture task's
+    /// failure among them.
     fn errors(messages: &[Message]) -> Vec<String> {
         messages
             .iter()
