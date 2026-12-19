@@ -637,9 +637,8 @@ impl SessionWriter {
     /// output's tool and path, so the writer writes on where they left
     /// off. Nothing before the cut is rewritten, and `root` is not
     /// pruned: the folder is no new session. `false` when the journal
-    /// is not there, or holds no marker at all — the earlier writer
-    /// then died inside the header's own block and the folder is made
-    /// fresh.
+    /// is not there, or holds no marker at all: `ensure_folder` then
+    /// makes the folder fresh, `end` writes nothing.
     fn adopt_folder(&mut self) -> anyhow::Result<bool> {
         let name = session_folder_name(&self.header);
         let folder = self.root.join(&name);
