@@ -229,6 +229,10 @@ fn read_frame(
         chunk_cursor.seek(SeekFrom::Start(u64::from(at)))?;
         let data = take(&mut chunk_cursor, ftex, usize::from(chunk.compressed_size))?;
         let remaining = expected_size - frame.len();
+        // Equal sizes are the only sign of a raw chunk, so a damaged size
+        // byte can make a zlib chunk read as raw. Nothing cross-checks it:
+        // real files break both sums that would (the pieces against their
+        // record, the stored bytes against the frame).
         if chunk.compressed_size != chunk.uncompressed_size {
             frame.extend_from_slice(&inflate(&data, remaining)?);
         } else {

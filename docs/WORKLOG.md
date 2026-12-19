@@ -52,7 +52,8 @@ each line saying what it waits on.
   process on a size field read unchecked. Their fix is merged (`fix`), its first review round
   is ruled (`S1panicfix`) and its fixes are merged (`s1panicfixfix`); the second round is ruled
   (`S2panicfix`), 5 of 11 accepted, four on a real input, and its fixes are merged where a census
-  of real files allowed them (`s2panicfixfix`); the third round runs (`S3panicfix`).
+  of real files allowed them (`s2panicfixfix`); the third round is ruled, ending the SWE-2 loop
+  (`S3panicfix`), and Astra's round is owed.
 - Astra's round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A1egsurv`) and its fixes are merged (`egsurvfix`); a second Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round owed,
@@ -3908,9 +3909,15 @@ and no phase closes with one outstanding.
       frame read short, a face count unlike its mesh's, and -1's exact record size above 128 bytes
       (one real ball texture; the sweep stays on BC7, its same-size half kept as a test). Rulings
       beside the round's (`review_panicfix2/.tmp/s2panicfix_rulings.md`)
-    - [~] **S3panicfix** the third SWE-2 round, owed by the second's four accepted with real inputs,
-      over merge `590015baa`; running from 01:19 on 2026-12-19 in `4cc-studio-temp/review_panicfix3`;
-      then Astra's round
+    - [x] **S3panicfix** 2026-12-19, the third SWE-2 round, over merge `590015baa`, ruled
+      (`4cc-studio-temp/review_panicfix3/.tmp/s3panicfix_rulings.md`): 1 accepted, 1 rejected, 2 nits
+      fixed, so the SWE-2 loop ends. The accepted one stays a residual: a zlib chunk whose two size
+      fields are one byte apart reads as raw once that byte is damaged. Both checks that would catch
+      it are broken by real files (95 chunked frames whose pieces miss their record, 23,194 with
+      more than 7 bytes left past their chunks: `.tmp/lead/census_chunk_sums.txt`), so a comment
+      at the branch names it
+    - [ ] **A1panicfix** Astra's round over the three fix commits and that comment, after the
+      queued ones (`.tmp/lead/astra_queue.md`)
 - [ ] **PYLINT** [after ATTACH/MUTATION] the scripts pass a Python analyzer, run by the commit
   checks (the maintainer, 2026-12-18): the attached cycle's rule set, once the mutation scripts
   have left

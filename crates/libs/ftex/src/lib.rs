@@ -1189,7 +1189,7 @@ mod tests {
         // Mip 0's record says 32 compressed bytes; its one chunk record
         // at byte 160 says 12 compressed and 128 uncompressed. Raising
         // the chunk's stored size to 128 makes its frame-relative end
-        // (8 + 128) pass the record's 32, which the chunk-end check
+        // (8 + 128) go past the record's 32, which the chunk-end check
         // refuses. The mirror damage at byte 162, which the short-frame
         // check would catch, is not tested: the census found real files
         // whose tiny last mips read short, so that check was left out.

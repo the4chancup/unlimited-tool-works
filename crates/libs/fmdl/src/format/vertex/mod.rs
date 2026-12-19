@@ -556,7 +556,7 @@ impl FmdlFile {
             })?;
         // The run is read a triangle at a time; a count that is not a
         // multiple of 3 ends mid-face.
-        if face_record.face_vertex_count % 3 != 0 {
+        if !face_record.face_vertex_count.is_multiple_of(3) {
             return Err(FmdlError::FaceCount { mesh });
         }
         let face_buffer = self.buffer_offsets.get(2).ok_or(FmdlError::BadReference {
