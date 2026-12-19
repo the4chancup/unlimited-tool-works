@@ -879,12 +879,11 @@ fn the_save_field_takes_the_row_s_free_width() {
 fn discovery_runs_once_per_version_and_never_over_an_edit() {
     let mut w = open("view_discovery", PesVersion::Pes21);
     // Two PES 21 saves, the 222... one an hour newer: discovery takes the
-    // newest. Their times are set, as discovery's own tests set theirs — two
-    // quick writes can share a timestamp.
+    // newest. The newer one's time is set, as discovery's own tests set theirs:
+    // two quick writes can share a timestamp.
     let older = game_save(&w.documents, PesVersion::Pes21, Some("111111111111111111"));
     let newer = game_save(&w.documents, PesVersion::Pes21, Some("222222222222222222"));
     let base = older.metadata().unwrap().modified().unwrap();
-    set_modified(&older, base);
     set_modified(&newer, base + Duration::from_secs(3600));
     let nodes = draw_empty(&mut w);
     assert_eq!(
@@ -976,7 +975,7 @@ fn the_list_shows_old_exports_in_order_and_says_when_none() {
         );
     }
     // The listing is read once: an export added after the first frame is not
-    // in the rows until the folder watcher lands.
+    // in the rows.
     fs::create_dir_all(w.root.join("old_exports/c export")).unwrap();
     draw_empty(&mut w);
     let labels: Vec<&str> = w
@@ -2279,11 +2278,10 @@ fn the_exports_folder_follows_the_setting() {
     upgrade_to_end(&mut w, &nodes);
     // The run wrote the one upgraded export's folder under `cup exports`,
     // and no `exports` folder exists beside the app.
-    let mut entries = fs::read_dir(w.root.join("cup exports"))
+    let entries = fs::read_dir(w.root.join("cup exports"))
         .unwrap()
         .collect::<Result<Vec<_>, _>>()
         .unwrap();
-    entries.sort_by_key(|entry| entry.file_name());
     assert_eq!(
         entries.len(),
         1,

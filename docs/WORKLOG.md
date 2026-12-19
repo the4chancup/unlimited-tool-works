@@ -67,7 +67,7 @@ each line saying what it waits on.
   (`a1autorunfix`). Astra's round over the Squad screen's cells selected apart is
   ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop owed. Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
-  The Export upgrader window's first round's fixes are merged, its second round under way (`S2euviewview`). Its cells' first
+  The Export upgrader window's SWE-2 loop has ended, and its Astra round is queued. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
   cells come in four slices, the first merged (`rows`) and the second, its Boots and Gloves lines, kits and team
   files, merged too (`lines`), both their SWE-2 rounds owed; their look beside the draft is taken and its
@@ -10454,7 +10454,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         ("The folder cannot be read") has no test; the brief ordered none. Tests: export_upgrader 332, its
         CLI suite 155, the golden 3; clippy and fmt clean. Brief and report in `4cc-studio-temp/sk_euviewview`
         (`.tmp/brief_euviewview.md`, `.tmp/brief_euviewview.notes.md`)
-        - [/] **S1euviewview** its SWE-2 loop's first round (shipped code), then Astra's, with `share`'s.
+        - [x] **S1euviewview** its SWE-2 loop's first round (shipped code); the loop ended at its second round
+          (`S2euviewview`), and Astra's round, with `share`'s, is `A1euview`.
           Briefed in `4cc-studio-temp/review_s1euviewview` at `879f20aa5`, so it reads the window as the
           later commits left it, in three parts, each started when the round before it ends: the slice's
           code (`.tmp/s1euviewview_a.md`, run 2026-12-13 02:03 to 02:33), its tests
@@ -10477,11 +10478,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             state's `set_min_width`, which the sidekick showed no test could fail on (the frame fills the row
             without it). Merged 2026-12-13 04:45 (`5080e3f82`, merge `7649d1240`): export_upgrader 333, 155 and
             3, studio_core 675; clippy and fmt clean
-          - [~] **S2euviewview** the loop's second round (shipped code), over `s1euviewviewfix`, in
-            `4cc-studio-temp/review_s2euviewview`, rulings in its `.tmp/duck_rulings.md`. Part B, the tests
-            (`.tmp/s2euviewview_b.md`), started 2026-12-19 10:28 on Flash Max (citation audit 0 new). Part A, the
-            code, ruled: 1 concern, accepted (b): two comments cite "a later slice" (`gui_run.rs` `refresh`,
-            `view/mod.rs` `COLUMNS`), both reworded by the lead
+          - [x] **S2euviewview** the loop's second round (shipped code), over `s1euviewviewfix`, in
+            `4cc-studio-temp/review_s2euviewview`, rulings in its `.tmp/duck_rulings.md`. Two parts on Flash Max,
+            2026-12-19: the code, then the tests (10:28 to 11:00). Three concerns accepted, so the loop ends:
+            comments citing later work, in the code (`gui_run.rs` `refresh`, `view/mod.rs` `COLUMNS`, reworded
+            by the lead in `76d49bd57`) and in a test (reworded with the closing fixes), and a width bound that
+            failed on the VPS's longer test folder, already fixed in `6c95c83e2`
         - [/] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
           each notice, walked in from the sidebar as a tester's build shows it. Seen 2026-12-12 on the
           `look_grid` build at `f7b875748` (`.tmp/lead/euviewlook/`: `b_empty.png` beside `draft_empty.png`,
@@ -10522,6 +10524,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 on its wrong version. Seen in a built window (`.tmp/lead/euviewrelook/b_empty2.png`, the
                 `look_grid` build with the fix applied): the first line's centre 44 under the frame's top and the
                 lines 27 apart, as the draft's 44 and 26 to 28. Its review rides with `S1euviewlookfix`
+      - [ ] **A1euview** Astra's round over `share` with `view` and both loops' closing fixes (Tier 2's one paid
+        round): queued in `.tmp/lead/astra_queue.md`, its brief still to write
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
