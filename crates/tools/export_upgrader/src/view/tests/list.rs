@@ -28,7 +28,6 @@ fn a_folder_that_cannot_be_listed_is_named() {
     );
 }
 
-// EU-GUI-01
 #[test]
 fn the_empty_state_sits_the_item_spacing_and_eight_points_down() {
     let mut w = open("list_empty_gap", PesVersion::Pes21);

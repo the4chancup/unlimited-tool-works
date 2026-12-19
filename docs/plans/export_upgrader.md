@@ -420,9 +420,16 @@ EU-GUI-01  GIVEN the selector at PES 21, EU-CLI-01's `co - Spring` export in old
            WHEN the view is drawn
            THEN the Save field holds the discovered save, the loose switch is off, the look is
                 Files (one export), /co/'s block names its old and upgraded names, and once its
-                reading ends every box is Ready and Upgrade is enabled; GIVEN no discovered
-                save THEN the field is empty and Upgrade disabled until a save is picked or
-                the loose switch ticked
+                reading ends every box is Ready and Upgrade is enabled; the Portraits cell
+                reads how many player folders hold a portrait out of all of them (`2/3`); a
+                finding under Portraits/ lands on the Portraits cell, not on the left-out
+                cell; GIVEN no discovered save THEN the field is empty and Upgrade disabled
+                until a save is picked or the loose switch ticked; GIVEN the Save field
+                holding a flag (`--loose`) where the path goes THEN Upgrade starts no run and
+                the log gives an Error line naming `--savefile`; GIVEN old_exports cannot be
+                listed THEN Old export is named with `cannot be read`; GIVEN old_exports
+                holding only a folder with no old export in it THEN its row is one message
+                saying so and Upgrade stays disabled
 EU-GUI-02  GIVEN EU-GUI-01's folder and save, the export's Other/ holding one file
            WHEN Upgrade is clicked
            THEN exports holds the folder `upgrade --savefile` writes (EU-ROOT's naming), the
@@ -459,13 +466,28 @@ EU-GUI-06  GIVEN EU-GUI-01's folder, its name carrying no tag
 EU-GUI-07  GIVEN a referee export in old_exports and no save picked
            WHEN the view is drawn and Upgrade clicked
            THEN its row has no Full or Midcup combo, Upgrade is enabled, and the output is
-                EU-REF-01's (its players.txt from refs.txt)
+                EU-REF-01's (its players.txt from refs.txt); GIVEN the Save field holds a
+                path that does not load THEN the referee export is still read
 EU-GUI-08  GIVEN EU-GUI-03's five exports and the upgrade in flight
            WHEN Cancel is clicked
            THEN the run stops, every export exports holds is whole (as its own `upgrade` writes
-                it) and none is partial; GIVEN another tool's view active and the window's
-                close requested during a run THEN the Export upgrader's view is active with
-                the Compiler's prompt
+                it) and none is partial, the log ends `The run was cancelled` and no notice is
+                published; GIVEN another tool's view active and the window's close requested
+                during a run THEN the Export upgrader's view is active with the Compiler's
+                prompt `An upgrade is running`, offering Cancel and close and Keep upgrading
+                and asking the shell nothing yet; WHEN Keep upgrading is clicked THEN the
+                prompt closes, nothing is cancelled and the next close ask shows it again;
+                WHEN Escape is pressed THEN the prompt closes and nothing is cancelled; WHEN
+                Cancel and close is clicked THEN the run is cancelled and the shell is asked
+                to close once, when the run ends, and a second run's end asks nothing more;
+                WHEN Cancel and close is clicked too late to stop the run THEN the run ends as
+                a finished one and the window still closes once it ends; WHEN the run ends
+                with the prompt unanswered THEN the prompt closes, no close is asked and the
+                window stays; GIVEN a run in flight with no close asked THEN no prompt is
+                drawn; WHEN Cancel is clicked too late to stop the run THEN the run ends as a
+                finished run, its notice is published and the log has no cancelled line; WHEN
+                a cancelled run wrote nothing THEN the strip reads `0 written to exports` and
+                Switch to the Compiler takes no accent
 EU-GUI-09  GIVEN EU-GUI-01's folder
            WHEN a folder holding an old export is dropped on the view
            THEN it is copied into old_exports, listed and read; WHEN a folder of the same name
@@ -481,11 +503,33 @@ EU-GUI-11  GIVEN EU-GUI-03's exports, one with an Error on its Note
                 THEN the face folder of the old export opens in the file manager; WHEN Esc
                 is pressed THEN the window closes; GIVEN the label's window of the export with
                 the Error THEN it offers Copy messages, which puts its log lines on the
-                clipboard
+                clipboard; GIVEN an archive export THEN its label's window says the archive
+                was extracted to read it; GIVEN an export not yet read THEN its label's window
+                says `Not read yet`; WHEN a finding's code is clicked in the window THEN the
+                help opens at that finding's message
 EU-GUI-12  GIVEN the strip's counts with the log collapsed
            WHEN `cannot be read` is clicked
            THEN the log opens on Errors; the counts are in the link blue while the log is
                 collapsed and in the strip's grey while it is open
+EU-GUI-13  GIVEN a /co/ export in old_exports holding kits, boots and gloves folders its
+                 players wear, a portrait and files the upgrade leaves out, on a PES 21 save
+                 holding /co/
+           WHEN a kit cell's window is opened THEN its From lists that kit's own inputs
+                and no other kit's: a texture two of its fields name shows once,
+                and one moved to Kits/all/ because other kits share it still shows; WHEN the
+                window of a boots or gloves folder one player wears is opened THEN To is his
+                player folder, with a sentence saying the folder moves into it, unless his
+                folder already holds one of its files with other bytes: then the folder stays
+                shared, To is the link in his folder, and the sentence says so; a worn folder
+                holding no model has no To, though its wearer's face folder is still copied;
+                one whose files his folder already holds byte for byte merges with nothing
+                copied, its To still his folder; WHEN the window of a folder two players wear is opened
+                THEN it stays shared, each wearer's window showing From the folder, To the
+                link in that wearer's folder, and the sentence naming both wearers; WHEN the
+                Portraits cell's window is opened THEN it has no To until a Portraits/ write
+                is planned, then To `Portraits`; WHEN the left-out cell's window is opened
+                THEN it lists each left-out path and says they are not carried, and a
+                double-click on it opens nothing
 ```
 
 **0.0.2-ux1 scope.** The progress line ("CLI"). Observed through the console printer's

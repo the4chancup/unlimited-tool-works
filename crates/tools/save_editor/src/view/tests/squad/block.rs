@@ -543,7 +543,7 @@ fn an_undo_on_another_screen_leaves_entering_squad_to_follow_the_selection() {
 // holding a selected cell: Shift+Up from 72210's widens the block to
 // 72209's and keeps the cells apart, a plain Up goes on to 72208's and
 // ends them.
-// SE-GUI-108
+// SE-GUI-114
 #[test]
 fn up_steps_to_the_next_row_and_a_plain_step_ends_the_cells_apart() {
     let (mut view, mut window) =
@@ -595,7 +595,7 @@ fn up_steps_to_the_next_row_and_a_plain_step_ends_the_cells_apart() {
 // A plain step ends the block and the cells apart even where the
 // table's edge stops the move: Up on the first row and Right on the
 // last column collapse the selection to the active cell.
-// SE-GUI-108
+// SE-GUI-114
 #[test]
 fn a_plain_step_at_the_tables_edge_ends_the_selection() {
     let (mut view, mut window) =
@@ -731,7 +731,7 @@ fn shift_right_widens_the_active_cells_block_alone() {
 
 // A Shift+click with cells apart keeps them: the sparse selection's
 // cells and the new block's wash together, the anchor on 72203's cell.
-// SE-GUI-108
+// SE-GUI-114
 #[test]
 fn a_shift_click_keeps_the_cells_apart() {
     let (mut view, mut window) =
@@ -1117,7 +1117,7 @@ fn a_ctrl_drag_adds_a_block_beside_the_cells_selected() {
 // A Ctrl+click after a drag keeps the dragged block selected apart: 72206's
 // Age dragged to 72208's Nation, then 72210's Age Ctrl+clicked, leaves
 // 72210's Age active and the block's six cells apart.
-// SE-GUI-108
+// SE-GUI-114
 #[test]
 fn a_ctrl_click_after_a_drag_keeps_the_block_apart() {
     let (mut view, mut window) =

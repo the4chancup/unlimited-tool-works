@@ -516,7 +516,6 @@ fn severity_label(drawn: &Drawn, severity: &str, code: Rect) -> Rect {
         .expect("the severity label on the code's line")
 }
 
-// TC-GUI-09
 #[test]
 fn a_rows_log_lines_are_its_findings_once_each_acting_for_their_first_cell() {
     // K6 holds player 03's Error too, as a referee folder backing two slots does: the
@@ -1164,7 +1163,6 @@ fn a_double_click_on_a_cell_the_pinned_window_covers_opens_its_folder() {
 
 // The pinning click holds the window back from the pointer for egui's double-click
 // delay; the hold's end is what the repaint is asked for.
-// TC-GUI-24
 #[test]
 fn the_window_asks_a_repaint_for_when_the_pinning_click_s_hold_ends() {
     let mut scene = Scene::new();

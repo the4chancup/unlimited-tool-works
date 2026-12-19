@@ -4329,6 +4329,19 @@ SE-GUI-108 GIVEN Squad on /gd/, 72203 holding Heading
                 dragged with Ctrl held from 72206's Age to 72208's Nation THEN 72203's Age and the block from 72206's Age to 72208's Nation
                 are selected, and WHEN the pointer is then dragged without Ctrl from 72204's Age
                 to 72205's Age THEN those two alone are selected
+SE-GUI-114 GIVEN Squad on /gd/
+           WHEN an arrow is pressed at the table's edge with a block or cells selected apart
+                THEN the selection shrinks to the active cell and the cells apart end, Up on
+                the first row and Right on the last column alike; WHEN Shift+Up is pressed
+                with cells apart THEN the block takes in the row above and the cells apart
+                stay, and a plain Up then ends them; WHEN a block is dragged and a cell
+                Ctrl+clicked after it THEN the clicked cell is active and the block's cells
+                stay selected apart; WHEN a cell is Shift+clicked with cells apart THEN they
+                stay selected and the clicked cell is selected with them; WHEN text is typed
+                and Enter pressed with cells apart in different columns THEN each takes the
+                text in its own column and each row's other column keeps its value; WHEN a
+                third cell, on a row already holding one, is Ctrl+clicked and a value entered
+                THEN all three take it, and one Undo takes all three back
 SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
            WHEN Down is pressed
            THEN 72204's Finishing is the active cell and 72204 the selected player; WHEN Right

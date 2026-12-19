@@ -2961,7 +2961,7 @@ fn ctrl_click_selects_cells_in_different_columns() {
 // Enter writes each cell apart in its own column: 72203's Speed and
 // 72206's Age take the typed value, each row's other column keeping
 // its own.
-// SE-GUI-108
+// SE-GUI-114
 #[test]
 fn enter_writes_each_cell_apart_in_its_own_column() {
     let (mut view, mut window) =

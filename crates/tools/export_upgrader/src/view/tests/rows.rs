@@ -45,7 +45,7 @@ fn a_row_that_stopped_is_not_ready() {
     );
 }
 
-// EU-GUI-01
+// EU-GUI-07
 #[test]
 fn a_referee_export_reads_whatever_save_the_field_holds() {
     let mut w = open("rows_referee_save", PesVersion::Pes21);
