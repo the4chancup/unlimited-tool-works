@@ -65,6 +65,8 @@ pub use modal::{
     dialog_form, dialog_page, modal, modal_body_min_width, modal_buttons, modal_fit_contents,
     modal_frame, modal_sentence_gap,
 };
+#[cfg(all(not(target_arch = "wasm32"), test))]
+pub(crate) use settings_row::queue_pick;
 pub(crate) use settings_row::{PathCommit, path_row_commit};
 pub use settings_row::{PathKind, path_row, row_label, text_row};
 pub use slider::slider;

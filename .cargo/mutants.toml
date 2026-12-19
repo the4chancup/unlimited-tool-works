@@ -84,7 +84,7 @@ exclude_re = [
     # sees the filter or start folder it sets. Matched by name, which does not drift.
     "ruleset_editor/src/view/mod\\.rs:\\d+:\\d+: replace ruleset_dialog -> rfd::FileDialog with",
     # The settings rows' Browse picker, `pick` (`settings_row.rs`), the same way: its real body
-    # is `#[cfg(not(test))]`, its test twin panics.
+    # is `#[cfg(not(test))]`, its test twin answers with the paths a test queued.
     "studio_core/src/widgets/settings_row\\.rs:\\d+:\\d+: replace pick -> Option<PathBuf> with",
     # `relaunch_elevated`'s Windows arm can only be exercised through the UAC consent prompt,
     # which no test can click: the `-> Ok(())` replacements of the body (`windows.rs`) and of
@@ -648,7 +648,7 @@ exclude_re = [
     # studio_core: the browser build's `browse` (`settings_row.rs`, under
     # `cfg(target_arch = "wasm32")`) is compiled on no tested OS. Pinned to it: the native
     # `browse` stays measured.
-    "studio_core/src/widgets/settings_row\\.rs:190:5: replace browse ->",
+    "studio_core/src/widgets/settings_row\\.rs:210:5: replace browse ->",
     # studio_core: the wheel's three `> 0` -> `>=`, each its function's only `>`. In
     # `Gesture::steps`, `pending` is never 0 there: a turn under one notch returned above. In
     # `step_choice`, `steps` is never 0 there: the function returned on it. In `cycle_choice`,
