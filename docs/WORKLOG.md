@@ -57,7 +57,7 @@ each line saying what it waits on.
 - Astra's second round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
-- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round ruled (`S1cancelstop`), its fixes merged (`cancelstopfix`) and a second round owed,
+- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round ruled (`S1cancelstop`), its fixes merged (`cancelstopfix`) and its second round under way (`S2cancelstop`),
   its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
   look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
@@ -879,7 +879,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              Cancel and releasing after the run's end; a real compile cancelled through the window; the cancel
              line after exit 1; the docs; CONTRIBUTING's egui rule for such buttons. SWE-2 Flash Medium, 10:08
              to 10:29 in `4cc-studio-temp/sk_cancelstopfix`, landed first time, its three wrong versions red
-           - [ ] **S2cancelstop** the loop's second round (shipped code), over `cancelstopfix`'s merge
+           - [~] **S2cancelstop** the loop's second round (shipped code), over `cancelstopfix`'s merge and
+             the CONTRIBUTING rule. One part, three Flash Max runs from 2026-12-19 10:56 in
+             `4cc-studio-temp/review_s2cancelstop` at `d279687d4` (brief `.tmp/s2cancelstop.md` there, the
+             first round's rulings copied beside it), after a citation audit whose three new flags widened
+             TC-GUI-13 and EU-GUI-08 with the press released after a run's end
        - [x] **strip** the run strip's live line (stage, elapsed time, files written with their size,
          memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
          bytes (the plan's "Run strip" bullet, DECISIONS 2026-12-13), and the tool's activity for the
