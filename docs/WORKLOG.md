@@ -11729,13 +11729,16 @@ points there.
     markers were undone (`.tmp/lead/lowswe_unmark.py`; `S1sizes3`'s partial findings kept as
     `.findings.failed1.md`) and the queue relaunched at 22:18. It now stops on a failed run, marking
     nothing, so a relaunch runs that brief again
-  - [/] **toolbarlimit** a failure, cause not found yet: since the restart, every review meets the free
+  - [x] **toolbarlimit** 2026-12-20, a failure, the overseer's share of the free budget: with it stopped,
+    `S1toolbar2_a`, `S1toolbar2_b` and `S1runpes` each finished in one run (08:44, 09:44, 10:11), so it
+    stays stopped while the queue runs. Both ran together for ten hours before the restart without the
+    limit, so the day's use likely counts too. Before: since the restart, every review met the free
     models' limit. `S1toolbar1` met it five times from 2026-12-19 23:13 to 2026-12-20 03:36, after 6 to
     33 minutes each, where the 15 reviews before the restart met none (`queue.run.log`); moved to the
     queue's end at 03:11, the next brief, `S1toolbar2_a`, met it at 04:13 too, so it is not that brief's.
     Each run's partial findings are kept (`<brief>.findings.stoppedN.md`). Suspects: the overseer's
     hourly SWE-2.1 run sharing the same free budget, or the day's use adding up. The test: the
-    overseer stopped 2026-12-20 07:44 at the maintainer's word; the queue's next runs tell
+    overseer stopped 2026-12-20 07:44 at the maintainer's word
 - [ ] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
