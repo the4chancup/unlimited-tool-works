@@ -11734,7 +11734,8 @@ points there.
     33 minutes each, where the 15 reviews before the restart met none (`queue.run.log`); moved to the
     queue's end at 03:11, the next brief, `S1toolbar2_a`, met it at 04:13 too, so it is not that brief's.
     Each run's partial findings are kept (`<brief>.findings.stoppedN.md`). Suspects: the overseer's
-    hourly SWE-2.1 run sharing the same free budget, or the day's use adding up
+    hourly SWE-2.1 run sharing the same free budget, or the day's use adding up. The test: the
+    overseer stopped 2026-12-20 07:44 at the maintainer's word; the queue's next runs tell
 - [ ] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
