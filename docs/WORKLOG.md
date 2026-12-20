@@ -11729,6 +11729,12 @@ points there.
     markers were undone (`.tmp/lead/lowswe_unmark.py`; `S1sizes3`'s partial findings kept as
     `.findings.failed1.md`) and the queue relaunched at 22:18. It now stops on a failed run, marking
     nothing, so a relaunch runs that brief again
+  - [/] **toolbarlimit** a failure, cause not found yet: since the restart, every run of `S1toolbar1`
+    met the free models' limit, four times from 2026-12-19 23:13 to 2026-12-20 02:26, after 6 to 24
+    minutes each, where the 14 reviews before it met none. Each run's partial findings are kept
+    (`S1toolbar1.md.findings.stoppedN.md`). Suspects: the overseer's hourly SWE-2.1 run sharing the
+    same free budget, or the day's use adding up. Moved to the queue's end at 03:10 so the other
+    briefs go first, while its fifth run goes on
 - [ ] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
