@@ -455,7 +455,9 @@ TC-GUI-18  GIVEN `UTW --gui compiler compile` with an export in the exports fold
                 warnings alone still close it), and stays open otherwise; a manual Compile click
                 with the setting on never closes it; GIVEN the check reports
                 dpfilelist_outdated THEN a normal autorun starts no run and logs no closing
-                line, while a Test-mode autorun still runs
+                line, while a Test-mode autorun still runs; GIVEN the check itself is refused
+                (the exports folder is missing) THEN the run starts all the same, is refused with
+                exit code 2, and the window stays open
 TC-GUI-19  GIVEN the settings menu open on the Compiler's section
            WHEN a row is changed: cpk_name typed and Enter pressed, a checkbox clicked, DDS
                 compression picked, the Teams list file typed and Enter pressed, the part

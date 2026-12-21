@@ -329,7 +329,7 @@ each line saying what it waits on.
   Neon's third round (`N3gamefiles`) is ruled, which ends its loop; its fixes (`n3fix`) are merged, and the gate they
   call for (`HELPGATE`) is committed, its round
   (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed, the gate since removed on the maintainer's ruling. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
-  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and a third round (`S3ciC`) is owed; the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` open), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
+  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and the third round (`S3ciC`) is ruled, ending the loop, its fixes next (`s3cicfix`); the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` open), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
 with `n1cic2` and Neon's round (`N1n1cic`) owed after it. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
@@ -2818,7 +2818,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 Undoing a roster move no longer scrolls the table to the player it moves back, as the plan says it does.
                 The rest are tests and texts
               - [ ] **s1a1sqsparsefixfix** its fixes, in one slice with those of the two other rounds over this
-                screen (`S1sqclear`, `S1a1sqshowfix`), all three ruled
+                screen (`S1sqclear`, `S1a1sqshowfix`), all three ruled. Briefed 2026-12-21 for SWE-2 Flash Medium, not
+                started (`4cc-studio-temp/sk_s1squadfix/.tmp/brief_s1squadfix.md`)
               - [ ] **S2a1sqsparsefix** [after s1a1sqsparsefixfix] the loop's second round, then Astra's second
                 round (`A2sqsparse`)
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
@@ -4001,7 +4002,9 @@ and no phase closes with one outstanding.
   each shape found. All four wrong versions fail them (`tend perturb_check
   .tmp/lead/perturb_3e75surv.py`, its log beside it); `export_grid`'s 126 and `studio_core`'s 727 lib
   tests pass, clippy and rustfmt clean
-  - [ ] **S1ck3e75** its SWE-2 round, joined to the next round over `export_grid`'s or `studio_core`'s tests
+  - [x] **S1ck3e75** its SWE-2 round, run in the `LOWSWE` queue, ruled 2026-12-21
+    (`.tmp/lead/lowswe_rulings/S1ck3e75_duck_rulings.md`): neither of its 2 concerns taken, one being
+    `S1skin0fix`'s already, so the loop ends
 - [x] **TCSURV** 2026-12-19, closed with `a1tcsurvfix`: the survivors of `team_compiler`'s whole-crate mutation run of 2026-12-17 to 12-18, at
   `a57457089` (`mutants.rolling/team_compiler/result.json`, ended 08:05): 97 missed, one of them a timeout.
   Sorted and answered as `EGSURV`'s. It replaces `08AECSURV`'s part in this crate. The run before it, of
@@ -9591,12 +9594,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     hand split (S2ciC-h-2) and `TaskFailure`'s doc (S2ciC-a-2): each wrong version red, no
                     contradiction. Verified (`.tmp/lead/s2cicfixb_verify.log`), committed `e657c8f96`, merged
                     `370a25568`
-              - [ ] **S3ciC** the group's third SWE-2.1 round, over the code as `s2cicfix` leaves it, owed because
-                S2ciC-b-1 reached real exports; held for low-consumption mode, which ended 2026-12-10, it runs once
-                `n1cic2` merges, since that fix reworks code its parts read: eight trio rounds, the part briefs
-                rewritten from `s2cic_*.md` in `4cc-studio-temp/review_cic2/.tmp/` (their line ranges moved, the
-                Settled list updated for the skeleton fix); how many runs go at once waits on `FREELIMIT`
-              - [ ] **N2ciC** Neon's second round over the group, after the SWE-2.1 loop (`S3ciC`) ends
+              - [x] **S3ciC** the group's third SWE-2.1 round, over the code as `s2cicfix` leaves it, run in four parts
+                in the `LOWSWE` queue, ruled 2026-12-21 (`.tmp/lead/lowswe_rulings/S3ciC_duck_rulings.md`): 11 of 19
+                accepted, tests and texts but for one set of kinds written three times, none on a real input,
+                so the loop ends
+              - [ ] **s3cicfix** its fixes, one slice, briefed 2026-12-22 for SWE-2 Flash Medium, not started
+                (`4cc-studio-temp/sk_s3cicfix/.tmp/brief_s3cicfix.md`)
+              - [ ] **N2ciC** [after s3cicfix] Neon's second round over the group
             - [x] **ciCcount** `N1ciC-1`'s count: done 2026-12-07, which ruled `N1ciC-1` accepted (a)
               (`.tmp/lead/rulings_compilein.md`). `.tmp/lead/ciccount.py`
               upgraded the census's 423 clean inputs with the release build at `377a9260d` and compiled each pre-Fox
@@ -9831,10 +9835,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         whose first check is refused, which still runs and keeps the window on the run's
                         refusal (seen red on the `Refused` arm's call deleted, line 432 there). `--list`
                         shows the three entries matching, none stale
-                        - [ ] **S1cbebsurvfix** its SWE-2 round (tests and the mutation table; shipped code for
-                          `version_row`), joined to the next round on the shell
-                      - [ ] **S1widthfix** its SWE-2 round over the lead's test fix, joined to the next round on
-                        the upgrader's window
+                        - [x] **S1cbebsurvfix** its SWE-2 round (tests and the mutation table; shipped code for
+                          `version_row`), run in the `LOWSWE` queue, ruled 2026-12-21
+                          (`.tmp/lead/lowswe_rulings/S1cbebsurvfix_duck_rulings.md`): 3 of 3 accepted, none on a real
+                          input, so the loop ends; fixed by the lead: two exclusions' reasons, the refused check
+                          added to TC-GUI-18, a wait written twice
+                      - [x] **S1widthfix** its SWE-2 round over the lead's test fix, run and ruled with it: 1 of 1
+                        accepted, the test's long path made absolute on Linux too; fixed by the lead
                     - [x] **CK2D4B** the checkpoint pipeline at `4ba2eb296` (`just pipeline --remote` from main,
                       detached, in the watcher), due once `s2autorunfix` and `bc79upgrader` landed; run 2026-12-13
                       11:14 to 12:24 at `b55465594` (`.tmp/process/pipeline_r11.log`): the tests passed here and on

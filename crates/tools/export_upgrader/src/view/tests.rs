@@ -865,7 +865,7 @@ fn the_save_field_takes_the_row_s_free_width() {
     // the field is the floor.
     let mut w = open("view_field_width_min", PesVersion::Pes21);
     w.settings.lock().unwrap().common.exports_folder_path =
-        PathBuf::from("C:/").join("d".repeat(300));
+        w.root.ancestors().last().unwrap().join("d".repeat(300));
     let nodes = draw_empty(&mut w);
     let field = save_field(&nodes).bounds().expect("a widget has bounds");
     assert!(
