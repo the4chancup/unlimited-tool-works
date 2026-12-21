@@ -236,9 +236,10 @@ each line saying what it waits on.
   will refuse a mesh that nothing fits, as `fmdl`'s now does, once that crate's survivors are
   answered (`pesfallback`).
 
-- The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
+- The paid rounds owed to Neon (`NEON`) ran on Astra one by one while Neon was set aside: the failed Make's
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
-  merged (`a1warnmenufix`); the next waits for the reviewer to be free.
+  merged (`a1warnmenufix`). Neon is back (DECISIONS 2026-12-21), so the rounds not started go back to their
+  tier (`NEON/reroute`), held for the low-consumption mode's end.
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
@@ -3258,7 +3259,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             asks to keep or undo it. That the rest of the gap is the save's names is inferred, never measured
             on the same names, though that commit's message states it as fact. The build's labels also carry
             the registered position, the draft's not (since `30b1109c2`)
-        - [/] **A1seruled** the build's paid rounds on Astra (Neon set aside), one per part sized for one
+        - [/] **A1seruled** the build's paid rounds on Astra (Neon was set aside; its loops under way finish on
+          Astra now Neon is back, DECISIONS 2026-12-05 and 2026-12-21), one per part sized for one
           round (about 500 new lines at most, two small parts together): `s3`'s core, Tier 1, its Astra
           loop with a SWE-2 loop after each round; `s3`'s window, Tier 1 the same; then one round each for
           `s2`'s kit slots and stats column (`_b1_`), `s2`'s Comparator, terms and Apply (`_b2_`), `s1`'s picture
@@ -8452,6 +8454,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   from 2026-12-10: the rounds below that had not started went to Astra under `A<round><surface>` IDs, all but
   `extra`, which waited for Neon and is held for the low-consumption mode's end. In order, the cost of a wrong
   result first:
+  - [ ] **reroute** the open Astra rounds that have not started, each weighed by its tier as on 2026-12-05: a
+    Tier 2 surface's one paid round goes to Neon, a Tier 1 surface's loop starts on Neon. Astra loops under
+    way finish on Astra with no Neon loop added, and the routes the maintainer chose (the `unread` rounds on
+    Codex) stay. Held for the low-consumption mode's end
   - [ ] the Tier 1 debts of 0.0.2: `0.0.2-revdebt`'s "interchange and export settings" and "the Export upgrader's poc
     fixes", and `0.0.2-cli`, each Neon's loop before Astra's
   - [ ] the Tier 2 rounds: `0.0.2-similar/p61`, `0.0.2-revdebt`'s other surfaces, `0.0.2-sel`'s round 2, `0.0.2-inst`,
@@ -8834,7 +8840,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             the promotion called CPK by CPK, red by `perturb_check.py` on its assertion (the bins CPK replaced);
             `team_compiler` 1,038 + 682 and `studio` tests, clippy and fmt passed
       - [ ] **coB2** a second paid round over `cofix`'s diff with `cobfix2`'s, owed since the maintainer's answer
-        made coB-7 real (5 accepted, two of reach (a)); on Astra while Neon is set aside
+        made coB-7 real (5 accepted, two of reach (a)); on Neon, back since 2026-12-21, held for the
+        low-consumption mode's end
     - [/] **textures** `ftex` and `dds_convert` (about 290 KB, one round): its census of the DDS, FTEX and image
       files on this PC (`.tmp/lead/tex_census.py`, log `tex_census.log`) ran 2026-12-06, its facts in the brief's
       Settled. Round `tx` ran 2026-12-06 in `4cc-studio-temp/review_textures` (at `3c7844e14`; brief `.tmp/tx.md`,
@@ -9924,7 +9931,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   loop ends. Its fixes ride with `n1cic2`, which reworks the same code. The Neon round owed is
                   `N1n1cic`
                 - [ ] **N1n1cic** Neon's round over `n1cic1fix` and `n1cic2` together, after `n1cic2` merges: one
-                  paid round over both fixes, on Astra while Neon is set aside; it also takes `E2FBSURV`'s tests of
+                  paid round over both fixes, on Neon (back since 2026-12-21; held for the low-consumption mode's
+                  end); it also takes `E2FBSURV`'s tests of
                   the same tolerance (`b7011e63e`, `42ac5ec7d`)
                 - [x] **n1cicinv** the investigation, one sidekick run (SWE-2 Flash), its report only, nothing
                   merged: done 2026-12-07 (report `.tmp/n1cicinv.notes.md` in `4cc-studio-temp/sk_n1cicinv`, a

@@ -22748,7 +22748,9 @@ Decision: the review tiers of 2026-12-05 apply again. A Tier 1 surface gets SWE-
 Neon's loop, then Astra's; a Tier 2 surface gets SWE-2's loop and one Neon round. The extra pass
 over the most vital code (worklog `NEON`, `extra`) runs on Neon. A SWE-2 round is again one
 SWE-2.1 High review beside two Flash Max ones. Astra's rounds run only through the Codex CLI,
-never through Devin. Rounds that ran on Astra in Neon's place keep their IDs and rulings.
+never through Devin. Rounds that ran on Astra in Neon's place keep their IDs and rulings. As on
+2026-12-05, a round not started yet goes back to its tier, and an Astra loop already under way
+finishes on Astra with no Neon loop added after it (worklog `NEON`, `reroute`).
 Why: the maintainer's ruling, once the Devin login Neon runs on was back. SWE-2.1 had been taken
 out of review rounds on 2026-12-18, when its runs kept meeting the free models' limit; on that
 login the limit is rarely met.
