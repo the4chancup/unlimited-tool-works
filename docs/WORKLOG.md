@@ -1390,7 +1390,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [ ] **s1sizesfix** the three rounds' fixes (`S1sizes1`, `S1sizes2a`, `S1sizes3`), one slice: the root
          folders' files kept and counted in the label, the greyed pair's tooltip, a linked folder measured
          from the listing as a player's own is, the tests and the docs; with it, the plan says that an
-         export the check refuses counts each player's own folder alone, and TC-GUI-30 gains the VRAM order
+         export the check refuses counts each player's own folder alone, and TC-GUI-30 gains the VRAM order.
+         Briefed 2026-12-21 in two parts for SWE-2 Flash Medium, not started: the libraries
+         (`4cc-studio-temp/sk_s1sizesfix_a/.tmp/brief_s1sizesfix_a.md`) and the Compiler
+         (`sk_s1sizesfix_b/.tmp/brief_s1sizesfix_b.md`)
        - [ ] **S2sizes** [after s1sizesfix] the second round, one for the three slices; after the loop, Neon's
          one round (Tier 2)
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
@@ -1456,7 +1459,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            PES version picked during a compile is the one started at its end
          - [ ] **s1runpesfix** its fixes, one slice: such an exe started with Windows' own prompt, the window
            kept open when the start fails, the compile's own version started, a scenario for the setting,
-           its tooltip, the tests
+           its tooltip, the tests. Briefed 2026-12-21 for SWE-2 Flash Medium, not started
+           (`4cc-studio-temp/sk_s1runpesfix/.tmp/brief_s1runpesfix.md`). The lead's with its merge: the scenario
+           (TC-GUI-37), the spec's "Run PES" and `elevation.md`, the draft's tooltip, a DECISIONS entry, and a
+           look at a program that asks for the rights
          - [ ] **S2runpes** [after s1runpesfix] the loop's second round; after the loop, Neon's one round
            (Tier 2)
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
