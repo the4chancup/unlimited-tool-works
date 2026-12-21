@@ -22768,3 +22768,13 @@ clicks, but that takes two prompts, one for the game and one for the app. Window
 dragged from Explorer onto a window running as administrator, a loss the maintainer accepts;
 no tool takes dropped files yet. Unsaved work is the exception because a relaunch closes the window.
 Plan: `team_compiler/pipeline.md` "6. Post-processing" edited; worklog item `relaunchadmin`.
+
+## 2026-12-22 — team_compiler — the game started after a compile is the one the compile was for, and a failed start keeps the window open
+Decision: with `run_pes` on, a compile's end starts the PES version and game folder the compile
+started with, whatever the version selector says by then. When that start fails, its error is in
+the log and the window stays open, even with `quick_compile_close_on_success` on.
+Why: another version can be picked while a compile runs, and starting that one opens a game whose
+CPK the compile never touched. A quick compile that closed its window after a failed start took
+the error with it, so the member saw neither the game nor the reason.
+Plan: `docs/spec/team_compiler/pipeline.md` "6. Post-processing" edited, scenario TC-GUI-37 added;
+worklog item `s1runpesfix`.

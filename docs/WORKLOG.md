@@ -115,7 +115,8 @@ each line saying what it waits on.
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
   (`S1toolbar2`), its fixes next. The `run_pes` setting is merged (`runpes`) and seen in the built window,
-  its first SWE-2 round ruled (`S1runpes`), two on a real input, its fixes under way (`s1runpesfix`).
+  its first SWE-2 round ruled (`S1runpes`), two on a real input, its fixes merged (`s1runpesfix`), the
+  loop's second round owed.
 - A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
   merges, is packed and walked (`testbuild2`), its card on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -207,8 +208,8 @@ each line saying what it waits on.
   what it writes has been seen in game on PES 2019 only. The PES 2021 read-back is done
   (`readback`): of 696 values the game shows, one differs, the skin colour `white`. PES 2021 draws
   it as Light under a black swatch (`skin0`), so on PES 2021 it is now written as Light
-  (`skin0fix`), its first SWE-2 round ruled (`S1skin0fix`), one on a real input, its fixes next. The
-  tactics read-back is done too (`tactics`): of the 144 values set apart, 134 show as written and
+  (`skin0fix`), its first SWE-2 round ruled (`S1skin0fix`), one on a real input, its fixes under way
+  (`s1skin0fixfix`). The tactics read-back is done too (`tactics`): of the 144 values set apart, 134 show as written and
   none differs.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
   written (`MUTCORE`), and their missing tests are in (`tests`). Astra's round over them all is
@@ -1461,13 +1462,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            "Run as administrator" cannot be started by the app, whether by the setting or by the Launch PES
            button, and a quick compile that closes its window does so before the member can read why. And a
            PES version picked during a compile is the one started at its end
-         - [~] **s1runpesfix** its fixes, one slice: such an exe started with Windows' own prompt, the window
-           kept open when the start fails, the compile's own version started, a scenario for the setting,
-           its tooltip, the tests. A SWE-2 Flash Medium sidekick has it since 2026-12-21 23:44
-           (`4cc-studio-temp/sk_s1runpesfix`, brief `.tmp/brief_s1runpesfix.md` there). The lead's with its merge: the scenario
-           (TC-GUI-37), the spec's "Run PES" and `elevation.md`, the draft's tooltip, a DECISIONS entry, and a
-           look at a program that asks for the rights. The sidekick ended 2026-12-22 00:15 and the lead has read its
-           diff and made these texts in the worktree, but for the DECISIONS entry; its checks and wrong versions run
+         - [x] **s1runpesfix** 2026-12-22, its fixes, merged `4c31f8162`: such an exe started with Windows' own
+           prompt, the window kept open when the start fails, the compile's own version and game folder
+           started, a scenario for the setting (TC-GUI-37), its tooltip, the spec, the tests. SWE-2 Flash
+           Medium, the texts and one stronger test the lead's; the lead's three wrong versions red. A look at a
+           program that asks for the rights goes with `relaunchadmin`
          - [ ] **S2runpes** [after s1runpesfix] the loop's second round; after the loop, Neon's one round
            (Tier 2)
        - [ ] **relaunchadmin** [after runpes/s1runpesfix] the app relaunched as administrator
@@ -10499,8 +10498,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             ruled 2026-12-21
             (`.tmp/lead/lowswe_rulings/S1skin0fix_duck_rulings.md`): 6 accepted, one on a real input. A White skin a team
             file brings to a PES 2021 save is listed under `Lowered to fit PES 2021`, though it becomes Light
-            - [ ] **s1skin0fixfix** its fixes, one slice: the heading `Changed to fit …`, with its draft, plan
-              and scenario; a test of the skins each version keeps; the swatches' colours; the docs
+            - [~] **s1skin0fixfix** its fixes, one slice, small enough that the lead makes it itself: the heading
+              `Changed to fit …`, with its draft, plan and scenario; a test of the skins each version keeps; the
+              swatches' colours; the docs. Written in `4cc-studio-temp/sk_s1skin0fixfix` since 2026-12-22 00:27, its
+              wrong versions running (`.tmp/lead/perturb_skin0fixfix.py`)
             - [ ] **S2skin0fix** [after s1skin0fixfix] the loop's second round. After the loop, Neon's loop, then
               Astra's (Tier 1: it changes what a save and a patch hold)
     - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
