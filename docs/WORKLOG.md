@@ -11721,7 +11721,8 @@ points there.
   mode ends. A Flash search lists the rounds (`4cc-studio-temp/review_lowswe/.tmp/lowswe_inventory.jsonl`),
   `.tmp/lead/lowswe_briefs.py` writes a brief per round there, and `.tmp/lead/lowswe_queue.py` runs
   them from `.tmp/lowswe/queue.txt` (a `STOP` file there stops it). Its logs beside it are the record:
-  `queue.run.log` to the PC's restart, `queue.run2.log` since. Started 11:30 with `S1close`'s two parts.
+  `queue.run.log` to the PC's restart, `queue.run2.log` to the PC's shutdown on 2026-12-21, `queue.run3.log`
+  since. Started 11:30 with `S1close`'s two parts.
   The queued rounds' own items keep their marks until the queue is done, then all are updated in one edit
   - [x] **restartfail** 2026-12-19, a failure: the PC's restart at the maintainer's word killed the Devin
     CLI during `S1sizes3`, and the queue marked it and the next four briefs (`S1toolbar1`, `S1toolbar2`
@@ -11739,6 +11740,10 @@ points there.
     Each run's partial findings are kept (`<brief>.findings.stoppedN.md`). Suspects: the overseer's
     hourly SWE-2.1 run sharing the same free budget, or the day's use adding up. The test: the
     overseer stopped 2026-12-20 07:44 at the maintainer's word
+  - [x] **pcoff** 2026-12-21, a failure: the PC was off from 04:03 (it booted again at 18:02), which
+    cancelled `S3ciC_b` ("Operation canceled by user"). The queue stopped and marked nothing, as
+    `restartfail`'s fix meant, and was relaunched at 18:57 on another Devin login, where the free models'
+    limit is rarely met (the maintainer). So the overseer, stopped for `toolbarlimit`, runs again
 - [ ] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
