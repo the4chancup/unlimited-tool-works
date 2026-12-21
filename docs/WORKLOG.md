@@ -63,11 +63,12 @@ each line saying what it waits on.
   its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes next; and its close prompt
   merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes next; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
-  (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
+  (`a1sqshowfix`), their SWE-2 loop ended with its first round (`S1a1sqshowfix`), its fixes next. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
   (`s2autorunfix`), and Astra's round is ruled, ending its reviews (`A1autorun`), its fixes made
   (`a1autorunfix`). Astra's round over the Squad screen's cells selected apart is
-  ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop owed. Astra's round over the settings section is
+  ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop's first round ruled (`S1a1sqsparsefix`), one on a
+  real input, its fixes next. Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The Export upgrader window's SWE-2 loop has ended, and its Astra round is queued. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
@@ -175,8 +176,9 @@ each line saying what it waits on.
   label two widgets share (`uniquelabel`), its round ruled, ending its loop (`S1uniquelabel`), its fixes made across every helper of the view tests, their rework waiting for review; its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
   are merged (`sparse`, `flicker`), and their SWE-2 loop ended with its second round (`S2sqsparse`), its
-  closing fixes made (`s2sqsparsefix`); Astra's round is owed next; a sort with cells apart is
-  parked for the maintainer.
+  closing fixes made (`s2sqsparsefix`); Astra's round is ruled too (`A1sqsparse`, above); a sort with cells
+  apart is parked for the maintainer. The click on empty space that clears the selection (`sqclear`) has its
+  SWE-2 loop ended (`S1sqclear`), its fixes next.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -2811,7 +2813,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 red on the sidekick's code and on the condition inverted. save_editor's 1,378 unit and 68 CLI tests,
                 clippy, the text gates and acceptance pass (`.tmp/lead_verify.log` there), fmt after a message
                 edit. Merged 2026-12-13 (`1f094d5e5`, merge `41b9d418a`)
-              - [ ] **S1a1sqsparsefix** its SWE-2 loop, then Astra's second round (`A2sqsparse`)
+              - [x] **S1a1sqsparsefix** its SWE-2 loop's first round, run in the `LOWSWE` queue, ruled 2026-12-21
+                (`.tmp/lead/lowswe_rulings/S1a1sqsparsefix_duck_rulings.md`): 21 of 30 accepted, one on a real input.
+                Undoing a roster move no longer scrolls the table to the player it moves back, as the plan says it does.
+                The rest are tests and texts
+              - [ ] **s1a1sqsparsefixfix** its fixes, in one slice with those of the two other rounds over this
+                screen (`S1sqclear`, `S1a1sqshowfix`), all three ruled
+              - [ ] **S2a1sqsparsefix** [after s1a1sqsparsefixfix] the loop's second round, then Astra's second
+                round (`A2sqsparse`)
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
               (questions.html `sq-sort-apart`); the build keeps each cell's column until then
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
@@ -2893,7 +2902,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             where it was, a block fills no row's number or name in either, and the table ends at the Show
             row's right edge in both (`.tmp/lead/sqlook/`: `b_*.png`, `d_*.png`; scripts `built.sh`,
             `draft.py`)
-          - [ ] **S1sqclear** its SWE-2 round (shipped code), owed
+          - [x] **S1sqclear** its SWE-2 round (shipped code), run in the `LOWSWE` queue, ruled 2026-12-21
+            (`.tmp/lead/lowswe_rulings/S1sqclear_duck_rulings.md`): 9 of 13 accepted, tests but for two, none on a real
+            input, so the loop ends. Its fixes go with `s1a1sqsparsefixfix`
+          - [ ] **N1sqclear** Neon's one round over it (Tier 2), once `s1a1sqsparsefixfix` is merged
         - [x] **sqboxblock** the build: a click on a selected card's box flips every selected card in a block too,
           not only in cells selected apart (the maintainer, 2026-12-12: it failed after a drag). Built by `sparse`
           already, untested: `gesture`'s `selected_box` tests the box against `selected_cells`, a block's cells
@@ -2992,10 +3004,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 moved the test lookup of the Cards toggle's `All`, written three times, into one helper, seen red
                 on its wrong version (the groups' `All`). Merged 2026-12-13 (`24983a9c8`, merge `633e24b77`):
                 save_editor 1,362 and 68, clippy and fmt clean
-                - [ ] **S1a1sqshowfix** its SWE-2 round (shipped code). Briefed 2026-12-13 in
-                  `4cc-studio-temp/review_s1a1sqshowfix` at `633e24b77`, in two parts, each started when the
-                  round before it ends: the code and the help (`.tmp/s1a1sqshowfix_a.md`), the tests
-                  (`.tmp/s1a1sqshowfix_b.md`), Astra's rulings copied beside them; queued behind `S2euviewview`
+                - [x] **S1a1sqshowfix** its SWE-2 round (shipped code), run in the `LOWSWE` queue, ruled 2026-12-21
+                  (`.tmp/lead/lowswe_rulings/S1a1sqshowfix_duck_rulings.md`): 5 of 13 accepted, tests and two docs, none
+                  on a real input, so the loop ends. Its fixes go with `s1a1sqsparsefixfix`
                 - [x] **a1sqshowlook** seen 2026-12-18, with one question: the built window (`look_grid` at `820b7a69a`) beside
                   the draft, two rows' cells of one card selected apart (`gui.py click ctrl+X,Y`, new for this look).
                   In both, a cell selected apart stays on its card when Ability stats is ticked off and on, both
@@ -3008,7 +3019,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                   column, a table cell, is never narrower than its heading, so only the build was captured.
                   `.tmp/lead/sqlook/`: `a_*.png`, `bp_*.png`, `dp_*.png`, `e_*.png`, scripts `apart.sh`,
                   `draft_apart.py`, `no_cards.py`
-              - [ ] **A2sqshow** Astra's second round, once `a1sqshowfix`'s SWE-2 loop has ended
+              - [ ] **A2sqshow** Astra's second round, owed once `s1a1sqsparsefixfix` is merged
             - [x] **uniquelabel** merged 2026-12-13 (`01a66e3b2`): the tests' `node_labeled` refuses a label two widgets carry, so a slice that
               adds a second widget of one name fails the tests that look it up (prevention, S1sqshow-2).
               Ran 2026-12-13 00:14 to 00:41 on SWE-2 Flash Medium in `4cc-studio-temp/sk_uniquelabel`
