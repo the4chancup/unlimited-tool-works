@@ -708,11 +708,22 @@ fn the_cards_short_names_hover_the_full() {
         "no full name under Short: {cells:?}"
     );
 
-    // Hovering the short chip names the full card.
-    let chip = nodes
-        .iter()
-        .find(|node| node.value() == Some("Scissors"))
-        .expect("the Scissors chip's node");
+    // Hovering the short chip names the full card: the chip is the
+    // Scissors-valued cell of 72203's row — the headings' row carries a
+    // Scissors label of its own.
+    let chip = only(
+        row_cells(&nodes, "P72203")
+            .into_iter()
+            .filter(|node| node.value() == Some("Scissors"))
+            .collect(),
+        "the Scissors chip on 72203's row",
+    );
+    let chip_bounds = chip.bounds().expect("the chip's bounds");
+    let row_bounds = label_bounds(&nodes, "P72203");
+    assert!(
+        chip_bounds.y0 < row_bounds.y1 && chip_bounds.y1 > row_bounds.y0,
+        "premise: the hovered chip lies on 72203's row: {chip_bounds:?} vs {row_bounds:?}"
+    );
     let tip = tooltip_containing(&mut window, &mut view, centre(chip), "Scissors Feint")
         .expect("the chip's hover names the full card");
     assert!(tip.contains("Scissors Feint"), "{tip:?}");

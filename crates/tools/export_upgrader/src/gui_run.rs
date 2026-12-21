@@ -295,9 +295,8 @@ impl Tool {
     /// earlier run's lines go, the read's stay ahead of the run's, a fresh
     /// formatter (export ids restart with each run), the written-export
     /// count and the accent reset. `keys` are the rows the run's events
-    /// name, in the run's order; the click passes its listing's, a test
-    /// passes none. The click calls it with the upgrade's command; a test
-    /// calls it with a command that waits on it.
+    /// name, in the run's order. The click calls it with the upgrade's
+    /// command; a test calls it with a command that waits on it.
     pub(crate) fn start_run(
         &mut self,
         ctx: &ToolContext,

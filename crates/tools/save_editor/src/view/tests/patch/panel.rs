@@ -13,10 +13,49 @@ fn panel_drawn(window: &mut Headless, view: &mut SaveView) -> bool {
 /// `None` when it is not drawn.
 fn panel_cell(window: &mut Headless, view: &mut SaveView, text: &str) -> Option<accesskit::Node> {
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    panel_nodes(&pairs)
+    let matches: Vec<&accesskit::Node> = panel_nodes(&pairs)
         .into_iter()
-        .find(|node| node.value() == Some(text) || node.label() == Some(text))
-        .cloned()
+        .filter(|node| {
+            (node.role() == Role::Label && node.value() == Some(text)) || node.label() == Some(text)
+        })
+        .collect();
+    at_most_one(matches, &format!("the {text:?} cell")).cloned()
+}
+
+/// `panel_cell` on the row that also shows `near` — two players' rows can
+/// carry the same item text (each lists his own missing "Copy from ID"), so
+/// the row-mate's value picks the right one.
+fn panel_cell_near(
+    window: &mut Headless,
+    view: &mut SaveView,
+    text: &str,
+    near: &str,
+) -> Option<accesskit::Node> {
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+    let nodes = panel_nodes(&pairs);
+    let anchor = only(
+        nodes
+            .iter()
+            .copied()
+            .filter(|node| {
+                (node.role() == Role::Label && node.value() == Some(near))
+                    || node.label() == Some(near)
+            })
+            .collect(),
+        &format!("the {near:?} cell"),
+    );
+    let anchor = anchor.bounds().expect("the anchor cell's bounds");
+    let matches: Vec<&accesskit::Node> = nodes
+        .into_iter()
+        .filter(|node| {
+            (node.role() == Role::Label && node.value() == Some(text)) || node.label() == Some(text)
+        })
+        .filter(|node| {
+            node.bounds()
+                .is_some_and(|b| b.y0 < anchor.y1 && b.y1 > anchor.y0)
+        })
+        .collect();
+    at_most_one(matches, &format!("the {text:?} cell by {near:?}")).cloned()
 }
 
 /// `player_id`'s roster slot (0-based) on `team` in the open save.
@@ -176,7 +215,8 @@ fn a_row_of_the_second_player_selects_him() {
     view.team = TeamChoice::Team(F);
     view.selected = Some(Selection::Player(F, 5));
 
-    let item = panel_cell(&mut window, &mut view, TWO_TEAM_ROWS[1][0]).expect("71405's item");
+    let item = panel_cell_near(&mut window, &mut view, TWO_TEAM_ROWS[1][0], "71405")
+        .expect("71405's item");
     click(&mut window, &item, &mut view);
     assert_eq!(
         view.selected,

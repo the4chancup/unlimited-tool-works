@@ -141,10 +141,15 @@ fn open_panel(window: &mut Headless, view: &mut SaveView) {
 fn open_patch(window: &mut Headless, view: &mut SaveView, path: PathBuf) {
     view.patch_dialog = Box::new(move || Some(path.clone()));
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    let button = panel_nodes(&pairs)
-        .into_iter()
-        .find(|node| node.role() == Role::Button && node.label() == Some("Open patch\u{2026}"))
-        .expect("the Open patch button");
+    let button = only(
+        panel_nodes(&pairs)
+            .into_iter()
+            .filter(|node| {
+                node.role() == Role::Button && node.label() == Some("Open patch\u{2026}")
+            })
+            .collect(),
+        "the Open patch button",
+    );
     click(window, button, view);
 }
 
@@ -160,14 +165,16 @@ fn previewed(window: &mut Headless, view: &mut SaveView, text: &str) -> PathBuf 
 /// subtree of the node labeled exactly `TITLE` that is not the ownership
 /// line's link.
 fn panel_nodes(pairs: &[(accesskit::NodeId, accesskit::Node)]) -> Vec<&accesskit::Node> {
-    let (window, _) = pairs
-        .iter()
-        .find(|(_, node)| node.label() == Some(TITLE) && node.role() != Role::Link)
-        .expect("the patch panel");
+    let (window, _) = only_pair(
+        pairs,
+        |node| node.label() == Some(TITLE) && node.role() != Role::Link,
+        &format!("the {TITLE:?} panel"),
+    )
+    .expect("the patch panel");
     let by_id: HashMap<accesskit::NodeId, &accesskit::Node> =
         pairs.iter().map(|(id, node)| (*id, node)).collect();
     let mut nodes = Vec::new();
-    let mut stack = vec![*window];
+    let mut stack = vec![window];
     while let Some(id) = stack.pop() {
         let node = by_id[&id];
         stack.extend(node.children());
@@ -211,10 +218,11 @@ fn panel_button(
     label: &str,
 ) -> Option<accesskit::Node> {
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    panel_nodes(&pairs)
+    let matches: Vec<&accesskit::Node> = panel_nodes(&pairs)
         .into_iter()
-        .find(|node| node.role() == Role::Button && node.label() == Some(label))
-        .cloned()
+        .filter(|node| node.role() == Role::Button && node.label() == Some(label))
+        .collect();
+    at_most_one(matches, &format!("the {label:?} button")).cloned()
 }
 
 /// The open save's revision.

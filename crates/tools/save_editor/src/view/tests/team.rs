@@ -56,12 +56,41 @@ fn rgb_numbers(value: &str) -> bool {
         && slot(6..8)
 }
 
-/// The numbers beside the colour field labelled `label` (`Color 1`).
+/// The numbers beside the colour field labelled `label` (`Color 1`): every
+/// field's numbers sit on the one row, so the next field label's left edge
+/// closes `label`'s span.
 fn colour_numbers<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
-    right_of_label(nodes, label, Role::Label)
-        .into_iter()
-        .find(|node| node.value().is_some_and(rgb_numbers))
-        .unwrap_or_else(|| panic!("{label}'s numbers"))
+    const FIELDS: [&str; 4] = ["Color 1", "Color 2", "Manager ID", "Stadium ID"];
+    let label_node = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(label))
+            .collect(),
+        &format!("label {label:?}"),
+    );
+    let bounds = label_node.bounds().expect("the label's bounds");
+    let right = nodes
+        .iter()
+        .filter(|node| {
+            node.role() == Role::Label
+                && node
+                    .value()
+                    .is_some_and(|value| value != label && FIELDS.contains(&value))
+        })
+        .filter_map(|node| node.bounds())
+        .filter(|other| (other.y0 - bounds.y0).abs() < 4.0 && other.x0 > bounds.x1)
+        .map(|other| other.x0)
+        .fold(f64::INFINITY, f64::min);
+    only(
+        right_of_label(nodes, label, Role::Label)
+            .into_iter()
+            .filter(|node| {
+                node.value().is_some_and(rgb_numbers)
+                    && node.bounds().is_some_and(|numbers| numbers.x0 < right)
+            })
+            .collect(),
+        &format!("{label}'s numbers"),
+    )
 }
 
 /// The team view's colour fields, left to right: Colour 1, then Colour 2
@@ -118,7 +147,16 @@ fn label_shape<'a>(
     shapes: &'a [egui::epaint::ClippedShape],
     value: &str,
 ) -> &'a egui::epaint::TextShape {
-    let bounds = label_bounds(nodes, value);
+    label_shape_in(shapes, value, label_bounds(nodes, value))
+}
+
+/// `label_shape` at `bounds` — for a value two Labels share (both colour
+/// fields' ` 0  0  0`).
+fn label_shape_in<'a>(
+    shapes: &'a [egui::epaint::ClippedShape],
+    value: &str,
+    bounds: accesskit::Rect,
+) -> &'a egui::epaint::TextShape {
     shapes
         .iter()
         .filter_map(|clipped| match &clipped.shape {

@@ -325,11 +325,13 @@ fn chosen(nodes: &[accesskit::Node], label: &str) -> bool {
 /// press lands whatever the pane's scroll left under the pointer).
 fn press_segment(window: &mut Headless, view: &mut SaveView, label: &str) {
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    let (id, _) = pairs
-        .iter()
-        .find(|(_, node)| node.role() == Role::Button && node.label() == Some(label))
-        .unwrap_or_else(|| panic!("the {label} segment"));
-    action_click(window, view, *id);
+    let (id, _) = only_pair(
+        &pairs,
+        |node| node.role() == Role::Button && node.label() == Some(label),
+        &format!("the {label} segment"),
+    )
+    .unwrap_or_else(|| panic!("the {label} segment"));
+    action_click(window, view, id);
 }
 
 /// Whether the Appearance screen's one control shows: the `Hide default
@@ -351,11 +353,12 @@ fn pick_team(window: &mut Headless, view: &mut SaveView, name: &str) -> Vec<acce
     // a missing item fails rather than hangs.
     for _ in 0..10 {
         let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-        if let Some((item, _)) = pairs
-            .iter()
-            .find(|(_, node)| node.role() == Role::Button && node.label() == Some(name))
-        {
-            return action_click(window, view, *item);
+        if let Some((item, _)) = only_pair(
+            &pairs,
+            |node| node.role() == Role::Button && node.label() == Some(name),
+            &format!("the {name:?} team item"),
+        ) {
+            return action_click(window, view, item);
         }
         let combo = selector_combo(pairs.iter().map(|(_, node)| node));
         click(window, combo, view);
@@ -572,12 +575,15 @@ fn row_under<'a>(nodes: &'a [accesskit::Node], label: &str, y: f64) -> &'a acces
         .unwrap_or_else(|| panic!("no row {label:?} under y {y}"))
 }
 
-/// The AccessKit node of the row labeled `label`.
+/// The AccessKit node of the row labeled `label`, which must be the
+/// only one: under All teams rows of different teams share labels, so a
+/// caller that can meet that uses `row_under`.
 fn row<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
-    nodes
+    let matches: Vec<&accesskit::Node> = nodes
         .iter()
-        .find(|node| node.role() == Role::Button && node.label() == Some(label))
-        .unwrap_or_else(|| panic!("no row {label:?}"))
+        .filter(|node| node.role() == Role::Button && node.label() == Some(label))
+        .collect();
+    only(matches, &format!("row {label:?}"))
 }
 
 /// Whether `node` is a player row of the list (`{number} {position} …`): a
@@ -606,10 +612,13 @@ fn team_row<'a>(
         .map(|team| display_name(&team.name))
         .unwrap_or_else(|| panic!("no team {team_id}"));
     let label = format!("{team_id} {name}");
-    nodes
-        .iter()
-        .find(|node| node.role() == Role::Button && node.label() == Some(label.as_str()))
-        .unwrap_or_else(|| panic!("no team row {label:?}"))
+    only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Button && node.label() == Some(label.as_str()))
+            .collect(),
+        &format!("team row {label:?}"),
+    )
 }
 
 /// A click on `team_id`'s row in the list: the team view's selection.
@@ -636,11 +645,13 @@ fn open_team_view(window: &mut Headless, view: &mut SaveView, team_id: u32) {
 /// test reaching for a deep control scrolls after.
 fn open_appearance(window: &mut Headless, view: &mut SaveView) {
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    let (id, chosen) = pairs
-        .iter()
-        .find(|(_, node)| node.role() == Role::Button && node.label() == Some("Appearance"))
-        .map(|(id, node)| (*id, node.toggled() == Some(accesskit::Toggled::True)))
-        .expect("the title row's Appearance segment");
+    let (id, chosen) = only_pair(
+        &pairs,
+        |node| node.role() == Role::Button && node.label() == Some("Appearance"),
+        "the title row's Appearance segment",
+    )
+    .map(|(id, node)| (id, node.toggled() == Some(accesskit::Toggled::True)))
+    .expect("the title row's Appearance segment");
     if !chosen {
         action_click(window, view, id);
     }
@@ -674,13 +685,9 @@ fn scroll_into_view(
             .max_by(|a, b| a.x0.partial_cmp(&b.x0).expect("ordered bounds"))
             .map(|bounds| (bounds.y0, bounds.y1))
             .unwrap_or((0.0, f64::from(window.screen.y)));
-        let found = nodes.iter().find_map(|node| {
-            if target(node) {
-                node.bounds().map(|bounds| (node, bounds))
-            } else {
-                None
-            }
-        });
+        let matches = nodes.iter().filter(|node| target(node)).collect();
+        let found = at_most_one(matches, "the scrolled-to node")
+            .and_then(|node| node.bounds().map(|bounds| (node, bounds)));
         // The widget's centre inside the clip is what a click, a hover or
         // a typed edit needs — the half above may clip and it still lands.
         let settled = found.is_some_and(|(_, bounds)| last == Some(bounds));
@@ -1353,12 +1360,15 @@ fn assert_selected_row_in_clip(
     view: &mut SaveView,
 ) -> (accesskit::Rect, egui::Rect) {
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    let bounds = nodes
-        .iter()
-        .filter(|node| list_row(node))
-        .find(|node| node.toggled() == Some(accesskit::Toggled::True))
-        .and_then(accesskit::Node::bounds)
-        .expect("the selected row is drawn");
+    let bounds = only(
+        nodes
+            .iter()
+            .filter(|node| list_row(node) && node.toggled() == Some(accesskit::Toggled::True))
+            .collect(),
+        "the selected row",
+    )
+    .bounds()
+    .expect("the selected row is drawn");
     let clip = list_clip(window, &shapes, bounds);
     assert!(
         bounds.y0 >= f64::from(clip.top()) - 0.5 && bounds.y1 <= f64::from(clip.bottom()) + 0.5,
@@ -1407,13 +1417,16 @@ fn field_right_of_label<'a>(
     prefix: &str,
     role: Role,
 ) -> &'a accesskit::Node {
-    let label = nodes
-        .iter()
-        .find(|node| {
-            node.role() == Role::Label
-                && node.value().is_some_and(|value| value.starts_with(prefix))
-        })
-        .unwrap_or_else(|| panic!("no label starting {prefix:?}"));
+    let label = only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::Label
+                    && node.value().is_some_and(|value| value.starts_with(prefix))
+            })
+            .collect(),
+        &format!("label starting {prefix:?}"),
+    );
     first_right_of(nodes, label, |node| node.role() == role)
         .unwrap_or_else(|| panic!("no {role:?} right of a {prefix:?} label"))
 }
@@ -1430,10 +1443,13 @@ fn right_of_label<'a>(
     label: &str,
     role: Role,
 ) -> Vec<&'a accesskit::Node> {
-    let label_node = nodes
-        .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(label))
-        .unwrap_or_else(|| panic!("no label {label:?}"));
+    let label_node = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(label))
+            .collect(),
+        &format!("label {label:?}"),
+    );
     let bounds = label_node.bounds().expect("the label's bounds");
     let mut found: Vec<&accesskit::Node> = nodes
         .iter()
@@ -1450,10 +1466,13 @@ fn right_of_label<'a>(
 /// buttons on the ratings row under the cell's label, the closest to the
 /// label's centre (the label is centred over its ratings).
 fn rating_buttons<'a>(nodes: &'a [accesskit::Node], position: &str) -> Vec<&'a accesskit::Node> {
-    let label = nodes
-        .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(position))
-        .unwrap_or_else(|| panic!("no label {position:?}"));
+    let label = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(position))
+            .collect(),
+        &format!("label {position:?}"),
+    );
     let bounds = label.bounds().expect("the label's bounds");
     let centre = (bounds.x0 + bounds.x1) / 2.0;
     let mut ratings: Vec<&accesskit::Node> = nodes
@@ -1485,10 +1504,13 @@ fn rating_buttons<'a>(nodes: &'a [accesskit::Node], position: &str) -> Vec<&'a a
 /// The first interactive node (any role but Label) on `label`'s row to its
 /// right: the control the label names.
 fn control_right_of<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
-    let label_node = nodes
-        .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(label))
-        .unwrap_or_else(|| panic!("no label {label:?}"));
+    let label_node = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(label))
+            .collect(),
+        &format!("label {label:?}"),
+    );
     first_right_of(nodes, label_node, |node| node.role() != Role::Label)
         .unwrap_or_else(|| panic!("no control right of {label:?}"))
 }
@@ -1513,10 +1535,13 @@ fn outlines(shapes: &[egui::epaint::ClippedShape]) -> Vec<egui::epaint::RectShap
 /// The rect holding `position`'s cell widgets (its label over its C
 /// to A ratings, the cell's own edges 3.5 out on each side).
 fn cell_rect(nodes: &[accesskit::Node], position: &str) -> egui::Rect {
-    let label = nodes
-        .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(position))
-        .unwrap_or_else(|| panic!("no label {position:?}"));
+    let label = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(position))
+            .collect(),
+        &format!("label {position:?}"),
+    );
     let ratings = rating_buttons(nodes, position);
     let (x0, x1, top) = (
         label.bounds().expect("bounds").x0 as f32,
@@ -1574,10 +1599,13 @@ fn popup_rows(
 
 /// The disabled `-` button right of `label` (a gated number control).
 fn disabled_dash<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
-    right_of_label(nodes, label, Role::Button)
-        .into_iter()
-        .find(|node| node.is_disabled() && node.label() == Some("-"))
-        .unwrap_or_else(|| panic!("no disabled '-' after {label:?}"))
+    only(
+        right_of_label(nodes, label, Role::Button)
+            .into_iter()
+            .filter(|node| node.is_disabled() && node.label() == Some("-"))
+            .collect(),
+        &format!("disabled '-' after {label:?}"),
+    )
 }
 
 /// The fill a disabled `number_box` paints in a frame on the window's
@@ -1704,14 +1732,18 @@ fn assert_widget_named(node: &accesskit::Node, role: Role, name: &str) {
 /// reports (`.resizable(false)` drops them all).
 #[track_caller]
 fn assert_resizable_window(nodes: &[accesskit::Node], title: &str) {
-    let frame = nodes
-        .iter()
-        .find(|node| {
-            node.role() == Role::Window
-                && node.label().is_some_and(|label| label.starts_with(title))
-        })
-        .and_then(accesskit::Node::bounds)
-        .unwrap_or_else(|| panic!("the {title:?} window"));
+    let frame = only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::Window
+                    && node.label().is_some_and(|label| label.starts_with(title))
+            })
+            .collect(),
+        &format!("the {title:?} window"),
+    )
+    .bounds()
+    .unwrap_or_else(|| panic!("the {title:?} window"));
     let corner = nodes
         .iter()
         .filter(|node| {
@@ -1897,11 +1929,15 @@ fn circles_in(
 
 /// The bounds of the Label node showing `value` (a grid's label cell).
 fn label_bounds(nodes: &[accesskit::Node], value: &str) -> accesskit::Rect {
-    nodes
-        .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(value))
-        .and_then(accesskit::Node::bounds)
-        .unwrap_or_else(|| panic!("no label {value:?}"))
+    only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(value))
+            .collect(),
+        &format!("label {value:?}"),
+    )
+    .bounds()
+    .unwrap_or_else(|| panic!("no label {value:?}"))
 }
 
 /// The chips under `label`'s, top to bottom (each `.tset`'s chip shares
@@ -2018,10 +2054,13 @@ fn widgets_below<'a>(
 /// The Button labeled `text` under `label`'s, in its column (a
 /// control's choice of a style pair or a numbers toggle).
 fn choice_below<'a>(nodes: &'a [accesskit::Node], label: &str, text: &str) -> &'a accesskit::Node {
-    widgets_below(nodes, label, Role::Button)
-        .into_iter()
-        .find(|node| node.label() == Some(text))
-        .unwrap_or_else(|| panic!("no {text:?} below {label:?}"))
+    only(
+        widgets_below(nodes, label, Role::Button)
+            .into_iter()
+            .filter(|node| node.label() == Some(text))
+            .collect(),
+        &format!("{text:?} below {label:?}"),
+    )
 }
 
 /// The AccessKit id of the `role` node on `label`'s row to its right (a
@@ -2032,11 +2071,15 @@ fn node_id_right_of(
     label: &str,
     role: Role,
 ) -> accesskit::NodeId {
-    let bounds = ids
-        .iter()
-        .find(|(_, node)| node.role() == Role::Label && node.value() == Some(label))
-        .and_then(|(_, node)| node.bounds())
-        .unwrap_or_else(|| panic!("no label {label:?}"));
+    let bounds = only(
+        ids.iter()
+            .filter(|(_, node)| node.role() == Role::Label && node.value() == Some(label))
+            .map(|(_, node)| node)
+            .collect(),
+        &format!("label {label:?}"),
+    )
+    .bounds()
+    .unwrap_or_else(|| panic!("no label {label:?}"));
     ids.iter()
         .filter(|(_, node)| node.role() == role && on_row_right_of(bounds, node))
         .min_by(|a, b| {
@@ -2049,6 +2092,52 @@ fn node_id_right_of(
         .unwrap_or_else(|| panic!("no {role:?} right of {label:?}"))
 }
 
+/// The one node of `matches`, `None` when there is none: several panic, naming
+/// `what` and each match's bounds, since the first of several would let a test
+/// pass on the draw order alone.
+fn at_most_one<'a>(matches: Vec<&'a accesskit::Node>, what: &str) -> Option<&'a accesskit::Node> {
+    match matches.as_slice() {
+        [] => None,
+        [node] => Some(node),
+        _ => {
+            let bounds = matches
+                .iter()
+                .map(|node| format!("{:?}", node.bounds()))
+                .collect::<Vec<_>>()
+                .join(", ");
+            panic!("{what} matches {} nodes: {bounds}", matches.len())
+        }
+    }
+}
+
+/// `at_most_one`'s node, which must be there.
+fn only<'a>(matches: Vec<&'a accesskit::Node>, what: &str) -> &'a accesskit::Node {
+    at_most_one(matches, what).unwrap_or_else(|| panic!("no {what}"))
+}
+
+/// `at_most_one` for a lookup that needs the node's id: the `(id, node)` pair
+/// `keep` passes among `pairs`.
+fn only_pair<'a>(
+    pairs: &'a [(accesskit::NodeId, accesskit::Node)],
+    keep: impl Fn(&accesskit::Node) -> bool,
+    what: &str,
+) -> Option<(accesskit::NodeId, &'a accesskit::Node)> {
+    let pairs = pairs.iter().map(|(id, node)| (*id, node)).collect();
+    only_borrowed(pairs, keep, what)
+}
+
+/// `only_pair` over pairs whose nodes are borrowed already (a popup's rows, a
+/// window's nodes).
+fn only_borrowed<'a>(
+    mut pairs: Vec<(accesskit::NodeId, &'a accesskit::Node)>,
+    keep: impl Fn(&accesskit::Node) -> bool,
+    what: &str,
+) -> Option<(accesskit::NodeId, &'a accesskit::Node)> {
+    pairs.retain(|(_, node)| keep(node));
+    at_most_one(pairs.iter().map(|(_, node)| *node).collect(), what)?;
+    pairs.pop()
+}
+
 /// The node of `role` labeled `label`, which must be the only one:
 /// two nodes carrying the label panic with each match's bounds, since
 /// returning the first would let the test pass on the draw order alone.
@@ -2057,21 +2146,28 @@ fn node_labeled<'a>(nodes: &'a [accesskit::Node], role: Role, label: &str) -> &'
         .iter()
         .filter(|node| node.role() == role && node.label() == Some(label))
         .collect();
-    match matches.as_slice() {
-        [] => panic!("no {role:?} labeled {label:?}"),
-        [node] => node,
-        _ => {
-            let bounds = matches
-                .iter()
-                .map(|node| format!("{:?}", node.bounds()))
-                .collect::<Vec<_>>()
-                .join(", ");
-            panic!(
-                "{role:?} labeled {label:?} matches {} nodes: {bounds}",
-                matches.len()
-            )
-        }
-    }
+    only(matches, &format!("{role:?} labeled {label:?}"))
+}
+
+/// `only`'s refusal of a second match, over two hand-built nodes of one
+/// label and two bounds.
+#[test]
+#[should_panic(expected = "matches 2 nodes")]
+fn a_lookup_matching_two_nodes_panics() {
+    let mut first = accesskit::Node::new(Role::Button);
+    first.set_label("Copy/swap");
+    first.set_bounds(accesskit::Rect::new(0.0, 0.0, 10.0, 10.0));
+    let mut second = accesskit::Node::new(Role::Button);
+    second.set_label("Copy/swap");
+    second.set_bounds(accesskit::Rect::new(20.0, 0.0, 30.0, 10.0));
+    only(vec![&first, &second], "the Copy/swap menu");
+}
+
+/// `only`'s refusal of no match.
+#[test]
+#[should_panic(expected = "no ")]
+fn a_lookup_matching_no_node_panics() {
+    only(Vec::new(), "the Copy/swap menu");
 }
 
 /// The lineup rows' name labels in draw order (the 11 starting-eleven
@@ -2107,11 +2203,15 @@ fn lineup_names(nodes: &[accesskit::Node]) -> Vec<&accesskit::Node> {
 
 /// The pitch canvas' rect (the widget's "pitch" node).
 fn canvas_of(nodes: &[accesskit::Node]) -> accesskit::Rect {
-    nodes
-        .iter()
-        .find(|node| node.label() == Some("pitch"))
-        .and_then(accesskit::Node::bounds)
-        .expect("the pitch canvas")
+    only(
+        nodes
+            .iter()
+            .filter(|node| node.label() == Some("pitch"))
+            .collect(),
+        "the pitch canvas",
+    )
+    .bounds()
+    .expect("the pitch canvas")
 }
 
 /// `slot`'s badge centre on `canvas` (the widget's spot mapping, fitted
@@ -2368,10 +2468,13 @@ fn player_header(view: &SaveView, team_id: u32, slot: u8) -> String {
 /// The `FieldedNotA` row under `header`'s group (two players can share
 /// the row's label, so the group header picks the right one).
 fn fielded_row_below<'a>(nodes: &'a [accesskit::Node], header: &str) -> &'a accesskit::Node {
-    let header = nodes
-        .iter()
-        .find(|node| node.value() == Some(header))
-        .unwrap_or_else(|| panic!("no header {header:?}"));
+    let header = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(header))
+            .collect(),
+        &format!("header {header:?}"),
+    );
     let top = header.bounds().expect("header bounds").y0;
     nodes
         .iter()
@@ -2392,10 +2495,13 @@ fn fielded_row_below<'a>(nodes: &'a [accesskit::Node], header: &str) -> &'a acce
 /// The Height row under `header`'s group (two players share the row's
 /// label, so the group header picks the right one).
 fn height_row_below<'a>(nodes: &'a [accesskit::Node], header: &str) -> &'a accesskit::Node {
-    let header = nodes
-        .iter()
-        .find(|node| node.value() == Some(header))
-        .unwrap_or_else(|| panic!("no header {header:?}"));
+    let header = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(header))
+            .collect(),
+        &format!("header {header:?}"),
+    );
     let top = header.bounds().expect("header bounds").y0;
     nodes
         .iter()
@@ -2475,14 +2581,16 @@ fn nodes_in_window<'a>(
     pairs: &'a [(accesskit::NodeId, accesskit::Node)],
     title: &str,
 ) -> Vec<(accesskit::NodeId, &'a accesskit::Node)> {
-    let (window, _) = pairs
-        .iter()
-        .find(|(_, node)| node.label().is_some_and(|label| label.starts_with(title)))
-        .expect("the window");
+    let (window, _) = only_pair(
+        pairs,
+        |node| node.label().is_some_and(|label| label.starts_with(title)),
+        "the window",
+    )
+    .expect("the window");
     let by_id: HashMap<accesskit::NodeId, &accesskit::Node> =
         pairs.iter().map(|(id, node)| (*id, node)).collect();
     let mut nodes = Vec::new();
-    let mut stack = vec![*window];
+    let mut stack = vec![window];
     while let Some(id) = stack.pop() {
         let node = by_id[&id];
         stack.extend(node.children());

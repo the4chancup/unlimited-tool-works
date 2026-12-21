@@ -444,6 +444,14 @@ TC-GUI-36  GIVEN PES 2021 installed in the game folder
                 button stays enabled and a click starts PES2021.exe; GIVEN the start fails
                 THEN the log gains an Error line naming the exe; GIVEN a start made THEN the
                 button stays disabled and a second click launches nothing
+TC-GUI-37  GIVEN `run_pes` on and PES 2021 selected
+           WHEN a compile in the normal or sideload mode ends with no error
+           THEN PES2021.exe starts from its game folder; GIVEN PES 2019 picked while the compile
+                ran THEN PES2021.exe still starts, or nothing if PES 2021 is already running;
+                GIVEN `run_pes` turned on while the compile ran THEN the game starts; GIVEN a
+                test compile, a compile ending with an error or cancelled, or the setting off
+                THEN nothing starts; GIVEN the start fails THEN the log's last line is the Error
+                naming the exe, and a window set to close after a quick compile stays open
 TC-GUI-18  GIVEN `UTW --gui compiler compile` with an export in the exports folder
            WHEN the initial check completes
            THEN the compile starts by itself, its grid and log indistinguishable from a click's;
@@ -455,7 +463,9 @@ TC-GUI-18  GIVEN `UTW --gui compiler compile` with an export in the exports fold
                 warnings alone still close it), and stays open otherwise; a manual Compile click
                 with the setting on never closes it; GIVEN the check reports
                 dpfilelist_outdated THEN a normal autorun starts no run and logs no closing
-                line, while a Test-mode autorun still runs
+                line, while a Test-mode autorun still runs; GIVEN the check itself is refused
+                (the exports folder is missing) THEN the run starts all the same, is refused with
+                exit code 2, and the window stays open
 TC-GUI-19  GIVEN the settings menu open on the Compiler's section
            WHEN a row is changed: cpk_name typed and Enter pressed, a checkbox clicked, DDS
                 compression picked, the Teams list file typed and Enter pressed, the part

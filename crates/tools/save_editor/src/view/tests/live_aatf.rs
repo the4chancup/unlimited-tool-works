@@ -73,12 +73,16 @@ fn scroll_dock_to_73404s_row(window: &mut Headless, view: &mut SaveView) -> Vec<
 /// off the scroll's clip with real bounds — is never one, and nor is a
 /// positions cell's `C`/`B`/`A` rating).
 fn assert_no_violation_row(nodes: &[accesskit::Node], header: &str) {
-    let header_bottom = nodes
-        .iter()
-        .find(|node| node.value() == Some(header))
-        .and_then(accesskit::Node::bounds)
-        .expect("the header's bounds")
-        .y1;
+    let header_bottom = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(header))
+            .collect(),
+        &format!("the {header:?} header"),
+    )
+    .bounds()
+    .expect("the header's bounds")
+    .y1;
     assert!(
         !nodes.iter().any(|node| {
             node.role() == Role::Button
@@ -1684,11 +1688,15 @@ fn the_rows_sit_in_a_150_point_well_when_the_dock_opens() {
 
 /// The bounds of the drawn line whose value is `text`.
 fn value_bounds(nodes: &[accesskit::Node], text: &str) -> accesskit::Rect {
-    nodes
-        .iter()
-        .find(|node| node.value() == Some(text))
-        .and_then(accesskit::Node::bounds)
-        .unwrap_or_else(|| panic!("no drawn line {text:?}"))
+    only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(text))
+            .collect(),
+        &format!("drawn line {text:?}"),
+    )
+    .bounds()
+    .unwrap_or_else(|| panic!("no drawn line {text:?}"))
 }
 
 /// Team 718 under DBC7 with 71801 (slot 0, on the bench) given a Speed
@@ -1774,9 +1782,11 @@ fn the_dock_lists_the_starters_left_and_the_bench_right() {
 
 /// The window titled `Live AATF`, if one is drawn.
 fn live_window(nodes: &[accesskit::Node]) -> Option<accesskit::Rect> {
-    nodes
+    let matches: Vec<&accesskit::Node> = nodes
         .iter()
-        .find(|node| node.role() == Role::Window && node.label() == Some("Live AATF"))
+        .filter(|node| node.role() == Role::Window && node.label() == Some("Live AATF"))
+        .collect();
+    at_most_one(matches, "the Live AATF window")
         .map(|node| node.bounds().expect("the window's bounds"))
 }
 

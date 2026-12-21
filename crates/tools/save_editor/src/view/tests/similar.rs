@@ -27,25 +27,31 @@ fn gd_view(test: &str, slot: u8) -> (SaveView, Headless) {
 
 /// The player row whose label starts `place` ("10 " is roster slot 9).
 fn row_at<'a>(nodes: &'a [accesskit::Node], place: &str) -> &'a accesskit::Node {
-    nodes
-        .iter()
-        .find(|node| player_row(node) && node.label().is_some_and(|l| l.starts_with(place)))
-        .unwrap_or_else(|| panic!("no player row at place {place:?}"))
+    only(
+        nodes
+            .iter()
+            .filter(|node| player_row(node) && node.label().is_some_and(|l| l.starts_with(place)))
+            .collect(),
+        &format!("player row at place {place:?}"),
+    )
 }
 
 /// The player row whose label's name is `name` (the label's third word:
 /// `{place} {position} {name}`, a dirty row's `●` after it). A row's
 /// label carries no team, so a name unique in the list names the row.
 fn row_named<'a>(nodes: &'a [accesskit::Node], name: &str) -> &'a accesskit::Node {
-    nodes
-        .iter()
-        .find(|node| {
-            player_row(node)
-                && node
-                    .label()
-                    .is_some_and(|label| label.split_whitespace().nth(2) == Some(name))
-        })
-        .unwrap_or_else(|| panic!("no player row named {name:?}"))
+    only(
+        nodes
+            .iter()
+            .filter(|node| {
+                player_row(node)
+                    && node
+                        .label()
+                        .is_some_and(|label| label.split_whitespace().nth(2) == Some(name))
+            })
+            .collect(),
+        &format!("player row named {name:?}"),
+    )
 }
 
 /// The labels of the player rows reporting selected (`toggled`), in
@@ -86,9 +92,11 @@ fn selected_places(nodes: &[accesskit::Node]) -> Vec<String> {
 /// Gameplan segment (`<id> <name>` for one player, `N players` for a
 /// group).
 fn heading(nodes: &[accesskit::Node]) -> Option<&str> {
-    let segment = nodes
+    let matches: Vec<&accesskit::Node> = nodes
         .iter()
-        .find(|node| node.role() == Role::Button && node.label() == Some("Gameplan"))?;
+        .filter(|node| node.role() == Role::Button && node.label() == Some("Gameplan"))
+        .collect();
+    let segment = at_most_one(matches, "the Gameplan segment")?;
     first_right_of(nodes, segment, |node| node.role() == Role::Label).and_then(|node| node.value())
 }
 
@@ -198,13 +206,16 @@ fn similar_checkbox<'a>(
     pairs: &'a [(accesskit::NodeId, accesskit::Node)],
     label: &str,
 ) -> &'a accesskit::Node {
-    similar_nodes(pairs)
-        .into_iter()
-        .find(|node| {
-            node.role() == Role::CheckBox
-                && node.label().is_some_and(|text| text.starts_with(label))
-        })
-        .unwrap_or_else(|| panic!("no box {label:?} in the window"))
+    only(
+        similar_nodes(pairs)
+            .into_iter()
+            .filter(|node| {
+                node.role() == Role::CheckBox
+                    && node.label().is_some_and(|text| text.starts_with(label))
+            })
+            .collect(),
+        &format!("box {label:?} in the window"),
+    )
 }
 
 /// The window's RadioButton labeled `label` (the team's name, `Every
@@ -213,24 +224,30 @@ fn similar_radio<'a>(
     pairs: &'a [(accesskit::NodeId, accesskit::Node)],
     label: &str,
 ) -> &'a accesskit::Node {
-    similar_nodes(pairs)
-        .into_iter()
-        .find(|node| node.role() == Role::RadioButton && node.label() == Some(label))
-        .unwrap_or_else(|| panic!("no radio {label:?} in the window"))
+    only(
+        similar_nodes(pairs)
+            .into_iter()
+            .filter(|node| node.role() == Role::RadioButton && node.label() == Some(label))
+            .collect(),
+        &format!("radio {label:?} in the window"),
+    )
 }
 
 /// The window's action button: `Select N players`, or the disabled `No
 /// other player matches` when he alone matches.
 fn select_button(pairs: &[(accesskit::NodeId, accesskit::Node)]) -> &accesskit::Node {
-    similar_nodes(pairs)
-        .into_iter()
-        .find(|node| {
-            node.role() == Role::Button
-                && node.label().is_some_and(|label| {
-                    label.starts_with("Select ") || label == "No other player matches"
-                })
-        })
-        .expect("the window's Select button")
+    only(
+        similar_nodes(pairs)
+            .into_iter()
+            .filter(|node| {
+                node.role() == Role::Button
+                    && node.label().is_some_and(|label| {
+                        label.starts_with("Select ") || label == "No other player matches"
+                    })
+            })
+            .collect(),
+        "the window's Select button",
+    )
 }
 
 /// One `frame_ids` frame's pairs (the window's nodes are looked up in

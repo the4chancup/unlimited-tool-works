@@ -47,6 +47,7 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use elevation::ElevationError;
 use export_grid::{EnteredId, Row, RowButton, Unit};
 use studio_core::widgets::CloseChoice;
 use studio_core::{
@@ -56,7 +57,7 @@ use studio_core::{
 use teams_list::TeamId;
 
 use crate::check::live::{LiveCheck, Polled};
-use crate::gui_run::RunLog;
+use crate::gui_run::{Game, RunLog};
 use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::TOOL_ID;
 use crate::view::sort::Sort;
@@ -71,8 +72,8 @@ const RUNNING_PROBE_EVERY: Duration = Duration::from_secs(5);
 type Launcher = Box<dyn FnMut(&Path) -> io::Result<()>>;
 
 /// The rows the grid draws, kept across frames and rebuilt only when the check's
-/// rows, the ID notes, the run's cells or the picked sort changed since the last
-/// build.
+/// rows, the ID notes, the run's cells, the picked sort or the Sizes unit changed
+/// since the last build.
 #[derive(Default)]
 struct ShownRows {
     /// The last build's rows.
@@ -324,33 +325,33 @@ impl Tool {
         }
     }
 
-    /// The Launch PES button's click: the selected version's exe in its game folder
-    /// started through `launcher`, not waited for. A version it started joins
-    /// `detail.running_versions` at once, so a second click before the probe's next
-    /// read starts nothing; a start that fails is a line in the log, as a refused
-    /// run's is.
-    fn launch_pes(&mut self, ctx: &ToolContext) {
-        let version = ctx.common().pes_version;
-        let exe = ctx
-            .common()
-            .pes_folder()
-            .join(output::deploy::pes_exe(version));
+    /// Starts `game`'s exe through `launcher`, not waited for: the Launch PES
+    /// button's click passes the selected version's game, a compile's end with
+    /// `run_pes` on the game the compile was for. Answers whether the game was
+    /// started. A version it started joins `detail.running_versions` at once, so a
+    /// second ask before the probe's next read starts nothing; a start that fails
+    /// is a line in the log, as a refused run's is.
+    fn launch_pes(&mut self, game: &Game) -> bool {
+        let exe = game.folder.join(output::deploy::pes_exe(game.version));
         match (self.launcher)(&exe) {
             Ok(()) => {
-                if !self.detail.running_versions.contains(&version) {
-                    self.detail.running_versions.push(version);
+                if !self.detail.running_versions.contains(&game.version) {
+                    self.detail.running_versions.push(game.version);
                 }
+                true
             }
-            Err(error) => self
-                .run_log
-                .append_refusal(&format!("cannot start {}: {error}", exe.display())),
+            Err(error) => {
+                self.run_log
+                    .append_refusal(&format!("cannot start {}: {error}", exe.display()));
+                false
+            }
         }
     }
 
-    /// Rebuilds `shown_rows` when the check's rows, the ID notes, the run's cells
-    /// or the picked sort changed since it was built: the check's rows with the
-    /// notes, the run's outcomes over them, then the sort's order. A frame with
-    /// nothing new copies no row.
+    /// Rebuilds `shown_rows` when the check's rows, the ID notes, the run's cells,
+    /// the picked sort or the Sizes unit changed since it was built: the check's
+    /// rows with the notes, the run's outcomes over them, then the sort's order.
+    /// A frame with nothing new copies no row.
     fn refresh_rows(&mut self) {
         let built_from = (
             self.live_check.rows_version(),
@@ -467,12 +468,41 @@ fn running_probe() -> fn() -> Vec<RunningPes> {
     || Vec::new()
 }
 
+/// Windows' error 740, "The requested operation requires elevation": what starting a
+/// program answers when it asks for administrator rights (its manifest or compatibility
+/// flags) and the caller has none. No other platform's error numbers collide with it.
+const ERROR_ELEVATION_REQUIRED: i32 = 740;
+
 /// The Launch PES button's launcher: `exe`, the selected version's `PES20xx.exe`,
-/// spawned and not waited for, its working folder the game folder it sits in.
+/// started and not waited for, its working folder the game folder it sits in. A start
+/// Windows refuses for want of administrator rights (`ERROR_ELEVATION_REQUIRED`) is
+/// retried through `elevation`'s prompt instead.
 fn spawn_pes(exe: &Path) -> io::Result<()> {
     let folder = exe.parent().unwrap_or_else(|| Path::new("."));
-    Command::new(exe).current_dir(folder).spawn()?;
-    Ok(())
+    start_game(
+        exe,
+        |exe| {
+            Command::new(exe).current_dir(folder).spawn()?;
+            Ok(())
+        },
+        |exe| elevation::relaunch_elevated(exe, &[], Some(folder)),
+    )
+}
+
+/// `spawn`'s answer for starting `exe`, unless it is `ERROR_ELEVATION_REQUIRED`, when
+/// `elevated`'s is returned instead, its error turned into an `io::Error` with the
+/// same text: the exe asks for administrator rights a plain start cannot give it.
+fn start_game(
+    exe: &Path,
+    spawn: impl FnOnce(&Path) -> io::Result<()>,
+    elevated: impl FnOnce(&Path) -> Result<(), ElevationError>,
+) -> io::Result<()> {
+    match spawn(exe) {
+        Err(error) if error.raw_os_error() == Some(ERROR_ELEVATION_REQUIRED) => {
+            elevated(exe).map_err(io::Error::other)
+        }
+        answer => answer,
+    }
 }
 
 impl StudioTool for Tool {
@@ -513,7 +543,9 @@ impl StudioTool for Tool {
         ) {
             Some(Intent::Compile(mode)) => self.run_log.start_compile(ctx, mode, self.running),
             Some(Intent::Cancel) => self.run_log.cancel(),
-            Some(Intent::LaunchPes) => self.launch_pes(ctx),
+            Some(Intent::LaunchPes) => {
+                self.launch_pes(&Game::of(ctx));
+            }
             Some(Intent::OpenOutputFolder) => self.open_output_folder(ctx),
             Some(Intent::UpgradeDpfl) => self.open_upgrade(ctx),
             Some(Intent::Upgrade(download, delete)) => {
@@ -558,9 +590,11 @@ impl StudioTool for Tool {
     /// so the command's place is taken. Once the autorun's run ends with exit code 0, and with
     /// no Cancel clicked, the window is asked to close when `quick_compile_close_on_success`
     /// is on. With `run_pes` on, a compile in the normal or sideload mode ending the same
-    /// way starts the selected version's game through the Launch PES button's launcher,
-    /// unless that version is already running; a test compile and the DpFileList upgrade
-    /// start nothing. A close the member chose while the run was in flight
+    /// way starts the game the compile was for, its own PES version and folder rather
+    /// than the selector's, through the Launch PES button's launcher, unless that
+    /// version is already running; a test compile and the DpFileList upgrade start
+    /// nothing, and a start that fails keeps the window open for its error line
+    /// instead of closing it. A close the member chose while the run was in flight
     /// (`close_when_run_ends`) is asked on the run's end as well, its last line already
     /// in the log.
     /// While a compile runs, a frame is asked for at each whole second of its elapsed time,
@@ -592,26 +626,28 @@ impl StudioTool for Tool {
             return;
         }
         if compiling {
-            // `run_pes` starts the game once a compile in the normal or sideload mode
-            // ends with no error, before the autorun's close: a quick compile's run
-            // ends here too.
-            if matches!(
-                self.run_log.ended_compile_mode(),
-                Some(cli::Mode::Normal | cli::Mode::Sideload)
-            ) && exit_code == Some(0)
+            // `run_pes` starts the game the compile was for once a compile in the
+            // normal or sideload mode ends with no error, before the autorun's close:
+            // a quick compile's run ends here too. A start that fails keeps the
+            // window open for its error line.
+            let mut start_failed = false;
+            if let Some((mode, game)) = self.run_log.ended_compile()
+                && matches!(mode, cli::Mode::Normal | cli::Mode::Sideload)
+                && exit_code == Some(0)
                 && !self.run_log.cancelled()
                 && run_pes(ctx)
-                && !self
-                    .detail
-                    .running_versions
-                    .contains(&ctx.common().pes_version)
+                && !self.detail.running_versions.contains(&game.version)
             {
-                self.launch_pes(ctx);
+                start_failed = !self.launch_pes(&game);
             }
             match self.autorun {
                 Autorun::Running => {
                     self.autorun = Autorun::Idle;
-                    if exit_code == Some(0) && !self.run_log.cancelled() && close_on_success(ctx) {
+                    if exit_code == Some(0)
+                        && !self.run_log.cancelled()
+                        && close_on_success(ctx)
+                        && !start_failed
+                    {
                         ctx.request_close();
                     }
                 }
@@ -743,6 +779,64 @@ mod tests {
         let temp = testing::scratch("launch_missing_exe");
         let exe = temp.path().join("PES2021.exe");
         assert!(spawn_pes(&exe).is_err());
+    }
+
+    #[test]
+    fn start_game_retries_only_error_740_through_elevation() {
+        /// What the elevated launcher does when `start_game` calls it.
+        #[derive(Clone, Copy)]
+        enum Elevated {
+            /// Records the exe it was handed and starts the game.
+            Launch,
+            /// The member dismissed the prompt.
+            Decline,
+            /// Must not be called.
+            Never,
+        }
+        let exe = Path::new("PES2021.exe");
+        for (name, spawn_error, elevated, expected) in [
+            (
+                "elevation required",
+                io::Error::from_raw_os_error(ERROR_ELEVATION_REQUIRED),
+                Elevated::Launch,
+                Ok(()),
+            ),
+            (
+                "another error",
+                io::Error::new(io::ErrorKind::NotFound, "no exe"),
+                Elevated::Never,
+                Err("no exe".to_owned()),
+            ),
+            (
+                "declined",
+                io::Error::from_raw_os_error(ERROR_ELEVATION_REQUIRED),
+                Elevated::Decline,
+                Err("the elevation prompt was declined".to_owned()),
+            ),
+        ] {
+            let mut handed = None;
+            let result = start_game(
+                exe,
+                |_| Err(spawn_error),
+                |path| {
+                    handed = Some(path.to_path_buf());
+                    match elevated {
+                        Elevated::Launch => Ok(()),
+                        Elevated::Decline => Err(ElevationError::Declined),
+                        Elevated::Never => panic!("elevated called for {name}"),
+                    }
+                },
+            );
+            assert_eq!(
+                result.map_err(|error| error.to_string()),
+                expected,
+                "{name}"
+            );
+            match elevated {
+                Elevated::Never => assert_eq!(handed, None, "{name}"),
+                _ => assert_eq!(handed.as_deref(), Some(exe), "{name}"),
+            }
+        }
     }
 
     #[test]

@@ -9,28 +9,36 @@ use team_widgets::tactics::Medal;
 /// players share one.
 fn row_top(nodes: &[accesskit::Node], slot: usize, name: &str) -> f64 {
     let place = format!("{:02}", slot + 1);
-    let place_y = nodes
-        .iter()
-        .find(|node| {
-            node.role() == Role::Label
-                && node.value() == Some(place.as_str())
-                && node.bounds().is_some_and(|bounds| bounds.x0 < 40.0)
-        })
-        .and_then(accesskit::Node::bounds)
-        .map(|bounds| (bounds.y0 + bounds.y1) / 2.0)
-        .unwrap_or_else(|| panic!("no place {place}"));
-    nodes
-        .iter()
-        .find(|node| {
-            node.role() == Role::Label
-                && node.value() == Some(name)
-                && node
-                    .bounds()
-                    .is_some_and(|bounds| ((bounds.y0 + bounds.y1) / 2.0 - place_y).abs() < 1.0)
-        })
-        .and_then(accesskit::Node::bounds)
-        .map(|bounds| (bounds.y0 + bounds.y1) / 2.0 - 10.0)
-        .unwrap_or_else(|| panic!("no name label {name:?} on place {place}'s row"))
+    let place_y = only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::Label
+                    && node.value() == Some(place.as_str())
+                    && node.bounds().is_some_and(|bounds| bounds.x0 < 40.0)
+            })
+            .collect(),
+        &format!("place {place}"),
+    )
+    .bounds()
+    .map(|bounds| (bounds.y0 + bounds.y1) / 2.0)
+    .unwrap_or_else(|| panic!("no place {place}"));
+    only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::Label
+                    && node.value() == Some(name)
+                    && node
+                        .bounds()
+                        .is_some_and(|bounds| ((bounds.y0 + bounds.y1) / 2.0 - place_y).abs() < 1.0)
+            })
+            .collect(),
+        &format!("name label {name:?} on place {place}'s row"),
+    )
+    .bounds()
+    .map(|bounds| (bounds.y0 + bounds.y1) / 2.0 - 10.0)
+    .unwrap_or_else(|| panic!("no name label {name:?} on place {place}'s row"))
 }
 
 /// Each drawn row's Pos cell carries its roster slot's medal outline —

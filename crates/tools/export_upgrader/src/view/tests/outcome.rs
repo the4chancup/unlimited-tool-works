@@ -102,8 +102,7 @@ pub(super) fn colours(
     )
 }
 
-// A run that moves on to an export shows the outcome of the one before it
-// while it goes.
+// EU-GUI-15
 #[test]
 fn a_run_shows_an_export_s_outcome_once_it_moves_past_it() {
     let mut w = open("outcome_passed", PesVersion::Pes21);

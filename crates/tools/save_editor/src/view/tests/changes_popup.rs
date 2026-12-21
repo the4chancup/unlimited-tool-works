@@ -22,11 +22,12 @@ pub(super) const X: &str = "\u{d7}";
 fn list_nodes(pairs: &[(accesskit::NodeId, accesskit::Node)]) -> Vec<&accesskit::Node> {
     let by_id: HashMap<accesskit::NodeId, &accesskit::Node> =
         pairs.iter().map(|(id, node)| (*id, node)).collect();
-    let label = pairs
-        .iter()
-        .find(|(_, node)| node.role() == Role::Label && node.value() == Some(LABEL))
-        .map(|(id, _)| *id)
-        .expect("the label is drawn");
+    let (label, _) = only_pair(
+        pairs,
+        |node| node.role() == Role::Label && node.value() == Some(LABEL),
+        &format!("the {LABEL:?} label"),
+    )
+    .expect("the label is drawn");
     let mut nodes = Vec::new();
     let mut stack = by_id[&label].children().to_vec();
     while let Some(id) = stack.pop() {
@@ -49,10 +50,13 @@ pub(super) fn list_rows(
 /// A click on the label, then a frame for the popup's first sizing pass.
 pub(super) fn click_label(window: &mut Headless, view: &mut SaveView) {
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    let label = nodes
-        .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(LABEL))
-        .expect("the label is drawn");
+    let label = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(LABEL))
+            .collect(),
+        &format!("the {LABEL:?} label"),
+    );
     click(window, label, view);
     window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
 }
@@ -61,11 +65,14 @@ pub(super) fn click_label(window: &mut Headless, view: &mut SaveView) {
 /// drawn as).
 fn item(window: &mut Headless, view: &mut SaveView, value: &str) -> accesskit::Node {
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    list_nodes(&pairs)
-        .into_iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(value))
-        .unwrap_or_else(|| panic!("no item {value:?}"))
-        .clone()
+    only(
+        list_nodes(&pairs)
+            .into_iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(value))
+            .collect(),
+        &format!("item {value:?}"),
+    )
+    .clone()
 }
 
 /// One frame of the open list: the label's bounds and the popup's outer
@@ -113,11 +120,16 @@ pub(super) fn assert_swatch_before(
     text: &str,
     colour: egui::Color32,
 ) {
-    let cell = nodes
-        .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(text))
-        .and_then(|node| node.bounds())
-        .unwrap_or_else(|| panic!("no value cell {text:?}"));
+    let cell = only(
+        nodes
+            .iter()
+            .copied()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(text))
+            .collect(),
+        &format!("value cell {text:?}"),
+    )
+    .bounds()
+    .unwrap_or_else(|| panic!("no value cell {text:?}"));
     let centre_y = (cell.y0 + cell.y1) / 2.0;
     let swatch = shapes
         .iter()
@@ -1260,22 +1272,30 @@ fn three_kinds(test: &str) -> (SaveView, [(String, String, String); 3], u8) {
 
 /// The open list's X on the row whose Item cell reads `item`, on its line.
 pub(super) fn x_of<'a>(nodes: &[&'a accesskit::Node], item: &str) -> &'a accesskit::Node {
-    let row = nodes
-        .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(item))
-        .and_then(|node| node.bounds())
-        .unwrap_or_else(|| panic!("no row {item:?}"));
-    nodes
-        .iter()
-        .copied()
-        .find(|node| {
-            node.role() == Role::Button
-                && node.label() == Some(X)
-                && node
-                    .bounds()
-                    .is_some_and(|bounds| (bounds.y0 - row.y0).abs() < 2.0)
-        })
-        .unwrap_or_else(|| panic!("no X on the line of {item:?}"))
+    let row = only(
+        nodes
+            .iter()
+            .copied()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(item))
+            .collect(),
+        &format!("row {item:?}"),
+    )
+    .bounds()
+    .unwrap_or_else(|| panic!("no row {item:?}"));
+    only(
+        nodes
+            .iter()
+            .copied()
+            .filter(|node| {
+                node.role() == Role::Button
+                    && node.label() == Some(X)
+                    && node
+                        .bounds()
+                        .is_some_and(|bounds| (bounds.y0 - row.y0).abs() < 2.0)
+            })
+            .collect(),
+        &format!("X on the line of {item:?}"),
+    )
 }
 
 /// A click on the X of the open list's row `item`.
@@ -1515,12 +1535,17 @@ fn wheel(at: egui::Pos2, delta: f64) -> Vec<egui::Event> {
 /// The `Item` header cell's top, which sits at the table's content top
 /// and so falls exactly by the scroll offset.
 fn head_top(nodes: &[&accesskit::Node]) -> f64 {
-    nodes
-        .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some("Item"))
-        .and_then(|node| node.bounds())
-        .expect("the Item header is drawn")
-        .y0
+    only(
+        nodes
+            .iter()
+            .copied()
+            .filter(|node| node.role() == Role::Label && node.value() == Some("Item"))
+            .collect(),
+        "the Item header",
+    )
+    .bounds()
+    .expect("the Item header is drawn")
+    .y0
 }
 
 /// Runs frames until `read` returns the same value twice (the scroll has
