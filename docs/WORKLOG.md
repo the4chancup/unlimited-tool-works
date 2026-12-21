@@ -59,16 +59,16 @@ each line saying what it waits on.
 - Astra's second round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
-- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round owed;
+- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round under way (`N1cancelstop`);
   its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes next; and its close prompt
   merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes next; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
-  (`a1sqshowfix`), their SWE-2 loop ended with its first round (`S1a1sqshowfix`), its fixes next. The `--gui` launch's first round is ruled and its fixes merged
+  (`a1sqshowfix`), their SWE-2 loop ended with its first round (`S1a1sqshowfix`), its fixes under way (`s1a1sqsparsefixfix`). The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
   (`s2autorunfix`), and Astra's round is ruled, ending its reviews (`A1autorun`), its fixes made
   (`a1autorunfix`). Astra's round over the Squad screen's cells selected apart is
   ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop's first round ruled (`S1a1sqsparsefix`), one on a
-  real input, its fixes next. Astra's round over the settings section is
+  real input, its fixes under way (`s1a1sqsparsefixfix`). Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The fixes of the third round over a compile's outcomes on the grid (`S3runcells`) are under way
   (`s3runcellsfix`): a player whose folder was added after the last check gets his outcome in his own cell.
@@ -181,7 +181,7 @@ each line saying what it waits on.
   are merged (`sparse`, `flicker`), and their SWE-2 loop ended with its second round (`S2sqsparse`), its
   closing fixes made (`s2sqsparsefix`); Astra's round is ruled too (`A1sqsparse`, above); a sort with cells
   apart is parked for the maintainer. The click on empty space that clears the selection (`sqclear`) has its
-  SWE-2 loop ended (`S1sqclear`), its fixes next.
+  SWE-2 loop ended (`S1sqclear`), its fixes under way (`s1a1sqsparsefixfix`).
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -222,11 +222,9 @@ each line saying what it waits on.
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
-- The rework of the Save editor tests' label lookup (`s1uniquelabelfix`), reviewed, waiting for its checks and
-  its merge.
 - The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
   the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
-  draft (`sqclearlook`); their SWE-2 loop has ended (`S1sqclear`), its fixes next, then Neon's round. The Pos cell outlined in a medal tier's colour is
+  draft (`sqclearlook`); their SWE-2 loop has ended (`S1sqclear`), its fixes under way (`s1a1sqsparsefixfix`), then Neon's round. The Pos cell outlined in a medal tier's colour is
   merged (`sqmedal`), its SWE-2 round ruled (`S1sqmedal`) and its fixes made (`sqmedalfix`); Astra's
   round's brief is ready (`A1sqmedal`), and the round waits its turn in Astra's queue.
 
@@ -895,7 +893,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              first round's rulings copied beside it), after a citation audit whose three new flags widened
              TC-GUI-13 and EU-GUI-08 with the press released after a run's end. Ruled 2026-12-21
              (`.tmp/lead/lowswe_rulings/S2cancelstop_duck_rulings.md`): one concern, a nit, so the loop ends
-           - [ ] **N1cancelstop** Neon's one round over Cancel (Tier 2), owed now that its loop has ended
+           - [~] **N1cancelstop** Neon's one round over Cancel (Tier 2), its loop having ended. Running since
+             2026-12-22 00:38, over both slices, in `4cc-studio-temp/review_n1cancelstop` at `f8bba2a28` (brief
+             `.tmp/n1cancelstop.md` there), after a citation audit with nothing new
        - [x] **strip** the run strip's live line (stage, elapsed time, files written with their size,
          memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
          bytes (the plan's "Run strip" bullet, DECISIONS 2026-12-13), and the tool's activity for the
@@ -2819,9 +2819,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 (`.tmp/lead/lowswe_rulings/S1a1sqsparsefix_duck_rulings.md`): 21 of 30 accepted, one on a real input.
                 Undoing a roster move no longer scrolls the table to the player it moves back, as the plan says it does.
                 The rest are tests and texts
-              - [ ] **s1a1sqsparsefixfix** its fixes, in one slice with those of the two other rounds over this
-                screen (`S1sqclear`, `S1a1sqshowfix`), all three ruled. Briefed 2026-12-21 for SWE-2 Flash Medium, not
-                started (`4cc-studio-temp/sk_s1squadfix/.tmp/brief_s1squadfix.md`)
+              - [~] **s1a1sqsparsefixfix** its fixes, in one slice with those of the two other rounds over this
+                screen (`S1sqclear`, `S1a1sqshowfix`), all three ruled. A SWE-2 Flash Medium sidekick has it since
+                2026-12-22 00:40 (`4cc-studio-temp/sk_s1squadfix/.tmp/brief_s1squadfix.md`)
               - [ ] **S2a1sqsparsefix** [after s1a1sqsparsefixfix] the loop's second round, then Astra's second
                 round (`A2sqsparse`)
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
@@ -3037,7 +3037,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 none on a real input, so the loop ends (`.tmp/duck_rulings.md` there): lookups that still take
                 a first match or an index, `row()`, the Scissors chip's hover, `copy_swap_button` and
                 `boglo_fields`
-                - [/] **s1uniquelabelfix** the four fixes, one slice of test code, owing no round, widened to
+                - [x] **s1uniquelabelfix** 2026-12-22, merged `6109dc86b`: the four fixes, one slice of test code, owing no round, widened to
                   the class: every helper of the Save editor's view tests refuses a second match through one
                   shared lookup, from a census of the helpers (`.tmp/lead/first_match_helpers.py`). Lookups
                   written inline in a test's body are left. On Flash in `4cc-studio-temp/sk_s1ulfix` (brief
@@ -3045,9 +3045,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                   a handful of lookups (a dialog's heading alone in 81), past the brief's stop at six. Its
                   rework, which anchors each after naming what tells the matches apart, resumed the session at
                   10:50 (`.tmp/brief_s1ulfix_r1.md`); a view that draws one text twice stops it for the lead.
-                  The rework has ended. The lead read the whole diff on 2026-12-22 and gave its repeated "none, one
-                  or refuse" lookups one helper (`at_most_one`, `.tmp/lead/at_most_one.py`); the crate's checks run,
-                  then the merge, before `s1a1sqsparsefixfix` starts, whose fixes are in the same tests
+                  The lead gave its repeated "none, one or refuse" lookups one helper (`at_most_one`). save_editor
+                  1,387 and 68, clippy and fmt pass, and the tests again with main merged in
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
