@@ -238,8 +238,9 @@ each line saying what it waits on.
 
 - The paid rounds owed to Neon (`NEON`) ran on Astra one by one while Neon was set aside: the failed Make's
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
-  merged (`a1warnmenufix`). Neon is back (DECISIONS 2026-12-21), so the rounds not started go back to their
-  tier (`NEON/reroute`), held for the low-consumption mode's end.
+  merged (`a1warnmenufix`). Neon is back (DECISIONS 2026-12-21), so a paid round whose loop has not begun goes
+  back to its tier, while the two Astra loops under way (`A2seruleds1b`, `A3seruleds1ac`) finish on Astra
+  (`NEON/reroute`), held for the low-consumption mode's end.
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
@@ -250,9 +251,10 @@ each line saying what it waits on.
   core's reviews; the other parts' rounds are briefed and run one at a time: the window's (`A1seruledc2`) ruled
   and its closing fixes made (`a1c2fix`), the kit slots dialog's (`A1seruledb1`) ruled, its two tests added
   (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) ruled, its fixes merged (`a1seruledb2fix`), the picture dialog
-  and Copy/swap stats' (`A1seruleds1b`) ruled and its fixes made (`a1seruleds1bfix`), a SWE-2 loop and a second
-  Astra round owed; the dialogs' third part (`A1seruleds1ac`) ruled, its fixes (`a1seruleds1acfix`) merged, their SWE-2 round
-  (`S1a1seruleds1acfix`) ended, its closing fixes made (`s1a1seruleds1acfixfix`), a second Astra round owed. The maintainer's ruling that only a write to the game's own save is checked while its
+  and Copy/swap stats' (`A1seruleds1b`) ruled and its fixes made (`a1seruleds1bfix`), their SWE-2 loop ended, a second
+  Astra round owed (`A2seruleds1b`); the dialogs' third part (`A1seruleds1ac`) ruled, its fixes (`a1seruleds1acfix`) merged, their SWE-2 round
+  (`S1a1seruleds1acfix`) ended, its closing fixes made (`s1a1seruleds1acfixfix`), its second Astra round ruled
+  and a third owed (`A3seruleds1ac`). The maintainer's ruling that only a write to the game's own save is checked while its
   PES runs is merged with its reviews' fixes, one part waiting on a question to the maintainer (`GAMESAVE`).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
