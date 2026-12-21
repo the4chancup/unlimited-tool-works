@@ -9902,7 +9902,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         red by an index panic, and both clears deleted, red on the row's fill. `run_written.clear()`
                         deleted is equivalent with `run_keys` cleared beside it (green when planted): an exclusion
                         in `.cargo/extra_mutants.toml`. The unlocked version box is proposal P82
-                        - [ ] **S14cbdsurv** its SWE-2 round (two tests and an exclusion; shipped code's tests)
+                        - [x] **S14cbdsurv** its SWE-2 round (two tests and an exclusion; shipped code's tests), a full
+                          round of three, ruled 2026-12-22 (`.tmp/lead/lowswe_rulings/S14cbdsurv_duck_rulings.md`):
+                          3 of 7 accepted, none on a real input, so its loop ends. Fixed at once: two doc comments,
+                          and the first test's own scenario, `EU-GUI-15`. The two about a PES version switched during
+                          an upgrade wait on P82. Its paid read rides with the upgrader's window's next one
                     - [x] **CK4258** the checkpoint pipeline again, from 2026-12-13 21:57 at `7f3f80259`
                       (`.tmp/pipeline_7f3f8025.log`, `just pipeline --remote`): `stripline` and `4CBDSURV`.
                       Ended 23:08: the gates passed; 6 mutants missed in `studio_core`'s `widgets/strip.rs`, and 2
