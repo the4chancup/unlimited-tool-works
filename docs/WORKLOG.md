@@ -112,7 +112,7 @@ each line saying what it waits on.
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
   (`S1toolbar2`), its fixes next. The `run_pes` setting is merged (`runpes`) and seen in the built window,
-  its first SWE-2 round ruled (`S1runpes`), two on a real input, its fixes next.
+  its first SWE-2 round ruled (`S1runpes`), two on a real input, its fixes under way (`s1runpesfix`).
 - A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
   merges, is packed and walked (`testbuild2`), its card on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -1457,10 +1457,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            "Run as administrator" cannot be started by the app, whether by the setting or by the Launch PES
            button, and a quick compile that closes its window does so before the member can read why. And a
            PES version picked during a compile is the one started at its end
-         - [ ] **s1runpesfix** its fixes, one slice: such an exe started with Windows' own prompt, the window
+         - [~] **s1runpesfix** its fixes, one slice: such an exe started with Windows' own prompt, the window
            kept open when the start fails, the compile's own version started, a scenario for the setting,
-           its tooltip, the tests. Briefed 2026-12-21 for SWE-2 Flash Medium, not started
-           (`4cc-studio-temp/sk_s1runpesfix/.tmp/brief_s1runpesfix.md`). The lead's with its merge: the scenario
+           its tooltip, the tests. A SWE-2 Flash Medium sidekick has it since 2026-12-21 23:44
+           (`4cc-studio-temp/sk_s1runpesfix`, brief `.tmp/brief_s1runpesfix.md` there). The lead's with its merge: the scenario
            (TC-GUI-37), the spec's "Run PES" and `elevation.md`, the draft's tooltip, a DECISIONS entry, and a
            look at a program that asks for the rights
          - [ ] **S2runpes** [after s1runpesfix] the loop's second round; after the loop, Neon's one round
