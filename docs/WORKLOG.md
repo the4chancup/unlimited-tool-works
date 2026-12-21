@@ -104,14 +104,15 @@ each line saying what it waits on.
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
 - The Compiler's Sizes colouring and sorting (`sizes`): mapped and cut in four slices; the first, the
-  colouring on disk, is merged (`sizes1`) and its built window matches the draft (`sizes1look`); its SWE-2
-  round is briefed. The Sort control is merged too (`sizes3`) and seen in the built window, its SWE-2 round
-  owed. The VRAM sizes and the Disk | VRAM pair are merged (`sizes2a`) and seen in the built window
-  (`sizes2alook`), its SWE-2 round owed.
+  colouring on disk, is merged (`sizes1`) and its built window matches the draft (`sizes1look`). The Sort
+  control is merged too (`sizes3`) and seen in the built window, as are the VRAM sizes and the
+  Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
+  with a real input, and their fixes are next, in one slice.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
-  badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 round owed.
-  The `run_pes` setting is merged (`runpes`) and seen in the built window, its SWE-2 round owed.
+  badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
+  (`S1toolbar2`), its fixes next. The `run_pes` setting is merged (`runpes`) and seen in the built window,
+  its first SWE-2 round ruled (`S1runpes`), two on a real input, its fixes next.
 - A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
   merges, is packed and walked (`testbuild2`), its card on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -1337,9 +1338,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            difference. The legend's four kinds and thresholds, "Not measured yet" centred over both rows, the
            toggle at the bar's right end open and folded, and `/egg/`'s blocked cells drawn with no dashed edge
            all match; the draft's Disk | VRAM and Sort controls are `sizes2` and `sizes3`
-         - [ ] **S1sizes1** its SWE-2 round (shipped code), once no Devin sidekick runs: two parts, the
-           grid library's painting and legend (`.tmp/s1sizes1_a_brief.md`) and the Compiler's measurement and
-           toggle (`.tmp/s1sizes1_b_brief.md`), each over `ef0bbff12` in a worktree at `9a2c86dff`
+         - [x] **S1sizes1** its SWE-2 round (shipped code), three parts run in the `LOWSWE` queue
+           (`review_lowswe/.tmp/lowswe/S1sizes1_*.md`), ruled 2026-12-21
+           (`.tmp/lead/lowswe_rulings/S1sizes1_duck_rulings.md`): 22 of 30 accepted, one on a real input. An export in the old
+           layout has a label size without its kit textures, kit configs and logo, since the listing keeps
+           only the path of a root folder it does not know
        - [x] **sizesdraft** the draft's Sizes legend gains the portraits' thresholds (`SIZE_KINDS`), as the
          plan and TC-GUI-28 have them, between Player and Kit as the grid's columns stand. Done 2026-12-14
          06:35; captured at both default sizes (`.tmp/draft_shots/20261214-063441-…`): the four kinds and
@@ -1367,7 +1370,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              `the_vram_unit_recolours_the_cells` covers that through a real check
              - [/] **legendseps** the legend row's separators, full height in the build and short in the
                draft; waits on the maintainer's card `legend-separators` (questions page)
-           - [ ] **S1sizes2a** its SWE-2 round (shipped code), owed
+           - [x] **S1sizes2a** its SWE-2 round (shipped code), four parts run in the `LOWSWE` queue, ruled
+             2026-12-21 (`.tmp/lead/lowswe_rulings/S1sizes2a_duck_rulings.md`): 22 of 33 accepted, one on a real input. While
+             Status is picked, Disk and VRAM are greyed and show no tooltip to say why
          - [ ] **sizes2b** [after sizes2a] the compile's real sizes: once a compile has run, each
            converted picture's VRAM size is the DDS it made, and the VRAM tooltip takes the draft's wording
        - [x] **sizes3** [after sizes1] the Sort control: folder order, errors first, largest export, largest
@@ -1380,7 +1385,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            The combo lists the draft's four names, and Largest export put the export over 500 MB first.
            The "Sort" label was brighter than the draft's weak text: fixed by the lead (`e7bd59251`,
            its test seen red on the old label), seen built after the fix; `S1sizes3` covers it
-         - [ ] **S1sizes3** its SWE-2 round (shipped code), once no Devin sidekick runs
+         - [x] **S1sizes3** its SWE-2 round (shipped code), run in the `LOWSWE` queue, ruled 2026-12-21
+           (`.tmp/lead/lowswe_rulings/S1sizes3_duck_rulings.md`): 11 of 16 accepted, tests but for one
+       - [ ] **s1sizesfix** the three rounds' fixes (`S1sizes1`, `S1sizes2a`, `S1sizes3`), one slice: the root
+         folders' files kept and counted in the label, the greyed pair's tooltip, a linked folder measured
+         from the listing as a player's own is, the tests and the docs; with it, the plan says that an
+         export the check refuses counts each player's own folder alone, and TC-GUI-30 gains the VRAM order
+       - [ ] **S2sizes** [after s1sizesfix] the second round, one for the three slices; after the loop, Neon's
+         one round (Tier 2)
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -1419,7 +1431,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            `download/` held a read-only CPK drew the ⚠ left of Compile with the draft's elevation
            tooltip; with a stand-in `PES2017.exe` running, the running tooltip took its place. In the
            sideload mode no badge showed and Launch PES was greyed, as in the draft
-         - [ ] **S1toolbar2** its SWE-2 round (shipped code), once no Devin sidekick runs
+         - [x] **S1toolbar2** its SWE-2 round (shipped code), two parts run in the `LOWSWE` queue, ruled
+           2026-12-21 (`.tmp/lead/lowswe_rulings/S1toolbar2_duck_rulings.md`): 10 of 19 accepted, tests and docs, none on a
+           real input, so the loop ends
+       - [ ] **s1toolbarfix** [after toolbar1/S1toolbar1] the fixes of `S1toolbar1` and `S1toolbar2`, one slice
+       - [ ] **N1toolbar** [after s1toolbarfix] Neon's one round over Launch PES and the badge (Tier 2), once
+         `S1toolbar1`'s loop has ended too
        - [x] **runpes** [after toolbar1] the `run_pes` setting (`spec/team_compiler/settings.md`,
          `spec/team_compiler/pipeline.md` "Run PES"): the game started through Launch PES's launcher
          once a compile in the window ends with exit code 0 in the normal or sideload mode, never from
@@ -1432,7 +1449,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            `.tmp/vet/runpes_settings_after.png`): no difference. The row is the Compiler section's last,
            unticked, under "Close after quick compile", and its tooltip holds the draft's text, led by its
            key as every row's is
-         - [ ] **S1runpes** its SWE-2 round (shipped code), once no Devin sidekick runs
+         - [x] **S1runpes** its SWE-2 round (shipped code), run in the `LOWSWE` queue, ruled 2026-12-21
+           (`.tmp/lead/lowswe_rulings/S1runpes_duck_rulings.md`): 6 of 8 accepted, two on a real input. A PES exe set to
+           "Run as administrator" cannot be started by the app, whether by the setting or by the Launch PES
+           button, and a quick compile that closes its window does so before the member can read why. And a
+           PES version picked during a compile is the one started at its end
+         - [ ] **s1runpesfix** its fixes, one slice: such an exe started with Windows' own prompt, the window
+           kept open when the start fails, the compile's own version started, a scenario for the setting,
+           its tooltip, the tests
+         - [ ] **S2runpes** [after s1runpesfix] the loop's second round; after the loop, Neon's one round
+           (Tier 2)
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
