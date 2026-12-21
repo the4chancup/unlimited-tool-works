@@ -1467,8 +1467,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            started, a scenario for the setting (TC-GUI-37), its tooltip, the spec, the tests. SWE-2 Flash
            Medium, the texts and one stronger test the lead's; the lead's three wrong versions red. A look at a
            program that asks for the rights goes with `relaunchadmin`
-         - [ ] **S2runpes** [after s1runpesfix] the loop's second round; after the loop, Neon's one round
-           (Tier 2)
+         - [ ] **S2runpes** [after s1runpesfix] the loop's second round, briefed 2026-12-22
+           (`4cc-studio-temp/review_s2runpes/.tmp/S2runpes.md`) and next in the review queue (`LOWSWE`), which
+           starts it once no sidekick runs; after the loop, Neon's one round (Tier 2)
        - [ ] **relaunchadmin** [after runpes/s1runpesfix] the app relaunched as administrator
          (`plans/team_compiler/pipeline.md` "6. Post-processing"): by itself when the game needs those rights,
          so that one prompt serves every later start, and through the Relaunch as administrator action
@@ -9646,15 +9647,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   before), none newly refused; 73 bone conflicts and 17 `skeleton=differs` left, under 38 distinct player
                   folders. No compile logs `model_conversion_failed`, so the probe's 1294 failures reach no real
                   compile. The 35 are `n1cic2`
-                - [/] **S1n1cic1extra** the new concerns on `n1cic1fix` (merged code) from its round
-                  `S1n1cic1fix` run again on four review models to time them (2026-12-09), to rule: TC-MOD-110 never proves both parts reached the packed model (Flash Max 3,
-                  SWE-2.1 2); `fmdl_merged`'s once-per-model dedup untested (SWE-2 4); spec sentences
-                  still saying every part converts first (`player_folders.md:162, 408, 419`: SWE-2 9,
-                  SWE-2.1 6, Flash Medium); `pending_groups`' doc says role order (SWE-2 6, Flash
-                  Medium); equivalent texture spellings refused by the `.model` merge (SWE-2.1 3); the
-                  copied defer-or-convert block (SWE-2 8, SWE-2.1 8). Findings in
-                  `4cc-studio-temp/bench_<model>/.tmp/bench_<model>.findings.md`, rulings to the
-                  `S1n1cic1fix` section of `.tmp/lead/rulings_compilein.md`.
+                - [x] **S1n1cic1extra** ruled 2026-12-22, the new concerns from `S1n1cic1fix` run again on four
+                  review models to time them (2026-12-09): one of them stands. Neither the test of TC-MOD-110 nor
+                  TC-MOD-111's proves that both parts reached the packed model; the fix goes with `N1n1cic`'s. The
+                  others were about the merge before the conversion, which `n1cic2fix` took out (rulings
+                  `.tmp/lead/rulings_compilein.md`, section "S1n1cic1extra")
                 - [~] **n1cic2** the 35 pre-Fox exports still refused on PES 21 after `n1cic1fix`: a new investigation
                   and slice. Held for low-consumption mode, which ended 2026-12-10; its card and the review rounds'
                   went 2026-12-11, their question being what runs before the switch. The lead's
@@ -10006,7 +10003,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   `N1n1cic`
                 - [ ] **N1n1cic** Neon's round over `n1cic1fix` and `n1cic2` together, after `n1cic2` merges: one
                   paid round over both fixes, on Neon (back since 2026-12-21); it also takes `E2FBSURV`'s tests of
-                  the same tolerance (`b7011e63e`, `42ac5ec7d`)
+                  the same tolerance (`b7011e63e`, `42ac5ec7d`). Briefed 2026-12-22
+                  (`4cc-studio-temp/review_n1n1cic/.tmp/n1n1cic.md`, at `c96b9558e`), to start once a Devin session is
+                  free
                 - [x] **n1cicinv** the investigation, one sidekick run (SWE-2 Flash), its report only, nothing
                   merged: done 2026-12-07 (report `.tmp/n1cicinv.notes.md` in `4cc-studio-temp/sk_n1cicinv`, a
                   throwaway probe calling the real `convert_part` on all 85 exports). Of 618 first conflicts per
