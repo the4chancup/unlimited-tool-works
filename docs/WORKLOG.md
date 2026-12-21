@@ -43,8 +43,8 @@ each line saying what it waits on.
 
 **Being worked on now**
 
-- Low consumption mode, until the Claude usage reset: every review round owed runs once on SWE-2.1,
-  its results kept for after the reset (`LOWSWE`).
+- The review rounds that were owed (`LOWSWE`): the ones run once each on SWE-2.1 during low consumption
+  mode, which has ended, are being ruled; the rest run as full rounds, two at a time.
 - The development cycle's move out of this repository (`ATTACH`) is done: everything has left but
   the cleanup of builds, which stays. The mutation runs left last (`MUTATION`), and the first
   pipeline on them has passed. A change this project needs from the cycle now goes to the cycle's
@@ -206,7 +206,7 @@ each line saying what it waits on.
   what it writes has been seen in game on PES 2019 only. The PES 2021 read-back is done
   (`readback`): of 696 values the game shows, one differs, the skin colour `white`. PES 2021 draws
   it as Light under a black swatch (`skin0`), so on PES 2021 it is now written as Light
-  (`skin0fix`), its SWE-2 round run and kept for low consumption mode's end. The
+  (`skin0fix`), its SWE-2 round run and its ruling next. The
   tactics read-back is done too (`tactics`): of the 144 values set apart, 134 show as written and
   none differs.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
@@ -220,7 +220,7 @@ each line saying what it waits on.
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
-- Review results kept unruled until low consumption mode ends: the first round over PES 2021's lack
+- Review results that low consumption mode kept unruled, now to rule: the first round over PES 2021's lack
   of a White skin (`S1skin0fix`), the second over the Compiler's Cancel (`S2cancelstop`),
   the one over the close prompts (`S1close`), the one over the run strip (`S1strip`), and the rework of the Save editor tests' label lookup
   (`s1uniquelabelfix`).
@@ -240,7 +240,7 @@ each line saying what it waits on.
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
   merged (`a1warnmenufix`). Neon is back (DECISIONS 2026-12-21), so a paid round whose loop has not begun goes
   back to its tier, while the two Astra loops under way (`A2seruleds1b`, `A3seruleds1ac`) finish on Astra
-  (`NEON/reroute`), held for the low-consumption mode's end.
+  (`NEON/reroute`).
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
@@ -893,8 +893,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              the CONTRIBUTING rule. One part, three Flash Max runs from 2026-12-19 10:56 in
              `4cc-studio-temp/review_s2cancelstop` at `d279687d4` (brief `.tmp/s2cancelstop.md` there, the
              first round's rulings copied beside it), after a citation audit whose three new flags widened
-             TC-GUI-13 and EU-GUI-08 with the press released after a run's end. Ended; its reports are kept
-             unruled until low consumption mode ends
+             TC-GUI-13 and EU-GUI-08 with the press released after a run's end. Ended; its reports
+             wait for their ruling
        - [x] **strip** the run strip's live line (stage, elapsed time, files written with their size,
          memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
          bytes (the plan's "Run strip" bullet, DECISIONS 2026-12-13), and the tool's activity for the
@@ -917,7 +917,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            show (`17_close_prompt.png`, the first `23_ticks.png`); each in the draft's form
          - [/] **S1strip** its SWE-2 loop's first round (shipped code), then Astra's: four parts run in the
            `LOWSWE` queue 12:38 to 14:51 (`4cc-studio-temp/review_lowswe/.tmp/lowswe/S1strip_*.md`), their
-           reports kept unruled until low consumption mode ends
+           reports waiting for their ruling
        - [x] **close** the Compiler's prompt when the window is closed during a compile (TC-GUI-23),
          through `hold_close`: Cancel and close, or Keep compiling; during the DpFileList upgrade the close
          waits for its end and asks nothing (DECISIONS 2026-12-13). Drafted 2026-12-13 (`tools/team_compiler.js`
@@ -951,8 +951,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            rulings in its `.tmp/duck_rulings.md`. Part A, the Compiler's prompt and the shared widget
            (`.tmp/s1close_a.md`), was refused at its 11:14 start (two more sessions past the limit), so
            both parts ran first in the `LOWSWE` queue, one SWE-2.1 run each (citation audit 0 new), part A
-           11:30 to 12:03 and part B to 12:38; their reports are kept unruled until low consumption mode
-           ends. Part A's brief went out without the `spolsky` checks part B's has, so the Compiler's
+           11:30 to 12:03 and part B to 12:38; their reports wait for their
+           ruling. Part A's brief went out without the `spolsky` checks part B's has, so the Compiler's
            prompt gets that look when its result is ruled
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
        code 0 when `quick_compile_close_on_success` is on (TC-GUI-18, ST-RUN-03), the setting's row in the
@@ -1256,10 +1256,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                  there), every test red on its ruling's wrong version; the lead's review swapped a
                  hand-written row walk for `export_grid::cell_places`. Merged 2026-12-14 (`a27e2877c`,
                  merge `70496f2ca`)
-               - [~] **S3runcells** the loop's third round, over `s2runcellsfix` (`a27e2877c`). Briefed
+               - [/] **S3runcells** the loop's third round, over `s2runcellsfix` (`a27e2877c`). Briefed
                  (`.tmp/s3runcells_brief.md` in `4cc-studio-temp/review_runcells3` at `ea6936be3`), it runs instead
                  in the `LOWSWE` queue from 14:51, two parts (`review_lowswe/.tmp/lowswe/S3runcells_*.md`), their
-                 reports kept unruled until low consumption mode ends
+                 reports waiting for their ruling
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time a frame first found the cell in
          flight, stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `3b66d16ec`): SWE-2 Flash, 22
@@ -2983,7 +2983,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                   a handful of lookups (a dialog's heading alone in 81), past the brief's stop at six. Its
                   rework, which anchors each after naming what tells the matches apart, resumed the session at
                   10:50 (`.tmp/brief_s1ulfix_r1.md`); a view that draws one text twice stops it for the lead.
-                  The rework has ended; its diff is reviewed when low consumption mode ends
+                  The rework has ended; its diff waits for the lead's review
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
@@ -8454,12 +8454,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   ... duck.py --reviewer neon <brief>`, after `git add -A` in the run's folder: since 2026-12-06 Neon runs commands as the
   SWE-2.1 rounds do (the `duck` skill, section 2d). **Back since 2026-12-21** (DECISIONS), after it was set aside
   from 2026-12-10: the rounds below that had not started went to Astra under `A<round><surface>` IDs, all but
-  `extra`, which waited for Neon and is held for the low-consumption mode's end. In order, the cost of a wrong
+  `extra`, which waited for Neon. In order, the cost of a wrong
   result first:
   - [ ] **reroute** the open Astra rounds that have not started, each weighed by its tier as on 2026-12-05: a
     Tier 2 surface's one paid round goes to Neon, a Tier 1 surface's loop starts on Neon. Astra loops under
     way finish on Astra with no Neon loop added, and the routes the maintainer chose (the `unread` rounds on
-    Codex) stay. Held for the low-consumption mode's end
+    Codex) stay
   - [ ] the Tier 1 debts of 0.0.2: `0.0.2-revdebt`'s "interchange and export settings" and "the Export upgrader's poc
     fixes", and `0.0.2-cli`, each Neon's loop before Astra's
   - [ ] the Tier 2 rounds: `0.0.2-similar/p61`, `0.0.2-revdebt`'s other surfaces, `0.0.2-sel`'s round 2, `0.0.2-inst`,
@@ -8842,8 +8842,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             the promotion called CPK by CPK, red by `perturb_check.py` on its assertion (the bins CPK replaced);
             `team_compiler` 1,038 + 682 and `studio` tests, clippy and fmt passed
       - [ ] **coB2** a second paid round over `cofix`'s diff with `cobfix2`'s, owed since the maintainer's answer
-        made coB-7 real (5 accepted, two of reach (a)); on Neon, back since 2026-12-21, held for the
-        low-consumption mode's end
+        made coB-7 real (5 accepted, two of reach (a)); on Neon, back since 2026-12-21
     - [/] **textures** `ftex` and `dds_convert` (about 290 KB, one round): its census of the DDS, FTEX and image
       files on this PC (`.tmp/lead/tex_census.py`, log `tex_census.log`) ran 2026-12-06, its facts in the brief's
       Settled. Round `tx` ran 2026-12-06 in `4cc-studio-temp/review_textures` (at `3c7844e14`; brief `.tmp/tx.md`,
@@ -9933,8 +9932,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   loop ends. Its fixes ride with `n1cic2`, which reworks the same code. The Neon round owed is
                   `N1n1cic`
                 - [ ] **N1n1cic** Neon's round over `n1cic1fix` and `n1cic2` together, after `n1cic2` merges: one
-                  paid round over both fixes, on Neon (back since 2026-12-21; held for the low-consumption mode's
-                  end); it also takes `E2FBSURV`'s tests of
+                  paid round over both fixes, on Neon (back since 2026-12-21); it also takes `E2FBSURV`'s tests of
                   the same tolerance (`b7011e63e`, `42ac5ec7d`)
                 - [x] **n1cicinv** the investigation, one sidekick run (SWE-2 Flash), its report only, nothing
                   merged: done 2026-12-07 (report `.tmp/n1cicinv.notes.md` in `4cc-studio-temp/sk_n1cicinv`, a
@@ -10423,7 +10421,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             `4cc-studio-temp/review_s1skin0fix` at `25a58a504`, rulings in its `.tmp/duck_rulings.md`. Two
             parts on Flash Max, both started 2026-12-19 11:06 (citation audit 0 new): the library
             (`.tmp/s1skin0fix_a.md`) and the tools with the docs (`.tmp/s1skin0fix_b.md`). Both ended;
-            their reports are kept unruled until low consumption mode ends
+            their reports wait for their ruling
     - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is
@@ -10863,7 +10861,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         the prompt matches (`.tmp/lead/testbuild_walk/15_close_prompt.png`)
         - [/] **S1stripclose** its SWE-2 loop's first round (shipped code), then Astra's: `S1close`'s part B
           (`4cc-studio-temp/review_s1close/.tmp/s1close_b.md`), run in the `LOWSWE` queue 12:03 to 12:38,
-          its report kept unruled until low consumption mode ends
+          its report waiting for its ruling
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
     - [ ] **finish** the referee export's row, drafted first (8.17b), the loose switch's dialog, the
@@ -11729,12 +11727,14 @@ points there.
     portrait of his own, and check the portraits cell's VRAM
 - [~] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
   2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
-  mode ends. A Flash search lists the rounds (`4cc-studio-temp/review_lowswe/.tmp/lowswe_inventory.jsonl`),
+  mode. It ended on 2026-12-21 at the maintainer's word, with 33 of the 75 briefs run: those are ruled
+  as they are, and the other 42 run as full rounds of three, two at a time, from 23:23
+  (`.tmp/lead/trio_queue.py`, log `trio_queue.run.log`). A Flash search lists the rounds (`4cc-studio-temp/review_lowswe/.tmp/lowswe_inventory.jsonl`),
   `.tmp/lead/lowswe_briefs.py` writes a brief per round there, and `.tmp/lead/lowswe_queue.py` runs
   them from `.tmp/lowswe/queue.txt` (a `STOP` file there stops it). Its logs beside it are the record:
   `queue.run.log` to the PC's restart, `queue.run2.log` to the PC's shutdown on 2026-12-21, `queue.run3.log`
-  since. Started 11:30 with `S1close`'s two parts.
-  The queued rounds' own items keep their marks until the queue is done, then all are updated in one edit
+  to the mode's end. Started 11:30 with `S1close`'s two parts.
+  A queued round's own item keeps its mark until the round is ruled
   - [x] **restartfail** 2026-12-19, a failure: the PC's restart at the maintainer's word killed the Devin
     CLI during `S1sizes3`, and the queue marked it and the next four briefs (`S1toolbar1`, `S1toolbar2`
     a and b, `S1runpes`) done with exit 1 in the same minute, since it marked any exit done. Their
@@ -11764,7 +11764,7 @@ points there.
   team_widgets, teams_list, vtree; `python_bindings` keeps no result. Many survivors repeat ones
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
-  that same run's survivors are answered. Held for low consumption mode's end
+  that same run's survivors are answered
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
   against the exe's path, which Windows gives with junctions followed, so `testbuild2`'s walk, naming its
   copy through `4cc-studio-temp`'s C: junction, met "the portable copy is not running" at its first
