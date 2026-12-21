@@ -22742,3 +22742,15 @@ ruleset already checks these four, as the entry of 2026-12-18 kept them, so noth
 Why: the organizer chose them, and they match the editor members are checked with. The wiki does not
 state them yet; the maintainer suggested the organizer add them there.
 Plan: `aatf_rules.md` "VTL12 Friendlies" edited; worklog `REL010/VTL12F/organizer`.
+
+## 2026-12-21 — reviews — Neon's rounds are back, SWE-2.1 reviews again, and Astra runs only through Codex (maintainer)
+Decision: the review tiers of 2026-12-05 apply again. A Tier 1 surface gets SWE-2's loop, then
+Neon's loop, then Astra's; a Tier 2 surface gets SWE-2's loop and one Neon round. The extra pass
+over the most vital code (worklog `NEON`, `extra`) runs on Neon. A SWE-2 round is again one
+SWE-2.1 High review beside two Flash Max ones. Astra's rounds run only through the Codex CLI,
+never through Devin. Rounds that ran on Astra in Neon's place keep their IDs and rulings.
+Why: the maintainer's ruling, once the Devin login Neon runs on was back. SWE-2.1 had been taken
+out of review rounds on 2026-12-18, when its runs kept meeting the free models' limit; on that
+login the limit is rarely met.
+Plan: no plan edit needed here, since RUNBOOK.md "Review rounds" names no model; the development
+cycle chart's Neon step is Bonsai's, and its change is asked of Bonsai's lead.

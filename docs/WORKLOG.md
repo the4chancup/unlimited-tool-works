@@ -8448,9 +8448,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   `N<round><surface>`. Which login runs Neon, and when it can, is in the `duck` skill's routing table; the
   handover's Waiting line says what these rounds wait for. Launch with `launchcheck.py neon && run_detached.py
   ... duck.py --reviewer neon <brief>`, after `git add -A` in the run's folder: since 2026-12-06 Neon runs commands as the
-  SWE-2.1 rounds do (the `duck` skill, section 2d). **Set aside since 2026-12-10** (DECISIONS): the rounds below
-  that have not started run on Astra under `A<round><surface>` IDs, all but `extra`, which waits for Neon. In
-  order, the cost of a wrong result first:
+  SWE-2.1 rounds do (the `duck` skill, section 2d). **Back since 2026-12-21** (DECISIONS), after it was set aside
+  from 2026-12-10: the rounds below that had not started went to Astra under `A<round><surface>` IDs, all but
+  `extra`, which waited for Neon and is held for the low-consumption mode's end. In order, the cost of a wrong
+  result first:
   - [ ] the Tier 1 debts of 0.0.2: `0.0.2-revdebt`'s "interchange and export settings" and "the Export upgrader's poc
     fixes", and `0.0.2-cli`, each Neon's loop before Astra's
   - [ ] the Tier 2 rounds: `0.0.2-similar/p61`, `0.0.2-revdebt`'s other surfaces, `0.0.2-sel`'s round 2, `0.0.2-inst`,
