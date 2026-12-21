@@ -150,14 +150,28 @@ What exists of this is in `spec/team_compiler/pipeline.md` "6. Post-processing".
   startup, on window focus, whenever a relevant setting changes (`pes_folder_path`,
   `pes_version`, CPK names, `multicpk_mode`), and whenever the PES process poll changes state.
 
-  Results show on the Compile button as a warning badge with the reason in the tooltip and a
-  line in the run strip: *"PES 2019 is running: close it before compiling"* / *"The download
-  folder needs administrator rights"* with a **Relaunch as administrator** action (the
-  `elevation` lib).
+  Results show as a warning badge beside the Compile button, its tooltip giving the reason and
+  the remedy. The button stays enabled, since the user may close PES during the compile.
+- **A game folder that needs administrator rights**: the click that would write there asks for
+  them. Windows' permission prompt opens before anything is read, because a compile done first
+  would be lost to the restart. On Yes the app restarts as administrator, and the new window
+  carries on with the click. There is no **Relaunch as administrator** button: nobody restarts
+  the app for its own sake, so it would only be a second thing to click before Compile.
 
-  The button stays enabled, since the user may close PES during the compile. The exception is
-  the elevation case: compiling first would waste the run (relaunching loses it), so the click
-  prompts for elevation up front.
+  | Click | On Yes, the new window | On No |
+  |---|---|---|
+  | Compile | starts the compile | compiles to the output folder |
+  | Compile for sideloading | starts the compile | nothing, since `livecpk` is in the game folder and has no other place |
+  | Upgrade DpFileList | opens the upgrade's dialog | nothing |
+
+  The new window compiles what the click asked for: the same output mode, and one export alone
+  after Compile only this export. It stays open at the end, unless `quick_compile.bat` started
+  the run with `quick_compile_close_on_success` on.
+
+  A restart closes the window, so when a tool would hold the close (unsaved work, a run in
+  flight), no prompt opens and nothing starts. The log's last line says what to do:
+  `Error - Writing to the game folder needs the app restarted as administrator. Save or finish
+  your work in the Save editor first, then try again`.
 - **A game that needs administrator rights**: Windows refuses a plain start of a PES exe set to
   "Run as administrator". The app then relaunches itself as administrator, and the new window
   starts the game. The member answers one permission prompt, and later starts from that window ask

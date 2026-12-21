@@ -760,7 +760,7 @@ function rowMenu(e, r) {
   const item = (text, fn, disabled) => h("button", { disabled,
     onclick: ev => { ev.stopPropagation(); closeMenus(); fn(); } }, text);
   document.getElementById("win").append(h("div", { class: "menu", style: `left:${left}px; top:${top}px` },
-    item("Compile only this export", () => startRun([r.key]), !eligible(r) || !!S.run),
+    item("Compile only this export", () => compile([r.key]), !eligible(r) || !!S.run),
     item("Open folder", () => openFolder(r.display))));
 }
 // A log line's context menu: Open folder for the cell the line acts for, the
@@ -1097,7 +1097,26 @@ function detailPanel() {
 // ---- The toolbar: the run strip and the split Compile button ----
 const BADGES = {
   running: "PES is running: the compile cannot replace the installed CPKs. Close the game, or the run writes to the output folder only",
-  elevation: "The game folder needs administrator rights to write to. Restart the app as administrator, or the run writes to the output folder only" };
+  elevation: "Writing to the game folder needs administrator rights. When you compile, Windows asks for them and the app restarts with them" };
+// A click that writes to the game folder first asks for the rights it needs (TC-GUI-38):
+// Windows' own prompt, which the window here stands for. Yes restarts the app as
+// administrator and carries on with the click; No runs `declined`, when there is one.
+function withRights(go, declined) {
+  if (D.writable !== "elevation") return go();
+  window_("Draft only: Windows' own prompt", h("p", {}, "Windows asks here whether the app may make "
+    + "changes to this device. On Yes the app closes, opens again as administrator and carries on "
+    + "with what was clicked."),
+    [button("No", () => { closeWindow(); if (declined) declined(); }),
+      button("Yes", () => { closeWindow(); D.writable = "yes"; go(); render(); })], "elevate");
+}
+// A compile asked for by a click. Without the rights, Compile still runs, to the output folder;
+// sideloading writes nowhere but the game folder, so it does not start. Test output writes
+// nothing there, so it asks nothing.
+function compile(only) {
+  const start = () => startRun(only);
+  if (S.mode === "test") return start();
+  withRights(start, S.mode === "normal" ? start : null);
+}
 // The grid summed up, what the strip says while nothing runs: can I compile?
 // The error and warning counts set the log's filter on a click. They are in
 // the link blue only while the log is collapsed: open, its own filter buttons
@@ -1136,7 +1155,7 @@ function toolbar() {
   // 2016, where no runtime serves it.
   const blocked = !run && S.mode === "normal" && D.dpfl === "outdated";
   const unserved = !run && S.mode === "sideload" && sideloadOff;
-  const main = button(run ? "Cancel" : MODES[S.mode], run ? cancelRun : () => startRun(),
+  const main = button(run ? "Cancel" : MODES[S.mode], run ? cancelRun : () => compile(),
     { disabled: blocked || unserved,
       title: blocked ? "The game's DpFileList.bin does not list this compile's CPK, so the game would not load it. Upgrade DpFileList first"
         : unserved ? "No runtime serves sideloaded files on PES 2015 and 2016" : undefined });
@@ -1154,9 +1173,10 @@ function toolbar() {
             : { title: "Starts the selected version's game from its install folder" })
       : null,
     D.dpfl !== "official" && !run ? upgradeButton() : null,
-    // Only Compile installs into the game's folder: sideloading writes to livecpk while the
-    // game runs, which is the point of it, and the test output stays in the output folder.
-    S.mode === "normal" && D.writable !== "yes"
+    // A running game blocks Compile alone: sideloading writes to livecpk while it runs, which
+    // is the point of it. Missing rights block both, since livecpk is in the game folder too.
+    // The test output stays in the output folder.
+    D.writable === "running" && S.mode === "normal" || D.writable === "elevation" && S.mode !== "test"
       ? h("span", { class: "tc-badge", title: BADGES[D.writable] }, "⚠") : null,
     h("div", { class: "tc-split" }, main, arrow));
 }
@@ -1188,7 +1208,7 @@ function dpflFinding() {
     text: `${severity(code)} - ${code} (${ctx}path=${DPFL_PATH})` }], L);
 }
 function upgradeButton() {
-  const b = button("Upgrade DpFileList", upgradeDpfl,
+  const b = button("Upgrade DpFileList", () => withRights(upgradeDpfl),
     { title: "Replace the game's DpFileList.bin with the cup's official list" });
   b.classList.add("tc-upgrade");
   return b;
@@ -1558,7 +1578,7 @@ function draftControls() {
       button("Drop an export already there", () => dropNames(["a Full Aesthetics Export Autumn26"]))),
     h("span", { title: "gui.md \"Toolbar\": a --gui autorun presses Compile once the initial check completes" },
       button("Start as quick_compile.bat", () => { if (S.run) return; S.autorun = true; S.mode = "normal";
-        liveCheck(S.rows.filter(r => !r.special), () => startRun()); }),
+        liveCheck(S.rows.filter(r => !r.special), () => compile()); }),
       cb("quick_compile_close_on_success", D.closeOnSuccess, v => D.closeOnSuccess = v)),
     collapsing("compiler/walk", "How to walk the scenarios", () =>
       WALK.map(([id, how]) => h("div", {}, strong(id), " ", how)))];
@@ -1576,6 +1596,7 @@ const WALK = [
   ["TC-GUI-24", "click a cell: a pin on it and in the window's title bar, the window stays and hovering other cells leaves it; drag it by its title bar; click another cell to pin that one, the pinned cell, the window's pin or empty grid to unpin; double-click a cell to open its folder"],
   ["TC-GUI-15", "click a warning or error line of the log: its cell, or the row's label, is outlined"],
   ["TC-GUI-16", "the destination control: the badge beside the button, its tooltip the reason and the remedy"],
+  ["TC-GUI-38", "the destination control on elevation needed, then Compile, Compile for sideloading or Upgrade DpFileList: a window stands for Windows' own prompt; Yes carries on with the click and the badge goes; No compiles to the output folder for Compile, and does nothing for the other two; Test output asks nothing"],
   ["TC-GUI-33", "set the installed DpFileList to older: the log gets dpfilelist_outdated, the blue Upgrade DpFileList appears beside Compile, and Compile is disabled (Compile for sideloading is not); its dialog lists the renames and the CPKs no longer loaded, each with a delete box; Upgrade logs what it did, the button goes and Compile is enabled again"],
   ["live check", "Check every export again: every cell reads Checking, then flips to its result as its check ends, scattered over the rows"],
   ["drop", "drag a folder or a .zip from the desktop onto the grid (or use the two Drop controls): a new name is copied in and checked live; a name already there is refused, naming it"],

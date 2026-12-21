@@ -22778,3 +22778,18 @@ CPK the compile never touched. A quick compile that closed its window after a fa
 the error with it, so the member saw neither the game nor the reason.
 Plan: `docs/spec/team_compiler/pipeline.md` "6. Post-processing" edited, scenario TC-GUI-37 added;
 worklog item `s1runpesfix`.
+
+## 2026-12-22 — team_compiler — the click that needs administrator rights asks for them, with no Relaunch button
+Decision: when the game folder can be written only as administrator, Compile, Compile for sideloading
+and Upgrade DpFileList each open Windows' permission prompt first. On Yes the app restarts as
+administrator and the new window carries on with the click. On No, Compile compiles to the output
+folder and the other two do nothing. While a tool holds unsaved work, nothing starts and the log
+names the tool. The plan's **Relaunch as administrator** action and its line in the run strip are
+dropped, and the warning badge beside Compile now shows in the sideload mode too.
+Why: the default PES folder is under `Program Files`, so a member who kept it meets this at their
+first compile. A button would make them find it, click it, answer the prompt and then click Compile again,
+where the click on Compile alone says what they want. The strip's line repeated the badge's tooltip.
+Sideloading writes to the same game folder, and with nowhere else to write it would fail only at the
+end of the run.
+Plan: `team_compiler/pipeline.md` "6. Post-processing", `team_compiler/gui.md` "Toolbar", TC-GUI-16,
+TC-GUI-38 and TC-GUI-39 edited, the draft with them; worklog item `relaunchadmin`.

@@ -59,7 +59,7 @@ each line saying what it waits on.
 - Astra's second round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
-- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round under way (`N1cancelstop`);
+- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round ruled (`N1cancelstop`), one on a real input, its fixes next;
   its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes next; and its close prompt
   merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes next; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
@@ -328,7 +328,7 @@ each line saying what it waits on.
   call for (`HELPGATE`) is committed, its round
   (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed, the gate since removed on the maintainer's ruling. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
   planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and the third round (`S3ciC`) is ruled, ending the loop, its fixes next (`s3cicfix`); the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` open), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
-with `n1cic2` and Neon's round (`N1n1cic`) owed after it. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+with `n1cic2` and Neon's round over both fixes (`N1n1cic`) under way. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
   committed) make the check read every section and mend the commit tests it had broken. Questions went to the maintainer on
@@ -893,9 +893,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              first round's rulings copied beside it), after a citation audit whose three new flags widened
              TC-GUI-13 and EU-GUI-08 with the press released after a run's end. Ruled 2026-12-21
              (`.tmp/lead/lowswe_rulings/S2cancelstop_duck_rulings.md`): one concern, a nit, so the loop ends
-           - [~] **N1cancelstop** Neon's one round over Cancel (Tier 2), its loop having ended. Running since
-             2026-12-22 00:38, over both slices, in `4cc-studio-temp/review_n1cancelstop` at `f8bba2a28` (brief
-             `.tmp/n1cancelstop.md` there), after a citation audit with nothing new
+           - [x] **N1cancelstop** 2026-12-22, Neon's round over Cancel (Tier 2), both slices together, in
+             `4cc-studio-temp/review_n1cancelstop` at `f8bba2a28` (brief `.tmp/n1cancelstop.md` there), ruled in
+             `.tmp/lead/rulings_n1cancelstop.md`: 6 of 7 accepted, one on a real input. After a click on Cancel the
+             run strip can still turn to `Packing the CPKs`, while the run finishes CPKs it then throws away
+             - [ ] **n1cancelstopfix** [after run/runcells/S1runcells/s1runcellsfix/S2runcells/s3runcellsfix]
+               its fixes, one slice, which changes the same files as that one: a cancelled run packs nothing; a
+               sentence of `coordinate`'s doc; three tests, and one that raced its own compile. The shell's plan
+               is already corrected
+             - [ ] **N2cancelstop** [after n1cancelstopfix] Neon's second round, which the round rule asks for
        - [x] **strip** the run strip's live line (stage, elapsed time, files written with their size,
          memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
          bytes (the plan's "Run strip" bullet, DECISIONS 2026-12-13), and the tool's activity for the
@@ -1471,9 +1477,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            (`4cc-studio-temp/review_s2runpes/.tmp/S2runpes.md`) and next in the review queue (`LOWSWE`), which
            starts it once no sidekick runs; after the loop, Neon's one round (Tier 2)
        - [ ] **relaunchadmin** [after runpes/s1runpesfix] the app relaunched as administrator
-         (`plans/team_compiler/pipeline.md` "6. Post-processing"): by itself when the game needs those rights,
-         so that one prompt serves every later start, and through the Relaunch as administrator action
-         when the `download/` folder needs them. The action's place in the window is drafted first
+         (`plans/team_compiler/pipeline.md` "6. Post-processing"; TC-GUI-16, TC-GUI-38, TC-GUI-39): when the
+         game needs those rights, so that one prompt serves every later start, and when a click writes to a
+         game folder that needs them. Drafted 2026-12-22 (`team_compiler.js` `withRights`), with no button of
+         its own: the click asks. To brief once `s3runcellsfix` and `s1sizesfix` have merged, since it changes
+         the same window; a cold run on the built window follows it
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
@@ -10001,11 +10009,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   gaps, a field no input varies), 2 rejected as edge cases, none on a real input, so the SWE-2.1
                   loop ends. Its fixes ride with `n1cic2`, which reworks the same code. The Neon round owed is
                   `N1n1cic`
-                - [ ] **N1n1cic** Neon's round over `n1cic1fix` and `n1cic2` together, after `n1cic2` merges: one
+                - [~] **N1n1cic** Neon's round over `n1cic1fix` and `n1cic2` together: one
                   paid round over both fixes, on Neon (back since 2026-12-21); it also takes `E2FBSURV`'s tests of
-                  the same tolerance (`b7011e63e`, `42ac5ec7d`). Briefed 2026-12-22
-                  (`4cc-studio-temp/review_n1n1cic/.tmp/n1n1cic.md`, at `c96b9558e`), to start once a Devin session is
-                  free
+                  the same tolerance (`b7011e63e`, `42ac5ec7d`). Running since 2026-12-22 00:50
+                  (`4cc-studio-temp/review_n1n1cic/.tmp/n1n1cic.md`, at `c96b9558e`)
                 - [x] **n1cicinv** the investigation, one sidekick run (SWE-2 Flash), its report only, nothing
                   merged: done 2026-12-07 (report `.tmp/n1cicinv.notes.md` in `4cc-studio-temp/sk_n1cicinv`, a
                   throwaway probe calling the real `convert_part` on all 85 exports). Of 618 first conflicts per

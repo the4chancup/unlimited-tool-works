@@ -430,7 +430,28 @@ TC-GUI-16  GIVEN the destination not writable (the game running, or elevation ne
            WHEN the toolbar is drawn
            THEN the Compile button carries the writability badge, its tooltip naming the reason
                 and the remedy; the button stays enabled, the run degrading as TC-DEP's
-                scenarios say
+                scenarios say; GIVEN the sideload mode THEN the badge shows for elevation
+                needed and not for the game running; GIVEN the test mode THEN no badge shows
+TC-GUI-38  GIVEN a game folder that needs administrator rights, and the app running without them
+           WHEN Compile or Compile for sideloading is clicked
+           THEN Windows' permission prompt opens before any export is read; WHEN it is accepted
+                THEN the window closes and a new one, running as administrator, starts that
+                compile by itself and stays open when it ends, even with
+                quick_compile_close_on_success set; WHEN it is declined THEN Compile compiles
+                to the output folder and Compile for sideloading starts nothing; WHEN Upgrade
+                DpFileList is clicked THEN the same prompt opens, and the upgrade's dialog
+                opens in the new window once it is accepted, or not at all; GIVEN the Save
+                editor holding unsaved work THEN no prompt opens, nothing starts, and the log's
+                last line is an Error naming the Save editor
+TC-GUI-39  GIVEN a PES exe that Windows starts only as administrator, and the app running
+                without those rights
+           WHEN Launch PES is clicked, or a compile ends with `run_pes` on
+           THEN the permission prompt opens for the app; WHEN it is accepted THEN the window
+                closes and a new one, running as administrator, starts the game, and a later
+                start from it prompts for nothing; GIVEN a tool holding unsaved work, or a
+                quick compile about to close its window THEN the prompt is for the game alone
+                and the app is not restarted; WHEN any of these prompts is declined THEN
+                nothing starts, the window stays open and the log's last line is an Error
 TC-GUI-17  manual  GIVEN the sideload mode selected and PES 21 installed in pes_folder_path
                    WHEN Launch PES is clicked
                    THEN PES2021.exe starts from that folder, not through Steam, and the button
