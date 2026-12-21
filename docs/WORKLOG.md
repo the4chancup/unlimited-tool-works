@@ -70,6 +70,8 @@ each line saying what it waits on.
   ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop's first round ruled (`S1a1sqsparsefix`), one on a
   real input, its fixes next. Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
+  The fixes of the third round over a compile's outcomes on the grid (`S3runcells`) are under way
+  (`s3runcellsfix`): a player whose folder was added after the last check gets his outcome in his own cell.
   The Export upgrader window's SWE-2 loop has ended, and its Astra round is queued. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
   cells come in four slices, the first merged (`rows`) and the second, its Boots and Gloves lines, kits and team
@@ -188,13 +190,9 @@ each line saying what it waits on.
   and the window itself (`euview/run/view`); the first's review round is ruled, ending its loop, and its
   closing fixes made (`s1euviewsharefix`); the window's look is taken, its three differences from the draft
   fixed (`euviewlookfix`) and seen again, the empty state's spacing after that look fixed too
-  (`euviewrelookfix`); the window's first review round is ruled, 23 accepted over its three parts, one on a
-  real input, so its fixes run (`s1euviewviewfix`) and a second round follows. The Compiler's settings form is
-  merged and its look taken, its two differences from the draft fixed (`settingslookfix`), its review
-  round next (`GRID/rest/settings`). The `--gui` launch that compiles and may close the window is
-  merged (`autorun`), its first round ruled, five accepted, one on a real input, its fixes merged
-  (`s1autorunfix`) and the loop's second round owed; Cancel's first
-  slice and its run strip are merged, their SWE-2 rounds owed (`cancel`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
+  (`euviewrelookfix`); the window's SWE-2 loop ended with its second round (`S2euviewview`). The Compiler's
+  settings form (`GRID/rest/settings`), its `--gui` launch (`autorun`), Cancel and the run strip (`cancel`)
+  are merged too, and where their reviews stand is in the Compiler's window's line above. `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
   `conflict`'s round is ruled, ending its loop, and its closing fixes committed (`a1conflictfix`).
@@ -223,10 +221,11 @@ each line saying what it waits on.
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
-- The rework of the Save editor tests' label lookup (`s1uniquelabelfix`), waiting for the lead's review.
+- The rework of the Save editor tests' label lookup (`s1uniquelabelfix`), reviewed, waiting for its checks and
+  its merge.
 - The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
   the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
-  draft (`sqclearlook`); their SWE-2 round is owed. The Pos cell outlined in a medal tier's colour is
+  draft (`sqclearlook`); their SWE-2 loop has ended (`S1sqclear`), its fixes next, then Neon's round. The Pos cell outlined in a medal tier's colour is
   merged (`sqmedal`), its SWE-2 round ruled (`S1sqmedal`) and its fixes made (`sqmedalfix`); Astra's
   round's brief is ready (`A1sqmedal`), and the round waits its turn in Astra's queue.
 
@@ -1271,8 +1270,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                  2026-12-21 (`.tmp/lead/lowswe_rulings/S3runcells_duck_rulings.md`): 9 of 11 accepted, one on a real input. A
                  player folder added after the last check and compiled has its outcome drawn on the team's
                  label, since the run's events are placed by that check's rows
-               - [ ] **s3runcellsfix** its fixes, one slice: the run's events all kept, and placed again by the
-                 check after the run, in place of the ones set aside; the tests' module split first; the tests
+               - [~] **s3runcellsfix** its fixes, one slice: the run's events all kept, and placed again by the
+                 check after the run, in place of the ones set aside; the tests' module split first; the tests.
+                 The split and the plan's sentence are the lead's (`273294aa2`, on `sk/s3runcellsfix`). A SWE-2
+                 Flash Medium sidekick has the rest since 2026-12-22 00:23 (`4cc-studio-temp/sk_s3runcellsfix`, brief
+                 `.tmp/brief_s3runcellsfix.md` there)
                - [ ] **S4runcells** [after s3runcellsfix] the loop's fourth round; after the loop, Neon's one round
                  (Tier 2)
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
@@ -1464,7 +1466,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            its tooltip, the tests. A SWE-2 Flash Medium sidekick has it since 2026-12-21 23:44
            (`4cc-studio-temp/sk_s1runpesfix`, brief `.tmp/brief_s1runpesfix.md` there). The lead's with its merge: the scenario
            (TC-GUI-37), the spec's "Run PES" and `elevation.md`, the draft's tooltip, a DECISIONS entry, and a
-           look at a program that asks for the rights
+           look at a program that asks for the rights. The sidekick ended 2026-12-22 00:15 and the lead has read its
+           diff and made these texts in the worktree, but for the DECISIONS entry; its checks and wrong versions run
          - [ ] **S2runpes** [after s1runpesfix] the loop's second round; after the loop, Neon's one round
            (Tier 2)
        - [ ] **relaunchadmin** [after runpes/s1runpesfix] the app relaunched as administrator
@@ -3043,7 +3046,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                   a handful of lookups (a dialog's heading alone in 81), past the brief's stop at six. Its
                   rework, which anchors each after naming what tells the matches apart, resumed the session at
                   10:50 (`.tmp/brief_s1ulfix_r1.md`); a view that draws one text twice stops it for the lead.
-                  The rework has ended; its diff waits for the lead's review
+                  The rework has ended. The lead read the whole diff on 2026-12-22 and gave its repeated "none, one
+                  or refuse" lookups one helper (`at_most_one`, `.tmp/lead/at_most_one.py`); the crate's checks run,
+                  then the merge, before `s1a1sqsparsefixfix` starts, whose fixes are in the same tests
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
