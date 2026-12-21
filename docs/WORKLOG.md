@@ -11826,7 +11826,8 @@ points there.
   whose runs left no survivor were recorded. Left: aatf, aesthetics_export, apk, color_tools, cpk,
   dds_convert, elevation, epaint_raster, export_grid, export_upgrader, extra_mutants, fmdl, fox2,
   model_convert, music_export, pes_model, pes_savefile, pipeline, ruleset_editor, studio, studio_core,
-  team_widgets, teams_list, vtree; `python_bindings` keeps no result. Many survivors repeat ones
+  team_widgets, teams_list, vtree, and save_editor, whose run ended 2026-11-28 and which the status no
+  longer lists, being excluded from the runs (`bonsai.toml`, `[mutation]`). Many survivors repeat ones
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
   that same run's survivors are answered
