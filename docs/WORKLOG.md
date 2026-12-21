@@ -108,7 +108,7 @@ each line saying what it waits on.
   colouring on disk, is merged (`sizes1`) and its built window matches the draft (`sizes1look`). The Sort
   control is merged too (`sizes3`) and seen in the built window, as are the VRAM sizes and the
   Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
-  with a real input, and their fixes are next, in one slice.
+  with a real input, and their fixes are under way (`s1sizesfix`).
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -1389,11 +1389,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            its test seen red on the old label), seen built after the fix; `S1sizes3` covers it
          - [x] **S1sizes3** its SWE-2 round (shipped code), run in the `LOWSWE` queue, ruled 2026-12-21
            (`.tmp/lead/lowswe_rulings/S1sizes3_duck_rulings.md`): 11 of 16 accepted, tests but for one
-       - [ ] **s1sizesfix** the three rounds' fixes (`S1sizes1`, `S1sizes2a`, `S1sizes3`), one slice: the root
+       - [~] **s1sizesfix** the three rounds' fixes (`S1sizes1`, `S1sizes2a`, `S1sizes3`), one slice: the root
          folders' files kept and counted in the label, the greyed pair's tooltip, a linked folder measured
          from the listing as a player's own is, the tests and the docs; with it, the plan says that an
          export the check refuses counts each player's own folder alone, and TC-GUI-30 gains the VRAM order.
-         Briefed 2026-12-21 in two parts for SWE-2 Flash Medium, not started: the libraries
+         In two parts, each with a SWE-2 Flash Medium sidekick since 2026-12-22 00:06: the libraries
          (`4cc-studio-temp/sk_s1sizesfix_a/.tmp/brief_s1sizesfix_a.md`) and the Compiler
          (`sk_s1sizesfix_b/.tmp/brief_s1sizesfix_b.md`)
        - [ ] **S2sizes** [after s1sizesfix] the second round, one for the three slices; after the loop, Neon's
