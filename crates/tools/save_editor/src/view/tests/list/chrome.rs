@@ -4,10 +4,13 @@ use super::*;
 
 /// The category radio button labeled `label` in the open popup.
 pub(super) fn radio<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
-    nodes
-        .iter()
-        .find(|node| node.role() == Role::RadioButton && node.label() == Some(label))
-        .unwrap_or_else(|| panic!("no {label:?} radio button"))
+    only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::RadioButton && node.label() == Some(label))
+            .collect(),
+        &format!("{label:?} radio button"),
+    )
 }
 
 // Picking a team in the team selector selects its team row, so the
@@ -1304,14 +1307,17 @@ fn the_category_setting_survives_a_restart_and_another_save() {
 /// it).
 fn layout_segment<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
     let title_bottom = label_bounds(nodes, "Playable positions").y1;
-    nodes
-        .iter()
-        .find(|node| {
-            node.role() == Role::Button
-                && node.label() == Some(label)
-                && node.bounds().is_some_and(|b| b.y0 > title_bottom)
-        })
-        .unwrap_or_else(|| panic!("no {label:?} segment under Playable positions"))
+    only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::Button
+                    && node.label() == Some(label)
+                    && node.bounds().is_some_and(|b| b.y0 > title_bottom)
+            })
+            .collect(),
+        &format!("{label:?} segment under Playable positions"),
+    )
 }
 
 // The layout the positions toggle holds is the `positions_layout`

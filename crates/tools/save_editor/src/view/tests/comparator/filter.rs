@@ -320,14 +320,11 @@ fn the_comparators_team_filter_lists_every_cup_team() {
         .collect();
     assert_eq!(all_names.len(), 220, "premise: the cup teams");
 
-    // The comparator window's only combo, opened: `All teams`, then
+    // The comparator's Team combo, opened: `All teams`, then
     // every cup team, and no radio button.
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let combo = comparator_nodes(&pairs)
-        .into_iter()
-        .find(|node| node.role() == Role::ComboBox)
-        .expect("the Team combo")
-        .clone();
+    let nodes = comparator_nodes(&pairs);
+    let combo = team_combo(&nodes).clone();
     assert_eq!(combo.value(), Some("All teams"), "the filter's text");
     click(&mut window, &combo, &mut view);
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));

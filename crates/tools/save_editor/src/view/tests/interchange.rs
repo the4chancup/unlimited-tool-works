@@ -106,9 +106,12 @@ fn panel_node(
     role: Role,
     label: &str,
 ) -> Option<accesskit::Node> {
-    panel_nodes(window, view)
-        .into_iter()
-        .find(|node| node.role() == role && node.label() == Some(label))
+    let nodes = panel_nodes(window, view);
+    let matches: Vec<&accesskit::Node> = nodes
+        .iter()
+        .filter(|node| node.role() == role && node.label() == Some(label))
+        .collect();
+    at_most_one(matches, &format!("{role:?} {label:?}")).cloned()
 }
 
 /// The panel's Label values and widget labels in top-to-bottom,
@@ -128,11 +131,63 @@ fn panel_lines(window: &mut Headless, view: &mut SaveView) -> Vec<String> {
 /// top sits lower than its row's, so `panel_lines` alone splits a row).
 fn row_of(window: &mut Headless, view: &mut SaveView, text: &str) -> Vec<String> {
     let nodes = panel_nodes(window, view);
-    let anchor = nodes
+    let anchor = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(text))
+            .collect(),
+        &format!("the label {text:?}"),
+    )
+    .bounds()
+    .unwrap_or_else(|| panic!("the label {text:?}"));
+    row_texts(&nodes, anchor)
+}
+
+/// `row_of` inside the note group `group` names: every opened group lists
+/// the same places, so the group's own DisclosureTriangle bounds the row.
+fn row_of_group(
+    window: &mut Headless,
+    view: &mut SaveView,
+    group: &str,
+    text: &str,
+) -> Vec<String> {
+    let nodes = panel_nodes(window, view);
+    let header = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::DisclosureTriangle && node.label() == Some(group))
+            .collect(),
+        &format!("the {group:?} group"),
+    );
+    let header_bounds = header.bounds().expect("the group's bounds");
+    let next = nodes
         .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(text))
-        .and_then(|node| node.bounds())
-        .unwrap_or_else(|| panic!("the label {text:?}"));
+        .filter(|node| node.role() == Role::DisclosureTriangle)
+        .filter_map(|node| node.bounds())
+        .filter(|bounds| bounds.y0 > header_bounds.y0)
+        .map(|bounds| bounds.y0)
+        .fold(f64::INFINITY, f64::min);
+    let anchor = only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::Label
+                    && node.value() == Some(text)
+                    && node
+                        .bounds()
+                        .is_some_and(|bounds| bounds.y0 > header_bounds.y1 && bounds.y0 < next)
+            })
+            .collect(),
+        &format!("the label {text:?} in {group:?}"),
+    )
+    .bounds()
+    .unwrap_or_else(|| panic!("the label {text:?} in {group:?}"));
+    row_texts(&nodes, anchor)
+}
+
+/// The texts left to right on the row whose vertical middle `anchor`'s
+/// bounds share.
+fn row_texts(nodes: &[accesskit::Node], anchor: accesskit::Rect) -> Vec<String> {
     let middle = (anchor.y0 + anchor.y1) / 2.0;
     let mut row: Vec<(f64, String)> = nodes
         .iter()

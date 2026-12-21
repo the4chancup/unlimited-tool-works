@@ -133,14 +133,18 @@ fn assert_three_columns_at_1280(version: PesVersion) {
     // The counted labels sit on their field's row (the label's vertical
     // centre inside the field's bounds).
     for prefix in ["Name (", "Shirt name ("] {
-        let label = nodes
-            .iter()
-            .find(|node| {
-                node.role() == Role::Label
-                    && node.value().is_some_and(|value| value.starts_with(prefix))
-            })
-            .and_then(|node| node.bounds())
-            .unwrap_or_else(|| panic!("no counted label {prefix:?}"));
+        let label = only(
+            nodes
+                .iter()
+                .filter(|node| {
+                    node.role() == Role::Label
+                        && node.value().is_some_and(|value| value.starts_with(prefix))
+                })
+                .collect(),
+            &format!("counted label {prefix:?}"),
+        )
+        .bounds()
+        .unwrap_or_else(|| panic!("no counted label {prefix:?}"));
         let field = if prefix.starts_with("Shirt name") {
             shirt
         } else {
@@ -240,14 +244,18 @@ fn assert_three_columns_at_1280(version: PesVersion) {
         ],
     );
     for prefix in ["Name (", "Shirt name ("] {
-        let label_rect = nodes
-            .iter()
-            .find(|node| {
-                node.role() == Role::Label
-                    && node.value().is_some_and(|value| value.starts_with(prefix))
-            })
-            .and_then(|node| node.bounds())
-            .expect("the counted label's bounds");
+        let label_rect = only(
+            nodes
+                .iter()
+                .filter(|node| {
+                    node.role() == Role::Label
+                        && node.value().is_some_and(|value| value.starts_with(prefix))
+                })
+                .collect(),
+            &format!("counted label {prefix:?}"),
+        )
+        .bounds()
+        .expect("the counted label's bounds");
         let field = field_right_of_label(&nodes, prefix, Role::TextInput)
             .bounds()
             .expect("bounds");

@@ -28,22 +28,67 @@ fn menu_items(nodes: &[accesskit::Node]) -> Vec<String> {
         .collect()
 }
 
-/// The `index`th "Copy/swap" menu button, left to right (both bars carry
-/// one: the preset bar's first, the formation bar's second).
-fn copy_swap_button(nodes: &[accesskit::Node], index: usize) -> &accesskit::Node {
+/// The "Copy/swap ⏷" menu button nearest `anchor` on its row, on the
+/// named side: both bars carry one under the same label on the same
+/// row, so each is found beside the bar's own widget — the preset
+/// bar's right of Fluid formation, the formation bar's left of Scroll.
+fn copy_swap_on_row<'a>(
+    nodes: &'a [accesskit::Node],
+    anchor: &accesskit::Node,
+    left: bool,
+) -> &'a accesskit::Node {
+    let at = anchor.bounds().expect("the anchor's bounds");
+    let centre = (at.y0 + at.y1) / 2.0;
     let label = menu_label("Copy/swap");
     let mut menus: Vec<&accesskit::Node> = nodes
         .iter()
-        .filter(|node| node.role() == Role::Button && node.label() == Some(label.as_str()))
+        .filter(|node| {
+            node.role() == Role::Button
+                && node.label() == Some(label.as_str())
+                && node
+                    .bounds()
+                    .is_some_and(|b| ((b.y0 + b.y1) / 2.0 - centre).abs() < 8.0)
+        })
         .collect();
-    menus.sort_by(|a, b| {
-        let x = |node: &&accesskit::Node| node.bounds().expect("menu bounds").x0;
-        x(a).partial_cmp(&x(b)).expect("ordered bounds")
+    menus.retain(|node| {
+        let bounds = node.bounds().expect("menu bounds");
+        if left {
+            bounds.x1 <= at.x0
+        } else {
+            bounds.x0 >= at.x1
+        }
     });
-    menus
-        .get(index)
-        .copied()
-        .unwrap_or_else(|| panic!("no Copy/swap button {index}"))
+    let pick = if left {
+        menus.iter().max_by(|a, b| {
+            a.bounds()
+                .expect("menu bounds")
+                .x1
+                .total_cmp(&b.bounds().expect("menu bounds").x1)
+        })
+    } else {
+        menus.iter().min_by(|a, b| {
+            a.bounds()
+                .expect("menu bounds")
+                .x0
+                .total_cmp(&b.bounds().expect("menu bounds").x0)
+        })
+    };
+    pick.copied()
+        .unwrap_or_else(|| panic!("no Copy/swap menu by the anchor ({at:?})"))
+}
+
+/// The preset bar's Copy/swap menu (the draft's `presetMenu`).
+fn preset_copy_swap(nodes: &[accesskit::Node]) -> &accesskit::Node {
+    copy_swap_on_row(
+        nodes,
+        node_labeled(nodes, Role::CheckBox, "Fluid formation"),
+        false,
+    )
+}
+
+/// The formation bar's Copy/swap menu (the draft's `formationMenu`).
+fn formation_copy_swap(nodes: &[accesskit::Node]) -> &accesskit::Node {
+    copy_swap_on_row(nodes, node_labeled(nodes, Role::CheckBox, "Scroll"), true)
 }
 
 // SE-GUI-25
@@ -79,7 +124,7 @@ fn the_tactics_bars_copy_presets_and_swap_formations_as_undoable_edits() {
     // The preset bar's Copy/swap (the first menu button): the other two
     // presets ascending, a copy to then a swap with each.
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 0), &mut view);
+    click(&mut window, preset_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert_eq!(
         menu_items(&nodes),
@@ -100,7 +145,7 @@ fn the_tactics_bars_copy_presets_and_swap_formations_as_undoable_edits() {
     // The formation bar's Copy/swap, on Kick-off: the other two
     // formations in order.
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 1), &mut view);
+    click(&mut window, formation_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert_eq!(
         menu_items(&nodes),
@@ -136,7 +181,7 @@ fn the_tactics_bars_copy_presets_and_swap_formations_as_undoable_edits() {
     // The formation menu's "Copy to" kind: out-of-possession takes the
     // shown formation's slots.
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 1), &mut view);
+    click(&mut window, formation_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     click(
         &mut window,
@@ -159,7 +204,7 @@ fn the_tactics_bars_copy_presets_and_swap_formations_as_undoable_edits() {
     );
     assert_eq!(view.tactics.formation, 1, "in-possession is on screen");
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 1), &mut view);
+    click(&mut window, formation_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert_eq!(
         menu_items(&nodes),
@@ -191,7 +236,7 @@ fn the_tactics_bars_copy_presets_and_swap_formations_as_undoable_edits() {
     let preset3_before = team_entry(&view, 701).tactics.presets[2].clone();
     let preset1_now = team_entry(&view, 701).tactics.presets[0].clone();
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 0), &mut view);
+    click(&mut window, preset_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     click(
         &mut window,
@@ -313,7 +358,7 @@ fn the_formation_bar_copies_and_swaps_in_the_shown_preset() {
     assert_eq!(view.tactics.formation, 0, "on its Kick-off");
 
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 1), &mut view);
+    click(&mut window, formation_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     click(
         &mut window,
@@ -321,7 +366,7 @@ fn the_formation_bar_copies_and_swaps_in_the_shown_preset() {
         &mut view,
     );
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 1), &mut view);
+    click(&mut window, formation_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     click(
         &mut window,
@@ -414,7 +459,7 @@ fn the_preset_bars_menu_and_fluid_checkbox() {
 
     // The preset menu on preset 2: the other two ascending.
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(&mut window, copy_swap_button(&nodes, 0), &mut view);
+    click(&mut window, preset_copy_swap(&nodes), &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert_eq!(
         menu_items(&nodes),
@@ -818,11 +863,15 @@ fn popover_arrow(
     label: &str,
     glyph: &str,
 ) -> (accesskit::NodeId, accesskit::Node) {
-    let bounds = ids
-        .iter()
-        .find(|(_, node)| node.role() == Role::Label && node.value() == Some(label))
-        .and_then(|(_, node)| node.bounds())
-        .unwrap_or_else(|| panic!("no label {label:?}"));
+    let bounds = only(
+        ids.iter()
+            .filter(|(_, node)| node.role() == Role::Label && node.value() == Some(label))
+            .map(|(_, node)| node)
+            .collect(),
+        &format!("label {label:?}"),
+    )
+    .bounds()
+    .unwrap_or_else(|| panic!("no label {label:?}"));
     ids.iter()
         .filter(|(_, node)| {
             node.role() == Role::Button
@@ -1616,7 +1665,7 @@ fn the_tactics_editor_is_one_grid_at_the_default_pane() {
     // The bar's tail order: the formations' Copy/swap, then Scroll, then
     // Portraits.
     let (copy_swap, scroll_b, portraits_b) = (
-        copy_swap_button(&nodes, 1).bounds().expect("bounds"),
+        formation_copy_swap(&nodes).bounds().expect("bounds"),
         scroll.bounds().expect("bounds"),
         portraits.bounds().expect("bounds"),
     );
@@ -2162,7 +2211,7 @@ fn the_tactics_bars_items_stand_where_the_drafts_do() {
         ),
         (
             "the formations' Copy/swap",
-            copy_swap_bounds(&nodes)[1],
+            formation_copy_swap(&nodes).bounds().expect("bounds"),
             1022.19,
             None,
         ),
@@ -2209,24 +2258,6 @@ fn check_bounds(nodes: &[accesskit::Node], label: &str) -> accesskit::Rect {
     node_labeled(nodes, Role::CheckBox, label)
         .bounds()
         .expect("bounds")
-}
-
-/// The two Copy/swap menu buttons' bounds, the preset bar's then the
-/// formation bar's.
-fn copy_swap_bounds(nodes: &[accesskit::Node]) -> Vec<accesskit::Rect> {
-    let mut menus: Vec<accesskit::Rect> = nodes
-        .iter()
-        .filter(|node| {
-            node.role() == Role::Button
-                && node
-                    .label()
-                    .is_some_and(|label| label.starts_with("Copy/swap"))
-        })
-        .filter_map(accesskit::Node::bounds)
-        .collect();
-    menus.sort_by(|a, b| a.x0.total_cmp(&b.x0));
-    assert_eq!(menus.len(), 2, "the two bars' Copy/swap menus ({menus:?})");
-    menus
 }
 
 // The draft's `.rate` toggles write their field, one undo entry: a
@@ -3141,10 +3172,11 @@ fn portrait_spot(
 
 /// The Set PES path button's bounds, if the frame drew it.
 fn set_path_button(nodes: &[accesskit::Node]) -> Option<accesskit::Rect> {
-    nodes
+    let matches: Vec<&accesskit::Node> = nodes
         .iter()
-        .find(|node| node.role() == Role::Button && node.label() == Some("Set PES path"))
-        .and_then(accesskit::Node::bounds)
+        .filter(|node| node.role() == Role::Button && node.label() == Some("Set PES path"))
+        .collect();
+    at_most_one(matches, "the Set PES path button")?.bounds()
 }
 
 /// Asserts the Set PES path button stands in the corner beside the bottom

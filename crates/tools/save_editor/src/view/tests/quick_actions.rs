@@ -73,10 +73,15 @@ fn assert_quick_actions(
     right: &[&str],
 ) {
     // A player row's bounds stand for the list's x range: the buttons
-    // sit inside it and below the list's last drawn row.
+    // sit inside it and below the list's last drawn row. The topmost
+    // row answers — every row shares the range.
     let row = nodes
         .iter()
-        .find(|node| player_row(node))
+        .filter(|node| player_row(node))
+        .min_by(|a, b| {
+            let y = |node: &&accesskit::Node| node.bounds().expect("bounds").y0;
+            y(a).partial_cmp(&y(b)).expect("ordered bounds")
+        })
         .and_then(accesskit::Node::bounds)
         .expect("a player row in the list");
     // Every button fills its column's width, half the grid's band less

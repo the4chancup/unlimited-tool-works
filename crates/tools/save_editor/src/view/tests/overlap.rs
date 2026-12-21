@@ -226,13 +226,17 @@ fn settled_over(window: &mut Headless, view: &mut SaveView, screen: &str) -> Vec
 /// `drawn`'s dialog closed through its own Close or Cancel, Escape where
 /// it has neither, the way a member closes it.
 fn close_screen(window: &mut Headless, view: &mut SaveView, drawn: &[Drawn]) {
-    let button = drawn.iter().find(|drawn| {
-        drawn.layer.order != egui::Order::Background
-            && drawn.node.role() == Role::Button
-            && matches!(text(&drawn.node), "Close" | "Cancel")
-    });
-    match button {
-        Some(button) => click(window, &button.node, view),
+    let matches: Vec<&accesskit::Node> = drawn
+        .iter()
+        .filter(|drawn| {
+            drawn.layer.order != egui::Order::Background
+                && drawn.node.role() == Role::Button
+                && matches!(text(&drawn.node), "Close" | "Cancel")
+        })
+        .map(|drawn| &drawn.node)
+        .collect();
+    match at_most_one(matches, "the screen's Close or Cancel") {
+        Some(button) => click(window, button, view),
         None => {
             window.frame_ids(
                 vec![key(egui::Key::Escape, egui::Modifiers::NONE, true)],

@@ -173,7 +173,7 @@ fn each_fields_mark_stands_left_of_its_label() {
         // at ~582 sits below it at 800 tall): scroll the label into
         // view, a no-op when it already shows.
         scroll_into_view(&mut window, &mut view, |node| {
-            node.value().is_some_and(|value| value.starts_with(label))
+            node.role() == Role::Label && node.value().is_some_and(|value| value.starts_with(label))
         });
         let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
         let marks = field_marks(&shapes);
@@ -302,7 +302,7 @@ fn a_panel_titles_mark_stands_after_its_header() {
         // ~582 sits below it at 800 tall): scroll the title into view, a
         // no-op when it already shows.
         scroll_into_view(&mut window, &mut view, |node| {
-            node.value().is_some_and(|value| value.starts_with(title))
+            node.role() == Role::Label && node.value().is_some_and(|value| value.starts_with(title))
         });
         let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
         let marks = field_marks(&shapes);

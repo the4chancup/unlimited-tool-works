@@ -74,12 +74,15 @@ pub(super) fn answer_stat_dialog(
     click(window, field, view);
     type_text(window, view, value);
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    let button = super::prompt::dialog_nodes(&pairs, line)
-        .into_iter()
-        .find(|node| {
-            node.role() == Role::Button && matches!(node.label(), Some("Set") | Some("Add"))
-        })
-        .expect("the number dialog's Set or Add button");
+    let button = only(
+        super::prompt::dialog_nodes(&pairs, line)
+            .into_iter()
+            .filter(|node| {
+                node.role() == Role::Button && matches!(node.label(), Some("Set") | Some("Add"))
+            })
+            .collect(),
+        "the number dialog's Set or Add button",
+    );
     click(window, button, view);
 }
 
