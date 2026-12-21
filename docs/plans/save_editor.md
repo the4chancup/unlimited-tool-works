@@ -4309,7 +4309,7 @@ SE-GUI-108 GIVEN Squad on /gd/, 72203 holding Heading
                 is typed and Enter pressed THEN the three read 88 and 72204's and 72205's still
                 77, one Undo putting the three back to 77, and the three stay selected; WHEN Up
                 is pressed THEN 72209's Offensive Awareness alone is selected; GIVEN 72203's
-                Offensive Awareness clicked, WHEN 72206's Speed and then 72201's Heading are
+                Offensive Awareness clicked, WHEN 72206's Speed and then 72201's Heading (the ability) are
                 Ctrl+clicked THEN those three cells are the selected ones and no other, 72201's
                 Heading the active one, and WHEN 72206's Speed is Ctrl+clicked again THEN it is
                 no longer selected and 72206's row not filled; GIVEN 72203's, 72206's and

@@ -214,9 +214,8 @@ impl Reads {
 }
 
 impl Tool {
-    /// The window's reads, each once: `old_exports` listed on the first frame
-    /// (the folder watcher is a later slice), save discovery once per selected
-    /// version. While the member has not edited the Save field it takes the
+    /// The window's reads, each once: `old_exports` listed on the first frame,
+    /// save discovery once per selected version. While the member has not edited the Save field it takes the
     /// newest save found; once edited, discovery never changes it. A read of
     /// the listed exports starts once the listing holds one and the Save text
     /// differs from the text the last start was made with.
@@ -296,9 +295,8 @@ impl Tool {
     /// earlier run's lines go, the read's stay ahead of the run's, a fresh
     /// formatter (export ids restart with each run), the written-export
     /// count and the accent reset. `keys` are the rows the run's events
-    /// name, in the run's order; the click passes its listing's, a test
-    /// passes none. The click calls it with the upgrade's command; a test
-    /// calls it with a command that waits on it.
+    /// name, in the run's order. The click calls it with the upgrade's
+    /// command; a test calls it with a command that waits on it.
     pub(crate) fn start_run(
         &mut self,
         ctx: &ToolContext,

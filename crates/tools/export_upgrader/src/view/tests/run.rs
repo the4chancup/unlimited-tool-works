@@ -9,8 +9,9 @@ use studio_core::{PipelineEvent, Severity, ShellRequest};
 
 use super::outcome::{colours, label_rects};
 use super::{
-    at_export, button, clean_old_export, click, draw_empty, fills_over, game_save, open, painted,
-    read_to_end, released_run, replace_save, scripted_run, tick_until_done, toggled, written,
+    at_export, button, centre, clean_old_export, click, draw, draw_empty, fills_over, game_save,
+    open, painted, press, read_to_end, release, released_run, replace_save, scripted_run,
+    tick_until_done, toggled, written,
 };
 use crate::messages::INPUT;
 use crate::test_support::complete_old;
@@ -218,4 +219,30 @@ fn a_cancel_the_run_never_checked_ends_as_a_finished_run() {
         matches!(notice, ShellRequest::Notify(_)),
         "the finished run's notice: {notice:?}"
     );
+}
+
+// EU-GUI-08
+#[test]
+fn a_press_on_cancel_released_after_the_run_ends_starts_nothing() {
+    let mut w = open("run_cancel_release", PesVersion::Pes21);
+    clean_old_export(&w, "co Autumn");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let release_run = released_run(&mut w);
+    let nodes = draw_empty(&mut w);
+    let at = centre(button(&nodes, "Cancel"));
+    draw(&mut w, press(at));
+    // The run ends while the press is held: the release lands on the button
+    // as it then reads, Upgrade.
+    release_run.send(()).unwrap();
+    tick_until_done(&mut w);
+    let nodes = draw_empty(&mut w);
+    let upgrade = button(&nodes, "Upgrade");
+    assert!(
+        !upgrade.is_disabled(),
+        "premise: the button reads Upgrade, enabled"
+    );
+    draw(&mut w, release(at));
+    assert!(w.tool.run.is_none(), "the release started a run");
 }

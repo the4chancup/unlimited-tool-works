@@ -398,7 +398,8 @@ TC-GUI-13  GIVEN a run in flight over two exports
                 DpFileList upgrade in flight WHEN the toolbar is drawn THEN there is no
                 Cancel and Compile is disabled; GIVEN a run ends having written nothing THEN
                 every cell and the label return to their check states, as a cancelled run's
-                do
+                do; WHEN Cancel is pressed and the run ends on its own before the release THEN
+                the release, on the button now reading Compile, starts no compile
 TC-GUI-14  GIVEN an export holding a finding whose effective disposition is DropExport
            WHEN Compile is pressed
            THEN every player and kit cell of its row shows the blocked state, each one's
@@ -454,7 +455,9 @@ TC-GUI-18  GIVEN `UTW --gui compiler compile` with an export in the exports fold
                 warnings alone still close it), and stays open otherwise; a manual Compile click
                 with the setting on never closes it; GIVEN the check reports
                 dpfilelist_outdated THEN a normal autorun starts no run and logs no closing
-                line, while a Test-mode autorun still runs
+                line, while a Test-mode autorun still runs; GIVEN the check itself is refused
+                (the exports folder is missing) THEN the run starts all the same, is refused with
+                exit code 2, and the window stays open
 TC-GUI-19  GIVEN the settings menu open on the Compiler's section
            WHEN a row is changed: cpk_name typed and Enter pressed, a checkbox clicked, DDS
                 compression picked, the Teams list file typed and Enter pressed, the part

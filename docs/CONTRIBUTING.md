@@ -216,6 +216,11 @@ exist yet (every Phase 2 crate), the plan's data-shape rules stand in for one.
   from its parent's, and two `Frame`s in one parent give their contents the same one, so
   unsalted areas inside them share one scroll offset, and the shorter list keeps the longer
   one scrolled to the top.
+- **A button whose action changes with a state takes an id per action.** egui resolves a
+  click at the release, by the id that was pressed. The Compiler's main button reads Cancel
+  during a compile and Compile after it: with one id, a press on Cancel released after the
+  compile has ended on its own starts another. So such a button is added inside
+  `ui.push_id(<the state>, …)`, as that one and the Export upgrader's Upgrade button are.
 - **A label inside `ui.horizontal` does not wrap.** egui lays out a horizontal row's text on
   one line, so a label moved into one (to put a space before it) stops wrapping and widens a
   resizable window past its width. A line that can outgrow its window wraps explicitly

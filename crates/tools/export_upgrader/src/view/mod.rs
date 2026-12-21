@@ -68,8 +68,8 @@ const WORDS: StateWords = StateWords {
     blocked: "Not written",
 };
 
-/// The grid's columns: no ID column, the lines' names, the groups, and the
-/// export type's column, its content a later slice's. Its detail windows take
+/// The grid's columns: no ID column, the lines' names, the groups, and an
+/// empty column titled Export type. The grid's detail windows take
 /// no top box — the upgrader has no preview — name the states in `WORDS`, and
 /// their open button opens the row label's folder.
 const COLUMNS: Columns = Columns {
@@ -320,14 +320,19 @@ fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: bool)
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let upgrade = add_enabled(
-                    ui,
-                    running
-                        || (!tool.reads.is_running()
-                            && tool.reads.any_ready()
-                            && !tool.save_text.is_empty()),
-                    egui::Button::new(if running { "Cancel" } else { "Upgrade" }),
-                );
+                // egui pairs a release with the id pressed, so Cancel and Upgrade are two ids.
+                let upgrade = ui
+                    .push_id(running, |ui| {
+                        add_enabled(
+                            ui,
+                            running
+                                || (!tool.reads.is_running()
+                                    && tool.reads.any_ready()
+                                    && !tool.save_text.is_empty()),
+                            egui::Button::new(if running { "Cancel" } else { "Upgrade" }),
+                        )
+                    })
+                    .inner;
                 let upgrade = if running {
                     upgrade
                 } else {

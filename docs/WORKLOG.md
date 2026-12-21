@@ -43,6 +43,8 @@ each line saying what it waits on.
 
 **Being worked on now**
 
+- The review rounds that were owed (`LOWSWE`): the ones run once each on SWE-2.1 during low consumption
+  mode, which has ended, are being ruled; the rest run as full rounds, two at a time.
 - The development cycle's move out of this repository (`ATTACH`) is done: everything has left but
   the cleanup of builds, which stays. The mutation runs left last (`MUTATION`), and the first
   pipeline on them has passed. A change this project needs from the cycle now goes to the cycle's
@@ -57,17 +59,20 @@ each line saying what it waits on.
 - Astra's second round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
-- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 round under way (`S1cancelstop`),
-  its run strip merged too (`strip`), its SWE-2 round owed, and its close prompt merged (`close`), its
-  look taken (`closelook2`) and its SWE-2 round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
+- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round owed;
+  its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes next; and its close prompt
+  merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes next; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
-  (`a1sqshowfix`), their SWE-2 round owed. The `--gui` launch's first round is ruled and its fixes merged
+  (`a1sqshowfix`), their SWE-2 loop ended with its first round (`S1a1sqshowfix`), its fixes next. The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
   (`s2autorunfix`), and Astra's round is ruled, ending its reviews (`A1autorun`), its fixes made
   (`a1autorunfix`). Astra's round over the Squad screen's cells selected apart is
-  ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop owed. Astra's round over the settings section is
+  ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop's first round ruled (`S1a1sqsparsefix`), one on a
+  real input, its fixes next. Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
-  The Export upgrader window's first round's fixes are merged, its second round owed. Its cells' first
+  The fixes of the third round over a compile's outcomes on the grid (`S3runcells`) are under way
+  (`s3runcellsfix`): a player whose folder was added after the last check gets his outcome in his own cell.
+  The Export upgrader window's SWE-2 loop has ended, and its Astra round is queued. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
   cells come in four slices, the first merged (`rows`) and the second, its Boots and Gloves lines, kits and team
   files, merged too (`lines`), both their SWE-2 rounds owed; their look beside the draft is taken and its
@@ -81,7 +86,7 @@ each line saying what it waits on.
   and the first of their slices, the strip, is merged (`stripline`), its SWE-2 round owed; Cancel is
   merged (`stripcancel`), its round owed, and the close prompt is merged (`stripclose`), its round owed; the Compiler's grid following a run (its `run`) is
   mapped and sliced: its cells taking the run's outcomes are merged (`runcells`), and so are the compile's
-  per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round ruled (`S2runcells`), its fixes merged (`s2runcellsfix`) and a third round owed, and the
+  per-task events that feed them (`runevents`), their SWE-2 round ruled in its three parts (`S1runcells`, `S1runevents`), its fixes merged (`s1runcellsfix`) and the loop's second round ruled (`S2runcells`), its fixes merged (`s2runcellsfix`) and a third round ruled (`S3runcells`), one on a real input, its fixes next, and the
   first test of a real compile into the cells is merged (`rundrop`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1rundrop`), Astra's round owed;
   the light bar on a cell in flight is merged (`runbar`), its SWE-2 round ruled, ending its loop, and its fixes made (`S1runbar`), Astra's round owed. The thirteen mutants the last mutation run missed in
   the upgrader are answered and merged (`bc79upgrader`), and the checkpoint over them ran (`CK2D4B`):
@@ -102,14 +107,15 @@ each line saying what it waits on.
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
 - The Compiler's Sizes colouring and sorting (`sizes`): mapped and cut in four slices; the first, the
-  colouring on disk, is merged (`sizes1`) and its built window matches the draft (`sizes1look`); its SWE-2
-  round is briefed. The Sort control is merged too (`sizes3`) and seen in the built window, its SWE-2 round
-  owed. The VRAM sizes and the Disk | VRAM pair are merged (`sizes2a`) and seen in the built window
-  (`sizes2alook`), its SWE-2 round owed.
+  colouring on disk, is merged (`sizes1`) and its built window matches the draft (`sizes1look`). The Sort
+  control is merged too (`sizes3`) and seen in the built window, as are the VRAM sizes and the
+  Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
+  with a real input, and their fixes are under way (`s1sizesfix`).
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
-  badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 round owed.
-  The `run_pes` setting is merged (`runpes`) and seen in the built window, its SWE-2 round owed.
+  badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
+  (`S1toolbar2`), its fixes next. The `run_pes` setting is merged (`runpes`) and seen in the built window,
+  its first SWE-2 round ruled (`S1runpes`), two on a real input, its fixes under way (`s1runpesfix`).
 - A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
   merges, is packed and walked (`testbuild2`), its card on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -169,11 +175,12 @@ each line saying what it waits on.
 - The Squad screen's Cards toggle (All, Owned, Short) and a heading row that keeps its height, the maintainer's
   asks of 2026-12-12 (`SQUAD/s5/try`): drafted, built and merged (`sqshow`), its SWE-2 round ruled,
   ending its loop (`S1sqshow`), its fixes made (`s1sqshowfix`), and the tests' label lookup made to refuse a
-  label two widgets share (`uniquelabel`), its round ruled, ending its loop with four fixes owed (`S1uniquelabel`); its look beside the draft is done, the toggle's chosen word now blue as the draft has it
+  label two widgets share (`uniquelabel`), its round ruled, ending its loop (`S1uniquelabel`), its fixes made across every helper of the view tests, their rework waiting for review; its look beside the draft is done, the toggle's chosen word now blue as the draft has it
   (`sqshowlook`). Cells selected apart with Ctrl+click, and a click that showed the wrong cell for one frame,
   are merged (`sparse`, `flicker`), and their SWE-2 loop ended with its second round (`S2sqsparse`), its
-  closing fixes made (`s2sqsparsefix`); Astra's round is owed next; a sort with cells apart is
-  parked for the maintainer.
+  closing fixes made (`s2sqsparsefix`); Astra's round is ruled too (`A1sqsparse`, above); a sort with cells
+  apart is parked for the maintainer. The click on empty space that clears the selection (`sqclear`) has its
+  SWE-2 loop ended (`S1sqclear`), its fixes next.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -183,18 +190,15 @@ each line saying what it waits on.
   and the window itself (`euview/run/view`); the first's review round is ruled, ending its loop, and its
   closing fixes made (`s1euviewsharefix`); the window's look is taken, its three differences from the draft
   fixed (`euviewlookfix`) and seen again, the empty state's spacing after that look fixed too
-  (`euviewrelookfix`); the window's first review round is ruled, 23 accepted over its three parts, one on a
-  real input, so its fixes run (`s1euviewviewfix`) and a second round follows. The Compiler's settings form is
-  merged and its look taken, its two differences from the draft fixed (`settingslookfix`), its review
-  round next (`GRID/rest/settings`). The `--gui` launch that compiles and may close the window is
-  merged (`autorun`), its first round ruled, five accepted, one on a real input, its fixes merged
-  (`s1autorunfix`) and the loop's second round owed; Cancel's first
-  slice and its run strip are merged, their SWE-2 rounds owed (`cancel`). `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
+  (`euviewrelookfix`); the window's SWE-2 loop ended with its second round (`S2euviewview`). The Compiler's
+  settings form (`GRID/rest/settings`), its `--gui` launch (`autorun`), Cancel and the run strip (`cancel`)
+  are merged too, and where their reviews stand is in the Compiler's window's line above. `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
   `conflict`'s round is ruled, ending its loop, and its closing fixes committed (`a1conflictfix`).
-  The VTL12 Friendlies ruleset's rules are compared with VTLEditor's and VTL11's (`VTL12F/cmp`), four
-  of VTLEditor's checks the wiki does not state are put to the cup's organizer, and its data block
+  The VTL12 Friendlies ruleset's rules are compared with VTLEditor's and VTL11's (`VTL12F/cmp`), the cup's
+  organizer kept all four of VTLEditor's checks the wiki does not state (`organizer`) and has the
+  third test build as a private early build (`early`), and its data block
   is committed (`VTL12F`, `data`), its wiring into the built-in rulesets merged and seen in the
   built windows (`wire`), and its fixtures merged (`fixtures`). Their SWE-2 round is ruled
   (`S1vtl12f`), ending the loop. It found that the ruleset leaves a medal's free A positions out of
@@ -202,7 +206,8 @@ each line saying what it waits on.
   all next (`fix`). The Save editor's tests in PES 2021 itself (`PES21GAME`) are mapped (`map`): most of
   what it writes has been seen in game on PES 2019 only. The PES 2021 read-back is done
   (`readback`): of 696 values the game shows, one differs, the skin colour `white`. PES 2021 draws
-  it as Light under a black swatch (`skin0`), so on PES 2021 it is to be written as Light. The
+  it as Light under a black swatch (`skin0`), so on PES 2021 it is now written as Light
+  (`skin0fix`), its first SWE-2 round ruled (`S1skin0fix`), one on a real input, its fixes next. The
   tactics read-back is done too (`tactics`): of the 144 values set apart, 134 show as written and
   none differs.
 - The survivors of `studio_core`'s whole-crate mutation run are sorted and their exclusions
@@ -216,9 +221,11 @@ each line saying what it waits on.
 
 **Started, paused** (what waits on the maintainer is named in its item)
 
+- The rework of the Save editor tests' label lookup (`s1uniquelabelfix`), reviewed, waiting for its checks and
+  its merge.
 - The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
   the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
-  draft (`sqclearlook`); their SWE-2 round is owed. The Pos cell outlined in a medal tier's colour is
+  draft (`sqclearlook`); their SWE-2 loop has ended (`S1sqclear`), its fixes next, then Neon's round. The Pos cell outlined in a medal tier's colour is
   merged (`sqmedal`), its SWE-2 round ruled (`S1sqmedal`) and its fixes made (`sqmedalfix`); Astra's
   round's brief is ready (`A1sqmedal`), and the round waits its turn in Astra's queue.
 
@@ -228,9 +235,11 @@ each line saying what it waits on.
   will refuse a mesh that nothing fits, as `fmdl`'s now does, once that crate's survivors are
   answered (`pesfallback`).
 
-- The paid rounds owed to Neon run on Astra one by one (`NEON`): the failed Make's
+- The paid rounds owed to Neon (`NEON`) ran on Astra one by one while Neon was set aside: the failed Make's
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
-  merged (`a1warnmenufix`); the next waits for the reviewer to be free.
+  merged (`a1warnmenufix`). Neon is back (DECISIONS 2026-12-21), so a paid round whose loop has not begun goes
+  back to its tier, while the two Astra loops under way (`A2seruleds1b`, `A3seruleds1ac`) finish on Astra
+  (`NEON/reroute`).
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
@@ -241,9 +250,10 @@ each line saying what it waits on.
   core's reviews; the other parts' rounds are briefed and run one at a time: the window's (`A1seruledc2`) ruled
   and its closing fixes made (`a1c2fix`), the kit slots dialog's (`A1seruledb1`) ruled, its two tests added
   (`a1seruledb1fix`), the Comparator's (`A1seruledb2`) ruled, its fixes merged (`a1seruledb2fix`), the picture dialog
-  and Copy/swap stats' (`A1seruleds1b`) ruled and its fixes made (`a1seruleds1bfix`), a SWE-2 loop and a second
-  Astra round owed; the dialogs' third part (`A1seruleds1ac`) ruled, its fixes (`a1seruleds1acfix`) merged, their SWE-2 round
-  (`S1a1seruleds1acfix`) ended, its closing fixes made (`s1a1seruleds1acfixfix`), a second Astra round owed. The maintainer's ruling that only a write to the game's own save is checked while its
+  and Copy/swap stats' (`A1seruleds1b`) ruled and its fixes made (`a1seruleds1bfix`), their SWE-2 loop ended, a second
+  Astra round owed (`A2seruleds1b`); the dialogs' third part (`A1seruleds1ac`) ruled, its fixes (`a1seruleds1acfix`) merged, their SWE-2 round
+  (`S1a1seruleds1acfix`) ended, its closing fixes made (`s1a1seruleds1acfixfix`), its second Astra round ruled
+  and a third owed (`A3seruleds1ac`). The maintainer's ruling that only a write to the game's own save is checked while its
   PES runs is merged with its reviews' fixes, one part waiting on a question to the maintainer (`GAMESAVE`).
   A plain checkbox's undo fix (`CHKRUN`, in the issues): its SWE-2 and Astra rounds ruled and fixed.
 
@@ -318,7 +328,7 @@ each line saying what it waits on.
   Neon's third round (`N3gamefiles`) is ruled, which ends its loop; its fixes (`n3fix`) are merged, and the gate they
   call for (`HELPGATE`) is committed, its round
   (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed, the gate since removed on the maintainer's ruling. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
-  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and a third round (`S3ciC`) is owed; the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` open), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
+  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and the third round (`S3ciC`) is ruled, ending the loop, its fixes next (`s3cicfix`); the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` open), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
 with `n1cic2` and Neon's round (`N1n1cic`) owed after it. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
@@ -857,13 +867,34 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          review changed no code and added the spec, plan and decision texts. studio_core 676, team_compiler
          1,130 and its CLI suite 702, export_upgrader 332, studio 98; clippy and fmt clean. Ran on Opus 03:51
          to 04:30 in `4cc-studio-temp/sk_cancelstop` (brief and report `.tmp/brief_cancelstop*.md` there)
-         - [~] **S1cancelstop** its SWE-2 loop's first round (shipped code). Part A ran 2026-12-19 09:08 to
+         - [x] **S1cancelstop** 2026-12-19, its SWE-2 loop's first round (shipped code): 23 concerns over
+           three parts, 7 accepted, one on a real input, so a second round is owed. The main button kept one
+           egui id as Cancel and as Compile, and egui pairs a release with the id pressed, so a press on
+           Cancel as the run ends on its own released on Compile and started a new compile; the Export
+           upgrader's Upgrade button does the same. Also no test of a real compile cancelled through the
+           window, the cancel line tested after exit 0 alone, and four doc comments left behind. Part C ran
+           09:45 to 10:04, 9 concerns, 5 accepted. Part A ran 2026-12-19 09:08 to
            09:23 (three Flash Max runs, `swe_trio.py`, the citation audit 0 new), ruled 3 concerns, none
-           accepted (the worktree's `.tmp/duck_rulings.md`); part B started 09:24. Briefed 2026-12-13 in
+           accepted (the worktree's `.tmp/duck_rulings.md`); part B ran 09:24 to 09:41, ruled 11 concerns,
+           2 accepted, both wrong facts in doc comments (the staging's discard list leaves out the cancel;
+           a test helper's doc), plus two nits; part C started 09:45, its brief settling that a cancelled
+           run reports the cancel alone. Briefed 2026-12-13 in
            `4cc-studio-temp/review_s1cancelstop` at `1a2602e2e`, in three parts, each started when the round
            before it ends: the run's end and the cancel handle (`.tmp/s1cancelstop_a.md`), the compile's side
            (`.tmp/s1cancelstop_b.md`), the window and the docs (`.tmp/s1cancelstop_c.md`); queued behind the
            SWE-2 rounds before it
+           - [x] **cancelstopfix** 2026-12-19, `858e1c2bc` merged `f1c92c951`: each button that turns into
+             Cancel takes an id per action, in the Compiler and the Export upgrader, each with a test pressing
+             Cancel and releasing after the run's end; a real compile cancelled through the window; the cancel
+             line after exit 1; the docs; CONTRIBUTING's egui rule for such buttons. SWE-2 Flash Medium, 10:08
+             to 10:29 in `4cc-studio-temp/sk_cancelstopfix`, landed first time, its three wrong versions red
+           - [x] **S2cancelstop** the loop's second round (shipped code), over `cancelstopfix`'s merge and
+             the CONTRIBUTING rule. One part, three Flash Max runs from 2026-12-19 10:56 in
+             `4cc-studio-temp/review_s2cancelstop` at `d279687d4` (brief `.tmp/s2cancelstop.md` there, the
+             first round's rulings copied beside it), after a citation audit whose three new flags widened
+             TC-GUI-13 and EU-GUI-08 with the press released after a run's end. Ruled 2026-12-21
+             (`.tmp/lead/lowswe_rulings/S2cancelstop_duck_rulings.md`): one concern, a nit, so the loop ends
+           - [ ] **N1cancelstop** Neon's one round over Cancel (Tier 2), owed now that its loop has ended
        - [x] **strip** the run strip's live line (stage, elapsed time, files written with their size,
          memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
          bytes (the plan's "Run strip" bullet, DECISIONS 2026-12-13), and the tool's activity for the
@@ -884,7 +915,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            00:06 to 00:13 with no input (`23_ticks.png`), title and status bar read `The Compiler · 50/120 ·
            00:09` with the Save editor in view (`20_title_running.png`), and the end and cancel lines
            show (`17_close_prompt.png`, the first `23_ticks.png`); each in the draft's form
-         - [ ] **S1strip** its SWE-2 loop's first round (shipped code), then Astra's
+         - [x] **S1strip** its SWE-2 loop's first round (shipped code), four parts run in the
+           `LOWSWE` queue 12:38 to 14:51 (`4cc-studio-temp/review_lowswe/.tmp/lowswe/S1strip_*.md`), ruled
+           2026-12-21 (`.tmp/lead/lowswe_rulings/S1strip_duck_rulings.md`): 10 accepted, none on a real input, so
+           the loop ends
+           - [ ] **s1stripfix** its fixes, one slice owing no round: the live line's tests, a guard for events
+             no upgrade sends removed, the docs, three CLI tests joined to the compile a neighbour runs
+           - [ ] **N1strip** [after s1stripfix] Neon's one round over the strip (Tier 2)
        - [x] **close** the Compiler's prompt when the window is closed during a compile (TC-GUI-23),
          through `hold_close`: Cancel and close, or Keep compiling; during the DpFileList upgrade the close
          waits for its end and asks nothing (DECISIONS 2026-12-13). Drafted 2026-12-13 (`tools/team_compiler.js`
@@ -913,8 +950,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            given only the draft's capture and two goals chose right for both; it paused over what "Cancel"
            acts on, wondered about half-written files, and missed a "close when done" choice (proposal P81).
            Its answers are on the UI decisions card `compile-close-prompt`; nothing changed unasked
-         - [ ] **S1close** its SWE-2 round (shipped code), joined to `S1cancelstop`'s parts if they have
-           not started
+         - [x] **S1close** its SWE-2 round (shipped code), with `S1stripclose` as its part B, both over the
+           prompt as it now stands in `studio_core`, in `4cc-studio-temp/review_s1close` at `452024a5d`,
+           rulings in its `.tmp/duck_rulings.md`. Part A, the Compiler's prompt and the shared widget
+           (`.tmp/s1close_a.md`), was refused at its 11:14 start (two more sessions past the limit), so
+           both parts ran first in the `LOWSWE` queue, one SWE-2.1 run each (citation audit 0 new), part A
+           11:30 to 12:03 and part B to 12:38; ruled 2026-12-21
+           (`.tmp/lead/lowswe_rulings/S1close_duck_rulings.md`): 8 of 9 accepted, none on a real input, so the loop
+           ends. The `spolsky` checks part A's brief left out were made with the ruling: nothing to change
+           - [ ] **s1closefix** its fixes, one slice owing no round: four tests of the prompt, and the
+             sentences that promise a prompt or a notice where none comes
+           - [ ] **N1close** [after s1closefix] Neon's one round over the prompt and both tools' use of it
+             (Tier 2)
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
        code 0 when `quick_compile_close_on_success` is on (TC-GUI-18, ST-RUN-03), the setting's row in the
        Compiler's settings section. Merged 2026-12-13 (`sk/autorun`, `1daa1688c`): Opus, landed first time;
@@ -1217,9 +1264,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                  there), every test red on its ruling's wrong version; the lead's review swapped a
                  hand-written row walk for `export_grid::cell_places`. Merged 2026-12-14 (`a27e2877c`,
                  merge `70496f2ca`)
-               - [ ] **S3runcells** the loop's third round, over `s2runcellsfix` (`a27e2877c`), once no
-                 Devin sidekick runs. Briefed (`.tmp/s3runcells_brief.md`, one part, code and tests), to run in
-                 `4cc-studio-temp/review_runcells3` at `ea6936be3`
+               - [x] **S3runcells** the loop's third round, over `s2runcellsfix` (`a27e2877c`). Briefed
+                 (`.tmp/s3runcells_brief.md` in `4cc-studio-temp/review_runcells3` at `ea6936be3`), it runs instead
+                 in the `LOWSWE` queue from 14:51, two parts (`review_lowswe/.tmp/lowswe/S3runcells_*.md`), ruled
+                 2026-12-21 (`.tmp/lead/lowswe_rulings/S3runcells_duck_rulings.md`): 9 of 11 accepted, one on a real input. A
+                 player folder added after the last check and compiled has its outcome drawn on the team's
+                 label, since the run's events are placed by that check's rows
+               - [~] **s3runcellsfix** its fixes, one slice: the run's events all kept, and placed again by the
+                 check after the run, in place of the ones set aside; the tests' module split first; the tests.
+                 The split and the plan's sentence are the lead's (`273294aa2`, on `sk/s3runcellsfix`). A SWE-2
+                 Flash Medium sidekick has the rest since 2026-12-22 00:23 (`4cc-studio-temp/sk_s3runcellsfix`, brief
+                 `.tmp/brief_s3runcellsfix.md` there)
+               - [ ] **S4runcells** [after s3runcellsfix] the loop's fourth round; after the loop, Neon's one round
+                 (Tier 2)
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
          repaint while one is: a `Cell` field holding the egui time a frame first found the cell in
          flight, stamped by the Compiler's view. Merged 2026-12-14 (`sk/runbar`, `3b66d16ec`): SWE-2 Flash, 22
@@ -1285,9 +1342,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            difference. The legend's four kinds and thresholds, "Not measured yet" centred over both rows, the
            toggle at the bar's right end open and folded, and `/egg/`'s blocked cells drawn with no dashed edge
            all match; the draft's Disk | VRAM and Sort controls are `sizes2` and `sizes3`
-         - [ ] **S1sizes1** its SWE-2 round (shipped code), once no Devin sidekick runs: two parts, the
-           grid library's painting and legend (`.tmp/s1sizes1_a_brief.md`) and the Compiler's measurement and
-           toggle (`.tmp/s1sizes1_b_brief.md`), each over `ef0bbff12` in a worktree at `9a2c86dff`
+         - [x] **S1sizes1** its SWE-2 round (shipped code), three parts run in the `LOWSWE` queue
+           (`review_lowswe/.tmp/lowswe/S1sizes1_*.md`), ruled 2026-12-21
+           (`.tmp/lead/lowswe_rulings/S1sizes1_duck_rulings.md`): 22 of 30 accepted, one on a real input. An export in the old
+           layout has a label size without its kit textures, kit configs and logo, since the listing keeps
+           only the path of a root folder it does not know
        - [x] **sizesdraft** the draft's Sizes legend gains the portraits' thresholds (`SIZE_KINDS`), as the
          plan and TC-GUI-28 have them, between Player and Kit as the grid's columns stand. Done 2026-12-14
          06:35; captured at both default sizes (`.tmp/draft_shots/20261214-063441-…`): the four kinds and
@@ -1315,7 +1374,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              `the_vram_unit_recolours_the_cells` covers that through a real check
              - [/] **legendseps** the legend row's separators, full height in the build and short in the
                draft; waits on the maintainer's card `legend-separators` (questions page)
-           - [ ] **S1sizes2a** its SWE-2 round (shipped code), owed
+           - [x] **S1sizes2a** its SWE-2 round (shipped code), four parts run in the `LOWSWE` queue, ruled
+             2026-12-21 (`.tmp/lead/lowswe_rulings/S1sizes2a_duck_rulings.md`): 22 of 33 accepted, one on a real input. While
+             Status is picked, Disk and VRAM are greyed and show no tooltip to say why
          - [ ] **sizes2b** [after sizes2a] the compile's real sizes: once a compile has run, each
            converted picture's VRAM size is the DDS it made, and the VRAM tooltip takes the draft's wording
        - [x] **sizes3** [after sizes1] the Sort control: folder order, errors first, largest export, largest
@@ -1328,7 +1389,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            The combo lists the draft's four names, and Largest export put the export over 500 MB first.
            The "Sort" label was brighter than the draft's weak text: fixed by the lead (`e7bd59251`,
            its test seen red on the old label), seen built after the fix; `S1sizes3` covers it
-         - [ ] **S1sizes3** its SWE-2 round (shipped code), once no Devin sidekick runs
+         - [x] **S1sizes3** its SWE-2 round (shipped code), run in the `LOWSWE` queue, ruled 2026-12-21
+           (`.tmp/lead/lowswe_rulings/S1sizes3_duck_rulings.md`): 11 of 16 accepted, tests but for one
+       - [~] **s1sizesfix** the three rounds' fixes (`S1sizes1`, `S1sizes2a`, `S1sizes3`), one slice: the root
+         folders' files kept and counted in the label, the greyed pair's tooltip, a linked folder measured
+         from the listing as a player's own is, the tests and the docs; with it, the plan says that an
+         export the check refuses counts each player's own folder alone, and TC-GUI-30 gains the VRAM order.
+         In two parts, each with a SWE-2 Flash Medium sidekick since 2026-12-22 00:06: the libraries
+         (`4cc-studio-temp/sk_s1sizesfix_a/.tmp/brief_s1sizesfix_a.md`) and the Compiler
+         (`sk_s1sizesfix_b/.tmp/brief_s1sizesfix_b.md`)
+       - [ ] **S2sizes** [after s1sizesfix] the second round, one for the three slices; after the loop, Neon's
+         one round (Tier 2)
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -1367,7 +1438,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            `download/` held a read-only CPK drew the ⚠ left of Compile with the draft's elevation
            tooltip; with a stand-in `PES2017.exe` running, the running tooltip took its place. In the
            sideload mode no badge showed and Launch PES was greyed, as in the draft
-         - [ ] **S1toolbar2** its SWE-2 round (shipped code), once no Devin sidekick runs
+         - [x] **S1toolbar2** its SWE-2 round (shipped code), two parts run in the `LOWSWE` queue, ruled
+           2026-12-21 (`.tmp/lead/lowswe_rulings/S1toolbar2_duck_rulings.md`): 10 of 19 accepted, tests and docs, none on a
+           real input, so the loop ends
+       - [ ] **s1toolbarfix** [after toolbar1/S1toolbar1] the fixes of `S1toolbar1` and `S1toolbar2`, one slice
+       - [ ] **N1toolbar** [after s1toolbarfix] Neon's one round over Launch PES and the badge (Tier 2), once
+         `S1toolbar1`'s loop has ended too
        - [x] **runpes** [after toolbar1] the `run_pes` setting (`spec/team_compiler/settings.md`,
          `spec/team_compiler/pipeline.md` "Run PES"): the game started through Launch PES's launcher
          once a compile in the window ends with exit code 0 in the normal or sideload mode, never from
@@ -1380,7 +1456,24 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            `.tmp/vet/runpes_settings_after.png`): no difference. The row is the Compiler section's last,
            unticked, under "Close after quick compile", and its tooltip holds the draft's text, led by its
            key as every row's is
-         - [ ] **S1runpes** its SWE-2 round (shipped code), once no Devin sidekick runs
+         - [x] **S1runpes** its SWE-2 round (shipped code), run in the `LOWSWE` queue, ruled 2026-12-21
+           (`.tmp/lead/lowswe_rulings/S1runpes_duck_rulings.md`): 6 of 8 accepted, two on a real input. A PES exe set to
+           "Run as administrator" cannot be started by the app, whether by the setting or by the Launch PES
+           button, and a quick compile that closes its window does so before the member can read why. And a
+           PES version picked during a compile is the one started at its end
+         - [~] **s1runpesfix** its fixes, one slice: such an exe started with Windows' own prompt, the window
+           kept open when the start fails, the compile's own version started, a scenario for the setting,
+           its tooltip, the tests. A SWE-2 Flash Medium sidekick has it since 2026-12-21 23:44
+           (`4cc-studio-temp/sk_s1runpesfix`, brief `.tmp/brief_s1runpesfix.md` there). The lead's with its merge: the scenario
+           (TC-GUI-37), the spec's "Run PES" and `elevation.md`, the draft's tooltip, a DECISIONS entry, and a
+           look at a program that asks for the rights. The sidekick ended 2026-12-22 00:15 and the lead has read its
+           diff and made these texts in the worktree, but for the DECISIONS entry; its checks and wrong versions run
+         - [ ] **S2runpes** [after s1runpesfix] the loop's second round; after the loop, Neon's one round
+           (Tier 2)
+       - [ ] **relaunchadmin** [after runpes/s1runpesfix] the app relaunched as administrator
+         (`plans/team_compiler/pipeline.md` "6. Post-processing"): by itself when the game needs those rights,
+         so that one prompt serves every later start, and through the Relaunch as administrator action
+         when the `download/` folder needs them. The action's place in the window is drafted first
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
@@ -2723,7 +2816,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 red on the sidekick's code and on the condition inverted. save_editor's 1,378 unit and 68 CLI tests,
                 clippy, the text gates and acceptance pass (`.tmp/lead_verify.log` there), fmt after a message
                 edit. Merged 2026-12-13 (`1f094d5e5`, merge `41b9d418a`)
-              - [ ] **S1a1sqsparsefix** its SWE-2 loop, then Astra's second round (`A2sqsparse`)
+              - [x] **S1a1sqsparsefix** its SWE-2 loop's first round, run in the `LOWSWE` queue, ruled 2026-12-21
+                (`.tmp/lead/lowswe_rulings/S1a1sqsparsefix_duck_rulings.md`): 21 of 30 accepted, one on a real input.
+                Undoing a roster move no longer scrolls the table to the player it moves back, as the plan says it does.
+                The rest are tests and texts
+              - [ ] **s1a1sqsparsefixfix** its fixes, in one slice with those of the two other rounds over this
+                screen (`S1sqclear`, `S1a1sqshowfix`), all three ruled. Briefed 2026-12-21 for SWE-2 Flash Medium, not
+                started (`4cc-studio-temp/sk_s1squadfix/.tmp/brief_s1squadfix.md`)
+              - [ ] **S2a1sqsparsefix** [after s1a1sqsparsefixfix] the loop's second round, then Astra's second
+                round (`A2sqsparse`)
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
               (questions.html `sq-sort-apart`); the build keeps each cell's column until then
         - [x] **draftscroll** 2026-12-12 in the draft, scrolling the table right and then clicking a cell reset the
@@ -2805,7 +2906,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             where it was, a block fills no row's number or name in either, and the table ends at the Show
             row's right edge in both (`.tmp/lead/sqlook/`: `b_*.png`, `d_*.png`; scripts `built.sh`,
             `draft.py`)
-          - [ ] **S1sqclear** its SWE-2 round (shipped code), owed
+          - [x] **S1sqclear** its SWE-2 round (shipped code), run in the `LOWSWE` queue, ruled 2026-12-21
+            (`.tmp/lead/lowswe_rulings/S1sqclear_duck_rulings.md`): 9 of 13 accepted, tests but for two, none on a real
+            input, so the loop ends. Its fixes go with `s1a1sqsparsefixfix`
+          - [ ] **N1sqclear** Neon's one round over it (Tier 2), once `s1a1sqsparsefixfix` is merged
         - [x] **sqboxblock** the build: a click on a selected card's box flips every selected card in a block too,
           not only in cells selected apart (the maintainer, 2026-12-12: it failed after a drag). Built by `sparse`
           already, untested: `gesture`'s `selected_box` tests the box against `selected_cells`, a block's cells
@@ -2904,10 +3008,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 moved the test lookup of the Cards toggle's `All`, written three times, into one helper, seen red
                 on its wrong version (the groups' `All`). Merged 2026-12-13 (`24983a9c8`, merge `633e24b77`):
                 save_editor 1,362 and 68, clippy and fmt clean
-                - [ ] **S1a1sqshowfix** its SWE-2 round (shipped code). Briefed 2026-12-13 in
-                  `4cc-studio-temp/review_s1a1sqshowfix` at `633e24b77`, in two parts, each started when the
-                  round before it ends: the code and the help (`.tmp/s1a1sqshowfix_a.md`), the tests
-                  (`.tmp/s1a1sqshowfix_b.md`), Astra's rulings copied beside them; queued behind `S2euviewview`
+                - [x] **S1a1sqshowfix** its SWE-2 round (shipped code), run in the `LOWSWE` queue, ruled 2026-12-21
+                  (`.tmp/lead/lowswe_rulings/S1a1sqshowfix_duck_rulings.md`): 5 of 13 accepted, tests and two docs, none
+                  on a real input, so the loop ends. Its fixes go with `s1a1sqsparsefixfix`
                 - [x] **a1sqshowlook** seen 2026-12-18, with one question: the built window (`look_grid` at `820b7a69a`) beside
                   the draft, two rows' cells of one card selected apart (`gui.py click ctrl+X,Y`, new for this look).
                   In both, a cell selected apart stays on its card when Ability stats is ticked off and on, both
@@ -2920,7 +3023,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                   column, a table cell, is never narrower than its heading, so only the build was captured.
                   `.tmp/lead/sqlook/`: `a_*.png`, `bp_*.png`, `dp_*.png`, `e_*.png`, scripts `apart.sh`,
                   `draft_apart.py`, `no_cards.py`
-              - [ ] **A2sqshow** Astra's second round, once `a1sqshowfix`'s SWE-2 loop has ended
+              - [ ] **A2sqshow** Astra's second round, owed once `s1a1sqsparsefixfix` is merged
             - [x] **uniquelabel** merged 2026-12-13 (`01a66e3b2`): the tests' `node_labeled` refuses a label two widgets carry, so a slice that
               adds a second widget of one name fails the tests that look it up (prevention, S1sqshow-2).
               Ran 2026-12-13 00:14 to 00:41 on SWE-2 Flash Medium in `4cc-studio-temp/sk_uniquelabel`
@@ -2935,7 +3038,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 none on a real input, so the loop ends (`.tmp/duck_rulings.md` there): lookups that still take
                 a first match or an index, `row()`, the Scissors chip's hover, `copy_swap_button` and
                 `boglo_fields`
-                - [ ] **s1uniquelabelfix** the four fixes, one slice of test code, owing no round. To brief
+                - [/] **s1uniquelabelfix** the four fixes, one slice of test code, owing no round, widened to
+                  the class: every helper of the Save editor's view tests refuses a second match through one
+                  shared lookup, from a census of the helpers (`.tmp/lead/first_match_helpers.py`). Lookups
+                  written inline in a test's body are left. On Flash in `4cc-studio-temp/sk_s1ulfix` (brief
+                  `.tmp/brief_s1ulfix.md` there), 09:56 to 10:30: once unique, 111 tests found two matches in
+                  a handful of lookups (a dialog's heading alone in 81), past the brief's stop at six. Its
+                  rework, which anchors each after naming what tells the matches apart, resumed the session at
+                  10:50 (`.tmp/brief_s1ulfix_r1.md`); a view that draws one text twice stops it for the lead.
+                  The rework has ended. The lead read the whole diff on 2026-12-22 and gave its repeated "none, one
+                  or refuse" lookups one helper (`at_most_one`, `.tmp/lead/at_most_one.py`); the crate's checks run,
+                  then the merge, before `s1a1sqsparsefixfix` starts, whose fixes are in the same tests
       - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
@@ -3213,7 +3326,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
             asks to keep or undo it. That the rest of the gap is the save's names is inferred, never measured
             on the same names, though that commit's message states it as fact. The build's labels also carry
             the registered position, the draft's not (since `30b1109c2`)
-        - [/] **A1seruled** the build's paid rounds on Astra (Neon set aside), one per part sized for one
+        - [/] **A1seruled** the build's paid rounds on Astra (Neon was set aside; its loops under way finish on
+          Astra now Neon is back, DECISIONS 2026-12-05 and 2026-12-21), one per part sized for one
           round (about 500 new lines at most, two small parts together): `s3`'s core, Tier 1, its Astra
           loop with a SWE-2 loop after each round; `s3`'s window, Tier 1 the same; then one round each for
           `s2`'s kit slots and stats column (`_b1_`), `s2`'s Comparator, terms and Apply (`_b2_`), `s1`'s picture
@@ -3889,11 +4003,13 @@ and no phase closes with one outstanding.
   Compiler grid's sweep bar (`cells.rs`, `paint_sweep`) and of the bottom dock's grip (`dock.rs`,
   `paint_grip`), each `height / 2.0` made `*` or `%`. `*` asks for 4, which egui clamps to half the height
   when it draws (`epaint`'s `RoundedRect::new`), so only the shape shows it; `%` asks for 0, square ends.
-  Answered by the lead: the tests' finders of the bar and the grip assert the drafts' `border-radius: 1px`
-  on each shape found. All four wrong versions fail them (`tend perturb_check
+  Answered by the lead: the tests' finders of the bar and the grip assert the drafts' 1px corner radius on
+  each shape found. All four wrong versions fail them (`tend perturb_check
   .tmp/lead/perturb_3e75surv.py`, its log beside it); `export_grid`'s 126 and `studio_core`'s 727 lib
   tests pass, clippy and rustfmt clean
-  - [ ] **S1ck3e75** its SWE-2 round, joined to the next round over `export_grid`'s or `studio_core`'s tests
+  - [x] **S1ck3e75** its SWE-2 round, run in the `LOWSWE` queue, ruled 2026-12-21
+    (`.tmp/lead/lowswe_rulings/S1ck3e75_duck_rulings.md`): neither of its 2 concerns taken, one being
+    `S1skin0fix`'s already, so the loop ends
 - [x] **TCSURV** 2026-12-19, closed with `a1tcsurvfix`: the survivors of `team_compiler`'s whole-crate mutation run of 2026-12-17 to 12-18, at
   `a57457089` (`mutants.rolling/team_compiler/result.json`, ended 08:05): 97 missed, one of them a timeout.
   Sorted and answered as `EGSURV`'s. It replaces `08AECSURV`'s part in this crate. The run before it, of
@@ -8403,9 +8519,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   `N<round><surface>`. Which login runs Neon, and when it can, is in the `duck` skill's routing table; the
   handover's Waiting line says what these rounds wait for. Launch with `launchcheck.py neon && run_detached.py
   ... duck.py --reviewer neon <brief>`, after `git add -A` in the run's folder: since 2026-12-06 Neon runs commands as the
-  SWE-2.1 rounds do (the `duck` skill, section 2d). **Set aside since 2026-12-10** (DECISIONS): the rounds below
-  that have not started run on Astra under `A<round><surface>` IDs, all but `extra`, which waits for Neon. In
-  order, the cost of a wrong result first:
+  SWE-2.1 rounds do (the `duck` skill, section 2d). **Back since 2026-12-21** (DECISIONS), after it was set aside
+  from 2026-12-10: the rounds below that had not started went to Astra under `A<round><surface>` IDs, all but
+  `extra`, which waited for Neon. In order, the cost of a wrong
+  result first:
+  - [ ] **reroute** the open Astra rounds that have not started, each weighed by its tier as on 2026-12-05: a
+    Tier 2 surface's one paid round goes to Neon, a Tier 1 surface's loop starts on Neon. Astra loops under
+    way finish on Astra with no Neon loop added, and the routes the maintainer chose (the `unread` rounds on
+    Codex) stay
   - [ ] the Tier 1 debts of 0.0.2: `0.0.2-revdebt`'s "interchange and export settings" and "the Export upgrader's poc
     fixes", and `0.0.2-cli`, each Neon's loop before Astra's
   - [ ] the Tier 2 rounds: `0.0.2-similar/p61`, `0.0.2-revdebt`'s other surfaces, `0.0.2-sel`'s round 2, `0.0.2-inst`,
@@ -8788,7 +8909,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             the promotion called CPK by CPK, red by `perturb_check.py` on its assertion (the bins CPK replaced);
             `team_compiler` 1,038 + 682 and `studio` tests, clippy and fmt passed
       - [ ] **coB2** a second paid round over `cofix`'s diff with `cobfix2`'s, owed since the maintainer's answer
-        made coB-7 real (5 accepted, two of reach (a)); on Astra while Neon is set aside
+        made coB-7 real (5 accepted, two of reach (a)); on Neon, back since 2026-12-21
     - [/] **textures** `ftex` and `dds_convert` (about 290 KB, one round): its census of the DDS, FTEX and image
       files on this PC (`.tmp/lead/tex_census.py`, log `tex_census.log`) ran 2026-12-06, its facts in the brief's
       Settled. Round `tx` ran 2026-12-06 in `4cc-studio-temp/review_textures` (at `3c7844e14`; brief `.tmp/tx.md`,
@@ -9478,12 +9599,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                     hand split (S2ciC-h-2) and `TaskFailure`'s doc (S2ciC-a-2): each wrong version red, no
                     contradiction. Verified (`.tmp/lead/s2cicfixb_verify.log`), committed `e657c8f96`, merged
                     `370a25568`
-              - [ ] **S3ciC** the group's third SWE-2.1 round, over the code as `s2cicfix` leaves it, owed because
-                S2ciC-b-1 reached real exports; held for low-consumption mode, which ended 2026-12-10, it runs once
-                `n1cic2` merges, since that fix reworks code its parts read: eight trio rounds, the part briefs
-                rewritten from `s2cic_*.md` in `4cc-studio-temp/review_cic2/.tmp/` (their line ranges moved, the
-                Settled list updated for the skeleton fix); how many runs go at once waits on `FREELIMIT`
-              - [ ] **N2ciC** Neon's second round over the group, after the SWE-2.1 loop (`S3ciC`) ends
+              - [x] **S3ciC** the group's third SWE-2.1 round, over the code as `s2cicfix` leaves it, run in four parts
+                in the `LOWSWE` queue, ruled 2026-12-21 (`.tmp/lead/lowswe_rulings/S3ciC_duck_rulings.md`): 11 of 19
+                accepted, tests and texts but for one set of kinds written three times, none on a real input,
+                so the loop ends
+              - [ ] **s3cicfix** its fixes, one slice, briefed 2026-12-22 for SWE-2 Flash Medium, not started
+                (`4cc-studio-temp/sk_s3cicfix/.tmp/brief_s3cicfix.md`)
+              - [ ] **N2ciC** [after s3cicfix] Neon's second round over the group
             - [x] **ciCcount** `N1ciC-1`'s count: done 2026-12-07, which ruled `N1ciC-1` accepted (a)
               (`.tmp/lead/rulings_compilein.md`). `.tmp/lead/ciccount.py`
               upgraded the census's 423 clean inputs with the release build at `377a9260d` and compiled each pre-Fox
@@ -9718,10 +9840,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         whose first check is refused, which still runs and keeps the window on the run's
                         refusal (seen red on the `Refused` arm's call deleted, line 432 there). `--list`
                         shows the three entries matching, none stale
-                        - [ ] **S1cbebsurvfix** its SWE-2 round (tests and the mutation table; shipped code for
-                          `version_row`), joined to the next round on the shell
-                      - [ ] **S1widthfix** its SWE-2 round over the lead's test fix, joined to the next round on
-                        the upgrader's window
+                        - [x] **S1cbebsurvfix** its SWE-2 round (tests and the mutation table; shipped code for
+                          `version_row`), run in the `LOWSWE` queue, ruled 2026-12-21
+                          (`.tmp/lead/lowswe_rulings/S1cbebsurvfix_duck_rulings.md`): 3 of 3 accepted, none on a real
+                          input, so the loop ends; fixed by the lead: two exclusions' reasons, the refused check
+                          added to TC-GUI-18, a wait written twice
+                      - [x] **S1widthfix** its SWE-2 round over the lead's test fix, run and ruled with it: 1 of 1
+                        accepted, the test's long path made absolute on Linux too; fixed by the lead
                     - [x] **CK2D4B** the checkpoint pipeline at `4ba2eb296` (`just pipeline --remote` from main,
                       detached, in the watcher), due once `s2autorunfix` and `bc79upgrader` landed; run 2026-12-13
                       11:14 to 12:24 at `b55465594` (`.tmp/process/pipeline_r11.log`): the tests passed here and on
@@ -9782,7 +9907,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         red by an index panic, and both clears deleted, red on the row's fill. `run_written.clear()`
                         deleted is equivalent with `run_keys` cleared beside it (green when planted): an exclusion
                         in `.cargo/extra_mutants.toml`. The unlocked version box is proposal P82
-                        - [ ] **S14cbdsurv** its SWE-2 round (two tests and an exclusion; shipped code's tests)
+                        - [x] **S14cbdsurv** its SWE-2 round (two tests and an exclusion; shipped code's tests), a full
+                          round of three, ruled 2026-12-22 (`.tmp/lead/lowswe_rulings/S14cbdsurv_duck_rulings.md`):
+                          3 of 7 accepted, none on a real input, so its loop ends. Fixed at once: two doc comments,
+                          and the first test's own scenario, `EU-GUI-15`. The two about a PES version switched during
+                          an upgrade wait on P82. Its paid read rides with the upgrader's window's next one
                     - [x] **CK4258** the checkpoint pipeline again, from 2026-12-13 21:57 at `7f3f80259`
                       (`.tmp/pipeline_7f3f8025.log`, `just pipeline --remote`): `stripline` and `4CBDSURV`.
                       Ended 23:08: the gates passed; 6 mutants missed in `studio_core`'s `widgets/strip.rs`, and 2
@@ -9878,7 +10007,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   loop ends. Its fixes ride with `n1cic2`, which reworks the same code. The Neon round owed is
                   `N1n1cic`
                 - [ ] **N1n1cic** Neon's round over `n1cic1fix` and `n1cic2` together, after `n1cic2` merges: one
-                  paid round over both fixes, on Astra while Neon is set aside; it also takes `E2FBSURV`'s tests of
+                  paid round over both fixes, on Neon (back since 2026-12-21); it also takes `E2FBSURV`'s tests of
                   the same tolerance (`b7011e63e`, `42ac5ec7d`)
                 - [x] **n1cicinv** the investigation, one sidekick run (SWE-2 Flash), its report only, nothing
                   merged: done 2026-12-07 (report `.tmp/n1cicinv.notes.md` in `4cc-studio-temp/sk_n1cicinv`, a
@@ -10247,10 +10376,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       written as the plan's "Coverage of the VTL12 Friendlies rules": the wiki and VTLEditor agree on
       every target, height, count, card list and A-position allowance; VTLEditor's checks of what the
       wiki leaves unstated stay (DECISIONS 2026-12-18); no new field
-    - [ ] **organizer** the four checks VTLEditor makes beyond the pages (injury resistance, weak
-      foot, which cards count toward three, the medals' name colours), put to the cup's organizer:
-      the maintainer's questions page, card `vtl12f-stricter-editor`; until the answer, the data
-      block keeps them
+    - [x] **organizer** 2026-12-19, the four checks VTLEditor makes beyond the pages: the cup's
+      organizer kept all four (injury resistance 1, weak foot exactly 4/4, three cards counting no
+      trick card, the medals' name colours), which the data block already checks (DECISIONS
+      2026-12-19)
     - [~] **data** `rulesets/vtl12f.rhai`, the lead's by hand, with its fixtures; VTL10 to the tests;
       its review round reads the Coverage table beside it. The data block is committed with its own
       logo (the page's, 84 pixels high, `vtl12f.png`), and the four `aatf` tests that read every
@@ -10301,6 +10430,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           them. Its `mincards` group is also `mincards`' red run, which its commit lacked
       - [ ] **A1vtl12f** [after fix] the tier 2 paid round on Astra, over the ruleset, its fixtures and
         the fix
+    - [x] **early** 2026-12-19, the cup's organizer has 0.1.0-test.3 (`testbuild3`, main at `b073a42df`)
+      as a private early build, told to leave the Compiler and the upgrader aside: a finding they report
+      is read against that commit. Shared before `parity` and `A1vtl12f`
     - [ ] **parity** the data block against VTLEditor's checker on PES 2021 saves; among its cases a
       medal rated A at positions of his own colour with fewer than three non-trick cards
       (`S1vtl12f-1`'s prevention line)
@@ -10352,12 +10484,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         bare arms and legs); its notes and shots are `rb/skinrun/skin0.md` and `rb/skinrun/shots/`
         (`s04_strip_zoom.png` beside `s05_strip_zoom.png`). The live save was put back (`f23b28df…`).
         Ruled (DECISIONS 2026-12-19): on PES 21, `"white"` is a skin the version lacks
-        - [ ] **skin0fix** the ruling built: the compiler's `settings_value_out_of_range` and
-          `"light"` for `"white"` on PES 21, the Save editor's PES 21 skin list without it, an
-          import's `import_value_capped` (plan `aesthetics_export/settings_toml.md` "Player settings
-          in exports (settings.toml)"). Its draft is done (`save_editor.js`, `lacksSkin`): a PES 21
-          player's Skin row shows six swatches, PES 17's its eight unchanged
-          (`.tmp/vet/skin0_pes21.html`, `skin0_pes17.html`). To brief
+        - [x] **skin0fix** 2026-12-19, `9b888a3eb` merged `a3bf13fb5`: the ruling built, from one list,
+          the skin's per version in `SettingKey::version_kind` (`Kind::Labels` gains `first`): the
+          compiler's `settings_value_out_of_range` and `"light"` for `"white"` on PES 21, the Save
+          editor's PES 21 skin row without it (`lacksSkin` in the draft), an import's
+          `import_value_capped`; the spec, the template's comment and a CHANGELOG line. SWE-2 Flash
+          Medium, 09:54 to 10:31 in `4cc-studio-temp/sk_skin0fix`, landed first time, its twelve wrong
+          versions red. One test's tolerated refusals gained `UnknownLabel`: a PES 21 fixture player
+          stores skin 0, which a patch of his own settings now carries as `"white"`
+          - [x] **S1skin0fix** its SWE-2 loop's first round (shipped code), over `a3bf13fb5`, in
+            `4cc-studio-temp/review_s1skin0fix` at `25a58a504`, rulings in its `.tmp/duck_rulings.md`. Two
+            parts on Flash Max, both started 2026-12-19 11:06 (citation audit 0 new): the library
+            (`.tmp/s1skin0fix_a.md`) and the tools with the docs (`.tmp/s1skin0fix_b.md`). Both ended;
+            ruled 2026-12-21
+            (`.tmp/lead/lowswe_rulings/S1skin0fix_duck_rulings.md`): 6 accepted, one on a real input. A White skin a team
+            file brings to a PES 2021 save is listed under `Lowered to fit PES 2021`, though it becomes Light
+            - [ ] **s1skin0fixfix** its fixes, one slice: the heading `Changed to fit …`, with its draft, plan
+              and scenario; a test of the skins each version keeps; the swatches' colours; the docs
+            - [ ] **S2skin0fix** [after s1skin0fixfix] the loop's second round. After the loop, Neon's loop, then
+              Astra's (Tier 1: it changes what a save and a patch hold)
     - [x] **tactics** [after map] 2026-12-19, the Tactics read-back on PES 2021, as PES 2017's and 2019's
       formation looks did: formations and positions, style switches, fluid formation, sliders,
       instructions, automatic settings, set pieces, lineup and bench. An in-game run. Its save is
@@ -10424,7 +10569,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         ("The folder cannot be read") has no test; the brief ordered none. Tests: export_upgrader 332, its
         CLI suite 155, the golden 3; clippy and fmt clean. Brief and report in `4cc-studio-temp/sk_euviewview`
         (`.tmp/brief_euviewview.md`, `.tmp/brief_euviewview.notes.md`)
-        - [/] **S1euviewview** its SWE-2 loop's first round (shipped code), then Astra's, with `share`'s.
+        - [x] **S1euviewview** its SWE-2 loop's first round (shipped code); the loop ended at its second round
+          (`S2euviewview`), and Astra's round, with `share`'s, is `A1euview`.
           Briefed in `4cc-studio-temp/review_s1euviewview` at `879f20aa5`, so it reads the window as the
           later commits left it, in three parts, each started when the round before it ends: the slice's
           code (`.tmp/s1euviewview_a.md`, run 2026-12-13 02:03 to 02:33), its tests
@@ -10447,10 +10593,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             state's `set_min_width`, which the sidekick showed no test could fail on (the frame fills the row
             without it). Merged 2026-12-13 04:45 (`5080e3f82`, merge `7649d1240`): export_upgrader 333, 155 and
             3, studio_core 675; clippy and fmt clean
-          - [ ] **S2euviewview** the loop's second round (shipped code), over `s1euviewviewfix`. Briefed
-            2026-12-13 in `4cc-studio-temp/review_s2euviewview` at `1a2602e2e`, in two parts, each started when
-            the round before it ends: the code (`.tmp/s2euviewview_a.md`), the tests (`.tmp/s2euviewview_b.md`),
-            the first round's rulings copied beside them; queued behind `S1cancelstop`
+          - [x] **S2euviewview** the loop's second round (shipped code), over `s1euviewviewfix`, in
+            `4cc-studio-temp/review_s2euviewview`, rulings in its `.tmp/duck_rulings.md`. Two parts on Flash Max,
+            2026-12-19: the code, then the tests (10:28 to 11:00). Three concerns accepted, so the loop ends:
+            comments citing later work, in the code (`gui_run.rs` `refresh`, `view/mod.rs` `COLUMNS`, reworded
+            by the lead in `76d49bd57`) and in a test (reworded with the closing fixes), and a width bound that
+            failed on the VPS's longer test folder, already fixed in `6c95c83e2`
         - [/] **euviewlook** the built window beside the draft: the list, the empty state, a run's end with
           each notice, walked in from the sidebar as a tester's build shows it. Seen 2026-12-12 on the
           `look_grid` build at `f7b875748` (`.tmp/lead/euviewlook/`: `b_empty.png` beside `draft_empty.png`,
@@ -10491,6 +10639,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 on its wrong version. Seen in a built window (`.tmp/lead/euviewrelook/b_empty2.png`, the
                 `look_grid` build with the fix applied): the first line's centre 44 under the frame's top and the
                 lines 27 apart, as the draft's 44 and 26 to 28. Its review rides with `S1euviewlookfix`
+      - [ ] **A1euview** Astra's round over `share` with `view` and both loops' closing fixes (Tier 2's one paid
+        round): queued in `.tmp/lead/astra_queue.md`, its brief still to write
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
@@ -10790,7 +10940,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `.tmp/lead_rulings.md` there). The crate's tests, the Compiler's close tests, clippy and fmt pass on my
         re-run (`.tmp/lead_verify.log` there). Its look beside `d_close.png` taken in `testbuild`'s walk:
         the prompt matches (`.tmp/lead/testbuild_walk/15_close_prompt.png`)
-        - [ ] **S1stripclose** its SWE-2 loop's first round (shipped code), then Astra's
+        - [x] **S1stripclose** its SWE-2 loop's first round (shipped code): `S1close`'s part B
+          (`4cc-studio-temp/review_s1close/.tmp/s1close_b.md`), run in the `LOWSWE` queue 12:03 to 12:38,
+          ruled with it 2026-12-21; its next round is `N1close`
     - [ ] **files** the Files look for fewer than five exports: the map of boxes and lines of
       `docs/web/upgrade_explained.html` (EU-GUI-03's Files clause)
     - [ ] **finish** the referee export's row, drafted first (8.17b), the loose switch's dialog, the
@@ -10849,6 +11001,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     Seen: right after Switch the Compiler still listed the folder as it was before the upgrade, since
     the exports folder watcher is not built (`GRID/rest/watcher`); the compile's end showed them. The
     card `test-build-compiler-upgrader` rewritten for this build, that gap in its "Not built yet"
+  - [x] **testbuild3** 2026-12-19, an up-to-date build for the tasks page's cards: main at
+    `b073a42df` merged into `sk/testbuild` (`e5b8ba47e`), version `0.1.0-test.3` (`c73fb1bbd`), packed
+    11:51 to 11:56 and copied to `4cc-studio-temp/tasks_build/` (its checksum checked). A fresh unpack
+    opened on the Compiler with the upgrader on the sidebar (`.tmp/lead/testbuild3_check/start.png`);
+    not walked further. The tasks page names it for every card
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
@@ -11649,6 +11806,47 @@ points there.
   - [x] **S1mut21da** its one review round, over `recheckpath` and `survivors`. Closed 2026-12-17:
     four concerns accepted, fixed with this line's commit. The size tests now have a player with a
     portrait of his own, and check the portraits cell's VRAM
+- [~] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
+  2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
+  mode. It ended on 2026-12-21 at the maintainer's word, with 35 of the 75 briefs run: those are ruled
+  as they are, and the other 40 run as full rounds of three, two at a time, from 23:23
+  (`.tmp/lead/trio_queue.py`, log `trio_queue.run.log`). A Flash search lists the rounds (`4cc-studio-temp/review_lowswe/.tmp/lowswe_inventory.jsonl`),
+  `.tmp/lead/lowswe_briefs.py` writes a brief per round there, and `.tmp/lead/lowswe_queue.py` runs
+  them from `.tmp/lowswe/queue.txt` (a `STOP` file there stops it). Its logs beside it are the record:
+  `queue.run.log` to the PC's restart, `queue.run2.log` to the PC's shutdown on 2026-12-21, `queue.run3.log`
+  to the mode's end. Started 11:30 with `S1close`'s two parts.
+  A queued round's own item keeps its mark until the round is ruled
+  - [x] **restartfail** 2026-12-19, a failure: the PC's restart at the maintainer's word killed the Devin
+    CLI during `S1sizes3`, and the queue marked it and the next four briefs (`S1toolbar1`, `S1toolbar2`
+    a and b, `S1runpes`) done with exit 1 in the same minute, since it marked any exit done. Their
+    markers were undone (`.tmp/lead/lowswe_unmark.py`; `S1sizes3`'s partial findings kept as
+    `.findings.failed1.md`) and the queue relaunched at 22:18. It now stops on a failed run, marking
+    nothing, so a relaunch runs that brief again
+  - [x] **toolbarlimit** 2026-12-20, a failure, the overseer's share of the free budget: with it stopped,
+    `S1toolbar2_a`, `S1toolbar2_b` and `S1runpes` each finished in one run (08:44, 09:44, 10:11), so it
+    stayed stopped while the queue ran, until `pcoff`. Both ran together for ten hours before the restart without the
+    limit, so the day's use likely counts too. Before: since the restart, every review met the free
+    models' limit. `S1toolbar1` met it five times from 2026-12-19 23:13 to 2026-12-20 03:36, after 6 to
+    33 minutes each, where the 15 reviews before the restart met none (`queue.run.log`); moved to the
+    queue's end at 03:11, the next brief, `S1toolbar2_a`, met it at 04:13 too, so it is not that brief's.
+    Each run's partial findings are kept (`<brief>.findings.stoppedN.md`). Suspects: the overseer's
+    hourly SWE-2.1 run sharing the same free budget, or the day's use adding up. The test: the
+    overseer stopped 2026-12-20 07:44 at the maintainer's word
+  - [x] **pcoff** 2026-12-21, a failure: the PC was off from 04:03 (it booted again at 18:02), which
+    cancelled `S3ciC_b` ("Operation canceled by user"). The queue stopped and marked nothing, as
+    `restartfail`'s fix meant, and was relaunched at 18:57 on another Devin login, where the free models'
+    limit is rarely met (the maintainer). So the overseer, stopped for `toolbarlimit`, runs again
+- [ ] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
+  (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
+  triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
+  whose runs left no survivor were recorded. Left: aatf, aesthetics_export, apk, color_tools, cpk,
+  dds_convert, elevation, epaint_raster, export_grid, export_upgrader, extra_mutants, fmdl, fox2,
+  model_convert, music_export, pes_model, pes_savefile, pipeline, ruleset_editor, studio, studio_core,
+  team_widgets, teams_list, vtree, and save_editor, whose run ended 2026-11-28 and which the status no
+  longer lists, being excluded from the runs (`bonsai.toml`, `[mutation]`). Many survivors repeat ones
+  answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
+  against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
+  that same run's survivors are answered
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
   against the exe's path, which Windows gives with junctions followed, so `testbuild2`'s walk, naming its
   copy through `4cc-studio-temp`'s C: junction, met "the portable copy is not running" at its first

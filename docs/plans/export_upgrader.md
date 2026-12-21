@@ -487,7 +487,9 @@ EU-GUI-08  GIVEN EU-GUI-03's five exports and the upgrade in flight
                 drawn; WHEN Cancel is clicked too late to stop the run THEN the run ends as a
                 finished run, its notice is published and the log has no cancelled line; WHEN
                 a cancelled run wrote nothing THEN the strip reads `0 written to exports` and
-                Switch to the Compiler takes no accent
+                Switch to the Compiler takes no accent; WHEN Cancel is pressed and the run
+                ends on its own before the release THEN the release, on the button now reading
+                Upgrade, starts no upgrade
 EU-GUI-09  GIVEN EU-GUI-01's folder
            WHEN a folder holding an old export is dropped on the view
            THEN it is copied into old_exports, listed and read; WHEN a folder of the same name
@@ -567,6 +569,10 @@ EU-GUI-14  GIVEN a /co/ export in old_exports holding its players' face
                 export's folder opens, not the cell's own path; WHEN a
                 player cell with no face folder is double-clicked THEN
                 nothing opens, in the folder export and the archive alike
+EU-GUI-15  GIVEN two old exports, both Ready, and an upgrade in flight
+           WHEN the run has written the first and moves on to the second
+           THEN the first one's label shows Upgraded while the run still goes, and the
+                second's keeps Ready
 ```
 
 **0.0.2-ux1 scope.** The progress line ("CLI"). Observed through the console printer's
