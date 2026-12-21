@@ -22756,3 +22756,15 @@ out of review rounds on 2026-12-18, when its runs kept meeting the free models' 
 login the limit is rarely met.
 Plan: no plan edit needed here, since RUNBOOK.md "Review rounds" names no model; the development
 cycle chart's Neon step is Bonsai's, and its change is asked of Bonsai's lead.
+
+## 2026-12-21 — team_compiler — the app relaunches as administrator for a PES that needs it, so that it prompts once (maintainer)
+Decision: when Windows refuses to start a PES exe set to "Run as administrator", the app
+relaunches itself as administrator and the new window starts the game. The game alone is started
+through the permission prompt when a tool has unsaved work, or when a quick compile is about to
+close the window.
+Why: a prompt at every start is a chore when compiling and testing in a loop, and an app running
+as administrator starts the game with none. A relaunch was weighed as an offer the member
+clicks, but that takes two prompts, one for the game and one for the app. Windows lets nothing be
+dragged from Explorer onto a window running as administrator, a loss the maintainer accepts;
+no tool takes dropped files yet. Unsaved work is the exception because a relaunch closes the window.
+Plan: `team_compiler/pipeline.md` "6. Post-processing" edited; worklog item `relaunchadmin`.

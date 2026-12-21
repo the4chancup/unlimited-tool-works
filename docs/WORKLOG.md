@@ -1465,6 +1465,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            look at a program that asks for the rights
          - [ ] **S2runpes** [after s1runpesfix] the loop's second round; after the loop, Neon's one round
            (Tier 2)
+       - [ ] **relaunchadmin** [after runpes/s1runpesfix] the app relaunched as administrator
+         (`plans/team_compiler/pipeline.md` "6. Post-processing"): by itself when the game needs those rights,
+         so that one prompt serves every later start, and through the Relaunch as administrator action
+         when the `download/` folder needs them. The action's place in the window is drafted first
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
