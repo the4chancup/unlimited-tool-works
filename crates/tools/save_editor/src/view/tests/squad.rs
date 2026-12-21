@@ -575,10 +575,13 @@ fn a_category_pick_on_squad_moves_to_its_first_listed_team() {
 /// label's row (the rows are 20 apart, so nothing of a neighbour's
 /// joins).
 fn row_cells<'a>(nodes: &'a [accesskit::Node], name: &str) -> Vec<&'a accesskit::Node> {
-    let name_node = nodes
-        .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(name))
-        .unwrap_or_else(|| panic!("no row for {name:?}"));
+    let name_node = only(
+        nodes
+            .iter()
+            .filter(|node| node.role() == Role::Label && node.value() == Some(name))
+            .collect(),
+        &format!("row for {name:?}"),
+    );
     let centre = {
         let bounds = name_node.bounds().expect("the name's bounds");
         (bounds.y0 + bounds.y1) / 2.0
@@ -619,14 +622,17 @@ fn headings_y(nodes: &[accesskit::Node]) -> f64 {
 /// Pos cells too.
 fn heading_node<'a>(nodes: &'a [accesskit::Node], text: &str) -> &'a accesskit::Node {
     let row = headings_y(nodes);
-    nodes
-        .iter()
-        .find(|node| {
-            node.role() == Role::Label
-                && node.value() == Some(text)
-                && node.bounds().is_some_and(|b| (b.y0 - row).abs() < 1.0)
-        })
-        .unwrap_or_else(|| panic!("no column heading {text:?}"))
+    only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::Label
+                    && node.value() == Some(text)
+                    && node.bounds().is_some_and(|b| (b.y0 - row).abs() < 1.0)
+            })
+            .collect(),
+        &format!("column heading {text:?}"),
+    )
 }
 
 /// The bounds of the column heading `text`.
@@ -713,19 +719,22 @@ fn cell_in_row<'a>(
         let bounds = label_bounds(nodes, name);
         (bounds.y0 + bounds.y1) / 2.0
     };
-    nodes
-        .iter()
-        .find(|node| {
-            node.role() == role
-                && node.bounds().is_some_and(|b| {
-                    let (x, y) = ((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0);
-                    (y - row_y).abs() < 10.0
-                        && columns
-                            .iter()
-                            .any(|(text, at)| text == heading && x >= at.x0 && x < at.x1)
-                })
-        })
-        .unwrap_or_else(|| panic!("no {role:?} under {heading:?} on {name:?}'s row"))
+    only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == role
+                    && node.bounds().is_some_and(|b| {
+                        let (x, y) = ((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0);
+                        (y - row_y).abs() < 10.0
+                            && columns
+                                .iter()
+                                .any(|(text, at)| text == heading && x >= at.x0 && x < at.x1)
+                    })
+            })
+            .collect(),
+        &format!("{role:?} under {heading:?} on {name:?}'s row"),
+    )
 }
 
 /// The table's frame rect: the biggest `extreme_bg` fill among the

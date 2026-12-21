@@ -34,11 +34,13 @@ fn nation_combo(nodes: &[accesskit::Node]) -> &accesskit::Node {
 
 /// The node of the combo list's row reading `text`.
 fn combo_row(pairs: &[(accesskit::NodeId, accesskit::Node)], text: &str) -> accesskit::NodeId {
-    pairs
-        .iter()
-        .find(|(_, node)| node.role() == Role::Button && node.label() == Some(text))
-        .map(|(id, _)| *id)
-        .unwrap_or_else(|| panic!("the {text:?} row"))
+    only_pair(
+        pairs,
+        |node| node.role() == Role::Button && node.label() == Some(text),
+        &format!("the {text:?} row"),
+    )
+    .map(|(id, _)| id)
+    .unwrap_or_else(|| panic!("the {text:?} row"))
 }
 
 /// The combo's list opened and one frame to draw it.
@@ -74,10 +76,12 @@ fn row_inside_clip(
     let (_, pairs, shapes) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
     let clip = popup_clip(&shapes)?;
     // A row past the clip reports no bounds.
-    let row = pairs
+    let matches: Vec<&accesskit::Node> = pairs
         .iter()
-        .find(|(_, node)| node.role() == Role::Button && node.label() == Some(text))
-        .and_then(|(_, node)| node.bounds())?;
+        .filter(|(_, node)| node.role() == Role::Button && node.label() == Some(text))
+        .map(|(_, node)| node)
+        .collect();
+    let row = at_most_one(matches, &format!("the {text:?} row"))?.bounds()?;
     (row.y0 >= f64::from(clip.min.y) - 0.5 && row.y1 <= f64::from(clip.max.y) + 0.5).then_some(row)
 }
 

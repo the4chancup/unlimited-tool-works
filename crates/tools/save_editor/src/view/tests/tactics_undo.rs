@@ -135,11 +135,15 @@ fn a_pitch_edit_and_a_settings_click_undo_as_two_entries() {
     let slot_before = players[index];
     click_at(&mut window, at, &mut view);
     let (_, ids, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let x_label = ids
-        .iter()
-        .find(|(_, node)| node.role() == Role::Label && node.value() == Some("X"))
-        .and_then(|(_, node)| node.bounds())
-        .expect("the X label");
+    let x_label = only(
+        ids.iter()
+            .filter(|(_, node)| node.role() == Role::Label && node.value() == Some("X"))
+            .map(|(_, node)| node)
+            .collect(),
+        "the X label",
+    )
+    .bounds()
+    .expect("the X label");
     let mut fields: Vec<accesskit::NodeId> = ids
         .iter()
         .filter(|(_, node)| {
@@ -239,11 +243,15 @@ fn a_typed_popover_edit_then_make_gk_undo_as_two_entries() {
     let slot_before = players[index];
     click_at(&mut window, at, &mut view);
     let (_, ids, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let x_label = ids
-        .iter()
-        .find(|(_, node)| node.role() == Role::Label && node.value() == Some("X"))
-        .and_then(|(_, node)| node.bounds())
-        .expect("the X label");
+    let x_label = only(
+        ids.iter()
+            .filter(|(_, node)| node.role() == Role::Label && node.value() == Some("X"))
+            .map(|(_, node)| node)
+            .collect(),
+        "the X label",
+    )
+    .bounds()
+    .expect("the X label");
     let mut fields: Vec<accesskit::NodeId> = ids
         .iter()
         .filter(|(_, node)| {
@@ -342,11 +350,15 @@ fn open_popover_and_focus_x(
         .expect("a marker a click can reach");
     click_at(window, at, view);
     let (_, ids, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    let x_label = ids
-        .iter()
-        .find(|(_, node)| node.role() == Role::Label && node.value() == Some("X"))
-        .and_then(|(_, node)| node.bounds())
-        .expect("the X label");
+    let x_label = only(
+        ids.iter()
+            .filter(|(_, node)| node.role() == Role::Label && node.value() == Some("X"))
+            .map(|(_, node)| node)
+            .collect(),
+        "the X label",
+    )
+    .bounds()
+    .expect("the X label");
     let mut fields: Vec<accesskit::NodeId> = ids
         .iter()
         .filter(|(_, node)| {

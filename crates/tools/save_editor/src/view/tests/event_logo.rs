@@ -45,9 +45,11 @@ fn opened_at(test: &str, width: f32, pick: impl FnOnce(&mut SaveView)) -> (SaveV
 
 /// The logo's node: the picture labeled with the event's name.
 fn logo<'a>(nodes: &'a [accesskit::Node], name: &str) -> Option<&'a accesskit::Node> {
-    nodes
+    let matches: Vec<&accesskit::Node> = nodes
         .iter()
-        .find(|node| node.role() == Role::Image && node.label() == Some(name))
+        .filter(|node| node.role() == Role::Image && node.label() == Some(name))
+        .collect();
+    at_most_one(matches, &format!("the {name:?} logo"))
 }
 
 /// Every placed node but the logo, each as its role, label, value and

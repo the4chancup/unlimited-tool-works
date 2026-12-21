@@ -190,7 +190,7 @@ fn a_file_of_another_version_lists_its_notes_in_words() {
     let player = team_entry(&view, CO).roster[at - 1].player_id;
     let name = pes_savefile::model::names::display_name(&player_entry(&view, player).name);
     assert_eq!(
-        row_of(&mut window, &mut view, &place),
+        row_of_group(&mut window, &mut view, &stat_header, &place),
         [place.clone(), name]
     );
 }

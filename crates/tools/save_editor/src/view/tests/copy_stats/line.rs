@@ -14,13 +14,16 @@ const EXPLAINER_NO_HAND: &str =
 
 /// The Label node whose text starts `prefix`.
 fn label_node<'a>(nodes: &'a [accesskit::Node], prefix: &str) -> &'a accesskit::Node {
-    nodes
-        .iter()
-        .find(|node| {
-            node.role() == Role::Label
-                && node.value().is_some_and(|value| value.starts_with(prefix))
-        })
-        .unwrap_or_else(|| panic!("no label starting {prefix:?}"))
+    only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::Label
+                    && node.value().is_some_and(|value| value.starts_with(prefix))
+            })
+            .collect(),
+        &format!("label starting {prefix:?}"),
+    )
 }
 
 /// A PES 2021 save, `mark_copy_players`' two players marked, on which the

@@ -789,14 +789,18 @@ fn assert_before_stat_column(
 /// The Label node whose value starts with `prefix` (a counted label's
 /// value carries its count).
 fn label_starting(nodes: &[accesskit::Node], prefix: &str) -> accesskit::Rect {
-    nodes
-        .iter()
-        .find(|node| {
-            node.role() == Role::Label
-                && node.value().is_some_and(|value| value.starts_with(prefix))
-        })
-        .and_then(accesskit::Node::bounds)
-        .unwrap_or_else(|| panic!("no label starting {prefix:?}"))
+    only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::Label
+                    && node.value().is_some_and(|value| value.starts_with(prefix))
+            })
+            .collect(),
+        &format!("label starting {prefix:?}"),
+    )
+    .bounds()
+    .unwrap_or_else(|| panic!("no label starting {prefix:?}"))
 }
 
 /// Only the checked team's rows are marked: with ALL picked another

@@ -86,16 +86,16 @@ fn the_colour_numbers_are_in_the_weak_grey() {
         )
     };
     for label in ["Color 1", "Color 2"] {
-        let numbers = colour_numbers(&nodes, label)
-            .value()
-            .expect("the numbers' text")
-            .to_owned();
+        let numbers_node = colour_numbers(&nodes, label);
+        let numbers = numbers_node.value().expect("the numbers' text").to_owned();
+        // Both fields store ` 0  0  0`: the node's own bounds pick its paint.
+        let bounds = numbers_node.bounds().expect("the numbers' bounds");
         assert_eq!(
-            painted_label_color(&nodes, &shapes, &numbers),
+            painted_text_color(&shapes, &numbers, bounds),
             weak,
             "{label}'s {numbers} in the weak grey"
         );
-        let painted = label_shape(&nodes, &shapes, &numbers);
+        let painted = label_shape_in(&shapes, &numbers, bounds);
         for section in &painted.galley.job.sections {
             assert_eq!(
                 section.format.font_id, monospace,
