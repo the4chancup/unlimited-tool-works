@@ -59,20 +59,32 @@ pub(crate) fn is_elevated() -> bool {
     }
 }
 
-pub(crate) fn relaunch_elevated(program: &Path, args: &[OsString]) -> Result<(), ElevationError> {
+pub(crate) fn relaunch_elevated(
+    program: &Path,
+    args: &[OsString],
+    folder: Option<&Path>,
+) -> Result<(), ElevationError> {
     let verb = wide("runas");
-    // `encode_wide` is lossless: a program path or argument that is not valid Unicode
-    // (an unpaired surrogate) reaches the OS unchanged.
+    // `encode_wide` is lossless: a program path, argument or folder that is not valid
+    // Unicode (an unpaired surrogate) reaches the OS unchanged.
     let file: Vec<u16> = program
         .as_os_str()
         .encode_wide()
         .chain(std::iter::once(0))
         .collect();
     let parameters = wide_parameters(args);
+    // `lpDirectory`: the folder the program starts in, null when none was given.
+    let directory = folder.map(|folder| {
+        folder
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect::<Vec<u16>>()
+    });
     // SAFETY: `info` is a zeroed `SHELLEXECUTEINFOW` with `cbSize` set as the API requires;
-    // `verb`, `file` and `parameters` point at NUL-terminated wide buffers bound to locals
-    // that outlive the call. `hProcess` is a handle we own (SEE_MASK_NOCLOSEPROCESS) and is
-    // closed before returning.
+    // `verb`, `file`, `parameters` and `directory` point at NUL-terminated wide buffers (or
+    // null for `directory`) bound to locals that outlive the call. `hProcess` is a handle we
+    // own (SEE_MASK_NOCLOSEPROCESS) and is closed before returning.
     unsafe {
         let mut info = SHELLEXECUTEINFOW {
             cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
@@ -80,6 +92,9 @@ pub(crate) fn relaunch_elevated(program: &Path, args: &[OsString]) -> Result<(),
             lpVerb: PCWSTR(verb.as_ptr()),
             lpFile: PCWSTR(file.as_ptr()),
             lpParameters: PCWSTR(parameters.as_ptr()),
+            lpDirectory: directory
+                .as_ref()
+                .map_or_else(PCWSTR::null, |dir| PCWSTR(dir.as_ptr())),
             nShow: SW_SHOWNORMAL.0,
             ..Default::default()
         };

@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 #[cfg(test)]
 use crossbeam_channel::Receiver;
 use export_grid::{CellKey, Row};
+use pes_version::PesVersion;
 use studio_core::{
     CommandRun, EventLines, LogLine, Message, PipelineEvent, PipelineEventEnvelope, Polled,
     RunningPes, Severity, ToolContext, elapsed_text,
@@ -54,6 +55,25 @@ enum CompileEnd {
     Cancelled,
 }
 
+/// The game a compile is for: its PES version and the folder it is installed in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Game {
+    pub(crate) version: PesVersion,
+    pub(crate) folder: PathBuf,
+}
+
+impl Game {
+    /// The game `ctx`'s settings name: the selected version and the folder it is
+    /// installed in (`CommonSettings::pes_folder` resolves per version).
+    pub(crate) fn of(ctx: &ToolContext) -> Game {
+        let common = ctx.common();
+        Game {
+            version: common.pes_version,
+            folder: common.pes_folder(),
+        }
+    }
+}
+
 /// What a compile has reported for the run strip, the toolbar's line beside the Compile
 /// button: kept until the next compile starts, whatever runs in between.
 struct CompileStrip {
@@ -61,6 +81,9 @@ struct CompileStrip {
     started: Instant,
     /// The mode the compile runs in.
     mode: cli::Mode,
+    /// The game the compile is for, kept from its start so its end names the same one
+    /// whatever the settings say by then.
+    game: Game,
     /// The latest `StageChanged`'s stage.
     stage: Option<String>,
     metrics: Option<Metrics>,
@@ -73,11 +96,12 @@ struct CompileStrip {
 }
 
 impl CompileStrip {
-    /// A compile in `mode`, started at `started`, that has reported nothing yet.
-    fn new(mode: cli::Mode, started: Instant) -> CompileStrip {
+    /// A compile in `mode` for `game`, started at `started`, that has reported nothing yet.
+    fn new(mode: cli::Mode, game: Game, started: Instant) -> CompileStrip {
         CompileStrip {
             started,
             mode,
+            game,
             stage: None,
             metrics: None,
             progress: None,
@@ -208,10 +232,10 @@ pub(crate) struct RunLog {
     dpfl: Dpfl,
     /// The latest compile's figures for the run strip; `None` before any compile.
     compile: Option<CompileStrip>,
-    /// The mode of the compile the run that last ended was, `None` when that run was
-    /// not a compile; `poll` sets it at each run's end. The strip cannot say this: an
-    /// upgrade keeps the last compile's, its end already kept.
-    ended_compile: Option<cli::Mode>,
+    /// The mode of the compile the run that last ended was and the game it was for,
+    /// `None` when that run was not a compile; `poll` sets it at each run's end. The
+    /// strip cannot say this: an upgrade keeps the last compile's, its end already kept.
+    ended_compile: Option<(cli::Mode, Game)>,
     /// The compile's outcomes over the grid's cells ([`crate::run_cells`]): cleared
     /// when a compile starts, kept once it ends having written files, and cleared
     /// after a run that wrote nothing ([`Self::clear_cells`]).
@@ -250,7 +274,7 @@ impl RunLog {
         // when the list still is not the official one, and the check after the run sets it.
         // A fresh formatter: export ids restart with each run.
         self.formatter = EventLines::new();
-        self.compile = Some(CompileStrip::new(mode, Instant::now()));
+        self.compile = Some(CompileStrip::new(mode, Game::of(ctx), Instant::now()));
         self.run_cells.reset();
         let mode = cli::mode_name(mode);
         let matches = cli::command()
@@ -351,7 +375,7 @@ impl RunLog {
                         } else {
                             CompileEnd::Finished(now.saturating_duration_since(compile.started))
                         });
-                        Some(compile.mode)
+                        Some((compile.mode, compile.game.clone()))
                     }
                     _ => None,
                 };
@@ -378,11 +402,11 @@ impl RunLog {
         self.compile.as_ref().and_then(CompileStrip::run_line)
     }
 
-    /// The mode of the compile the run that last ended was, `None` when that run was
-    /// not a compile (the DpFileList upgrade) or none has ended: for the tick that
-    /// saw the end, before the next run starts.
-    pub(crate) fn ended_compile_mode(&self) -> Option<cli::Mode> {
-        self.ended_compile
+    /// The mode of the compile the run that last ended was and the game it was for,
+    /// `None` when that run was not a compile (the DpFileList upgrade) or none has
+    /// ended: for the tick that saw the end, before the next run starts.
+    pub(crate) fn ended_compile(&self) -> Option<(cli::Mode, Game)> {
+        self.ended_compile.clone()
     }
 
     /// While a compile runs: its latest `Progress` as `(processed, total)`, `None` before
@@ -616,10 +640,25 @@ impl RunLog {
             run: Some(run),
             cancel: Some(Arc::default()),
             dpfl: Dpfl::Official,
-            compile: Some(CompileStrip::new(mode, Instant::now())),
+            compile: Some(CompileStrip::new(
+                mode,
+                Game::of(&context()),
+                Instant::now(),
+            )),
             ended_compile: None,
             run_cells: RunCells::default(),
         }
+    }
+
+    /// `self`'s compile aimed at the game `ctx` names, as `start_compile` would have
+    /// kept it: `in_flight`'s own is its test context's, and a run-end test's compile
+    /// is for the context the tool ticks with.
+    #[cfg(test)]
+    pub(crate) fn for_game(mut self, ctx: &ToolContext) -> RunLog {
+        if let Some(compile) = &mut self.compile {
+            compile.game = Game::of(ctx);
+        }
+        self
     }
 
     /// `in_flight` as the DpFileList upgrade `start_upgrade` runs after a compile: no
@@ -653,7 +692,7 @@ impl RunLog {
     /// compile has ended, with no run in flight.
     #[cfg(test)]
     pub(crate) fn compiled(mode: cli::Mode, elapsed: Duration, files: usize, bytes: u64) -> RunLog {
-        let mut compile = CompileStrip::new(mode, Instant::now());
+        let mut compile = CompileStrip::new(mode, Game::of(&context()), Instant::now());
         compile.written = Some((files, bytes));
         compile.end = Some(CompileEnd::Finished(elapsed));
         RunLog {
@@ -888,7 +927,11 @@ mod tests {
     /// what the strip reads is fed by hand.
     fn compiling_since(start: Instant) -> RunLog {
         RunLog {
-            compile: Some(CompileStrip::new(cli::Mode::Normal, start)),
+            compile: Some(CompileStrip::new(
+                cli::Mode::Normal,
+                Game::of(&context()),
+                start,
+            )),
             ..RunLog::default()
         }
     }
@@ -986,7 +1029,7 @@ mod tests {
         let mut log = RunLog {
             run: Some(run),
             cancel: Some(cancel),
-            compile: Some(CompileStrip::new(mode, start)),
+            compile: Some(CompileStrip::new(mode, Game::of(&context()), start)),
             ..RunLog::default()
         };
         poll_until_done(|| {
