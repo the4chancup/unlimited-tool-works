@@ -144,7 +144,7 @@
   PES 2019's Edit mode does, and no longer 3, which the game shows as 0.
 - **Compiler and Save editor**: PES 2021 has no White skin, since the game draws it as Light. The
   Save editor no longer offers it on a PES 2021 save, and a `"white"` skin in `settings.toml` or
-  a Team TOML file is now written there as `"light"`, with a warning.
+  in a Team TOML file from another version is now written there as `"light"`, with a warning.
 - **All tools**: the window no longer flashes white as it closes.
 - **Help**: a table wider than the Help window now wraps its cells, where its last column ran
   past the window's edge and was cut off.
