@@ -11732,7 +11732,7 @@ points there.
     nothing, so a relaunch runs that brief again
   - [x] **toolbarlimit** 2026-12-20, a failure, the overseer's share of the free budget: with it stopped,
     `S1toolbar2_a`, `S1toolbar2_b` and `S1runpes` each finished in one run (08:44, 09:44, 10:11), so it
-    stays stopped while the queue runs. Both ran together for ten hours before the restart without the
+    stayed stopped while the queue ran, until `pcoff`. Both ran together for ten hours before the restart without the
     limit, so the day's use likely counts too. Before: since the restart, every review met the free
     models' limit. `S1toolbar1` met it five times from 2026-12-19 23:13 to 2026-12-20 03:36, after 6 to
     33 minutes each, where the 15 reviews before the restart met none (`queue.run.log`); moved to the
