@@ -67,7 +67,7 @@ fn a_file_of_another_version_lists_its_notes_in_words() {
         ),
         (
             crate::messages::Code::ImportValueCapped,
-            "Lowered to fit PES 2017",
+            "Changed to fit PES 2017",
         ),
         (
             crate::messages::Code::ImportSlotEmpty,
@@ -240,7 +240,7 @@ fn a_tactics_keys_note_names_the_instruction_written_off() {
 
 // A note that carries a detail draws it on its player's row: the opened
 // group's first row is the place, the target's player at that place and
-// the lowered value.
+// the changed value.
 // SE-GUI-68
 #[test]
 fn an_opened_groups_row_draws_the_place_the_player_and_the_detail() {
@@ -709,7 +709,7 @@ fn the_heading_function_words_each_code_and_fixes_their_order() {
         ),
         (NoteKind::NotEncodable, "Turned off: PES 2020 lacks these"),
         (NoteKind::TextCropped, "Shortened to fit PES 2020"),
-        (NoteKind::Capped, "Lowered to fit PES 2020"),
+        (NoteKind::Capped, "Changed to fit PES 2020"),
     ] {
         assert_eq!(
             crate::view::interchange::note_heading(kind, version),

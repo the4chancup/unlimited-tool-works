@@ -1045,6 +1045,14 @@ fn accepts_stored_bounds_each_kind() {
         (Kind::PlusOne { max: 6 }, 0, 8),
         (Kind::Mapped(&[0, 5, 6, 7, 1, 3, 2, 8, 4]), 8, 9),
         (Kind::Bool, 1, 2),
+        (
+            Kind::Labels {
+                pairs: &[("a", "A"), ("b", "B")],
+                first: 0,
+            },
+            0,
+            2,
+        ),
         // A `Labels` list starting past 0 (a version's narrowed skin): its
         // first pair's stored value accepted, one below and one past the
         // end refused.
