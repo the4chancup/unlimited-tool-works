@@ -11745,8 +11745,8 @@ points there.
     portrait of his own, and check the portraits cell's VRAM
 - [~] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
   2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
-  mode. It ended on 2026-12-21 at the maintainer's word, with 33 of the 75 briefs run: those are ruled
-  as they are, and the other 42 run as full rounds of three, two at a time, from 23:23
+  mode. It ended on 2026-12-21 at the maintainer's word, with 35 of the 75 briefs run: those are ruled
+  as they are, and the other 40 run as full rounds of three, two at a time, from 23:23
   (`.tmp/lead/trio_queue.py`, log `trio_queue.run.log`). A Flash search lists the rounds (`4cc-studio-temp/review_lowswe/.tmp/lowswe_inventory.jsonl`),
   `.tmp/lead/lowswe_briefs.py` writes a brief per round there, and `.tmp/lead/lowswe_queue.py` runs
   them from `.tmp/lowswe/queue.txt` (a `STOP` file there stops it). Its logs beside it are the record:
