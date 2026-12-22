@@ -1452,10 +1452,10 @@ the string: a draft renames a panel only with its plan section.
 
 What exists of this is in `spec/core/gui.md` "Cancellation".
 
-During a run the Compile button becomes Cancel. A texture task checks the flag between its
+During a compile the Compile button becomes Cancel. A texture task checks the flag between its
 textures, since it converts them one after another and a folder of large BC7 encodes can be one
-of a run's longest tasks. It aborts cleanly: the run's staging is discarded and the previous
-outputs stay as they were. In the grid, every cell returns to its check-phase state (the run put
+of a run's longest tasks. On a cancel the run's staging is discarded and the previous outputs
+stay as they were. In the grid, every cell returns to its check-phase state (the run put
 nothing in place, so nothing is "done"), and the log's last line says the run was cancelled, so
 a later reader of the log does not take a short run for a finished one.
 

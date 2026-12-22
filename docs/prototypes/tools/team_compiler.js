@@ -1477,8 +1477,8 @@ function dropZone(el) {
     dropNames([...e.dataTransfer.files].map(f => f.name)); });
   return el;
 }
-// Cancel: the cells not yet processed return to their check colours; nothing
-// is written or replaced.
+// Cancel: every cell returns to its check colour; nothing is written or
+// replaced.
 function cancelRun() {
   for (const r of S.rows) for (const cell of cellsOf(r)) {
     delete cell.busy; delete cell.out;

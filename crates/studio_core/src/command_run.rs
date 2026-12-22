@@ -211,7 +211,12 @@ mod tests {
         let held: Arc<Mutex<Option<CommandRun>>> = Arc::default();
         let (polled_tx, polled_rx) = unbounded();
         let waking = Arc::clone(&held);
-        ctx.set_wake(move |_| {
+        ctx.set_wake(move |delay| {
+            assert_eq!(
+                delay,
+                Duration::ZERO,
+                "a run's wake asks for a frame at once"
+            );
             let mut held = waking.lock().unwrap();
             if let Some(run) = held.take() {
                 let polled = match run.poll(|_| {}) {

@@ -44,8 +44,7 @@ each line saying what it waits on.
 **Being worked on now**
 
 - The review rounds that were owed (`LOWSWE`): the ones run once each on SWE-2.1 during low consumption
-  mode, which has ended, are being ruled; the rest run as full rounds, one starting whenever no
-  sidekick runs on SWE-2.
+  mode, which has ended, are being ruled; the rest run as full rounds, one after the other.
 - The development cycle's move out of this repository (`ATTACH`) is done: everything has left but
   the cleanup of builds, which stays. The mutation runs left last (`MUTATION`), and the first
   pipeline on them has passed. A change this project needs from the cycle now goes to the cycle's
@@ -60,7 +59,7 @@ each line saying what it waits on.
 - Astra's second round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
-- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round ruled (`N1cancelstop`), one on a real input, its fixes merged (`n1cancelstopfix`) and Neon's second round over them running (`N2cancelstop`);
+- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round ruled (`N1cancelstop`), one on a real input, its fixes merged (`n1cancelstopfix`) and Neon's second round over them ruled, ending its reviews (`N2cancelstop`);
   its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes merged (`s1stripfix`) and Neon's round owed; and its close prompt
   merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes merged (`s1closefix`) and Neon's round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
@@ -105,9 +104,10 @@ each line saying what it waits on.
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
   the loop; its fixes are merged (`a1tcsurvfix`).
-- The checkpoint over everything merged up to 2026-12-22 01:34 is running (`CKDE47`).
-- The Compiler's model and team tasks: the fixes of their third round (`s3cicfix`) are with an Opus
-  sidekick, and Neon's second round comes after them.
+- The checkpoint over everything merged up to 2026-12-22 01:34 passed, with no mutant left alive (`CKDE47`); the
+  one over what has merged since is running (`CK1222B`).
+- The Compiler's model and team tasks: the fixes of their third round are merged (`s3cicfix`), and Neon's
+  second round is owed.
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -121,7 +121,8 @@ each line saying what it waits on.
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
   (`S1toolbar2`), its fixes next. The `run_pes` setting is merged (`runpes`) and seen in the built window,
   its first SWE-2 round ruled (`S1runpes`), two on a real input, its fixes merged (`s1runpesfix`), the
-  loop's second round running (`S2runpes`). The app restarting as administrator when a click needs the rights
+  loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`) and Neon's round owed. The app
+  restarting as administrator when a click needs the rights
   (`relaunchadmin`) is being built, its shell part first (`relaunchshell`).
 - A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
   merges, is packed and walked (`testbuild2`), its card on the tasks page.
@@ -333,7 +334,7 @@ each line saying what it waits on.
   Neon's third round (`N3gamefiles`) is ruled, which ends its loop; its fixes (`n3fix`) are merged, and the gate they
   call for (`HELPGATE`) is committed, its round
   (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed, the gate since removed on the maintainer's ruling. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
-  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and the third round (`S3ciC`) is ruled, ending the loop, its fixes under way (`s3cicfix`); the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` open), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
+  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and the third round (`S3ciC`) is ruled, ending the loop, its fixes merged (`s3cicfix`); the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` open), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
 with its fix (`n1cic2`) merged and Neon's round over both fixes (`N1n1cic`) ruled, its own fixes merged. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
@@ -906,8 +907,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              - [x] **n1cancelstopfix** 2026-12-22, its fixes, by the lead (`b12a54f9b`, merge `4d5496a4a`): a
                cancelled run packs nothing; `coordinate`'s doc; the tests of a normal run's wake and of an upgrade
                after a cancelled compile; the test that raced its own compile holds it. Six wrong versions red
-             - [~] **N2cancelstop** Neon's second round, over the fixes, started 2026-12-22
-               (`4cc-studio-temp/review_n1cancelstop/.tmp/n2cancelstop.md`)
+             - [x] **N2cancelstop** Neon's second round, over the fixes, 2026-12-22
+               (`4cc-studio-temp/review_n1cancelstop/.tmp/n2cancelstop.md`), ruled in
+               `.tmp/lead/rulings_n2cancelstop.md`: its 3 concerns accepted, none on a real input, so the
+               loop ends, and Cancel's reviews with it. Fixed by the lead with this line: a plan sentence that
+               gave the DpFileList upgrade a Cancel, a comment in the draft, and a run's wake held to ask for its
+               frame at once
        - [x] **strip** the run strip's live line (stage, elapsed time, files written with their size,
          memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
          bytes (the plan's "Run strip" bullet, DECISIONS 2026-12-13), and the tool's activity for the
@@ -1484,8 +1489,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            started, a scenario for the setting (TC-GUI-37), its tooltip, the spec, the tests. SWE-2 Flash
            Medium, the texts and one stronger test the lead's; the lead's three wrong versions red. A look at a
            program that asks for the rights goes with `relaunchadmin`
-         - [~] **S2runpes** the loop's second round, running since 2026-12-22 01:46
-           (`4cc-studio-temp/review_s2runpes/.tmp/S2runpes.md`); after the loop, Neon's one round (Tier 2)
+         - [x] **S2runpes** the loop's second round, three runs from 2026-12-22 01:46
+           (`4cc-studio-temp/review_s2runpes/.tmp/S2runpes.md`), ruled in
+           `.tmp/lead/lowswe_rulings/S2runpes_duck_rulings.md`: 4 of 7 accepted, texts and tests, none on a real input,
+           so the loop ends
+         - [x] **s2runpesfix** 2026-12-22, its fixes, by the lead, owing no round (`536d0da40`, merge `5f41474bf`): the
+           tests of the compile's own game folder, of a system error that is not the one for rights, and of the exe named in
+           a failed start's line; the docs of the launcher. Three wrong versions red
+         - [ ] **N1runpes** [after s2runpesfix] Neon's one round over the setting (Tier 2)
        - [~] **relaunchadmin** the app relaunched as administrator
          (`plans/team_compiler/pipeline.md` "6. Post-processing"; TC-GUI-16, TC-GUI-38, TC-GUI-39): when the
          game needs those rights, so that one prompt serves every later start, and when a click writes to a
@@ -1496,7 +1507,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            the rights and closes the window, or tells the tool why not. With an Opus sidekick since 2026-12-22
            (`4cc-studio-temp/sk_s1sizesfix_b/.tmp/brief_relaunchshell.md`)
          - [ ] **relaunchuse** [after relaunchshell] the Compiler's part: the clicks that ask, what the new
-           window carries on with, the game's own start, the badge in the sideload mode
+           window carries on with, the game's own start, the badge in the sideload mode. Its brief is drafted
+           (`.tmp/lead/brief_relaunchuse.md`, whose first lines say what to fill in before it goes out)
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
@@ -9628,9 +9640,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 in the `LOWSWE` queue, ruled 2026-12-21 (`.tmp/lead/lowswe_rulings/S3ciC_duck_rulings.md`): 11 of 19
                 accepted, tests and texts but for one set of kinds written three times, none on a real input,
                 so the loop ends
-              - [~] **s3cicfix** its fixes, one slice, on an Opus sidekick since 2026-12-22 01:55
-                (`4cc-studio-temp/sk_s3cicfix/.tmp/brief_s3cicfix.md`, its report
-                `.tmp/sidelead/sk_s3cicfix.report.md` there)
+              - [x] **s3cicfix** 2026-12-22, its fixes (`878ee9618`, merge `c18684ba3`), by an Opus sidekick, 01:55 to
+                02:14, landed first time. It found the help's sentence its brief gave to be false (some files
+                that cannot be read are left out alone), and wrote a true one. The lead gave `folder_pack_failed`'s texts
+                the same correction. Five wrong versions red
               - [ ] **N2ciC** [after s3cicfix] Neon's second round over the group
             - [x] **ciCcount** `N1ciC-1`'s count: done 2026-12-07, which ruled `N1ciC-1` accepted (a)
               (`.tmp/lead/rulings_compilein.md`). `.tmp/lead/ciccount.py`
@@ -10001,9 +10014,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CKDE47** the checkpoint pipeline over main past `452024a5d` (`tend pipeline`), from
-                      2026-12-22 01:34 at `de47da08b`: its Linux gates have passed, and it waits for its mutation
-                      jobs, which run on the VPS (`.tmp/pipeline_de47da08.log`)
+                    - [~] **CK1222B** the checkpoint pipeline over main past `de47da08b` (`tend pipeline`), started
+                      2026-12-22 once `s2runpesfix` had merged: the first run of the tests over the merges of
+                      that night together
+                    - [x] **CKDE47** the checkpoint pipeline over main past `452024a5d`, 2026-12-22 01:34 to 02:22 at
+                      `de47da08b` (`.tmp/pipeline_de47da08.log`): its gates passed here and on the VPS, and no mutant was
+                      left alive
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `e2f1bcd9a` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
@@ -11856,9 +11872,8 @@ points there.
   2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
   mode. It ended on 2026-12-21 at the maintainer's word, with 35 of the 75 briefs run: those are ruled
   as they are, and the other 40 run as full rounds of three from 23:23
-  (`.tmp/lead/trio_queue.py`, log `trio_queue.run.log`). SWE-2.1 waits for no sidekick to run, so the
-  queue starts a round only then: since 2026-12-22 sidekicks leave it a gap, `S2runpes` and `S2skin0fix`
-  running before the next one is launched, and one round at least between two launches after them. A Flash search lists the rounds (`4cc-studio-temp/review_lowswe/.tmp/lowswe_inventory.jsonl`),
+  (`.tmp/lead/trio_queue.py`, log `trio_queue.run.log`), one after the other: the queue starts none while a
+  sidekick runs on the Devin CLI, and since 2026-12-22 none does, every sidekick being on Opus. A Flash search lists the rounds (`4cc-studio-temp/review_lowswe/.tmp/lowswe_inventory.jsonl`),
   `.tmp/lead/lowswe_briefs.py` writes a brief per round there, and `.tmp/lead/lowswe_queue.py` runs
   them from `.tmp/lowswe/queue.txt` (a `STOP` file there stops it). Its logs beside it are the record:
   `queue.run.log` to the PC's restart, `queue.run2.log` to the PC's shutdown on 2026-12-21, `queue.run3.log`
