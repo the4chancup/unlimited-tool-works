@@ -1269,7 +1269,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "export_layout_old",
         CatalogSeverity::Error,
-        r#"The export is in the old layout, which the compiler does not read: a root folder named `Kit Configs`, `Kit Textures` or `Other` (kits live in `Kits/`)."#,
+        r#"The export is in the old layout, which the compiler does not read: it has a root folder named `Kit Configs`, `Kit Textures` or `Other` (kits live in `Kits/`), or it is a referee export with a `Refs list.txt` and no folder in `Players/`."#,
         r#"The export is not compiled, and nothing else is reported about it. Run it through the Export upgrader once."#,
     ),
     (

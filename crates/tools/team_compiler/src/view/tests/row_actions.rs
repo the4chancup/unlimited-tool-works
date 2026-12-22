@@ -747,25 +747,36 @@ fn an_action_the_system_refuses_gives_its_reason_in_the_log() {
     }
 }
 
-/// `/3/`'s export, whose root folders are the old layout's.
+/// `/3/`'s export, whose files are `OLD_TEAM`'s.
 const OLD: &str = "3 Midcup Spring";
 
-/// `root`'s export `name` in an old layout: `OLD` as a folder or, for a name ending in `.zip`,
-/// an archive, and a referee export with a player folder of the old kind.
-fn add_old(root: &Path, name: &str) {
-    let config = "Kit Configs/3_DEF_1st_realUni.bin";
-    if name.starts_with("refs") {
-        add_file(root, &format!("{name}/players.txt"), b"02 Keeper\n");
-        add_player(root, name, "Keeper");
-        add_file(
-            root,
-            &format!("{name}/Players/Keeper/boots/boots.model"),
-            b"old",
-        );
-    } else if name.ends_with(".zip") {
-        write_zip(root, name, &[(config, b"old")]);
+/// A team export of the old layout, which keeps its kit configs in a folder of their own.
+const OLD_TEAM: &[(&str, &[u8])] = &[("Kit Configs/3_DEF_1st_realUni.bin", b"old")];
+
+/// A referee export whose player folder is of the old kind, with a folder for the boots.
+const OLD_REFEREE_FOLDER: &[(&str, &[u8])] = &[
+    ("players.txt", b"02 Keeper\n"),
+    ("Players/Keeper/boots/boots.model", b"old"),
+];
+
+/// A referee export of the old layout with its referees at the root, not in `Players/`.
+const OLD_REFEREES_AT_ROOT: &[(&str, &[u8])] = &[
+    ("Refs list.txt", b"01 boston\n02 cena\n"),
+    ("boston/Face/boston.model", b"old"),
+    ("boston/Common/kwt.dds", b"old"),
+    ("cena/Face/cena.model", b"old"),
+    ("cena/Common/kwt.dds", b"old"),
+];
+
+/// `root`'s export `name` holding `files`: an archive when the name ends in `.zip`, else a
+/// folder.
+fn add_old(root: &Path, name: &str, files: &[(&str, &[u8])]) {
+    if name.ends_with(".zip") {
+        write_zip(root, name, files);
     } else {
-        add_file(root, &format!("{name}/{config}"), b"old");
+        for (path, bytes) in files {
+            add_file(root, &format!("{name}/{path}"), bytes);
+        }
     }
 }
 
@@ -783,14 +794,20 @@ fn tools_shown(requests: &Receiver<ShellRequest>) -> Vec<String> {
 // TC-GUI-46
 #[test]
 fn upgrade_moves_an_old_export_to_old_exports_and_shows_the_upgrader() {
-    for (test, name) in [
-        ("view_row_upgrade_folder", OLD),
-        ("view_row_upgrade_zip", "3 Midcup Spring.zip"),
-        ("view_row_upgrade_referees", "refs Cup"),
+    for (test, name, files) in [
+        ("view_row_upgrade_folder", OLD, OLD_TEAM),
+        ("view_row_upgrade_zip", "3 Midcup Spring.zip", OLD_TEAM),
+        ("view_row_upgrade_referees", "refs Cup", OLD_REFEREE_FOLDER),
+        (
+            "view_row_upgrade_referees_zip",
+            "refs Cup.zip",
+            OLD_REFEREE_FOLDER,
+        ),
+        ("view_row_upgrade_root", "refs Cup", OLD_REFEREES_AT_ROOT),
     ] {
         let temp = sandbox(test);
         let root = temp.path();
-        add_old(root, name);
+        add_old(root, name, files);
         let (ctx, requests) = tool_context_with_requests(root, "");
         let mut tool = Tool::new();
         let mut window = Headless::new();
@@ -814,7 +831,7 @@ fn upgrade_moves_an_old_export_to_old_exports_and_shows_the_upgrader() {
 fn an_upgrade_whose_name_old_exports_already_holds_moves_nothing_and_shows_no_tool() {
     let temp = sandbox("view_row_upgrade_taken");
     let root = temp.path();
-    add_old(root, OLD);
+    add_old(root, OLD, OLD_TEAM);
     let twin = root.join("old_exports").join(OLD);
     fs::create_dir_all(&twin).unwrap();
     let (ctx, requests) = tool_context_with_requests(root, "");
@@ -846,7 +863,7 @@ fn the_buttons_wait_for_a_compile_and_for_a_check() {
     let temp = clash("view_row_action_waits");
     let root = temp.path();
     let [folder, archive] = CLASH;
-    add_old(root, OLD);
+    add_old(root, OLD, OLD_TEAM);
     add_player(root, "a Midcup Off", "05 - B");
     add_file(root, "a Midcup Off/NO_USE", b"");
     let (ctx, mut tool, mut window, _) = open_any(root);

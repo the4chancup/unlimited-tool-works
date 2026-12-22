@@ -694,7 +694,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "export_layout_old",
         Severity::Error,
-        r#"The export is in the old layout, which the compiler does not read: a root folder named `Kit Configs`, `Kit Textures` or `Other` (kits live in `Kits/`)."#,
+        r#"The export is in the old layout, which the compiler does not read: it has a root folder named `Kit Configs`, `Kit Textures` or `Other` (kits live in `Kits/`), or it is a referee export with a `Refs list.txt` and no folder in `Players/`."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (

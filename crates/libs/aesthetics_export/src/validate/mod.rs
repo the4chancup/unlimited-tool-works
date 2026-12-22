@@ -21,7 +21,7 @@ use vtree::fold_name;
 
 use crate::conventions::{SharedKind, is_logo_texture};
 use crate::listing::ValidationContext;
-use crate::parse::{ExportKind, FileDescriptor, FolderDraft, ParsedAestheticsExport};
+use crate::parse::{AestheticsExportDraft, ExportKind, FileDescriptor, ParsedAestheticsExport};
 use crate::slots::PlayerSlot;
 
 pub use folders::{
@@ -45,6 +45,33 @@ pub use roster::{PlayerIndex, ValidatedRoster};
 /// The folded names of the root folders only the old export layout has
 /// (`export_layout_old`); the Studio format keeps its kits in `Kits/`.
 const OLD_LAYOUT_FOLDERS: [&str; 3] = ["kit configs", "kit textures", "other"];
+
+/// The folded name of the root file that lists the referees in an old referee export that
+/// keeps their folders at the root (`export_layout_old`).
+const OLD_REFEREE_LIST: &str = "refs list.txt";
+
+/// What at `draft`'s root shows that the export is in the old layout, as
+/// `export_layout_old`'s context: a folder of [`OLD_LAYOUT_FOLDERS`], or a referee export's
+/// [`OLD_REFEREE_LIST`] when no folder is in `Players/`. `None` for any other export.
+fn old_layout_sign(draft: &AestheticsExportDraft) -> Option<(&'static str, String)> {
+    let folder = draft
+        .root_folders
+        .iter()
+        .map(|folder| folder.path.name())
+        .find(|name| OLD_LAYOUT_FOLDERS.contains(&fold_name(name).as_str()));
+    if let Some(name) = folder {
+        return Some(("folder", name.to_owned()));
+    }
+    if draft.kind() != ExportKind::Referees || !draft.players.is_empty() {
+        return None;
+    }
+    draft
+        .root_files
+        .iter()
+        .map(|file| file.path.name())
+        .find(|name| fold_name(name) == OLD_REFEREE_LIST)
+        .map(|name| ("file", name.to_owned()))
+}
 
 /// `ParsedAestheticsExport::validate`'s report (or
 /// `with_content_findings`'s): the parse retained, the sanitized export when
@@ -142,6 +169,77 @@ pub struct ValidatedAestheticsExport {
     pub root: RootArtifacts,
 }
 
+/// The findings about `draft` as a whole: its name, its tag, and the content every export or
+/// a `Full` team's must have.
+fn check_export(draft: &AestheticsExportDraft, issues: &mut Vec<ValidationIssue>) {
+    if draft.team_name.is_none() {
+        issues.push(issue(
+            "team_name_unknown",
+            IssueScope::Export,
+            vec![("team_name", String::new())],
+            Disposition::DropExport,
+        ));
+    }
+    // A referee draft's coverage is always `Full`, so only a team export
+    // can lack its tag; one with no team name has `team_name_unknown`
+    // alone.
+    if draft.team_name.is_some() && draft.coverage.is_none() {
+        let name = &draft.export_display_name;
+        issues.push(issue(
+            "export_tag_missing",
+            IssueScope::Export,
+            vec![
+                ("name", name.clone()),
+                (
+                    "full",
+                    crate::parse::tagged_name(name, crate::ExportCoverage::Full),
+                ),
+                (
+                    "midcup",
+                    crate::parse::tagged_name(name, crate::ExportCoverage::Midcup),
+                ),
+            ],
+            Disposition::DropExport,
+        ));
+    }
+    let has_content = !(draft.players.is_empty()
+        && draft.faces.is_empty()
+        && draft.boots.is_empty()
+        && draft.gloves.is_empty()
+        && draft.kits.is_empty()
+        && draft.portraits.is_empty()
+        && draft.collars.is_empty()
+        && draft.common.is_empty());
+    let has_logo = draft
+        .root_files
+        .iter()
+        .any(|file| is_logo_texture(file.path.name()));
+    if !has_content && !has_logo {
+        issues.push(issue(
+            "export_empty",
+            IssueScope::Export,
+            vec![],
+            Disposition::DropExport,
+        ));
+    } else if draft.kind() == ExportKind::Team
+        && draft.coverage == Some(crate::ExportCoverage::Full)
+    {
+        // A `Midcup` export keeps the installed logo and kits, and a referee export needs
+        // neither. A logo file or a kit folder that is there but refused has its own finding.
+        for (code, missing) in [
+            (
+                "logo_missing",
+                !draft.root_files.iter().any(root::is_logo_candidate),
+            ),
+            ("kits_folder_missing", draft.kits.is_empty()),
+        ] {
+            if missing {
+                issues.push(issue(code, IssueScope::Export, vec![], Disposition::Keep));
+            }
+        }
+    }
+}
+
 impl ParsedAestheticsExport {
     /// Infallible: every structural failure is a `ValidationIssue`, a
     /// foundational one included (`DropExport`, `validated: None`); what
@@ -156,7 +254,6 @@ impl ParsedAestheticsExport {
     /// `validate`'s body, with the consumer's content findings as issues of
     /// its own: after every folder's own findings and `Common/`'s, before the
     /// cascade, so a dropped target takes its linking players down.
-    #[expect(clippy::too_many_lines, reason = "older than the 200-line limit")]
     fn validate_with(
         self,
         context: &ValidationContext,
@@ -164,14 +261,11 @@ impl ParsedAestheticsExport {
     ) -> ValidationReport {
         // An old-layout export is this one finding, the parse's included:
         // every other finding would describe the old folders again.
-        let is_old_layout = |folder: &&FolderDraft| {
-            OLD_LAYOUT_FOLDERS.contains(&fold_name(folder.path.name()).as_str())
-        };
-        if let Some(folder) = self.draft.root_folders.iter().find(is_old_layout) {
+        if let Some(sign) = old_layout_sign(&self.draft) {
             let old_layout = issue(
                 "export_layout_old",
                 IssueScope::Export,
-                vec![("folder", folder.path.name().to_owned())],
+                vec![sign],
                 Disposition::DropExport,
             );
             return ValidationReport {
@@ -199,73 +293,7 @@ impl ParsedAestheticsExport {
         let mut issues = self.issues.clone();
         let draft = &self.draft;
 
-        // Export findings.
-        if draft.team_name.is_none() {
-            issues.push(issue(
-                "team_name_unknown",
-                IssueScope::Export,
-                vec![("team_name", String::new())],
-                Disposition::DropExport,
-            ));
-        }
-        // A referee draft's coverage is always `Full`, so only a team export
-        // can lack its tag; one with no team name has `team_name_unknown`
-        // alone.
-        if draft.team_name.is_some() && draft.coverage.is_none() {
-            let name = &draft.export_display_name;
-            issues.push(issue(
-                "export_tag_missing",
-                IssueScope::Export,
-                vec![
-                    ("name", name.clone()),
-                    (
-                        "full",
-                        crate::parse::tagged_name(name, crate::ExportCoverage::Full),
-                    ),
-                    (
-                        "midcup",
-                        crate::parse::tagged_name(name, crate::ExportCoverage::Midcup),
-                    ),
-                ],
-                Disposition::DropExport,
-            ));
-        }
-        let has_content = !(draft.players.is_empty()
-            && draft.faces.is_empty()
-            && draft.boots.is_empty()
-            && draft.gloves.is_empty()
-            && draft.kits.is_empty()
-            && draft.portraits.is_empty()
-            && draft.collars.is_empty()
-            && draft.common.is_empty());
-        let has_logo = draft
-            .root_files
-            .iter()
-            .any(|file| is_logo_texture(file.path.name()));
-        if !has_content && !has_logo {
-            issues.push(issue(
-                "export_empty",
-                IssueScope::Export,
-                vec![],
-                Disposition::DropExport,
-            ));
-        } else if draft.kind() == ExportKind::Team
-            && draft.coverage == Some(crate::ExportCoverage::Full)
-        {
-            // A `Midcup` export keeps the installed logo and kits, and a referee export needs
-            // neither. A logo file or a kit folder that is there but refused has its own finding.
-            for (code, missing) in [
-                (
-                    "logo_missing",
-                    !draft.root_files.iter().any(root::is_logo_candidate),
-                ),
-                ("kits_folder_missing", draft.kits.is_empty()),
-            ] {
-                if missing {
-                    issues.push(issue(code, IssueScope::Export, vec![], Disposition::Keep));
-                }
-            }
-        }
+        check_export(draft, &mut issues);
 
         // The roster: authoritative lines, or the folder names' numbers.
         let slot_map = roster::check(draft, self.raw_roster.as_ref(), &self.issues, &mut issues);

@@ -2108,7 +2108,10 @@ TC-ROOT-14 GIVEN an export in the old layout: root folders Faces, Boots, Kit Con
            and Portraits, no Players folder, named without a Full or Midcup tag
            WHEN it is checked, then compiled for PES 21
            THEN each command reports export_layout_old naming Kit Configs and nothing else about
-                the export, it is skipped, and no CPK entry of its team is written
+                the export, it is skipped, and no CPK entry of its team is written;
+                GIVEN a referee export whose root holds Refs list.txt and two referees' folders,
+                each with a Face/ and a Common/, and no Players folder THEN export_layout_old
+                naming Refs list.txt is all that is reported about it, and it is skipped
 TC-CMN-01  GIVEN Collars/collar_12.fmdl, p1/config.toml and fpc_on in slot 05's folder (or, in a
            Midcup export, the collar alone)
            WHEN the export is compiled for PES 21

@@ -233,8 +233,8 @@ pub(crate) fn compile_state(log: &RunLog, mode: Mode, served: bool, rows: &[Row]
     // compiled, so the outdated list is why the installing mode is off; the
     // loose-file modes install no CPK, and the two Warnings leave it enabled.
     // A sideload pick the version can no longer serve is off too, since its
-    // click would only reach the preflight's refusal. With no box ticked, a compile would be
-    // given no export, which means every one of them.
+    // click would only reach the preflight's refusal. With no box ticked, a compile has nothing
+    // to take: it skips the rows that have no box, and one given no export would take them all.
     match mode {
         Mode::Normal if log.dpfl_outdated() => CompileState::Off(
             "The game's DpFileList.bin does not list this compile's CPK, so the game would \

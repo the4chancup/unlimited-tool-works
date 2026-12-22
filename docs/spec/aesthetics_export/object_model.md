@@ -472,8 +472,14 @@ supported. Old exports are migrated with the Export upgrader tool (see the [Expo
 spec](../export_upgrader.md)).
 
 An old-layout export that reaches the compiler anyway is one finding, `export_layout_old`, and
-is skipped. A root folder named `Kit Configs`, `Kit Textures` or `Other`, which the Studio format
-never has, tells the two layouts apart with no other old-format knowledge. The dozens of
+is skipped. Two signs tell the two layouts apart, with no other old-format knowledge:
+
+- a root folder named `Kit Configs`, `Kit Textures` or `Other`, which the Studio format never has;
+- in a referee export with no folder in `Players/`, a root `Refs list.txt`. Such an export keeps
+  its referees' folders at the root. Each one holding a `Common/` looks like an export of its own,
+  which would be `nested_root_ambiguous`, so the old layout is looked for first.
+
+The dozens of
 structure findings the old folders would otherwise earn would only say the same thing badly
 (the converge census of 2026-10-09 ran 55 old exports: each a wall of `export_tag_missing`,
 `shared_folder_orphaned` and `portrait_name_invalid`).
