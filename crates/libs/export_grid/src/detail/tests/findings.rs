@@ -12,7 +12,7 @@ fn many_findings_scroll_inside_a_window_that_stays_on_screen() {
     // A window whose findings fit keeps its size and shows no scroll bar.
     let at = spots(&scene.idle());
     let (_, drawn) = scene.click(at.three);
-    assert_eq!(window_rect(&drawn).height(), 477.0, "a window that fits");
+    assert_eq!(window_rect(&drawn).height(), 457.0, "a window that fits");
 
     // Thirty findings on the label: the window and its buttons stay on screen.
     scene.rows[0].label.messages = (1..=30)

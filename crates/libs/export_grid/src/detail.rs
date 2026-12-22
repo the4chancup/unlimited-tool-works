@@ -37,6 +37,11 @@ const BOX_HEIGHT: f32 = 180.0;
 const BAR_HEIGHT: f32 = 22.0;
 /// The room around the window's body.
 const BODY_MARGIN: i8 = 8;
+/// The room under the top box.
+const BOX_GAP: f32 = 8.0;
+/// The room above and below each path of a cell's `From` and `To`, and above each paragraph of a
+/// finding's text.
+const LINE_GAP: f32 = 2.0;
 /// The room above each finding.
 const FINDING_GAP: f32 = 6.0;
 /// The pin, on a pinned cell and in the window's title bar.
@@ -767,6 +772,8 @@ fn body(
     response: &mut GridResponse,
 ) {
     let visuals = ui.visuals().clone();
+    // The lines stand right under each other; every gap between them is added where it is wanted.
+    ui.spacing_mut().item_spacing.y = 0.0;
     if shown.window.top_box {
         let (top_box, _) =
             ui.allocate_exact_size(vec2(ui.available_width(), BOX_HEIGHT), Sense::hover());
@@ -779,6 +786,7 @@ fn body(
             sources.pictures,
             visuals.weak_text_color(),
         );
+        ui.add_space(BOX_GAP);
     }
     if !cell.place.is_empty() {
         ui.label(RichText::new(&cell.place).monospace());
@@ -805,12 +813,16 @@ fn body(
     if !cell.from.is_empty() {
         ui.label(RichText::new("From").color(visuals.weak_text_color()));
         for path in &cell.from {
+            ui.add_space(LINE_GAP);
             ui.label(RichText::new(path).monospace());
         }
+        ui.add_space(LINE_GAP);
     }
     if let Some(to) = &cell.to {
         ui.label(RichText::new("To").color(visuals.weak_text_color()));
+        ui.add_space(LINE_GAP);
         ui.label(RichText::new(to).monospace());
+        ui.add_space(LINE_GAP);
     }
     for note in &cell.notes {
         ui.label(RichText::new(note));
@@ -827,8 +839,7 @@ fn body(
     // The room the findings may take: what is left below down to the screen's bottom,
     // less the gap, the buttons and the body's lower margin and the frame's stroke.
     let room = ui.ctx().content_rect().bottom() - ui.cursor().min.y;
-    let below = ui.spacing().item_spacing.y
-        + FINDING_GAP
+    let below = FINDING_GAP
         + buttons_height(ui)
         + f32::from(BODY_MARGIN)
         + ui.visuals().window_stroke().width;
@@ -873,8 +884,10 @@ fn body(
                     .iter()
                     .find(|row| row.code == message.code.code)
                 {
-                    ui.label(code_spans(ui, row.when, visuals.text_color()));
-                    ui.label(code_spans(ui, row.effect, visuals.text_color()));
+                    for text in [row.when, row.effect] {
+                        ui.add_space(LINE_GAP);
+                        ui.label(code_spans(ui, text, visuals.text_color()));
+                    }
                 }
             }
         });

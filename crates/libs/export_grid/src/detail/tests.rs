@@ -2018,6 +2018,55 @@ fn a_cells_window_shows_from_to_and_notes_in_order() {
     assert!(drawn.all("To").is_empty(), "no path, no To");
 }
 
+/// Asserts the room between each two texts of `gaps`, the first over the second, within half a
+/// point of its number.
+fn assert_gaps(drawn: &Drawn, gaps: &[(&str, &str, f32)]) {
+    for (over, under, expected) in gaps {
+        let room = drawn.one(under).top() - drawn.one(over).bottom();
+        assert!(
+            (room - expected).abs() <= 0.5,
+            "{room} between {over:?} and {under:?}, not {expected}"
+        );
+    }
+}
+
+#[test]
+fn the_lines_stand_right_under_each_other_but_for_their_own_gaps() {
+    let mut scene = Scene::new();
+    let code = "fmdl_weights_not_normalized";
+    let context = [("count", "16")];
+    let message = finding(code, Severity::Info, folder("Old/Z"), &context);
+    scene.rows = vec![look_row(vec![Cell {
+        from: vec!["Old/A".to_owned(), "Old/B".to_owned()],
+        to: Some("New/C".to_owned()),
+        notes: vec!["A note.".to_owned()],
+        ..cell("p1", "Players/01 - A", vec![message])
+    }])];
+    let drawn = scene.settled();
+    let (_, drawn) = scene.click(drawn.one("p1").center());
+    let under_box = drawn.one("Players/01 - A").top() - top_box(&drawn).bottom();
+    assert!((under_box - 8.0).abs() <= 0.5, "{under_box} under the box");
+    let when = "In PES 2018 to 2021, a vertex's weights sum to neither 255 nor 0.";
+    assert_gaps(
+        &drawn,
+        &[
+            ("Players/01 - A", "Checked", 0.0),
+            ("Checked", "From", 0.0),
+            ("From", "Old/A", 2.0),
+            ("Old/A", "Old/B", 2.0),
+            ("Old/B", "To", 2.0),
+            ("To", "New/C", 2.0),
+            ("New/C", "A note.", 2.0),
+            ("A note.", code, 6.0),
+            (code, "Old/Z", 0.0),
+            ("Old/Z", "count=16", 0.0),
+            ("count=16", when, 2.0),
+            (when, "Nothing to do.", 2.0),
+            ("Nothing to do.", "Open folder", 6.0),
+        ],
+    );
+}
+
 #[test]
 fn a_cells_own_title_names_its_window() {
     let mut scene = Scene::new();
