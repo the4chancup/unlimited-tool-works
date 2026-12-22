@@ -2883,7 +2883,8 @@ the editor exposes them as:
   Both are Player-menu items on the selected player, each a dialog with the folder (typed or
   picked, never guessed: the save does not know which export or folder name a player has), the
   file's text as it will be written, and Write. A `settings.toml` already in the folder is
-  updated in place (`update_toml`: its comments and layout kept, the values the record's),
+  updated in place (`update_toml`: its comments and layout kept, the values the record's, a
+  `star_rating` with a minus kept when the record holds its number),
   since user-facing TOML is edited, never regenerated. `ingame_face.toml` is written whole,
   its values all the record's and its comments the template's, so there is nothing of the
   member's to keep. A `settings.toml` there that does not parse is shown as the error and

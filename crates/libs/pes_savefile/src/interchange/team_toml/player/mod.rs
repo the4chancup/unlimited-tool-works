@@ -254,6 +254,7 @@ fn emit_player(
         &format!("{path}.appearance"),
         &section.appearance,
         AppearanceDocument::Team,
+        false,
     )?;
     Ok(())
 }

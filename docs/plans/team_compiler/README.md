@@ -642,7 +642,9 @@ TC-SAV-23  GIVEN a /co/ export whose players each hold a model and star_rating =
                 (08); slot 09 with fpc_on, skin.dds alone and star_rating = -7; slot 10 without
                 fpc_on, skin.dds alone
            WHEN it is compiled for PES 21
-           THEN the aesthetics patch gives 71405 the star rating 0 and the other five 7
+           THEN the aesthetics patch gives 71405 the star rating 0 and the other five 7;
+           GIVEN instead slot 05's model a .model whose .mtl uses kitN/shirt.dds, or a Common/ model
+                that uses it, linked from his folder, THEN his star rating is 7 too
 ```
 
 **8.36c scope.** What exists of this is in `spec/team_compiler/README.md` "Acceptance", "The

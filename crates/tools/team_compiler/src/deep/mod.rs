@@ -72,6 +72,7 @@ mod materials;
 mod model;
 mod pairings;
 mod portrait;
+mod shown_kit;
 mod texture;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -114,6 +115,7 @@ use materials::{held_common, names_export_file, texture_findings};
 use model::{MaterialRead, ModelKind, fired};
 use pairings::{Pairing, material_finding, pairings, searched_common_mtls, used_names};
 use portrait::{folder_portrait, portrait_conflict, portrait_findings};
+use shown_kit::shows_kit;
 use texture::{SizeRule, signature_extension, texture_finding};
 
 pub(crate) use documents::version_clamped;
@@ -137,13 +139,18 @@ pub(crate) struct ContentPass {
     pub(crate) metal_models: BTreeSet<ScopePath>,
     /// The export path of each pre-Fox `.model` and `.mtl` it parsed, with its materials
     /// (`model::ModelRead::materials`), which a model's `model_material_undefined` compares and
-    /// a `.mtl`'s texture lookup reads. A file that does not parse is not among them.
+    /// a `.mtl`'s texture lookup and `shows_kit` read. A file that does not parse is not among
+    /// them.
     materials: BTreeMap<ScopePath, Vec<MaterialRead>>,
     /// The texture paths each FMDL it parsed has its meshes use, by export path
     /// (`model::ModelRead::used_textures`), which the texture-must-exist check
-    /// (`model_textures::model_texture_messages`) looks up. A file that does not parse is
-    /// not among them.
+    /// (`model_textures::model_texture_messages`) looks up and `shows_kit` reads. A file that
+    /// does not parse is not among them.
     pub(crate) used_textures: BTreeMap<ScopePath, Vec<fmdl::ops::paths::TexturePath>>,
+    /// The export paths of the model folders, players' and shared, that show the team's kit
+    /// (`shown_kit::shows_kit`), from which planning decides the star rating of a player whose
+    /// body is hidden (`plan::patch::patch_team`).
+    pub(crate) shows_kit: BTreeSet<ScopePath>,
     /// The export paths of the FMDLs it dropped on a PES 15-17 run because every mesh of them
     /// is hidden (`model_hidden_dropped`), which a `.common` link naming one is dropped with
     /// (`hidden_link_findings`).
@@ -175,14 +182,15 @@ impl ContentPass {
     }
 
     /// `other`'s findings after this pass's, and its weighted models, metal models, texture
-    /// paths, settings and VRAM sizes with this pass's. Its material names and hidden models are
-    /// not carried: they are read on a `Common/` file's own pass before it is appended, and on no
-    /// merged pass.
+    /// paths, folders showing the kit, settings and VRAM sizes with this pass's. Its material
+    /// names and hidden models are not carried: they are read on a `Common/` file's own pass
+    /// before it is appended, and on no merged pass.
     fn append(&mut self, other: ContentPass) {
         self.findings.extend(other.findings);
         self.hand_weighted.extend(other.hand_weighted);
         self.metal_models.extend(other.metal_models);
         self.used_textures.extend(other.used_textures);
+        self.shows_kit.extend(other.shows_kit);
         self.settings.extend(other.settings);
         self.settings_refused.extend(other.settings_refused);
         self.vram.extend(other.vram);
@@ -191,8 +199,9 @@ impl ContentPass {
 
 /// The `Common/` files the deep pass keeps, which a model's `.mtl` search looks among, with the
 /// materials of those that are parsed pre-Fox models and material sets
-/// (`ContentPass::materials`), and the textures the team's Common output will hold, which a
-/// pre-Fox `.mtl`'s Common path may name (`materials::supply`).
+/// (`ContentPass::materials`), the texture paths the FMDLs among them use, and the textures the
+/// team's Common output will hold, which a pre-Fox `.mtl`'s Common path may name
+/// (`materials::supply`).
 #[derive(Debug, Default)]
 struct KeptCommon {
     /// The kept files, in `Common/`'s order.
@@ -201,6 +210,9 @@ struct KeptCommon {
     /// export path. A `.mtl` the texture findings drop later leaves its materials here;
     /// they are read only through a pairing, which takes its `.mtl` from the kept files.
     materials: BTreeMap<ScopePath, Vec<MaterialRead>>,
+    /// The texture paths the meshes of each kept FMDL use, by export path
+    /// (`ContentPass::used_textures`).
+    used_textures: BTreeMap<ScopePath, Vec<fmdl::ops::paths::TexturePath>>,
     /// The stems, folded, of the kept textures, which the export's Common textures task packs,
     /// each kit set's member under its set's `kitN` reference key too (`kit_lookup_keys`).
     texture_stems: BTreeSet<String>,
@@ -416,6 +428,11 @@ pub(crate) fn content_findings(
             kept_common
                 .materials
                 .insert(file.path.clone(), read.clone());
+        }
+        if let Some(used) = pass.used_textures.get(&file.path) {
+            kept_common
+                .used_textures
+                .insert(file.path.clone(), used.clone());
         }
     }
     // A subfolder's textures are packed under its own path, which no player's paths name.
@@ -1086,7 +1103,8 @@ struct ReadFolder<'a> {
 /// a `Common/` `.mtl` a link pairs with, against `Common/`'s textures, right after the link's
 /// (once per folder); and for a player folder's `.common` link whose target the pass dropped as
 /// hidden, its `model_hidden_dropped` at its place (`hidden_link_finding`); with the models
-/// among them that carry hand weights and the materials of the pre-Fox ones. The files are
+/// among them that carry hand weights, the materials of the pre-Fox ones and whether the folder
+/// shows the team's kit (`shows_kit`). The files are
 /// read and checked in parallel, each worker holding one file, and
 /// the models' materials compared after, from what each read kept.
 ///
@@ -1359,6 +1377,9 @@ fn folder_findings(
         pass.findings.extend(material_finding(
             pairing, folder, common, &materials, &scope,
         ));
+    }
+    if shows_kit(read, &pass.used_textures, &pairings, &materials, common) {
+        pass.shows_kit.insert(folder.clone());
     }
     let xml_dif = xmls.iter().any(|(_, outcome)| {
         outcome.parsed.as_ref().is_some_and(|xml| {
@@ -2000,6 +2021,7 @@ fn file_outcome(
         metal_models,
         materials,
         used_textures,
+        shows_kit: BTreeSet::new(),
         hidden_models,
         settings: BTreeMap::new(),
         settings_refused: BTreeSet::new(),
@@ -3390,7 +3412,7 @@ mod tests {
 
     /// The card head's material set with one material per entry of `materials`, each the card
     /// material renamed, its one sampler repeated once per path it names.
-    fn materials_naming(materials: &[(&str, &[&str])]) -> Vec<u8> {
+    pub(super) fn materials_naming(materials: &[(&str, &[&str])]) -> Vec<u8> {
         use pes_model::format::mtl::{MaterialEntry, MaterialSet};
         let mut set = MaterialSet::read(&card_materials()).unwrap();
         let card = set.materials[0].clone();

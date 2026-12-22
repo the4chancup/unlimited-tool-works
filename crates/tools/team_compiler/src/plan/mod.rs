@@ -1082,6 +1082,10 @@ pub(crate) struct ExportToPlan {
     /// (`deep::ContentPass::metal_models`): a model folder one of whose pre-Fox packages
     /// converts one of them gets the template environment map (`ModelFolder::environment_map`).
     pub(crate) metal_models: BTreeSet<ScopePath>,
+    /// The export paths of its model folders showing the team's kit, as the deep pass found
+    /// them (`deep::ContentPass::shows_kit`), which the star rating of a player with `fpc_on`
+    /// depends on (`patch::loses_star_rating`).
+    pub(crate) shows_kit: BTreeSet<ScopePath>,
     /// Each player folder's settings, its `settings.toml` joined with its
     /// `ingame_face.toml`'s keys, by folder path, as the deep pass found them
     /// (`deep::ContentPass::settings`): the compiled players' patch entries resolve from
@@ -1134,6 +1138,7 @@ pub(crate) fn plan_run(
         shared_ids: installed_ids,
         hand_weighted,
         metal_models,
+        shows_kit,
         settings: mut player_settings,
         settings_refused,
         collar,
@@ -1480,6 +1485,7 @@ pub(crate) fn plan_run(
                 export.team_name.as_str(),
                 export.root.write_names,
                 version,
+                &shows_kit,
             ) {
                 patch_teams.push(patch::PlannedPatchTeam { team, rows });
             }

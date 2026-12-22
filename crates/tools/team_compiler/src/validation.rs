@@ -93,6 +93,10 @@ pub(crate) struct CheckedSource {
     /// (`deep::ContentPass::metal_models`), which planning reads for the template environment
     /// map on PES 15-17; empty when the deep pass did not run. Read only beside `resolved`.
     pub(crate) metal_models: BTreeSet<ScopePath>,
+    /// The export paths of the model folders the deep pass found showing the team's kit
+    /// (`deep::ContentPass::shows_kit`), which planning reads for the star rating of a player
+    /// whose body is hidden; empty when the deep pass did not run. Read only beside `resolved`.
+    pub(crate) shows_kit: BTreeSet<ScopePath>,
     /// The collar the export keeps of its `Collars/` files, with the stock collar it replaces
     /// (`claim_collars`). Read only beside `resolved`.
     pub(crate) collar: Option<(FileDescriptor, u8)>,
@@ -442,6 +446,7 @@ fn check_source(
     // again, so they drop, cascade and pass through as the structure pass's own do.
     let mut hand_weighted = BTreeSet::new();
     let mut metal_models = BTreeSet::new();
+    let mut shows_kit = BTreeSet::new();
     let mut settings = BTreeMap::new();
     let mut settings_refused = BTreeSet::new();
     let mut vram = None;
@@ -456,6 +461,7 @@ fn check_source(
         );
         hand_weighted = pass.hand_weighted;
         metal_models = pass.metal_models;
+        shows_kit = pass.shows_kit;
         settings = pass.settings;
         settings_refused = pass.settings_refused;
         vram = Some(pass.vram);
@@ -582,6 +588,7 @@ fn check_source(
         notes,
         hand_weighted,
         metal_models,
+        shows_kit,
         collar: None,
         settings,
         settings_refused,
@@ -611,6 +618,7 @@ fn skipped(
         notes: None,
         hand_weighted: BTreeSet::new(),
         metal_models: BTreeSet::new(),
+        shows_kit: BTreeSet::new(),
         collar: None,
         settings: BTreeMap::new(),
         settings_refused: BTreeSet::new(),
@@ -2211,6 +2219,7 @@ mod tests {
             notes: None,
             hand_weighted: BTreeSet::new(),
             metal_models: BTreeSet::new(),
+            shows_kit: BTreeSet::new(),
             collar: None,
             settings: BTreeMap::new(),
             settings_refused: BTreeSet::new(),
@@ -2278,6 +2287,7 @@ mod tests {
             notes: None,
             hand_weighted: BTreeSet::new(),
             metal_models: BTreeSet::new(),
+            shows_kit: BTreeSet::new(),
             collar: None,
             settings: BTreeMap::new(),
             settings_refused: BTreeSet::new(),

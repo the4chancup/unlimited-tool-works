@@ -169,6 +169,12 @@ An empty file `fpc_on` in a player's folder hides his body, so that his own mode
 Every kit config of the team then gets the values this needs. `compile` never takes them out
 again: when the team stops using FPC, change them in the kit configs yourself.
 
+Such a player shows the team's kit only if one of his models uses a texture that changes with it
+(`kitN` or `team_kit`). When none does, `compile` writes his star rating as 0, so that the
+pre-match screen, where members look at a kit while picking one, is more likely to show a
+teammate who wears it. To keep his rating, put a minus before it in his `settings.toml`
+(`star_rating = -7`), but only on special occasions. The star rating exists from PES 2019 on.
+
 **Referees**
 
 A `refs` export holds its referees in `Players`, with the same shared folders as a team's. Its

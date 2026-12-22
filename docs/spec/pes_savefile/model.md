@@ -224,7 +224,10 @@ pub enum SettingKey { BootsId, GlovesId, SkinColor, IrisColor, NeckLength,
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct PlayerSettings { pub name: Option<NameSetting>, pub shirt_name: Option<String>,
                             pub boots_id: Option<u8>, pub gloves_id: Option<u8>,
-                            pub appearance: AppearanceSettings }
+                            pub appearance: AppearanceSettings,
+                            /// `star_rating` is written with a minus (`-7`), which the Compiler
+                            /// reads; its number alone is in `appearance`.
+                            pub star_rating_kept: bool }
 
 impl PlayerSettings {
     /// Parses a file: unknown keys and tables, wrong types, out-of-range values and unknown
@@ -266,7 +269,8 @@ impl PlayerSettings {
     /// fields are plain data).
     pub fn to_toml(&self) -> Result<String, SettingsError>;
     /// Edits an existing document in place (`toml_edit`, comments preserved), setting the
-    /// `Some` keys and leaving everything else as the user wrote it. `WrongType` when a
+    /// `Some` keys and leaving everything else as the user wrote it, the minus of a
+    /// `star_rating` whose number does not change included. `WrongType` when a
     /// table position holds a non-table (never a panic on a user's file).
     pub fn update_toml(&self, document: &mut toml_edit::DocumentMut) -> Result<(), SettingsError>;
 }
