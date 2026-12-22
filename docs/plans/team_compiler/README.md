@@ -619,17 +619,26 @@ TC-TEX-26  GIVEN a player folder whose model uses `body`, holding a red 1024x102
            WHEN it is compiled for PES 21
            THEN the written texture's level 2 is green, levels 5 to 10 blue and the others red, and neither `_mip` file
                 is written as a texture of its own; GIVEN body.dds with yellow lower levels in place of body.png
-                THEN its levels 1, 3 and 4 are its top level's color
+                THEN its levels 1, 3 and 4 are its top level's color; GIVEN a 2x2 body_mip2.png THEN no size finding
+                names it and level 2 is its color; GIVEN a one-level body.dds of 300x300, there or in Common/ with a
+                link to it, THEN texture_not_pow2 is reported on it, and not on one of 256x256; GIVEN a body_mip2.dds
+                cut short THEN folder_pack_failed names it, not body.png
 TC-TEX-27  GIVEN a 256x256 body.png beside body_mip7-9.png; body_mip2.png and body_mip1-3.png beside a body.png; and
                 body_mip0.png beside a body.png
            WHEN each export is compiled
            THEN the first reports texture_mip_level_missing and gets its levels 7 and 8 from the file, the second reports
-                texture_mip_overlap, the third texture_mip_invalid; a lone body_mip2.png reports nothing
+                texture_mip_overlap, the third texture_mip_invalid; a lone body_mip2.png reports nothing; GIVEN the
+                third with a body_mip0.png of 100x60 THEN texture_not_pow2 is reported on it too, and GIVEN
+                pass_through on THEN body_mip0.png is written as a texture of its own and gives body none of its levels
 TC-TEX-28  GIVEN an opaque 1024x1024 body_mips_alpha255-255-127-0.png, which the model uses as `body`
            WHEN it is compiled for PES 21
            THEN the written texture is BC3, its levels 0 and 1 opaque, level 2 at half alpha, level 3 and below
-                transparent; GIVEN body_mips_alpha255-300.png, or such a list on the model's normal map, THEN
-                texture_mip_invalid is reported
+                transparent, and for PES 17 the DDS written has the same levels; GIVEN body_mips_alpha255-0.png in
+                Common/ THEN the body written there is faded too, and in Common/jessie/ the model a `.common` link names
+                finds it; GIVEN a texture transparent in part THEN the list multiplies each pixel's own alpha; GIVEN
+                body_mip1.png beside body_mips_alpha255-0.png THEN level 1 is that image, not faded; GIVEN
+                body_mips_alpha255-300.png, or such a list on the model's normal map, THEN texture_mip_invalid is
+                reported, and with pass_through on the first is written under its whole name
 TC-TEX-29  GIVEN a player whose `.common` link names Common/jessie/body.png, with a green body_mip2.png and an
                 arms_mip2.png beside the target
            WHEN it is compiled for PES 21
