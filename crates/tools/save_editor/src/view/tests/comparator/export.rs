@@ -290,11 +290,9 @@ fn another_save_resets_the_team_filter() {
         "the filter reset"
     );
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let nodes = comparator_nodes(&pairs);
     assert_eq!(
-        comparator_nodes(&pairs)
-            .iter()
-            .find(|node| node.role() == Role::ComboBox)
-            .and_then(|combo| combo.value()),
+        team_combo(&nodes).value(),
         Some("All teams"),
         "the combo reads All teams"
     );

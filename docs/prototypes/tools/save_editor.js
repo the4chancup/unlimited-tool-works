@@ -10212,13 +10212,13 @@ const IX_NOTE_TEXT = Object.fromEntries(BUILD_HELP.chapters
   .map(message => [message.code, message.when + " " + message.effect]));
 // Each code's heading in the dialog, saying what happened to what is listed
 // under it; the catalog's text above is the heading's tooltip. In the order
-// drawn: a whole player skipped first, a value merely lowered last.
+// drawn: a whole player skipped first, a value merely changed last.
 const IX_NOTE_HEAD = [
   ["import_slot_empty", v => "Skipped: the team has no player in these places"],
   ["import_key_not_in_version", v => "Left out: PES 20" + v + " has no place for these"],
   ["import_value_not_encodable", v => "Turned off: PES 20" + v + " lacks these"],
   ["import_text_cropped", v => "Shortened to fit PES 20" + v],
-  ["import_value_capped", v => "Lowered to fit PES 20" + v],
+  ["import_value_capped", v => "Changed to fit PES 20" + v],
 ];
 // A value the notes carry as the views show it: a TOML string without its
 // quotes and capitalized ("custom" → Custom), a number as it is.

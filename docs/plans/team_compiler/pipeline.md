@@ -150,14 +150,28 @@ What exists of this is in `spec/team_compiler/pipeline.md` "6. Post-processing".
   startup, on window focus, whenever a relevant setting changes (`pes_folder_path`,
   `pes_version`, CPK names, `multicpk_mode`), and whenever the PES process poll changes state.
 
-  Results show on the Compile button as a warning badge with the reason in the tooltip and a
-  line in the run strip: *"PES 2019 is running: close it before compiling"* / *"The download
-  folder needs administrator rights"* with a **Relaunch as administrator** action (the
-  `elevation` lib).
+  Results show as a warning badge beside the Compile button, its tooltip giving the reason and
+  the remedy. The button stays enabled, since the user may close PES during the compile.
+- **A game folder that needs administrator rights**: the click that would write there asks for
+  them. Windows' permission prompt opens before anything is read, because a compile done first
+  would be lost to the restart. On Yes the app restarts as administrator, and the new window
+  carries on with the click. There is no **Relaunch as administrator** button: nobody restarts
+  the app for its own sake, so it would only be a second thing to click before Compile.
 
-  The button stays enabled, since the user may close PES during the compile. The exception is
-  the elevation case: compiling first would waste the run (relaunching loses it), so the click
-  prompts for elevation up front.
+  | Click | On Yes, the new window | On No |
+  |---|---|---|
+  | Compile | starts the compile | compiles to the output folder |
+  | Compile for sideloading | starts the compile | nothing, since `livecpk` is in the game folder and has no other place |
+  | Upgrade DpFileList | opens the upgrade's dialog | nothing |
+
+  The new window compiles what the click asked for: the same output mode, and one export alone
+  after Compile only this export. It stays open at the end, unless `quick_compile.bat` started
+  the run with `quick_compile_close_on_success` on.
+
+  A restart closes the window, so when a tool would hold the close (unsaved work, a run in
+  flight), no prompt opens and nothing starts. The log's last line says what to do:
+  `Error - Writing to the game folder needs the app restarted as administrator. Save or finish
+  your work in the Save editor first, then try again`.
 - **A game that needs administrator rights**: Windows refuses a plain start of a PES exe set to
   "Run as administrator". The app then relaunches itself as administrator, and the new window
   starts the game. The member answers one permission prompt, and later starts from that window ask
@@ -272,11 +286,11 @@ What exists of this is in `spec/team_compiler/pipeline.md` "Resolved decisions a
 Resolved decisions:
 
 - **Teams list: embedded upstream, one working copy in the data directory.** `data/teams_list.txt`
-  is edited by the grid's ID cell and by the updater's merge (see the core plan's
-  "Self-update"). We do this, not Red's loose file beside the exe, because the grid writes into
-  the list, which makes it user data: it must follow the settings file into the user config
-  directory when that mode is chosen, or a replaced program folder loses the user's ID
-  assignments. And a single on-disk file leaves nothing for a user to edit by mistake.
+  is edited by the grid's ID cell, the Save editor's Export teams list and the updater's merge
+  (see the core plan's "Self-update"). We do this, not Red's loose file beside the exe, because
+  the grid writes into the list, which makes it user data: it must follow the settings file into
+  the user config directory when that mode is chosen, or a replaced program folder loses the
+  user's ID assignments. And a single on-disk file leaves nothing for a user to edit by mistake.
 
   **Writes are best-effort, never elevated**: when the data directory is not writable (the
   typical case is a portable install unpacked under Program Files), an ID typed into the ID
@@ -305,10 +319,10 @@ phase that owns them):
   player task reads and converts its parts itself today; the ordering of Fox's Common textures is
   settled above).
 - **`teams_list.txt` contract.** Still open: atomic writes and concurrency between the grid's
-  ID-cell write, the updater merge and the savefile import. Callers own I/O. Two write the file
-  so far: `compile` only creates a missing one, and the grid's ID cell replaces it whole
-  through a temporary file beside it. The question opens with the update merge of Release
-  0.1.0.
+  ID-cell write, the updater merge and the Save editor's Export teams list. Callers own I/O.
+  Three write the file so far: `compile` only creates a missing one, and the ID cell and the Save
+  editor each replace it whole through a temporary file beside it. The question opens with the
+  update merge of Release 0.1.0.
 - **Run-result semantics.** Define separate compile and deployment outcome types so scoped errors,
   `pass_through`, failed moves, and failed savefile writes map predictably to GUI state and CLI exit
   codes. The exit codes are fixed (`spec/team_compiler/settings.md` "CLI"): deployment adds

@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 #[cfg(test)]
 use crossbeam_channel::Receiver;
 use export_grid::{CellKey, Row};
+use pes_version::PesVersion;
 use studio_core::{
     CommandRun, EventLines, LogLine, Message, PipelineEvent, PipelineEventEnvelope, Polled,
     RunningPes, Severity, ToolContext, elapsed_text,
@@ -54,6 +55,25 @@ enum CompileEnd {
     Cancelled,
 }
 
+/// The game a compile is for: its PES version and the folder it is installed in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Game {
+    pub(crate) version: PesVersion,
+    pub(crate) folder: PathBuf,
+}
+
+impl Game {
+    /// The game `ctx`'s settings name: the selected version and the folder it is
+    /// installed in (`CommonSettings::pes_folder` resolves per version).
+    pub(crate) fn of(ctx: &ToolContext) -> Game {
+        let common = ctx.common();
+        Game {
+            version: common.pes_version,
+            folder: common.pes_folder(),
+        }
+    }
+}
+
 /// What a compile has reported for the run strip, the toolbar's line beside the Compile
 /// button: kept until the next compile starts, whatever runs in between.
 struct CompileStrip {
@@ -61,6 +81,9 @@ struct CompileStrip {
     started: Instant,
     /// The mode the compile runs in.
     mode: cli::Mode,
+    /// The game the compile is for, kept from its start so its end names the same one
+    /// whatever the settings say by then.
+    game: Game,
     /// The latest `StageChanged`'s stage.
     stage: Option<String>,
     metrics: Option<Metrics>,
@@ -73,11 +96,12 @@ struct CompileStrip {
 }
 
 impl CompileStrip {
-    /// A compile in `mode`, started at `started`, that has reported nothing yet.
-    fn new(mode: cli::Mode, started: Instant) -> CompileStrip {
+    /// A compile in `mode` for `game`, started at `started`, that has reported nothing yet.
+    fn new(mode: cli::Mode, game: Game, started: Instant) -> CompileStrip {
         CompileStrip {
             started,
             mode,
+            game,
             stage: None,
             metrics: None,
             progress: None,
@@ -86,12 +110,8 @@ impl CompileStrip {
         }
     }
 
-    /// Keeps what `event` reports for the strip, while the compile runs: once it has ended,
-    /// the events of the DpFileList upgrade that may follow are not its.
+    /// Keeps what `event` reports for the strip.
     fn take(&mut self, event: &PipelineEvent) {
-        if self.end.is_some() {
-            return;
-        }
         match event {
             PipelineEvent::StageChanged { stage } => self.stage = Some(stage.clone()),
             PipelineEvent::MetricsUpdated {
@@ -208,10 +228,10 @@ pub(crate) struct RunLog {
     dpfl: Dpfl,
     /// The latest compile's figures for the run strip; `None` before any compile.
     compile: Option<CompileStrip>,
-    /// The mode of the compile the run that last ended was, `None` when that run was
-    /// not a compile; `poll` sets it at each run's end. The strip cannot say this: an
-    /// upgrade keeps the last compile's, its end already kept.
-    ended_compile: Option<cli::Mode>,
+    /// The mode of the compile the run that last ended was and the game it was for,
+    /// `None` when that run was not a compile; `poll` sets it at each run's end. The
+    /// strip cannot say this: an upgrade keeps the last compile's, its end already kept.
+    ended_compile: Option<(cli::Mode, Game)>,
     /// The compile's outcomes over the grid's cells ([`crate::run_cells`]): cleared
     /// when a compile starts, kept once it ends having written files, and cleared
     /// after a run that wrote nothing ([`Self::clear_cells`]).
@@ -250,7 +270,7 @@ impl RunLog {
         // when the list still is not the official one, and the check after the run sets it.
         // A fresh formatter: export ids restart with each run.
         self.formatter = EventLines::new();
-        self.compile = Some(CompileStrip::new(mode, Instant::now()));
+        self.compile = Some(CompileStrip::new(mode, Game::of(ctx), Instant::now()));
         self.run_cells.reset();
         let mode = cli::mode_name(mode);
         let matches = cli::command()
@@ -351,7 +371,7 @@ impl RunLog {
                         } else {
                             CompileEnd::Finished(now.saturating_duration_since(compile.started))
                         });
-                        Some(compile.mode)
+                        Some((compile.mode, compile.game.clone()))
                     }
                     _ => None,
                 };
@@ -378,11 +398,11 @@ impl RunLog {
         self.compile.as_ref().and_then(CompileStrip::run_line)
     }
 
-    /// The mode of the compile the run that last ended was, `None` when that run was
-    /// not a compile (the DpFileList upgrade) or none has ended: for the tick that
-    /// saw the end, before the next run starts.
-    pub(crate) fn ended_compile_mode(&self) -> Option<cli::Mode> {
-        self.ended_compile
+    /// The mode of the compile the run that last ended was and the game it was for,
+    /// `None` when that run was not a compile (the DpFileList upgrade) or none has
+    /// ended: for the tick that saw the end, before the next run starts.
+    pub(crate) fn ended_compile(&self) -> Option<(cli::Mode, Game)> {
+        self.ended_compile.clone()
     }
 
     /// While a compile runs: its latest `Progress` as `(processed, total)`, `None` before
@@ -527,11 +547,10 @@ impl RunLog {
         self.run_cells.place(check.layouts());
     }
 
-    /// Places again the compile's cell events a check's layouts did not name,
-    /// through `check`'s row layouts: a check's rows are the first layouts an
-    /// export the last check never saw gets.
+    /// Places all of the compile's cell events again through the row layouts of
+    /// `check`, the check after the run ([`RunCells::place_again`]).
     pub(crate) fn place_cells_again(&mut self, check: &LiveCheck) {
-        self.run_cells.place_unplaced(check.layouts());
+        self.run_cells.place_again(check.layouts());
     }
 
     /// Whether the run that ended keeps its cells' outcomes: it wrote files.
@@ -616,10 +635,25 @@ impl RunLog {
             run: Some(run),
             cancel: Some(Arc::default()),
             dpfl: Dpfl::Official,
-            compile: Some(CompileStrip::new(mode, Instant::now())),
+            compile: Some(CompileStrip::new(
+                mode,
+                Game::of(&context()),
+                Instant::now(),
+            )),
             ended_compile: None,
             run_cells: RunCells::default(),
         }
+    }
+
+    /// `self`'s compile aimed at the game `ctx` names, as `start_compile` would have
+    /// kept it: `in_flight`'s own is its test context's, and a run-end test's compile
+    /// is for the context the tool ticks with.
+    #[cfg(test)]
+    pub(crate) fn for_game(mut self, ctx: &ToolContext) -> RunLog {
+        if let Some(compile) = &mut self.compile {
+            compile.game = Game::of(ctx);
+        }
+        self
     }
 
     /// `in_flight` as the DpFileList upgrade `start_upgrade` runs after a compile: no
@@ -653,7 +687,7 @@ impl RunLog {
     /// compile has ended, with no run in flight.
     #[cfg(test)]
     pub(crate) fn compiled(mode: cli::Mode, elapsed: Duration, files: usize, bytes: u64) -> RunLog {
-        let mut compile = CompileStrip::new(mode, Instant::now());
+        let mut compile = CompileStrip::new(mode, Game::of(&context()), Instant::now());
         compile.written = Some((files, bytes));
         compile.end = Some(CompileEnd::Finished(elapsed));
         RunLog {
@@ -724,7 +758,7 @@ mod tests {
 
     use super::*;
     use crate::Tool;
-    use crate::testing::{install_pes, poll_until_done, sandbox, tool_context};
+    use crate::testing::{install_pes, poll_until_done, sandbox, scratch, tool_context};
 
     /// The lines of a clean compile of the sandbox's tracer export, installed into its PES
     /// folder (`install_pes`), up to `patch_written`, whose path `tracer_lines` fills in.
@@ -861,6 +895,43 @@ mod tests {
     }
 
     #[test]
+    fn an_upgrade_after_a_cancelled_compile_has_neither_its_cancel_nor_its_cancel_line() {
+        let temp = scratch("gui_run_upgrade_after_cancel");
+        let root = temp.path();
+        install_pes(root);
+        let cancel = Arc::new(RunCancel::default());
+        let compile = Arc::clone(&cancel);
+        cancel.cancel();
+        let run = CommandRun::start(&context(), move |_| {
+            compile.stop_run();
+            Ok(1)
+        });
+        let mut log = RunLog {
+            run: Some(run),
+            cancel: Some(cancel),
+            ..RunLog::default()
+        };
+        finish(&mut log);
+        let compile_lines = [
+            "Info - Run finished with exit code 1",
+            "Warning - The run was cancelled",
+        ];
+        assert_eq!(log.texts(), compile_lines, "premise");
+
+        let download = root.join("PES/download");
+        log.start_upgrade(download, BTreeSet::new(), &tool_context(root, ""));
+        assert!(!log.can_cancel(), "an upgrade has no Cancel");
+        finish(&mut log);
+        let texts = log.texts();
+        assert_eq!(texts[..2], compile_lines, "the compile's lines stay");
+        assert_eq!(
+            texts.last().map(String::as_str),
+            Some("Info - Run finished with exit code 0"),
+            "{texts:?}"
+        );
+    }
+
+    #[test]
     fn the_tool_ticks_its_run_to_the_end() {
         let temp = sandbox("gui_run_tool_tick");
         let root = temp.path();
@@ -888,7 +959,11 @@ mod tests {
     /// what the strip reads is fed by hand.
     fn compiling_since(start: Instant) -> RunLog {
         RunLog {
-            compile: Some(CompileStrip::new(cli::Mode::Normal, start)),
+            compile: Some(CompileStrip::new(
+                cli::Mode::Normal,
+                Game::of(&context()),
+                start,
+            )),
             ..RunLog::default()
         }
     }
@@ -905,6 +980,12 @@ mod tests {
             }],
         );
         assert_eq!(log.live_line(at(3)).unwrap(), "Processing · 00:03");
+        drain(
+            &mut log,
+            [PipelineEvent::StageChanged {
+                stage: "Packing the CPKs".to_owned(),
+            }],
+        );
 
         drain(
             &mut log,
@@ -916,11 +997,11 @@ mod tests {
         );
         assert_eq!(
             log.live_line(at(72)).unwrap(),
-            "Processing · 01:12 · 592 files written (307 MB) · 310 MB of system memory in use"
+            "Packing the CPKs · 01:12 · 592 files written (307 MB) · 310 MB of system memory in use"
         );
         assert_eq!(
             log.live_line(at(3725)).unwrap(),
-            "Processing · 62:05 · 592 files written (307 MB) · 310 MB of system memory in use"
+            "Packing the CPKs · 62:05 · 592 files written (307 MB) · 310 MB of system memory in use"
         );
 
         // One file, and half a MB rounded up.
@@ -934,8 +1015,9 @@ mod tests {
         );
         assert_eq!(
             log.live_line(at(3)).unwrap(),
-            "Processing · 00:03 · 1 file written (1 MB) · 0 MB of system memory in use"
+            "Packing the CPKs · 00:03 · 1 file written (1 MB) · 0 MB of system memory in use"
         );
+        assert_eq!(files_written(0, 0), "0 files written (0 MB)");
     }
 
     /// The `Complete` of a compile that wrote 1184 files holding 641,728,512 bytes (612 MB).
@@ -986,7 +1068,7 @@ mod tests {
         let mut log = RunLog {
             run: Some(run),
             cancel: Some(cancel),
-            compile: Some(CompileStrip::new(mode, start)),
+            compile: Some(CompileStrip::new(mode, Game::of(&context()), start)),
             ..RunLog::default()
         };
         poll_until_done(|| {
@@ -1036,9 +1118,10 @@ mod tests {
             ],
         );
         log.compile.as_mut().unwrap().end = Some(CompileEnd::Finished(Duration::from_secs(42)));
-        assert!(
-            log.run_line().is_some(),
-            "premise: the first compile's line"
+        assert_eq!(
+            log.run_line().as_deref(),
+            Some("Compile finished in 00:42 · 1184 files written (612 MB)"),
+            "the first compile's line, from its `Complete` alone"
         );
 
         // A compile the command line refuses before it compiles: it sends nothing.
@@ -1071,24 +1154,10 @@ mod tests {
         let line = "Compile finished in 00:42 · 1184 files written (612 MB)";
         assert_eq!(log.run_line().as_deref(), Some(line), "premise");
 
-        // The upgrade's own events, then its end: neither is the compile's.
-        drain(
-            &mut log,
-            [
-                PipelineEvent::StageChanged {
-                    stage: "Processing".to_owned(),
-                },
-                PipelineEvent::Complete {
-                    success: true,
-                    files_written: 1,
-                    bytes_written: 2,
-                    skipped_exports: 0,
-                    skipped_folders: 0,
-                    duplicates: 0,
-                    folders_with_errors: 0,
-                },
-            ],
-        );
+        // The upgrade in flight is no compile, whatever the strip keeps of the last one.
+        let now = Instant::now();
+        assert_eq!(log.live_line(now), None);
+        assert_eq!(log.compile_activity(now), None);
         release.send(()).unwrap();
         finish(&mut log);
         assert_eq!(log.run_line().as_deref(), Some(line));

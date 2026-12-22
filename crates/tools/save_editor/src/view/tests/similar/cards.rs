@@ -53,11 +53,13 @@ fn com(view: &SaveView, id: u32, at: usize) -> bool {
 
 /// The AccessKit id of `pairs`' CheckBox labeled `label`.
 fn checkbox_id(pairs: &[(accesskit::NodeId, accesskit::Node)], label: &str) -> accesskit::NodeId {
-    pairs
-        .iter()
-        .find(|(_, node)| node.role() == Role::CheckBox && node.label() == Some(label))
-        .map(|(id, _)| *id)
-        .unwrap_or_else(|| panic!("the {label} checkbox"))
+    only_pair(
+        pairs,
+        |node| node.role() == Role::CheckBox && node.label() == Some(label),
+        &format!("the {label} checkbox"),
+    )
+    .map(|(id, _)| id)
+    .unwrap_or_else(|| panic!("the {label} checkbox"))
 }
 
 // A card only some of a group's players hold shows the checkbox's mixed

@@ -562,6 +562,7 @@ fn a_rows_log_lines_are_its_findings_once_each_acting_for_their_first_cell() {
     assert!(cells.iter().all(|cell| cell.row == row.key));
 }
 
+// TC-GUI-09
 #[test]
 fn a_resting_pointer_opens_the_cells_window_after_the_delay_and_it_follows_at_once() {
     let mut scene = Scene::new();

@@ -592,7 +592,7 @@ pub struct AestheticsExportDraft {
     pub team_name: Option<TeamName>,          // None: the stem has no token (team_name_unknown, empty name)
     pub coverage: Option<ExportCoverage>,     // None: a team export's second word is neither tag (export_tag_missing)
     pub root_files: Vec<FileDescriptor>,      // files directly at the root
-    pub root_folders: Vec<vtree::ScopePath>,  // root folders that are no content folder (`wrapper/`)
+    pub root_folders: Vec<FolderDraft>,       // root folders that are no content folder (`wrapper/`), every file below each
     pub stray_files: Vec<FileDescriptor>,     // files directly in Players/, Kits/, Faces/, Boots/, Gloves/
     pub players: Vec<FolderDraft>,
     pub faces: Vec<FolderDraft>,

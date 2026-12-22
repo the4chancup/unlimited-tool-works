@@ -22768,3 +22768,39 @@ clicks, but that takes two prompts, one for the game and one for the app. Window
 dragged from Explorer onto a window running as administrator, a loss the maintainer accepts;
 no tool takes dropped files yet. Unsaved work is the exception because a relaunch closes the window.
 Plan: `team_compiler/pipeline.md` "6. Post-processing" edited; worklog item `relaunchadmin`.
+
+## 2026-12-22 — team_compiler — the game started after a compile is the one the compile was for, and a failed start keeps the window open
+Decision: with `run_pes` on, a compile's end starts the PES version and game folder the compile
+started with, whatever the version selector says by then. When that start fails, its error is in
+the log and the window stays open, even with `quick_compile_close_on_success` on.
+Why: another version can be picked while a compile runs, and starting that one opens a game whose
+CPK the compile never touched. A quick compile that closed its window after a failed start took
+the error with it, so the member saw neither the game nor the reason.
+Plan: `docs/spec/team_compiler/pipeline.md` "6. Post-processing" edited, scenario TC-GUI-37 added;
+worklog item `s1runpesfix`.
+
+## 2026-12-22 — team_compiler — the click that needs administrator rights asks for them, with no Relaunch button
+Decision: when the game folder can be written only as administrator, Compile, Compile for sideloading
+and Upgrade DpFileList each open Windows' permission prompt first. On Yes the app restarts as
+administrator and the new window carries on with the click. On No, Compile compiles to the output
+folder and the other two do nothing. While a tool holds unsaved work, nothing starts and the log
+names the tool. The plan's **Relaunch as administrator** action and its line in the run strip are
+dropped, and the warning badge beside Compile now shows in the sideload mode too.
+Why: the default PES folder is under `Program Files`, so a member who kept it meets this at their
+first compile. A button would make them find it, click it, answer the prompt and then click Compile again,
+where the click on Compile alone says what they want. The strip's line repeated the badge's tooltip.
+Sideloading writes to the same game folder, and with nowhere else to write it would fail only at the
+end of the run.
+Plan: `team_compiler/pipeline.md` "6. Post-processing", `team_compiler/gui.md` "Toolbar", TC-GUI-16,
+TC-GUI-38 and TC-GUI-39 edited, the draft with them; worklog item `relaunchadmin`.
+
+## 2026-12-22 — save_editor — the import notes' last heading says Changed, not Lowered
+Decision: in the team file dialog's import notes, the values the save's version cannot hold are
+listed under `Changed to fit PES 2021`, which read `Lowered to fit PES 2021`. A White skin becomes
+Light, as the 2026-12-19 entry on it says, only when the team file comes from another version: a
+file saved from PES 2021 itself, or one naming no version, writes it as it is.
+Why: White is stored as 0 and Light as 1, so the heading called a higher value lowered. Changed is
+true of every value listed there: a skin replaced, a face type set back to 0, a motion brought down
+to the version's last. A heading of its own for the skin would add a group for one key.
+Plan: `save_editor.md`, the team file interchange bullet's warning list and SE-GUI-68, edited;
+worklog item `s1skin0fixfix`.

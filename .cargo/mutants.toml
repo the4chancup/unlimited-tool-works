@@ -88,16 +88,17 @@ exclude_re = [
     "studio_core/src/widgets/settings_row\\.rs:\\d+:\\d+: replace pick -> Option<PathBuf> with",
     # `relaunch_elevated`'s Windows arm can only be exercised through the UAC consent prompt,
     # which no test can click: the `-> Ok(())` replacements of the body (`windows.rs`) and of
-    # its wrapper (`lib.rs:51`), and the ERROR_CANCELLED arm. The relaunch is checked by hand
-    # instead, when a tool first uses it. The wrapper for other platforms (`lib.rs:65`) compiles
-    # on no tested OS. The Unix arm (`lib.rs:59`, `posix.rs`) stays in: `relaunch_is_unsupported`
-    # kills it on Linux, and on Windows, where it does not compile, it is listed as missed like
-    # `available_memory`'s arms below. The first entry also takes out the six SHELLEXECUTEINFOW
+    # its wrapper (`lib.rs`), and the ERROR_CANCELLED arm. The relaunch is checked by hand
+    # instead, when a tool first uses it. The wrapper for other platforms compiles on no tested
+    # OS. The second entry matches by name, which does not drift, and so takes out the Unix
+    # wrapper too: the body it calls (`posix.rs`) stays in, and `relaunch_is_unsupported` kills it
+    # on Linux; on Windows, where it does not compile, it is listed as missed like
+    # `available_memory`'s arms below. The first entry also takes out the SHELLEXECUTEINFOW
     # field deletions in `relaunch_elevated`'s body: since 27.1.0+utw.1 a name filter reaches
     # "delete field" mutants. Not excludable, accepted: the not-windows-not-unix `is_elevated`
     # arm, which compiles on no tested OS either.
     "elevation/src/windows\\.rs:\\d+:\\d+: .*relaunch_elevated",
-    "elevation/src/lib\\.rs:(51:5|65:5): replace relaunch_elevated ->",
+    "elevation/src/lib\\.rs:\\d+:\\d+: replace relaunch_elevated ->",
     # `studio_core::run_gui` and `studio`'s `run_gui_mode` open a native window and return
     # when it closes, which no test can do (the suite runs without a display, and a test that
     # opened one would wait for a person to close it). Everything the window shows is tested
@@ -626,8 +627,9 @@ exclude_re = [
     # cannot hold where `hashes == 0`. `plain_text`'s only `>`.
     "studio_core/src/shell/help_window\\.rs:\\d+:\\d+: replace > with >= in plain_text",
     # studio_core: `draw_topic`'s `rect.height() > ui.clip_rect().height()` -> `>=` differs only
-    # for a paragraph whose height equals the pane's to the last bit of an f32, which no window
-    # size a person drags to gives.
+    # at the one window height that makes the pane exactly as tall as the paragraph (egui rounds
+    # both to 1/32 of a point). The search then centres the match instead of putting the
+    # paragraph's top first, and the match is on screen either way.
     "studio_core/src/shell/help_window\\.rs:358:55: replace > with >= in HelpWindow::draw_topic",
     # studio_core: `messages`' `scroll && !ui.is_sizing_pass()` -> `||` differs only when no scroll
     # is pending, where clearing it changes nothing, and on a jump's sizing pass. There the table is

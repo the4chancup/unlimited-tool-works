@@ -146,9 +146,8 @@ mod tests {
             "premise: the FTEX is smaller than the DDS's payload"
         );
         assert_eq!(unpacked_len(&ftex).unwrap(), payload);
-        // A cube map's six images' records all count.
-        let cube = dds_to_ftex(CUBE_DDS, ColorSpace::Linear).unwrap();
-        assert_eq!(unpacked_len(CUBE).unwrap(), unpacked_len(&cube).unwrap());
+        // A cube map's six images' records all count: the payload of its DDS.
+        assert_eq!(unpacked_len(CUBE).unwrap(), (CUBE_DDS.len() - 128) as u64);
     }
 
     #[test]

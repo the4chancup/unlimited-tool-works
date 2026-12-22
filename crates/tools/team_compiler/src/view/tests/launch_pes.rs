@@ -286,6 +286,50 @@ fn run_end_scene(
     (temp, ctx, tool, launched)
 }
 
+/// `entries` set into the shared settings' `[compiler]` table, as the settings
+/// menu writes them.
+fn set_compiler_entries(settings: &Arc<Mutex<Settings>>, entries: &toml::Table) {
+    let mut locked = settings.lock().unwrap();
+    let mut table = locked.tool(TOOL_ID).cloned().unwrap_or_default();
+    for (key, value) in entries {
+        table.insert(key.clone(), value.clone());
+    }
+    locked.set_tool(TOOL_ID, table);
+}
+
+/// What `run_end_scene_settings` hands a test: the scratch folder, the context,
+/// its shared settings, the tool and the launched-exe recorder.
+type RunEndSceneSettings = (
+    ScratchFolder,
+    ToolContext,
+    Arc<Mutex<Settings>>,
+    Tool,
+    Arc<Mutex<Vec<PathBuf>>>,
+);
+
+/// `run_end_scene` over `tool_context_with_settings`, which hands the shared
+/// settings to the test: the sidebar's mid-run writes (`pes_version`, `run_pes`)
+/// land in the same settings the tool reads. `extra`'s `[compiler]` keys are
+/// written into the tool's table after its defaults merged.
+fn run_end_scene_settings(
+    name: &str,
+    probe: fn() -> Vec<RunningPes>,
+    extra: &str,
+) -> RunEndSceneSettings {
+    let temp = crate::testing::scratch(name);
+    let (ctx, settings, _requests) = tool_context_with_settings(temp.path(), PesVersion::Pes21);
+    if !extra.is_empty() {
+        let parsed: toml::Table = toml::from_str(extra).unwrap();
+        if let Some(toml::Value::Table(compiler)) = parsed.get("compiler") {
+            set_compiler_entries(&settings, compiler);
+        }
+    }
+    let (launched, launch) = recorder();
+    let mut tool = Tool::with_running_probe(probe);
+    tool.launcher = launch;
+    (temp, ctx, settings, tool, launched)
+}
+
 /// `tool`'s in-flight run brought to its end — `release` sent for exit code 0, its
 /// sender dropped for 1 — and ticked until the run and the check its end starts
 /// have ended.
@@ -308,11 +352,12 @@ fn finish_run(
 
 // `run_pes` starts the selected version's game once a compile in the window ends
 // with exit code 0 and no Cancel, through the Launch PES button's launcher.
+// TC-GUI-37
 #[test]
 fn a_normal_compile_ending_with_no_error_starts_the_selected_versions_exe() {
     let (_temp, ctx, mut tool, launched) = run_end_scene("view_run_pes_normal", no_pes, RUN_PES);
     let (release, until) = unbounded();
-    tool.run_log = RunLog::in_flight(until);
+    tool.run_log = RunLog::in_flight(until).for_game(&ctx);
     finish_run(&mut tool, &ctx, release, true);
     let expected = ctx.common().pes_folder().join("PES2021.exe");
     assert_eq!(
@@ -322,6 +367,7 @@ fn a_normal_compile_ending_with_no_error_starts_the_selected_versions_exe() {
     );
 }
 
+// TC-GUI-37
 #[test]
 fn a_sideload_compile_starts_pes_and_a_test_compile_does_not() {
     for (name, mode, launches) in [
@@ -330,7 +376,7 @@ fn a_sideload_compile_starts_pes_and_a_test_compile_does_not() {
     ] {
         let (_temp, ctx, mut tool, launched) = run_end_scene(name, no_pes, RUN_PES);
         let (release, until) = unbounded();
-        tool.run_log = RunLog::in_flight_mode(until, mode);
+        tool.run_log = RunLog::in_flight_mode(until, mode).for_game(&ctx);
         finish_run(&mut tool, &ctx, release, true);
         let handed = launched.lock().unwrap();
         if launches {
@@ -346,11 +392,12 @@ fn a_sideload_compile_starts_pes_and_a_test_compile_does_not() {
     }
 }
 
+// TC-GUI-37
 #[test]
 fn with_run_pes_off_a_clean_compile_starts_no_pes() {
     let (_temp, ctx, mut tool, launched) = run_end_scene("view_run_pes_off", no_pes, "");
     let (release, until) = unbounded();
-    tool.run_log = RunLog::in_flight(until);
+    tool.run_log = RunLog::in_flight(until).for_game(&ctx);
     finish_run(&mut tool, &ctx, release, true);
     assert_eq!(
         tool.run_log.texts().last().map(String::as_str),
@@ -363,11 +410,12 @@ fn with_run_pes_off_a_clean_compile_starts_no_pes() {
     );
 }
 
+// TC-GUI-37
 #[test]
 fn a_compile_ending_with_an_error_starts_no_pes() {
     let (_temp, ctx, mut tool, launched) = run_end_scene("view_run_pes_error", no_pes, RUN_PES);
     let (release, until) = unbounded();
-    tool.run_log = RunLog::in_flight(until);
+    tool.run_log = RunLog::in_flight(until).for_game(&ctx);
     // The sender dropped without a send: the run ends with exit code 1.
     finish_run(&mut tool, &ctx, release, false);
     assert_eq!(
@@ -381,11 +429,12 @@ fn a_compile_ending_with_an_error_starts_no_pes() {
     );
 }
 
+// TC-GUI-37
 #[test]
 fn a_cancelled_compile_starts_no_pes() {
     let (_temp, ctx, mut tool, launched) = run_end_scene("view_run_pes_cancelled", no_pes, RUN_PES);
     let (release, until) = unbounded();
-    tool.run_log = RunLog::in_flight(until);
+    tool.run_log = RunLog::in_flight(until).for_game(&ctx);
     tool.run_log.cancel();
     finish_run(&mut tool, &ctx, release, true);
     assert_eq!(
@@ -399,6 +448,7 @@ fn a_cancelled_compile_starts_no_pes() {
     );
 }
 
+// TC-GUI-37
 #[test]
 fn run_pes_starts_nothing_for_a_version_already_running() {
     for (name, probe, running, launches) in [
@@ -417,7 +467,7 @@ fn run_pes_starts_nothing_for_a_version_already_running() {
     ] {
         let (_temp, ctx, mut tool, launched) = run_end_scene(name, probe, RUN_PES);
         let (release, until) = unbounded();
-        tool.run_log = RunLog::in_flight(until);
+        tool.run_log = RunLog::in_flight(until).for_game(&ctx);
         tool.tick(&ctx);
         assert!(
             tool.detail.running_versions.contains(&running),
@@ -441,6 +491,99 @@ fn run_pes_starts_nothing_for_a_version_already_running() {
     }
 }
 
+// TC-GUI-37
+#[test]
+fn a_version_picked_during_the_compile_is_not_the_one_started() {
+    let (_temp, ctx, settings, mut tool, launched) =
+        run_end_scene_settings("view_run_pes_version_during", no_pes, RUN_PES);
+    let (release, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until).for_game(&ctx);
+    let expected = ctx.common().pes_folder().join("PES2021.exe");
+    // The sidebar's pick while the compile runs, of a version with a folder of its own: the
+    // game the compile was for stays PES 2021's.
+    {
+        let mut settings = settings.lock().unwrap();
+        settings.common.pes_version = PesVersion::Pes19;
+        let folder = "E:/PES 2019".to_owned();
+        settings
+            .common
+            .pes_folders
+            .insert(PesVersion::Pes19, folder);
+    }
+    finish_run(&mut tool, &ctx, release, true);
+    assert_eq!(
+        launched.lock().unwrap().as_slice(),
+        [expected].as_slice(),
+        "the compile's own version's exe, once"
+    );
+}
+
+// TC-GUI-37
+#[test]
+fn run_pes_holds_the_compile_s_version_against_the_running_probe() {
+    let (_temp, ctx, settings, mut tool, launched) = run_end_scene_settings(
+        "view_run_pes_running_compile_version",
+        pes21_running,
+        RUN_PES,
+    );
+    let (release, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until).for_game(&ctx);
+    tool.tick(&ctx);
+    assert!(
+        tool.detail.running_versions.contains(&PesVersion::Pes21),
+        "premise: the probe's PES 2021 reads as running"
+    );
+    // The sidebar's pick while the compile runs does not change what it was for.
+    settings.lock().unwrap().common.pes_version = PesVersion::Pes19;
+    finish_run(&mut tool, &ctx, release, true);
+    assert!(
+        launched.lock().unwrap().is_empty(),
+        "PES 2021, the compile's version, is running: nothing starts"
+    );
+}
+
+// TC-GUI-37
+#[test]
+fn a_start_that_fails_keeps_the_window_open() {
+    let temp = crate::testing::scratch("view_run_pes_start_failed");
+    let (ctx, requests) = tool_context_with_requests(temp.path(), RUN_PES_AND_CLOSE);
+    let launch: crate::Launcher = Box::new(|_| Err(io::Error::other("the game refused to start")));
+    let mut tool = Tool::with_running_probe(no_pes);
+    tool.launcher = launch;
+    let (release, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until).for_game(&ctx);
+    tool.autorun = Autorun::Running;
+    finish_run(&mut tool, &ctx, release, true);
+    assert!(
+        !asked_to_close(&requests),
+        "a start that failed keeps the window open for its error line"
+    );
+    let last = tool.run_log.texts().last().cloned().unwrap_or_default();
+    assert!(
+        last.starts_with("Error - cannot start "),
+        "the failed start is the log's last line: {last}"
+    );
+}
+
+// TC-GUI-37
+#[test]
+fn run_pes_turned_on_during_the_run_counts() {
+    let (_temp, ctx, settings, mut tool, launched) =
+        run_end_scene_settings("view_run_pes_late_on", no_pes, "");
+    let (release, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until).for_game(&ctx);
+    // Off when the compile started, on before it ended: the end reads it then.
+    let on: toml::Table = toml::from_str("run_pes = true").unwrap();
+    set_compiler_entries(&settings, &on);
+    finish_run(&mut tool, &ctx, release, true);
+    let expected = ctx.common().pes_folder().join("PES2021.exe");
+    assert_eq!(
+        launched.lock().unwrap().as_slice(),
+        [expected].as_slice(),
+        "the launcher was handed the exe once"
+    );
+}
+
 #[test]
 fn an_upgrade_ending_after_a_compile_starts_no_pes() {
     let (_temp, ctx, mut tool, launched) = run_end_scene("view_run_pes_upgrade", no_pes, RUN_PES);
@@ -460,6 +603,7 @@ fn an_upgrade_ending_after_a_compile_starts_no_pes() {
 
 // A quick compile's run is a compile like a clicked one's: with both settings on it
 // starts the game and the window is still asked to close.
+// TC-GUI-37
 #[test]
 fn a_quick_compile_ending_with_no_error_starts_pes_and_closes_the_window() {
     let temp = crate::testing::scratch("view_run_pes_autorun");
@@ -468,7 +612,7 @@ fn a_quick_compile_ending_with_no_error_starts_pes_and_closes_the_window() {
     let mut tool = Tool::with_running_probe(no_pes);
     tool.launcher = launch;
     let (release, until) = unbounded();
-    tool.run_log = RunLog::in_flight(until);
+    tool.run_log = RunLog::in_flight(until).for_game(&ctx);
     tool.autorun = Autorun::Running;
     finish_run(&mut tool, &ctx, release, true);
     let expected = ctx.common().pes_folder().join("PES2021.exe");

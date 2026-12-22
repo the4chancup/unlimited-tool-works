@@ -231,7 +231,20 @@ fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
         log.is_running()
     });
 
-    // Once it has ended: its line, then the counts.
+    // While the DpFileList upgrade runs after a compile: nothing.
+    let (release, until) = unbounded();
+    let mut log = RunLog::in_flight_upgrade(until);
+    let (_, nodes) = window.frame(Vec::new(), |ui| {
+        show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+    });
+    assert_eq!(strip_parts(&nodes), Vec::<&str>::new());
+    drop(release);
+    poll_until_done(|| {
+        log.poll(Instant::now());
+        log.is_running()
+    });
+
+    // Once a compile has ended: its line, then the counts.
     let log = RunLog::compiled(Mode::Normal, Duration::from_secs(42), 1184, 641_728_512);
     let line = "Compile finished in 00:42 · 1184 files written (612 MB)";
     let (_, nodes) = window.frame(Vec::new(), |ui| {
@@ -248,25 +261,6 @@ fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
         show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
     });
     assert_eq!(strip_parts_beside(&nodes, "Test output")[0], line);
-}
-
-/// The colour the last frame painted the text run `text` in.
-pub(super) fn colour_of(window: &Headless, text: &str) -> egui::Color32 {
-    window
-        .shapes
-        .iter()
-        .find_map(|clipped| match &clipped.shape {
-            egui::Shape::Text(shape) if shape.galley.text() == text => {
-                let colour = shape.galley.job.sections[0].format.color;
-                Some(if colour == egui::Color32::PLACEHOLDER {
-                    shape.fallback_color
-                } else {
-                    colour
-                })
-            }
-            _ => None,
-        })
-        .unwrap_or_else(|| panic!("no text run of {text:?}"))
 }
 
 /// The label reading `text`.

@@ -587,14 +587,16 @@ a `.model` part being converted on its own first. `fmdl::ops::merge` accepts a b
 share when every component of its `world_position` is less than `3e-3` apart, the tolerance
 under which the conversion's retargeting counts a bone as unmoved. So a part converted from
 another version keeps the pose the retargeting left it in and still merges, while parts
-sharing a bone that two versions place `3e-3` or more apart (the deltoids, `0.008` to `0.25`)
-still conflict. Its parents must then agree: either both parts name the same parent, their `local_position`s less
-than `3e-3` apart too, or one part leaves the bone a root and the other parents it, and the
-merged bone takes the parented part's parent and positions, whichever part comes first. Two
-different parent names, or a position `3e-3` or more apart, are a conflict.
+sharing a bone that two versions place `3e-3` or more apart (PES 18's deltoids sit `0.008` off
+PES 21's) still conflict. Its parents must then agree: either both parts name the same parent,
+their `local_position`s less than `3e-3` apart too, or one part leaves the bone a root and the
+other parents it, and the merged bone takes the parented part's parent and positions, whichever
+part comes first. Two different parent names, or a position `3e-3` or more apart, are a conflict.
 
 The skeletons the parts bring merge by bone name under the same tolerance, on every
-translation and rotation component and with the same parent rule. A part that brings none
+translation and rotation component and with the same parent rule. An FMDL's bones hold no
+rotation, so a bone that two versions only turn (PES 19's toe tips against PES 21's) conflicts in
+these skeletons alone. A part that brings none
 counts as bringing the target version's body skeleton, the one the game binds such a part to
 (`spec/model_conversion/conversion.md` "Skeleton retargeting and bone conformance"). When the
 skeletons are byte-identical, as the same file under two names is (`DECISIONS.md`

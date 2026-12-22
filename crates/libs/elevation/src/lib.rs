@@ -44,24 +44,37 @@ pub fn is_elevated() -> bool {
     false
 }
 
-/// Starts `program` with `args` elevated (the UAC consent prompt) and returns once the new
-/// process is launched; the caller then exits.
+/// Starts `program` with `args` elevated (the UAC consent prompt) in `folder`, its
+/// working folder (`None` leaves the choice to the shell), and returns once the new
+/// process is launched.
 #[cfg(windows)]
-pub fn relaunch_elevated(program: &Path, args: &[OsString]) -> Result<(), ElevationError> {
-    windows::relaunch_elevated(program, args)
+pub fn relaunch_elevated(
+    program: &Path,
+    args: &[OsString],
+    folder: Option<&Path>,
+) -> Result<(), ElevationError> {
+    windows::relaunch_elevated(program, args, folder)
 }
 
-/// Starts `program` with `args` elevated and returns once the new process is launched; the
-/// caller then exits. On POSIX this is `Unsupported`: the tool prints the sudo hint itself,
-/// since it knows its own command line.
+/// Starts `program` with `args` elevated and returns once the new process is launched. On
+/// POSIX this is `Unsupported`: the tool prints the sudo hint itself, since it knows its
+/// own command line.
 #[cfg(unix)]
-pub fn relaunch_elevated(program: &Path, args: &[OsString]) -> Result<(), ElevationError> {
+pub fn relaunch_elevated(
+    program: &Path,
+    args: &[OsString],
+    _folder: Option<&Path>,
+) -> Result<(), ElevationError> {
     posix::relaunch_elevated(program, args)
 }
 
 /// Starts `program` with `args` elevated; `Unsupported` where there is no elevation prompt.
 #[cfg(not(any(windows, unix)))]
-pub fn relaunch_elevated(_program: &Path, _args: &[OsString]) -> Result<(), ElevationError> {
+pub fn relaunch_elevated(
+    _program: &Path,
+    _args: &[OsString],
+    _folder: Option<&Path>,
+) -> Result<(), ElevationError> {
     Err(ElevationError::Unsupported)
 }
 
@@ -198,7 +211,7 @@ mod tests {
     #[test]
     fn relaunch_is_unsupported() {
         assert_eq!(
-            relaunch_elevated(Path::new("x"), &[]),
+            relaunch_elevated(Path::new("x"), &[], None),
             Err(ElevationError::Unsupported)
         );
     }

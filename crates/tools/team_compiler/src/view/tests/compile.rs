@@ -156,6 +156,15 @@ fn a_cancel_through_the_tool_stops_its_compile() {
     let root = temp.path();
     install_pes(root);
     let ctx = tool_context(root, "");
+    // Every thread but the test's stops at its first wake until `release_run` is dropped, so
+    // the compile, which wakes the window at its first event, cannot end before the click.
+    let (release_run, held) = unbounded::<()>();
+    let window_thread = std::thread::current().id();
+    ctx.set_wake(move |_| {
+        if std::thread::current().id() != window_thread {
+            held.recv().unwrap_err();
+        }
+    });
     let mut tool = Tool::new();
     let mut window = Headless::new();
     let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
@@ -167,10 +176,6 @@ fn a_cancel_through_the_tool_stops_its_compile() {
         "premise: the click started a compile"
     );
     let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    assert!(
-        tool.run_log.is_running(),
-        "premise: the compile is still running"
-    );
     let at = centre(button(&nodes, "Cancel"));
     window.frame(press(at), |ui| tool.view(ui, &ctx));
     window.frame(release(at), |ui| tool.view(ui, &ctx));
@@ -178,6 +183,7 @@ fn a_cancel_through_the_tool_stops_its_compile() {
         tool.run_log.cancelled(),
         "the click reached the compile's Cancel"
     );
+    drop(release_run);
     poll_until_done(|| {
         tool.tick(&ctx);
         tool.run_log.is_running()
@@ -192,7 +198,7 @@ fn a_cancel_through_the_tool_stops_its_compile() {
     );
     assert!(
         !root.join("PES/download/4cc_99_test.cpk").exists(),
-        "the run's CPK was not installed"
+        "the run's CPK was installed"
     );
 }
 

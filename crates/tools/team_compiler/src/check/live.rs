@@ -337,8 +337,9 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<La
         (None, Some(parsed)) => Some(draft_layout(parsed)),
         (_, None) => None,
     };
-    // The sizes the Sizes colouring paints: measured from the listing's own sizes, so a
-    // row showing a message in place of its cells still has its label's.
+    // The sizes the Sizes colouring paints: the disk sizes from the listing, the VRAM ones
+    // from the deep pass's map, so a row showing a message in place of its cells still has
+    // its label's.
     let sizes = checked.parsed.as_ref().map(|parsed| {
         sizes(
             parsed,
@@ -860,6 +861,7 @@ fn listed_files(draft: &AestheticsExportDraft) -> impl Iterator<Item = &FileDesc
         .chain(draft.boots.iter().flat_map(|folder| &folder.files))
         .chain(draft.gloves.iter().flat_map(|folder| &folder.files))
         .chain(draft.kits.iter().flat_map(|folder| &folder.files))
+        .chain(draft.root_folders.iter().flat_map(|folder| &folder.files))
 }
 
 /// A file name without its extension.
@@ -952,14 +954,6 @@ impl Measures {
         }
     }
 
-    /// No files' measures: zero on disk, and zero in video memory when it was measured.
-    fn zero(vram: Option<&BTreeMap<ScopePath, u64>>) -> Measures {
-        Measures {
-            disk: 0,
-            vram: vram.map(|_| 0),
-        }
-    }
-
     /// `self` and `other` summed; the VRAM sum is `None` when either side was not
     /// measured.
     fn plus(self, other: Measures) -> Measures {
@@ -982,8 +976,8 @@ struct Sizes {
     players: BTreeMap<ScopePath, Measures>,
     /// A kit folder's own files' bytes plus the `all/` textures it takes, by folder path.
     kits: BTreeMap<ScopePath, Measures>,
-    /// The portraits cell's bytes: the files the compile packs; `None` on a row with no
-    /// portraits cell.
+    /// The portraits cell's bytes: the row's portraits, the ones its layout holds;
+    /// `None` on a row with no portraits cell.
     portraits: Option<Measures>,
     /// The label's bytes: every file the listing holds.
     label: Measures,
@@ -993,9 +987,10 @@ struct Sizes {
 /// own files in the draft plus, when `resolved` holds the validated export, the shared
 /// folders his links name (a dropped export's links were never resolved, so its folders
 /// measure their own files only); a kit folder's own files plus the `all/` textures its
-/// `KitFolder::textures` takes as `Shared`; the portraits cell's packed files; the label's
-/// every listed file. `vram`, the deep pass's per-file VRAM sizes (`CheckedSource::vram`),
-/// is `None` when the pass did not run, and then every cell's VRAM size is `None`.
+/// `KitFolder::textures` takes as `Shared`; for the portraits cell, the portraits the layout
+/// holds; for the label, every listed file. `vram`, the deep pass's per-file VRAM sizes
+/// (`CheckedSource::vram`), is `None` when the pass did not run, and then every cell's VRAM
+/// size is `None`.
 fn sizes(
     parsed: &ParsedAestheticsExport,
     resolved: Option<&ResolvedAestheticsExport>,
@@ -1020,42 +1015,36 @@ fn sizes(
     let mut kits = BTreeMap::new();
     if let Some(layout) = layout {
         for (folder, _) in &layout.players {
-            players.insert(
-                folder.clone(),
-                folders
-                    .get(folder)
-                    .copied()
-                    .unwrap_or_else(|| Measures::zero(vram)),
-            );
+            if let Some(&own) = folders.get(folder) {
+                players.insert(folder.clone(), own);
+            }
         }
         for (_, folder) in &layout.kits {
-            kits.insert(
-                folder.clone(),
-                folders
-                    .get(folder)
-                    .copied()
-                    .unwrap_or_else(|| Measures::zero(vram)),
-            );
+            if let Some(&own) = folders.get(folder) {
+                kits.insert(folder.clone(), own);
+            }
         }
     }
     if let Some(resolved) = resolved {
         let export = &resolved.export;
         for player in &export.players {
-            let mut total = folders
-                .get(&player.path)
-                .copied()
-                .unwrap_or_else(|| Measures::zero(vram));
-            let mut linked = BTreeSet::new();
+            // A folder no slot of the roster names has no cell.
+            let Some(entry) = players.get_mut(&player.path) else {
+                continue;
+            };
             for link in &player.links {
                 if let Some(shared) = linked_folder(export, link)
-                    && linked.insert(shared.path.clone())
+                    && let Some(&shared) = folders.get(&shared.path)
                 {
-                    total = total.plus(Measures::of(shared.files.iter(), vram));
+                    *entry = entry.plus(shared);
                 }
             }
-            players.insert(player.path.clone(), total);
         }
         for kit in export.kits.kits.values() {
+            // The empty kit a `Full` export is given has no cell.
+            let Some(entry) = kits.get_mut(&kit.path) else {
+                continue;
+            };
             let shared = Measures::of(
                 kit.textures
                     .iter()
@@ -1063,9 +1052,6 @@ fn sizes(
                     .map(|texture| &texture.file),
                 vram,
             );
-            let entry = kits
-                .entry(kit.path.clone())
-                .or_insert_with(|| Measures::zero(vram));
             *entry = entry.plus(shared);
         }
     }
@@ -1260,327 +1246,4 @@ impl LiveCheck {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::collections::BTreeSet as StdBTreeSet;
-
-    use aesthetics_export::test_exports::{Requirement, TestExport};
-    use aesthetics_export::{ValidationContext, parse_listing, team_name};
-    use crossbeam_channel::unbounded;
-    use export_grid::{Cell, CellState, RowBody};
-    use pes_version::PesVersion;
-    use studio_core::{ExportId, MessageCode};
-
-    use super::*;
-    use crate::reader::ExportSource;
-    use crate::testing::{poll_until_done, sandbox, tool_context};
-
-    /// A row the ended check's outcome holds.
-    fn stale_row() -> Row {
-        Row {
-            key: "co Midcup Map".to_owned(),
-            label: Cell::new("/co/", CellState::FullOk),
-            id: None,
-            body: RowBody::Lines(Vec::new()),
-            log_lines: Vec::new(),
-        }
-    }
-
-    // A check asked for while one ran starts once it ends, and the ended one's outcome is
-    // dropped: it may predate what made the caller ask (an upgrade run, whose own drained
-    // findings set the button's state from the newer list).
-    #[test]
-    fn a_check_ended_while_another_was_asked_for_drops_its_outcome() {
-        let temp = sandbox("live_check_stale");
-        let ctx = tool_context(temp.path(), "");
-        let (release, until) = unbounded();
-        let mut check = LiveCheck::in_flight(until, vec![stale_row()]);
-        check.start(&ctx);
-        release.send(()).unwrap();
-        poll_until_done(|| !check.has_ended());
-
-        assert_eq!(check.poll(&ctx), Polled::Nothing);
-        assert!(
-            check.rows().is_empty(),
-            "the ended check's rows are dropped"
-        );
-        assert!(check.is_running(), "the asked-for check is running");
-    }
-
-    /// The cell of `lines`' first line showing `text`, panicking when there is none.
-    fn cell_of<'a>(lines: &'a [Line], text: &str) -> &'a Cell {
-        lines[0]
-            .groups
-            .iter()
-            .flatten()
-            .find_map(|position| match position {
-                Position::Cell(cell) if cell.text == text => Some(cell.as_ref()),
-                _ => None,
-            })
-            .unwrap_or_else(|| panic!("no cell {text:?}"))
-    }
-
-    /// The row of the sizes tests' export, checked with the deep pass's VRAM map `vram`.
-    fn sizes_row(vram: Option<BTreeMap<ScopePath, u64>>) -> Row {
-        let (checked, teams) = sizes_checked(vram);
-        export_row(checked, &teams).0
-    }
-
-    /// The sizes tests' export and its teams list, the export checked with the deep pass's
-    /// VRAM map `vram`: two players linking one Boots folder, the second through two link
-    /// files and with a portrait of his own, the first's portrait in `Portraits/`, and a kit
-    /// taking the `all/` textures.
-    fn sizes_checked(vram: Option<BTreeMap<ScopePath, u64>>) -> (CheckedSource, TeamsList) {
-        let mb = 1_048_576;
-        let export = TestExport::new("a Midcup Sizes", PesVersion::Pes21)
-            .without(Requirement::Portraits)
-            .sized("Portraits/01.png", 1000)
-            .sized("Players/01 - A/face.dds", 10 * mb)
-            .sized("Players/01 - A/Crocs.boots", 10)
-            .sized("Boots/Crocs/boots.dds", 15 * mb)
-            .sized("Players/02 - B/face.dds", 5 * mb)
-            .sized("Players/02 - B/portrait.png", 500)
-            .sized("Players/02 - B/Crocs.boots", 10)
-            .sized("Players/02 - B/inner/Crocs.boots", 10)
-            .sized("Kits/p1/kit.dds", 2 * mb)
-            .sized("Kits/p1/config.toml", 100)
-            .sized("Kits/all/kit_mask.dds", 3 * mb)
-            .sized("Kits/all/kit_nrm.dds", mb)
-            .sized("Kits/all/kit_spec.dds", mb)
-            .sized("Kits/all/kit_srm.dds", mb)
-            .sized("Kits/all/kit_back.dds", mb);
-        checked_source(&export, vram, true)
-    }
-
-    /// `export` checked as the sizes tests' export is, the deep pass's VRAM map `vram`:
-    /// parsed, validated against Pes 21 and resolved against the tests' teams list, as far
-    /// as it gets — an export the grammar or the list refuses resolves to `None`, unless
-    /// `must_resolve`, which unwraps the validation and the identity resolution so a
-    /// fixture that stops resolving fails the test that built it.
-    fn checked_source(
-        export: &TestExport,
-        vram: Option<BTreeMap<ScopePath, u64>>,
-        must_resolve: bool,
-    ) -> (CheckedSource, TeamsList) {
-        let (listing, metadata) = export.listing();
-        let parsed = parse_listing(listing, metadata).unwrap();
-        let (listing, metadata) = export.listing();
-        let report = parse_listing(listing, metadata)
-            .unwrap()
-            .validate(&ValidationContext {
-                version: PesVersion::Pes21,
-                strict_file_type_check: true,
-                pass_through: false,
-                installed_common_textures: StdBTreeSet::new(),
-                installed_portrait_slots: None,
-            });
-        let teams = TeamsList::parse("ID\tName\n702\t/a/\n").unwrap();
-        let resolved = if must_resolve {
-            Some(report.validated.unwrap().resolve_identity(&teams).unwrap())
-        } else {
-            report
-                .validated
-                .and_then(|validated| validated.resolve_identity(&teams).ok())
-        };
-        let checked = CheckedSource {
-            source: ExportSource {
-                export_id: ExportId(0),
-                path: export.name().into(),
-                kind: SourceKind::Folder,
-                file_name: export.name().to_owned(),
-                display_name: export.name().to_owned(),
-                team_name: team_name(export.name()),
-            },
-            messages: Vec::new(),
-            resolved,
-            parsed: Some(parsed),
-            team_colors: None,
-            kit_menus: BTreeMap::new(),
-            notes: None,
-            hand_weighted: BTreeSet::new(),
-            metal_models: BTreeSet::new(),
-            settings: BTreeMap::new(),
-            settings_refused: BTreeSet::new(),
-            vram,
-            revision: None,
-            content: None,
-        };
-        (checked, teams)
-    }
-
-    // The sizes the check measures: a player's own folder files plus the shared folders
-    // his links name (each once, however many link files name it), a kit's own files plus
-    // the `all/` textures it takes, the label's every listed file.
-    #[test]
-    fn a_rows_cells_carry_their_disk_sizes() {
-        let mb = 1_048_576;
-        let row = sizes_row(None);
-        let RowBody::Lines(lines) = &row.body else {
-            panic!("the row has cells")
-        };
-        // 10 MB own plus the 15 MB Boots/Crocs his link names.
-        assert_eq!(
-            cell_of(lines, "01").size.map(|size| size.disk),
-            Some(25 * mb + 10)
-        );
-        // Two link files naming Boots/Crocs still add it once: 5 MB own plus 15 MB.
-        assert_eq!(
-            cell_of(lines, "02").size.map(|size| size.disk),
-            Some(20 * mb + 520)
-        );
-        // The kit's own files plus the all/ textures it takes as Shared.
-        assert_eq!(
-            cell_of(lines, "K1").size.map(|size| size.disk),
-            Some(9 * mb + 100)
-        );
-        let Position::Cell(portraits) = &lines[0].groups[1][0] else {
-            panic!("the row has a portraits cell")
-        };
-        // The file in `Portraits/` plus 02's own.
-        assert_eq!(portraits.size.map(|size| size.disk), Some(1500));
-        // The label measures every file the listing holds.
-        assert_eq!(row.label.size.map(|size| size.disk), Some(39 * mb + 1630));
-    }
-
-    // An export the structure pass refused has no resolved links: each cell still has the size
-    // of its own folder's files.
-    #[test]
-    fn a_refused_exports_cells_carry_their_own_folders_sizes() {
-        let mb = 1_048_576;
-        let (mut checked, teams) = sizes_checked(None);
-        checked.resolved = None;
-        let row = export_row(checked, &teams).0;
-        let RowBody::Lines(lines) = &row.body else {
-            panic!("the row has cells")
-        };
-        for (text, size) in [
-            ("01", 10 * mb + 10),
-            ("02", 5 * mb + 520),
-            ("K1", 2 * mb + 100),
-        ] {
-            let cell = cell_of(lines, text);
-            assert_eq!(cell.size.map(|size| size.disk), Some(size), "{text}");
-        }
-    }
-
-    // Each cell's VRAM size sums the same files its disk size sums: a file the
-    // deep pass measured takes its map size, any other its size on disk; no map
-    // (the deep pass did not run) leaves every cell's VRAM size `None`.
-    #[test]
-    fn a_rows_cells_carry_their_vram_sizes() {
-        let mb = 1_048_576;
-        let mut vram = BTreeMap::new();
-        vram.insert(ScopePath::new("Players/01 - A/face.dds").unwrap(), 100);
-        vram.insert(ScopePath::new("Boots/Crocs/boots.dds").unwrap(), 200);
-        vram.insert(ScopePath::new("Kits/all/kit_mask.dds").unwrap(), 50);
-        vram.insert(ScopePath::new("Portraits/01.png").unwrap(), 300);
-        let row = sizes_row(Some(vram));
-        let RowBody::Lines(lines) = &row.body else {
-            panic!("the row has cells")
-        };
-        let vram_of = |lines: &[Line], text: &str| {
-            cell_of(lines, text)
-                .size
-                .and_then(|size| size.bytes(export_grid::Unit::Vram))
-        };
-        // 100 own texture + 200 linked Boots + the 10-byte link file on disk.
-        assert_eq!(vram_of(lines, "01"), Some(310));
-        // 02's own files on disk; the shared Boots folder his link names adds
-        // its texture at the map's 200 once, the two link files on disk.
-        assert_eq!(vram_of(lines, "02"), Some(5 * mb + 720));
-        // The kit's own files on disk plus the measured all/ texture.
-        assert_eq!(vram_of(lines, "K1"), Some(6 * mb + 150));
-        let Position::Cell(portraits) = &lines[0].groups[1][0] else {
-            panic!("the row has a portraits cell")
-        };
-        // The measured file in `Portraits/` plus 02's own on disk.
-        assert_eq!(
-            portraits
-                .size
-                .and_then(|size| size.bytes(export_grid::Unit::Vram)),
-            Some(800)
-        );
-        // The label sums the map's sizes where it has them, disk for the rest.
-        assert_eq!(
-            row.label
-                .size
-                .and_then(|size| size.bytes(export_grid::Unit::Vram)),
-            Some(11 * mb + 1280)
-        );
-
-        // The deep pass did not run: no cell and not the label has a VRAM size.
-        let row = sizes_row(None);
-        let RowBody::Lines(lines) = &row.body else {
-            panic!("the row has cells")
-        };
-        for position in lines.iter().flat_map(|line| line.groups.iter().flatten()) {
-            let Position::Cell(cell) = position else {
-                continue;
-            };
-            if let Some(size) = cell.size {
-                assert_eq!(size.vram, None, "{}", cell.text);
-            }
-        }
-        assert_eq!(row.label.size.and_then(|size| size.vram), None);
-    }
-
-    // A kit folder the export lists but leaves empty — a placeholder kit — still draws its
-    // cell, and the cell opens that folder: a member double-clicking K1 lands in
-    // `Kits/p1`, not back at the export's root.
-    #[test]
-    fn an_empty_kit_folder_s_cell_opens_that_folder() {
-        let export = TestExport::new("a Midcup Empty Kit", PesVersion::Pes21)
-            .folder("Kits/p1")
-            .sized("Players/03 - A/face.dds", 100);
-        let (checked, teams) = checked_source(&export, None, false);
-        let row = export_row(checked, &teams).0;
-        let RowBody::Lines(lines) = &row.body else {
-            panic!("the row has cells")
-        };
-        let cell = cell_of(lines, "K1");
-        assert_eq!(
-            cell.open,
-            Some(Open::Folder(
-                Path::new("a Midcup Empty Kit").join("Kits").join("p1")
-            )),
-            "K1 opens its own folder"
-        );
-    }
-
-    // A finding about a file under `PORTRAITS/` — the folder named in capitals — lands on
-    // the portraits cell, as one under `Portraits/` does: a member reading the cell sees
-    // it either way.
-    #[test]
-    fn a_finding_in_a_portraits_folder_named_in_capitals_lands_on_the_portraits_cell() {
-        let export = TestExport::new("a Midcup Portraits", PesVersion::Pes21)
-            .sized("PORTRAITS/05.dds", 100)
-            .sized("Players/05 - A/face.dds", 100);
-        let (mut checked, teams) = checked_source(&export, None, true);
-        checked.messages.push(Message {
-            code: MessageCode {
-                tool_id: crate::messages::TOOL_ID,
-                code: std::borrow::Cow::Borrowed("portraits_capital_finding"),
-            },
-            severity: Severity::Warning,
-            disposition: Disposition::Keep,
-            scope: Scope::File {
-                export_id: ExportId(0),
-                path: ScopePath::new("PORTRAITS/05.dds").unwrap(),
-            },
-            context: Vec::new(),
-        });
-        let row = export_row(checked, &teams).0;
-        let RowBody::Lines(lines) = &row.body else {
-            panic!("the row has cells")
-        };
-        let Position::Cell(portraits) = &lines[0].groups[1][0] else {
-            panic!("the row has a portraits cell")
-        };
-        let landed = |messages: &[Message]| {
-            messages
-                .iter()
-                .any(|message| message.code.code == "portraits_capital_finding")
-        };
-        assert!(landed(&portraits.messages), "the portraits cell holds it");
-        assert!(!landed(&row.label.messages), "the label does not");
-    }
-}
+mod tests;

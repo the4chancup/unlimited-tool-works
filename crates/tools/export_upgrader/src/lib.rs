@@ -88,10 +88,11 @@ pub struct Tool {
     reads: Reads,
     /// The grid's detail window state, kept across frames.
     detail: export_grid::Detail,
-    /// Opens the file manager. A double-click on a cell opens the cell's
-    /// folder, or shows its file in its folder. A click on the window's Open
-    /// the old folder opens the export's folder, or shows its archive in its
-    /// folder, whichever cell the window is on. It is
+    /// Opens the file manager. A double-click on a cell opens the cell's old
+    /// folder, or shows its old file in its folder; a cell with neither opens
+    /// nothing. A click on the window's Open the old folder opens the
+    /// export's folder, whichever cell the window is on. For an archive, both
+    /// show the archive in its folder. It is
     /// [`export_grid::open_in_file_manager`]; a test replaces it with a
     /// recorder, since a test cannot open the file manager.
     file_manager: Box<dyn FnMut(&export_grid::Open)>,

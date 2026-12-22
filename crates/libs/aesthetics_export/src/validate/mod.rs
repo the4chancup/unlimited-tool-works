@@ -16,11 +16,11 @@ mod tests;
 
 use std::collections::BTreeMap;
 
-use vtree::{ScopePath, fold_name};
+use vtree::fold_name;
 
 use crate::conventions::{SharedKind, is_logo_texture};
 use crate::listing::ValidationContext;
-use crate::parse::{ExportKind, FileDescriptor, ParsedAestheticsExport};
+use crate::parse::{ExportKind, FileDescriptor, FolderDraft, ParsedAestheticsExport};
 use crate::slots::PlayerSlot;
 
 pub use folders::{
@@ -163,13 +163,14 @@ impl ParsedAestheticsExport {
     ) -> ValidationReport {
         // An old-layout export is this one finding, the parse's included:
         // every other finding would describe the old folders again.
-        let is_old_layout =
-            |folder: &&ScopePath| OLD_LAYOUT_FOLDERS.contains(&fold_name(folder.name()).as_str());
+        let is_old_layout = |folder: &&FolderDraft| {
+            OLD_LAYOUT_FOLDERS.contains(&fold_name(folder.path.name()).as_str())
+        };
         if let Some(folder) = self.draft.root_folders.iter().find(is_old_layout) {
             let old_layout = issue(
                 "export_layout_old",
                 IssueScope::Export,
-                vec![("folder", folder.name().to_owned())],
+                vec![("folder", folder.path.name().to_owned())],
                 Disposition::DropExport,
             );
             return ValidationReport {

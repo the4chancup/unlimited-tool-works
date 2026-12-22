@@ -743,9 +743,10 @@ fn label_on_row<'a>(
 // six (White it lacks stays out, Custom too), on PES 20 the seven (White
 // among them, Custom still out), on PES 17 the whole palette; the held
 // index's swatch reports selected; a stored value outside the drawn
-// entries draws its number after the swatches.
+// entries, below the first or past the top, draws its number after the
+// swatches.
 #[test]
-fn the_skin_palette_draws_its_entries_held_swatch_and_a_past_top_number() {
+fn the_skin_palette_draws_its_entries_held_swatch_and_the_number_of_one_it_lacks() {
     let path = fixture(PesVersion::Pes21, "palette_skin");
     // Held at 0 (outside the drawn entries), then at 1 ("Skin Light"),
     // then past the top (7, a PES 21 save can hold it) and at it (6).
@@ -764,9 +765,16 @@ fn the_skin_palette_draws_its_entries_held_swatch_and_a_past_top_number() {
     let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
     open_appearance(&mut window, &mut view);
 
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let swatches = skin_swatches(&nodes);
     assert_eq!(swatches.len(), 6, "PES 21 draws entries 1 to 6");
+    // The first swatch drawn is the stored 1's, in name and in colour.
+    assert_eq!(swatches[0].label(), Some("Skin Light"));
+    assert_eq!(
+        fill_at(&shapes, swatches[0].bounds().expect("bounds")),
+        Some(egui::Color32::from_rgb(0xE8, 0xBF, 0xA0)),
+        "Light's colour, not White's"
+    );
     for absent in ["Skin White", "Skin Custom"] {
         assert!(
             !swatches.iter().any(|sw| sw.label() == Some(absent)),
@@ -870,8 +878,8 @@ fn the_skin_palette_draws_its_entries_held_swatch_and_a_past_top_number() {
 }
 
 // `Palette::shown` names a stored value the palette draws and shows its
-// number for one it does not: PES 21's skin lacks White, so a stored 0
-// draws "0" while its 1 names "Light"; PES 20's 0 is "White".
+// number for one it does not: PES 21's skin runs from Light to Black, so a
+// stored 0 draws "0" and a 7 draws "7"; PES 20's 0 is "White".
 #[test]
 fn a_palette_shows_a_value_it_does_not_draw_as_its_number() {
     let palette = |version| {
@@ -882,6 +890,8 @@ fn a_palette_shows_a_value_it_does_not_draw_as_its_number() {
     };
     assert_eq!(palette(PesVersion::Pes21).shown(0), "0");
     assert_eq!(palette(PesVersion::Pes21).shown(1), "Light");
+    assert_eq!(palette(PesVersion::Pes21).shown(6), "Black");
+    assert_eq!(palette(PesVersion::Pes21).shown(7), "7");
     assert_eq!(palette(PesVersion::Pes20).shown(0), "White");
 }
 

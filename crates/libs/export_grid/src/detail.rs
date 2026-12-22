@@ -1,7 +1,7 @@
 //! The detail window (the draft's `.tc-detail`): what one cell stands for, opened by resting
 //! the pointer on the cell, kept open by a click that pins it. It shows the cell's folder,
 //! its state and its findings with the catalog's texts, and offers the grid's open button
-//! ([`OpenButton`]) and, on a team label, Copy messages.
+//! ([`OpenButton`]) and, on the label of a row with log lines, Copy messages.
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{Align, Align2, Color32, FontId, Key, Layout, Modifiers, Pos2, Rect, RichText, Sense};
@@ -730,9 +730,9 @@ struct Shown {
 }
 
 /// The window's body above its buttons: the top box with the cell's pictures when the
-/// look has one, the place when the cell has one, the state's name with the export's cause
-/// under it when the state shown is Blocked, so never while a check runs (the draft's
-/// `cellNotes`), then the cell's `From` and `To` paths and notes,
+/// look has one, the place when the cell has one, the state's name, with the codes that skip
+/// the export under it when the state shown is Blocked and the row holds any, so never while a
+/// check runs (the draft's `cellNotes`), then the cell's `From` and `To` paths and notes,
 /// then the findings worst first, or "No findings.". The findings scroll when they would
 /// push the buttons off the screen, each cell's window keeping its own scroll offset. A
 /// finding's code clicked lands in `response`.

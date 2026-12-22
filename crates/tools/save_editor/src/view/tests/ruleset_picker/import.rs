@@ -68,14 +68,16 @@ fn click_in_dropdown(
     label: &str,
 ) {
     let pairs = open_dropdown(window, tool, ctx);
-    let (id, _) = pairs
-        .iter()
-        .find(|(_, node)| node.role() == Role::Button && node.label() == Some(label))
-        .unwrap_or_else(|| panic!("no {label:?} in the open dropdown"));
+    let (id, _) = only_pair(
+        &pairs,
+        |node| node.role() == Role::Button && node.label() == Some(label),
+        &format!("{label:?} in the open dropdown"),
+    )
+    .unwrap_or_else(|| panic!("no {label:?} in the open dropdown"));
     let click = egui::Event::AccessKitActionRequest(accesskit::ActionRequest {
         action: accesskit::Action::Click,
         target_tree: accesskit::TreeId::ROOT,
-        target_node: *id,
+        target_node: id,
         data: None,
     });
     tool_frame(window, tool, ctx, vec![click]);
@@ -113,10 +115,13 @@ fn click_in_dialog(
     label: &str,
 ) {
     let pairs = tool_frame(window, tool, ctx, Vec::new());
-    let button = super::prompt::dialog_nodes(&pairs, heading)
-        .into_iter()
-        .find(|node| node.role() == Role::Button && node.label() == Some(label))
-        .unwrap_or_else(|| panic!("no {label:?} in {heading:?}"));
+    let button = only(
+        super::prompt::dialog_nodes(&pairs, heading)
+            .into_iter()
+            .filter(|node| node.role() == Role::Button && node.label() == Some(label))
+            .collect(),
+        &format!("{label:?} in {heading:?}"),
+    );
     let at = centre(button);
     tool_frame(window, tool, ctx, pointer_at(at, true));
     tool_frame(window, tool, ctx, pointer_at(at, false));

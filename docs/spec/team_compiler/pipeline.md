@@ -2160,13 +2160,19 @@ not a serial scheduling requirement.
   patch is applied.
 - **Run PES**: with `run_pes` on, the window starts `PES20{version}.exe` once a compile in the
   normal or sideload mode ends with exit code 0, unless it was cancelled or that version is
-  already running. The condition is the exit code, not the deployment alone, because a run with
+  already running. The version and its game folder are the ones the compile started with, not the
+  selector's at its end, since another version can be picked while it runs. The condition is the
+  exit code, not the deployment alone, because a run with
   an Error exits 1 whether its install fell back or an export failed, and the member should see
   that error before the game covers the window (`quick_compile_close_on_success` keeps the
   window open for the same reason). A test compile writes nothing the game reads, so it never
   starts the game. The command line never does either: scripts and build boxes run it, and a
   game starting there is not wanted. The window starts it through sideload mode's Launch PES
-  button's launcher, so both start the same exe the same way.
+  button's launcher, so both start the same exe the same way. Windows refuses a plain start of an
+  exe set to "Run as administrator" (error 740), so the launcher starts that one through Windows'
+  own administrator prompt. A start that fails, a declined prompt included, is an Error line in
+  the log, and the window then stays open even with `quick_compile_close_on_success` on, or nobody
+  would read the line.
 
 ### Run driver shapes
 
@@ -2464,8 +2470,9 @@ Resolved decisions:
   packed or converted as they are, so theirs fail where the embedded one would be used.
 - **Teams list: embedded upstream, one working copy in the data directory.** The current cup's
   `teams_list.txt` ships *inside* the binary like the templates (upstream), and the only copy on
-  disk is `data/teams_list.txt` (working), created from the embedded one on first run by
-  `compile` or by the grid's first ID written (`check` never writes it). **Writes are best-effort, never elevated**, detected by
+  disk is `data/teams_list.txt` (working). It is made from the embedded one by whichever of three
+  comes first: a `compile`, an ID typed into the grid's ID cell, or the Save editor's **Export
+  teams list** (`check` never writes it). **Writes are best-effort, never elevated**, detected by
   attempting them: a data directory that cannot take the file leaves the embedded list to be
   read, with a warning naming the path, never a failure. The file keeps Red's name and `.txt`
   extension: it is the file cup organizers already pass around, and `.txt` opens in a text

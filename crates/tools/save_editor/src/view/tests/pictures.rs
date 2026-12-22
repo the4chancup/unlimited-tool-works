@@ -180,11 +180,14 @@ impl Scene {
     /// A click on the range dialog's title, which closes a combo's popup.
     fn click_title(&mut self) {
         let nodes = self.range_nodes();
-        let title = nodes
-            .iter()
-            .find(|node| node.value() == Some(RANGE_TITLE))
-            .expect("the title")
-            .clone();
+        let title = only(
+            nodes
+                .iter()
+                .filter(|node| node.role() == Role::Label && node.value() == Some(RANGE_TITLE))
+                .collect(),
+            "the title",
+        )
+        .clone();
         self.click(&title);
     }
 
@@ -219,17 +222,19 @@ impl Scene {
     /// the pick's own frame.
     fn pick(&mut self, nth: usize, label: &str) -> Vec<accesskit::Node> {
         let (pairs, (left, right, _)) = self.open_combo(nth);
-        let (item, _) = pairs
-            .iter()
-            .find(|(_, node)| {
+        let (item, _) = only_pair(
+            &pairs,
+            |node| {
                 node.role() == Role::Button
                     && node.label() == Some(label)
                     && node
                         .bounds()
                         .is_some_and(|bounds| (left..right).contains(&bounds.x0))
-            })
-            .unwrap_or_else(|| panic!("no team {label:?} in the combo's popup"));
-        let picked = self.draw_with(vec![action_request(*item)]);
+            },
+            &format!("team {label:?} in the combo's popup"),
+        )
+        .unwrap_or_else(|| panic!("no team {label:?} in the combo's popup"));
+        let picked = self.draw_with(vec![action_request(item)]);
         let nodes = super::prompt::dialog_nodes(&picked, RANGE_TITLE)
             .into_iter()
             .cloned()
@@ -453,11 +458,13 @@ fn assert_folder_under(nodes: &[accesskit::Node], sentence: &str, folder: &Path)
 
 /// The id of the button labelled `label` among `pairs`.
 fn button_id(pairs: &[(accesskit::NodeId, accesskit::Node)], label: &str) -> accesskit::NodeId {
-    pairs
-        .iter()
-        .find(|(_, node)| node.role() == Role::Button && node.label() == Some(label))
-        .map(|(id, _)| *id)
-        .unwrap_or_else(|| panic!("no {label:?} button"))
+    only_pair(
+        pairs,
+        |node| node.role() == Role::Button && node.label() == Some(label),
+        &format!("{label:?} button"),
+    )
+    .map(|(id, _)| id)
+    .unwrap_or_else(|| panic!("no {label:?} button"))
 }
 
 /// Whether the frame draws a button labelled `label`.
