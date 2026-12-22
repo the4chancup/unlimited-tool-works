@@ -168,17 +168,26 @@ fn total_size(rows: &[Row], unit: Unit) -> Option<String> {
 }
 
 /// What the strip shows at `now` (the draft's `toolbar()`): while a compile runs, its live
-/// line alone ([`RunLog::live_line`]); while the DpFileList upgrade runs, nothing; with no
-/// run in flight, the last compile's line ([`RunLog::run_line`]), ` — `, then `rows` summed
-/// up ([`strip`]), either alone when the other is missing. In the Sizes colouring the counts end
-/// with the exports' `total_size`, in the unit `sized_in`, which is `None` in Status.
-fn strip_parts(log: &RunLog, rows: &[Row], sized_in: Option<Unit>, now: Instant) -> Vec<StripPart> {
+/// line alone ([`RunLog::live_line`]); else, while the dropped export named `copying` is copied,
+/// a line saying so; while the DpFileList upgrade runs, nothing; with no run in flight, the last
+/// compile's line ([`RunLog::run_line`]), ` — `, then `rows` summed up ([`strip`]), either alone
+/// when the other is missing. In the Sizes colouring the counts end with the exports'
+/// `total_size`, in the unit `sized_in`, which is `None` in Status.
+fn strip_parts(
+    log: &RunLog,
+    copying: Option<&str>,
+    rows: &[Row],
+    sized_in: Option<Unit>,
+    now: Instant,
+) -> Vec<StripPart> {
+    if let Some(line) = log.live_line(now) {
+        return vec![StripPart::plain(line)];
+    }
+    if let Some(name) = copying {
+        return vec![StripPart::plain(format!("Copying {name}…"))];
+    }
     if log.is_running() {
-        return log
-            .live_line(now)
-            .map(StripPart::plain)
-            .into_iter()
-            .collect();
+        return Vec::new();
     }
     let mut row_counts = counts(&strip(&summary(rows)));
     if let Some(total) = sized_in.and_then(|unit| total_size(rows, unit)) {
@@ -471,7 +480,9 @@ pub(crate) fn show(
                     Colouring::Status => None,
                     Colouring::Sizes => Some(detail.unit),
                 };
-                show_strip(ui, &strip_parts(log, rows, sized_in, Instant::now()), panel);
+                let copying = detail.exports_drop.copying();
+                let parts = strip_parts(log, copying, rows, sized_in, Instant::now());
+                show_strip(ui, &parts, panel);
                 intent
             })
             .inner

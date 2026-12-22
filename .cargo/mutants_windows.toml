@@ -162,6 +162,14 @@ why = """\
 """
 
 [[test]]
+file = "crates/libs/pipeline/src/copy_in.rs"
+name = "uncopyable"
+why = """\
+    a helper, no test itself: its `#[cfg(windows)]` arm makes a file no copy can read, and its \
+    other arm does the same on Linux\
+"""
+
+[[test]]
 file = "crates/studio/src/tests.rs"
 name = "the_draft_help_file_is_the_builds_help"
 why = """\

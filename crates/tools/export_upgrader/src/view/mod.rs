@@ -9,11 +9,9 @@ use std::time::Duration;
 
 use export_grid::{
     Checking, Colouring, ColumnGroup, Columns, LegendContent, LegendEntry, OpenButton, Painting,
-    StateWords, Unit, Width, WindowLook,
+    StateWords, Unit, Width, WindowLook, empty_state, path_label,
 };
-use studio_core::widgets::{
-    add_enabled, dashed_rect, edge_to_edge, resting_edge, show_strip, text_box,
-};
+use studio_core::widgets::{add_enabled, edge_to_edge, resting_edge, show_strip, text_box};
 use studio_core::{HelpTarget, Severity, ToolContext};
 
 use crate::Tool;
@@ -278,39 +276,11 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
             });
         }
         _ => {
-            margin.show(ui, |ui| empty_state(ui, &old_exports));
+            margin.show(ui, |ui| {
+                empty_state(ui, "No old exports found", &old_exports, |_| {});
+            });
         }
     }
-}
-
-/// The empty state: `No old exports found` and the folder's path, each centred
-/// in a frame as wide as the list, its edge dashed. The lines are spaced as the
-/// draft's paragraphs: 24 points of padding and the body size's 12.5 points above
-/// and below them, 12.5 between them.
-fn empty_state(ui: &mut egui::Ui, old_exports: &std::path::Path) {
-    let response = egui::Frame::new()
-        // 24 + 12.5, rounded to the whole points a margin takes.
-        .inner_margin(egui::Margin::symmetric(24, 37))
-        .show(ui, |ui| {
-            ui.vertical_centered(|ui| {
-                ui.spacing_mut().item_spacing.y = 12.5;
-                ui.strong("No old exports found");
-                path_label(ui, old_exports);
-            });
-        });
-    dashed_rect(
-        ui.painter(),
-        response.response.rect,
-        ui.visuals().widgets.noninteractive.bg_stroke,
-    );
-}
-
-/// `path`'s text, monospace: the folder's path in the empty state and under
-/// the listing error.
-fn path_label(ui: &mut egui::Ui, path: &std::path::Path) {
-    ui.add(egui::Label::new(
-        egui::RichText::new(path.display().to_string()).monospace(),
-    ));
 }
 
 /// The toolbar, a bottom panel above the log, right to left:
