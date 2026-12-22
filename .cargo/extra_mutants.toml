@@ -18,6 +18,36 @@ description = "in validate: validation_pass arg 6: false becomes true | removed:
 why = "memory only: check never reads the decompressed content"
 
 [[exclude]]
+path = "crates/tools/team_compiler/src/check.rs"
+kind = "bool"
+description = "in installed_bins: no_deploy: false becomes true | removed: false"
+why = "the mode goes to compile_settings alone, which matches Normal { .. }"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/check.rs"
+kind = "bool"
+description = "in installed_bins: installed::working_bins arg 6: false becomes true | removed: false"
+why = "deploys sets only the severity of dpfilelist_missing, and installed_bins drops the messages"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/kit_variants.rs"
+kind = "bool"
+description = "in texture_variant_messages: texture_claims arg 4: false becomes true | removed: false"
+why = "a shared boots or gloves folder's flag: texture_claims keeps only textures and texture links, whose roles fox_file and pre_fox_file give without reading ingame_face (pre-Fox gives a shared folder's links none)"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/model_textures.rs"
+kind = "bool"
+description = "in of: held.textures.insert arg 1: true becomes false | removed: true"
+why = "feeds only supply, an .any over places: which map holds a texture sets the places' order and home, and neither is read"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/model_textures.rs"
+kind = "bool"
+description = "in of: held.textures.insert_link arg 1: true becomes false | removed: true"
+why = "as the insert above: supply reads neither the places' order nor their home"
+
+[[exclude]]
 path = "crates/tools/team_compiler/src/cli.rs"
 kind = "bool"
 description = "in check_inputs: timestamps: false becomes true | removed: false"

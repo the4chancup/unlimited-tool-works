@@ -240,23 +240,34 @@ mod tests {
             "Players/arbiter/boots.fmdl".to_owned(),
             "refs.txt".to_owned(),
         ];
-        for (name, expected) in [
+        let owned = |paths: &[&str]| paths.iter().map(|path| (*path).to_owned()).collect();
+        let team: Vec<String> = owned(&[KIT_CONFIG, LOGO, "Note.txt"]);
+        for (name, files, without, expected) in [
+            ("co Spring", &[][..], &[][..], team.clone()),
+            // The logo alone is content, and so are the kits alone.
+            ("co Spring", &[], &[OldRequirement::Kits], owned(&[LOGO])),
             (
                 "co Spring",
-                vec![
-                    KIT_CONFIG.to_owned(),
-                    LOGO.to_owned(),
-                    "Note.txt".to_owned(),
-                ],
+                &[],
+                &[OldRequirement::Logo],
+                owned(&[KIT_CONFIG, "Note.txt"]),
             ),
-            ("co midcup Day 5", face),
-            ("refs Spring", referee),
+            // The export's note is a root file with a note's name, both at once.
+            ("co Spring", &["readme.txt", "Other/Note.txt"], &[], team),
+            (
+                "co Spring",
+                &["co note.txt"],
+                &[],
+                owned(&[KIT_CONFIG, LOGO]),
+            ),
+            ("co midcup Day 5", &[], &[], face),
+            ("refs Spring", &[], &[], referee),
         ] {
-            let paths: Vec<String> = old_missing(name, &[], &[], &[])
+            let paths: Vec<String> = old_missing(name, files, &[], without)
                 .into_iter()
                 .map(|(path, _)| path)
                 .collect();
-            assert_eq!(paths, expected, "{name}");
+            assert_eq!(paths, expected, "{name} {files:?} {without:?}");
         }
     }
 

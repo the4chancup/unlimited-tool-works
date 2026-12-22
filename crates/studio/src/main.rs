@@ -34,9 +34,9 @@ use studio_core::icons;
 use studio_core::repro::{Recorder, SessionEnd, SessionHeader, session_folder_name};
 use studio_core::updater::{self, CheckReply, Fetch};
 use studio_core::{
-    AppPaths, CommonSettings, EXE_NAME, ExeCheck, LaunchMode, PlannedTool, SETTINGS_FILE_NAME,
-    Settings, StudioApp, StudioTool, ToolContext, parse_launch, resolve_data_dir, run_cli, run_gui,
-    run_help, settings_file_writable, user_config_dir,
+    AppPaths, CommonSettings, EXE_NAME, LaunchMode, PlannedTool, SETTINGS_FILE_NAME, Settings,
+    StudioApp, StudioTool, ToolContext, parse_launch, resolve_data_dir, run_cli, run_gui, run_help,
+    settings_file_writable, user_config_dir,
 };
 
 use crate::console::{RunLog, log_panics, spawn_notice_printer, spawn_printer};
@@ -47,7 +47,7 @@ use crate::crash_dump::{
 use crate::gui_log::{
     PANIC_EXIT, guard_gui, install_gui_logger, install_panic_hook, show_dialog, unclean_notice,
 };
-use crate::played_version::played_version;
+use crate::played_version::first_run_version;
 
 /// The suite's whole registry as data, in sidebar order. The shell lists after the
 /// registered tools every entry whose id no
@@ -539,9 +539,7 @@ fn run_gui_mode(
     if ctx.paths().data_dir.is_none() {
         let documents = directories::UserDirs::new()
             .and_then(|dirs| dirs.document_dir().map(Path::to_path_buf));
-        if let Some(version) = played_version(documents.as_deref(), |version| {
-            ctx.pes_exe_check_for(version) == ExeCheck::Found
-        }) {
+        if let Some(version) = first_run_version(documents.as_deref(), &ctx) {
             settings.lock().unwrap().common.pes_version = version;
         }
     }
