@@ -1143,7 +1143,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/rowtag`, brief `.tmp/brief_rowtag.md` there). The grid's
          buttons gain a tooltip and the greyed state
        - [ ] **onoff** [after tag] the Actions column: Enable on a disabled export, its row greyed; Disable and
-         Move to unused on clashing ones; `unused/` skipped by the discovery
+         Move to unused on clashing ones (TC-GUI-40, TC-GUI-41); `unused/` skipped by the discovery
+         (TC-SRC-12). Its brief is drafted (`4cc-studio-temp/sk_s1sizesfix_b/.tmp/brief_onoff.md`), to read
+         against `tag`'s merged code before it goes out
        - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices; after the loop,
          Neon's one round (Tier 2)
        - [ ] **pick** [after onoff] Compile only this export in a row's menu, and the compile column with its

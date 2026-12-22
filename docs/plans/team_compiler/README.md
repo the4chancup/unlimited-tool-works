@@ -170,6 +170,17 @@ TC-SRC-11  GIVEN an exports root holding "co Full Spring.upgrading", a folder an
                 a folder THEN it is compiled as any export
 ```
 
+**Phase 8 scope, the discovery.** The folder the grid's Move to unused fills (`gui.md` "Row
+actions"):
+
+```
+TC-SRC-12  GIVEN an exports root holding a folder "Unused" with an archive in it, beside an export
+           WHEN the root is compiled or checked
+           THEN only the export is processed and nothing is reported about the folder; GIVEN no
+                export beside it THEN no_exports_found is reported; GIVEN --export naming the
+                archive inside it THEN that archive is compiled as any export
+```
+
 **Phase 8 scope.** Phase 8 delivers the view: the live-validating grid (`gui.md`), the toolbar
 with its split Compile button, the run strip, the log panel's cross-links, cancellation
 (`spec/core/gui.md` "Cancellation") and the tool's settings section.
@@ -235,6 +246,21 @@ TC-GUI-08  GIVEN a team export whose name carries neither Full nor Midcup
                 revalidates under the new name; resting the pointer on a button shows the new
                 name; while a check or a compile runs both are greyed; GIVEN that name taken in
                 the exports folder THEN a click renames nothing and the log names it
+TC-GUI-40  GIVEN a folder export disabled by NO_USE.txt and an archive holding NO_USE
+           WHEN the view draws their rows
+           THEN each is grey, its cells at their positions, and stays grey while a check runs and
+                in the Sizes colouring, and its detail window's state reads "Off: not compiled";
+                the folder's row holds an Enable button, which removes the marker, and the row
+                comes back checked; the archive's row holds none
+TC-GUI-41  GIVEN two exports of one team, a folder and a .zip; and two folder exports of the
+                referees
+           WHEN the view draws their rows
+           THEN their cells are blocked; each folder's row holds a Disable button, which writes
+                NO_USE at its root, and the .zip's a Move to unused button, which moves it into
+                the exports folder's unused/, created when missing; after either click the other
+                export of the pair is checked and no longer blocked; GIVEN unused/ already holding
+                an archive of that name THEN nothing is moved and the log names it; while a check
+                or a compile runs the buttons are greyed
 TC-GUI-09  GIVEN a cell with findings and no cell pinned
            WHEN the pointer rests on it
            THEN the detail window opens on it, titled by the team and the cell (by the
