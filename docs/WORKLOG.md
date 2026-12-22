@@ -121,7 +121,8 @@ each line saying what it waits on.
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
   (`S1toolbar2`), its fixes next. The `run_pes` setting is merged (`runpes`) and seen in the built window,
   its first SWE-2 round ruled (`S1runpes`), two on a real input, its fixes merged (`s1runpesfix`), the
-  loop's second round owed.
+  loop's second round running (`S2runpes`). The app restarting as administrator when a click needs the rights
+  (`relaunchadmin`) is being built, its shell part first (`relaunchshell`).
 - A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
   merges, is packed and walked (`testbuild2`), its card on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -1483,15 +1484,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            started, a scenario for the setting (TC-GUI-37), its tooltip, the spec, the tests. SWE-2 Flash
            Medium, the texts and one stronger test the lead's; the lead's three wrong versions red. A look at a
            program that asks for the rights goes with `relaunchadmin`
-         - [ ] **S2runpes** [after s1runpesfix] the loop's second round, briefed 2026-12-22
-           (`4cc-studio-temp/review_s2runpes/.tmp/S2runpes.md`) and next in the review queue (`LOWSWE`), which
-           starts it once no sidekick runs; after the loop, Neon's one round (Tier 2)
-       - [ ] **relaunchadmin** [after runpes/s1runpesfix] the app relaunched as administrator
+         - [~] **S2runpes** the loop's second round, running since 2026-12-22 01:46
+           (`4cc-studio-temp/review_s2runpes/.tmp/S2runpes.md`); after the loop, Neon's one round (Tier 2)
+       - [~] **relaunchadmin** the app relaunched as administrator
          (`plans/team_compiler/pipeline.md` "6. Post-processing"; TC-GUI-16, TC-GUI-38, TC-GUI-39): when the
          game needs those rights, so that one prompt serves every later start, and when a click writes to a
          game folder that needs them. Drafted 2026-12-22 (`team_compiler.js` `withRights`), with no button of
-         its own: the click asks. To brief once `s3runcellsfix` and `s1sizesfix` have merged, since it changes
-         the same window; a cold run on the built window follows it
+         its own: the click asks. Two slices, then a cold run on the built window
+         - [~] **relaunchshell** the shell's part (`plans/core/gui.md` "Cancellation", its restart as administrator;
+           ST-RUN-16): a tool asks for the restart, the shell checks that no tool would hold the close, asks for
+           the rights and closes the window, or tells the tool why not. With an Opus sidekick since 2026-12-22
+           (`4cc-studio-temp/sk_s1sizesfix_b/.tmp/brief_relaunchshell.md`)
+         - [ ] **relaunchuse** [after relaunchshell] the Compiler's part: the clicks that ask, what the new
+           window carries on with, the game's own start, the badge in the sideload mode
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is

@@ -1496,6 +1496,22 @@ drawing surface before the window itself, and in between Windows shows what lies
 surface, never painted and white on either theme; hidden first, the window shows nothing as it
 goes. On Wayland winit cannot hide a window, so there the command does nothing (ST-RUN-15).
 
+**Restarting as administrator.** A tool whose next step needs administrator rights asks the shell
+to start the app again with them (`ToolContext::restart_elevated`), and names the command the new
+window carries on with, one that `--gui` takes. The shell first asks whether any tool would hold
+the window's close, through `fn holds_close(&self) -> bool`, which answers for `hold_close`
+without opening its prompt. If one would, nothing starts. Otherwise Windows' permission prompt
+opens. On Yes the new program starts, and this window closes.
+
+In every other case the window stays, and the tool that asked is told why
+(`StudioTool::restart_refused`): a tool that would hold the close, a No, or a start that failed,
+with its reason. What it does then is its own to say (`team_compiler/pipeline.md` "6. Post-processing").
+
+The prompt comes before the close, where the update's restart starts its program after it, because
+a No must leave the window as it was. So for a moment two copies run, and the new one logs as a
+second copy does (ST-RUN-12). The window's place is saved before the new program starts, which
+opens where this one stood (ST-RUN-16).
+
 ### Browser deployment: Studio Web
 
 What exists of this is in `spec/core/gui.md` "Browser deployment: Studio Web".
@@ -2116,6 +2132,14 @@ ST-RUN-15   GIVEN two stub tools, neither reporting unsaved work or a run
             THEN the frame sends the command that hides the window and does not cancel
                  the close; GIVEN a stub reporting unsaved work THEN the frame cancels the
                  close and sends no hide
+ST-RUN-16   GIVEN three stub tools, none reporting unsaved work or a run
+            WHEN the first asks for a restart as administrator
+            THEN the window's place is saved, the program starts as administrator on the
+                 command the stub named, and the window's close is requested; GIVEN the
+                 permission prompt declined, or a start that fails THEN no close is
+                 requested and the stub that asked is told which; GIVEN the second stub
+                 reporting unsaved work THEN nothing starts, the stub that asked is told
+                 the second's name, and the second opens no prompt
 ST-RUN-06   GIVEN a stub tool reporting a run in flight, another tool's view active
             WHEN the window's close is requested
             THEN the window stays and the stub's view is active with its prompt; WHEN it
