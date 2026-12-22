@@ -310,8 +310,10 @@ mod tests {
         let dir = temp_dir(
             "companions",
             &[
-                ("x_normalized.opus", b"opus"),
+                ("x_normalized.FLAC", b"flac"),
                 ("x_normalized.MP3", b"mp3"),
+                ("z_normalized.flac", b"flac"),
+                ("z_normalized.mp3", b"mp3"),
                 ("song_NORMALIZED.ogg", b"ogg"),
                 ("y_normalized.opus", b"opus"),
                 ("y_normalized.ogg", b"ogg"),
@@ -320,7 +322,12 @@ mod tests {
         assert_eq!(
             resolved(&dir, "x.mp3", false).as_deref(),
             Some("x_normalized.MP3"),
-            "the song's own extension, in any case, over another"
+            "the song's own extension, in any case, over another whose name sorts first"
+        );
+        assert_eq!(
+            resolved(&dir, "z.MP3", false).as_deref(),
+            Some("z_normalized.mp3"),
+            "whichever of the two is written in upper case"
         );
         assert_eq!(
             resolved(&dir, "y.mp3", false).as_deref(),

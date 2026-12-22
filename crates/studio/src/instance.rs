@@ -58,7 +58,6 @@ impl Instance {
 pub(crate) fn claim(data_dir: &Path) -> Option<Instance> {
     for slot in 1..=MAX_INSTANCES {
         let Ok(file) = OpenOptions::new()
-            .read(true)
             .write(true)
             .create(true)
             .truncate(false)

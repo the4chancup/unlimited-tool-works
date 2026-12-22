@@ -122,6 +122,7 @@ mod tests {
         let cases = [
             ("abc", "abc"),
             ("a b", "\"a b\""),
+            ("a\tb", "\"a\tb\""),
             ("", "\"\""),
             ("say \"hi\"", "\"say \\\"hi\\\"\""),
             ("C:\\dir\\", "\"C:\\dir\\\\\""),
