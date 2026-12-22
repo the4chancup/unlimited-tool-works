@@ -108,7 +108,7 @@ each line saying what it waits on.
   the loop; its fixes are merged (`a1tcsurvfix`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
-  (`BA56SURV`); one over the merges since is running (`CK29C1`).
+  (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three being answered (`29C1SURV`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -119,12 +119,12 @@ each line saying what it waits on.
   with a real input, their fixes are merged (`s1sizesfix`), and the second round is queued.
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
-  and Move to unused (`onoff`); their look in the built window and their SWE-2 round are owed.
+  and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
-  watches its own folder too (`euwatch`). Their SWE-2 rounds are queued. Each export's row handed over
-  as its team is checked (`rowbyrow`) is built and reviewed by the lead, its merge next.
+  watches its own folder too (`euwatch`). Each export's row is handed over as its team is checked
+  (`rowbyrow`), merged. Their SWE-2 rounds are queued.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -1319,16 +1319,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            runs; the check itself is read in `rowbyrow`'s first round, which rewrites much of it. After the
            loop, one Neon round with `S1watch`'s surface. In the `LOWSWE` queue, in
            `4cc-studio-temp/review_s2skin0fix`
-       - [~] **rowbyrow** [after keptrows] a check hands each export's row over as its team's exports are
-         checked, instead of all at its own end (`plans/team_compiler/gui.md` "Live validation", TC-GUI-04 and
-         TC-GUI-06; DECISIONS 2026-12-22). Built by an Opus sidekick on 2026-12-22 in
-         `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/rowbyrow`, brief `.tmp/brief_rowbyrow.md`, report
-         `.tmp/sidekick/sk_rowbyrow.report.md` there), landed first time. The pure move of the row-making code
-         is committed (`d3d8fc3e0`). The lead's review read the whole diff, took out two parts no test could tell
-         from their absence, and mended a fault the sidekick found: a check and a compile testing `download/`
-         for writing at the same time removed each other's test file, so the compile installed nothing. Left: its
-         checks (`.tmp/verify_rowbyrow.log`), its commits (the probe's fix first) and its merge
-         - [ ] **S1rowbyrow** its SWE-2 loop's first round (Tier 2), with `keptrows`' own check
+       - [x] **rowbyrow** 2026-12-22, a check hands each export's row over as its team's exports are checked,
+         instead of all at its own end (TC-GUI-04 but for its `.7z` half, TC-GUI-06): an Opus sidekick's (`b8f32afbe`,
+         merge `59f2f09b7`), landed first time. The lead's review took out two parts no test could tell from their
+         absence, and mended a fault the sidekick found: a check and a compile testing `download/` for writing at
+         the same time removed each other's test file, so the compile installed nothing. The full checks passed, and the
+         Compiler's tests again on the tree merged with main. Not yet seen in the built window (`viewedge`'s look
+         takes it in)
+         - [ ] **S1rowbyrow** its SWE-2 loop's first round (Tier 2), with `keptrows`' own check: briefed in two
+           parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_held` at `59f2f09b7`; after the loop, Neon's one round
        - [ ] **shallow** [after rowbyrow] a `.7z`'s entry table first, its cells blue, then its deep check in
          its turn, its pictures kept with its row (TC-GUI-04). It also settles the cells of a `.7z` whose
          `players.txt` is not read: a disabled one shows no player cell today, and `0/0` portraits
@@ -10185,8 +10184,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK29C1** the checkpoint pipeline over main past `ba5675659`, started 2026-12-22 07:44 at
-                      `29c15b053` (`.tmp/pipeline_29c1.log`): its gates passed on the VPS
+                    - [x] **CK29C1** the checkpoint pipeline over main past `ba5675659`, 2026-12-22 07:44 to 09:15 at
+                      `29c15b053` (`.tmp/pipeline_29c1.log`): its gates passed here and on the VPS, and three mutants
+                      were left alive
+                      - [~] **29C1SURV** those three, by the lead. None changes what a member can see: the grid's title
+                        row marked as a checked one, the refused `download/` said before a check's first step, which sets
+                        it, and a check keeping its archives. Each is excluded with its reason
                     - [x] **CKBA56** the checkpoint pipeline over main past `735efff01`, 2026-12-22 06:10 to 07:37 at
                       `ba5675659` (`.tmp/pipeline_ba56.log`): its gates passed here and on the VPS, and seven mutants
                       were left alive
@@ -10512,15 +10515,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     code as it would ship. The conflicts grow while the branches wait: `sk/findings` met 26 files on 2026-12-12 and
     37 now. In order: `heldpitch`, `heldportraits`, `heldmusic` and `heldsave`, small and close to main, then `findsync`
   - [/] **heldpitch** `sk/pitch` brought up to main on `sk/heldpitch` (2026-12-22, merge `5ae936214` in
-    `4cc-studio-temp/sk_squad_s3b`, one import in conflict; its checks in `.tmp/verify_heldpitch.log`). Left: the brief of
-    its Neon round (`N1pitch`), its fixes, its merge
+    `4cc-studio-temp/sk_squad_s3b`, one import in conflict); its full checks passed. Left: its Neon round (`N1pitch`, brief and
+    findings in that worktree's `.tmp/`, at `9a8e3d647`), its fixes, its merge
   - [ ] **heldportraits** [after heldpitch] the same for `sk/portraits`, whose round (`N1portraits`) also asks whether the
     two branches' changes to `portraits.rs` work together
   - [ ] **heldmusic** the same for `sk/music`, one short round (`N1music`)
   - [ ] **heldsave** the same for `sk/saveearly`, Tier 1: Neon's loop (`N1saveearly`), then Astra's
-  - [ ] **findsync** [after GRID/rest/watcher/rowbyrow] main merged into `sk/findings`, a slice of its own (37 files in
-    conflict, `check` and the Compiler's processing among them), before the Neon rounds still owed by its slices and
-    by the squad branches merged into it
+  - [/] **findsync** `sk/findings` merged onto main, a slice of its own (37 files in conflict, `check` and the Compiler's
+    processing among them), before the Neon rounds still owed by its slices and by the squad branches merged into it. The
+    merge is open in `4cc-studio-temp/sk_mips` (branch `sk/findsync` at `59f2f09b7`), its two drafts resolved by the lead; briefed for
+    an Opus sidekick (`.tmp/brief_findsync.md`, `.tmp/launch_findsync.txt` there). In the window's check, the exports holding a collar go together,
+    as a team's do, and the installed kits are opened once a check
   - [ ] **A1findings** [after findsync] `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `7dbd38e31` to
     `7715f74e2` but `4dc549ffc`), `collars` (`ed0109941`, `0ed696aec`, `88fa85aab`), `kitconfigs` (`e5d8a9035`,
     `c6d705b58`), `conflict` (`f09c5e7f8`, `5613446a8`), `fmdl` (`82872d440`, `87226755e`), `variants` (`e37fa2a42`), `kits`
