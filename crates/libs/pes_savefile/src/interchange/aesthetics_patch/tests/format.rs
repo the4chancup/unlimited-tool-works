@@ -263,16 +263,16 @@ fn every_comment_of_the_spec_block_is_emitted() {
 
 /// The presentation table carries each key the patch's version holds:
 /// both on PES 21, `star_rating` alone on PES 19, which stores no playing
-/// attitude.
+/// attitude. The rating is not 0, which reads the same with a minus: the
+/// minus a `settings.toml` may write is refused in a patch.
 #[test]
 fn the_presentation_table_carries_the_keys_the_patched_version_holds() {
     let table_of = |version: PesVersion| {
+        let mut appearance = AppearanceSettings::default().resolved(version);
+        appearance.presentation.star = Some(7);
         let patch = patch_at(
             version,
-            vec![team(
-                701,
-                BTreeMap::from([(5, look(AppearanceSettings::default().resolved(version)))]),
-            )],
+            vec![team(701, BTreeMap::from([(5, look(appearance))]))],
         );
         let text = patch.to_toml().expect("emits");
         text.split_once("[teams.players.05.appearance.presentation]\n")
@@ -282,9 +282,9 @@ fn the_presentation_table_carries_the_keys_the_patched_version_holds() {
     };
     assert_eq!(
         table_of(PesVersion::Pes21),
-        "star_rating = 0\nplaying_attitude = 0\n"
+        "star_rating = 7\nplaying_attitude = 0\n"
     );
-    assert_eq!(table_of(PesVersion::Pes19), "star_rating = 0\n");
+    assert_eq!(table_of(PesVersion::Pes19), "star_rating = 7\n");
 }
 
 /// A hand-built patch can hold a stored value no key's range expresses;

@@ -3,9 +3,11 @@
 //! `sizeFill`).
 
 use std::collections::BTreeSet;
+use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
+use std::sync::Arc;
 
-use egui::Color32;
+use egui::{Color32, ColorImage};
 use studio_core::Message;
 use studio_core::theme::{Palette, palette};
 
@@ -267,14 +269,28 @@ impl Cell {
     }
 }
 
-/// A picture a cell's top box shows: a file of an export, which the tool reads.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+/// A picture a cell's top box shows: a file of an export, which the tool reads unless it
+/// already holds the picture.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PictureFile {
-    /// The export's folder, or its `.zip`.
+    /// The export's folder or archive.
     pub export: PathBuf,
-    /// The file inside it (an entry, in a `.zip`), `/`-separated as the export's listing
+    /// The file inside it (an entry, in an archive), `/`-separated as the export's listing
     /// spells it.
     pub path: String,
+    /// The picture itself, when the tool already holds it; `None` when it is to be read from
+    /// the file.
+    pub kept: Option<Arc<ColorImage>>,
+}
+
+impl Hash for PictureFile {
+    // `kept` is left out: hashing it would read every pixel at each lookup. Equal files still
+    // hash alike, as a hash must. Two that differ in `kept` alone share a hash, and `==` tells
+    // them apart.
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.export.hash(state);
+        self.path.hash(state);
+    }
 }
 
 /// What the box at the top of a cell's detail window holds. A logo `None` reads "No logo"

@@ -26,6 +26,7 @@ mod model_textures;
 mod mtl_search;
 mod output;
 mod paths;
+mod picture;
 mod plan;
 mod processing;
 mod reader;

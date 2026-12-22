@@ -16,6 +16,7 @@ fn picture(export: &Path, path: &str) -> PictureFile {
     PictureFile {
         export: export.to_owned(),
         path: path.to_owned(),
+        kept: None,
     }
 }
 
@@ -434,21 +435,26 @@ fn unzip(archive: &Path, folder: &Path) {
     }
 }
 
-/// The paths of the files `top` names, in the order the box draws them; `None` where a
-/// picture's spot is empty.
-fn top_paths(top: &TopBox) -> Vec<Option<&str>> {
-    fn path(file: &Option<PictureFile>) -> Option<&str> {
-        file.as_ref().map(|file| file.path.as_str())
-    }
+/// The files `top` names, in the order the box draws them; `None` where a picture's spot is
+/// empty.
+fn top_files(top: &TopBox) -> Vec<Option<&PictureFile>> {
     match top {
         TopBox::Empty => Vec::new(),
-        TopBox::Picture(file) => vec![Some(file.path.as_str())],
-        TopBox::Logo(logo) => vec![path(logo)],
-        TopBox::Player { portrait, logo } => vec![path(portrait), path(logo)],
+        TopBox::Picture(file) => vec![Some(file)],
+        TopBox::Logo(logo) => vec![logo.as_ref()],
+        TopBox::Player { portrait, logo } => vec![portrait.as_ref(), logo.as_ref()],
         TopBox::Portraits { portraits, logo } => {
-            portraits.iter().map(path).chain([path(logo)]).collect()
+            portraits.iter().chain([logo]).map(Option::as_ref).collect()
         }
     }
+}
+
+/// The paths of `top_files`.
+fn top_paths(top: &TopBox) -> Vec<Option<&str>> {
+    let files = top_files(top).into_iter();
+    files
+        .map(|file| file.map(|file| file.path.as_str()))
+        .collect()
 }
 
 /// Copies the tracer `.zip` fixture in as `root`'s `/co/` export, its archive spelled
@@ -526,30 +532,213 @@ fn a_zip_export_s_boxes_name_the_pictures_the_folder_form_s_do() {
     }
 }
 
-// A `.7z` export's boxes stay empty after its deep check too: reading a picture out of the
-// solid archive would decompress it whole again.
-// TC-GUI-04, TC-GUI-31
+/// The cells of the row of an export holding the tracer's files whose boxes show its
+/// pictures: the label, its player's, its kit's and the portraits'.
+fn pictured_cells(row: &Row) -> [&Cell; 4] {
+    [
+        &row.label,
+        player(row, 5).unwrap(),
+        kit(row, 0).unwrap(),
+        portraits(row).unwrap(),
+    ]
+}
+
+/// `row`'s label's logo.
+fn label_logo(row: &Row) -> &PictureFile {
+    match &row.label.top {
+        TopBox::Logo(Some(logo)) => logo,
+        other => panic!("the label's box is {other:?}"),
+    }
+}
+
+/// Asserts that every file the boxes of `row`'s `pictured_cells` name has its texture from
+/// `pictures` at the first ask.
+fn textures_at_once(pictures: &mut Pictures, ctx: &egui::Context, row: &Row, when: &str) {
+    for cell in pictured_cells(row) {
+        let files: Vec<&PictureFile> = top_files(&cell.top).into_iter().flatten().collect();
+        assert!(!files.is_empty(), "{when}: {} names no picture", cell.text);
+        for file in files {
+            let texture = pictures.texture(ctx, file);
+            assert!(texture.is_some(), "{when}: {}: {}", cell.text, file.path);
+        }
+    }
+}
+
+// The archive is gone once it is checked, so a texture can only come from what its row holds.
+// TC-GUI-31
 #[test]
-fn a_7z_export_s_boxes_stay_empty() {
+fn a_7z_export_s_boxes_show_the_zip_form_s_pictures_without_the_archive() {
     let temp = sandbox("view_grid_7z_pictures");
     let root = temp.path();
     list_teams(root);
-    fs::copy(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources/egg Midcup Tracer.7z"),
-        root.join("exports/co Midcup Tracer.7z"),
-    )
-    .unwrap();
+    add_archive(root, "egg Midcup Tracer.7z", "co Midcup Tracer.7z");
+    add_archive(root, "egg Midcup Tracer.zip", "a Midcup Tracer.zip");
     let rows = checked_rows(root);
-    let team = row(&rows, "/co/");
-    for cell in [
-        &team.label,
-        player(team, 5).unwrap(),
-        kit(team, 0).unwrap(),
-        portraits(team).unwrap(),
-    ] {
-        assert_eq!(cell.top, TopBox::Empty, "{}", cell.text);
+    fs::remove_file(root.join("exports/co Midcup Tracer.7z")).unwrap();
+    let (packed, zipped) = (row(&rows, "/co/"), row(&rows, "/a/"));
+    let mut detail = GridDetail::new();
+    let egui_ctx = egui::Context::default();
+    textures_at_once(&mut detail.pictures, &egui_ctx, packed, "checked");
+    for (packed, zipped) in pictured_cells(packed)
+        .into_iter()
+        .zip(pictured_cells(zipped))
+    {
+        assert_eq!(top_paths(&packed.top), top_paths(&zipped.top));
+        let files = top_files(&packed.top).into_iter().flatten();
+        for (packed, zipped) in files.zip(top_files(&zipped.top).into_iter().flatten()) {
+            let texture = detail.pictures.texture(&egui_ctx, packed).unwrap();
+            let zip_size = read_size(&mut detail, &egui_ctx, zipped);
+            assert_eq!(texture.size(), zip_size, "{}", packed.path);
+        }
+    }
+}
+
+// TC-GUI-31
+#[test]
+fn a_7z_export_s_boxes_are_empty_until_its_deep_check() {
+    let temp = sandbox("view_grid_7z_pictures_steps");
+    let root = temp.path();
+    list_teams(root);
+    add_archive(root, "egg Midcup Tracer.7z", "co Midcup Tracer.7z");
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    tool.start_check(&ctx, Reach::Every);
+    next_step(&mut tool, &ctx);
+    for step in ["the shallow check's", "the folder's"] {
+        next_step(&mut tool, &ctx);
+        for cell in pictured_cells(row(tool.rows(), "/co/")) {
+            assert_eq!(cell.state, CellState::PartialOk, "premise: {step}");
+            assert_eq!(cell.top, TopBox::Empty, "{step}: {}", cell.text);
+        }
+    }
+    next_step(&mut tool, &ctx);
+    let checked = row(tool.rows(), "/co/");
+    for cell in pictured_cells(checked) {
         assert_eq!(cell.state, CellState::FullOk, "{}", cell.text);
     }
+    let egui_ctx = egui::Context::default();
+    textures_at_once(&mut Pictures::default(), &egui_ctx, checked, "its own step");
+    finish_check(&mut tool, &ctx);
+}
+
+// A picture the window has let go of is given again from the row, whose archive the new check
+// has not read yet.
+#[test]
+fn a_7z_export_checked_again_keeps_its_pictures_until_its_new_check() {
+    let temp = sandbox("view_grid_7z_pictures_again");
+    let root = temp.path();
+    list_teams(root);
+    add_archive(root, "egg Midcup Tracer.7z", "co Midcup Tracer.7z");
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    tool.start_check(&ctx, Reach::Every);
+    finish_check(&mut tool, &ctx);
+
+    tool.start_check(&ctx, Reach::Every);
+    let egui_ctx = egui::Context::default();
+    for step in ["first", "the shallow check's"] {
+        next_step(&mut tool, &ctx);
+        tool.detail.pictures.clear();
+        let checked = row(tool.rows(), "/co/").clone();
+        textures_at_once(&mut tool.detail.pictures, &egui_ctx, &checked, step);
+    }
+    finish_check(&mut tool, &ctx);
+}
+
+// Both logos are `logo.png` in an archive of one name.
+#[test]
+fn a_replaced_7z_export_s_box_shows_its_new_logo() {
+    let temp = sandbox("view_grid_7z_pictures_replaced");
+    let root = temp.path();
+    list_teams(root);
+    let archive = "co Midcup Map.7z";
+    add_archive(root, "egg Midcup Tracer.7z", archive);
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    tool.start_check(&ctx, Reach::Every);
+    finish_check(&mut tool, &ctx);
+    let old = label_logo(row(tool.rows(), "/co/")).clone();
+
+    add_archive(root, "co Midcup Small Logo.7z", archive);
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    let new = label_logo(row(tool.rows(), "/co/")).clone();
+    assert_eq!((&old.export, &old.path), (&new.export, &new.path));
+    // The old one is asked for first, so its texture is there to be given for the new one.
+    let egui_ctx = egui::Context::default();
+    let mut size = |logo: &PictureFile| {
+        let texture = tool.detail.pictures.texture(&egui_ctx, logo);
+        texture.expect("held by the row").size()
+    };
+    assert_eq!(size(&old), [256, 256]);
+    assert_eq!(size(&new), [4, 2]);
+}
+
+// The refusal comes once both archives are let go.
+#[test]
+fn two_7z_exports_of_one_team_each_show_their_pictures() {
+    let temp = sandbox("view_grid_7z_pictures_refused");
+    let root = temp.path();
+    list_teams(root);
+    let archives = ["co Midcup Map.7z", "co Midcup Tracer.7z"];
+    for archive in archives {
+        add_archive(root, "egg Midcup Tracer.7z", archive);
+    }
+    let rows = checked_rows(root);
+    for archive in archives {
+        let refused = keyed(&rows, archive);
+        let state = player(refused, 5).unwrap().state;
+        assert_eq!(state, CellState::Blocked, "premise: {archive}");
+        let egui_ctx = egui::Context::default();
+        textures_at_once(&mut Pictures::default(), &egui_ctx, refused, archive);
+    }
+}
+
+// TC-GUI-31
+#[test]
+fn a_disabled_7z_export_s_boxes_stay_empty() {
+    let temp = sandbox("view_grid_7z_pictures_disabled");
+    let root = temp.path();
+    list_teams(root);
+    let archive = "co Midcup Disabled.7z";
+    add_archive(root, archive, archive);
+    let rows = checked_rows(root);
+    let disabled = row(&rows, "/co/");
+    assert!(disabled.off, "premise");
+    for cell in [
+        &disabled.label,
+        player(disabled, 5).unwrap(),
+        portraits(disabled).unwrap(),
+    ] {
+        assert_eq!(cell.top, TopBox::Empty, "{}", cell.text);
+    }
+}
+
+// The team is not in the teams list, so the boxes show the listing's files, the broken logo
+// among them: a kept export's would leave out the logo its check dropped.
+#[test]
+fn a_7z_export_s_broken_logo_leaves_its_other_pictures() {
+    let temp = sandbox("view_grid_7z_pictures_broken");
+    let root = temp.path();
+    list_teams(root);
+    add_archive(root, "co Midcup Broken Logo.7z", "v Midcup Broken.7z");
+    let rows = checked_rows(root);
+    let team = row(&rows, "/v/");
+    let held: Vec<(&str, bool)> = [&team.label, player(team, 5).unwrap(), kit(team, 0).unwrap()]
+        .into_iter()
+        .flat_map(|cell| top_files(&cell.top).into_iter().flatten())
+        .map(|file| (file.path.as_str(), file.kept.is_some()))
+        .collect();
+    let portrait = "Players/05 - The Chad Stormworks Player/portrait.dds";
+    assert_eq!(
+        held,
+        [
+            ("logo.png", false),
+            (portrait, true),
+            ("logo.png", false),
+            ("Kits/g1/kit.dds", true),
+        ]
+    );
 }
 
 /// `file`'s texture size once the detail window's worker has read it: a hang guard of
