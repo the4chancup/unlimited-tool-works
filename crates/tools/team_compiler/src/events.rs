@@ -137,11 +137,11 @@ impl RunEvents {
         );
     }
 
-    /// The handle a pool worker reports its task's start through: `RunEvents` stays on the
+    /// The handle a pool worker reports its task's work through: `RunEvents` stays on the
     /// writer thread, which owns the run's counters, so a worker gets a clone of the context
     /// alone.
-    pub(crate) fn task_starts(&self) -> TaskStarts {
-        TaskStarts {
+    pub(crate) fn task_reports(&self) -> TaskReports {
+        TaskReports {
             ctx: self.ctx.clone(),
         }
     }
@@ -218,18 +218,29 @@ impl RunEvents {
     }
 }
 
-/// What a pool worker holds to report its task's start: a clone of the run's context, so the
-/// `FolderStatus` reaches the same receivers `RunEvents`' do. It carries no counters — the
-/// worker only says the task began.
-pub(crate) struct TaskStarts {
+/// What a pool worker holds to report its work on a task: a clone of the run's context, so the
+/// `FolderStatus` reaches the same receivers `RunEvents`' do. It carries no counters: the
+/// worker only says the task's work began and ended.
+pub(crate) struct TaskReports {
     ctx: ToolContext,
 }
 
-impl TaskStarts {
-    /// The task compiling `path` of `export_id` started on a worker: `Processing` until the
-    /// writer commits its batch and reports the outcome. Sent from the worker, not the
-    /// coordinator, because a task queued in the pool is not being processed yet.
+impl TaskReports {
+    /// The task compiling `path` of `export_id` started on a worker (`Processing`). Sent from
+    /// the worker, not the coordinator, because a task queued in the pool is not being
+    /// processed yet.
     pub(crate) fn started(&self, export_id: ExportId, path: ScopePath) {
+        self.emit(export_id, path, FolderStatus::Processing);
+    }
+
+    /// The worker is done with the task compiling `path` of `export_id` (`AwaitingWrite`),
+    /// whose outcome the writer reports once it commits the task's batch. The writer takes the
+    /// batches in manifest order, so that may be long after.
+    pub(crate) fn worked(&self, export_id: ExportId, path: ScopePath) {
+        self.emit(export_id, path, FolderStatus::AwaitingWrite);
+    }
+
+    fn emit(&self, export_id: ExportId, path: ScopePath, status: FolderStatus) {
         self.ctx.emit(PipelineEventEnvelope {
             run_id: RUN_ID,
             export_id: Some(export_id),
@@ -238,7 +249,7 @@ impl TaskStarts {
             event: PipelineEvent::FolderStatus {
                 export_id,
                 path,
-                status: FolderStatus::Processing,
+                status,
             },
         });
     }

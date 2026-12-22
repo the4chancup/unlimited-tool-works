@@ -382,7 +382,7 @@ pub(crate) fn show(
                         ..radius
                     }),
                 )
-                .on_hover_text("The output modes");
+                .on_hover_text("Compile options");
                 ui.spacing_mut().item_spacing.x = GAP;
                 let state = compile_state(log, *mode, served, rows);
                 let label = match state {

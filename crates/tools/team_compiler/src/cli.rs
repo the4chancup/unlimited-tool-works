@@ -166,9 +166,9 @@ pub(crate) fn export_args(exports: &[PathBuf]) -> impl Iterator<Item = OsString>
 }
 
 /// The arguments after `UTW --gui compiler` that start a window with `asked`: [`gui_asked`]
-/// reads them back. A quick compile given `exports`, some being unticked in the compile column,
-/// comes back as an ordinary one of the same exports, whose window stays open at its end:
-/// `compile` takes no `--export` there.
+/// reads them back. A quick compile given `exports`, because others are unticked in the compile
+/// column, comes back as an ordinary one of the same exports, whose window stays open at its
+/// end: `compile` takes no `--export` there.
 pub(crate) fn gui_args(asked: &Asked) -> Vec<OsString> {
     let args = match asked {
         Asked::Compile {

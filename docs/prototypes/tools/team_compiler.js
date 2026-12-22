@@ -325,8 +325,10 @@ function sampleRows() {
     { key: "aco", name: "/aco/", id: 703, display: "aco Full Aesthetics Export Autumn26.7z", archive: true,
       logo: "assets/team_logos/aco.png",
       label: { status: "partialOk", codes: [] },
-      players: with_(players(1, 23, "partialOk"), 4, { status: "partialError", codes: ["texture_not_div4"],
-        at: { texture_not_div4: "Players/04 - Player 04/face.dds" } }),
+      // A finding the names in the archive are enough for: its files are not read yet.
+      players: with_(players(1, 23, "partialOk"), 4, { status: "partialError", codes: ["file_type_disallowed"],
+        at: { file_type_disallowed: "Players/04 - Player 04" },
+        ctx: { file_type_disallowed: "file=notes.docx, case=unknown" } }),
       kits: { GK: kit("g1", "#202020", "#f0f0f0", "partialOk"), K1: kit("p1", "#2060c0", "#f0f0f0", "partialOk") } },
     { key: "adv", name: "/adv/", id: 704, display: "adv Midcup Aesthetics Export Autumn26",
       label: { status: "fullOk", codes: [] },
@@ -422,7 +424,7 @@ const severity = code => {
 };
 // What each finding leaves out, for the sample's codes that leave something out.
 const LEFT_OUT = { player_folder_number_invalid: "folder left out", shared_folder_orphaned: "folder left out",
-  texture_not_div4: "folder left out", texture_not_pow2: "file left out", portrait_name_invalid: "file left out",
+  file_type_disallowed: "folder left out", texture_not_div4: "folder left out", texture_not_pow2: "file left out", portrait_name_invalid: "file left out",
   duplicate_aesthetics_export: "export skipped", export_disabled: "export skipped", export_layout_old: "export skipped",
   export_tag_missing: "export skipped", team_name_unknown: "export skipped" };
 // A finding as the log and the console print it: the code, ` at ` the file or
@@ -588,7 +590,9 @@ function cellEl(r, cell, text, scope, what) {
   const state = shown(r, cell), l = look(r, cell);
   // The kit's menu colours, once known and while the row is on (sample look:
   // two flat halves stand in for the icon's pattern, which color_tools draws).
-  const swatch = cell.swatch && !rowOff(r) && !["unchecked", "checking", "blocked"].includes(state);
+  // They are in the kit's files, which a shallow check does not read.
+  const swatch = cell.swatch && !rowOff(r)
+    && !["unchecked", "checking", "blocked", "partialOk", "partialError"].includes(state);
   return [h("div", { class: "tc-cell" + (what === "portraits" ? " wide" : "") + (cell.busy ? " busy" : "")
       + (state === "blocked" && !rowOff(r) && S.colour !== "sizes" ? " blocked" : "") + (l.outline ? " ol" : "") + (swatch ? " kit" : "")
       + (S.highlight === scope ? " hl" : ""),
@@ -1188,7 +1192,7 @@ function toolbar() {
     { disabled: !!off, title: off });
   main.id = "compile-btn";
   const arrow = button("⏷", e => { e.stopPropagation(); modeMenu(e.currentTarget, sideloadUnserved()); },
-    { disabled: !!run, title: "The output modes" });
+    { disabled: !!run, title: "Compile options" });
   return h("div", { class: "tc-bar", "data-panel": "run" },
     h("span", { class: "strip mono", id: "compile-progress" }, strip),
     S.mode === "sideload"
@@ -1314,8 +1318,10 @@ function modeMenu(btn, sideloadOff) {
 // The app's coordinator hands the tasks to the worker pool in manifest
 // order, export after export, and the pool starts them first come, first
 // served: the cells change down the grid, BUSY at once as on a 16-thread
-// machine. Not in lockstep: each ends when its own task does, so a longer one
-// ends after some started later.
+// machine. Not in lockstep: each stops moving when its own task ends, so a
+// longer one stops after some started later. The files are written in manifest
+// order, so a task done early keeps its check's colour, still, until those
+// before it are written.
 const BUSY = 16;
 // A task lasts as long as its folder is large: two ticks a MB on disk (an
 // average player's 7.8 MB is about 16, BUSY's worth), at least two. A cell
@@ -1358,10 +1364,14 @@ function startRun(only) {
     run.inFlight = run.inFlight.filter(task => {
       if (task.endsAt > run.tick) return true;
       delete task.cell.busy;
-      task.cell.out = task.cell.dropFile ? "doneErr" : OUTCOME[task.cell.status];
-      run.files += 4; run.mb += task.cell.size ? task.cell.size.disk : 2.1; run.done++;
+      task.worked = true;
       return false;
     });
+    while (run.tasks[run.done]?.worked) {
+      const { cell } = run.tasks[run.done++];
+      cell.out = cell.dropFile ? "doneErr" : OUTCOME[cell.status];
+      run.files += 4; run.mb += cell.size ? cell.size.disk : 2.1;
+    }
     while (run.inFlight.length < BUSY && run.at < run.tasks.length) {
       const next = run.tasks[run.at++];
       next.endsAt = run.tick + next.ticks;

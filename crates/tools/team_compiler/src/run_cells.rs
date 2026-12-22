@@ -72,16 +72,26 @@ enum CellPlace {
 /// One cell's run state.
 #[derive(Default)]
 struct CellRun {
-    /// Tasks `Processing` that have not ended.
-    processing: usize,
+    /// Tasks started whose outcome has not come: the cell is in flight while there is one.
+    in_flight: usize,
+    /// The tasks among them their worker is done with.
+    awaiting_write: usize,
     /// The egui time (`ui.ctx().input(|i| i.time)`, seconds) at which a frame first found
-    /// the cell in flight ([`RunCells::stamp`]); `None` while in flight but not yet
-    /// stamped, and once it leaves flight.
+    /// a worker on the cell ([`RunCells::stamp`]); `None` until then, and once the cell leaves
+    /// flight. A cell whose next task starts while it is in flight so goes on from the same
+    /// time, and its bar does not start again.
     processing_since: Option<f64>,
     /// The worst outcome of the tasks that ended; `None` before one does.
     outcome: Option<TaskOutcome>,
     /// The run's findings placed in the cell, after the check's.
     messages: Vec<Message>,
+}
+
+impl CellRun {
+    /// Whether a worker is on one of the cell's tasks: its sweep bar shows while one is.
+    fn worked_on(&self) -> bool {
+        self.in_flight > self.awaiting_write
+    }
 }
 
 /// How a task ended, worst last.
@@ -105,6 +115,8 @@ enum Level {
 enum Step {
     /// A task started.
     Start,
+    /// A task's worker is done with it, its outcome still to come.
+    Worked,
     /// A task ended with this outcome.
     End(TaskOutcome),
 }
@@ -156,7 +168,7 @@ impl RunCells {
         self.version
     }
 
-    /// Stamps `now`, the egui time, on every cell in flight not stamped yet: the time its
+    /// Stamps `now`, the egui time, on every cell a worker is on not stamped yet: the time its
     /// sweep bar's phase counts from. `version` moves only when a cell was stamped, so a
     /// frame with nothing new rebuilds no row. The label is not stamped: nothing draws a
     /// bar on it.
@@ -164,7 +176,7 @@ impl RunCells {
         let mut stamped = false;
         for row in self.rows.values_mut() {
             for cell in row.cells.values_mut() {
-                if cell.processing > 0 && cell.processing_since.is_none() {
+                if cell.worked_on() && cell.processing_since.is_none() {
                     cell.processing_since = Some(now);
                     stamped = true;
                 }
@@ -240,6 +252,7 @@ impl RunCells {
     ) {
         let step = match status {
             FolderStatus::Processing => Step::Start,
+            FolderStatus::AwaitingWrite => Step::Worked,
             FolderStatus::Done => Step::End(TaskOutcome::Done),
             FolderStatus::DoneWithWarning => Step::End(TaskOutcome::DoneWithWarning),
             FolderStatus::DoneWithErrors => Step::End(TaskOutcome::DoneWithErrors),
@@ -265,10 +278,12 @@ impl RunCells {
                 place => row.cells.entry(place).or_default(),
             };
             match step {
-                Step::Start => cell.processing += 1,
+                Step::Start => cell.in_flight += 1,
+                Step::Worked => cell.awaiting_write += 1,
                 Step::End(outcome) => {
-                    cell.processing = cell.processing.saturating_sub(1);
-                    if cell.processing == 0 {
+                    cell.in_flight = cell.in_flight.saturating_sub(1);
+                    cell.awaiting_write = cell.awaiting_write.saturating_sub(1);
+                    if cell.in_flight == 0 {
                         cell.processing_since = None;
                     }
                     cell.outcome = Some(cell.outcome.map_or(outcome, |worst| worst.max(outcome)));
@@ -344,7 +359,9 @@ pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
                                 continue;
                             };
                             let run_cell = run.cells.get(&place);
-                            cell.processing_since = run_cell.and_then(|run| run.processing_since);
+                            cell.processing_since = run_cell
+                                .filter(|run| run.worked_on())
+                                .and_then(|run| run.processing_since);
                             any_outcome |= run_cell.is_some_and(|run| run.outcome.is_some());
                             if let Some(run_cell) = run_cell {
                                 cell.outline =
@@ -519,7 +536,7 @@ fn look(
         .into_iter()
         .chain(ring_of(outline))
         .max();
-    let in_flight = run.is_some_and(|run| run.processing > 0);
+    let in_flight = run.is_some_and(|run| run.in_flight > 0);
     let drawn = match (in_flight, outcome.map(|outcome| raised(outcome, outline))) {
         (false, Some(TaskOutcome::Done)) => (CellState::Done, None),
         (false, Some(TaskOutcome::DoneWithWarning)) => (CellState::DoneWithWarnings, None),
