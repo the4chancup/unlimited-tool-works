@@ -106,9 +106,9 @@ each line saying what it waits on.
   same code since, so their survivors are answered instead: `export_grid`'s are answered and their tests merged, with Astra's round over them next,
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
-  the loop; its fixes are merged (`a1tcsurvfix`). The latest checkpoint passed at `db8dfa534` on 2026-12-22, over the
-  findings branch's merge (`CKFINDSYNC`), and left 21 mutants alive, now answered (`FINDSYNCSURV`); the next one runs, over
-  the slices merged since (`CKB35E`).
+  the loop; its fixes are merged (`a1tcsurvfix`). The latest checkpoint passed at `b35e1c05f` on 2026-12-22
+  (`CKB35E`), and left five mutants alive, now answered (`B35ESURV`); the next one runs, over the slices merged
+  since (`CK37B6`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
   (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three answered (`29C1SURV`).
@@ -10340,9 +10340,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CKB35E** the checkpoint pipeline over main past `db8dfa534`, started 2026-12-22 19:12 at
+                    - [~] **CK37B6** the checkpoint pipeline over main past `b35e1c05f`, started 2026-12-22 20:24 at
+                      `37b632ace` (`.tmp/lead/pipeline_37b632ac.log`): the column that picks what a compile takes, the
+                      Upgrade button on an old export's row, a `.7z`'s cells before its turn, and the answers to the
+                      last 21 mutants
+                    - [x] **CKB35E** the checkpoint pipeline over main past `db8dfa534`, 2026-12-22 19:12 to 20:23 at
                       `b35e1c05f` (`.tmp/lead/pipeline_b35e1c05f.log`): the star rating of 0, a texture's real size in VRAM
-                      after a compile, compiling one export from its row, and the restart as administrator's fixes
+                      after a compile, compiling one export from its row, and the restart as administrator's fixes. Its
+                      gates passed here and on the VPS, and five mutants were left alive
+                      - [x] **B35ESURV** 2026-12-22, those five, by the lead (`cdebe5c88`, merge `f5f97e75f`). Three get a
+                        test, and each planted again fails it: a patch's star rating written with the minus a `settings.toml` may hold, which the Save
+                        editor would refuse, and each entry of an export's right-click menu, which has to close the menu
+                        itself when it is picked with the keyboard. The code was right in all three. The other two change
+                        nothing and are excluded, each with its reason
+                        - [ ] **S1b35esurv** its SWE-2 round, in the brief of `drop`'s
+                        - [ ] **A1b35esurv** its Astra round, with `drop`'s
                     - [x] **CKFINDSYNC** the checkpoint pipeline over main past `06e6ec550`, 2026-12-22 16:29 to 19:11 at
                       `db8dfa534` (`.tmp/lead/pipeline_findsync.log`): 57 commits touching code, most of them the findings
                       branch's (`findsync`). Its gates passed here and on the VPS, and 21 mutants were left alive
