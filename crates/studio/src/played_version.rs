@@ -3,11 +3,20 @@
 use std::path::Path;
 
 use pes_version::PesVersion;
+use studio_core::{ExeCheck, ToolContext};
+
+/// The version a first run starts on (`played_version`): one counts as installed when the
+/// folder `ctx`'s settings give it holds its exe.
+pub(crate) fn first_run_version(documents: Option<&Path>, ctx: &ToolContext) -> Option<PesVersion> {
+    played_version(documents, |version| {
+        ctx.pes_exe_check_for(version) == ExeCheck::Found
+    })
+}
 
 /// The version whose savefile under `documents` was changed last, else the newest version
 /// `installed` reports, else `None`. `documents` `None` counts as no savefile; `installed`
 /// is asked only when no savefile was found.
-pub(crate) fn played_version(
+fn played_version(
     documents: Option<&Path>,
     installed: impl Fn(PesVersion) -> bool,
 ) -> Option<PesVersion> {
@@ -36,9 +45,12 @@ mod tests {
     use std::fs;
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
     use std::time::{Duration, SystemTime};
 
+    use crossbeam_channel::unbounded;
     use pes_savefile::discovery::save_layout;
+    use studio_core::{AppPaths, Settings};
 
     use super::*;
     use crate::test_dir::TestDir;
@@ -99,6 +111,39 @@ mod tests {
             played_version(Some(guard.path()), |version| {
                 matches!(version, PesVersion::Pes18 | PesVersion::Pes19)
             }),
+            Some(PesVersion::Pes19)
+        );
+    }
+
+    // ST-RUN-14
+    #[test]
+    fn a_first_run_counts_a_version_as_installed_by_its_exe() {
+        let guard = TestDir::new("first_run_version_exes");
+        let games = guard.path().join("games");
+        for version in ["2018", "2019"] {
+            let game = games.join(format!("PES {version}"));
+            fs::create_dir_all(&game).expect("create the game's folder");
+            fs::write(game.join(format!("PES{version}.exe")), b"").expect("seed the exe");
+        }
+        // A folder with no exe in it is no install.
+        fs::create_dir_all(games.join("PES 2021")).expect("create the empty folder");
+        let mut settings = Settings::parse("").expect("empty settings parse");
+        settings.common.pes_folder_path = games.join("PES 20**").display().to_string();
+        let (events_tx, _events_rx) = unbounded();
+        let (requests_tx, _requests_rx) = unbounded();
+        let paths = AppPaths {
+            exe_dir: guard.path().to_path_buf(),
+            data_dir: None,
+        };
+        let ctx = ToolContext::new(
+            Arc::new(Mutex::new(settings)),
+            paths,
+            events_tx,
+            requests_tx,
+        );
+
+        assert_eq!(
+            first_run_version(Some(&guard.path().join("documents")), &ctx),
             Some(PesVersion::Pes19)
         );
     }

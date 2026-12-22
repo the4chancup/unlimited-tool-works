@@ -456,6 +456,22 @@ mod tests {
         assert_eq!(found_in(&[model, link, "Common/skin.dds"], &used), []);
     }
 
+    #[test]
+    fn only_a_texture_the_target_packs_from_common_supplies_a_common_path() {
+        let model = "Players/05 - A/face_high.fmdl";
+        let jessie = "/Assets/pes16/model/character/common/team_folder/jessie/sourceimages/";
+        for (directory, held, supplied) in [
+            (COMMON_TEAM_FOLDER, "Common/skin.dds", true),
+            // Not a texture, though of its stem.
+            (COMMON_TEAM_FOLDER, "Common/skin.fmdl", false),
+            // No link reaches the subfolder, so nothing of it is packed.
+            (jessie, "Common/jessie/skin.dds", false),
+        ] {
+            let warned = found_in(&[model, held], &[(model, (directory, "skin.dds"))]);
+            assert_eq!(warned.is_empty(), supplied, "{held}: {warned:?}");
+        }
+    }
+
     /// The export file at `path`, as the structure pass describes it.
     fn file(path: &str) -> FileDescriptor {
         let path = ScopePath::new(path).unwrap();

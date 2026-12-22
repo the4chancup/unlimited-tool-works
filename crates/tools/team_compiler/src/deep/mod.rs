@@ -4120,6 +4120,16 @@ mod tests {
                 ],
                 None,
             ),
+            // That one settles nothing for a later path.
+            (
+                vec![
+                    ("Players/05 - A/aaa.dds", &small),
+                    ("Faces/Round/aaa.dds", &small),
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &large),
+                ],
+                face_boots,
+            ),
             // Only the gloves differ, and every claimant is named.
             (
                 vec![
@@ -4229,5 +4239,13 @@ mod tests {
             paths.keys().map(String::as_str).collect::<Vec<_>>(),
             ["aaa", "skin"]
         );
+
+        // A texture one folder alone holds has nothing to differ from, so it is not read here:
+        // `aab`, which cannot be, leaves the conflict on `skin` standing.
+        let temp = scratch("deep_texture_conflict_unread");
+        let unread = "Faces/Round/aab.dds";
+        let findings = findings_for(PesVersion::Pes21, temp.path(), &files, &[unread], &[]);
+        let codes: Vec<&str> = findings.iter().map(|finding| finding.code).collect();
+        assert_eq!(codes, ["shared_texture_conflict", "source_read_failed"]);
     }
 }

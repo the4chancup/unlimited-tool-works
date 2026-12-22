@@ -124,7 +124,7 @@ impl Routed {
             return false;
         };
         listing.entries.iter().any(|entry| {
-            let folder = entry.path.rsplit(['/', '\\']).nth(1);
+            let folder = entry.path.rsplit('/').nth(1);
             matches!(entry.kind, ListedKind::File { .. })
                 && folder.is_some_and(|name| name.eq_ignore_ascii_case("Collars"))
         })

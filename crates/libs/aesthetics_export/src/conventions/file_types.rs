@@ -457,6 +457,17 @@ mod tests {
     }
 
     #[test]
+    fn the_texture_extensions_are_the_texture_kinds_in_table_order() {
+        // A format spelled two ways is named by its first: `jpg` for JPEG, `tif` for TIFF.
+        assert_eq!(
+            texture_extensions().collect::<Vec<_>>(),
+            [
+                "dds", "ftex", "png", "jpg", "jpeg", "bmp", "webp", "tga", "tif", "tiff", "jxl"
+            ]
+        );
+    }
+
+    #[test]
     fn a_common_link_stands_for_the_common_path_at_its_own_path_below_its_folder() {
         let path = |text: &str| ScopePath::new(text).unwrap();
         let folder = path("Players/05 - A");

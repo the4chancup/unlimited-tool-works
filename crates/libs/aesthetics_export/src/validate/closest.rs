@@ -83,6 +83,8 @@ mod tests {
         assert_eq!(closest("abcdef", ["abcxyz"]), None);
         // One character of two.
         assert_eq!(closest("gk", ["g1"]), None);
+        // Five characters, the first two too many: every one of them counts.
+        assert_eq!(closest("xyabc", ["abc"]), None);
     }
 
     #[test]
