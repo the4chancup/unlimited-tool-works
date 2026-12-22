@@ -8,8 +8,8 @@ use std::io;
 use std::time::Duration;
 
 use export_grid::{
-    Colouring, ColumnGroup, Columns, LegendContent, LegendEntry, OpenButton, Painting, StateWords,
-    Unit, Width, WindowLook,
+    Checking, Colouring, ColumnGroup, Columns, LegendContent, LegendEntry, OpenButton, Painting,
+    StateWords, Unit, Width, WindowLook,
 };
 use studio_core::widgets::{add_enabled, dashed_rect, resting_edge, show_strip, text_box};
 use studio_core::{HelpTarget, Severity, ToolContext};
@@ -222,7 +222,11 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
                 LegendContent::States(&LEGEND),
                 |_| {},
             );
-            let checking = tool.reads.is_running();
+            let checking = if tool.reads.is_running() {
+                Checking::EveryRow
+            } else {
+                Checking::NoRow
+            };
             let mut sources = export_grid::Sources {
                 catalog: &tool.catalog,
                 pictures: &mut |_| None,

@@ -387,7 +387,7 @@ fn the_outcomes_stay_through_the_check_the_run_s_end_starts_until_the_next_compi
         );
     }
     // A later check, as a changed setting starts, finds none of the run's events left.
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     {
         let rows = tool.rows();

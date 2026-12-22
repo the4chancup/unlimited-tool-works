@@ -1,9 +1,10 @@
 //! One export source read (`spec/team_compiler/pipeline.md` "1. Reader", step 4), from a folder, a
 //! `.zip` or a `.7z`: its listing, which routing takes, with its revision, which `compile`
-//! checks its reads against, and its file contents, which its check (the small metadata files
+//! checks its reads against and the window's check compares with the last check's, and its file
+//! contents, which its check (the small metadata files
 //! the structure pass needs, then the deep pass's files) and its tasks read.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Display;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -28,14 +29,20 @@ pub(crate) struct SourceFailure {
     pub(crate) error: String,
 }
 
-/// What a source looked like when it was listed: `compile` compares the files a task read with
-/// it after the read, and a difference aborts the run. A replacement of the same size that
-/// keeps the modified time goes unseen: the check is against a member saving over a file
-/// mid-run.
+/// What a source looked like when it was listed. `compile` compares the files a task read with
+/// it after the read, and a difference aborts the run. The window's check compares it whole
+/// with the last check's, and keeps the row of an export where the two are equal. A file replaced
+/// by one of the same size and modified time goes unseen: both comparisons look for a member
+/// saving over a file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum SourceRevision {
-    /// A folder: each listed file's stamp, by its path in the source.
-    Folder(BTreeMap<String, FileStamp>),
+    /// A folder, by the paths in the source.
+    Folder {
+        /// Each listed file's stamp.
+        files: BTreeMap<String, FileStamp>,
+        /// Every listed folder: an empty one can be a kit, and holds no file to tell it by.
+        folders: BTreeSet<String>,
+    },
     /// An archive: the archive file's stamp.
     Archive(FileStamp),
 }
@@ -76,7 +83,7 @@ impl SourceRevision {
         match self {
             SourceRevision::Archive(stamp) => (FileStamp::now(&source.path) != Some(*stamp))
                 .then(|| source.path.display().to_string()),
-            SourceRevision::Folder(stamps) => files.into_iter().find_map(|path| {
+            SourceRevision::Folder { files: stamps, .. } => files.into_iter().find_map(|path| {
                 let file = source.path.join(path);
                 // A path the listing never held has no stamp to match: a change too.
                 let unchanged = stamps
@@ -113,7 +120,15 @@ pub(super) fn list(source: &ExportSource) -> Result<Listed, SourceFailure> {
         SourceKind::Folder => {
             let mut stamps = BTreeMap::new();
             walk(&source.path, "", &mut entries, &mut stamps)?;
-            SourceRevision::Folder(stamps)
+            let folders = entries
+                .iter()
+                .filter(|entry| entry.kind == ListedKind::Folder)
+                .map(|entry| entry.path.clone())
+                .collect();
+            SourceRevision::Folder {
+                files: stamps,
+                folders,
+            }
         }
         SourceKind::Zip | SourceKind::SevenZ => {
             // Stamped before the archive is opened, so a replacement during the listing
@@ -903,7 +918,7 @@ mod tests {
     #[test]
     fn a_folder_nothing_touched_since_its_listing_has_not_changed() {
         let (_temp, source, revision) = listed_folder("revision_untouched");
-        assert!(matches!(&revision, SourceRevision::Folder(stamps) if stamps.len() == 2));
+        assert!(matches!(&revision, SourceRevision::Folder { files, .. } if files.len() == 2));
         assert_eq!(revision.changed(&source, [FACE, ROSTER]), None);
     }
 

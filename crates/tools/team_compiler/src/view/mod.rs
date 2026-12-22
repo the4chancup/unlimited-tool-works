@@ -15,9 +15,9 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use export_grid::{
-    CellState, Colouring, ColumnGroup, Columns, Detail, EnteredId, LegendContent, LegendEntry,
-    Open, OpenButton, Outline, Painting, PictureFile, Row, RowButton, Sources, StateWords, Unit,
-    Width, WindowLook, open_folder_button, open_in_file_manager, open_of,
+    CellState, Checking, Colouring, ColumnGroup, Columns, Detail, EnteredId, LegendContent,
+    LegendEntry, Open, OpenButton, Outline, Painting, PictureFile, Row, RowButton, Sources,
+    StateWords, Unit, Width, WindowLook, open_folder_button, open_in_file_manager, open_of,
 };
 use pes_version::PesVersion;
 use studio_core::widgets::{
@@ -208,7 +208,7 @@ impl GridDetail {
     }
 }
 
-/// Shows the window over `rows`, the grid's check's, drawn as being checked while `checking`,
+/// Shows the window over `rows`, the grid's check's, those of `checking` drawn as being checked,
 /// with `detail`'s windows over the grid; the `Intent` a click asked for this frame, when
 /// one was. A folder the grid or a log line's menu asks for opens in the file manager. At
 /// the first frame with rows the log is collapsed if, open, it left the grid too little
@@ -219,7 +219,7 @@ pub(crate) fn show(
     log: &RunLog,
     panel: &mut LogPanel,
     rows: &[Row],
-    checking: bool,
+    checking: Checking<'_>,
     detail: &mut GridDetail,
 ) -> Option<Intent> {
     // The dock claims the bottom first (`spec/core/gui.md` "Shell layout"), the
@@ -370,7 +370,7 @@ pub(crate) fn show(
     {
         intent = Some(Intent::Cancel);
     }
-    if checking {
+    if checking != Checking::NoRow {
         // egui repaints only on input, and the check's rows arrive on their own: without
         // this the window would advance only when the mouse moves. A run's events and its
         // end wake the window themselves.

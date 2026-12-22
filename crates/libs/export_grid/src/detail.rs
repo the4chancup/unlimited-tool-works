@@ -11,7 +11,7 @@ use studio_core::widgets::add_enabled;
 use studio_core::{CatalogRow, Disposition, LogLine, Message, MessageCode, Scope, Severity};
 
 use crate::cells::{
-    Cell, CellState, Open, Outline, PictureFile, Position, RADIUS, TopBox, state_name,
+    Cell, CellState, Checking, Open, Outline, PictureFile, Position, RADIUS, TopBox, state_name,
 };
 use crate::rows::{Columns, OpenButton, Row, RowBody, WindowLook};
 
@@ -235,11 +235,11 @@ pub struct Sources<'a> {
 }
 
 /// What the window shows a cell from: the grid's columns and rows as `show` was handed them,
-/// whether the grid is drawn as being checked, and the catalog that explains a finding.
+/// which rows are being checked, and the catalog that explains a finding.
 pub(crate) struct Contents<'a> {
     pub(crate) columns: &'a Columns,
     pub(crate) rows: &'a [Row],
-    pub(crate) checking: bool,
+    pub(crate) checking: Checking<'a>,
     pub(crate) catalog: &'a [CatalogRow],
 }
 
@@ -584,7 +584,7 @@ impl Detail {
                             dragged = Some(bar.drag.drag_delta());
                         }
                         egui::Frame::NONE.inner_margin(BODY_MARGIN).show(ui, |ui| {
-                            let shown_state = crate::cells::shown(cell, checking);
+                            let shown_state = crate::cells::shown(cell, checking.reads(&row.key));
                             body(
                                 ui,
                                 &key,
@@ -731,11 +731,11 @@ struct Shown {
 
 /// The window's body above its buttons: the top box with the cell's pictures when the look has one,
 /// the place when the cell has one, the state's name, with the codes that skip the export under it
-/// when the state shown is Blocked and the row holds any, so never while a check runs (the draft's
-/// `cellNotes`). A row that is off has its own word there, and no codes. Then come the cell's
-/// `From` and `To` paths and notes, then the findings worst first, or "No findings.". The findings
-/// scroll when they would push the buttons off the screen, each cell's window keeping its own
-/// scroll offset. A finding's code clicked lands in `response`.
+/// when the state shown is Blocked and the row holds any, so never in a row being checked (the
+/// draft's `cellNotes`). A row that is off has its own word there, and no codes. Then come the
+/// cell's `From` and `To` paths and notes, then the findings worst first, or "No findings.". The
+/// findings scroll when they would push the buttons off the screen, each cell's window keeping its
+/// own scroll offset. A finding's code clicked lands in `response`.
 fn body(
     ui: &mut egui::Ui,
     key: &CellKey,

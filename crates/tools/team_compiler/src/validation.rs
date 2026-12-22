@@ -44,7 +44,7 @@ use crate::plan::roles::{
     plans_a_package, player_file, role_position, shared_folders,
 };
 use crate::processing::{DEFAULT_ICON, listed_colors};
-use crate::reader::{self, ContentSource, ExportSource, Route, SourceKind, SourceRevision};
+use crate::reader::{self, ContentSource, ExportSource, Route, Routed, SourceKind, SourceRevision};
 
 /// Validation's outcome for the whole run.
 pub(crate) struct ValidationPass {
@@ -139,14 +139,8 @@ pub(crate) fn run_pool(inputs: &RunInputs) -> anyhow::Result<rayon::ThreadPool> 
         .context("cannot start the worker threads")
 }
 
-/// Routes the run's `sources` (`reader::discover`'s) and runs the structure pass, the deep
-/// pass and identity on each one headed for validation, on `pool`; a `.7z` export is read once
-/// for both passes, charged to `budget`, and with `keep_archives` (`compile`'s, not `check`'s)
-/// kept decompressed for its tasks when `keeps_archive` admits it. A texture `.common` link
-/// may name a texture of the team's Common output that one of the `installed` CPKs holds. The
-/// same paths say which player slots already have an installed portrait. Then the exports of
-/// a team several resolve to are refused (`refuse_duplicate_teams`). No source at all is
-/// `no_exports_found`, on the run.
+/// Validation of all of the run's `sources` (`reader::discover`'s): each one routed on `pool`,
+/// then checked (`check_routed`), and the findings about the run (`run_findings`).
 pub(crate) fn validation_pass(
     inputs: &RunInputs,
     sources: Vec<ExportSource>,
@@ -155,26 +149,50 @@ pub(crate) fn validation_pass(
     pool: &rayon::ThreadPool,
     keep_archives: bool,
 ) -> anyhow::Result<ValidationPass> {
-    let routes = pool.install(|| reader::route(&sources));
-
-    let mut run_messages = Vec::new();
-    // Every `--export` path yields a source, so no source at all means the root's scan found
-    // none.
-    if sources.is_empty() {
-        run_messages.push(tool_message(
-            Code::NoExportsFound,
-            Scope::Run,
-            Disposition::Keep,
-            vec![("folder", inputs.exports_root.display().to_string())],
-        ));
-    }
-    let mut sources =
-        pool.install(|| check_sources(inputs, installed, sources, routes, budget, keep_archives));
-    refuse_duplicate_teams(&mut sources);
+    let run_messages = run_findings(inputs, &sources);
+    let routed = pool.install(|| reader::route(sources));
     Ok(ValidationPass {
         run_messages,
-        sources,
+        sources: check_routed(inputs, installed, routed, budget, pool, keep_archives),
     })
+}
+
+/// The findings about the run rather than one export: `no_exports_found` when discovery gave
+/// no source at all.
+pub(crate) fn run_findings(inputs: &RunInputs, sources: &[ExportSource]) -> Vec<Message> {
+    // Every `--export` path yields a source, so no source at all means the root's scan found
+    // none.
+    if !sources.is_empty() {
+        return Vec::new();
+    }
+    vec![tool_message(
+        Code::NoExportsFound,
+        Scope::Run,
+        Disposition::Keep,
+        vec![("folder", inputs.exports_root.display().to_string())],
+    )]
+}
+
+/// Runs the structure pass, the deep pass and identity on each of `routed` headed for
+/// validation, on `pool`; a `.7z` export is read once for both passes, charged to `budget`, and
+/// with `keep_archives` (`compile`'s, not `check`'s) kept decompressed for its tasks when
+/// `keeps_archive` admits it. A texture `.common` link may name a texture of the team's Common
+/// output that one of the `installed` CPKs holds. The same paths say which player slots already
+/// have an installed portrait. Then the exports of a team several of `routed` resolve to are
+/// refused (`refuse_duplicate_teams`), so a caller that leaves some exports out leaves out
+/// whole teams.
+pub(crate) fn check_routed(
+    inputs: &RunInputs,
+    installed: &InstalledPaths,
+    routed: Vec<Routed>,
+    budget: &Arc<MemoryBudget>,
+    pool: &rayon::ThreadPool,
+    keep_archives: bool,
+) -> Vec<CheckedSource> {
+    let mut sources =
+        pool.install(|| check_sources(inputs, installed, routed, budget, keep_archives));
+    refuse_duplicate_teams(&mut sources);
+    sources
 }
 
 /// `duplicate_aesthetics_export` on each export of a team that two or more of `sources`
@@ -225,8 +243,7 @@ fn refuse_duplicate_teams(sources: &mut [CheckedSource]) {
 fn check_sources(
     inputs: &RunInputs,
     installed: &InstalledPaths,
-    sources: Vec<ExportSource>,
-    routes: Vec<Route>,
+    routed: Vec<Routed>,
     budget: &Arc<MemoryBudget>,
     keep_archives: bool,
 ) -> Vec<CheckedSource> {
@@ -235,28 +252,23 @@ fn check_sources(
     // `.7z` check started that way can wait for the permit of a `.7z` export suspended below
     // it on the same thread, which never resumes. A folder's or a zip's check never waits for
     // memory, so those run in parallel; the `.7z` ones run in turn, once the others are done.
-    let (in_turn, in_parallel): (Vec<_>, Vec<_>) = sources
-        .into_iter()
-        .zip(routes)
-        .enumerate()
-        .partition(|(_, (source, _))| match source.kind {
-            SourceKind::SevenZ => true,
-            SourceKind::Folder | SourceKind::Zip => false,
-        });
+    let (in_turn, in_parallel): (Vec<_>, Vec<_>) =
+        routed
+            .into_iter()
+            .enumerate()
+            .partition(|(_, routed)| match routed.source.kind {
+                SourceKind::SevenZ => true,
+                SourceKind::Folder | SourceKind::Zip => false,
+            });
     let mut checked: Vec<(usize, CheckedSource)> = in_parallel
         .into_par_iter()
-        .map(|(index, (source, route))| {
-            (
-                index,
-                check_source(inputs, installed, source, route, budget),
-            )
-        })
+        .map(|(index, routed)| (index, check_source(inputs, installed, routed, budget)))
         .collect();
     // Every `.7z`'s size, known from its listing before any is checked: the keep rule leaves
     // room for the largest of the others.
     let sizes: Vec<usize> = in_turn
         .iter()
-        .map(|(_, (_, route))| match route {
+        .map(|(_, routed)| match &routed.route {
             Route::Validate { decompressed, .. } => *decompressed,
             Route::Unreadable(_)
             | Route::Disabled(_)
@@ -268,8 +280,8 @@ fn check_sources(
     // check: an archive not kept is let go at once, so the next check's whole-archive acquire
     // never waits on a buffer no task will read.
     let mut kept = 0;
-    for (position, (index, (source, route))) in in_turn.into_iter().enumerate() {
-        let mut outcome = check_source(inputs, installed, source, route, budget);
+    for (position, (index, routed)) in in_turn.into_iter().enumerate() {
+        let mut outcome = check_source(inputs, installed, routed, budget);
         let held = outcome.content.as_ref().map_or(0, ContentSource::held);
         let others = largest_other(&sizes, position);
         // An export a finding dropped has no task to read the archive for.
@@ -330,14 +342,18 @@ fn largest_other(sizes: &[usize], index: usize) -> usize {
 fn check_source(
     inputs: &RunInputs,
     installed: &InstalledPaths,
-    source: ExportSource,
-    route: Route,
+    routed: Routed,
     budget: &Arc<MemoryBudget>,
 ) -> CheckedSource {
+    let Routed {
+        source,
+        route,
+        revision,
+    } = routed;
     let export = Scope::Export {
         export_id: source.export_id,
     };
-    let (listing, revision) = match route {
+    let listing = match route {
         Route::Unreadable(failure) => {
             return skipped(
                 source,
@@ -352,9 +368,7 @@ fn check_source(
         Route::ConflictingRefs(listing) => {
             return set_aside(source, Code::MultipleRefExports, listing, budget);
         }
-        Route::Validate {
-            listing, revision, ..
-        } => (listing, revision),
+        Route::Validate { listing, .. } => listing,
     };
 
     let content = ContentSource::new(&source, budget);
@@ -521,7 +535,7 @@ fn check_source(
         settings,
         settings_refused,
         vram,
-        revision: Some(revision),
+        revision,
         content,
     }
 }

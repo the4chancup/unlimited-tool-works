@@ -87,7 +87,7 @@ fn a_row_that_is_off_is_flat_grey_in_both_colourings_and_while_a_check_runs() {
     ] {
         let case = format!("{colouring:?}, checking {checking}");
         let painting = Painting {
-            checking,
+            checking: all_or_none(checking),
             colouring,
             ..Painting::default()
         };

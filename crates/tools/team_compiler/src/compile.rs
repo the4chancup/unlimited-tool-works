@@ -1487,13 +1487,11 @@ mod tests {
 
     /// `source` with the revision its listing gives now, as validation hands it on.
     fn listed(source: ExportSource) -> CompileSource {
-        let route = crate::reader::route(std::slice::from_ref(&source)).remove(0);
-        let Route::Validate { revision, .. } = route else {
-            panic!("{route:?}");
-        };
+        let routed = crate::reader::route(vec![source]).remove(0);
+        assert!(matches!(routed.route, Route::Validate { .. }), "{routed:?}");
         CompileSource {
-            source,
-            revision: Some(revision),
+            source: routed.source,
+            revision: routed.revision,
             content: None,
         }
     }

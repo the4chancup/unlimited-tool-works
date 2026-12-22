@@ -94,15 +94,24 @@ pub(crate) enum Route {
     Validate {
         /// Every file and folder in the source.
         listing: CanonicalListing,
-        /// What the source looked like when it was listed, which `compile` checks its reads
-        /// against.
-        revision: SourceRevision,
         /// The bytes a `.7z`'s first read decompresses and charges to the budget (the sum of
         /// its entries' sizes, every entry the archive holds); 0 for a folder or a `.zip`.
         /// `compile`'s keep rule reads it for every `.7z` before any is checked
         /// (`validation::keeps_archive`).
         decompressed: usize,
     },
+}
+
+/// One source with what the reader decided for it.
+#[derive(Debug)]
+pub(crate) struct Routed {
+    /// The source.
+    pub(crate) source: ExportSource,
+    /// What the reader decided for it.
+    pub(crate) route: Route,
+    /// What the source looked like when it was listed, whatever its route; `None` when it
+    /// could not be listed.
+    pub(crate) revision: Option<SourceRevision>,
 }
 
 /// Whether `path` names a `.zip` or `.7z` archive.
@@ -265,56 +274,67 @@ fn source(path: PathBuf, kind: SourceKind, export_id: ExportId) -> ExportSource 
     }
 }
 
-/// Each source's route, in the order given; the sources are listed in parallel, on the rayon
-/// pool the caller runs this in. The duplicate-refs rule counts only the `/refs/` exports still
-/// headed for validation, so a disabled or unreadable one never conflicts.
-pub(crate) fn route(sources: &[ExportSource]) -> Vec<Route> {
+/// Each source with its route, in the order given; the sources are listed in parallel, on the
+/// rayon pool the caller runs this in. The duplicate-refs rule counts only the `/refs/` exports
+/// still headed for validation, so a disabled or unreadable one never conflicts.
+pub(crate) fn route(sources: Vec<ExportSource>) -> Vec<Routed> {
     // A source is only listed here, nothing read that waits for memory. The indexed `collect`
     // keeps the source order.
-    let routes: Vec<Route> = sources.par_iter().map(route_source).collect();
-    let refs = sources
+    let routed: Vec<Routed> = sources.into_par_iter().map(route_source).collect();
+    let refs = routed
         .iter()
-        .zip(&routes)
-        .filter(|(source, route)| matches!(route, Route::Validate { .. }) && source.is_referees())
+        .filter(|routed| {
+            matches!(routed.route, Route::Validate { .. }) && routed.source.is_referees()
+        })
         .count();
     if refs < 2 {
-        return routes;
+        return routed;
     }
-    sources
-        .iter()
-        .zip(routes)
-        .map(|(source, route)| match route {
-            Route::Validate { listing, .. } if source.is_referees() => {
-                Route::ConflictingRefs(listing)
-            }
-            route => route,
+    routed
+        .into_iter()
+        .map(|routed| match routed.route {
+            Route::Validate { listing, .. } if routed.source.is_referees() => Routed {
+                route: Route::ConflictingRefs(listing),
+                ..routed
+            },
+            route => Routed { route, ..routed },
         })
         .collect()
 }
 
-/// One source's route before the duplicate-refs rule, from its listing alone: a disabled export
-/// is recognized by its root's files, a balls export by its team name. No source is read
-/// beyond its listing, so no `.7z` is decompressed by routing, and a disabled, balls or
+/// `source` with its route before the duplicate-refs rule, from its listing alone: a disabled
+/// export is recognized by its root's files, a balls export by its team name. No source is
+/// read beyond its listing, so no `.7z` is decompressed by routing, and a disabled, balls or
 /// conflicting-refs one never is.
-fn route_source(source: &ExportSource) -> Route {
+fn route_source(source: ExportSource) -> Routed {
     let Listed {
         listing,
         revision,
         decompressed,
-    } = match list(source) {
+    } = match list(&source) {
         Ok(listed) => listed,
-        Err(failure) => return Route::Unreadable(failure),
+        Err(failure) => {
+            return Routed {
+                source,
+                route: Route::Unreadable(failure),
+                revision: None,
+            };
+        }
     };
-    if is_disabled(&listing) {
-        return Route::Disabled(listing);
-    }
-    if source.team_name.as_ref().is_some_and(TeamName::is_balls) {
-        return Route::Balls;
-    }
-    Route::Validate {
-        listing,
-        revision,
-        decompressed,
+    let route = if is_disabled(&listing) {
+        Route::Disabled(listing)
+    } else if source.team_name.as_ref().is_some_and(TeamName::is_balls) {
+        Route::Balls
+    } else {
+        Route::Validate {
+            listing,
+            decompressed,
+        }
+    };
+    Routed {
+        source,
+        route,
+        revision: Some(revision),
     }
 }
 
@@ -557,9 +577,17 @@ mod tests {
         write("refs d.zip");
 
         let sources = discover(root, &[]).unwrap().sources;
-        let routes: Vec<String> = route(&sources)
+        let routed = route(sources);
+        // Every source that could be listed has a revision, whatever its route.
+        let unlisted: Vec<&str> = routed
+            .iter()
+            .filter(|routed| routed.revision.is_none())
+            .map(|routed| routed.source.file_name.as_str())
+            .collect();
+        assert_eq!(unlisted, ["refs d.zip"]);
+        let routes: Vec<String> = routed
             .into_iter()
-            .map(|route| match route {
+            .map(|routed| match routed.route {
                 Route::Unreadable(failure) => format!("unreadable: {}", failure.error),
                 Route::Disabled(_) => "disabled".to_owned(),
                 Route::Balls => "balls".to_owned(),
@@ -593,9 +621,12 @@ mod tests {
         fs::create_dir_all(root.join("refs b")).unwrap();
         fs::write(root.join("refs b/NO_USE"), "").unwrap();
         let sources = discover(root, &[]).unwrap().sources;
-        let routes = route(&sources);
-        assert!(matches!(routes[0], Route::Validate { .. }), "{routes:?}");
-        assert!(matches!(routes[1], Route::Disabled(_)), "{routes:?}");
+        let routed = route(sources);
+        assert!(
+            matches!(routed[0].route, Route::Validate { .. }),
+            "{routed:?}"
+        );
+        assert!(matches!(routed[1].route, Route::Disabled(_)), "{routed:?}");
     }
 
     #[test]
@@ -643,14 +674,14 @@ mod tests {
         }
         let sources = discover(root, &[]).unwrap().sources;
 
-        let sizes: Vec<(&str, usize)> = sources
+        let routed = route(sources);
+        let sizes: Vec<(&str, usize)> = routed
             .iter()
-            .zip(route(&sources))
-            .map(|(source, route)| {
-                let Route::Validate { decompressed, .. } = route else {
-                    panic!("{route:?}");
+            .map(|routed| {
+                let Route::Validate { decompressed, .. } = routed.route else {
+                    panic!("{routed:?}");
                 };
-                (source.file_name.as_str(), decompressed)
+                (routed.source.file_name.as_str(), decompressed)
             })
             .collect();
 

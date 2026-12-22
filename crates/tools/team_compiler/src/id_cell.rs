@@ -64,14 +64,31 @@ pub(crate) fn unknown_team_tooltip(team: &TeamName) -> String {
 pub(crate) enum Verdict {
     /// Not all digits, or a number outside 701-920.
     NotAnId,
-    /// An ID `holder` has in the teams list the last check read: the row asks first.
+    /// An ID `holder` has in the teams list: the row asks first.
     InUse { id: TeamId, holder: TeamName },
     /// An ID no team has: it is written.
     Free(TeamId),
 }
 
+/// The verdict on `text`, typed into an ID cell, against the teams list as the file at `path`
+/// holds it now. `checked`, the list the last check that ended read, may be older: another row
+/// can have been given the ID since.
+///
+/// `checked` stands in when the file gives no list. That hides nothing: an entry that is no
+/// team ID is refused whatever the list, and for any other, [`test_write`] or [`write`] then
+/// fails on the same file, which leaves the read-only note.
+pub(crate) fn judge(text: &str, path: Option<&Path>, checked: &TeamsList) -> Verdict {
+    match read_list(path) {
+        Ok((_, list)) => verdict(text, &list),
+        Err(error) => {
+            log::debug!("an ID is judged against the last check's teams list: {error:#}");
+            verdict(text, checked)
+        }
+    }
+}
+
 /// The verdict on `text`, typed into an ID cell, against `list`.
-pub(crate) fn verdict(text: &str, list: &TeamsList) -> Verdict {
+fn verdict(text: &str, list: &TeamsList) -> Verdict {
     // `u16::from_str` also takes a leading `+`, which is no team ID.
     let digits = !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
     let Some(id) = digits
@@ -90,7 +107,7 @@ pub(crate) fn verdict(text: &str, list: &TeamsList) -> Verdict {
     }
 }
 
-/// The teams list `write` and `test_write` work on, read from `path`: `path` itself and
+/// The teams list `judge`, `write` and `test_write` work on, read from `path`: `path` itself and
 /// the parsed list, the bundled list when the file is missing. An error for no `path`,
 /// a file that cannot be read, or one that is no teams list.
 fn read_list(path: Option<&Path>) -> anyhow::Result<(&Path, TeamsList)> {

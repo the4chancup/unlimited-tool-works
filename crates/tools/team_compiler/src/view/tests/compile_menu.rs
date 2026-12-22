@@ -23,7 +23,7 @@ fn open_mode_menu(
     detail: &mut GridDetail,
 ) -> Vec<accesskit::Node> {
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, ctx, log, panel, &[], false, detail)
+        show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
     });
     click_on(
         window,
@@ -44,15 +44,15 @@ fn main_part_click(
     label: &str,
 ) -> (Option<Intent>, Vec<accesskit::Node>) {
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, ctx, log, panel, &[], false, detail)
+        show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
     });
     let at = centre(button(&nodes, label));
     let (clicked, _) = window.frame(press(at), |ui| {
-        show(ui, ctx, log, panel, &[], false, detail)
+        show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
     });
     assert!(clicked.is_none(), "not before the release");
     window.frame(release(at), |ui| {
-        show(ui, ctx, log, panel, &[], false, detail)
+        show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
     })
 }
 
@@ -118,7 +118,15 @@ fn the_mode_menu_opens_above_the_arrow_right_aligned() {
     let (_, nodes) = window.frame(Vec::new(), |ui| {
         margin.set(ui.spacing().menu_margin.right as f32);
         stroke.set(ui.visuals().window_stroke().width);
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     let arrow = node_rect(button(&nodes, ARROW)).expect("the arrow has bounds");
     // "Compile" is left out: the main part reads the same while the mode is
@@ -265,7 +273,15 @@ fn a_sideload_pick_disables_the_main_part_on_an_unserved_version() {
     );
     settings.lock().unwrap().common.pes_version = PesVersion::Pes16;
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     let main = button(&nodes, "Compile for sideloading");
     assert!(
@@ -280,7 +296,15 @@ fn a_sideload_pick_disables_the_main_part_on_an_unserved_version() {
     );
     settings.lock().unwrap().common.pes_version = PesVersion::Pes17;
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert!(
         !button(&nodes, "Compile for sideloading").is_disabled(),
@@ -340,7 +364,15 @@ fn the_arrow_is_disabled_while_a_run_is_in_flight() {
     let mut panel = LogPanel::new(TOOL_ID);
     let mut detail = GridDetail::new();
     let (_, nodes) = Headless::new().frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert!(button(&nodes, ARROW).is_disabled());
     release_run.send(()).unwrap();
@@ -364,7 +396,15 @@ fn copy_report_puts_every_line_on_the_clipboard_whatever_the_filter() {
     let mut detail = GridDetail::new();
     let mut window = Headless::new();
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     let nodes = click_on(
         &mut window,
@@ -426,15 +466,15 @@ fn pick_by_keyboard(
     );
     for _ in 0..downs {
         window.frame(vec![key(egui::Key::ArrowDown)], |ui| {
-            show(ui, ctx, log, panel, &[], false, detail)
+            show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
         });
     }
     let (intent, _) = window.frame(vec![key(egui::Key::Enter)], |ui| {
-        show(ui, ctx, log, panel, &[], false, detail)
+        show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
     });
     let nodes = window
         .frame(Vec::new(), |ui| {
-            show(ui, ctx, log, panel, &[], false, detail)
+            show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
         })
         .1;
     (intent, nodes)

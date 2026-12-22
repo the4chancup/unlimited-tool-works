@@ -1,6 +1,7 @@
 //! A grid cell: what it shows, and the colours that paint it — its state's, or its
 //! size's in the Sizes colouring (the draft's `COLOURS`, `OUTLINES` and `labelColour`).
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use egui::Color32;
@@ -93,15 +94,39 @@ pub enum Colouring {
     Sizes,
 }
 
+/// Which rows a check in flight is reading.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Checking<'a> {
+    /// No check is in flight.
+    #[default]
+    NoRow,
+    /// Every row.
+    EveryRow,
+    /// The rows with these keys ([`crate::Row::key`]). The set is empty while the tool does
+    /// not know yet which rows its check reads.
+    Rows(&'a BTreeSet<String>),
+}
+
+impl Checking<'_> {
+    /// Whether the row keyed `row` is among them.
+    pub(crate) fn reads(self, row: &str) -> bool {
+        match self {
+            Checking::NoRow => false,
+            Checking::EveryRow => true,
+            Checking::Rows(keys) => keys.contains(row),
+        }
+    }
+}
+
 /// How the grid paints its cells, and what is in flight while it does.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Painting {
-    /// A check is running: in Status, the cells holding no run's outcome take the
+pub struct Painting<'a> {
+    /// The rows being checked. In Status, their cells holding no run's outcome take the
     /// Checking colours (`shown`). The Sizes colouring keeps the size colours, and a row
-    /// that is off keeps its grey ([`crate::Row::off`]).
-    pub checking: bool,
-    /// A run of the tool's is in flight. Like `checking`, it greys the rows' buttons that
-    /// wait ([`crate::GridButton::waits`]).
+    /// that is off keeps its grey ([`crate::Row::off`]). In both, their buttons that wait
+    /// ([`crate::GridButton::waits`]) are greyed, and their ID cells offer no field.
+    pub checking: Checking<'a>,
+    /// A run of the tool's is in flight: every row's buttons that wait are greyed.
     pub running: bool,
     /// What the cells are coloured by.
     pub colouring: Colouring,
@@ -407,10 +432,10 @@ pub(crate) fn off_look(visuals: &egui::Visuals) -> Look {
     }
 }
 
-/// The state and ring `cell` is drawn in, in a row that is not off. While a check runs (`checking`)
-/// it is drawn as Checking, unless it holds a run's outcome (done, with warnings or with errors, or
-/// a ring the run gave it): a check never undoes what a run wrote, so the outcome stays until the
-/// tool clears it.
+/// The state and ring `cell` is drawn in, in a row that is not off. While its row is being checked
+/// (`checking`) it is drawn as Checking, unless it holds a run's outcome (done, with warnings or
+/// with errors, or a ring the run gave it): a check never undoes what a run wrote, so the outcome
+/// stays until the tool clears it.
 pub(crate) fn shown(cell: &Cell, checking: bool) -> (CellState, Option<Outline>) {
     let outcome = cell.run_ring
         || matches!(
@@ -746,7 +771,7 @@ mod tests {
         );
     }
 
-    // While a check runs, only a run's outcome keeps its look: a done state, or a ring the
+    // In a row being checked, only a run's outcome keeps its look: a done state, or a ring the
     // run gave; every other cell, blocked or ringed by the check, reads Checking with no ring.
     #[test]
     fn a_check_keeps_only_a_run_s_outcomes_and_draws_the_rest_as_checking() {
