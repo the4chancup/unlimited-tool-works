@@ -127,14 +127,14 @@ each line saying what it waits on.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
-  watches its own folder too (`euwatch`), its SWE-2 round ruled and the fixes merged (`s1euwatchfix`), and Neon's
-  round over that whole window has run and is ruled next (`N1euview`). Each
+  watches its own folder too (`euwatch`), its SWE-2 round ruled and the fixes merged (`s1euwatchfix`). Neon's
+  round over that whole window is ruled and its fixes merged (`N1euview`); a second one is briefed (`N2euview`). Each
   export's row is handed over as its team is checked (`rowbyrow`), merged. The others' SWE-2 rounds are queued.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
   (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged with
-  main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first two ruled and their
-  fixes on the branch, the third running (`N1fvariants`), the other four briefed. The compile's early look at the
+  main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first three ruled and their
+  fixes on the branch, the fourth running (`N1fcheck`), the other three briefed. The compile's early look at the
   savefile (`heldsave`) is merged, its Neon round ruled, and Astra's round over it is owed.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
@@ -10599,9 +10599,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       missing from the run's count of skipped folders. Fixed on the branch (`3b4a5511a`): that count, a shared folder's
       failure said as the folder's, two catalog rows, and a copied failure. Three wrong versions red, the full checks
       passed (`.tmp/lead/verify_n1fcompile.log`)
-    - [~] **N1fvariants** (Tier 2, briefed in the same worktree, `.tmp/n1fvariants.md`; running since 2026-12-22 12:58) a texture
-      set with no file for one of the kits (`kit_variants.rs` and its callers)
-    - [/] **N1fcheck** (Tier 2, briefed 2026-12-22 as the three after it are, in `4cc-studio-temp/review_n2runcells/.tmp/`,
+    - [x] **N1fvariants** 2026-12-22 (Tier 2), a texture set with no file for one of the kits (`kit_variants.rs` and its
+      callers). Seven of 12 concerns accepted (`.tmp/lead/rulings_n1fvariants.md`), none changing what a real export gives, so
+      this was the surface's one paid round. Fixed on the branch (`f522a90d1`): four texts, a second copy of the referees' rule, and a test each
+      for a combined and for a plainly linked shared folder. Three wrong versions red, the full checks passed
+      (`.tmp/lead/verify_n1fvariants.log`)
+    - [~] **N1fcheck** (Tier 2, running since 2026-12-22 13:18; briefed as the three after it are, in `4cc-studio-temp/review_n2runcells/.tmp/`,
       each file named after its round; they run one at a time in this order) the Compiler's check: collars across exports, the installed kits, a kit's missing
       colours, an enlarged logo, shared folders that conflict (`deep/`, `validation.rs`, `check.rs`, `check/live/`)
     - [/] **N1fexports** (Tier 2) `aesthetics_export`'s findings: the nearest name, and what is needed to fix each
@@ -10982,11 +10985,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 on its wrong version. Seen in a built window (`.tmp/lead/euviewrelook/b_empty2.png`, the
                 `look_grid` build with the fix applied): the first line's centre 44 under the frame's top and the
                 lines 27 apart, as the draft's 44 and 26 to 28. Its review rides with `S1euviewlookfix`
-      - [/] **N1euview** [after S1euwatch] Neon's round over the window from its list of old exports to a run's end (Tier 2):
+      - [x] **N1euview** [after S1euwatch] Neon's round over the window from its list of old exports to a run's end (Tier 2):
         `share` with `view` and both loops' closing fixes, and `euwatch`. Briefed 2026-12-22 over main's code in
-        `4cc-studio-temp/review_s2euviewview` (`.tmp/n1euview.md`), run from 12:43 to 12:57 that day, its findings beside the brief not
-        ruled yet; the fixes go on a branch of their own from main. The grid's cells, the
-        detail windows and the strip's counts are left to their own rounds
+        `4cc-studio-temp/review_s2euviewview` (`.tmp/n1euview.md`). The grid's cells, the
+        detail windows and the strip's counts are left to their own rounds. Eight of 16 concerns accepted
+        (`.tmp/lead/rulings_n1euview.md`), three on real inputs, so the round runs again (`N2euview`). Fixed and merged 2026-12-22
+        (`db5b0a8f6`): Upgrade stays disabled while `old_exports` changes and gives the reason in its tooltip, another exports folder
+        starts a read, and a run's time moves with another tool in view. Eight wrong versions red, the full checks passed
+        (`.tmp/lead/verify_n1euviewfix.log`)
+        - [/] **N2euview** [after N1fheld] the second round, over those fixes and what they meet, briefed in the same worktree
+          (`.tmp/n2euview.md`)
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
