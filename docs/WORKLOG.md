@@ -46,8 +46,8 @@ each line saying what it waits on.
 - The whole-crate mutation runs never answered (`UNTRIAGED`): twenty-three crates' survivors are answered. Those of
   `ruleset_editor` are with a sidekick (`untriaged6`); `save_editor` follows.
 - The review rounds that were owed (`LOWSWE`): the ones run once each on SWE-2.1 during low consumption
-  mode, which has ended, are being ruled; the rest run as full rounds, two at a time, stopped for now by a
-  limit on the free models (`FREELIMIT`).
+  mode, which has ended, are being ruled; the rest run as full rounds, two at a time, again since the free
+  models' limit lifted (`FREELIMIT`).
 - The development cycle's move out of this repository (`ATTACH`) is done: everything has left but
   the cleanup of builds, which stays. The mutation runs left last (`MUTATION`), and the first
   pipeline on them has passed. A change this project needs from the cycle now goes to the cycle's
@@ -112,6 +112,7 @@ each line saying what it waits on.
   the loop; its fixes are merged (`a1tcsurvfix`). The next checkpoint passed at `b35e1c05f` on 2026-12-22
   (`CKB35E`), and left five mutants alive, now answered (`B35ESURV`); the one over the slices merged since passed too, with no
   mutant left alive (`CK37B6`). The latest passed at `018a1be67` and left fourteen alive, now answered (`CK018A`).
+  The next one runs (`CK2C89`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
   (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three answered (`29C1SURV`).
@@ -10407,6 +10408,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [~] **CK2C89** the checkpoint pipeline over main past `018a1be67`, started 2026-12-23 00:02 at `2c89b8904`
+                      (`.tmp/lead/pipeline_2c89b890.log`): the button that fixes a wrong name, the fixes from the looks at the
+                      seventh test build, the VTL12 Friendlies fixtures, and the mutants answered since
                     - [x] **CK018A** the checkpoint pipeline over main past `37b632ace`, 2026-12-22 21:35 to 23:47 at `018a1be67`
                       (`.tmp/lead/pipeline_018a1be6.log`): a `.7z`'s pictures, the empty exports folder and the drop, the
                       hand-made mip levels. Its gates passed here and on the VPS, and fourteen mutants were left alive
@@ -12509,11 +12513,15 @@ points there.
   rule); whether review loops go before the PES 2021 read-back is a question no longer open
 - [x] **PICKRESUME** 2026-12-22, the SWE-2.1 run of `S1pickcolumn`'s first part, which had ended without its pass over the tests and
   texts: resumed by hand, it raised five concerns, four accepted and fixed (`b412256d8`)
-- [/] **FREELIMIT** 2026-12-22 23:14, a limit on the free models stopped both review rounds in flight. The overseer drew on it
-  too, so it runs on Opus alone while the queue goes. Once the limit lets runs start again, `S1rowbuttons_a`'s SWE-2.1 run
-  is resumed (`.tmp/lead/resume_rowbuttons_a.py`) and the queue started again, `S1rowbuttons_b` from its start. The briefs of
+- [~] **FREELIMIT** 2026-12-22 23:14, a limit on the free models stopped both review rounds in flight. The overseer drew on it
+  too, so it runs on Opus alone while the queue goes. On 2026-12-23 at 00:02 `S1rowbuttons_a`'s SWE-2.1 run
+  was resumed (`.tmp/lead/resume_rowbuttons_a.py`) and the queue started again, `S1rowbuttons_b` from its start; this closes
+  once the resumed run ends. The briefs of
   `S1renames`, `S1rowbuttons`, `S1shallow`, `S1sevenpics` and `S1drop`, over the 650 lines a part may have, were cut meanwhile;
   the queue's check (`.tmp/lead/queue_settled.py`) now names any that is
+- [ ] **ONELINE** the log's heading counts "1 lines" when it holds one line, in the build and in the draft alike
+  (`count_text` in `log_panel.rs`, `logPanel` in `docs/prototypes/index.html`), seen in `0.1.0-test.7` on 2026-12-22. "1 line",
+  fixed with the next slice that touches the log
 - [~] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
