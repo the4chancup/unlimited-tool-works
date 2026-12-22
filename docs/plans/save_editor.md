@@ -4360,9 +4360,9 @@ SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
                 72210's names Ctrl+clicked, WHEN the table's horizontal scroll bar is pressed
                 THEN the three rows stay filled; WHEN 88 is typed and the empty space below the
                 rows clicked THEN the three Finishing cells read 88, no cell is drawn selected or
-                active, no row is filled and 72210 is the selected player; WHEN 99 is typed or
-                Enter pressed THEN nothing changes; WHEN Down is pressed THEN 72210's Finishing
-                is the active cell again, alone selected; GIVEN 72203's Heading card clicked and
+                active, no row is filled and 72210 is the selected player; WHEN 99 is typed,
+                or Enter or Shift+Enter pressed, THEN nothing changes; WHEN Down is pressed THEN
+                72210's Finishing is the active cell again, alone selected; GIVEN 72203's Heading card clicked and
                 the empty space clicked, WHEN Space is pressed THEN his Heading is unchanged,
                 and WHEN Tab is pressed THEN his Heading is the active cell again; GIVEN the
                 empty space clicked, WHEN Stats and then Squad are clicked THEN the active cell

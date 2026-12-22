@@ -106,8 +106,6 @@ each line saying what it waits on.
   the loop; its fixes are merged (`a1tcsurvfix`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`).
-- The Compiler's model and team tasks: the fixes of their third round are merged (`s3cicfix`), and Neon's
-  second round is owed.
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -125,13 +123,14 @@ each line saying what it waits on.
   restarting as administrator when a click needs the rights
   (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`); its cold run on
   the built window is next, and its SWE-2 round is queued.
-- The whole-crate mutation runs never answered (`UNTRIAGED`): seventeen crates' survivors are answered
-  (`untriaged1`, `untriaged2`), and three more crates' are with a sidekick (`untriaged3`).
+- The whole-crate mutation runs never answered (`UNTRIAGED`): twenty crates' survivors are answered
+  (`untriaged1`, `untriaged2`, `untriaged3`), and the last five crates' wait for the maintainer to say when.
 - A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
   merges, is packed and walked (`testbuild2`), its card on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Neon's round over both fixes (`N1n1cic`) is ruled, ending the reviews, and its fixes are merged (`n1n1cicfix`). A look at a merged face in game is left.
-- What one task of a compile does with a member's files: Neon's second round over that code (`N2ciC`) is sent out.
+- What one task of a compile does with a member's files: Neon's second round over that code (`N2ciC`) is ruled, none of
+  its concerns on a real input, which ends its loop; its fixes are merged (`n2cicfix`), and Astra's round is owed.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
   (`s1gamesavefix`) merged, and the loop's second round (`S2gamesave`) is ruled, which ends it; its fixes
   are made, and Astra's round (`A1gamesave`) is ruled, ending its loop; its fixes (`a1gamesavefix`) are merged,
@@ -9689,8 +9688,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 02:14, landed first time. It found the help's sentence its brief gave to be false (some files
                 that cannot be read are left out alone), and wrote a true one. The lead gave `folder_pack_failed`'s texts
                 the same correction. Five wrong versions red
-              - [~] **N2ciC** Neon's second round over the group, running since 2026-12-22 04:18
-                (`4cc-studio-temp/review_cic2/.tmp/n2cic.md`)
+              - [x] **N2ciC** Neon's second round over the group, 2026-12-22 04:18 to 04:33, ruled in
+                `.tmp/lead/rulings_n2cic.md`: 6 of 9 accepted, five sentences and one test's missing line, none on a
+                real input, so Neon's loop ends. Three of the six repeat a sentence an earlier fix corrected in one
+                place only
+              - [x] **n2cicfix** 2026-12-22, its fixes, by the lead, owing no round (`c7f29807f`, merge `54fc7ea08`): the help's row
+                of `skl_merge_conflict` now names a single converted `.model` whose `.skl` is another skeleton, four
+                texts say what the code does, and the test of a kit texture path two parts name reads the package. Its
+                wrong version red (`.tmp/lead/perturb_n2cicfix.log`)
+              - [ ] **A1ciC** [after n2cicfix] Astra's round over the group (Tier 1), in Astra's queue; its brief is written
+                (`4cc-studio-temp/review_cic2/.tmp/a1cic.md`, the worktree at `54fc7ea08`)
             - [x] **ciCcount** `N1ciC-1`'s count: done 2026-12-07, which ruled `N1ciC-1` accepted (a)
               (`.tmp/lead/rulings_compilein.md`). `.tmp/lead/ciccount.py`
               upgraded the census's 423 clean inputs with the release build at `377a9260d` and compiled each pre-Fox
@@ -11950,11 +11957,11 @@ points there.
     cancelled `S3ciC_b` ("Operation canceled by user"). The queue stopped and marked nothing, as
     `restartfail`'s fix meant, and was relaunched at 18:57 on another Devin login, where the free models'
     limit is rarely met (the maintainer). So the overseer, stopped for `toolbarlimit`, runs again
-- [~] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
+- [/] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
-  whose runs left no survivor were recorded. Left: apk, color_tools, dds_convert, epaint_raster,
-  export_upgrader, model_convert, ruleset_editor, and save_editor, whose run ended 2026-11-28 and which the status no
+  whose runs left no survivor were recorded. Left, waiting on the card `mutation-survivors-when`: apk, dds_convert,
+  export_upgrader, ruleset_editor, and save_editor, whose run ended 2026-11-28 and which the status no
   longer lists, being excluded from the runs (`bonsai.toml`, `[mutation]`). Many survivors repeat ones
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
@@ -11972,8 +11979,13 @@ points there.
     in `studio` (the log's flush, a lock file opened to read, a search past blank lines nothing writes). A wrong
     version per case, all red (`.tmp/lead/untriaged2_checks.log`, `_r3.log`). All six crates are recorded, `studio`
     at the present copy of a commit rewritten since
-  - [~] **untriaged3** color_tools, model_convert, epaint_raster, with an Opus sidekick since 2026-12-22 03:53
-    (`4cc-studio-temp/sk_n1n1cicfix/.tmp/brief_untriaged3.md`). The exclusions it proposes are the lead's to write
+  - [x] **untriaged3** 2026-12-22 (`1d8e09c6d`, merge `406c7fc31`): color_tools, model_convert, epaint_raster, by an
+    Opus sidekick, 03:53 to 04:33, landed first time. Of 72 survivors, 42 answered by tests, 16 in code
+    now gone, 8 by exclusions and 6 endless loops. The code gone is mostly `epaint_raster`'s choice of texture filter
+    and wrap mode, which no picture uses: it samples linearly alone and panics on a texture with other options.
+    Every wrong version red, the lead's two included (`.tmp/lead/perturb_untriaged3.log`); verified
+    (`.tmp/lead/untriaged3_verify.log`). All three crates are recorded, `epaint_raster` at the present copy of a
+    commit rewritten since
   - [ ] **untriaged4** export_upgrader, by the lead, once the maintainer says when (card `mutation-survivors-when`)
   - [ ] **untriaged5** [after untriaged4] dds_convert and apk, then ruleset_editor, then save_editor, each a sidekick's; the first's brief is
     drafted (`.tmp/lead/brief_untriaged5.md`)
