@@ -7,13 +7,12 @@ use std::collections::BTreeMap;
 
 use export_grid::{CellState, Outline, Position, Row, RowBody};
 use kit_config::KitSlot;
-use studio_core::{ExportId, FolderStatus, Message, PipelineEvent, Scope};
+use studio_core::{Disposition, ExportId, FolderStatus, Message, PipelineEvent, Scope};
 use vtree::ScopePath;
 
 use crate::check::live::rows::{
     KIT_COLUMNS, Layout, PLAYER_COLUMNS, Target, outline, scope_target, target,
 };
-use crate::row_actions::sets_aside;
 
 /// The run's state per cell of the grid's rows.
 #[derive(Default)]
@@ -46,6 +45,11 @@ pub(crate) struct RunCells {
 struct RowRun {
     /// The export's `ExportProcessed` came: its label may show its outcome.
     processed: bool,
+    /// The run dropped the export whole, so its row takes nothing of the run's. Nothing of
+    /// the export was written, and the check gives the row each finding the run made of it:
+    /// both come from the same validation. A row's button or an ID typed into it settles such
+    /// a finding without a compile, and the run's own would stay on the row until the next one.
+    dropped: bool,
     /// The label's own tasks and findings.
     label: CellRun,
     /// Each cell's run state by place.
@@ -276,13 +280,8 @@ impl RunCells {
 
     /// `message`, a run's finding, added to the messages of the cells its scope
     /// places in, after the check's; nothing changes when `layouts` has no row for
-    /// its export. A finding that set the export aside ([`sets_aside`]) is left to the check,
-    /// which finds it too: a row's button settles it without a compile, and the run's own
-    /// would stay on the row until the next one.
+    /// its export.
     fn finding(&mut self, layouts: &BTreeMap<String, Layout>, message: &Message) {
-        if sets_aside(message.code.code.as_ref()) {
-            return;
-        }
         let Some(export_id) = message.scope.export_id() else {
             return;
         };
@@ -294,6 +293,7 @@ impl RunCells {
         };
         let aimed = places(scope_target(&message.scope, layout));
         let row = self.rows.entry(key).or_default();
+        row.dropped |= message.disposition == Disposition::DropExport;
         for place in aimed {
             match place {
                 CellPlace::Label => row.label.messages.push(message.clone()),
@@ -321,11 +321,13 @@ impl RunCells {
 /// `rows` with the run's outcomes over them: each cell the run reached shows its
 /// tasks' worst ended outcome once none is in flight, the label its export's once
 /// `ExportProcessed` came, and a run's finding joins its cell's messages after the
-/// check's, raising its cell's or the label's ring and never lowering one.
+/// check's, raising its cell's or the label's ring and never lowering one, and the lines
+/// Copy messages copies. An export the run dropped whole keeps the check's row
+/// ([`RowRun::dropped`]).
 pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
     rows.iter()
         .map(|row| {
-            let Some(run) = cells.rows.get(&row.key) else {
+            let Some(run) = cells.rows.get(&row.key).filter(|run| !run.dropped) else {
                 return row.clone();
             };
             let mut row = row.clone();
@@ -387,6 +389,7 @@ pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
                 };
                 row.label.outline = None;
             }
+            row.log_lines = export_grid::lines_to_send(&export_grid::row_log_lines(&row).0);
             row
         })
         .collect()
@@ -469,13 +472,13 @@ fn same_scope(a: &Scope, b: &Scope) -> bool {
     }
 }
 
-/// `outcome` raised by the check's `ring`: a Warning ring to at least done with
+/// `outcome` raised by the cell's ring: a Warning ring to at least done with
 /// warnings, an Error ring to at least done with errors.
-fn raised(outcome: TaskOutcome, ring: Option<Level>) -> TaskOutcome {
+fn raised(outcome: TaskOutcome, ring: Option<Outline>) -> TaskOutcome {
     let floor = match ring {
-        Some(Level::Warning) => TaskOutcome::DoneWithWarning,
-        Some(Level::Error) => TaskOutcome::DoneWithErrors,
-        Some(Level::Done) | None => TaskOutcome::Done,
+        Some(Outline::Warning) => TaskOutcome::DoneWithWarning,
+        Some(Outline::Error) => TaskOutcome::DoneWithErrors,
+        None => TaskOutcome::Done,
     };
     outcome.max(floor)
 }
@@ -489,7 +492,7 @@ fn level_of(outcome: TaskOutcome) -> Level {
     }
 }
 
-/// The level a check ring counts as its row's label sees it.
+/// The level a cell's ring counts as its row's label sees it.
 fn ring_of(outline: Option<Outline>) -> Option<Level> {
     match outline {
         Some(Outline::Error) => Some(Level::Error),
@@ -498,10 +501,11 @@ fn ring_of(outline: Option<Outline>) -> Option<Level> {
     }
 }
 
-/// What `run`, the cell's run state, draws over a checked cell: its state and ring,
-/// and the level it counts for its row's label (`None`: no outcome and no ring).
-/// Tasks in flight keep the check's look; once none is, the worst ended outcome
-/// shows, raised by the check's ring — an `Error` outcome keeps the check's state
+/// What `run`, the cell's run state, draws over a cell in the check's `state` with
+/// `outline`, the check's ring raised by the run's findings: its state and ring, and the
+/// level it counts for its row's label (`None`: no outcome and no ring).
+/// Tasks in flight keep that look; once none is, the worst ended outcome
+/// shows, raised by the ring — an `Error` outcome keeps the check's state
 /// under an Error ring. The label counts what the cell shows: the worse of its
 /// outcome and its ring.
 fn look(
@@ -509,11 +513,14 @@ fn look(
     outline: Option<Outline>,
     run: Option<&CellRun>,
 ) -> (CellState, Option<Outline>, Option<Level>) {
-    let ring = ring_of(outline);
     let outcome = run.and_then(|run| run.outcome);
-    let level = outcome.map(level_of).into_iter().chain(ring).max();
+    let level = outcome
+        .map(level_of)
+        .into_iter()
+        .chain(ring_of(outline))
+        .max();
     let in_flight = run.is_some_and(|run| run.processing > 0);
-    let drawn = match (in_flight, outcome.map(|outcome| raised(outcome, ring))) {
+    let drawn = match (in_flight, outcome.map(|outcome| raised(outcome, outline))) {
         (false, Some(TaskOutcome::Done)) => (CellState::Done, None),
         (false, Some(TaskOutcome::DoneWithWarning)) => (CellState::DoneWithWarnings, None),
         (false, Some(TaskOutcome::DoneWithErrors)) => (CellState::DoneWithErrors, None),

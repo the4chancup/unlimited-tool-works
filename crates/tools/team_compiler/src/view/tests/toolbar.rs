@@ -84,7 +84,8 @@ fn the_summary_counts_rows_by_the_findings_of_their_labels_and_cells() {
     // finding on the label, so skipped, and not with errors. /an/: only an Info. The sixth:
     // one player cell holding an error and a warning, which shows the error alone, so it
     // counts only with errors. The seventh: dropped whole, its one cell blocked, so skipped.
-    // The last: dropped before its files were listed, its label alone drawn, so skipped too.
+    // The eighth: dropped before its files were listed, its label alone drawn, so skipped too.
+    // The last: not read yet, so an export and nothing else, though its label is alone too.
     rows[0].label.messages = vec![finding("player_folder_number_invalid", Severity::Error)];
     rows[1] = with_player_findings(
         rows[1].clone(),
@@ -122,10 +123,15 @@ fn the_summary_counts_rows_by_the_findings_of_their_labels_and_cells() {
         off: false,
         log_lines: Vec::new(),
     });
+    rows.push(Row {
+        key: "vg Midcup Map".to_owned(),
+        label: Cell::new("/vg/", CellState::Unchecked),
+        ..rows[7].clone()
+    });
     assert_eq!(
         summary(&rows),
         Summary {
-            exports: 8,
+            exports: 9,
             skipped: 3,
             with_errors: 3,
             with_warnings: 2,

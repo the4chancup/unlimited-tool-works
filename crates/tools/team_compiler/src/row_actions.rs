@@ -128,15 +128,6 @@ pub(crate) fn action_buttons(
         .collect()
 }
 
-/// Whether the finding `code` sets an export aside for what the exports folder holds: a
-/// marker in it, or another export beside it. The buttons of [`action_buttons`] settle these.
-pub(crate) fn sets_aside(code: &str) -> bool {
-    matches!(
-        code,
-        "export_disabled" | "duplicate_aesthetics_export" | "multiple_ref_exports"
-    )
-}
-
 /// The folder or archive the row keyed `row` was read from; `None` when no row has that key.
 pub(crate) fn export_path<'a>(rows: &'a [Row], row: &str) -> Option<&'a Path> {
     let row = rows.iter().find(|candidate| candidate.key == row)?;
