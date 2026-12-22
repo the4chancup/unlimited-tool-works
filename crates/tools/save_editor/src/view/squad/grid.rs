@@ -1031,7 +1031,7 @@ pub(super) fn show(
             egui::vec2(FROZEN_WIDTHS[2], ROW_HEIGHT),
         );
         paint_cell_mark(&mut frozen_ui, pos_cell, pos_mark, false);
-        // A medal tier's registered position: the badge's outline inside
+        // A medal player's registered position: his tier's outline inside
         // the cell's edge, clear of the line under the row (the draft's
         // `td.medal::after`), indexed by roster slot — a sort reorders
         // the rows, not the slots.

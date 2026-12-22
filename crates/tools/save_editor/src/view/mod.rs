@@ -521,8 +521,8 @@ pub(crate) struct BadgeKey {
 /// computed for: the Cards
 /// left badge's `BadgeKey` minus the selection — a change of the open
 /// save (`Session::revision`), of the team or of the ruleset recomputes
-/// them. Until the new ones land, the badges draw the kept ones if only
-/// the revision moved, and none for another team or ruleset.
+/// them. Until the new ones land, both are outlined with the kept ones if
+/// only the revision moved, and not at all for another team or ruleset.
 #[derive(Clone, PartialEq)]
 pub(crate) struct MedalKey {
     /// `Session::revision` when computed.
