@@ -436,6 +436,35 @@ fn a_box_flips_once_on_a_plain_press_and_never_with_ctrl() {
     assert_eq!(holders(&view), [72203, 72206]);
 }
 
+// After a click on the empty space a Ctrl+click or a Shift+click selects its
+// cell alone, as a plain one does, yet flips no box.
+// SE-GUI-109
+#[test]
+fn a_box_clicked_with_ctrl_or_shift_after_a_clear_only_selects() {
+    let (mut view, mut window) = gd_cards("squad_boxes_cleared", &[]);
+    for ctrl in [true, false] {
+        click_beside_heading(&mut window, &mut view, "P72203");
+        let empty = empty_below(&mut window, &mut view);
+        press_release(&mut window, empty, |ui| show(ui, &mut view, &|| Vec::new()));
+        assert!(view.squad_cell.none, "premise: the selection is cleared");
+
+        let nodes = draw(&mut window, &mut view);
+        let heading = cell_in_row(&nodes, "P72206", "Heading", Role::CheckBox);
+        if ctrl {
+            ctrl_click(&mut window, heading, &mut view);
+        } else {
+            shift_click(&mut window, &mut view, centre(heading));
+        }
+        assert!(holders(&view).is_empty(), "ctrl {ctrl}: no box flipped");
+        assert_eq!(
+            view.selected,
+            Some(Selection::Player(722, 5)),
+            "ctrl {ctrl}: 72206's cell was selected"
+        );
+        assert!(!view.squad_cell.none, "ctrl {ctrl}: and is active");
+    }
+}
+
 #[test]
 fn a_box_pressed_while_text_is_typed_writes_the_text_and_flips() {
     let (mut view, mut window) = gd_cards("squad_boxes_typed", &[]);
@@ -549,22 +578,8 @@ fn the_boxes_are_12_points_across_in_the_enabled_colours() {
 #[test]
 fn a_press_below_the_rows_keeps_space_and_tab_quiet() {
     let (mut view, mut window) = gd_cards("squad_clear_space_tab", &[72203]);
-    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let extreme = window.ctx.global_style().visuals.extreme_bg_color;
-    let table = table_rect(&shapes, extreme);
-    let last_bottom = heading_bounds(&nodes, "#").y1 + 23.0 * 20.0;
-    assert!(
-        last_bottom + 30.0 <= f64::from(table.max.y),
-        "premise: the window leaves room below the rows"
-    );
-
     click_beside_heading(&mut window, &mut view, "P72203");
-    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let table = table_rect(&shapes, extreme);
-    let at = egui::pos2(
-        table.min.x + 300.0,
-        (heading_bounds(&nodes, "#").y1 + 23.0 * 20.0 + 10.0) as f32,
-    );
+    let at = empty_below(&mut window, &mut view);
     press_release(&mut window, at, |ui| show(ui, &mut view, &|| Vec::new()));
 
     press(&mut window, &mut view, egui::Key::Space);

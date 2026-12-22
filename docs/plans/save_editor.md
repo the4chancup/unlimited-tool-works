@@ -1429,11 +1429,12 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
 - **Clearing the selection.** A click on the table's empty space, below or beside the rows,
   writes what was typed and clears the selection: no cell is selected or active, and players
   selected together go back to one, the selected player staying the one whose row held the
-  active cell. Until a cell is clicked, typing, Space, Enter, Ctrl+C and Ctrl+V do nothing;
-  an arrow, Tab, Page Up or Page Down brings the active cell back where it was. A cell's
-  click then selects that cell alone, with Ctrl or Shift held too, since nothing is selected to
-  add to or widen. Switching to Squad, picking another team in the Team selector or selecting a
-  player outside the table shows the active cell again, on the selected player's row.
+  active cell. While nothing is selected, typing, Space, Enter, Ctrl+C and Ctrl+V do nothing;
+  a cell's click selects that cell alone, with Ctrl or Shift held too, since there is nothing to
+  add to or widen; and an arrow, Tab, Page Up or Page Down brings the active cell back where it
+  was. Switching to Squad, picking another team in the Team selector or selecting a player
+  outside the table ("The selected player", below) shows the active cell again, on the selected
+  player's row.
 - **The selected player.** Without players selected together, the active cell's row is the
   selected player: switching to Squad puts the active cell on his row (with several
   selected together, on the first one's), in the column it was in, and switching back
@@ -4357,17 +4358,21 @@ SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
                 selected; WHEN PageDown is pressed THEN another player is selected and the
                 active cell is in his row; GIVEN 72203's Finishing clicked and 72206's and
                 72210's names Ctrl+clicked, WHEN the table's horizontal scroll bar is pressed
-                THEN the three rows stay filled; WHEN 7 is typed and the empty space below the
-                rows clicked THEN the three Finishing cells read 7, no cell is drawn selected or
-                active, no row is filled and 72210 is the selected player; WHEN 8 is typed or
+                THEN the three rows stay filled; WHEN 88 is typed and the empty space below the
+                rows clicked THEN the three Finishing cells read 88, no cell is drawn selected or
+                active, no row is filled and 72210 is the selected player; WHEN 99 is typed or
                 Enter pressed THEN nothing changes; WHEN Down is pressed THEN 72210's Finishing
                 is the active cell again, alone selected; GIVEN 72203's Heading card clicked and
                 the empty space clicked, WHEN Space is pressed THEN his Heading is unchanged,
                 and WHEN Tab is pressed THEN his Heading is the active cell again; GIVEN the
                 empty space clicked, WHEN Stats and then Squad are clicked THEN the active cell
-                is drawn again; GIVEN the empty space clicked, WHEN 72206's Finishing is
-                Ctrl+clicked, or Shift+clicked, THEN it alone is selected; GIVEN the last row's
-                Pos list open over the empty space, WHEN LB is clicked in it THEN LB is
+                is drawn again; GIVEN 72210 moved to another row, his Finishing clicked and the
+                empty space clicked, WHEN the move is undone THEN his Finishing is the active
+                cell again, on the row he went back to; GIVEN the empty space clicked, WHEN
+                72206's Finishing is Ctrl+clicked, or Shift+clicked, THEN it alone is selected;
+                GIVEN the empty space clicked, WHEN 72206's Heading box is Ctrl+clicked, or
+                Shift+clicked, THEN its cell is selected and the card unchanged; GIVEN the last
+                row's Pos list open over the empty space, WHEN LB is clicked in it THEN LB is
                 written and the Pos cell stays active; GIVEN every group hidden by the Show
                 row's None and 72203's Pos clicked, WHEN the space right of Pos is clicked THEN
                 no cell is drawn selected

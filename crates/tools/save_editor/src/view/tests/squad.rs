@@ -750,6 +750,20 @@ fn table_rect(shapes: &[egui::epaint::ClippedShape], extreme: egui::Color32) -> 
         .expect("the table's frame fill")
 }
 
+/// A point 10 under /gd/'s last row and 300 in from the table's left: the
+/// empty space below the rows, in a window tall enough to show some.
+fn empty_below(window: &mut Headless, view: &mut SaveView) -> egui::Pos2 {
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+    let table = table_rect(&shapes, window.ctx.global_style().visuals.extreme_bg_color);
+    let last_bottom = heading_bounds(&nodes, "#").y1 + 23.0 * 20.0;
+    let at = egui::pos2(table.min.x + 300.0, (last_bottom + 10.0) as f32);
+    assert!(
+        at.y + 20.0 <= table.max.y,
+        "premise: room below the rows, over the scroll bar"
+    );
+    at
+}
+
 /// The title row's separator's right end: the lowest horizontal line
 /// above the table's top (`table`'s `min.y`).
 fn title_right(shapes: &[egui::epaint::ClippedShape], table_top: f32) -> f64 {

@@ -124,13 +124,14 @@ each line saying what it waits on.
   loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`) and Neon's round owed. The app
   restarting as administrator when a click needs the rights
   (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`); its cold run on
-  the built window is next.
+  the built window is next, and its SWE-2 round is queued.
 - The whole-crate mutation runs never answered (`UNTRIAGED`): seventeen crates' survivors are answered
   (`untriaged1`, `untriaged2`), and three more crates' are with a sidekick (`untriaged3`).
 - A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
   merges, is packed and walked (`testbuild2`), its card on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Neon's round over both fixes (`N1n1cic`) is ruled, ending the reviews, and its fixes are merged (`n1n1cicfix`). A look at a merged face in game is left.
+- What one task of a compile does with a member's files: Neon's second round over that code (`N2ciC`) is sent out.
 - The game's own save rule, merged: its first SWE-2.1 round (`S1gamesave`) is ruled, its fixes
   (`s1gamesavefix`) merged, and the loop's second round (`S2gamesave`) is ruled, which ends it; its fixes
   are made, and Astra's round (`A1gamesave`) is ruled, ending its loop; its fixes (`a1gamesavefix`) are merged,
@@ -191,7 +192,8 @@ each line saying what it waits on.
   are merged (`sparse`, `flicker`), and their SWE-2 loop ended with its second round (`S2sqsparse`), its
   closing fixes made (`s2sqsparsefix`); Astra's round is ruled too (`A1sqsparse`, above); a sort with cells
   apart is parked for the maintainer. The click on empty space that clears the selection (`sqclear`) has its
-  SWE-2 loop ended (`S1sqclear`), its fixes merged (`s1a1sqsparsefixfix`) and Neon's round sent out (`N1sqclear`).
+  SWE-2 loop ended (`S1sqclear`), its fixes merged (`s1a1sqsparsefixfix`) and Neon's round ruled (`N1sqclear`), its fixes
+  made (`n1sqclearfix`); a second round over them is owed.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -1516,8 +1518,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [x] **s2runpesfix** 2026-12-22, its fixes, by the lead, owing no round (`536d0da40`, merge `5f41474bf`): the
            tests of the compile's own game folder, of a system error that is not the one for rights, and of the exe named in
            a failed start's line; the docs of the launcher. Three wrong versions red
-         - [ ] **N1runpes** [after s2runpesfix] Neon's one round over the setting (Tier 2), once `relaunchuse`, which
-           changes how the game is started, is merged
+         - [ ] **N1runpes** [after s2runpesfix] Neon's one round over the setting (Tier 2), after `N2ciC`; its brief is
+           written (`4cc-studio-temp/review_n1cic2fix/.tmp/n1runpes.md`)
        - [~] **relaunchadmin** the app relaunched as administrator
          (`plans/team_compiler/pipeline.md` "6. Post-processing"; TC-GUI-16, TC-GUI-38, TC-GUI-39): when the
          game needs those rights, so that one prompt serves every later start, and when a click writes to a
@@ -1539,7 +1541,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            Error. The lead corrected the badge's text off Windows, which was false in the sideload mode, and the
            spec's sentence on the game's start. Its full checks passed (`.tmp/lead/relaunchuse_verify.log`)
          - [ ] **S1relaunch** [after relaunchuse] the restart's SWE-2 loop, both slices together (Tier 2), then
-           Neon's one round
+           Neon's one round. Queued 2026-12-22 in three parts (`4cc-studio-temp/review_n1n1cic/.tmp/S1relaunch_*.md`:
+           the shell, the Compiler's code, its tests), after the Squad's
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
@@ -2979,8 +2982,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           - [x] **S1sqclear** its SWE-2 round (shipped code), run in the `LOWSWE` queue, ruled 2026-12-21
             (`.tmp/lead/lowswe_rulings/S1sqclear_duck_rulings.md`): 9 of 13 accepted, tests but for two, none on a real
             input, so the loop ends. Its fixes go with `s1a1sqsparsefixfix`
-          - [~] **N1sqclear** Neon's one round over it (Tier 2), sent out 2026-12-22
-            (`4cc-studio-temp/review_n1n1cic/.tmp/n1sqclear.md`)
+          - [x] **N1sqclear** Neon's round over it (Tier 2), ruled 2026-12-22 (`.tmp/lead/rulings_n1sqclear.md`): all 8
+            accepted, one in part, one on a real input: undoing a roster move after a clear scrolled the table to
+            the player and showed no active cell. The rest are texts and tests, so a second round is owed
+          - [x] **n1sqclearfix** 2026-12-22, its fixes, by the lead: that undo shows the active cell again; the
+            scenario types values Finishing takes; a clear tested on a block of several columns and on a card's
+            box. Six wrong versions red
+          - [ ] **N2sqclear** [after n1sqclearfix] Neon's second round, over the fixes
         - [x] **sqboxblock** the build: a click on a selected card's box flips every selected card in a block too,
           not only in cells selected apart (the maintainer, 2026-12-12: it failed after a drag). Built by `sparse`
           already, untested: `gesture`'s `selected_box` tests the box against `selected_cells`, a block's cells
@@ -9677,7 +9685,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 02:14, landed first time. It found the help's sentence its brief gave to be false (some files
                 that cannot be read are left out alone), and wrote a true one. The lead gave `folder_pack_failed`'s texts
                 the same correction. Five wrong versions red
-              - [ ] **N2ciC** [after s3cicfix] Neon's second round over the group
+              - [~] **N2ciC** Neon's second round over the group, sent out 2026-12-22, waiting for a free session
+                (`4cc-studio-temp/review_cic2/.tmp/n2cic.md`)
             - [x] **ciCcount** `N1ciC-1`'s count: done 2026-12-07, which ruled `N1ciC-1` accepted (a)
               (`.tmp/lead/rulings_compilein.md`). `.tmp/lead/ciccount.py`
               upgraded the census's 423 clean inputs with the release build at `377a9260d` and compiled each pre-Fox

@@ -1979,8 +1979,9 @@ fn following_selection<R>(view: &mut SaveView, step: impl FnOnce(&mut Session) -
         // The draw keeps the cells as the trade left them only when the
         // trade moved one while the table shows; an undo that traded
         // nothing follows as ever, and one on another screen leaves
-        // entering Squad to put the cell on the selected player.
-        cell.traded = changed && view.squad;
+        // entering Squad to put the cell on the selected player. A cleared
+        // selection has no cells to keep: the follow shows the active one.
+        cell.traded = changed && view.squad && !cell.none;
     }
     Some(result)
 }

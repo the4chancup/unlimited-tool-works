@@ -85,16 +85,16 @@ pub(super) struct Cell {
     pub(super) follow: bool,
     /// The draft's `SQ.none`: a click on the table's empty space cleared
     /// the selection. No cell is drawn selected or active until a cell's
-    /// press, or a key that moves (which brings the active cell back
-    /// where it was), ends it.
+    /// press, a key that moves (which brings the active cell back where
+    /// it was) or `follow` ends it.
     pub(super) none: bool,
     /// The team the cells' slots are roster slots of: the table sets it
     /// each draw, so a roster trade can remap them; `None` before the
     /// first draw.
     pub(super) team: Option<u32>,
-    /// Set when an undo or redo made while the table shows already moved
-    /// the cell's slots through the roster trade: the next draw keeps the
-    /// cells as they are —
+    /// Set when an undo or redo made while the table shows cells selected
+    /// already moved their slots through the roster trade: the next draw
+    /// keeps the cells as they are —
     /// `follow`'s rebuild is for a selection made outside the table —
     /// and clears this.
     pub(super) traded: bool,

@@ -419,11 +419,7 @@ fn a_press_below_the_rows_closes_the_open_list() {
     let nodes = draw(&mut window, &mut view);
     let cell = cell_in_row(&nodes, "P72203", "Pos", Role::Label);
     list_row(&nodes, cell, "LB");
-    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let table = table_rect(&shapes, window.ctx.global_style().visuals.extreme_bg_color);
-    let last_bottom = heading_bounds(&nodes, "#").y1 + 23.0 * 20.0;
-    let at = egui::pos2(table.min.x + 300.0, (last_bottom + 10.0) as f32);
-    assert!(at.y < table.max.y, "premise: the press is inside the table");
+    let at = empty_below(&mut window, &mut view);
 
     window.frame(pointer_at(at, true), |ui| {
         show(ui, &mut view, &|| Vec::new())
