@@ -1,6 +1,8 @@
 //! What a run's tasks leave on the cells and the team label once they end.
 
+use super::super::grid::codes;
 use super::*;
+use crate::row_actions::RowAction;
 
 // TC-GUI-12
 #[test]
@@ -678,6 +680,69 @@ fn a_cell_ringed_with_no_task_outcome_raises_its_label() {
         );
     }
     end_run(&mut tool, &ctx, release);
+}
+
+// TC-GUI-41
+#[test]
+fn a_button_that_settles_a_row_clears_what_the_compile_said_of_it() {
+    let clash = "duplicate_aesthetics_export";
+    let set_aside = [
+        ("a Midcup Off", "export_disabled"),
+        ("co Midcup Map", clash),
+        ("co Midcup Other", clash),
+        ("refs Cup", "multiple_ref_exports"),
+        ("refs Old", "multiple_ref_exports"),
+    ];
+    let (_temp, ctx, mut tool, release) = compiling("run_cells_settled", |root| {
+        add_file(root, "a Midcup Off/NO_USE", b"");
+        add_player(root, "co Midcup Other", "05 - E");
+        for name in ["refs Cup", "refs Old"] {
+            add_file(root, &format!("{name}/players.txt"), b"02 Keeper\n");
+            add_player(root, name, "Keeper");
+        }
+    });
+    for (id, (name, code)) in (1..).zip(set_aside) {
+        let export_id = ExportId(id);
+        tool.run_log.append_test_events([
+            started(id, name),
+            finding(code, Severity::Error, Scope::Export { export_id }),
+            processed(id),
+        ]);
+    }
+    tool.run_log.append_test_events([written(1)]);
+    end_run(&mut tool, &ctx, release);
+    let holds = |tool: &mut Tool, name: &str, code: &str| {
+        let team = tool.rows().iter().find(|row| row.key == name).unwrap();
+        codes(&team.label).contains(&code)
+    };
+    for (name, code) in set_aside {
+        assert!(holds(&mut tool, name, code), "premise: {name}, {code}");
+    }
+
+    for (clicked, action, settled, code) in [
+        (
+            "a Midcup Off",
+            RowAction::Enable,
+            "a Midcup Off",
+            "export_disabled",
+        ),
+        (
+            "co Midcup Map",
+            RowAction::Disable,
+            "co Midcup Other",
+            clash,
+        ),
+        (
+            "refs Cup",
+            RowAction::Disable,
+            "refs Old",
+            "multiple_ref_exports",
+        ),
+    ] {
+        tool.act_on_export(&ctx, clicked, action);
+        finish_check(&mut tool, &ctx);
+        assert!(!holds(&mut tool, settled, code), "{settled}, {code}");
+    }
 }
 
 // Errors first sorts the rows with the run's outcomes on them: `/a/`, which the check found

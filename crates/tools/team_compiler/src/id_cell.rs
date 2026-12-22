@@ -300,6 +300,8 @@ mod tests {
             label: export_grid::Cell::new("/egg/", export_grid::CellState::Blocked),
             id: Some(id),
             body: RowBody::Lines(Vec::new()),
+            actions: Vec::new(),
+            off: false,
             log_lines: Vec::new(),
         }
     }

@@ -202,7 +202,7 @@ pub struct GridResponse {
     pub overflows: bool,
     /// An ID typed into a row's ID cell and confirmed with Enter.
     pub entered_id: Option<EnteredId>,
-    /// A click on a button of a row's message.
+    /// A click on a row's button: one of its message's, or of its last column's.
     pub row_button: Option<RowButton>,
 }
 
@@ -215,7 +215,7 @@ pub struct EnteredId {
     pub text: String,
 }
 
-/// A click on a button of a row's message.
+/// A click on a row's button.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RowButton {
     /// The row's key.
@@ -729,13 +729,13 @@ struct Shown {
     window: WindowLook,
 }
 
-/// The window's body above its buttons: the top box with the cell's pictures when the
-/// look has one, the place when the cell has one, the state's name, with the codes that skip
-/// the export under it when the state shown is Blocked and the row holds any, so never while a
-/// check runs (the draft's `cellNotes`), then the cell's `From` and `To` paths and notes,
-/// then the findings worst first, or "No findings.". The findings scroll when they would
-/// push the buttons off the screen, each cell's window keeping its own scroll offset. A
-/// finding's code clicked lands in `response`.
+/// The window's body above its buttons: the top box with the cell's pictures when the look has one,
+/// the place when the cell has one, the state's name, with the codes that skip the export under it
+/// when the state shown is Blocked and the row holds any, so never while a check runs (the draft's
+/// `cellNotes`). A row that is off has its own word there, and no codes. Then come the cell's
+/// `From` and `To` paths and notes, then the findings worst first, or "No findings.". The findings
+/// scroll when they would push the buttons off the screen, each cell's window keeping its own
+/// scroll offset. A finding's code clicked lands in `response`.
 fn body(
     ui: &mut egui::Ui,
     key: &CellKey,
@@ -762,11 +762,14 @@ fn body(
     if !cell.place.is_empty() {
         ui.label(RichText::new(&cell.place).monospace());
     }
-    ui.label(
-        RichText::new(state_name(shown.state, shown.outline, shown.window.words))
-            .color(visuals.weak_text_color()),
-    );
-    if shown.state == CellState::Blocked {
+    let words = shown.window.words;
+    let state = if row.off {
+        words.off
+    } else {
+        state_name(shown.state, shown.outline, words)
+    };
+    ui.label(RichText::new(state).color(visuals.weak_text_color()));
+    if shown.state == CellState::Blocked && !row.off {
         let causes = drop_export_codes(row);
         if !causes.is_empty() {
             ui.label(

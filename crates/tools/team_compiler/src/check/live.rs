@@ -28,7 +28,7 @@ use crate::id_cell::unknown_team_tooltip;
 use crate::messages::{Code, tool_message};
 use crate::plan::roles::linked_folder;
 use crate::reader::{self, SourceKind};
-use crate::row_actions::tag_buttons;
+use crate::row_actions::{action_buttons, tag_buttons};
 use crate::validation::{CheckedSource, KitMenu};
 
 /// What a check's thread hands back: the rows, their `Layout`s by row key (where a run's
@@ -272,17 +272,16 @@ pub(crate) const KIT_COLUMNS: [(KitSlot, &str); 10] = [
     (KitSlot::P9, "K9"),
 ];
 
-/// `checked`'s row, its team's ID read from `teams_list`; a team the list lacks gets an ID
-/// cell the member types its ID into. Its label is the export's `/xx/`
-/// team name, or its display name (the folder's name, or the archive's without its
-/// extension) when that starts with no team name. An export
-/// set aside before its files were listed (disabled, an archive that cannot be read) shows
-/// its label alone. The row is keyed by the export's folder or archive name. Its log lines,
-/// which the label's Copy messages copies, are its findings as the log shows them, headed by
-/// the label, when one is a Warning or worse, and none otherwise: every export the check
-/// identifies carries an Info, and a clean export has nothing to send its member. Also
-/// gives the row's `Layout`, `None` for a row with no cells — one showing a message in
-/// place of them, or its label alone: where a run's tasks and findings land.
+/// `checked`'s row, its team's ID read from `teams_list`; a team the list lacks gets an ID cell the
+/// member types its ID into. Its label is the export's `/xx/` team name, or its display name (the
+/// folder's name, or the archive's without its extension) when that starts with no team name. An
+/// export whose listing was not parsed (a balls export, an archive that cannot be read) shows its
+/// label alone. A disabled export's row is off, its cells those of its listing. The row is keyed by
+/// the export's folder or archive name. Its log lines, which the label's Copy messages copies, are
+/// its findings as the log shows them, headed by the label, when one is a Warning or worse, and
+/// none otherwise: every export the check identifies carries an Info, and a clean export has
+/// nothing to send its member. Also gives the row's `Layout`, `None` for a row with no cells — one
+/// showing a message in place of them, or its label alone: where a run's tasks and findings land.
 fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<Layout>) {
     let source = &checked.source;
     let referee = source.is_referees();
@@ -300,8 +299,8 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<La
         shallow: source.kind == SourceKind::SevenZ,
     };
     let shallow = disk.shallow;
-    // An export set aside before its files were listed shows no box: nothing is known of
-    // it. Nor does a `.7z`: reading a picture out of the solid archive decompresses it
+    // An export whose listing was not parsed shows no box: nothing is known of its files.
+    // Nor does a `.7z`: reading a picture out of the solid archive decompresses it
     // whole, which only its deep check does.
     let boxes = (source.kind != SourceKind::SevenZ && checked.parsed.is_some()).then(|| Boxes {
         export: source.path.clone(),
@@ -359,6 +358,11 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<La
         )
     });
     let blocked = checked.resolved.is_none();
+    let actions = action_buttons(&checked.messages, disk.archive, &source.file_name);
+    let off = checked
+        .messages
+        .iter()
+        .any(|message| message.code.code == "export_disabled");
     let mut label = Vec::new();
     let body = match (message, layout.as_ref()) {
         (Some(message), _) => {
@@ -397,6 +401,8 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<La
         },
         id: Some(id),
         body,
+        actions,
+        off,
         log_lines: Vec::new(),
     };
     if to_send {

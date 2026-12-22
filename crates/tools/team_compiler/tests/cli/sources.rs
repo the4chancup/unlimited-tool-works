@@ -458,6 +458,79 @@ fn unfinished_upgrades_are_reported_in_name_order() {
     assert_eq!(reported, expected, "{lines:#?}");
 }
 
+/// A sandbox whose exports folder holds `Unused/`, the tracer's archive in it.
+fn unused_scene(test: &str) -> Sandbox {
+    let sandbox = Sandbox::new(test);
+    sandbox.copy_fixture("egg Midcup Tracer.zip", "exports/Unused");
+    sandbox
+}
+
+// TC-SRC-12
+#[test]
+fn a_folder_named_unused_is_skipped_with_nothing_said() {
+    let sandbox = unused_scene("unused_skipped");
+    sandbox.write(
+        &format!("exports/dbg Midcup A/{CLEAN_PLAYER}"),
+        &clean_model(),
+    );
+    sandbox.complete("exports/dbg Midcup A");
+    let settings = pes21_settings(&sandbox);
+
+    for arguments in [["check"].as_slice(), &["compile", "--no-deploy"]] {
+        let run = sandbox.run(&settings, arguments);
+        let lines = run.messages();
+        assert_eq!(run.exit_code(), 0, "{arguments:?}: {lines:#?}");
+        assert!(
+            findings_of(&lines, "dbg Midcup A")
+                .contains(&"Info export_identified [Keep] (team=/dbg/, id=790)"),
+            "{arguments:?}: {lines:#?}"
+        );
+        assert!(
+            lines
+                .iter()
+                .all(|line| !line.contains("Unused") && !line.contains("egg")),
+            "{arguments:?}: {lines:#?}"
+        );
+    }
+    assert_eq!(compiled_players(&sandbox), [79003]);
+}
+
+// TC-SRC-12
+#[test]
+fn an_exports_folder_holding_only_unused_has_no_exports() {
+    let sandbox = unused_scene("unused_alone");
+
+    let run = sandbox.run("", &["check"]);
+
+    let lines = run.messages();
+    assert_eq!(lines.len(), 1, "{lines:#?}");
+    assert!(lines[0].contains("no_exports_found"), "{lines:#?}");
+}
+
+// TC-SRC-12
+#[test]
+fn an_archive_in_unused_named_by_export_is_compiled() {
+    let sandbox = unused_scene("unused_named");
+    let settings = pes21_settings(&sandbox);
+    let compile = |path: &str| {
+        let path = sandbox.arg(path);
+        sandbox.run(&settings, &["compile", "--no-deploy", "--export", &path])
+    };
+
+    let run = compile("exports/Unused/egg Midcup Tracer.zip");
+    assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
+    assert_eq!(compiled_players(&sandbox), [79205]);
+
+    // The folder itself, named, is read as any export is: one whose name has no tag.
+    let lines = compile("exports/Unused").messages();
+    assert!(
+        findings_of(&lines, "Unused")
+            .iter()
+            .any(|line| line.contains("export_tag_missing")),
+        "{lines:#?}"
+    );
+}
+
 // TC-SRC-11
 #[test]
 fn a_check_reports_an_unfinished_upgrade_s_staging_folder() {

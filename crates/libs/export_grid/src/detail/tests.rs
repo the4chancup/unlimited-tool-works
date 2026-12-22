@@ -220,6 +220,8 @@ fn co_row() -> Row {
             name: None,
             groups: vec![players, vec![Position::Cell(Box::new(portraits))], kits],
         }]),
+        actions: Vec::new(),
+        off: false,
         log_lines,
     }
 }
@@ -234,6 +236,8 @@ fn a_row() -> Row {
         },
         id: Some(IdCell::Known("702".to_owned())),
         body: RowBody::Lines(Vec::new()),
+        actions: Vec::new(),
+        off: false,
         log_lines: Vec::new(),
     }
 }
@@ -702,6 +706,8 @@ fn blocked_scene(two_causes: bool) -> Scene {
             name: None,
             groups: vec![players, vec![Position::Empty], vec![Position::Empty; 10]],
         }]),
+        actions: Vec::new(),
+        off: false,
         log_lines: Vec::new(),
     }];
     scene
@@ -746,6 +752,31 @@ fn a_blocked_cells_window_names_the_exports_cause() {
     let three = scene.idle().one("03").center();
     let (_, drawn) = scene.click(three);
     drawn.one("Blocked: this export is skipped (team_name_unknown, duplicate_aesthetics_export)");
+}
+
+// TC-GUI-40
+#[test]
+fn the_windows_of_a_row_that_is_off_say_so_and_name_no_blocking_code() {
+    for checking in [false, true] {
+        let mut scene = blocked_scene(false);
+        scene.rows[0].off = true;
+        scene.checking = checking;
+        let grid = scene.idle();
+        for cell in ["01", "/co/"] {
+            let (_, drawn) = scene.click(grid.one(cell).center());
+            drawn.one("Off: not compiled");
+            for text in ["Blocked", "Checked", "Checking"] {
+                assert!(drawn.all(text).is_empty(), "{cell}: {text}, {checking}");
+            }
+            let causes = drawn
+                .nodes
+                .iter()
+                .filter_map(|node| node.value().or(node.label()))
+                .filter(|text| text.starts_with("Blocked:"))
+                .count();
+            assert_eq!(causes, 0, "{cell}: no cause, checking {checking}");
+        }
+    }
 }
 
 // TC-GUI-09
@@ -1816,6 +1847,8 @@ fn look_row(cells: Vec<Cell>) -> Row {
             name: None,
             groups: vec![players, vec![Position::Empty], vec![Position::Empty; 10]],
         }]),
+        actions: Vec::new(),
+        off: false,
         log_lines: Vec::new(),
     }
 }
@@ -1874,6 +1907,7 @@ fn a_looks_words_name_the_states_and_rings() {
         done_with_warnings: "Finished, warnings",
         done_with_errors: "Failed",
         blocked: "Skipped",
+        off: "Left out",
     };
     let mut scene = Scene::new();
     with_look(&mut scene, WORDS, true, OpenButton::CellFolder);

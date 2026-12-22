@@ -291,7 +291,7 @@ pub(crate) fn run(
     }
     for (from, to) in &plan.renames {
         if apply {
-            rename_entry(&download.join(from), to)?;
+            rename_entry(&download.join(from), &download.join(to))?;
         }
         let context = vec![("from", from.clone()), ("to", to.clone())];
         events.message(finding(Code::DpfilelistCpkRenamed, context));
@@ -398,7 +398,7 @@ fn write_new(download: &Path, name: &str, bytes: &[u8]) -> anyhow::Result<()> {
     let temporary = format!(".{name}-{}.tmp", std::process::id());
     let written = fs::write(download.join(&temporary), bytes)
         .with_context(|| format!("cannot write {}", download.join(name).display()))
-        .and_then(|()| rename_entry(&download.join(&temporary), name));
+        .and_then(|()| rename_entry(&download.join(&temporary), &download.join(name)));
     if written.is_err()
         && let Err(removal) = fs::remove_file(download.join(&temporary))
     {

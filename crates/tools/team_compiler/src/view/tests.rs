@@ -567,6 +567,8 @@ fn label_only_row() -> Row {
         label: Cell::new("/egg/", CellState::FullOk),
         id: Some(IdCell::Known("792".to_owned())),
         body: RowBody::Lines(Vec::new()),
+        actions: Vec::new(),
+        off: false,
         log_lines: Vec::new(),
     }
 }

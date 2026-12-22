@@ -88,6 +88,8 @@ fn named_fields(palette: &Palette) -> Vec<(&'static str, egui::Color32)> {
         grid_text_light,
         faint_fill,
         grid_blocked,
+        grid_off,
+        grid_off_text,
         search_hit,
     } = palette;
     vec![
@@ -137,6 +139,8 @@ fn named_fields(palette: &Palette) -> Vec<(&'static str, egui::Color32)> {
         ("grid_text_light", *grid_text_light),
         ("faint_fill", *faint_fill),
         ("grid_blocked", *grid_blocked),
+        ("grid_off", *grid_off),
+        ("grid_off_text", *grid_off_text),
         ("search_hit", *search_hit),
     ]
 }
@@ -145,7 +149,7 @@ fn named_fields(palette: &Palette) -> Vec<(&'static str, egui::Color32)> {
 // their own; every other is on a surface both themes share.
 #[test]
 fn only_the_panel_colours_differ_between_the_themes() {
-    const THEMED: [&str; 11] = [
+    const THEMED: [&str; 13] = [
         "faint_fill",
         "success",
         "readout",
@@ -156,6 +160,8 @@ fn only_the_panel_colours_differ_between_the_themes() {
         "lineup_defender",
         "lineup_midfielder",
         "lineup_forward",
+        "grid_off",
+        "grid_off_text",
         "search_hit",
     ];
     for ((name, dark), (_, light)) in named_fields(&Palette::DARK)

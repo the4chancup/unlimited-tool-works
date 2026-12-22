@@ -2,7 +2,7 @@
 
 use crate::cells::{Cell, Position, StateWords, Width};
 
-/// One export's row: its label, its ID, and its lines or a message in their place.
+/// One export's row: its label, its ID, its lines or a message in their place, and its buttons.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
     /// What names the export, unique in the grid and the same from one check to the next (the
@@ -16,6 +16,14 @@ pub struct Row {
     pub id: Option<IdCell>,
     /// What stands right of the first vertical line.
     pub body: RowBody,
+    /// The buttons in the last column ([`Columns::last_title`]), left to right on the row's
+    /// first line: what the member can do about the whole export.
+    pub actions: Vec<GridButton>,
+    /// The export is left out of the tool's run (a disabled one, in the Compiler). Its label
+    /// and cells are drawn flat grey with no ring, dashed edge or kit icon, in both
+    /// colourings and while a check runs, and their windows' state line reads
+    /// [`StateWords::off`].
+    pub off: bool,
     /// The export's findings, one line each, as the tool's log shows them (headed by the
     /// row's label): what the label's Copy messages puts on the clipboard.
     /// When it is empty, the label's window has no Copy messages.
@@ -106,7 +114,8 @@ pub struct Columns {
     /// The groups of positions between the two vertical lines, left to right, a small gap
     /// between two groups.
     pub groups: &'static [ColumnGroup],
-    /// The title of the column right of the second vertical line.
+    /// The title of the column right of the second vertical line, which holds the rows'
+    /// buttons ([`Row::actions`]).
     pub last_title: &'static str,
     /// The empty space under every row, in points.
     pub row_gap: f32,

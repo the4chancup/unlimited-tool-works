@@ -13,6 +13,7 @@ use vtree::ScopePath;
 use crate::check::live::{
     KIT_COLUMNS, Layout, PLAYER_COLUMNS, Target, outline, scope_target, target,
 };
+use crate::row_actions::sets_aside;
 
 /// The run's state per cell of the grid's rows.
 #[derive(Default)]
@@ -261,8 +262,13 @@ impl RunCells {
 
     /// `message`, a run's finding, added to the messages of the cells its scope
     /// places in, after the check's; nothing changes when `layouts` has no row for
-    /// its export.
+    /// its export. A finding that set the export aside ([`sets_aside`]) is left to the check,
+    /// which finds it too: a row's button settles it without a compile, and the run's own
+    /// would stay on the row until the next one.
     fn finding(&mut self, layouts: &BTreeMap<String, Layout>, message: &Message) {
+        if sets_aside(message.code.code.as_ref()) {
+            return;
+        }
         let Some(export_id) = message.scope.export_id() else {
             return;
         };

@@ -22837,6 +22837,16 @@ Plan: `team_compiler/gui.md` "Live validation", `team_compiler/README.md` "Crate
 TC-GUI-06, `team_compiler/pipeline.md`, `core/README.md` (the dependency) and `core/development_plan.md`
 edited; worklog item `watcher`.
 
+## 2026-12-22 — team_compiler — what set an export aside is shown by the check alone
+Decision: a compile's own `export_disabled`, `duplicate_aesthetics_export` and
+`multiple_ref_exports` findings are not drawn on the grid's rows. The check finds each of them too,
+and the log keeps the compile's.
+Why: a compile's findings stay on the rows until the next one. With Enable, Disable and Move to
+unused on the rows, a member settles a clash without a compile, and the other export's label then kept
+its red ring and its finding with nothing left to settle. Dropping the findings when a button is
+clicked was the alternative. It would have left the same row red for a member who settles the clash in
+the file manager.
+Plan: `team_compiler/gui.md` "Cell states" and TC-GUI-41 edited; worklog item `onoff`.
 ## 2026-12-22 — export_upgrader — an upgrade of several exports reads three ahead, and writes one at a time
 Decision: a run of several exports writes them one after another, in order, and reads the next three
 while it writes one. The window's first read of the list reads four at once the same way. At most four

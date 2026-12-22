@@ -189,6 +189,13 @@ pub struct Palette {
     /// of this hue reaches the dark one's contrast on the light panel, so
     /// the light value is the dark one.
     pub grid_blocked: egui::Color32,
+    /// The fill of an export grid row that is off, its label's and its
+    /// cells' (the draft's `OFF`, `#333333`). The row fades into the panel,
+    /// so each theme has its own value.
+    pub grid_off: egui::Color32,
+    /// The text on `grid_off`, and an off row's ID (`#6e6e6e`), as
+    /// `grid_off`.
+    pub grid_off_text: egui::Color32,
     /// The fill a search hit gets in the help window (the drafts' `.help-win
     /// .hl` and `tr.highlight` green): the jumped-to paragraph's frame and the
     /// marked catalog row. Not the selection blue, which marks a choice. Its
@@ -248,6 +255,8 @@ impl Palette {
         grid_text_light: egui::Color32::from_gray(0xdc),
         faint_fill: egui::Color32::from_gray(0x20),
         grid_blocked: egui::Color32::from_rgb(0x8c, 0x2a, 0x2a),
+        grid_off: egui::Color32::from_gray(0x33),
+        grid_off_text: egui::Color32::from_gray(0x6e),
         search_hit: egui::Color32::from_rgb(0x2a, 0x3a, 0x1e),
     };
 
@@ -304,6 +313,8 @@ impl Palette {
         grid_text_light: egui::Color32::from_gray(0xdc),
         faint_fill: egui::Color32::from_gray(234),
         grid_blocked: egui::Color32::from_rgb(0x8c, 0x2a, 0x2a),
+        grid_off: egui::Color32::from_gray(0xde),
+        grid_off_text: egui::Color32::from_gray(0x8a),
         search_hit: egui::Color32::from_rgb(0xa7, 0xdb, 0x80),
     };
 }

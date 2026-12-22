@@ -61,6 +61,7 @@ const WORDS: StateWords = StateWords {
     done_with_warnings: "Upgraded with warnings",
     done_with_errors: "Not written",
     blocked: "Not written",
+    off: "Off: not upgraded",
 };
 
 /// The grid's columns: no ID column, the lines' names, the groups, and an

@@ -12,7 +12,8 @@ use studio_core::widgets::add_enabled;
 
 use crate::cells::{
     Cell, CellState, Colouring, KIT_LABEL_TOP, Outline, Painting, Position, RADIUS, TextSize, Unit,
-    Width, look, paint, paint_fill, paint_ring, paint_swatch, paint_sweep, shows_icon, size_look,
+    Width, look, off_look, paint, paint_fill, paint_ring, paint_swatch, paint_sweep, shows_icon,
+    size_look,
 };
 use crate::detail::{
     CellKey, Contents, Detail, EnteredId, Found, GridResponse, OUTLINE_WIDTH, Place, RowButton,
@@ -36,8 +37,8 @@ const ID_WIDTH: f32 = 36.0;
 /// The room between an ID cell's edge and the field typed into it (the draft's 30-wide
 /// input in the 36-wide cell).
 const ID_FIELD_INSET: f32 = 3.0;
-/// The room between a row's message texts, their buttons and the next text
-/// (the draft's `.row` gap).
+/// The room between a row's message texts, their buttons and the next text, and between
+/// two of the last column's buttons (the draft's `.row` gap).
 const MESSAGE_GAP: f32 = 8.0;
 /// The line-name column's width (the draft's `.eu-line`: 44 and 4 at each side).
 const LINE_NAME_WIDTH: f32 = 52.0;
@@ -48,7 +49,7 @@ const RULE_AT: f32 = 6.0;
 const GAP: f32 = 4.0;
 /// The scroll area's own margin at the left: with the spacing, 8 to the first cell.
 const MARGIN: f32 = 6.0;
-/// The room right of the last column's title.
+/// The room right of the last column.
 const RIGHT_MARGIN: f32 = 8.0;
 const CELL_FONT: f32 = 11.0;
 const WORD_FONT: f32 = 10.0;
@@ -63,16 +64,15 @@ const NAME_LARGEST: f32 = 12.0;
 const NAME_ONE_LINE: f32 = 9.0;
 const NAME_SMALLEST: f32 = 5.0;
 
-/// Draws `rows` under a title row from `columns`, in the room `ui` has left, and the detail
-/// window of the cell `detail` has open, drawn from `sources`, its cells painted as
-/// `painting` says: coloured by their state in Status or by their size in `unit` in
-/// Sizes; and with `checking`, in Status alone, every cell and label in the Checking
-/// colours but those holding a run's outcome (`cells::shown`). With `checking` or
-/// `running`, a row's button that waits ([`crate::GridButton::waits`]) is greyed and
-/// reports no click. `id_salt` keeps the scroll position and the window apart from
-/// another grid's.
-/// Returns what the member asked for: a folder opened, the help at a finding's code, an ID
-/// typed into a row's cell, a row message's button.
+/// Draws `rows` under a title row from `columns`, in the room `ui` has left, and the detail window
+/// of the cell `detail` has open, drawn from `sources`, its cells painted as `painting` says:
+/// coloured by their state in Status or by their size in `unit` in Sizes; and with `checking`, in
+/// Status alone, every cell and label in the Checking colours but those holding a run's outcome
+/// (`cells::shown`). A row that is off ([`Row::off`]) keeps its grey through both. With `checking`
+/// or `running`, a row's button that waits ([`crate::GridButton::waits`]) is greyed and reports no
+/// click. `id_salt` keeps the scroll position and the window apart from another grid's. Returns
+/// what the member asked for: a folder opened, the help at a finding's code, an ID typed into a
+/// row's cell, a row's button.
 pub fn show(
     ui: &mut egui::Ui,
     id_salt: impl egui::AsIdSalt,
@@ -97,7 +97,13 @@ pub fn show(
     let last_title =
         ui.painter()
             .layout_no_wrap(columns.last_title.to_owned(), body_font.clone(), weak);
-    let width = layout.last + last_title.size().x + RIGHT_MARGIN;
+    // Every row's buttons, not those of the rows in view: the width would change as the
+    // rows scroll.
+    let last_width = rows
+        .iter()
+        .map(|row| buttons_width(ui, &row.actions))
+        .fold(last_title.size().x, f32::max);
+    let width = layout.last + last_width + RIGHT_MARGIN;
     let height = rows_top
         + rows
             .iter()
@@ -129,6 +135,7 @@ pub fn show(
                         layout: &layout,
                         left,
                         id: id.with(index),
+                        off: row.off,
                         checking,
                         running,
                         colouring,
@@ -180,6 +187,7 @@ pub fn show(
                 layout: &layout,
                 left,
                 id: id.with("titles"),
+                off: false,
                 checking,
                 running,
                 colouring,
@@ -230,7 +238,7 @@ pub fn show(
 enum Answer {
     /// Enter confirmed the text typed into its ID cell.
     Id(String),
-    /// Its message's button was clicked: the button's label.
+    /// A button of its message or of its last column was clicked: the button's label.
     Button(&'static str),
 }
 
@@ -382,6 +390,24 @@ fn take(x: &mut f32, width: f32) -> f32 {
     at
 }
 
+/// The width `Grid::buttons` draws `buttons` in, the gaps between them included.
+fn buttons_width(ui: &egui::Ui, buttons: &[GridButton]) -> f32 {
+    let font = TextStyle::Button.resolve(ui.style());
+    let padding = 2.0 * ui.spacing().button_padding.x;
+    let widths: f32 = buttons
+        .iter()
+        .map(|button| {
+            let text = ui.painter().layout_no_wrap(
+                button.label.to_owned(),
+                font.clone(),
+                Color32::PLACEHOLDER,
+            );
+            text.size().x + padding
+        })
+        .sum();
+    widths + MESSAGE_GAP * buttons.len().saturating_sub(1) as f32
+}
+
 /// The width of a cell, or of a column, of `width`.
 fn column_width(width: Width) -> f32 {
     match width {
@@ -397,6 +423,8 @@ struct Grid<'a> {
     /// The grid's left edge on screen.
     left: f32,
     id: egui::Id,
+    /// The row is off ([`Row::off`]).
+    off: bool,
     checking: bool,
     running: bool,
     colouring: Colouring,
@@ -437,7 +465,7 @@ impl Grid<'_> {
 
     /// One row, its first line's top at `top`; `on_cell` takes each cell's place and its
     /// response to the pointer, the label's included. Returns what the row asked this frame:
-    /// an ID its cell confirmed, or its message's button clicked.
+    /// an ID its cell confirmed, or a button clicked, its message's or its last column's.
     fn row(
         &mut self,
         row: &Row,
@@ -482,8 +510,13 @@ impl Grid<'_> {
                 clicked.map(Answer::Button)
             }
         };
+        let salt = self.id.with("actions");
+        let (action, _) = self.buttons(salt, &row.actions, self.left + layout.last, top);
         // The row is drawn whole on Enter's frame too, so its cells never blink out.
-        entered.map(Answer::Id).or(body)
+        entered
+            .map(Answer::Id)
+            .or(body)
+            .or(action.map(Answer::Button))
     }
 
     /// One message of a `Messages` row, its text from `x` (in the window, as the painter's
@@ -525,12 +558,12 @@ impl Grid<'_> {
         (right, clicked)
     }
 
-    /// A message's buttons, left to right from `x` on the line whose top is `top`; returns
-    /// the label of the one clicked and the last one's right edge. While a check or a run
-    /// is in flight, one that waits is greyed, its tooltip saying why, and takes no click.
-    /// They are drawn in a child of the grid's `Ui`, which allocates nothing in it: the
-    /// rows' area keeps the size the rows give it. `salt` keeps each message's buttons'
-    /// ids apart.
+    /// A message's or the last column's buttons, left to right from `x` on the line whose top is
+    /// `top`; returns the label of the one clicked and the last one's right edge. While a check or
+    /// a run is in flight, one that waits is greyed, its tooltip saying why, and takes no click.
+    /// They are drawn in a child of the grid's `Ui`, which allocates nothing in it: the rows' area
+    /// keeps the size the rows give it. `salt` keeps the ids of each message's buttons and the last
+    /// column's apart.
     fn buttons(
         &mut self,
         salt: egui::Id,
@@ -622,13 +655,17 @@ impl Grid<'_> {
         crate::cells::shown(cell, self.checking)
     }
 
-    /// The look `cell` is painted in: its state and ring in Status, its size in Sizes.
+    /// The look `cell` is painted in: its state and ring in Status, its size in Sizes, the
+    /// grey of a row that is off in both.
     fn look_of(
         &self,
         cell: &Cell,
         state: CellState,
         outline: Option<Outline>,
     ) -> crate::cells::Look {
+        if self.off {
+            return off_look(self.ui.visuals());
+        }
         match self.colouring {
             Colouring::Status => look(state, outline, self.ui.visuals()),
             Colouring::Sizes => size_look(cell, self.unit, self.ui.visuals()),
@@ -651,7 +688,7 @@ impl Grid<'_> {
         let look = self.look_of(cell, state, outline);
         let painter = self.ui.painter();
         paint_fill(painter, &look, rect);
-        let icon = cell.kit_icon.filter(|_| shows_icon(state));
+        let icon = cell.kit_icon.filter(|_| !self.off && shows_icon(state));
         if let Some(icon) = icon {
             paint_swatch(painter, icon, rect);
         }
@@ -711,8 +748,9 @@ impl Grid<'_> {
     /// The ID cell of the row keyed `row`: the ID in the strong text on the widgets' grey,
     /// nothing, or `???` on the error red, there as a field to type into when the cell has a
     /// tooltip; each with its tooltip on hover. While a check runs, the cell takes the
-    /// Checking colours and offers no field: it holds no run's outcome to keep. Returns the
-    /// field's text when Enter confirmed it this frame.
+    /// Checking colours and offers no field: it holds no run's outcome to keep. In a row that
+    /// is off, a check running or not, it keeps its own fill and its text is the row's grey.
+    /// Returns the field's text when Enter confirmed it this frame.
     fn id_cell(&mut self, id: &IdCell, row: &str, rect: Rect) -> Option<String> {
         let visuals = self.ui.visuals();
         let (fill, colour, text, tooltip) = match id {
@@ -739,7 +777,9 @@ impl Grid<'_> {
             (false, IdCell::Missing { tooltip: Some(_) }) => tooltip,
             _ => None,
         };
-        let (fill, colour) = if self.checking {
+        let (fill, colour) = if self.off {
+            (fill, off_look(visuals).text)
+        } else if self.checking {
             let checking_look = look(CellState::Checking, None, visuals);
             (checking_look.fill, checking_look.text)
         } else {

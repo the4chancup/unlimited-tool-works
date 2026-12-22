@@ -115,11 +115,11 @@ each line saying what it waits on.
   Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
   with a real input, their fixes are merged (`s1sizesfix`), and the second round is queued.
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
-  merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and the second being
-  built, Enable, Disable and Move to unused (`onoff`).
+  two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
+  and Move to unused (`onoff`); their look in the built window and their SWE-2 round are owed.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
-  slices, the first merged, the folder watch itself (`folderwatch`); the next waits for the row actions
-  being built (`onoff`), which change the same files.
+  slices, the first merged, the folder watch itself (`folderwatch`), and the second being built, the
+  window's check started by it (`recheck`).
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -1149,12 +1149,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          a rename the system refuses said the new name was the open one; the lead reworded them, and added the test that
          the system's reason reaches the log. Seen in the built window, on `testbuild4`: the row's two
          buttons, and Midcup's rename; not yet compared with the draft's
-       - [~] **onoff** the Actions column: Enable on a disabled export, its row greyed; Disable and
-         Move to unused on clashing ones (TC-GUI-40, TC-GUI-41); `unused/` skipped by the discovery
-         (TC-SRC-12). An Opus sidekick's in `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/onoff`, brief
-         `.tmp/brief_onoff.md` there), since 2026-12-22
-       - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices; after the loop,
-         Neon's one round (Tier 2)
+       - [x] **onoff** 2026-12-22, the Actions column: Enable on a disabled export, its row grey with its cells;
+         Disable and Move to unused on clashing ones (TC-GUI-40, TC-GUI-41); `unused/` skipped by the discovery
+         (TC-SRC-12). An Opus sidekick, 05:17 to 05:46 (`6c4fef9d1`; brief and report in
+         `4cc-studio-temp/sk_s1sizesfix_b/.tmp/`), landed first time. It found that a clash settled after a
+         compile left the other export's label red. Fixed by the lead: a compile's own finding of a marker or a
+         clash is no longer drawn on a row (DECISIONS 2026-12-22), seven more wrong versions red
+       - [ ] **onofflook** [after onoff] the two slices' rows in the built window, beside the draft's: the untagged
+         row's buttons, a disabled row in both themes and in Sizes, a clash before and after each click
+       - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices, briefed in three parts
+         (`4cc-studio-temp/sk_sizes2a/.tmp/S1rowbuttons_a.md`, `_b.md`, `_c.md`) for the review queue (`LOWSWE`);
+         after the loop, Neon's one round (Tier 2)
        - [ ] **pick** [after onoff] Compile only this export in a row's menu, and the compile column with its
          toggle in the Compile button's menu
        - [ ] **upgrade** [after tag] Upgrade on an old export's row: the shell switches to the Export upgrader with
@@ -1280,15 +1285,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          Made by the lead (`e8ac3d106`, merge `18e314b2e`), nine wrong versions red, one of them on Linux. Its first
          run found that Windows reports a folder written moments before as changed when it is listed, which would
          have had each check start another
-       - [ ] **recheck** [after GRID/rest/rows/onoff] the Compiler's window checks again when its exports folder
-         has changed (TC-GUI-05). Its brief is drafted (`.tmp/lead/brief_recheck.md`), to read against
-         `onoff`'s merged code before it goes out
+       - [~] **recheck** the Compiler's window checks again when its exports folder has changed (TC-GUI-05). An Opus
+         sidekick's in `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/recheck`, brief `.tmp/brief_recheck.md`
+         there), since 2026-12-22
        - [ ] **S1watch** [after recheck] the SWE-2 loop's first round, over `folderwatch` and `recheck`; after
          the loop, Neon's one round (Tier 2)
        - [ ] **keptrows** [after recheck] a check hands each export's row over as it ends, and leaves the
          unchanged exports theirs (TC-GUI-06), so an archive dropped in no longer has every `.7z` read again
        - [ ] **shallow** [after keptrows] a `.7z`'s entry table first, its cells blue, then its deep check in
-         its turn, its pictures kept with its row (TC-GUI-04)
+         its turn, its pictures kept with its row (TC-GUI-04). It also settles the cells of a `.7z` whose
+         `players.txt` is not read: a disabled one shows no player cell today, and `0/0` portraits
        - [ ] **euwatch** [after GRID/rest/rows/onoff] the Export upgrader's list watches `old_exports` the same way
      - [~] **run** a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
        naming why (TC-GUI-14). Its code map: a SWE-2 Flash search from 2026-12-13 22:54 in
@@ -1492,7 +1498,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          three parts (`4cc-studio-temp/review_s2sizes/.tmp/S2sizes_a.md`, `_b.md`, `_c.md`) and in the
          review queue (`LOWSWE`) after `S4runcells`; after the loop, Neon's one round (Tier 2)
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
-         files; a label's five largest players) and the strip's total
+         files; a label's five largest players) and the strip's total, which leaves a disabled export out as the draft does
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
        Launch PES, the writability badge, and the compile column's toggle that the draft's
        Compile menu lists. Its code map: a SWE-2 Flash search 2026-12-14 07:24 to 07:29 in
@@ -11060,7 +11066,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           it writes one, and the window's first read of the list reads four at once (`ahead.rs`). Made by the
           lead, ten wrong versions red. Timed on 26 real exports, the same files and the same printed lines
           as before (`.tmp/lead/upgrade_timing_run.log`; DECISIONS 2026-12-22)
-          - [ ] **S1parallelrun** the SWE-2 loop's first round, over this change (Tier 1: the upgrader's output)
+          - [ ] **S1parallelrun** the SWE-2 loop's first round, over this change (Tier 1: the upgrader's output),
+            briefed (`4cc-studio-temp/sk_s3cicfix/.tmp/S1parallelrun.md`) for the review queue (`LOWSWE`)
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
           the first run wrote show Not written. Checked 2026-12-13 on `6f96fd828`'s release build
           (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...

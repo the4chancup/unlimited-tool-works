@@ -5,7 +5,7 @@
 //! own results to [`Row`]s and hands them over, with the [`Columns`] its lines share and the
 //! [`LegendEntry`]s of its states. A cell's detail window opens on hover and stays open on a
 //! click; the tool keeps its [`Detail`] and carries out what [`show`] returns (a folder to
-//! open, the help at a code, an ID typed into a row's ID cell, a click on a row message's
+//! open, the help at a code, an ID typed into a row's ID cell, a click on a row's
 //! button). A tool whose log lines stand for cells names each by its [`CellKey`] and tells
 //! the [`Detail`] which cell the line under the pointer stands for and which the clicked line
 //! stands for.

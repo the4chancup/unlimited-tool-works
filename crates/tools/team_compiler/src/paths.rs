@@ -522,10 +522,9 @@ pub(crate) fn replace_file(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Renames the file or folder at `source` to `to` in the folder it is in, unless something
-/// there already has that name: `fs::rename` alone would replace a file.
-pub(crate) fn rename_entry(source: &Path, to: &str) -> anyhow::Result<()> {
-    let target = source.with_file_name(to);
+/// Renames the file or folder at `source` to the path `target`, in its own folder or another
+/// one, unless something is already there: `fs::rename` alone would replace a file.
+pub(crate) fn rename_entry(source: &Path, target: &Path) -> anyhow::Result<()> {
     let taken = target
         .try_exists()
         .with_context(|| format!("cannot tell whether {} exists", target.display()))?;
@@ -536,10 +535,11 @@ pub(crate) fn rename_entry(source: &Path, to: &str) -> anyhow::Result<()> {
             target.display()
         );
     }
-    fs::rename(source, &target).with_context(|| {
+    fs::rename(source, target).with_context(|| {
         format!(
-            "cannot rename {} to {to}, perhaps because another program has it open",
-            source.display()
+            "cannot rename {} to {}, perhaps because another program has it open",
+            source.display(),
+            target.display()
         )
     })
 }
@@ -611,7 +611,7 @@ mod tests {
         fs::write(&faces, b"faces").unwrap();
         fs::write(&teams, b"teams").unwrap();
 
-        let error = rename_entry(&faces, "4cc_41_teams.cpk").unwrap_err();
+        let error = rename_entry(&faces, &teams).unwrap_err();
 
         assert_eq!(
             format!("{error:#}"),
@@ -624,7 +624,7 @@ mod tests {
         assert_eq!(fs::read(&teams).unwrap(), b"teams");
 
         fs::remove_file(&teams).unwrap();
-        rename_entry(&faces, "4cc_41_teams.cpk").unwrap();
+        rename_entry(&faces, &teams).unwrap();
         assert_eq!(fs::read(&teams).unwrap(), b"faces");
         assert_eq!(names(root), ["4cc_41_teams.cpk"]);
     }
@@ -634,16 +634,17 @@ mod tests {
         let temp = scratch("paths_rename_entry_refused");
         // Nothing at the source: a refusal every system gives.
         let source = temp.path().join("4cc_40_faces.cpk");
+        let target = temp.path().join("4cc_41_teams.cpk");
 
-        let error = rename_entry(&source, "4cc_41_teams.cpk").unwrap_err();
+        let error = rename_entry(&source, &target).unwrap_err();
 
         let system = error.root_cause().to_string();
         assert_eq!(
             format!("{error:#}"),
             format!(
-                "cannot rename {} to 4cc_41_teams.cpk, perhaps because another program has it \
-                 open: {system}",
-                source.display()
+                "cannot rename {} to {}, perhaps because another program has it open: {system}",
+                source.display(),
+                target.display()
             )
         );
     }

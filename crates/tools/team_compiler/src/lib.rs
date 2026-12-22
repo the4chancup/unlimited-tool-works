@@ -48,7 +48,6 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use aesthetics_export::ExportCoverage;
 use elevation::ElevationError;
 use export_grid::{EnteredId, Row, RowButton, Unit};
 use pes_version::PesVersion;
@@ -62,6 +61,7 @@ use crate::check::live::{LiveCheck, Polled};
 use crate::gui_run::{Game, RunLog};
 use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::TOOL_ID;
+use crate::row_actions::RowAction;
 use crate::view::sort::Sort;
 use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
 
@@ -311,15 +311,15 @@ impl Tool {
         }
     }
 
-    /// A click on Full or Midcup in the row keyed `row`: its export is renamed with `tag` in
-    /// its name, at the path the row was read from, whatever folder the settings name by now.
-    /// Every export is then checked again, which brings the row back under the new name. A
-    /// rename that is refused is a line in the log and starts no check.
-    fn tag_export(&mut self, ctx: &ToolContext, row: &str, tag: ExportCoverage) {
+    /// A click on a button of the row keyed `row` that changes the exports folder: `action` is
+    /// done to the row's export, at the path the row was read from, whatever folder the
+    /// settings name by now. Every export is then checked again, which brings the row back as
+    /// the export now is. An action that is refused is a line in the log and starts no check.
+    fn act_on_export(&mut self, ctx: &ToolContext, row: &str, action: RowAction) {
         let Some(path) = row_actions::export_path(self.live_check.rows(), row) else {
             return;
         };
-        match row_actions::add_tag(path, row, tag) {
+        match action.run(path, row) {
             Ok(()) => self.start_check(ctx),
             Err(error) => self.run_log.append_refusal(&format!("{error:#}")),
         }
@@ -660,8 +660,8 @@ impl StudioTool for Tool {
                 self.run_log.start_upgrade(download, delete, ctx)
             }
             Some(Intent::EnterId(entered)) => self.enter_id(ctx, ui.ctx(), entered),
-            Some(Intent::AnswerRow(button)) => match row_actions::tag_of(button.label) {
-                Some(tag) => self.tag_export(ctx, &button.row, tag),
+            Some(Intent::AnswerRow(button)) => match RowAction::of_label(button.label) {
+                Some(action) => self.act_on_export(ctx, &button.row, action),
                 None => self.answer_question(ctx, ui.ctx(), button),
             },
             None => {}

@@ -18,6 +18,8 @@ fn stale_row() -> Row {
         label: Cell::new("/co/", CellState::FullOk),
         id: None,
         body: RowBody::Lines(Vec::new()),
+        actions: Vec::new(),
+        off: false,
         log_lines: Vec::new(),
     }
 }
