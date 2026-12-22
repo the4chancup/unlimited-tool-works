@@ -671,7 +671,7 @@ fn a_clean_export_s_row_has_no_log_lines() {
 }
 
 // An export whose name says neither `Full` nor `Midcup` shows a warning in place of its
-// cells.
+// cells, with a button for each.
 #[test]
 fn an_export_without_its_coverage_tag_shows_its_message() {
     let temp = sandbox("view_grid_tag_missing");
@@ -679,10 +679,18 @@ fn an_export_without_its_coverage_tag_shows_its_message() {
     list_teams(root);
     add_player(root, "co Spring 2026", "03 - B");
     let rows = checked_rows(root);
+    let button = |label, renamed: &str| export_grid::GridButton {
+        label,
+        tooltip: Some(format!("Renames the export: {renamed}")),
+        waits: Some("Available once the check or compile ends"),
+    };
     let message = RowBody::Messages(vec![export_grid::RowMessage {
         text: "Full or Midcup?".to_owned(),
         tone: Tone::Warning,
-        buttons: Vec::new(),
+        buttons: vec![
+            button("Full", "co Full Spring 2026"),
+            button("Midcup", "co Midcup Spring 2026"),
+        ],
     }]);
     assert_eq!(row(&rows, "/co/").body, message);
 }

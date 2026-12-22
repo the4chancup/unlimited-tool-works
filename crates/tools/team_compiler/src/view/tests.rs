@@ -627,6 +627,7 @@ mod live_check;
 mod log_panel;
 mod pictures;
 mod rights;
+mod row_actions;
 mod run_cells;
 mod run_compile;
 mod settings_form;

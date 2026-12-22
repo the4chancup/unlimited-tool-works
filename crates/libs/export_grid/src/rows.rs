@@ -47,7 +47,7 @@ pub enum RowBody {
     /// One line of cells or more, one under the other; none leaves the row its label alone.
     Lines(Vec<Line>),
     /// Messages in place of the lines, left to right on the row's line, each in a colour
-    /// of its own with the buttons that answer it after its text.
+    /// of its own with its buttons after its text.
     Messages(Vec<RowMessage>),
 }
 
@@ -58,9 +58,22 @@ pub struct RowMessage {
     pub text: String,
     /// The colour it says it in.
     pub tone: Tone,
-    /// The buttons' labels, left to right; a click is reported with the clicked
-    /// button's label ([`crate::GridResponse::row_button`]).
-    pub buttons: Vec<&'static str>,
+    /// The buttons after its text, left to right.
+    pub buttons: Vec<GridButton>,
+}
+
+/// A button on a row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GridButton {
+    /// Its text, which a click reports ([`crate::GridResponse::row_button`]).
+    pub label: &'static str,
+    /// What it says on hover, if anything.
+    pub tooltip: Option<String>,
+    /// Set on a button that changes what the rows were read from. It is greyed while a check
+    /// or a run is in flight ([`crate::Painting`]), and this is what it then says on hover.
+    /// Until the next check ends the rows show things as they were, so a second click would
+    /// act on what is gone. `None` for a button that is never greyed.
+    pub waits: Option<&'static str>,
 }
 
 /// The colour of a row's message.

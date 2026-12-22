@@ -22,6 +22,9 @@ The first word is the team (`co` for /co/) and the second says what the export c
 - `Midcup` adds to what is installed. A kit folder in it can leave out `config.toml`, the `kit`
   texture or `colors.txt`, and the kit keeps the installed one.
 
+An export whose name has neither is not compiled. Its row in the window then has a button for
+each, which renames the export.
+
 A referee export's name starts with `refs` and needs no second word.
 
 **Players**

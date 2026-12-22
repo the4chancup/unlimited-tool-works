@@ -28,6 +28,7 @@ use crate::id_cell::unknown_team_tooltip;
 use crate::messages::{Code, tool_message};
 use crate::plan::roles::linked_folder;
 use crate::reader::{self, SourceKind};
+use crate::row_actions::tag_buttons;
 use crate::validation::{CheckedSource, KitMenu};
 
 /// What a check's thread hands back: the rows, their `Layout`s by row key (where a run's
@@ -237,15 +238,21 @@ fn check_rows(ctx: &ToolContext) -> Outcome {
     ))
 }
 
-/// The message a row shows in place of its cells when `message` is one of the two that leave
-/// it none, and its colour: an export whose name says neither `Full` nor `Midcup`, and one in
-/// the old layout, which only the Export upgrader reads.
-fn row_message(message: &Message) -> Option<(Tone, &'static str)> {
-    match message.code.code.as_ref() {
-        "export_tag_missing" => Some((Tone::Warning, "Full or Midcup?")),
-        "export_layout_old" => Some((Tone::Error, "Old export format")),
-        _ => None,
-    }
+/// What the row of the export named `file_name` (its folder's or archive's name) shows in
+/// place of its cells when `message` is one of the two that leave it none: an export whose
+/// name says neither `Full` nor `Midcup`, with a button for each, and one in the old layout,
+/// which only the Export upgrader reads.
+fn row_message(message: &Message, file_name: &str) -> Option<RowMessage> {
+    let (tone, text, buttons) = match message.code.code.as_ref() {
+        "export_tag_missing" => (Tone::Warning, "Full or Midcup?", tag_buttons(file_name)),
+        "export_layout_old" => (Tone::Error, "Old export format", Vec::new()),
+        _ => return None,
+    };
+    Some(RowMessage {
+        text: text.to_owned(),
+        tone,
+        buttons,
+    })
 }
 
 /// The player columns of a line: a referee row's slots past them take a second line.
@@ -324,7 +331,10 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<La
             tooltip: source.team_name.as_ref().map(unknown_team_tooltip),
         },
     };
-    let message = checked.messages.iter().find_map(row_message);
+    let message = checked
+        .messages
+        .iter()
+        .find_map(|message| row_message(message, &source.file_name));
     // A dropped export has no validated roster: its cells are its listing's folders.
     // Validation gives every export it resolves its listing too, so none is without one.
     let layout = match (&checked.resolved, &checked.parsed) {
@@ -351,13 +361,9 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row, Option<La
     let blocked = checked.resolved.is_none();
     let mut label = Vec::new();
     let body = match (message, layout.as_ref()) {
-        (Some((tone, text)), _) => {
+        (Some(message), _) => {
             label = checked.messages;
-            RowBody::Messages(vec![RowMessage {
-                text: text.to_owned(),
-                tone,
-                buttons: Vec::new(),
-            }])
+            RowBody::Messages(vec![message])
         }
         (None, Some(layout)) => {
             let lines = lines(
