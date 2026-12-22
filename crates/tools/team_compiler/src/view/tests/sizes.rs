@@ -189,7 +189,7 @@ fn a_player_s_window_says_his_png_counts_as_dxt5() {
         &nodes,
         &[
             "On disk: 2.0 MB",
-            "In VRAM: 3.3 MB (a texture counted as DXT5)",
+            "In VRAM: 3.3 MB (a texture counted as DXT5 until a compile)",
             "face.dds",
             "skin.png",
         ],
@@ -311,7 +311,7 @@ fn the_unit_pair_says_why_it_is_off_and_what_it_measures() {
     tooltip_is(
         &mut window,
         button(&nodes, "VRAM"),
-        "The textures' and models' size in the game's video memory, a PNG or other picture with alpha counted as DXT5",
+        "The textures' and models' size in the game's video memory. A PNG or other picture with alpha counts as DXT5 until a compile converts it.",
         |window, events| frame(window, events),
     );
 }

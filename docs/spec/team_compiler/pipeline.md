@@ -2068,7 +2068,9 @@ not a serial scheduling requirement.
   players (format and rules in "Aesthetics patch" in the [Savefile
   spec](../pes_savefile/operations.md)), on every version:
   - each compiled player's `[appearance]` (his `settings.toml` and `ingame_face.toml` resolved
-    to concrete values, `name = true` and the FPC markers included);
+    to concrete values, `name = true` and the FPC markers included), but a star rating of 0 for
+    a player with `fpc_on` whose kit does not show (`plans/aesthetics_export/settings_toml.md`
+    "From 0.1.0, a pre-match screen that shows the kit");
   - his resolved boots and gloves IDs: the authored stock ID, else the marker's or the
     coverage's default, or the auto-assigned ID of a package that was actually packed;
   - from a `write_names` export, his name and shirt name.
@@ -2208,8 +2210,9 @@ not a serial scheduling requirement.
 
 ### Run driver shapes
 
-The walkthrough above in the crate's own types (`pub(crate)`), as the code has them. Field
-types not spelled out are the `aesthetics_export` types the validated export already carries.
+The walkthrough above in the crate's own types (`pub(crate)`), each with the fields the
+walkthrough speaks of; the code has others. Field types not spelled out are the
+`aesthetics_export` types the validated export already carries.
 
 ```rust
 // plan/: serial, over the identity-resolved exports in ExportId order.

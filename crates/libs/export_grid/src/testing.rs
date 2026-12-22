@@ -7,7 +7,7 @@ use egui::accesskit;
 use egui::epaint::Shape;
 
 use crate::cells::{StateWords, Width};
-use crate::rows::{ColumnGroup, Columns, OpenButton, WindowLook};
+use crate::rows::{ColumnGroup, Columns, OpenButton, Row, WindowLook};
 
 /// The Compiler's columns: 23 players, the portraits, 10 kits.
 pub(crate) const GROUPS: [ColumnGroup; 3] = [
@@ -28,6 +28,7 @@ pub(crate) const GROUPS: [ColumnGroup; 3] = [
     },
 ];
 pub(crate) const COLUMNS: Columns = Columns {
+    tick_tooltip: None,
     id_title: Some("ID"),
     line_names: false,
     groups: &GROUPS,
@@ -39,6 +40,16 @@ pub(crate) const COLUMNS: Columns = Columns {
         open_button: OpenButton::CellFolder,
     },
 };
+
+/// `count` rows drawn as `row`, each with a key of its own, as a grid's rows must have.
+pub(crate) fn repeated(row: &Row, count: usize) -> Vec<Row> {
+    (1..=count)
+        .map(|number| Row {
+            key: format!("{} {number}", row.key),
+            ..row.clone()
+        })
+        .collect()
+}
 
 /// A frame's length at 60 frames a second.
 const FRAME: f64 = 1.0 / 60.0;
@@ -59,6 +70,8 @@ pub(crate) struct Headless {
 /// platform: its commands (the clipboard's text) and when to paint again.
 pub(crate) struct Drawn {
     pub(crate) nodes: Vec<accesskit::Node>,
+    /// Each node's id, at the node's index.
+    pub(crate) ids: Vec<accesskit::NodeId>,
     pub(crate) shapes: Vec<Shape>,
     /// Each shape's clip rectangle, at the shape's index.
     pub(crate) clips: Vec<egui::Rect>,
@@ -119,11 +132,13 @@ impl Headless {
             .into_iter()
             .map(|clipped| (clipped.shape, clipped.clip_rect))
             .unzip();
+        let (ids, nodes) = update.nodes.into_iter().unzip();
         // Nothing renders here, so the frame's texture deltas are dropped on purpose.
         let commands = std::mem::take(&mut output.platform_output.commands);
         output.drop_without_applying_deltas();
         let drawn = Drawn {
-            nodes: update.nodes.into_iter().map(|(_, node)| node).collect(),
+            nodes,
+            ids,
             shapes,
             clips,
             commands,

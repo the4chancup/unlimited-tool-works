@@ -368,7 +368,9 @@ fn number_atlas(
         role: TextureRole::Color,
         keep_uncompressed: true,
     };
-    dds_convert::convert(&atlas, target).map_err(failure)
+    let made = dds_convert::convert(&atlas, target).map_err(failure)?;
+    texture::keep_made_size(ctx, format, file_name, bytes, &made);
+    Ok(made)
 }
 
 /// The kit texture `file_name` the uniform models map (its main texture, its mask or its srm),
@@ -403,7 +405,9 @@ fn relaid_texture(
         role: TextureRole::Color,
         keep_uncompressed,
     };
-    dds_convert::convert(&relaid, target).map_err(failure)
+    let made = dds_convert::convert(&relaid, target).map_err(failure)?;
+    texture::keep_made_size(ctx, format, file_name, bytes, &made);
+    Ok(made)
 }
 
 /// The two colors a kit's `colors.txt` holding `bytes` gives, or `None` when it gives fewer.

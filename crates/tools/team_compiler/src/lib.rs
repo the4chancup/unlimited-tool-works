@@ -14,17 +14,20 @@ mod cli;
 mod compile;
 mod deep;
 mod events;
+mod exports_drop;
 mod face_diff;
 mod face_xml;
 mod gui_run;
 mod id_cell;
 mod kit_variants;
+mod made_sizes;
 mod messages;
 mod mip_levels;
 mod model_textures;
 mod mtl_search;
 mod output;
 mod paths;
+mod picture;
 mod plan;
 mod processing;
 mod reader;
@@ -55,16 +58,17 @@ use export_grid::{EnteredId, Row, RowButton, Unit};
 use pes_version::PesVersion;
 use pipeline::FolderChange;
 use studio_core::{
-    CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, RestartRefusal, RunningPes,
-    StudioTool, Theme, ToolActivity, ToolContext, until_next_second,
+    CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, Message, RestartRefusal,
+    RunningPes, StudioTool, Theme, ToolActivity, ToolContext, until_next_second,
 };
 use teams_list::TeamId;
 
 use crate::check::live::{LiveCheck, MakeWatch, Polled, Reach};
 use crate::gui_run::{Game, RunLog};
 use crate::id_cell::{IdNotes, Note, Verdict};
-use crate::messages::TOOL_ID;
+use crate::messages::{Code, TOOL_ID};
 use crate::row_actions::RowAction;
+use crate::view::picks::picked_exports;
 use crate::view::sort::Sort;
 use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
 
@@ -79,20 +83,20 @@ type Launcher = Box<dyn FnMut(&Path) -> io::Result<()>>;
 type ElevatedLauncher = Box<dyn FnMut(&Path) -> Result<(), ElevationError>>;
 
 /// The rows the grid draws, kept across frames and rebuilt only when the check's
-/// rows, the ID notes, the run's cells, the picked sort or the Sizes unit changed
-/// since the last build.
+/// rows, the ID notes, the run's cells, the compile column, the picked sort or the
+/// Sizes unit changed since the last build.
 #[derive(Default)]
 struct ShownRows {
     /// The last build's rows.
     rows: Vec<Row>,
-    /// What `rows` was built from: the check's, the notes' and the run cells'
-    /// versions, the sort they were ordered by, and the unit the size orders
-    /// compared in.
-    built_from: (u64, u64, u64, Sort, Unit),
+    /// What `rows` was built from: the check's, the notes', the run cells' and the
+    /// compile column's versions, the sort they were ordered by, and the unit the
+    /// size orders compared in.
+    built_from: (u64, u64, u64, u64, Sort, Unit),
 }
 
 /// The Compiler, as registered with the `studio` binary. Its window state is
-/// the run log — the `compile` the Compile button started, and its lines — the
+/// the run log — the `compile` a click or a launch started, and its lines — the
 /// grid's check and its rows, the grid's detail window, and the log panel's own
 /// view state.
 pub struct Tool {
@@ -168,17 +172,26 @@ impl Tool {
     /// when the grid's check ends. For a compile, the Compile button takes the autorun's mode
     /// first; when the button would not take a click in that mode
     /// ([`view::compile_state`]), the autorun is dropped, and the button's disabled tooltip
-    /// says why.
+    /// says why. A compile with no exports of its own takes those the compile column picks,
+    /// as the button does; a restart's own are kept.
     fn fire_autorun(&mut self, ctx: &ToolContext) {
-        let Autorun::Queued(asked) = self.autorun else {
+        let Autorun::Queued(asked) = &self.autorun else {
             return;
         };
+        let mut asked = asked.clone();
         self.autorun = Autorun::Idle;
-        if let Asked::Compile { mode, .. } = asked {
+        if let Asked::Compile { mode, exports, .. } = &mut asked {
+            let mode = *mode;
             self.detail.mode = mode;
+            // Drawn last before the check's end, the shown rows may lack its last steps.
+            self.refresh_rows();
+            let rows = &self.shown_rows.rows;
             let served = cli::sideload_served(ctx.common().pes_version);
-            if view::compile_state(&self.run_log, mode, served) != CompileState::Enabled {
+            if view::compile_state(&self.run_log, mode, served, rows) != CompileState::Enabled {
                 return;
+            }
+            if exports.is_empty() {
+                *exports = picked_exports(rows);
             }
         }
         self.ask_or_start(ctx, asked);
@@ -207,15 +220,21 @@ impl Tool {
     /// Asks the shell to restart the app as administrator, the new window starting with
     /// `asked`, which is kept for `restart_refused`.
     fn ask_restart(&mut self, ctx: &ToolContext, asked: Asked) {
+        ctx.restart_elevated(TOOL_ID, cli::gui_args(&asked));
         self.asked = Some(asked);
-        ctx.restart_elevated(TOOL_ID, cli::gui_args(asked));
     }
 
     /// Starts `asked` in this window with the rights it has.
     fn start(&mut self, ctx: &ToolContext, asked: Asked) {
         match asked {
-            Asked::Compile { mode, quick } => {
-                self.run_log.start_compile(ctx, mode, self.running);
+            Asked::Compile {
+                mode,
+                quick,
+                exports,
+            } => {
+                let made_sizes = self.live_check.made_sizes();
+                self.run_log
+                    .start_compile(ctx, mode, &exports, self.running, made_sizes);
                 if quick {
                     self.autorun = Autorun::Running;
                 }
@@ -327,14 +346,19 @@ impl Tool {
     /// A click on a button of the row keyed `row` that changes the exports folder: `action` is
     /// done to the row's export, at the path the row was read from, whatever folder the
     /// settings name by now. The exports it changed are then checked again, which brings the row
-    /// back as the export now is. An action that is refused is a line in the log and starts no
-    /// check.
+    /// back as the export now is, or takes it away; an upgrade then goes on in the Export
+    /// upgrader. An action that is refused is a line in the log and does neither.
     fn act_on_export(&mut self, ctx: &ToolContext, row: &str, action: RowAction) {
         let Some(path) = row_actions::export_path(self.live_check.rows(), row) else {
             return;
         };
-        match action.run(path, row) {
-            Ok(()) => self.check_from_row(ctx, row),
+        match action.run(path, row, &ctx.paths().exe_dir) {
+            Ok(()) => {
+                self.check_from_row(ctx, row);
+                if action == RowAction::Upgrade {
+                    ctx.switch_to_tool("export-upgrader");
+                }
+            }
             Err(error) => self.run_log.append_refusal(&format!("{error:#}")),
         }
     }
@@ -446,15 +470,17 @@ impl Tool {
         }
     }
 
-    /// Rebuilds `shown_rows` when the check's rows, the ID notes, the run's cells,
-    /// the picked sort or the Sizes unit changed since it was built: the check's
-    /// rows with the run's outcomes over them, in the sort's order, then the notes.
+    /// Rebuilds `shown_rows` when the check's rows, the ID notes, the run's cells, the
+    /// compile column, the picked sort or the Sizes unit changed since it was built: the
+    /// check's rows with the run's outcomes over them, in the sort's order, then the
+    /// column's boxes, then the notes.
     /// A frame with nothing new copies no row.
     fn refresh_rows(&mut self) {
         let built_from = (
             self.live_check.rows_version(),
             self.id_notes.version(),
             self.run_log.run_cells().version(),
+            self.detail.picks.version(),
             self.detail.sort,
             self.detail.unit,
         );
@@ -463,6 +489,8 @@ impl Tool {
         }
         let mut rows = run_cells::with_outcomes(self.live_check.rows(), self.run_log.run_cells());
         view::sort::order(&mut rows, self.detail.sort, self.detail.unit);
+        // Before the notes: a question would take away a row's box with its cells.
+        self.detail.picks.show_on(&mut rows);
         // After the sort: a question takes the place of the cells the sort reads.
         self.id_notes.show_on(&mut rows);
         self.shown_rows.rows = rows;
@@ -514,14 +542,32 @@ fn check_settings(ctx: &ToolContext) -> (CommonSettings, toml::Table) {
     (common, ctx.tool_settings(TOOL_ID))
 }
 
+/// The exports folder in which a check found no export, from its `findings` about the run; `None`
+/// when it found some.
+fn empty_folder(findings: &[Message]) -> Option<PathBuf> {
+    let finding = findings
+        .iter()
+        .find(|finding| finding.code.code == Code::NoExportsFound.as_str())?;
+    let (_, folder) = finding.context.iter().find(|(key, _)| key == "folder")?;
+    Some(PathBuf::from(folder))
+}
+
 /// Something the window does that may need administrator rights: what a click or a compile's
 /// end asks for, and what a `UTW --gui compiler` launch starts its window with. A restart as
 /// administrator carries it to the new window as that launch's arguments ([`cli::gui_args`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Asked {
-    /// A compile in this mode; `quick` when it is `quick_compile.bat`'s, whose window may
-    /// close at its end.
-    Compile { mode: cli::Mode, quick: bool },
+    /// A compile.
+    Compile {
+        /// The output mode it compiles in.
+        mode: cli::Mode,
+        /// Set when it is `quick_compile.bat`'s, whose window may close at its end.
+        quick: bool,
+        /// The exports it compiles, as `--export` names them: empty for every export of the
+        /// exports folder. A quick compile a launch queues has none, and takes those the
+        /// compile column picks when it starts.
+        exports: Vec<PathBuf>,
+    },
     /// The Upgrade DpFileList button's click.
     Upgrade,
     /// The start of this version's game.
@@ -529,7 +575,7 @@ enum Asked {
 }
 
 /// Where what a `UTW --gui compiler` launch asked for stands.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Autorun {
     /// No launch asked for anything, or it was carried out or dropped.
     Idle,
@@ -642,9 +688,10 @@ impl StudioTool for Tool {
         studio_core::icons::TEAM_COMPILER
     }
 
-    /// The window; the first time it is shown, it starts the grid's check. A click on Compile
-    /// or Upgrade DpFileList goes through `ask_or_start`, which may ask for a restart as
-    /// administrator in place of starting anything.
+    /// The window; the first time it is shown, it starts the grid's check. A click on Compile,
+    /// a row's Compile only this export or Upgrade DpFileList goes through `ask_or_start`, which
+    /// may ask for a restart as administrator in place of starting anything. What is dropped on
+    /// the app's window while the view is shown is copied into the exports folder.
     fn view(&mut self, ui: &mut egui::Ui, ctx: &ToolContext) {
         if !self.run_log.is_running() {
             self.recheck_settings(ctx);
@@ -655,6 +702,8 @@ impl StudioTool for Tool {
         self.run_log
             .stamp_processing(ui.ctx().input(|input| input.time));
         self.refresh_rows();
+        let dropped = ui.input(|input| input.raw.dropped_files.clone());
+        self.detail.exports_drop.take(ctx, &dropped);
         let rows = &self.shown_rows.rows;
         let checking = self.live_check.checking();
         let panel = &mut self.log_panel;
@@ -667,9 +716,14 @@ impl StudioTool for Tool {
             checking,
             &mut self.detail,
         ) {
-            Some(Intent::Compile(mode)) => {
-                self.ask_or_start(ctx, Asked::Compile { mode, quick: false })
-            }
+            Some(Intent::Compile(mode, exports)) => self.ask_or_start(
+                ctx,
+                Asked::Compile {
+                    mode,
+                    quick: false,
+                    exports,
+                },
+            ),
             Some(Intent::Cancel) => self.run_log.cancel(),
             Some(Intent::LaunchPes) => {
                 self.launch_pes(ctx, &Game::of(ctx), false);
@@ -775,6 +829,8 @@ impl StudioTool for Tool {
     /// A close waiting for the run's end goes to the shell however the run ended, its last
     /// line already in the log (`RunClose::run_ended`).
     ///
+    /// The copy of an export dropped on the window is reported once it ends, during a run too.
+    ///
     /// While a compile runs, a frame is asked for at each whole second of its elapsed time,
     /// which the run strip, the status bar and the window title show. While the Compile or
     /// the sideload mode is picked, the running-PES probe is read at most once every
@@ -793,12 +849,13 @@ impl StudioTool for Tool {
                 .collect();
             self.running_read = Some(now);
         }
-        if let Autorun::Queued(asked @ Asked::Game(version)) = self.autorun {
+        if let Autorun::Queued(Asked::Game(version)) = self.autorun {
             self.autorun = Autorun::Idle;
             if !self.detail.running_versions.contains(&version) {
-                self.start(ctx, asked);
+                self.start(ctx, Asked::Game(version));
             }
         }
+        self.detail.exports_drop.poll(ctx);
         let compiling = self.run_log.is_running();
         let exit_code = self.run_log.poll(now);
         self.run_log.place_cells(&self.live_check);
@@ -840,6 +897,7 @@ impl StudioTool for Tool {
             Polled::Step(read) => {
                 self.detail.rows_replaced(&read);
                 self.detail.elevation_needed = self.live_check.download_refused() && !self.elevated;
+                self.detail.empty_folder = empty_folder(self.live_check.list_findings());
                 self.id_notes.rows_replaced(self.live_check.rows());
                 self.run_log
                     .set_check(self.live_check.rows(), self.live_check.list_findings());
@@ -918,13 +976,19 @@ impl StudioTool for Tool {
     }
 
     fn cli_run(&self, matches: &clap::ArgMatches, ctx: &ToolContext) -> Result<u8, CliError> {
-        cli::run(matches, ctx, self.running, &Arc::default())
+        cli::run(matches, ctx, self.running, &Arc::default(), &Arc::default())
     }
 
     /// A quick compile, or what a restart as administrator was asked for ([`cli::gui_asked`]),
-    /// queued: `Autorun::Queued` says until when, and when it is dropped instead.
+    /// queued: `Autorun::Queued` says until when, and when it is dropped instead. The Compile
+    /// button takes a compile's mode at once, since it can be clicked before the queued compile
+    /// starts.
     fn gui_run(&mut self, matches: &clap::ArgMatches, _ctx: &ToolContext) -> anyhow::Result<()> {
-        self.autorun = Autorun::Queued(cli::gui_asked(matches)?);
+        let asked = cli::gui_asked(matches)?;
+        if let Asked::Compile { mode, .. } = asked {
+            self.detail.mode = mode;
+        }
+        self.autorun = Autorun::Queued(asked);
         Ok(())
     }
 

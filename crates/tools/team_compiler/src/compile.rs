@@ -34,6 +34,7 @@ use crate::bins::installed::{self, InstalledPaths};
 use crate::cancel::RunCancel;
 use crate::cli::{self, RunInputs};
 use crate::events::{RunEvents, Stage, TaskStarts, task_outcome};
+use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, size_text, tool_message};
 use crate::output::deploy::{self, DeployFailure, Download, Installed, Staging};
 use crate::output::parts::{self, TeamsParts, Unplaced};
@@ -53,7 +54,7 @@ use crate::processing::{
 use crate::reader::{self, ContentSource, ExportSource, SourceFailure, SourceKind, SourceRevision};
 use crate::settings::SavefilePath;
 use crate::templates::{self, Templates};
-use crate::validation::{run_budget, run_pool, validation_pass};
+use crate::validation::{AfterCheck, run_budget, run_pool, validation_pass};
 
 /// Where a compile puts what it writes, decided on the command line before the run starts.
 #[derive(Debug, PartialEq, Eq)]
@@ -418,6 +419,8 @@ struct PlannedRun {
     manifest: BuildManifest,
     /// Whether the tasks WESYS-zlib every DDS they emit (`CompileContext::compress_dds`).
     compress_dds: bool,
+    /// Where the tasks keep the sizes of the textures they make (`CompileContext::made_sizes`).
+    made_sizes: Arc<MadeSizes>,
 }
 
 /// What the run's output mode means for `plan`: whether the `overrides/` folder applies,
@@ -449,7 +452,14 @@ fn plan(
         (BTreeMap::new(), None)
     };
     let pool = run_pool(inputs)?;
-    let pass = validation_pass(inputs, sources, &installed, &budget, &pool, true)?;
+    let pass = validation_pass(
+        inputs,
+        sources,
+        &installed,
+        &budget,
+        &pool,
+        AfterCheck::KeepForTasks,
+    )?;
     for message in pass.run_messages {
         events.message(message);
     }
@@ -473,6 +483,7 @@ fn plan(
                 shared_ids,
                 hand_weighted: checked.hand_weighted,
                 metal_models: checked.metal_models,
+                shows_kit: checked.shows_kit,
                 settings: checked.settings,
                 settings_refused: checked.settings_refused,
                 collar: checked.collar,
@@ -500,6 +511,7 @@ fn plan(
         installed,
         manifest: report.manifest,
         compress_dds: inputs.settings.compresses_dds(version),
+        made_sizes: Arc::clone(&inputs.made_sizes),
     })
 }
 
@@ -535,6 +547,7 @@ fn build(
         installed,
         manifest,
         compress_dds,
+        made_sizes,
     } = planned;
     let tasks = manifest.tasks;
     let task_count = tasks.len();
@@ -627,15 +640,18 @@ fn build(
     if let Some(referees) = referees {
         output = output.with_referees(referees);
     }
-    let context = CompileContext::new(
-        version,
-        last_tasks.len(),
-        templates,
-        installed,
-        entry_target,
-        Arc::clone(&budget),
-        compress_dds,
-    );
+    let context = CompileContext {
+        made_sizes,
+        ..CompileContext::new(
+            version,
+            last_tasks.len(),
+            templates,
+            installed,
+            entry_target,
+            Arc::clone(&budget),
+            compress_dds,
+        )
+    };
     let task_starts = events.task_starts();
     let (coordinated, (mut events, written)) = std::thread::scope(|scope| {
         let (batches_tx, batches_rx) = unbounded();
@@ -2522,6 +2538,7 @@ mod tests {
             exports_root: root.join("exports"),
             exports: Vec::new(),
             timestamps: false,
+            made_sizes: Arc::default(),
         }
     }
 

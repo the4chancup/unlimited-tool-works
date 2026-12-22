@@ -49,6 +49,7 @@ fn sized_row(
             groups: vec![players, vec![Position::Empty], vec![Position::Empty; 10]],
         }]),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }
@@ -157,6 +158,7 @@ fn cells_row(key: &str, players: Vec<Cell>, kits: Vec<Cell>) -> Row {
             groups: vec![group(players, 23), vec![Position::Empty], group(kits, 10)],
         }]),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }

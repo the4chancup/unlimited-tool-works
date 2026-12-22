@@ -2,7 +2,7 @@ use std::collections::BTreeSet as StdBTreeSet;
 
 use aesthetics_export::test_exports::{Requirement, TestExport};
 use aesthetics_export::{ValidationContext, parse_listing, team_name};
-use dds_convert::VramSize;
+use dds_convert::{SourceHash, VramSize};
 use export_grid::{NamedSize, SizeKind};
 use pes_version::PesVersion;
 use studio_core::{Disposition, ExportId, MessageCode};
@@ -38,7 +38,7 @@ fn sizes_vram() -> BTreeMap<ScopePath, VramSize> {
     .map(|(path, bytes, assumed_dxt5)| {
         let size = VramSize {
             bytes,
-            assumed_dxt5,
+            assumed_dxt5: assumed_dxt5.then_some(SourceHash([0; 32])),
         };
         (ScopePath::new(path).unwrap(), size)
     })
@@ -48,7 +48,7 @@ fn sizes_vram() -> BTreeMap<ScopePath, VramSize> {
 /// The row of the sizes tests' export, checked with the deep pass's VRAM map `vram`.
 fn sizes_row(vram: Option<BTreeMap<ScopePath, VramSize>>) -> Row {
     let (checked, teams) = sizes_checked(vram);
-    export_row(checked, &teams).0
+    export_row(checked, &teams, false).0
 }
 
 /// The sizes tests' export and its teams list, the export checked with the deep pass's
@@ -126,12 +126,14 @@ fn checked_source(
         notes: None,
         hand_weighted: BTreeSet::new(),
         metal_models: BTreeSet::new(),
+        shows_kit: BTreeSet::new(),
         collar: None,
         settings: BTreeMap::new(),
         settings_refused: BTreeSet::new(),
         vram,
         revision: None,
         content: None,
+        pictures: None,
     };
     (checked, teams)
 }
@@ -275,7 +277,7 @@ fn a_labels_largest_players_are_five_folders_each_once() {
         export = export.sized(&format!("Players/{folder}/face.dds"), size);
     }
     let (checked, teams) = checked_source(&export, None, false);
-    let row = export_row(checked, &teams).0;
+    let row = export_row(checked, &teams, false).0;
     let RowBody::Lines(lines) = &row.body else {
         panic!("the row has cells")
     };
@@ -295,7 +297,7 @@ fn a_portraits_cell_with_no_folder_names_its_files_by_their_paths() {
         .sized("Players/05 - A/face.dds", 100)
         .sized("Players/05 - A/portrait.png", 40);
     let (checked, teams) = checked_source(&export, None, true);
-    let row = export_row(checked, &teams).0;
+    let row = export_row(checked, &teams, false).0;
     let RowBody::Lines(lines) = &row.body else {
         panic!("the row has cells")
     };
@@ -310,7 +312,7 @@ fn a_refused_exports_cells_carry_their_own_folders_sizes() {
     let mb = 1_048_576;
     let (mut checked, teams) = sizes_checked(Some(sizes_vram()));
     checked.resolved = None;
-    let row = export_row(checked, &teams).0;
+    let row = export_row(checked, &teams, false).0;
     let RowBody::Lines(lines) = &row.body else {
         panic!("the row has cells")
     };
@@ -400,7 +402,7 @@ fn an_empty_kit_folder_s_cell_opens_that_folder() {
         .folder("Kits/p1")
         .sized("Players/03 - A/face.dds", 100);
     let (checked, teams) = checked_source(&export, None, false);
-    let row = export_row(checked, &teams).0;
+    let row = export_row(checked, &teams, false).0;
     let RowBody::Lines(lines) = &row.body else {
         panic!("the row has cells")
     };
@@ -436,7 +438,7 @@ fn a_finding_in_a_portraits_folder_named_in_capitals_lands_on_the_portraits_cell
         },
         context: Vec::new(),
     });
-    let row = export_row(checked, &teams).0;
+    let row = export_row(checked, &teams, false).0;
     let RowBody::Lines(lines) = &row.body else {
         panic!("the row has cells")
     };
@@ -474,7 +476,7 @@ fn an_old_layout_exports_label_counts_its_root_folders_files() {
         },
         context: Vec::new(),
     });
-    let (row, layout) = export_row(checked, &teams);
+    let (row, layout) = export_row(checked, &teams, false);
     assert!(
         matches!(row.body, RowBody::Messages(_)),
         "the row shows its message in place of its cells"
@@ -498,11 +500,11 @@ fn a_dropped_player_folders_cell_takes_its_files_size_on_disk() {
     let mut vram = BTreeMap::new();
     let measured = VramSize {
         bytes: 50,
-        assumed_dxt5: false,
+        assumed_dxt5: None,
     };
     vram.insert(ScopePath::new("Players/01 - A/face.dds").unwrap(), measured);
     let (checked, teams) = checked_source(&export, Some(vram), true);
-    let row = export_row(checked, &teams).0;
+    let row = export_row(checked, &teams, false).0;
     let RowBody::Lines(lines) = &row.body else {
         panic!("the row has cells")
     };
@@ -524,6 +526,42 @@ fn a_dropped_player_folders_cell_takes_its_files_size_on_disk() {
     );
 }
 
+// An export refused beside another of its team was checked first, so its kit's menu colours are
+// there, for a kit that will not be compiled.
+#[test]
+fn a_refused_export_s_kit_cell_carries_no_menu_icon() {
+    for refused in [false, true] {
+        let (mut checked, teams) = sizes_checked(None);
+        let menu = KitMenu {
+            colors: [[255, 0, 0], [0, 0, 255]],
+            icon: 11,
+        };
+        checked.kit_menus.insert(KitSlot::P1, menu);
+        if refused {
+            checked.resolved = None;
+        }
+        let row = export_row(checked, &teams, false).0;
+        let RowBody::Lines(lines) = &row.body else {
+            panic!("the row has cells")
+        };
+        let icon = cell_of(lines, "K1").kit_icon;
+        assert_eq!(icon.is_none(), refused, "refused: {refused}");
+    }
+}
+
+// The logo reaches no output, so no box of a referee export's row names it.
+#[test]
+fn a_referee_export_s_pictured_files_hold_its_marker_and_not_its_logo() {
+    let export = TestExport::new("refs Cup", PesVersion::Pes21)
+        .file("players.txt", "01 A\n")
+        .sized("Players/A/face.dds", 100)
+        .sized("logo.png", 100)
+        .sized("ref_marker.dds", 100);
+    let (checked, _) = checked_source(&export, None, false);
+    let files = pictured_files(&checked);
+    assert_eq!(files, BTreeSet::from(["ref_marker.dds".to_owned()]));
+}
+
 // An export the deep pass's own finding drops has a VRAM map and no resolved
 // export: its label and its cells still carry their VRAM sizes.
 #[test]
@@ -531,7 +569,7 @@ fn a_dropped_export_keeps_its_vram_sizes() {
     let mb = 1_048_576;
     let (mut checked, teams) = sizes_checked(Some(sizes_vram()));
     checked.resolved = None;
-    let row = export_row(checked, &teams).0;
+    let row = export_row(checked, &teams, false).0;
     assert_eq!(
         row.label
             .size

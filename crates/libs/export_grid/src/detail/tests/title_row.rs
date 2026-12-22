@@ -78,7 +78,7 @@ fn scrolling_scene() -> Scene {
     scene.window.ctx.global_style_mut(|style| {
         style.scroll_animation = egui::style::ScrollAnimation::none();
     });
-    scene.rows.extend(vec![a_row(); 30]);
+    scene.rows.extend(repeated(&a_row(), 30));
     scene
 }
 

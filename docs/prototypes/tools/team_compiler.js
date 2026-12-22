@@ -75,8 +75,8 @@ const TEAM_COMPILER_CSS = `
   .tc-grid td { padding: 0; white-space: nowrap; }
   /* A row that is off (disabled, or unticked for this run) is flat grey. */
   .tc-grid tr.off .tc-id { color: #6e6e6e; }
-  /* 4 at the sides and an ID cell of 36: with the compile column shown, the widest row and its button
-     then fit the default window to the point, and no sideways scroll bar shows. */
+  /* 4 at the sides and an ID cell of 36: with the compile column shown, a row and its Disable then fit
+     the default window. A clashing archive's Move to unused ends past it, and the grid scrolls sideways. */
   /* The label is one width for every team; a name too long for it at the
      usual size is drawn smaller (nameSize). */
   .tc-name { width: 52px; min-width: 52px; max-width: 52px; padding: 0 4px !important; height: 26px;
@@ -400,7 +400,7 @@ const busyPhase = (cell, periodMs) => ((performance.now() - cell.busyAt) % perio
 // colour: what the cells show, "status" or "sizes"; measure: on "disk" or in
 // "vram"; sort: the rows' order (SORTS); compiled: a compile has run, so VRAM
 // sizes are exact.
-const S = { rows: sampleRows(), mode: "normal", column: false, unticked: {}, pin: null, hover: null,
+const S = { rows: sampleRows(), mode: "normal", column: false, unticked: {}, copying: [], pin: null, hover: null,
   colour: "status", measure: "disk", sort: "name", compiled: false,
   highlight: null, run: null, last: null, finished: false, ids: {}, logScroll: 0,
   // Where the member left the detail window (null until it first opens), and
@@ -433,7 +433,9 @@ const RANK = { Fatal: 0, Error: 1, Warning: 2, Info: 3 };
 const sorted = codes => [...codes].sort((a, b) =>
   RANK[severity(a)] - RANK[severity(b)] || a.localeCompare(b));
 // What a cell shows: the run's outcome once it has one, else its check status.
-const eligible = r => !r.special && !r.blocked && !S.unticked[r.key];
+// Whether the row has a box in the compile column: not when a compile skips its export whole.
+const tickable = r => !r.special && !r.blocked;
+const eligible = r => tickable(r) && !S.unticked[r.key];
 const rowOff = r => r.special === "disabled" || !!S.unticked[r.key];
 // What a cell shows: blocked while its export is skipped whole (from the
 // check on, so the grid says before Compile what will not compile), else
@@ -514,8 +516,8 @@ function addSizes(rows) {
 // deep check at once, as a folder does (DECISIONS 2026-11-23).
 const shallow = r => r.archive && /\.7z$/i.test(r.display);
 // What a cell measures in the chosen unit: null while it is not measured (not
-// read yet, or VRAM inside a .7z before a compile). VRAM is exact after a
-// compile, and before one counts every picture with alpha (a PNG, a WebP) as DXT5.
+// read yet, or VRAM inside a .7z before a compile). VRAM counts a picture with
+// alpha (a PNG, a WebP) as DXT5 until a compile converts it.
 function sizeOf(r, cell, measure = S.measure) {
   if (cell === r.label) {
     if (ROOT_ONLY[r.key]) return measure === "disk" ? ROOT_ONLY[r.key] : null;
@@ -663,8 +665,8 @@ function rowMessage(r) {
       folderButton("Midcup", () => tagExport(r, "Midcup"), "Renames the export: " + r.display.replace(" ", " Midcup ")));
   if (r.special === "old")
     acts.push(h("span", { class: "err" }, "Old export format"),
-      button("Upgrade", () => switchToTool("export-upgrader"),
-        { title: "Opens the Export upgrader with this export as its input" }));
+      folderButton("Upgrade", () => switchToTool("export-upgrader"),
+        "Moves the export to the old_exports folder and opens the Export upgrader"));
   const asked = r.id == null && !r.refs && idEntry(r).note;
   if (asked && asked.ask)
     acts.push(h("span", { class: "warn" }, asked.text + "; reassign?"),
@@ -724,7 +726,7 @@ function gridRow(r) {
   const off = rowOff(r);
   const cells = [];
   if (S.column)
-    cells.push(h("td", { class: "act" }, r.special ? null
+    cells.push(h("td", { class: "act" }, !tickable(r) ? null
       : h("input", { type: "checkbox", checked: !S.unticked[r.key], title: "Compile this export at the next Compile",
           onchange: e => { if (e.target.checked) delete S.unticked[r.key]; else S.unticked[r.key] = true; render(); } })));
   const l = look(r, r.label), named = nameLines(r.name);
@@ -766,15 +768,19 @@ function gridRow(r) {
 const playerSlot = (r, n) => h("td", { class: "tc-slot" },
   r.players[n] ? cellEl(r, r.players[n], pad(n), `${r.name} ${pad(n)}`, "player") : null);
 
-// A row's context menu: the CLI's --export from the grid.
+// A row's context menu, on its label: the CLI's --export from the grid, off with the
+// Compile button. The open menu ends the label's pending hover, as a log line's does.
 function rowMenu(e, r) {
   closeMenus();
+  clearTimeout(hoverTimer);
   const [left, top] = inWin(e.clientX, e.clientY);
-  const item = (text, fn, disabled) => h("button", { disabled,
+  const item = (text, fn, disabled, title) => h("button", { disabled, title,
     onclick: ev => { ev.stopPropagation(); closeMenus(); fn(); } }, text);
+  const off = compileOff();
   document.getElementById("win").append(h("div", { class: "menu", style: `left:${left}px; top:${top}px` },
-    item("Compile only this export", () => compile([r.key]), !eligible(r) || !!S.run),
-    item("Open folder", () => openFolder(r.display))));
+    item("Compile only this export", () => compile([r.key]), !eligible(r) || !!S.run || !!off, off),
+    item("Open folder", () => openFolder(r.display), false,
+      r.archive ? "Opens the folder holding this archive" : undefined)));
 }
 // A log line's context menu: Open folder for the cell the line acts for, the
 // folder its window's button opens. A line acting for no cell has no menu.
@@ -846,7 +852,7 @@ function legend() {
     h("span", { class: "tc-unit" + (sizes ? "" : " off"), title: sizes ? null : "The unit of the Sizes colouring" },
       selectable("Disk", S.measure === "disk", () => { S.measure = "disk"; }, "The files' size on disk"),
       selectable("VRAM", S.measure === "vram", () => { S.measure = "vram"; },
-        "The textures' and models' size in the game's video memory: exact after a compile; before one, a PNG or other picture with alpha counts as DXT5")),
+        "The textures' and models' size in the game's video memory. A PNG or other picture with alpha counts as DXT5 until a compile converts it.")),
     h("span", { class: "sep-v" }), h("span", {}, "Sort"),
     combo(SORT_NAMES, S.sort, v => { S.sort = v; }, { title: "The order of the rows" }));
   const bar = (...kids) => h("div", { class: "tc-legend-bar top weak", "data-panel": "legend" }, ...kids, modes);
@@ -1154,26 +1160,35 @@ function summary() {
   }
   return parts.flatMap((p, i) => i ? [" · ", p] : [p]);
 }
+const sideloadUnserved = () => ["2015", "2016"].includes(shellPesVersion());
+// Why a compile in the picked mode is not offered, with no run in flight; undefined when it is.
+function compileOff() {
+  if (S.run) return undefined;
+  // An outdated list stops a compile that installs at its preflight, so that
+  // compile is not offered until the list is upgraded; sideloading and test
+  // mode install no CPK and stay usable.
+  if (S.mode === "normal" && D.dpfl === "outdated")
+    return "The game's DpFileList.bin does not list this compile's CPK, so the game would not load it. Upgrade DpFileList first";
+  // A sideload mode picked on PES 2017-2021 stays picked when the sidebar moves to 2015 or
+  // 2016, where no runtime serves it.
+  if (S.mode === "sideload" && sideloadUnserved())
+    return "No runtime serves sideloaded files on PES 2015 and 2016";
+  // A compile given no export takes them all, the opposite of what the grid shows.
+  if (S.column && S.rows.some(tickable) && !S.rows.some(eligible)) return "No export is ticked";
+  return undefined;
+}
 function toolbar() {
   const run = S.run;
   const sum = summary();
   const strip = run
     ? `${run.stage} · ${mmss(run.elapsed)} · ${run.files} files written (${Math.round(run.mb)} MB) · ${run.memory} MB of system memory in use`
+    : S.copying.length ? `Copying ${S.copying[0]}…`
     : S.last && sum.length ? [S.last, "  —  ", ...sum] : S.last || sum;
-  const sideloadOff = ["2015", "2016"].includes(shellPesVersion());
-  // An outdated list stops a compile that installs at its preflight, so that
-  // compile is not offered until the list is upgraded; sideloading and test
-  // mode install no CPK and stay usable.
-  // A sideload mode picked on PES 2017-2021 stays picked when the sidebar moves to 2015 or
-  // 2016, where no runtime serves it.
-  const blocked = !run && S.mode === "normal" && D.dpfl === "outdated";
-  const unserved = !run && S.mode === "sideload" && sideloadOff;
+  const off = compileOff();
   const main = button(run ? "Cancel" : MODES[S.mode], run ? cancelRun : () => compile(),
-    { disabled: blocked || unserved,
-      title: blocked ? "The game's DpFileList.bin does not list this compile's CPK, so the game would not load it. Upgrade DpFileList first"
-        : unserved ? "No runtime serves sideloaded files on PES 2015 and 2016" : undefined });
+    { disabled: !!off, title: off });
   main.id = "compile-btn";
-  const arrow = button("⏷", e => { e.stopPropagation(); modeMenu(e.currentTarget, sideloadOff); },
+  const arrow = button("⏷", e => { e.stopPropagation(); modeMenu(e.currentTarget, sideloadUnserved()); },
     { disabled: !!run, title: "The output modes" });
   return h("div", { class: "tc-bar", "data-panel": "run" },
     h("span", { class: "strip mono", id: "compile-progress" }, strip),
@@ -1462,27 +1477,41 @@ function liveCheck(rows, then) {
 // ---- The file drop (gui.md "Row actions", the empty grid) ----
 // A folder, .zip or .7z dropped anywhere on the grid, filled or empty, is
 // copied into the exports folder and checked like any new export; a name
-// the folder already holds is refused, naming it, and nothing is copied.
-// sample: every new name becomes /ck/'s export (the teams list's 712).
+// the folder already holds is refused, naming it, and nothing is copied, and
+// so is a file that is no export. The strip names the export being copied.
+// sample: every new name becomes /ck/'s export (the teams list's 712), and
+// each copy takes a second and a half.
 function dropNames(names) {
   for (const name of names) {
     if (S.rows.some(r => r.display === name)) {
       publishNotice(`${name} is already in the exports folder: nothing copied`, null, "warning");
       continue;
     }
-    const r = { key: "ck" + S.rows.length, name: "/ck/", id: 712, display: name,
-      archive: /\.(zip|7z)$/i.test(name),
-      label: { status: "fullOk", codes: [] }, players: players(1, 23),
-      kits: { GK: kit("g1", "#202020", "#f0c020"), K1: kit("p1", "#f0f0f0", "#108040"),
-        K2: kit("p2", "#108040", "#f0f0f0") },
-      portraits: { count: 23, status: "fullOk", codes: [], folder: "Portraits" } };
-    if (shallow(r)) { r.label.status = "partialOk";
-      for (const cell of cellsOf(r)) cell.status = "partialOk"; }
-    D.empty = false;
-    S.rows.push(r);
-    publishNotice(`${name} copied into the exports folder`, null, "success");
-    liveCheck([r]);
+    if (/\.\w{1,4}$/.test(name) && !/\.(zip|7z)$/i.test(name)) {
+      publishNotice(`${name} not copied: an export is a folder, a .zip or a .7z`, null, "warning");
+      continue;
+    }
+    S.copying.push(name);
+    if (S.copying.length === 1) setTimeout(copied, 1500);
   }
+  render();
+}
+// The first export being copied has all its files, and the next one starts.
+function copied() {
+  const name = S.copying.shift();
+  if (S.copying.length) setTimeout(copied, 1500);
+  const r = { key: "ck" + S.rows.length, name: "/ck/", id: 712, display: name,
+    archive: /\.(zip|7z)$/i.test(name),
+    label: { status: "fullOk", codes: [] }, players: players(1, 23),
+    kits: { GK: kit("g1", "#202020", "#f0c020"), K1: kit("p1", "#f0f0f0", "#108040"),
+      K2: kit("p2", "#108040", "#f0f0f0") },
+    portraits: { count: 23, status: "fullOk", codes: [], folder: "Portraits" } };
+  if (shallow(r)) { r.label.status = "partialOk";
+    for (const cell of cellsOf(r)) cell.status = "partialOk"; }
+  D.empty = false;
+  S.rows.push(r);
+  publishNotice(`${name} copied into the exports folder`, null, "success");
+  liveCheck([r]);
   render();
 }
 function dropZone(el) {

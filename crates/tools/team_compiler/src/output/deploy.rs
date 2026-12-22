@@ -14,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::Context;
 use pes_version::PesVersion;
-use pipeline::CpkStem;
+use pipeline::{CpkStem, copy_tree};
 use studio_core::{Disposition, Message, Scope};
 
 use crate::bins::installed;
@@ -656,22 +656,6 @@ pub(crate) fn promote_tree(staging: &Staging, tree: &str, target: &Path) -> anyh
     if let Err(error) = fs::rename(&staged, target) {
         log::debug!("{}: not renamed ({error}), copied", staged.display());
         copy_tree(&staged, target).with_context(cannot_replace)?;
-    }
-    Ok(())
-}
-
-/// Copies every file under `source` to the same path under `target`, folders created as
-/// needed.
-fn copy_tree(source: &Path, target: &Path) -> io::Result<()> {
-    fs::create_dir_all(target)?;
-    for entry in fs::read_dir(source)? {
-        let entry = entry?;
-        let into = target.join(entry.file_name());
-        if entry.file_type()?.is_dir() {
-            copy_tree(&entry.path(), &into)?;
-        } else {
-            fs::copy(entry.path(), into)?;
-        }
     }
     Ok(())
 }

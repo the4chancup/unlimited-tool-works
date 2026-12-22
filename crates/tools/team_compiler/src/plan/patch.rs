@@ -5,10 +5,13 @@
 //! the export alone the way `item_rows::conflicting_id_keys` is.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 
+use aesthetics_export::FpcDirective;
 use pes_savefile::interchange::aesthetics_patch::{PatchPlayer, PatchTeam};
 use pes_savefile::settings_toml::{AppearanceSettings, NameField, NameSetting, PlayerSettings};
 use pes_version::PesVersion;
+use vtree::ScopePath;
 
 use super::item_rows::{ItemRow, ItemTable, RowPlayer};
 
@@ -96,7 +99,8 @@ pub(crate) struct PlannedPatchTeam {
 /// The `[[teams]]` block the compiled player folders `players` of one team export give the
 /// patch: `id` the team's, `name` its teams-list name (`/co/`), one `[teams.players.NN]` per
 /// player a folder maps — `NN` his player id's slot — `appearance` his joined settings
-/// resolved to `version` (the template's defaults when the folder has none), `name`/`shirt_name`
+/// resolved to `version` (the template's defaults when the folder has none), his star rating 0
+/// when `loses_star_rating`, which reads `shows_kit`, says so, `name`/`shirt_name`
 /// the names rule's (`write_names` the export's marker), and `boots_id`/`gloves_id` his
 /// `rows`' provisionally, two players of one folder holding different ones when their
 /// slots' rows differ. A folder with a refused settings file
@@ -115,10 +119,11 @@ pub(super) fn patch_team(
     team_name: &str,
     write_names: bool,
     version: PesVersion,
+    shows_kit: &BTreeSet<ScopePath>,
 ) -> Option<PatchTeam> {
     let mut patch_players = BTreeMap::new();
     for player in players {
-        let appearance = if player.settings_refused {
+        let mut appearance = if player.settings_refused {
             None
         } else {
             Some(
@@ -129,6 +134,12 @@ pub(super) fn patch_team(
                     .resolved(version),
             )
         };
+        if loses_star_rating(player, shows_kit)
+            && let Some(look) = &mut appearance
+        {
+            // `None` before PES 19, which stores no star rating.
+            look.presentation.star = look.presentation.star.map(|_| 0);
+        }
         let names = patch_names(
             player.settings.as_ref(),
             &player.player_name,
@@ -181,6 +192,22 @@ pub(super) fn patch_team(
         name: team_name.to_owned(),
         players: patch_players,
     })
+}
+
+/// Whether `player`'s star rating is written as 0, so that the pre-match screen, where members
+/// look at a kit, features a teammate who shows it: his body is hidden (`fpc_on`), neither his
+/// folder nor a shared folder he links is among `shows_kit`, the model folders showing the kit,
+/// and his `settings.toml` does not keep the rating (`PlayerSettings::star_rating_kept`).
+fn loses_star_rating(player: &RowPlayer, shows_kit: &BTreeSet<ScopePath>) -> bool {
+    let kept = player
+        .settings
+        .as_ref()
+        .is_some_and(|settings| settings.star_rating_kept);
+    player.fpc == Some(FpcDirective::On)
+        && !kept
+        && !iter::once(&player.path)
+            .chain(&player.linked)
+            .any(|folder| shows_kit.contains(folder))
 }
 
 /// `teams`' provisional `boots_id`/`gloves_id` settled against the batches the writer
@@ -309,7 +336,8 @@ mod tests {
                 714,
                 "/co/",
                 false,
-                PesVersion::Pes21
+                PesVersion::Pes21,
+                &BTreeSet::new(),
             ),
             None,
             "no player with an entry, no team block"
@@ -323,6 +351,7 @@ mod tests {
             "/co/",
             false,
             PesVersion::Pes21,
+            &BTreeSet::new(),
         )
         .expect("a team block");
         assert!(
@@ -348,8 +377,17 @@ mod tests {
             row(ItemTable::Gloves, 71405, 630, Some(2)),
             row(ItemTable::Gloves, 71408, 630, Some(2)),
         ];
-        let team = patch_team(&[player], &rows, 714, "/co/", false, PesVersion::Pes21)
-            .expect("a team block");
+        let shows_kit = BTreeSet::new();
+        let team = patch_team(
+            &[player],
+            &rows,
+            714,
+            "/co/",
+            false,
+            PesVersion::Pes21,
+            &shows_kit,
+        )
+        .expect("a team block");
         assert_eq!(team.players[&5].boots_id, Some(625));
         assert_eq!(team.players[&5].gloves_id, Some(630));
         assert_eq!(team.players[&8].boots_id, Some(628));
@@ -362,12 +400,48 @@ mod tests {
             row(ItemTable::Boots, 71407, 627, Some(1)),
             row(ItemTable::Gloves, 71407, 0, None),
         ];
-        let team = patch_team(&[refused], &rows, 714, "/co/", false, PesVersion::Pes21)
-            .expect("the ID alone keeps his entry");
+        let team = patch_team(
+            &[refused],
+            &rows,
+            714,
+            "/co/",
+            false,
+            PesVersion::Pes21,
+            &shows_kit,
+        )
+        .expect("the ID alone keeps his entry");
         let entry = &team.players[&7];
         assert_eq!(entry.boots_id, Some(627), "the task-gated row's ID lands");
         assert_eq!(entry.gloves_id, None, "a taskless row's does not");
         assert_eq!(entry.appearance, None);
+    }
+
+    /// The star rating of an `fpc_on` player with no model and a rating of 7.
+    #[test]
+    fn a_player_showing_no_kit_gets_star_0_where_the_version_stores_one() {
+        for (version, refused, star) in [
+            (PesVersion::Pes21, false, Some(Some(0))),
+            (PesVersion::Pes18, false, Some(None)),
+            (PesVersion::Pes21, true, None),
+        ] {
+            let mut player = row_player(71405, refused);
+            player.fpc = Some(FpcDirective::On);
+            let settings = player.settings.as_mut().expect("row_player gives him some");
+            settings.appearance.presentation.star = Some(7);
+            // An ID of his own keeps the entry of a refused file.
+            let rows = [row(ItemTable::Boots, 71405, 625, Some(1))];
+            let shows_kit = BTreeSet::new();
+            let team = patch_team(&[player], &rows, 714, "/co/", false, version, &shows_kit)
+                .expect("a team block");
+            assert_eq!(
+                team.players[&5]
+                    .appearance
+                    .as_ref()
+                    .map(|look| look.presentation.star),
+                star,
+                "{version:?}, refused: {refused}"
+            );
+        }
     }
 
     /// `settle`: an ID whose row's task committed stays, one whose did not is removed —

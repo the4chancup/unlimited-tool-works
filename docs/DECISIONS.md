@@ -22986,3 +22986,51 @@ The branch of `findsync` does not wait for a paid round any more. Its last part,
 as `N1fheld`, gets a round of SWE-2 (`S1fheld`) before the merge, and Astra's over main after it.
 Why: the maintainer's ruling. Astra's queue is long, and each day on a branch adds conflicts.
 Plan: no plan edit needed here, since RUNBOOK.md "Review rounds" names no model.
+
+## 2026-12-22 — team_compiler — the window remembers a converted picture's real size by its content
+Decision: when a compile started from the window converts a picture a check could only count as DXT5,
+the size of the texture it made is kept in memory under the picture's hash, and every later check of that
+window uses it. Nothing is written to disk, so a new start counts the picture as DXT5 again.
+Why: by content and not by path, because a file replaced after the compile would otherwise keep the old
+size, and an export renamed or disabled would lose a size that still holds. The check after a compile
+reads every export again anyway, so no row has to be corrected in place.
+Plan: `plans/team_compiler/gui.md` "Sizes and sorting", under Disk | VRAM; TC-GUI-29.
+
+## 2026-12-22 — team_compiler — an archive with a roster file waits for its deep check
+Decision: a `.7z` that holds a `players.txt` or a `refs.txt` gets no shallow check. Its row stays in the
+Checking colours until its deep check, where the plan had its cells drawn from a roster recorded as not
+read. Every other `.7z` shows its shallow check first, in blue, and a shallow result never takes the place
+of a deep one.
+Why: only the roster file says which player each folder is, so a row drawn without it would guess. Of the
+23 real exports at hand none holds one, since all number their player folders, and a run compiles one
+referee export at most. So the state would add a case to the export object model that almost no archive
+reaches.
+Plan: `plans/team_compiler/gui.md` "Live validation", the shallow check; `plans/team_compiler/pipeline.md`;
+`spec/aesthetics_export/object_model.md`, "Small metadata" and `SmallMetadata`; TC-GUI-04.
+
+## 2026-12-22 — team_compiler — Upgrade on an old export's row moves the export to `old_exports`
+Decision: the Upgrade button moves the old export from the exports folder into `old_exports`, then switches
+to the Export upgrader. The plan had it switch with the export as the upgrader's input, and the upgrader
+ask after the upgrade whether to move the old export away.
+Why: the upgrader's window, designed later, takes no path and upgrades what `old_exports` holds. An input of
+its own would need a second kind of row there and a question at the end. The move needs neither, and the
+old export's red row leaves the grid at the click. The cost: when the exports folder is on another drive the
+move is refused, and the member moves the export by hand.
+Plan: `plans/team_compiler/gui.md` "Row actions"; TC-GUI-46; the Compiler's draft (`rowMessage`), whose
+tooltip says it.
+## 2026-12-22 — team_compiler — the compile column: which rows have a box, and what no tick means
+Decision: a row has a box unless a compile skips its export whole. While no box is ticked, Compile is disabled with the tooltip
+"No export is ticked". A quick compile that leaves some out, and must first restart the app as administrator, goes on in the new
+window as an ordinary compile, so that window stays open at its end.
+Why: a box on a skipped export would promise a compile it does not get. A compile given no export takes them all, so with every box
+empty the button would do the opposite of what the grid shows. A quick compile's own arguments name no export, and compiling them all
+after the restart would install what the member had left out. A member who unticks boxes is at the window, so its staying open costs nothing.
+Plan: `plans/team_compiler/gui.md` "Row actions", under "Compile one export, or a chosen few"; TC-GUI-45; the draft follows.
+
+## 2026-12-22 — team_compiler — an export dropped on the grid is copied under a temporary name, and the strip says so
+Decision: a dropped export is copied into the exports folder as `<name>.copying` and renamed once whole. The check and the compile pass
+over that name. While it is copied the strip reads `Copying <name>…`. A file that is no export, and a folder the exports folder is in, are refused with a notice.
+Why: the plan said only that a drop is copied. Copied under its own name, a large export would be there in half for some seconds, and a compile
+started then would build that half with no error. A copy that shows nothing until its end looks like a drop that did not work, so the
+member drops it again.
+Plan: `plans/team_compiler/gui.md` "Row actions", "The empty grid"; TC-GUI-47; the Compiler's draft (`dropNames`, `toolbar`).

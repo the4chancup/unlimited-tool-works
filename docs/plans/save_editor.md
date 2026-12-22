@@ -1410,8 +1410,8 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   Enter or a double-click on Registered position or Playing style opens its list under the
   cell, which keeps its look, and the pick goes into the selected cells of that column.
 - **Copy and paste.** On Squad, Ctrl+C copies the active cell's value, not the player's
-  stats: the text the cell shows (88, A, L, a position's code), and 1 or 0 for a card and for
-  the captain's mark, as plain text, so it pastes into a spreadsheet too. An empty cell of
+  stats: the text the cell shows (88, A, L, a position's code), and 1 or 0 for a card's box
+  and for the captain's mark, as plain text, so it pastes into a spreadsheet too. An empty cell of
   Cards held copies nothing. Ctrl+V writes the clipboard's text into every
   selected cell that takes it, as typing it with Enter does, as one undo step, without the
   spaces and line ends around it, since a cell copied in a spreadsheet comes with a line end; a text no
@@ -2883,7 +2883,8 @@ the editor exposes them as:
   Both are Player-menu items on the selected player, each a dialog with the folder (typed or
   picked, never guessed: the save does not know which export or folder name a player has), the
   file's text as it will be written, and Write. A `settings.toml` already in the folder is
-  updated in place (`update_toml`: its comments and layout kept, the values the record's),
+  updated in place (`update_toml`: its comments and layout kept, the values the record's, a
+  `star_rating` with a minus kept when the record holds its number),
   since user-facing TOML is edited, never regenerated. `ingame_face.toml` is written whole,
   its values all the record's and its comments the template's, so there is nothing of the
   member's to keep. A `settings.toml` there that does not parse is shown as the error and

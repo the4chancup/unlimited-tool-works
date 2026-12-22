@@ -1902,6 +1902,55 @@ fn a_nested_texture_link_only_the_direct_installed_texture_satisfies_is_common_l
     }
 }
 
+// TC-TEX-11
+#[test]
+fn a_common_model_s_texture_a_nested_link_and_an_installed_cpk_satisfy_points_at_the_link_s_path() {
+    let sandbox = Sandbox::new("tex_nested_link_common_model");
+    let export = "exports/co Midcup Hair";
+    // The model names `hair.dds` directly in the team's Common output, where nobody holds it.
+    sandbox.write(
+        &format!("{export}/Common/jessie/hair_high.fmdl"),
+        &tracer_model_pointing(
+            "fcl_hair.fmdl",
+            &[("shirt.dds", "hair.dds")],
+            COMMON_TEAM_FOLDER,
+        ),
+    );
+    for link in ["hair_high.fmdl.common", "hair.dds.common"] {
+        sandbox.write(&format!("{export}/Players/06 - A/jessie/{link}"), b"");
+    }
+    sandbox.write(&format!("{export}/{CLEAN_PLAYER}"), &clean_model());
+    sandbox.complete(export);
+    let installed = "Asset/model/character/common/714/jessie/sourceimages/#windx11/hair.ftex";
+    install_names(&sandbox, &["4cc_61_midcup.cpk", "4cc_62_midcup.cpk"]);
+    install_cpk(&sandbox, "4cc_61_midcup.cpk", &[(installed, b"earlier")]);
+
+    let settings = midcup_62_settings(&sandbox);
+    for command in ["check", "compile"] {
+        let run = sandbox.run(&settings, &command_args(command));
+        let messages = run.messages();
+        assert!(
+            messages
+                .iter()
+                .all(|line| !line.contains("common_link_missing")
+                    && !line.contains("fmdl_texture_not_found")),
+            "{command}: {messages:?}"
+        );
+        assert_eq!(run.exit_code(), 0, "{command}: {messages:?}");
+    }
+
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_62_midcup.cpk"));
+    let package =
+        fpk::FpkFile::read(&entries["Asset/model/character/face/real/71406/#Win/face.fpk"])
+            .unwrap();
+    // The tracer's hair names its `shirt.dds`, renamed `hair.dds`, in two entries.
+    let hair = texture_directories(package.get("hair_high.fmdl").unwrap(), "hair.dds");
+    assert_eq!(
+        hair,
+        ["/Assets/pes16/model/character/common/714/jessie/sourceimages/"; 2]
+    );
+}
+
 /// The `jessie/` subdirectory of the `team_folder` Common output, a `Common/` subfolder's
 /// texture home as a model names it.
 const JESSIE_TEAM_FOLDER: &str =

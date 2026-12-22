@@ -14,6 +14,7 @@ use studio_core::{LogFilter, LogPanel, Severity, ToolContext};
 use crate::cli::{self, Mode};
 use crate::gui_run::RunLog;
 use crate::messages::TOOL_ID;
+use crate::view::picks::{Picks, picked_exports};
 use crate::view::sort::export_size;
 use crate::view::{GridDetail, Intent};
 
@@ -47,23 +48,27 @@ pub(crate) struct Summary {
     pub(crate) with_warnings: usize,
 }
 
-/// `rows` summed up. A row is skipped when the check dropped its export whole: it has no cell past
-/// its label (its listing was not parsed, or it shows a message in place of the cells), or one of
-/// its cells is blocked, as a disabled export's are under their grey. It then counts in no other
-/// way, since a Compile compiles none of it. A row the check has not read yet has no cell either,
-/// and counts among the exports alone. The others count by the colour each cell shows, its
-/// worst finding's (the draft's cell status): a row is with errors when its label or one of its
-/// cells shows an Error or a Fatal, and with warnings when one shows a Warning, so a row can count
-/// in both. A cell holding both an Error and a Warning shows the Error alone, and counts only
-/// there.
-pub(crate) fn summary(rows: &[Row]) -> Summary {
-    let skipped = |row: &&Row| {
-        row.label.state != CellState::Unchecked
+/// Whether a compile skips `row`'s export whole. It does when the row is off (disabled, or
+/// unticked in the compile column), and when the check dropped the export: the row then has no
+/// cell past its label (its listing was not parsed, or it shows a message in place of the
+/// cells), or one of its cells is blocked. A row with no check yet, not even a `.7z`'s shallow
+/// one, has no cell either, and is not skipped unless it is off.
+pub(super) fn skipped(row: &Row) -> bool {
+    row.off
+        || row.label.state != CellState::Unchecked
             && (cells(row).nth(1).is_none()
                 || cells(row)
                     .skip(1)
                     .any(|cell| cell.state == CellState::Blocked))
-    };
+}
+
+/// `rows` summed up. A row that is [`skipped`] counts in no other way, since a Compile compiles
+/// none of it. A row with no check yet counts among the exports alone. The others count by the
+/// colour each cell shows, its worst finding's (the draft's cell status): a row is with errors
+/// when its label or one of its cells shows an Error or a Fatal, and with warnings when one
+/// shows a Warning, so a row can count in both. A cell holding both an Error and a Warning shows
+/// the Error alone, and counts only there.
+pub(crate) fn summary(rows: &[Row]) -> Summary {
     let having = |wanted: fn(Severity) -> bool| {
         rows.iter()
             .filter(|row| !skipped(row))
@@ -80,7 +85,7 @@ pub(crate) fn summary(rows: &[Row]) -> Summary {
     };
     Summary {
         exports: rows.len(),
-        skipped: rows.iter().filter(skipped).count(),
+        skipped: rows.iter().filter(|row| skipped(row)).count(),
         with_errors: rows
             .iter()
             .filter(|row| !skipped(row))
@@ -163,17 +168,26 @@ fn total_size(rows: &[Row], unit: Unit) -> Option<String> {
 }
 
 /// What the strip shows at `now` (the draft's `toolbar()`): while a compile runs, its live
-/// line alone ([`RunLog::live_line`]); while the DpFileList upgrade runs, nothing; with no
-/// run in flight, the last compile's line ([`RunLog::run_line`]), ` — `, then `rows` summed
-/// up ([`strip`]), either alone when the other is missing. In the Sizes colouring the counts end
-/// with the exports' `total_size`, in the unit `sized_in`, which is `None` in Status.
-fn strip_parts(log: &RunLog, rows: &[Row], sized_in: Option<Unit>, now: Instant) -> Vec<StripPart> {
+/// line alone ([`RunLog::live_line`]); else, while the dropped export named `copying` is copied,
+/// a line saying so; while the DpFileList upgrade runs, nothing; with no run in flight, the last
+/// compile's line ([`RunLog::run_line`]), ` — `, then `rows` summed up ([`strip`]), either alone
+/// when the other is missing. In the Sizes colouring the counts end with the exports'
+/// `total_size`, in the unit `sized_in`, which is `None` in Status.
+fn strip_parts(
+    log: &RunLog,
+    copying: Option<&str>,
+    rows: &[Row],
+    sized_in: Option<Unit>,
+    now: Instant,
+) -> Vec<StripPart> {
+    if let Some(line) = log.live_line(now) {
+        return vec![StripPart::plain(line)];
+    }
+    if let Some(name) = copying {
+        return vec![StripPart::plain(format!("Copying {name}…"))];
+    }
     if log.is_running() {
-        return log
-            .live_line(now)
-            .map(StripPart::plain)
-            .into_iter()
-            .collect();
+        return Vec::new();
     }
     let mut row_counts = counts(&strip(&summary(rows)));
     if let Some(total) = sized_in.and_then(|unit| total_size(rows, unit)) {
@@ -204,10 +218,11 @@ pub(crate) enum CompileState {
     Off(&'static str),
 }
 
-/// The Compile button's main part in `mode`, from `log` and `served` (whether a
-/// sideloading runtime exists for the selected PES version): what the toolbar draws, and
-/// what a `--gui` launch's compile checks before it starts as a click would.
-pub(crate) fn compile_state(log: &RunLog, mode: Mode, served: bool) -> CompileState {
+/// The Compile button's main part in `mode`, from `log`, `served` (whether a sideloading
+/// runtime exists for the selected PES version) and the grid's `rows`, whose boxes may all be
+/// unticked: what the toolbar draws, what greys a row's Compile only this export, and what a
+/// `--gui` launch's compile checks before it starts as a click would.
+pub(crate) fn compile_state(log: &RunLog, mode: Mode, served: bool, rows: &[Row]) -> CompileState {
     if log.can_cancel() {
         return CompileState::Cancel;
     }
@@ -218,15 +233,25 @@ pub(crate) fn compile_state(log: &RunLog, mode: Mode, served: bool) -> CompileSt
     // compiled, so the outdated list is why the installing mode is off; the
     // loose-file modes install no CPK, and the two Warnings leave it enabled.
     // A sideload pick the version can no longer serve is off too, since its
-    // click would only reach the preflight's refusal.
+    // click would only reach the preflight's refusal. With no box ticked, a compile would be
+    // given no export, which means every one of them.
     match mode {
         Mode::Normal if log.dpfl_outdated() => CompileState::Off(
             "The game's DpFileList.bin does not list this compile's CPK, so the game would \
              not load it. Upgrade DpFileList first",
         ),
         Mode::Sideload if !served => CompileState::Off(SIDELOAD_UNSERVED_TIP),
+        Mode::Normal | Mode::Sideload | Mode::Test if none_ticked(rows) => {
+            CompileState::Off("No export is ticked")
+        }
         Mode::Normal | Mode::Sideload | Mode::Test => CompileState::Enabled,
     }
+}
+
+/// Whether `rows` show boxes in the compile column and none of them is ticked.
+fn none_ticked(rows: &[Row]) -> bool {
+    let holds = |tick| rows.iter().any(|row| row.tick == Some(tick));
+    holds(false) && !holds(true)
 }
 
 /// The main part's and the menu's label for `mode` (the draft's `MODES`), which also names
@@ -254,11 +279,17 @@ pub(super) fn badge(mode: Mode, running: bool, elevation_needed: bool) -> Option
 }
 
 /// The arrow's menu (the draft's `modeMenu`): the three output modes, a pick writing
-/// `mode` and so relabelling the main part for the session, then Open output folder
-/// and Copy report. `served` is whether a sideloading runtime exists for the selected
-/// PES version, worked out once in `show`. The `Intent` a non-mode entry asked for,
-/// when one was picked.
-fn mode_menu(ui: &mut egui::Ui, log: &RunLog, mode: &mut Mode, served: bool) -> Option<Intent> {
+/// `mode` and so relabelling the main part for the session, then the compile column shown or
+/// hidden in `picks`, Open output folder and Copy report. `served` is whether a sideloading
+/// runtime exists for the selected PES version, worked out once in `show`. The `Intent` Open
+/// output folder asked for, when it was picked.
+fn mode_menu(
+    ui: &mut egui::Ui,
+    log: &RunLog,
+    mode: &mut Mode,
+    served: bool,
+    picks: &mut Picks,
+) -> Option<Intent> {
     if ui.button(mode_label(Mode::Normal)).clicked() {
         *mode = Mode::Normal;
         ui.close();
@@ -282,6 +313,15 @@ fn mode_menu(ui: &mut egui::Ui, log: &RunLog, mode: &mut Mode, served: bool) -> 
         ui.close();
     }
     menu_separator(ui);
+    let column = if picks.shown() {
+        "Hide the compile column"
+    } else {
+        "Show the compile column"
+    };
+    if ui.button(column).clicked() {
+        picks.toggle_column();
+        ui.close();
+    }
     let mut intent = None;
     if ui.button("Open output folder").clicked() {
         intent = Some(Intent::OpenOutputFolder);
@@ -297,11 +337,12 @@ fn mode_menu(ui: &mut egui::Ui, log: &RunLog, mode: &mut Mode, served: bool) -> 
 
 /// Draws the toolbar as a bottom panel of `ui`: the strip ([`strip_parts`]), the Compile
 /// split button, and the Launch PES and Upgrade DpFileList buttons beside it when they
-/// apply. The split button's main part
-/// runs a compile of `detail.mode` ([`compile_state`]): it reads Cancel while a compile runs,
-/// and is disabled while the DpFileList upgrade runs, in the installing mode alone while
-/// `log`'s findings say the game's list is the cup's outdated one, and in the sideload mode
-/// while the selected PES version has no runtime to serve it. Its arrow opens the mode menu,
+/// apply. The split button's main part runs a compile of `detail.mode` over the exports the
+/// compile column picks ([`picked_exports`]). It reads Cancel while a compile runs, and is
+/// disabled as [`compile_state`] says: while the DpFileList upgrade runs, in the installing
+/// mode alone while `log`'s findings say the game's list is the cup's outdated one, in the
+/// sideload mode while the selected PES version has no runtime to serve it, and while the
+/// column shows boxes and none is ticked. Its arrow opens the mode menu,
 /// disabled while a run is in flight. A `⚠` badge beside the button names what keeps the
 /// compile from writing to the game folder as things stand ([`badge`]). While `detail.mode`
 /// is the sideload one, the Launch PES button starts the selected version's game; it is
@@ -343,7 +384,7 @@ pub(crate) fn show(
                 )
                 .on_hover_text("The output modes");
                 ui.spacing_mut().item_spacing.x = GAP;
-                let state = compile_state(log, *mode, served);
+                let state = compile_state(log, *mode, served, rows);
                 let label = match state {
                     CompileState::Cancel => "Cancel",
                     CompileState::Enabled | CompileState::Running | CompileState::Off(_) => {
@@ -374,7 +415,7 @@ pub(crate) fn show(
                     intent = Some(match state {
                         CompileState::Cancel => Intent::Cancel,
                         CompileState::Enabled | CompileState::Running | CompileState::Off(_) => {
-                            Intent::Compile(*mode)
+                            Intent::Compile(*mode, picked_exports(rows))
                         }
                     });
                 }
@@ -386,8 +427,9 @@ pub(crate) fn show(
                     ui.colored_label(ui.visuals().warn_fg_color, "⚠")
                         .on_hover_text(tip);
                 }
+                let picks = &mut detail.picks;
                 if let Some(asked) =
-                    menu_above(&arrow, |ui| mode_menu(ui, log, mode, served)).flatten()
+                    menu_above(&arrow, |ui| mode_menu(ui, log, mode, served, picks)).flatten()
                 {
                     intent = Some(asked);
                 }
@@ -438,7 +480,9 @@ pub(crate) fn show(
                     Colouring::Status => None,
                     Colouring::Sizes => Some(detail.unit),
                 };
-                show_strip(ui, &strip_parts(log, rows, sized_in, Instant::now()), panel);
+                let copying = detail.exports_drop.copying();
+                let parts = strip_parts(log, copying, rows, sized_in, Instant::now());
+                show_strip(ui, &parts, panel);
                 intent
             })
             .inner

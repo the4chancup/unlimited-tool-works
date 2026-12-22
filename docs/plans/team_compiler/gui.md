@@ -154,8 +154,8 @@ would drift apart.
   packs, taken from the export's listing when the check dropped the whole export, so a member still sees what it holds. A
   `.zip` export's pictures are read from the archive, each from its own entry, since a zip
   unpacks one entry without the rest. A `.7z` export's boxes stay empty until its deep check
-  keeps its pictures with its row ("Live validation" below, "Kept results"): reading one out of a solid `.7z` means decompressing it whole,
-  which only its deep check does, in its turn.
+  ends, which keeps its pictures with its row ("Live validation" below, "Discard-and-re-read"). One that is never
+  unpacked, a disabled one for example, keeps them empty.
   - **Hover** opens it on the cell under the pointer, and leaving the cell closes it. It opens
     after 0.15 s, and then follows the pointer from cell to cell with no delay. That is
     longer than the sidebar's 0.1 s, so a pointer crossing the grid does not flash a window
@@ -253,14 +253,16 @@ whether the legend is folded or not:
     alpha channel, nor a PNG's `tRNS`), else DXT5 until a compile;
   - a `_mip` file takes nothing, since the game loads only the texture whose level it gives
     (`pipeline.md` "3. Per-model-folder parallel steps (rayon)"). Its own transparency is not
-    read, so a picture without alpha counts as DXT1 until a compile even when a level file's
-    makes it a DXT5;
+    read, so a picture without alpha counts as DXT1 even when a transparent level file makes
+    it a DXT5;
   - any other file takes its size on disk.
 
   The compile, without BC7, picks DXT1 for such a picture whose pixels are all opaque
-  (`dds_convert`'s codec choice), which only a full decode tells, too slow for a check. So
-  before a compile it counts as DXT5, the most it can take, and after one its real size is
-  shown. A `.7z` export, read shallowly, has no VRAM size until its deep check. One set of thresholds
+  (`dds_convert`'s codec choice), which only a full decode tells, too slow for a check. So it
+  counts as DXT5, the most it can take, until a compile started from the window has converted
+  it, and then takes the size of the texture made of it. The window remembers those sizes by
+  each picture's content until the app closes, so a picture changed since counts as DXT5 again.
+  A `.7z` export, read shallowly, has no VRAM size until its deep check. One set of thresholds
   serves both units, because today's exports ship DDS textures, whose VRAM size equals their
   payload on disk (the census: VRAM over disk 1.00 to 1.01 on 75 exports).
 - **Sort**, in either colouring: Folder order, Errors first (an Error, then a Warning, then
@@ -311,31 +313,67 @@ second click would act on a name or a marker already gone.
   nothing is renamed, so an archive's finding has no button. These fixes widen the precedent
   of the GUI renaming in an export, which the untagged row's **Full**/**Midcup** buttons set.
 - **An old export offers its upgrade.** A row red with `export_layout_old` or
-  `player_layout_proto` carries an **Upgrade** button: the shell switches to the Export
-  upgrader with the export as its input (a tool switch with an argument, as the Refs arranger's
-  handoff). After a clean upgrade, the upgrader asks once whether to move the old export into a
-  sibling `old exports/` folder, so its red row goes. If that is declined, the old export stays
-  where it is. The upgrader's "Move to exports and compile" (`plans/export_upgrader.md` "GUI")
-  is the handoff back.
+  `player_layout_proto` carries an **Upgrade** button. It moves the export into the `old_exports`
+  folder beside the app, created when missing, and switches to the Export upgrader, which lists
+  that folder. Like the other buttons that change the exports folder, it is greyed while its row is
+  being checked or a compile runs. A move that is refused (the name already in `old_exports`,
+  the exports folder on another drive) leaves the export where it is, writes the reason as a
+  line in the log and switches to no tool.
+
+  The upgrader is not given the export as its input, because its window takes no path: it upgrades
+  what `old_exports` holds (`plans/export_upgrader.md` "GUI"). Moved there, the export leaves the
+  Compiler's grid at once, and cannot stand in the way of its upgraded copy, which may have the
+  same name.
+  **Move to exports** on the upgrader's side is the same move the other way.
 - **The empty grid.** An exports folder with no export (`no_exports_found`) shows, in the
   grid's place, the folder's path, an **Open exports folder** button and a line saying an
   export can be dropped here. A folder, `.zip` or `.7z` dropped anywhere on the grid is copied
   into the exports folder (refused, naming it, when that name exists) and checked like any new
-  export; the drop works on a filled grid too.
-- **Compile one export, or a chosen few.** A row's context menu has **Compile only this
-  export**, the CLI's `--export` from the grid, in the current output mode.
+  export; the drop works on a filled grid too, whose area is outlined while something is dragged
+  over it. A dropped file of another type is refused, and so is a folder the exports folder is in,
+  which would be copied into itself without end.
+
+  The copy runs on a thread of its own, one export after another, because a large export takes
+  seconds. Meanwhile the strip reads `Copying <name>…`, unless a compile's own line is there. Its
+  end is a notice: copied, or failed with the system's reason.
+
+  While it is copied, the export stands in the exports folder under its name with `.copying` after it,
+  which neither the check nor a compile takes for an export, and is renamed once whole. Copied under its own name, a
+  compile started meanwhile would build half of it without a word. A copy the app's closing cuts short leaves that
+  folder or file, and the next drop of the same export clears it.
+
+  Windows lets nothing be dropped on a program that runs as administrator, so in a window
+  restarted for a compile the drop does nothing.
+- **Compile one export, or a chosen few.** A right-click on a row's label opens a menu
+  with **Open folder** and **Compile only this export**, which is the CLI's `--export` from the
+  grid, in the current output mode. The compile is greyed on a row whose export a compile skips
+  whole, while a run is in flight, and while the Compile button is disabled, with that button's
+  tooltip. When it first has to restart the app as administrator, the new window compiles that
+  export alone too: compiling them all would install what the member did not ask for.
 
   A **compile column** of checkboxes at the start of each row, ticked by default, picks the
-  exports the next Compile takes. It is this run's selection only: it is written nowhere, and
-  every row is ticked again on the next start. An unticked row is greyed and skipped as if
-  absent. The column is hidden by default, shown and hidden by a toggle in the Compile
-  button's dropdown. While it is hidden, every row is compiled. It is not the `NO_USE` marker,
-  because a checkbox that wrote into the export would change files on a click meant for one
-  run.
+  exports the next compiles take, the one `quick_compile.bat` starts included. An unticked row
+  is greyed as a disabled one is, counts among the skipped in the strip, and is left out of the
+  Sizes total. A row whose export a compile skips whole has no box: its own button or colour
+  already says what it needs. While no box is ticked, Compile is disabled with the tooltip
+  `No export is ticked`, because a compile given no export takes them all. A compile that leaves
+  some out takes the others the grid shows, so an export copied in since the last check waits
+  for the next one.
+
+  The column is hidden by default, shown and hidden from the Compile button's dropdown. The
+  ticks are written nowhere: hiding the column ticks every row again, and so does the next
+  start. A compile that first restarts the app as administrator keeps its exports, and the new
+  window's column is hidden. A quick compile that leaves some out goes on there as an ordinary
+  one, whose window stays open at its end. The column is not the `NO_USE` marker, because a
+  checkbox that wrote into the export would change files on a click meant for one run.
+
+  With the column shown, a clashing archive's **Move to unused** ends a little past the edge of
+  the default window, and the grid scrolls sideways to it. Every other button fits. The
+  columns are not narrowed for that one case.
 - **Save findings open the Save editor at their fix.** `savefile_missing` (the patch written,
   no save to write it into) carries **Apply in Save editor**: the shell switches to the Save
-  editor with that patch loaded and its apply action ready, the member picking the save. It is
-  the tool switch with an argument the Upgrade button uses. The save is written by the Save
+  editor with that patch loaded and its apply action ready, the member picking the save. It
+  needs a tool switch that carries an argument, the patch's path. The save is written by the Save
   editor's own apply, the one save-writing path (`savefile_player_not_stripped` goes with the
   stripped route, worklog 8.36c).
 
@@ -356,7 +394,7 @@ second click would act on a name or a marker already gone.
   Where two exports clash (`duplicate_aesthetics_export`, `multiple_ref_exports`, which skip
   every export involved), each clashing folder export's row offers **Disable** (writing its
   `NO_USE` marker). An archive offers **Move to unused** instead, a move into the exports
-  folder's `unused/`, since no marker can be written inside it. `unused/` is not `old exports/`,
+  folder's `unused/`, since no marker can be written inside it. `unused/` is not `old_exports`,
   which is for exports in the old format. The discovery skips a folder of that name, or it would
   be read as an export of a team called `unused`. Disabling one export clears the clash and the
   other compiles.
@@ -428,8 +466,17 @@ describing the install the window opened on.
   decompressing it whole into one buffer, so its deep check costs its whole unpacked size in
   memory. A `.7z` therefore gets a shallow check first: its entry table alone (file names,
   sizes, structure), read without decompressing, which catches naming, nesting and file-type
-  issues in milliseconds. Its content-dependent checks (roster syntax, config parsing) wait,
-  and the parse result records the roster as *unread* rather than missing.
+  issues in milliseconds. Everything that needs a file's contents (config parsing, the models, the
+  textures) waits for the deep check.
+
+  An archive with a roster file (`players.txt`, or a referee export's `refs.txt`) gets no shallow
+  check: only that file says which player each folder is, and reading it means unpacking the
+  archive. Its row stays in the Checking colours until its deep check. Such
+  archives are too rare for a state of their own: the team exports we have number their player
+  folders and hold no such file, and a run compiles one referee export at most.
+
+  A shallow result never takes the place of a deep one: while an archive already checked is
+  checked again, its row keeps its cells in the Checking colours, as a folder's does.
 
   Its deep check comes once every folder and `.zip` export has been checked, one `.7z` at a
   time, each when its unpacked size fits the memory budget the compile uses (the compile's own
@@ -438,8 +485,9 @@ describing the install the window opened on.
   checked in one to two seconds, against holding every archive's contents for as long as the
   view is open.
 
-  **Shallow-passed cells are blue instead of purple** until the deep check replaces their
-  result, indicating the export may still contain issues that only a deep check would find.
+  **Cells with only a shallow check are blue instead of purple**, since the export may still have
+  issues that only its deep check would find. They stay blue, the row's buttons and ID field usable,
+  until the deep check replaces them.
 - **Compile-start deep check for `.7z` exports**: a `.7z` whose deep check has not run yet when
   Compile is pressed gets it then, before the process-or-skip decision. Its solid data is
   decompressed into an archive-owned buffer, never extracted into a mutable filesystem tree.
@@ -475,6 +523,12 @@ describing the install the window opened on.
 - **Discard-and-re-read**: a checked export's row is kept, never its contents; the compile
   re-reads them from disk (predictable memory use, consistent with the memory budget). Deep checks acquire from the same memory budget as compilation, so a first launch over a
   large exports folder cannot OOM any more than a compile can.
+
+  A `.7z`'s pictures are the one thing kept: its logo, its portraits and its kits' main textures. Reading one from the
+  solid archive later would decompress it whole again, for a window a member opens by moving the pointer over a cell.
+  So the deep check reads them while it holds the archive decompressed, scales each to at most 256 pixels on its
+  longer side, as the window's other pictures are, and puts them in the row. They live and go with it. An export
+  with 23 portraits, 10 kits and a logo keeps at most 9 MB.
 
 ---
 

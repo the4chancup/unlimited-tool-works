@@ -416,7 +416,8 @@ pub struct KeySpec {
     /// How the TOML value maps to the stored `u8`.
     pub kind: Kind,
     /// The range comment the template emits after the key, verbatim from the
-    /// spec block.
+    /// spec block. `star_rating` alone has another in a `settings.toml`
+    /// (`document::SETTINGS_STAR_COMMENT`), and this one in a Team TOML.
     pub(crate) comment: &'static str,
     /// The stored value an absent key applies: the template's shown value (a
     /// physique `0` stores 7, a 1-based motion `1` stores 0, a label its

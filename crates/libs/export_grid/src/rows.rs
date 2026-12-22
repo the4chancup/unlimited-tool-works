@@ -9,6 +9,9 @@ pub struct Row {
     /// Compiler's: the export's folder or archive name), so a pinned cell stays pinned when the
     /// rows are made again.
     pub key: String,
+    /// The row's checkbox, ticked or not, in a grid with that column
+    /// ([`Columns::tick_tooltip`]); `None` for a row with no box.
+    pub tick: Option<bool>,
     /// The label at the row's left. Its text is the team's name; its state and findings are
     /// the export's own: about the export as a whole, and about what has no cell of its own.
     pub label: Cell,
@@ -19,10 +22,10 @@ pub struct Row {
     /// The buttons in the last column ([`Columns::last_title`]), left to right on the row's
     /// first line: what the member can do about the whole export.
     pub actions: Vec<GridButton>,
-    /// The export is left out of the tool's run (a disabled one, in the Compiler). Its label
-    /// and cells are drawn flat grey with no ring, dashed edge or kit icon, in both
-    /// colourings and while a check runs, and their windows' state line reads
-    /// [`StateWords::off`].
+    /// The export is left out of the tool's run (in the Compiler, a disabled one, or one whose
+    /// box is unticked). Its label and cells are drawn flat grey with no ring, dashed edge or
+    /// kit icon, in both colourings and while a check runs, and their windows' state line
+    /// reads [`StateWords::off`].
     pub off: bool,
     /// The export's findings, one line each, as the tool's log shows them (headed by the
     /// row's label): what the label's Copy messages puts on the clipboard.
@@ -107,6 +110,9 @@ pub struct Line {
 /// The columns every line of a grid shares, and their titles.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Columns {
+    /// The tooltip of the rows' checkboxes ([`Row::tick`]), which stand in an untitled column
+    /// left of the label; `None` for a grid without that column, whatever its rows hold.
+    pub tick_tooltip: Option<&'static str>,
     /// The ID column's title; `None` for a grid with no ID column.
     pub id_title: Option<&'static str>,
     /// Whether a column for the lines' names stands between the ID and the first vertical line.

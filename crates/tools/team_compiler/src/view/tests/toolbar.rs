@@ -38,6 +38,7 @@ fn listed_rows(count: usize) -> Vec<Row> {
                     ],
                 }]),
                 actions: Vec::new(),
+                tick: None,
                 off: false,
                 log_lines: Vec::new(),
             }
@@ -120,6 +121,7 @@ fn the_summary_counts_rows_by_the_findings_of_their_labels_and_cells() {
         id: Some(IdCell::Missing { tooltip: None }),
         body: RowBody::Lines(Vec::new()),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     });
@@ -307,6 +309,8 @@ fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
             line,
             " — ",
             "2 exports",
+            " · ",
+            "1 skipped",
             " · ",
             "1 with errors",
             " · ",

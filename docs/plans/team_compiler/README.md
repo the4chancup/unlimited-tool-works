@@ -208,7 +208,13 @@ TC-GUI-04  GIVEN an exports folder holding a plain-folder export with players 01
                 warning or error, and the .zip row's cells the same; the .7z's cells are partial-ok (blue) or
                 partial-error from its entry table alone, nothing decompressed, until the folder
                 and the .zip are checked, then end as their deep check ends, the .7z's buffer
-                released after it; GIVEN a Midcup export with a full-body player, whose team has
+                released after it; GIVEN the .7z holds a players.txt THEN its row stays in the
+                Checking colours until its deep check; WHEN every export is checked again THEN
+                the cells the .7z's deep check gave stay, in the Checking colours, until the next
+                one ends; GIVEN the .7z's team is not on the teams list THEN its label shows
+                team_name_unknown and its other cells are blocked before its deep check; GIVEN a
+                disabled .7z beside another THEN its row does not wait for the other's deep
+                check; GIVEN a Midcup export with a full-body player, whose team has
                 a kit that the installed CPKs hold no config for THEN its row shows the Warning
                 kit_config_fpc_unpatched
 TC-GUI-05  GIVEN the view open on an exports folder
@@ -235,9 +241,10 @@ TC-GUI-06  GIVEN the view open on two checked exports
                 refused, or another is asked for before it has listed the folder, THEN the next
                 one checks every export too; WHEN a check has some exports left to check THEN the
                 rows it has checked show their results, the others staying in the Checking
-                colours; WHEN a file of an export changes at that point THEN the next check reads
-                it and the ones left, the other rows staying; WHEN a check finds no export changed
-                THEN every row stays as it is
+                colours, or a .7z in the blue of its shallow check (TC-GUI-04); WHEN a file of an
+                export changes at that point THEN the next check reads it and the ones left, the
+                other rows staying; WHEN a check finds no export changed THEN every row stays as
+                it is
 TC-GUI-07  GIVEN an export whose team is not on the teams list
            WHEN the view draws its row
            THEN the ID cell is red and editable; typing an ID in 701-920 and Enter writes it to
@@ -284,6 +291,47 @@ TC-GUI-41  GIVEN two exports of one team, a folder and a .zip; and two folder ex
                 export gone since the check, a file where unused/ goes) THEN the log gives the
                 path and the system's reason, and no check starts; while a row is being checked,
                 or a compile runs, its button is greyed
+TC-GUI-44  GIVEN the view open on two checked exports, Test output picked
+           WHEN the label of one is right-clicked and Compile only this export clicked
+           THEN the output holds that export's files and none of the other's, whose cells keep
+                their check's colours; the menu's Open folder opens the export's folder, or the
+                folder holding its archive; no detail window opens on the label while its menu is
+                open; Compile only this export is greyed on an untagged, old, disabled or clashing
+                export's row, while a run is in flight, and while the Compile button is disabled,
+                its tooltip then the button's; GIVEN a game folder that needs administrator
+                rights and the Compile mode picked THEN the window the restart opens compiles that
+                export alone, and so does this one when the prompt is declined
+TC-GUI-47  GIVEN an exports folder with no export
+           WHEN the check has listed it
+           THEN the grid's place shows "No exports found", the folder's path, the drop's invitation and Open
+                exports folder, which opens it; WHEN a folder export and a .7z are dropped on the view THEN each
+                is copied into the exports folder, its files the same, the strip naming the one being copied, a
+                notice saying it was, and its row appears and is checked; the exports dropped are still where they
+                were; GIVEN exports in the grid THEN a drop does the same; WHEN a name the folder already holds is
+                dropped THEN nothing is copied and a notice names it, and the same for a .txt; WHEN the copy
+                fails THEN a notice says why and nothing of it is left; WHEN a compile runs or a check is made
+                while an export is being copied THEN neither takes it
+TC-GUI-46  GIVEN an export in the old layout, a folder or a .zip, and no old_exports folder beside the app
+           WHEN Upgrade on its row is clicked
+           THEN the export is in old_exports, created for it, its row leaves the grid and the Export
+                upgrader is the tool shown; GIVEN old_exports already holding an export of that
+                name THEN nothing is moved, the log names it and the Compiler stays the tool shown;
+                GIVEN a referee export whose player folders hold face/ or boots/ folders THEN its
+                row offers Upgrade too; while the row is being checked, or a compile runs, the
+                button is greyed
+TC-GUI-45  GIVEN three checked exports, one of them disabled
+           WHEN Show the compile column is picked in the Compile button's menu
+           THEN the two others' rows start with a ticked box and the disabled one's with none, as
+                any row whose export a compile would skip whole;
+                WHEN one is unticked THEN its row is greyed as the disabled one's is, the strip
+                counts it among the skipped, and the next compile leaves it out and takes the
+                others, an archive not checked yet among them; so does the compile
+                quick_compile.bat starts, while one carried through a restart as administrator
+                takes the exports it was asked for; WHEN both are unticked THEN Compile is
+                disabled, its tooltip "No export is ticked"; WHEN the column is hidden THEN the
+                next compile takes both, and shown again its boxes are all ticked; GIVEN one unticked WHEN a
+                second export of its team is copied in THEN neither has a box, and neither is
+                greyed; WHEN that one is taken away THEN the first is unticked again
 TC-GUI-09  GIVEN a cell with findings and no cell pinned
            WHEN the pointer rests on it
            THEN the detail window opens on it, titled by the team and the cell (by the
@@ -333,8 +381,8 @@ TC-GUI-11  GIVEN the toolbar at rest
            WHEN the Compile button's arrow is clicked
            THEN the list opens above the arrow, its right edge at the arrow's, and offers
                 Compile, Compile for sideloading (disabled on PES 15 and 16), Test output,
-                Open output folder and Copy report; picking a mode relabels the main part and
-                the next main-part click runs that mode; the mode is normal again at the next
+                Show the compile column, Open output folder and Copy report; picking a mode
+                relabels the main part and the next main-part click runs that mode; the mode is normal again at the next
                 launch; GIVEN Compile for sideloading picked on PES 2017 WHEN the version
                 switches to PES 2016 THEN the pick stays, its main part disabled with its
                 tooltip, and a switch back enables it; WHEN Open output folder cannot create
@@ -382,8 +430,12 @@ TC-GUI-29  GIVEN an export holding a 1024 × 1024 PNG with an alpha channel and 
            WHEN VRAM is picked before a compile
            THEN the PNG counts as DXT5 with its mips (about 1.3 MB) and the DDS as its payload,
                 and the window says the PNG is counted as DXT5 until a compile; GIVEN the PNG's
-                pixels all opaque and a compile run THEN it counts as DXT1 (about 0.7 MB);
-                GIVEN a .7z export before its deep check THEN its cells are not measured;
+                pixels all opaque and a compile run from the window THEN it counts as DXT1
+                (about 0.7 MB) and the note is gone, as with a kit's picture that the compile
+                re-lays for the other engine; GIVEN another PNG put in its place after that
+                compile THEN it counts as DXT5 until the next one; GIVEN the export or a
+                player's folder renamed after that compile THEN its pictures keep their sizes; GIVEN a .7z
+                export before its deep check THEN its cells are not measured;
                 GIVEN Status picked WHEN VRAM is clicked THEN nothing changes, the unit
                 staying Disk; GIVEN Sizes picked WHEN VRAM is picked THEN the cells recolour
                 by the VRAM sizes
@@ -426,7 +478,9 @@ TC-GUI-31  GIVEN an export with a logo, a kit whose main texture is kit.dds, and
                 show its logo, kit texture and portraits from its listing, the Portraits/
                 file of a slot no folder backs among them; GIVEN the export as a .zip THEN the
                 boxes show the same pictures, read from the zip; GIVEN it as a .7z THEN every
-                box is empty
+                box is empty until its deep check ends, and then shows the same pictures, the
+                archive not opened again for them; GIVEN a disabled .7z THEN every box stays
+                empty
 TC-GUI-32  GIVEN a referee export holding ref_marker.dds and a logo.png, one holding
                  logo.png alone, and one holding neither; a referee's folder holding a
                  portrait.dds, and a kit folder of the export holding kit.dds
@@ -505,7 +559,8 @@ TC-GUI-38  GIVEN a game folder that needs administrator rights, and the app runn
            WHEN Compile or Compile for sideloading is clicked
            THEN Windows' permission prompt opens before any export is read; WHEN it is accepted
                 THEN the window closes and a new one, running as administrator, starts that
-                compile by itself and stays open when it ends, even with
+                compile by itself, its Compile button in that compile's mode from the first
+                frame, and stays open when it ends, even with
                 quick_compile_close_on_success set; WHEN it is declined THEN Compile compiles
                 to the output folder and Compile for sideloading starts nothing; WHEN Upgrade
                 DpFileList is clicked THEN the same prompt opens, and the upgrade's dialog
@@ -658,7 +713,9 @@ TC-SAV-23  GIVEN a /co/ export whose players each hold a model and star_rating =
                 (08); slot 09 with fpc_on, skin.dds alone and star_rating = -7; slot 10 without
                 fpc_on, skin.dds alone
            WHEN it is compiled for PES 21
-           THEN the aesthetics patch gives 71405 the star rating 0 and the other five 7
+           THEN the aesthetics patch gives 71405 the star rating 0 and the other five 7;
+           GIVEN instead slot 05's model a .model whose .mtl uses kitN/shirt.dds, or a Common/ model
+                that uses it, linked from his folder, THEN his star rating is 7 too
 ```
 
 **8.36c scope.** What exists of this is in `spec/team_compiler/README.md` "Acceptance", "The

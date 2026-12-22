@@ -343,9 +343,9 @@ fn raster_probe((width, height, _): (u32, u32, bool)) -> Probe {
 pub struct VramSize {
     /// In bytes.
     pub bytes: u64,
-    /// Whether it counts as DXT5 a picture that may compile to a DXT1: its header shows alpha,
-    /// and only a full decode tells whether every pixel is opaque.
-    pub assumed_dxt5: bool,
+    /// The picture's hash when it counts as DXT5 without knowing: its header shows alpha, and
+    /// only a full decode tells whether every pixel is opaque, which makes it a DXT1.
+    pub assumed_dxt5: Option<SourceHash>,
 }
 
 /// The size in the game's video memory of a source no WESYS wrapper holds:
@@ -368,7 +368,7 @@ pub fn vram_size(
 ) -> Result<VramSize, ConvertError> {
     let measured = |bytes| VramSize {
         bytes,
-        assumed_dxt5: false,
+        assumed_dxt5: None,
     };
     match format {
         SourceFormat::Dds => {
@@ -385,21 +385,23 @@ pub fn vram_size(
         | SourceFormat::Bmp
         | SourceFormat::WebP
         | SourceFormat::Tga
-        | SourceFormat::Tiff => {
-            let (width, height, has_alpha) = raster::header(bytes, format)?;
-            Ok(picture_vram(width, height, has_alpha, always_dxt5))
-        }
-        SourceFormat::Jxl => {
-            let (width, height, has_alpha) = jpeg_xl::header(bytes)?;
-            Ok(picture_vram(width, height, has_alpha, always_dxt5))
-        }
+        | SourceFormat::Tiff => Ok(picture_vram(
+            bytes,
+            raster::header(bytes, format)?,
+            always_dxt5,
+        )),
+        SourceFormat::Jxl => Ok(picture_vram(bytes, jpeg_xl::header(bytes)?, always_dxt5)),
     }
 }
 
-/// The VRAM size of the DDS a picture-format texture compiles to, over the full
+/// The VRAM size of the DDS the picture-format texture `bytes` compiles to, over the full
 /// mip chain `mips::chain_len` gives: a DXT5 when its header shows alpha
 /// (`has_alpha`) or it is `always_dxt5`, else a DXT1.
-fn picture_vram(width: u32, height: u32, has_alpha: bool, always_dxt5: bool) -> VramSize {
+fn picture_vram(
+    bytes: &[u8],
+    (width, height, has_alpha): (u32, u32, bool),
+    always_dxt5: bool,
+) -> VramSize {
     let block_bytes: u8 = if has_alpha || always_dxt5 { 16 } else { 8 };
     let mut total = 0u64;
     let (mut width, mut height) = (width, height);
@@ -410,7 +412,7 @@ fn picture_vram(width: u32, height: u32, has_alpha: bool, always_dxt5: bool) -> 
     }
     VramSize {
         bytes: total,
-        assumed_dxt5: has_alpha && !always_dxt5,
+        assumed_dxt5: (has_alpha && !always_dxt5).then(|| source_hash(bytes)),
     }
 }
 
@@ -3123,7 +3125,7 @@ mod tests {
                 vram_size(&bytes, format, always_dxt5).unwrap(),
                 VramSize {
                     bytes: expected,
-                    assumed_dxt5,
+                    assumed_dxt5: assumed_dxt5.then(|| source_hash(&bytes)),
                 },
                 "{format:?}, always DXT5 {always_dxt5}"
             );
@@ -3134,7 +3136,7 @@ mod tests {
     fn measured(bytes: u64) -> VramSize {
         VramSize {
             bytes,
-            assumed_dxt5: false,
+            assumed_dxt5: None,
         }
     }
 

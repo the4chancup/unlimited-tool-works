@@ -190,12 +190,9 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
   of the set. A dropped member is an absent one, a gap the set's completion fills as it fills
   any other. So the link's folder is dropped only when every member is, with
   `link_target_dropped` naming the first member, not when one of several goes.
-- **Unread metadata.** The CLI's `check` and `compile` read every small metadata file, from a
+- **Small metadata.** The CLI's `check` and `compile` read every small metadata file, from a
   solid `.7z` too (the buffer that read decompresses is released before the next archive is
-  admitted; compiling decompresses again). Only the GUI's shallow live check leaves a solid
-  archive's roster unread, and that state (a report that is neither valid nor refused) is
-  designed with live validation in Phase 8. `SmallMetadata` distinguishes a file that is absent
-  from one that was not read, so that addition changes no shape.
+  admitted; compiling decompresses again).
 - **Refused listings.** A listing `vtree` refuses (a path escaping the root, two names that fold
   to one) is a `SourceError` from `parse_listing`: there is no draft to report on, and the
   consumer reports it as a source failure naming the path (the Compiler's
@@ -546,8 +543,8 @@ pub enum ListedKind {
 /// The small files the structure pass reads, keyed by `ListedEntry::path`. The consumer reads
 /// every listed file `is_small_metadata` accepts; a failed read carries its reason
 /// (`source_read_failed`, with the disposition of what the file is: `DropExport` for a roster,
-/// `DropFile` for `notes.txt`). A listed file missing from the map was not read:
-/// Phase 3 treats it as a failed read; the GUI's shallow check gives it its own state in Phase 8.
+/// `DropFile` for `notes.txt`). A listed file missing from the map was not read, and counts as
+/// a failed read.
 pub struct SmallMetadata {
     pub files: BTreeMap<String, Result<Vec<u8>, String>>,
 }

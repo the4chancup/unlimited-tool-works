@@ -12,11 +12,13 @@ use aesthetics_export::{
     CanonicalListing, ExportCoverage, ExportIdentity, FileDescriptor, FileKind, FpcDirective,
     ModelFormat, ModelSuffix, ParsedAestheticsExport, PlayerIndex, PlayerSlot,
     ResolvedAestheticsExport, SharedKind, SmallMetadata, SourceError, ValidatedAestheticsExport,
-    ValidatedRoster, ValidationContext, common_link_name, common_link_target, is_txt_note,
-    misplaced_type, model_suffix, parse_listing, read_colors_txt,
+    ValidatedRoster, ValidationContext, ValidationIssue, ValidationReport, common_link_name,
+    common_link_target, is_small_metadata, is_txt_note, misplaced_type, model_suffix,
+    parse_listing, read_colors_txt,
 };
 use anyhow::Context;
 use dds_convert::VramSize;
+use egui::ColorImage;
 use kit_config::KitSlot;
 use pes_savefile::portrait::portrait_path;
 use pes_savefile::settings_toml::PlayerSettings;
@@ -30,11 +32,13 @@ use vtree::ScopePath;
 use crate::bins::installed::InstalledPaths;
 use crate::bins::shared_ids::SharedIds;
 use crate::bins::{KIT_COLORS, Rgb, TEAM_COLORS};
+use crate::check::live::rows::pictured_files;
 use crate::cli::RunInputs;
 use crate::deep;
 use crate::kit_variants::texture_variant_messages;
 use crate::messages::{Code, issue_message, tool_message};
 use crate::model_textures::model_texture_messages;
+use crate::picture;
 use crate::plan::collars::export_collar;
 use crate::plan::ids::{
     PlannedModelIds, assigned_shared_ids, folder_ids, shared_folders_with_no_model,
@@ -59,7 +63,8 @@ pub(crate) struct ValidationPass {
     pub(crate) sources: Vec<CheckedSource>,
 }
 
-/// One source after validation.
+/// One source after validation. [`shallow_check`] fills `source`, `messages`, `resolved` and
+/// `parsed` alone.
 pub(crate) struct CheckedSource {
     /// The source.
     pub(crate) source: ExportSource,
@@ -71,7 +76,8 @@ pub(crate) struct CheckedSource {
     /// The export as its listing parsed, before any finding dropped a part of it: the
     /// window's grid draws a dropped export's player and kit folders from it, a disabled
     /// export's and a conflicting referee export's included ([`set_aside`]). `None` for a
-    /// balls export, and for a source that could not be listed or parsed.
+    /// balls export, and for a source that could not be listed or parsed. Its `metadata` holds
+    /// no file's contents for a `.7z` set aside, nor after a [`shallow_check`].
     pub(crate) parsed: Option<ParsedAestheticsExport>,
     /// The valid colors of the export's root `colors.txt`, at most four (empty when no line
     /// gives one); `None` when the export has no such file, is a referee export, or a
@@ -93,6 +99,10 @@ pub(crate) struct CheckedSource {
     /// (`deep::ContentPass::metal_models`), which planning reads for the template environment
     /// map on PES 15-17; empty when the deep pass did not run. Read only beside `resolved`.
     pub(crate) metal_models: BTreeSet<ScopePath>,
+    /// The export paths of the model folders the deep pass found showing the team's kit
+    /// (`deep::ContentPass::shows_kit`), which planning reads for the star rating of a player
+    /// whose body is hidden; empty when the deep pass did not run. Read only beside `resolved`.
+    pub(crate) shows_kit: BTreeSet<ScopePath>,
     /// The collar the export keeps of its `Collars/` files, with the stock collar it replaces
     /// (`claim_collars`). Read only beside `resolved`.
     pub(crate) collar: Option<(FileDescriptor, u8)>,
@@ -106,9 +116,10 @@ pub(crate) struct CheckedSource {
     /// beside `resolved`.
     pub(crate) settings_refused: BTreeSet<ScopePath>,
     /// Each file the deep pass read whose bytes give a size in the game's video memory,
-    /// by its export path, with that size (`deep::ContentPass::vram`); `None`
-    /// when the deep pass did not run. Read for a dropped export too: its row's label
-    /// and cells still carry their VRAM sizes.
+    /// by its export path, with that size (`deep::ContentPass::vram`), a picture's the one
+    /// of the texture a compile made of it once one has (`RunInputs::made_sizes`); `None`
+    /// when the deep pass did not run, as in a [`shallow_check`]. Read for a dropped export
+    /// too: its row's label and cells still carry their VRAM sizes.
     pub(crate) vram: Option<BTreeMap<ScopePath, VramSize>>,
     /// What the source looked like when it was listed, which `compile` checks its tasks'
     /// reads against; `None` when routing or the listing's parse set the source aside.
@@ -117,8 +128,24 @@ pub(crate) struct CheckedSource {
     /// The source kept open from its check for its tasks: a `.7z` `keeps_archive` admits,
     /// decompressed and holding its permit, so the coordinator reads the tasks' files out of
     /// the same buffer; `None` for a folder or a `.zip` (opened cheaply by the coordinator),
-    /// for a `.7z` not kept, and under `check`, which has no tasks.
+    /// for a `.7z` not kept, and when no compile follows the check.
     pub(crate) content: Option<ContentSource>,
+    /// The pictures the grid's detail window shows of a `.7z` (`rows::pictured_files`), by the
+    /// file's `source` path; one that could not be read or decoded is not in it. `None` for a
+    /// folder or a `.zip`, whose files the window reads itself, for a `.7z` its check did not
+    /// decompress, and when the check is not the window's.
+    pub(crate) pictures: Option<BTreeMap<String, Arc<ColorImage>>>,
+}
+
+/// What a caller of the check has done with each `.7z` once it is checked.
+#[derive(Clone, Copy)]
+pub(crate) enum AfterCheck {
+    /// Let go: the `check` command.
+    LetGo,
+    /// Kept decompressed for its tasks when `keeps_archive` admits it: `compile`.
+    KeepForTasks,
+    /// Its pictures read out of it (`CheckedSource::pictures`), then let go: the window.
+    ReadPictures,
 }
 
 /// A kept kit's menu colors and menu icon number: what the kit's `UniColor.bin` entry
@@ -154,13 +181,13 @@ pub(crate) fn validation_pass(
     installed: &InstalledPaths,
     budget: &Arc<MemoryBudget>,
     pool: &rayon::ThreadPool,
-    keep_archives: bool,
+    after_check: AfterCheck,
 ) -> anyhow::Result<ValidationPass> {
     let run_messages = run_findings(inputs, &sources);
     let routed = pool.install(|| reader::route(sources));
     Ok(ValidationPass {
         run_messages,
-        sources: check_routed(inputs, installed, routed, budget, pool, keep_archives),
+        sources: check_routed(inputs, installed, routed, budget, pool, after_check),
     })
 }
 
@@ -182,10 +209,9 @@ pub(crate) fn run_findings(inputs: &RunInputs, sources: &[ExportSource]) -> Vec<
 
 /// Runs the structure pass, the deep pass and identity on each of `routed` headed for
 /// validation, on `pool`; a `.7z` export is read once for both passes, charged to `budget`, and
-/// with `keep_archives` (`compile`'s, not `check`'s) kept decompressed for its tasks when
-/// `keeps_archive` admits it. A texture `.common` link may name a texture of the team's Common
-/// output that one of the `installed` CPKs holds. The same paths say which player slots already
-/// have an installed portrait. Then come the rules that look past one export
+/// then let go or kept as `after_check` says. A texture `.common` link may name a texture of the
+/// team's Common output that one of the `installed` CPKs holds. The same paths say which player
+/// slots already have an installed portrait. Then come the rules that look past one export
 /// (`finish_sources`): the exports of one team refuse each other, and only the first of those
 /// replacing a stock collar keeps it. So a caller that gives some of the exports alone gives
 /// every export of their teams and, when one holds a collar, every export that holds one.
@@ -195,10 +221,10 @@ pub(crate) fn check_routed(
     routed: Vec<Routed>,
     budget: &Arc<MemoryBudget>,
     pool: &rayon::ThreadPool,
-    keep_archives: bool,
+    after_check: AfterCheck,
 ) -> Vec<CheckedSource> {
     let mut sources =
-        pool.install(|| check_sources(inputs, installed, routed, budget, keep_archives));
+        pool.install(|| check_sources(inputs, installed, routed, budget, after_check));
     finish_sources(&mut sources, inputs.common.pes_version.engine());
     sources
 }
@@ -277,13 +303,13 @@ fn claim_collars(sources: &mut [CheckedSource], engine: Engine) {
 
 /// Each source through `check_source` with its route, returned in discovery order: the
 /// folder and `.zip` sources in parallel, then the `.7z` sources one after another, each
-/// kept decompressed for its tasks when `keep_archives` and `keeps_archive` admit it.
+/// let go or kept as `after_check` says before the next is checked.
 fn check_sources(
     inputs: &RunInputs,
     installed: &InstalledPaths,
     routed: Vec<Routed>,
     budget: &Arc<MemoryBudget>,
-    keep_archives: bool,
+    after_check: AfterCheck,
 ) -> Vec<CheckedSource> {
     // Not one parallel iterator over every source: a `.7z`'s check waits for its whole-archive
     // permit, and a worker waiting on its own export's parallel checks takes other work. A
@@ -321,12 +347,24 @@ fn check_sources(
     for (position, (index, routed)) in in_turn.into_iter().enumerate() {
         let mut outcome = check_source(inputs, installed, routed, budget);
         let held = outcome.content.as_ref().map_or(0, ContentSource::held);
-        let others = largest_other(&sizes, position);
-        // An export a finding dropped has no task to read the archive for.
-        if keep_archives
-            && outcome.resolved.is_some()
-            && keeps_archive(held, kept, budget.cap(), others)
-        {
+        let keep = match after_check {
+            AfterCheck::LetGo => false,
+            AfterCheck::KeepForTasks => {
+                let others = largest_other(&sizes, position);
+                // An export a finding dropped has no task to read the archive for.
+                outcome.resolved.is_some() && keeps_archive(held, kept, budget.cap(), others)
+            }
+            AfterCheck::ReadPictures => {
+                // Read here, since the archive is let go before `finish_sources` can refuse the
+                // export. One the check read nothing of holds no bytes, and is not decompressed
+                // for its pictures alone.
+                if let Some(content) = outcome.content.as_ref().filter(|_| held > 0) {
+                    outcome.pictures = Some(read_pictures(&outcome, content));
+                }
+                false
+            }
+        };
+        if keep {
             kept += held;
         } else {
             outcome.content = None;
@@ -335,6 +373,31 @@ fn check_sources(
     }
     checked.sort_by_key(|(index, _)| *index);
     checked.into_iter().map(|(_, checked)| checked).collect()
+}
+
+/// The pictures the boxes of `checked`'s row name (`pictured_files`), read out of `content` and
+/// decoded in parallel, by the file's `source` path. One that cannot be read or decoded is left
+/// out.
+fn read_pictures(
+    checked: &CheckedSource,
+    content: &ContentSource,
+) -> BTreeMap<String, Arc<ColorImage>> {
+    pictured_files(checked)
+        .into_par_iter()
+        .filter_map(|path| {
+            let image = content
+                .read(&path)
+                .map_err(|failure| anyhow::anyhow!(failure.error))
+                .and_then(|bytes| picture::image(&path, &bytes));
+            match image {
+                Ok(image) => Some((path, Arc::new(image))),
+                Err(error) => {
+                    log::debug!("{}: {path}: {error:#}", checked.source.file_name);
+                    None
+                }
+            }
+        })
+        .collect()
 }
 
 /// Whether `compile` keeps a solid `.7z` export of `size` decompressed bytes from its check to
@@ -376,7 +439,7 @@ fn largest_other(sizes: &[usize], index: usize) -> usize {
 /// One source through its route, the structure pass, the deep pass and identity. The small
 /// metadata and the deep pass's files are read through one `ContentSource`, so a `.7z` is
 /// decompressed once for both passes, under one permit; a `.7z`'s source comes back in
-/// `content` for the caller to keep for its tasks or let go.
+/// `content` for the caller to read its pictures from, keep for its tasks or let go.
 fn check_source(
     inputs: &RunInputs,
     installed: &InstalledPaths,
@@ -425,23 +488,16 @@ fn check_source(
             );
         }
     };
-    let strict = inputs.settings.strict_file_type_check;
-    let team_id = team_id(inputs, &parsed);
-    // Computed once: the structure pass's texture links, the deep pass's `.mtl` paths and the
-    // FMDL texture check all look in them.
-    let installed_stems = installed_common_stems(inputs, installed, team_id);
-    let context = ValidationContext {
-        version: inputs.common.pes_version,
-        strict_file_type_check: strict,
-        pass_through: inputs.settings.pass_through,
-        installed_common_textures: installed_link_textures(inputs, installed_stems.as_ref()),
-        installed_portrait_slots: installed_portrait_slots(inputs, installed, team_id),
-    };
-    let mut report = parsed.validate(&context);
+    let StructurePass {
+        mut report,
+        context,
+        installed_stems,
+    } = structure_pass(inputs, installed, parsed);
     // The deep pass reads only what the structure pass kept; its findings derive the report
     // again, so they drop, cascade and pass through as the structure pass's own do.
     let mut hand_weighted = BTreeSet::new();
     let mut metal_models = BTreeSet::new();
+    let mut shows_kit = BTreeSet::new();
     let mut settings = BTreeMap::new();
     let mut settings_refused = BTreeSet::new();
     let mut vram = None;
@@ -456,9 +512,10 @@ fn check_source(
         );
         hand_weighted = pass.hand_weighted;
         metal_models = pass.metal_models;
+        shows_kit = pass.shows_kit;
         settings = pass.settings;
         settings_refused = pass.settings_refused;
-        vram = Some(pass.vram);
+        vram = Some(inputs.made_sizes.settled(pass.vram));
         used_textures = pass.used_textures;
         if !pass.findings.is_empty() {
             report = report.with_content_findings(pass.findings, &context);
@@ -478,98 +535,80 @@ fn check_source(
         .map(|validated| kit_menus(validated, &content))
         .unwrap_or_default();
     // Nothing past the deep pass reads the source. A folder or a zip is let go now: its tasks
-    // open it again cheaply. A `.7z` is returned for the caller to keep for its tasks or let
-    // go, which holds its buffer and permit through identity too, a few microseconds.
+    // open it again cheaply. A `.7z` is returned for the caller, which holds its buffer and
+    // permit through identity too, a few microseconds.
     let content = match source.kind {
         SourceKind::SevenZ => Some(content),
         SourceKind::Folder | SourceKind::Zip => None,
     };
-    let mut messages: Vec<Message> = report
-        .issues
-        .iter()
-        .map(|issue| issue_message(issue, source.export_id, strict))
-        .collect();
+    let (mut messages, identified) =
+        issues_and_identity(inputs, &report.issues, report.validated, source.export_id);
     let (version, export_id) = (inputs.common.pes_version, source.export_id);
-    // `None` means an issue dropped the export, and that issue is already among the messages.
-    let resolved = report.validated.and_then(|validated| {
-        match validated.resolve_identity(&inputs.teams_list) {
-            Ok(resolved) => {
-                messages.push(identified_message(export.clone(), &resolved.identity));
-                messages.extend(kit_colors_messages(&resolved, &kit_menus, export_id));
-                messages.extend(model_name_messages(
-                    &resolved,
-                    version,
-                    export_id,
-                    &hand_weighted,
-                ));
-                messages.extend(model_texture_messages(
-                    &resolved,
-                    version,
-                    export_id,
-                    &hand_weighted,
-                    &used_textures,
-                    installed_stems.as_ref(),
-                ));
-                messages.extend(texture_variant_messages(
-                    &resolved,
-                    version,
-                    export_id,
-                    &hand_weighted,
-                ));
-                messages.extend(no_model_messages(
-                    &resolved,
-                    version,
-                    export_id,
-                    &hand_weighted,
-                ));
-                messages.extend(settings_id_messages(
-                    &resolved,
-                    version,
-                    export_id,
-                    &settings,
-                    &hand_weighted,
-                ));
-                messages.extend(fpc_settings_messages(
-                    &resolved,
-                    version,
-                    export_id,
-                    &mut settings,
-                    &hand_weighted,
-                    inputs.hide_ids,
-                ));
-                messages.extend(settings_name_messages(
-                    &resolved, version, export_id, &settings,
-                ));
-                // The team's shared-IDs record the installed CPKs hold, which a `Midcup`
-                // export's folders keep their IDs from and its `shared_ids_unrecorded` reads.
-                let record = match &resolved.identity {
-                    ExportIdentity::Team { id, .. } => installed.shared_ids(id.get()),
-                    ExportIdentity::Referees => None,
-                };
-                let exhausted = pool_messages(&resolved, version, &export, &hand_weighted, record);
-                if exhausted.is_empty() {
-                    messages.extend(unrecorded_message(
-                        &resolved,
-                        version,
-                        &export,
-                        &hand_weighted,
-                        record,
-                    ));
-                    Some(resolved)
-                } else {
-                    messages.extend(exhausted);
-                    None
-                }
-            }
-            Err(error) => {
-                messages.push(tool_message(
-                    Code::TeamNameUnknown,
-                    export.clone(),
-                    Disposition::DropExport,
-                    vec![("team_name", error.team_name.as_str().to_owned())],
-                ));
-                None
-            }
+    let resolved = identified.and_then(|resolved| {
+        messages.extend(kit_colors_messages(&resolved, &kit_menus, export_id));
+        messages.extend(model_name_messages(
+            &resolved,
+            version,
+            export_id,
+            &hand_weighted,
+        ));
+        messages.extend(model_texture_messages(
+            &resolved,
+            version,
+            export_id,
+            &hand_weighted,
+            &used_textures,
+            installed_stems.as_ref(),
+        ));
+        messages.extend(texture_variant_messages(
+            &resolved,
+            version,
+            export_id,
+            &hand_weighted,
+        ));
+        messages.extend(no_model_messages(
+            &resolved,
+            version,
+            export_id,
+            &hand_weighted,
+        ));
+        messages.extend(settings_id_messages(
+            &resolved,
+            version,
+            export_id,
+            &settings,
+            &hand_weighted,
+        ));
+        messages.extend(fpc_settings_messages(
+            &resolved,
+            version,
+            export_id,
+            &mut settings,
+            &hand_weighted,
+            inputs.hide_ids,
+        ));
+        messages.extend(settings_name_messages(
+            &resolved, version, export_id, &settings,
+        ));
+        // The team's shared-IDs record the installed CPKs hold, which a `Midcup`
+        // export's folders keep their IDs from and its `shared_ids_unrecorded` reads.
+        let record = match &resolved.identity {
+            ExportIdentity::Team { id, .. } => installed.shared_ids(id.get()),
+            ExportIdentity::Referees => None,
+        };
+        let exhausted = pool_messages(&resolved, version, &export, &hand_weighted, record);
+        if exhausted.is_empty() {
+            messages.extend(unrecorded_message(
+                &resolved,
+                version,
+                &export,
+                &hand_weighted,
+                record,
+            ));
+            Some(resolved)
+        } else {
+            messages.extend(exhausted);
+            None
         }
     });
     CheckedSource {
@@ -582,13 +621,119 @@ fn check_source(
         notes,
         hand_weighted,
         metal_models,
+        shows_kit,
         collar: None,
         settings,
         settings_refused,
         vram,
         revision,
         content,
+        pictures: None,
     }
+}
+
+/// What the structure pass gives.
+struct StructurePass {
+    report: ValidationReport,
+    /// What the pass was run with, to derive the report again from the deep pass's findings.
+    context: ValidationContext,
+    /// `installed_common_stems` for the export's team: computed once, since the pass's texture
+    /// links, the deep pass's `.mtl` paths and the FMDL texture check all look in them.
+    installed_stems: Option<BTreeSet<String>>,
+}
+
+/// The structure pass over `parsed`, which reads no file of the export.
+fn structure_pass(
+    inputs: &RunInputs,
+    installed: &InstalledPaths,
+    parsed: ParsedAestheticsExport,
+) -> StructurePass {
+    let team_id = team_id(inputs, &parsed);
+    let installed_stems = installed_common_stems(inputs, installed, team_id);
+    let context = ValidationContext {
+        version: inputs.common.pes_version,
+        strict_file_type_check: inputs.settings.strict_file_type_check,
+        pass_through: inputs.settings.pass_through,
+        installed_common_textures: installed_link_textures(inputs, installed_stems.as_ref()),
+        installed_portrait_slots: installed_portrait_slots(inputs, installed, team_id),
+    };
+    StructurePass {
+        report: parsed.validate(&context),
+        context,
+        installed_stems,
+    }
+}
+
+/// The messages of `issues`, then the one the identity of `validated` gives:
+/// `export_identified`, with the export resolved, or `team_name_unknown`. There is neither when
+/// an issue dropped the export (`validated` is `None`), and that issue is among the messages.
+fn issues_and_identity(
+    inputs: &RunInputs,
+    issues: &[ValidationIssue],
+    validated: Option<ValidatedAestheticsExport>,
+    export_id: ExportId,
+) -> (Vec<Message>, Option<ResolvedAestheticsExport>) {
+    let strict = inputs.settings.strict_file_type_check;
+    let export = Scope::Export { export_id };
+    let mut messages: Vec<Message> = issues
+        .iter()
+        .map(|issue| issue_message(issue, export_id, strict))
+        .collect();
+    let Some(validated) = validated else {
+        return (messages, None);
+    };
+    match validated.resolve_identity(&inputs.teams_list) {
+        Ok(resolved) => {
+            messages.push(identified_message(export, &resolved.identity));
+            (messages, Some(resolved))
+        }
+        Err(error) => {
+            messages.push(tool_message(
+                Code::TeamNameUnknown,
+                export,
+                Disposition::DropExport,
+                vec![("team_name", error.team_name.as_str().to_owned())],
+            ));
+            (messages, None)
+        }
+    }
+}
+
+/// The check of `routed` from its listing alone: the structure pass and the identity, with no
+/// file of the export opened. The window shows it for a `.7z` until `check_routed` has
+/// decompressed the archive. `None` for an export not headed for validation, for a listing that
+/// does not parse, and for an export with a roster file, since only that file says which player
+/// each folder is.
+pub(crate) fn shallow_check(
+    inputs: &RunInputs,
+    installed: &InstalledPaths,
+    routed: &Routed,
+) -> Option<CheckedSource> {
+    let Route::Validate { listing, .. } = &routed.route else {
+        return None;
+    };
+    // Given as empty files, not left out: a file left out is reported as one that cannot be
+    // read, and an empty `notes.txt` is not reported.
+    let files = listing
+        .entries
+        .iter()
+        .filter(|entry| is_small_metadata(&entry.path))
+        .map(|entry| (entry.path.clone(), Ok(Vec::new())))
+        .collect();
+    let parsed = parse_listing(listing.clone(), SmallMetadata { files }).ok()?;
+    if parsed.raw_roster.is_some() {
+        return None;
+    }
+    let report = structure_pass(inputs, installed, parsed).report;
+    let export_id = routed.source.export_id;
+    let (messages, resolved) =
+        issues_and_identity(inputs, &report.issues, report.validated, export_id);
+    Some(CheckedSource {
+        messages,
+        resolved,
+        parsed: Some(report.parsed),
+        ..unfilled(routed.source.clone())
+    })
 }
 
 /// `source` skipped whole, with `code` and its `context` as its one finding: the catalog
@@ -602,8 +747,16 @@ fn skipped(
         export_id: source.export_id,
     };
     CheckedSource {
-        source,
         messages: vec![tool_message(code, export, Disposition::DropExport, context)],
+        ..unfilled(source)
+    }
+}
+
+/// `source` with no finding and nothing read of it.
+fn unfilled(source: ExportSource) -> CheckedSource {
+    CheckedSource {
+        source,
+        messages: Vec::new(),
         resolved: None,
         parsed: None,
         team_colors: None,
@@ -611,12 +764,14 @@ fn skipped(
         notes: None,
         hand_weighted: BTreeSet::new(),
         metal_models: BTreeSet::new(),
+        shows_kit: BTreeSet::new(),
         collar: None,
         settings: BTreeMap::new(),
         settings_refused: BTreeSet::new(),
         vram: None,
         revision: None,
         content: None,
+        pictures: None,
     }
 }
 
@@ -2211,12 +2366,14 @@ mod tests {
             notes: None,
             hand_weighted: BTreeSet::new(),
             metal_models: BTreeSet::new(),
+            shows_kit: BTreeSet::new(),
             collar: None,
             settings: BTreeMap::new(),
             settings_refused: BTreeSet::new(),
             vram: None,
             revision: None,
             content: None,
+            pictures: None,
         }
     }
 
@@ -2278,12 +2435,14 @@ mod tests {
             notes: None,
             hand_weighted: BTreeSet::new(),
             metal_models: BTreeSet::new(),
+            shows_kit: BTreeSet::new(),
             collar: None,
             settings: BTreeMap::new(),
             settings_refused: BTreeSet::new(),
             vram: None,
             revision: None,
             content: None,
+            pictures: None,
         }
     }
 
@@ -2407,22 +2566,22 @@ mod tests {
         assert!(!keeps_archive(1, 0, cap, 9 * GIB));
     }
 
-    /// The validation pass over the `.7z` fixtures `co Midcup Spring.7z` and `egg Midcup
-    /// Tracer.7z` on a budget of `cap` bytes, with `keep_archives`: each source's file name and
-    /// the bytes its kept content holds, `None` when none is kept.
-    fn seven_z_pass(
+    /// The validation pass over `archives`, each a `.7z` fixture and the name it is copied
+    /// under, on a budget of `cap` bytes, with `after_check`: the sources it gives.
+    fn seven_z_sources(
         scratch_name: &str,
+        archives: &[(&str, &str)],
         cap: usize,
-        keep_archives: bool,
-    ) -> Vec<(String, Option<usize>)> {
+        after_check: AfterCheck,
+    ) -> Vec<CheckedSource> {
         let temp = scratch(scratch_name);
         let root = temp.path();
         let exports = root.join("exports");
         std::fs::create_dir_all(&exports).unwrap();
         let fixtures =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources");
-        for name in ["co Midcup Spring.7z", "egg Midcup Tracer.7z"] {
-            std::fs::copy(fixtures.join(name), exports.join(name)).unwrap();
+        for (fixture, name) in archives {
+            std::fs::copy(fixtures.join(fixture), exports.join(name)).unwrap();
         }
         let inputs = RunInputs {
             settings: crate::settings::TeamCompilerSettings::default(),
@@ -2432,6 +2591,7 @@ mod tests {
             exports_root: exports.clone(),
             exports: Vec::new(),
             timestamps: false,
+            made_sizes: Arc::default(),
         };
         let sources = reader::discover(&exports, &[]).unwrap().sources;
         let pool = rayon::ThreadPoolBuilder::new()
@@ -2439,18 +2599,21 @@ mod tests {
             .build()
             .unwrap();
         let budget = MemoryBudget::new(cap);
+        let installed = InstalledPaths::Unknown;
+        validation_pass(&inputs, sources, &installed, &budget, &pool, after_check)
+            .unwrap()
+            .sources
+    }
 
-        let pass = validation_pass(
-            &inputs,
-            sources,
-            &InstalledPaths::Unknown,
-            &budget,
-            &pool,
-            keep_archives,
-        )
-        .unwrap();
-
-        pass.sources
+    /// `seven_z_sources` over the fixtures `co Midcup Spring.7z` and `egg Midcup Tracer.7z`:
+    /// each source's file name and the bytes its kept content holds, `None` when none is kept.
+    fn seven_z_pass(
+        scratch_name: &str,
+        cap: usize,
+        after_check: AfterCheck,
+    ) -> Vec<(String, Option<usize>)> {
+        let archives = ["co Midcup Spring.7z", "egg Midcup Tracer.7z"].map(|name| (name, name));
+        seven_z_sources(scratch_name, &archives, cap, after_check)
             .into_iter()
             .map(|checked| {
                 let held = checked.content.as_ref().map(ContentSource::held);
@@ -2464,14 +2627,14 @@ mod tests {
         // The archives decompress to 201,339 and 365,975 bytes, 567,314 kept in all: far under
         // an eighth of the cap, and the cap less the floor leaves room for both.
         assert_eq!(
-            seven_z_pass("keep_7z_compile", 2 << 30, true),
+            seven_z_pass("keep_7z_compile", 2 << 30, AfterCheck::KeepForTasks),
             [
                 ("co Midcup Spring.7z".to_owned(), Some(201_339)),
                 ("egg Midcup Tracer.7z".to_owned(), Some(365_975)),
             ]
         );
         assert_eq!(
-            seven_z_pass("keep_7z_check", 2 << 30, false),
+            seven_z_pass("keep_7z_check", 2 << 30, AfterCheck::LetGo),
             [
                 ("co Midcup Spring.7z".to_owned(), None),
                 ("egg Midcup Tracer.7z".to_owned(), None),
@@ -2485,12 +2648,47 @@ mod tests {
         // `co Midcup Spring.7z` (201,339 bytes), or for the tracer (365,975) alone, but 1 byte
         // short of both (567,314), so the tracer, checked second, is let go.
         assert_eq!(
-            seven_z_pass("keep_7z_running_total", (1 << 30) + 567_313, true),
+            seven_z_pass(
+                "keep_7z_running_total",
+                (1 << 30) + 567_313,
+                AfterCheck::KeepForTasks
+            ),
             [
                 ("co Midcup Spring.7z".to_owned(), Some(201_339)),
                 ("egg Midcup Tracer.7z".to_owned(), None),
             ]
         );
+    }
+
+    #[test]
+    fn a_7z_is_let_go_kept_for_its_tasks_or_let_go_after_its_pictures() {
+        let archive = "egg Midcup Tracer.7z";
+        for (name, after_check, pictures, content) in [
+            ("7z_let_go", AfterCheck::LetGo, false, false),
+            ("7z_kept", AfterCheck::KeepForTasks, false, true),
+            ("7z_pictures", AfterCheck::ReadPictures, true, false),
+        ] {
+            let sources = seven_z_sources(name, &[(archive, archive)], 2 << 30, after_check);
+            assert_eq!(sources[0].pictures.is_some(), pictures, "{name}: pictures");
+            assert_eq!(sources[0].content.is_some(), content, "{name}: content");
+        }
+    }
+
+    #[test]
+    fn a_7z_its_names_alone_drop_is_not_decompressed_for_its_pictures() {
+        // The name says neither `Full` nor `Midcup`, which drops the export before any of its
+        // files is read: it holds no `notes.txt` and no roster file.
+        let sources = seven_z_sources(
+            "7z_no_pictures",
+            &[("egg Midcup Tracer.7z", "egg Tracer.7z")],
+            2 << 30,
+            AfterCheck::ReadPictures,
+        );
+        let checked = &sources[0];
+        assert_eq!(checked.messages[0].code.code, "export_tag_missing");
+        let named = pictured_files(checked);
+        assert_eq!(named, BTreeSet::from(["logo.png".to_owned()]), "premise");
+        assert!(checked.pictures.is_none());
     }
 
     #[test]
@@ -2697,6 +2895,7 @@ mod tests {
                 exports_root: std::path::PathBuf::new(),
                 exports: Vec::new(),
                 timestamps: false,
+                made_sizes: Arc::default(),
             };
             assert_eq!(
                 installed_portrait_slots(&inputs, installed, team_id),

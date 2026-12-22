@@ -1,7 +1,7 @@
 //! Ctrl+C and Ctrl+V on the Squad screen: the active cell's value copied,
 //! and a text pasted into the selected cells.
 
-use super::block::gd_block;
+use super::block::{gd_block, shift_click_squad_label};
 use super::boxes::{captain, gd_cards, holders};
 use super::typing::{pick, pick_block, pick_cells, player, press, speed, type_text, undo};
 use super::*;
@@ -103,6 +103,11 @@ fn a_cells_value_is_copied_alone_and_pasted_into_the_cells_that_take_it() {
     };
     let (before, selected) = (values(&view), selection(&view));
     assert!(before.0 != 88 && before.1 != 88, "premise: {before:?}");
+    assert_eq!(
+        (view.squad_cell.slot, selected.1.len()),
+        (slot_of(&view, 722, 72208), 2),
+        "premise: the rating's cell is selected too"
+    );
     // The second paste changes nothing and says the same.
     for paste in ["first", "second"] {
         view.notice = None;
@@ -172,7 +177,8 @@ fn set_finishing(view: &mut SaveView, values: &[(u32, u8)]) {
 
 // A paste or an undo moves the rows of a table sorted by the column it
 // changes. A block that would then cover other players ends at the active
-// cell; one that covers the same players in another order stays.
+// cell, a cell selected apart staying selected; one that covers the same
+// players in another order stays.
 // SE-GUI-116
 #[test]
 fn a_block_ends_when_an_edit_or_an_undo_moves_other_players_into_it_or_its_own_out() {
@@ -180,7 +186,13 @@ fn a_block_ends_when_an_edit_or_an_undo_moves_other_players_into_it_or_its_own_o
     let (window, view) = (&mut window, &mut view);
     let finishing =
         |view: &SaveView| [72203, 72206, 72209].map(|id| player(view, id).stats.finishing);
-    let corners = |view: &SaveView| (view.squad_cell.slot, view.squad_cell.anchor.slot);
+    let corners = |view: &SaveView| {
+        let cell = &view.squad_cell;
+        (
+            (cell.slot, cell.column),
+            (cell.anchor.slot, cell.anchor.column),
+        )
+    };
     let slot = |view: &SaveView, id| slot_of(view, 722, id);
     set_finishing(view, &[(72206, 80), (72203, 75), (72209, 70)]);
     let nodes = draw(window, view);
@@ -191,20 +203,36 @@ fn a_block_ends_when_an_edit_or_an_undo_moves_other_players_into_it_or_its_own_o
     ctrl_v(window, view, "60");
     assert_eq!(notice(view), success("60 pasted into 3 cells."));
     // The three tie, so 72203 now stands over the two corners.
-    let active = slot(view, 72209);
+    let active = corners(view).0;
+    assert_eq!(
+        active.0,
+        slot(view, 72209),
+        "72209's cell stays the active one"
+    );
     assert_eq!(corners(view), (active, active), "the paste ends the block");
     ctrl_v(window, view, "61");
     assert_eq!(notice(view), success("61 pasted into 1 cell."));
     assert_eq!(finishing(view), [60, 60, 61]);
 
     // 72209 stands over 72203: the undo puts 72206 between the two.
-    pick_block(window, view, ("P72209", "Speed"), ("P72203", "Speed"));
-    let active = slot(view, 72203);
-    assert_eq!(corners(view), (active, slot(view, 72209)), "premise");
+    let cells = [("P72201", "Age", false), ("P72209", "Finishing", true)];
+    pick_cells(window, view, &cells);
+    let nodes = draw(window, view);
+    shift_click_squad_label(window, view, &nodes, "P72203", "Speed");
+    let (active, first) = corners(view);
+    assert_eq!(
+        (active.0, first.0),
+        (slot(view, 72203), slot(view, 72209)),
+        "premise"
+    );
+    assert_ne!(active.1, first.1, "premise: more than one column");
+    let apart = cells_apart(view);
+    assert_eq!(apart.len(), 1, "premise: 72201's Age");
     undo(window, view);
     assert_eq!(finishing(view), [60, 60, 60], "premise");
     draw(window, view);
     assert_eq!(corners(view), (active, active), "the undo ends the block");
+    assert_eq!(cells_apart(view), apart, "and leaves the cell apart");
 
     // Tied, 72205 and 72207 change places between the two corners.
     set_finishing(view, &[(72206, 50), (72203, 80), (72207, 76), (72205, 75)]);
@@ -403,11 +431,11 @@ fn what_a_cell_copies_it_takes_back() {
 // A cell copied in a spreadsheet comes with a line end.
 // SE-GUI-115
 #[test]
-fn a_line_end_after_the_text_is_neither_written_nor_named() {
+fn the_spaces_and_line_ends_around_the_text_are_neither_written_nor_named() {
     let (mut view, mut window) = gd_block("squad_clip_line_end");
     pick(&mut window, &mut view, "P72204", "Finishing");
     assert_eq!(player(&view, 72204).stats.finishing, 10, "premise");
-    ctrl_v(&mut window, &mut view, "88\r\n");
+    ctrl_v(&mut window, &mut view, " 88 \r\n");
     assert_eq!(player(&view, 72204).stats.finishing, 88);
     assert_eq!(notice(&view), success("88 pasted into 1 cell."));
 }
@@ -539,8 +567,8 @@ fn while_text_is_typed_over_a_cell_both_keys_are_the_fields() {
     let age = player(&view, 72204).basic.age;
     assert!(![4, 5, 45].contains(&age), "premise: {age}");
     type_text(&mut window, &mut view, "4");
-    let copied = ctrl_c(&mut window, &mut view);
-    assert_ne!(copied, Some(age.to_string()), "not the cell's value");
+    // The field copies its selected text, and nothing in it is selected.
+    assert_eq!(ctrl_c(&mut window, &mut view), None);
     ctrl_v(&mut window, &mut view, "5");
     assert_no_edit(&view, "the field took the text");
     assert_eq!(notice(&view), None);

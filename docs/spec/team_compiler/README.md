@@ -1612,7 +1612,12 @@ TC-TEX-11  GIVEN slot 06 holding a face model naming hair and hair.dds.common, n
                 shared face folder's jessie/ holding a texture link standing for a
                 Common/jessie/hair.dds an earlier installed CPK holds, WHEN the export is
                 compiled for PES 21, THEN no texture finding is reported and no link finding
-                names the texture link
+                names the texture link; GIVEN instead slot 06's jessie/ holding
+                hair.dds.common and a link to a face model of Common/jessie/ that names hair
+                directly in the team's Common output, and 4cc_61_midcup.cpk holding
+                Common/jessie/hair.dds, THEN no texture or link finding is reported and the
+                model's hair path names
+                /Assets/pes16/model/character/common/714/jessie/sourceimages/
 TC-TEX-12  GIVEN slot 05's face model naming hair, with hair.png.common, and Common/hair.png of
            3x3 pixels; and another export whose slot 05 links hair.dds.common to a
            Common/hair.dds whose header reads but whose pixel data is cut short (or a BC6H

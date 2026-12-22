@@ -1,5 +1,6 @@
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap};
+use std::hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher};
 use std::path::PathBuf;
 use std::sync::LazyLock;
 use std::time::Duration;
@@ -13,10 +14,12 @@ use super::*;
 use crate::cells::{StateWords, Width};
 use crate::grid::show;
 use crate::rows::{Columns, IdCell, Line, OpenButton, WindowLook};
-use crate::testing::{COLUMNS, Drawn, Headless, dark, press, release, wheel};
+use crate::testing::{COLUMNS, Drawn, Headless, dark, press, release, repeated, wheel};
 
 mod findings;
+mod label_menu;
 mod sizes;
+mod ticks;
 mod title_row;
 mod window;
 
@@ -149,7 +152,21 @@ fn picture(path: &str) -> PictureFile {
     PictureFile {
         export: PathBuf::from("exports/co Midcup Map"),
         path: path.to_owned(),
+        kept: None,
     }
+}
+
+// Files that all hash alike would make each lookup go through every picture held.
+#[test]
+fn a_picture_file_hashes_by_its_export_and_its_path() {
+    let hash = |file: &PictureFile| BuildHasherDefault::<DefaultHasher>::default().hash_one(file);
+    let logo = picture(LOGO);
+    let of_another_export = PictureFile {
+        export: PathBuf::from("exports/a Midcup Map"),
+        ..logo.clone()
+    };
+    assert_ne!(hash(&logo), hash(&picture(KIT)));
+    assert_ne!(hash(&logo), hash(&of_another_export));
 }
 
 /// /co/'s row: its label holds an orphaned shared folder's Warning; players 01 (clean)
@@ -223,6 +240,7 @@ fn co_row() -> Row {
             groups: vec![players, vec![Position::Cell(Box::new(portraits))], kits],
         }]),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines,
     }
@@ -239,6 +257,7 @@ fn a_row() -> Row {
         id: Some(IdCell::Known("702".to_owned())),
         body: RowBody::Lines(Vec::new()),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }
@@ -292,6 +311,10 @@ struct Scene {
     /// A button drawn before the grid, opening its `egui::Popup::menu` on a click (the
     /// Compiler toolbar's Compile mode menu draws before the grid too).
     menu: bool,
+    /// The key of the row whose label's menu reads as open, if one does.
+    label_menu_of: Option<&'static str>,
+    /// The labels the last frame asked a menu for: each row's key and the label's rectangle.
+    labels: Vec<(String, Rect)>,
     /// Points the grid's right edge stands inside the screen's right, as a panel's
     /// margin leaves it; 0 unless a test narrows the grid.
     right_margin: f32,
@@ -332,6 +355,8 @@ impl Scene {
             modal: false,
             modal_closed: false,
             menu: false,
+            label_menu_of: None,
+            labels: Vec::new(),
             right_margin: 0.0,
             help: None,
             help_clicked: false,
@@ -355,6 +380,8 @@ impl Scene {
             modal,
             modal_closed,
             menu,
+            label_menu_of,
+            labels,
             right_margin,
             help,
             help_clicked,
@@ -366,9 +393,15 @@ impl Scene {
             asked.push(file.clone());
             textures.get(file).cloned()
         };
+        labels.clear();
+        let mut label_menu = |row: &Row, label: &egui::Response| {
+            labels.push((row.key.clone(), label.rect));
+            *label_menu_of == Some(row.key.as_str())
+        };
         let mut sources = Sources {
             catalog,
             pictures: &mut pictures,
+            label_menu: &mut label_menu,
         };
         window.frame_with(events, |ui| {
             if *menu {
@@ -734,6 +767,7 @@ fn blocked_scene(two_causes: bool) -> Scene {
             groups: vec![players, vec![Position::Empty], vec![Position::Empty; 10]],
         }]),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }];
@@ -944,9 +978,9 @@ fn a_click_pins_the_window_and_another_click_pins_another_cell() {
 #[test]
 fn a_label_s_pin_stands_inside_its_corner() {
     let mut scene = Scene::new();
-    let at = spots(&scene.idle());
-    let (_, drawn) = scene.click(at.label);
-    let label = drawn.all("/co/")[0];
+    // Read before the window opens, whose title reads the same.
+    let label = scene.idle().one("/co/");
+    let (_, drawn) = scene.click(label.center());
     assert_eq!(
         badge(&drawn).map(|(_, centre)| centre),
         Some(pos2(label.right() - 8.0, label.top() + 8.0))
@@ -1821,7 +1855,9 @@ fn a_log_line_pointing_at_a_cell_opens_nothing_while_another_is_pinned() {
 #[test]
 fn go_to_pins_and_outlines_the_cell_and_a_second_unpins_it_keeping_the_outline() {
     let mut scene = Scene::new();
-    let at = spots(&scene.idle());
+    let drawn = scene.idle();
+    // The label is read before its window opens, whose title reads the same.
+    let (at, label) = (spots(&drawn), drawn.one("/co/"));
     scene.detail.go_to(co(THREE));
     let drawn = scene.settled();
     assert!(shows(&drawn, "/co/ 03"), "pinned");
@@ -1845,7 +1881,7 @@ fn go_to_pins_and_outlines_the_cell_and_a_second_unpins_it_keeping_the_outline()
     // Another line's click moves it, to the label too.
     scene.detail.go_to(co(Place::Label));
     let drawn = scene.settled();
-    assert_eq!(outline_rects(&drawn), [drawn.all("/co/")[0]]);
+    assert_eq!(outline_rects(&drawn), [label]);
 }
 
 #[test]
@@ -1899,6 +1935,7 @@ fn look_row(cells: Vec<Cell>) -> Row {
             groups: vec![players, vec![Position::Empty], vec![Position::Empty; 10]],
         }]),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }

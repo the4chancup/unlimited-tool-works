@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 use aesthetics_export::{CanonicalListing, ListedKind};
 use anyhow::Context;
+use pipeline::COPYING;
 use rayon::prelude::*;
 use studio_core::ExportId;
 use teams_list::TeamName;
@@ -24,7 +25,7 @@ pub(crate) const NO_USE: &str = "NO_USE";
 pub(crate) const UNUSED_FOLDER: &str = "unused";
 
 /// One export source found by discovery: a folder or an archive.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct ExportSource {
     /// The source's id for this run, sequential in discovery order.
     pub(crate) export_id: ExportId,
@@ -124,7 +125,7 @@ impl Routed {
             return false;
         };
         listing.entries.iter().any(|entry| {
-            let folder = entry.path.rsplit(['/', '\\']).nth(1);
+            let folder = entry.path.rsplit('/').nth(1);
             matches!(entry.kind, ListedKind::File { .. })
                 && folder.is_some_and(|name| name.eq_ignore_ascii_case("Collars"))
         })
@@ -150,7 +151,7 @@ fn archive_kind(path: &Path) -> Option<SourceKind> {
 }
 
 /// What `path` is as an export source: a folder, or an archive by its extension.
-fn source_kind(path: &Path) -> Option<SourceKind> {
+pub(crate) fn source_kind(path: &Path) -> Option<SourceKind> {
     if path.is_dir() {
         Some(SourceKind::Folder)
     } else {
@@ -209,8 +210,10 @@ struct ScanRoot {
 }
 
 /// The exports root's sources, and beside them the folders skipped because their names end in
-/// `.upgrading`. A folder named `unused`, in any letter case, is in neither: the member set
-/// aside what it holds, so there is nothing to report.
+/// `.upgrading`. Two kinds of folder are in neither, since there is nothing to report about
+/// them, their names compared in any letter case: `unused`, which holds what the member set
+/// aside, and one whose name ends in [`COPYING`], an export being copied in. An archive being
+/// copied in is no source either, because of its extension.
 fn scan_root(exports_root: &Path) -> anyhow::Result<ScanRoot> {
     let cannot_read = || format!("cannot read the exports folder {}", exports_root.display());
     let mut paths = Vec::new();
@@ -218,11 +221,11 @@ fn scan_root(exports_root: &Path) -> anyhow::Result<ScanRoot> {
     for entry in fs::read_dir(exports_root).with_context(cannot_read)? {
         let path = entry.with_context(cannot_read)?.path();
         if path.is_dir() {
-            let name = file_name(&path);
-            if name.eq_ignore_ascii_case(UNUSED_FOLDER) {
+            let name = file_name(&path).to_ascii_lowercase();
+            if name == UNUSED_FOLDER || name.ends_with(COPYING) {
                 continue;
             }
-            if name.to_ascii_lowercase().ends_with(".upgrading") {
+            if name.ends_with(".upgrading") {
                 skipped.push(path);
                 continue;
             }
@@ -463,6 +466,31 @@ mod tests {
             ]
         );
         assert_eq!(sources[0].path, root.join("A Midcup One"));
+    }
+
+    #[test]
+    fn an_export_being_copied_in_is_passed_over_without_a_word() {
+        let temp = scratch("reader_copying");
+        let root = temp.path();
+        for folder in [
+            "co Full Spring",
+            "co Full Autumn.copying",
+            "a Full Autumn.COPYING",
+        ] {
+            fs::create_dir(root.join(folder)).unwrap();
+        }
+        for archive in ["egg Full.7z.copying", "egg Full.zip.COPYING"] {
+            fs::write(root.join(archive), "").unwrap();
+        }
+
+        let Discovery { sources, skipped } = discover(root, &[]).unwrap();
+
+        let names: Vec<&str> = sources
+            .iter()
+            .map(|source| source.file_name.as_str())
+            .collect();
+        assert_eq!(names, ["co Full Spring"]);
+        assert_eq!(skipped, Vec::<PathBuf>::new());
     }
 
     #[test]

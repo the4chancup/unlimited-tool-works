@@ -85,6 +85,9 @@
   was (`folder left out`).
 - **Compiler**: a team's kits and collars can now use collar 77, which 0.0.2 kept for the
   referees' marker.
+- **Compiler**: from PES 2019 on, a player with `fpc_on` none of whose models shows the team's kit
+  now gets a star rating of 0, so the pre-match screen is more likely to feature a teammate whose
+  kit shows. A minus in his `settings.toml` (`star_rating = -7`) keeps his rating.
 
 ### New checks
 

@@ -1,3 +1,4 @@
+use std::fs;
 use std::sync::Mutex;
 
 use crossbeam_channel::unbounded;
@@ -14,6 +15,7 @@ fn stale_row() -> Row {
         id: None,
         body: RowBody::Lines(Vec::new()),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }
@@ -38,6 +40,27 @@ fn a_check_another_replaces_has_no_step_taken_and_the_other_starts_once_it_has_e
     assert_eq!(check.poll(&ctx), Polled::Nothing);
     assert!(check.rows().is_empty(), "the replaced check's step");
     assert!(steps(&check), "the asked-for check runs");
+}
+
+// The window reads again the pictures of the exports a step names, and a shallow check has
+// opened none.
+#[test]
+fn the_step_of_the_shallow_checks_names_no_export_read() {
+    let temp = sandbox("live_check_shallow_step");
+    let exports = temp.path().join("exports");
+    fs::remove_dir_all(exports.join("egg Midcup Tracer")).unwrap();
+    let archive = exports.join("egg Midcup Tracer.7z");
+    let sources = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources");
+    fs::copy(sources.join("egg Midcup Tracer.7z"), &archive).unwrap();
+    let ctx = tool_context(temp.path(), "");
+    let mut check = LiveCheck::new(crate::exports_watch());
+    check.start(&ctx, Reach::Every);
+    poll_until_done(|| !check.has_ended());
+    assert_eq!(check.poll(&ctx), Polled::Step(Vec::new()), "the first");
+    assert_eq!(check.poll(&ctx), Polled::Step(Vec::new()));
+    assert_eq!(check.rows()[0].label.state, CellState::PartialOk);
+    assert_eq!(check.poll(&ctx), Polled::Step(vec![archive]));
+    assert_eq!(check.poll(&ctx), Polled::Ended);
 }
 
 // Taken all at once, the steps before the last would never be drawn.

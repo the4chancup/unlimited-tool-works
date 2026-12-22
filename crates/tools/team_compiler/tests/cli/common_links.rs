@@ -4,7 +4,7 @@
 //! player's own models at that output; and what a lenient file-type check keeps around them,
 //! which nothing reads.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use fmdl::ops::paths::{rewrite_texture_paths, texture_paths};
 use fmdl::{FmdlFile, Model};
@@ -24,7 +24,9 @@ use crate::prefox_faces::{
     sampler_paths, small_dds, write_slot_05_face,
 };
 use crate::textures::texture_fixture;
-use crate::{assert_row_says, clean_model, findings_of};
+use crate::{
+    assert_row_says, clean_model, clean_model_naming_each, clean_model_naming_in, findings_of,
+};
 use pes_model::format::mtl::MaterialSet;
 use studio_core::StudioTool;
 
@@ -1903,33 +1905,6 @@ fn a_common_model_s_team_folder_directory_names_the_team_s_common_output() {
             .all(|directory| directory == "/Assets/pes16/model/character/common/714/sourceimages/"),
         "{directories:?}"
     );
-}
-
-/// `clean_model()` with the texture `from` renamed `name` and pointed at `directory`.
-fn clean_model_naming_in(from: &str, name: &str, directory: &str) -> Vec<u8> {
-    clean_model_naming_each(&[(from, name, directory)])
-}
-
-/// `clean_model()` with each `(from, name, directory)` of `entries` renamed and pointed
-/// as given; a `from` the model does not name panics, so a stale argument fails the
-/// test instead of passing it vacuously.
-fn clean_model_naming_each(entries: &[(&str, &str, &str)]) -> Vec<u8> {
-    let mut file = FmdlFile::read(&clean_model()).unwrap();
-    let mut named = BTreeSet::new();
-    rewrite_texture_paths(&mut file, |path| {
-        if let Some((_, name, directory)) =
-            entries.iter().find(|(from, _, _)| path.file_name == *from)
-        {
-            named.insert(path.file_name.clone());
-            path.file_name = (*name).to_owned();
-            path.directory = (*directory).to_owned();
-        }
-    })
-    .unwrap();
-    for (from, _, _) in entries {
-        assert!(named.contains(*from), "{from} is no texture of the model");
-    }
-    file.write()
 }
 
 /// `clean_model()` whose texture table names `paths` (file name, directory), entry for

@@ -29,3 +29,14 @@ tracer's stand-in became `team_kit`, and at slice 0.0.2-logo a, gaining the trac
 | `egg Midcup Tracer.zip` | the tracer export's face and kit files, deflate | compile from a zip (TC-ID-01 copies it under another name) |
 | `egg Midcup Tracer.7z` | the tracer export's face and kit files, solid LZMA2 | compile from a `.7z`: its tasks share one permit, and one over the memory cap still compiles |
 | `egg Midcup Tracer bad notes.zip` | the tracer export's face and kit files plus a stored `notes.txt` whose CRC-32 is wrong in its local header and the central directory | TC-ROOT-05: that one read fails its checksum, the listing and every other entry read fine |
+
+Added for the grid's check of a `.7z`, with `py7zr` 1.0.0, LZMA2, by scripts not part of the
+repository. `glove_l.fmdl`, `kit.dds` and `portrait.dds` are the tracer export's, in the same folders as
+there:
+
+| File | Contents | For |
+|---|---|---|
+| `co Midcup Notes.7z` | `notes.txt` with text, `todo.doc` and `glove_l.fmdl` | TC-GUI-04: what a `.7z`'s names alone report |
+| `co Midcup Disabled.7z` | `NO_USE` and `glove_l.fmdl` | TC-GUI-04: a disabled `.7z` does not wait for another's deep check |
+| `co Midcup Small Logo.7z` | a `logo.png` of 4 x 2 pixels | an archive that takes another's place: its row shows the new logo |
+| `co Midcup Broken Logo.7z` | a `logo.png` that is no image, `kit.dds` and `portrait.dds` | a picture that cannot be decoded leaves the export's others |

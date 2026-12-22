@@ -15,7 +15,7 @@ use std::sync::Arc;
 use aesthetics_export::{FileDescriptor, variant_path, without_kit_token};
 use dds_convert::{
     BlockCodec, CachePolicy, ConvertError, LevelFile, SourceFormat, SourceHash, Target,
-    TextureRole, chain_len, decode, encode_dds, probe, source_hash,
+    TextureRole, VramSize, chain_len, decode, encode_dds, probe, source_hash,
 };
 use ftex::FtexError;
 use ftex::dds::{DdsPixel, read_layout};
@@ -615,6 +615,10 @@ pub(super) fn convert_levels(
                 error => conversion_failure(name, error),
             })?;
         drop(charges);
+        // Not a faded texture's: its DXT5 says nothing of the same picture unfaded.
+        if alpha.is_empty() {
+            keep_made_size(ctx, format, name, bytes, &converted);
+        }
         // As `convert`'s: the converter hands out the cache's own buffer.
         return Ok(converted.to_vec());
     }
@@ -644,6 +648,7 @@ pub(super) fn convert_levels(
     if pass_through {
         return Ok(bytes.to_vec());
     }
+    keep_made_size(ctx, format, name, bytes, &converted);
     // The converter hands out the cache's own buffer, which it may hand out again for the same
     // source; the CPK entry owns its bytes, so the one copy of the texture is here.
     Ok(converted.to_vec())
@@ -731,6 +736,33 @@ fn levels_charge(
         .sum();
     charges.push(budget.charge(usize::try_from(pixels.saturating_mul(4)).unwrap_or(usize::MAX)));
     Ok(charges)
+}
+
+/// Keeps the size of `made`, the texture made for the run's version of the texture file `name`,
+/// in `format`, holding `bytes`, when a check can only assume it: a picture whose header shows
+/// alpha and which is no normal map ([`dds_convert::vram_size`]).
+pub(super) fn keep_made_size(
+    ctx: &CompileContext,
+    format: SourceFormat,
+    name: &str,
+    bytes: &[u8],
+    made: &[u8],
+) {
+    let always_dxt5 = texture_role(file_stem(name)) == TextureRole::Normal;
+    let Ok(VramSize {
+        assumed_dxt5: Some(picture),
+        ..
+    }) = dds_convert::vram_size(bytes, format, always_dxt5)
+    else {
+        return;
+    };
+    let made_format = match ctx.version.engine() {
+        Engine::PreFox => SourceFormat::Dds,
+        Engine::Fox => SourceFormat::Ftex,
+    };
+    let size = dds_convert::vram_size(made, made_format, false)
+        .expect("a conversion writes a texture whose levels can be measured");
+    ctx.made_sizes.keep(picture, size.bytes);
 }
 
 /// Whether `converted`, the DDS the converter made of `source`, holds the source's blocks
@@ -914,6 +946,7 @@ mod tests {
             },
             budget: MemoryBudget::new(usize::MAX),
             compress_dds: false,
+            made_sizes: Arc::default(),
         }
     }
 
@@ -1435,6 +1468,60 @@ mod tests {
                 .size()
             + 4 * chain;
         assert_eq!(total, expected);
+    }
+
+    #[test]
+    fn a_converted_picture_s_size_is_the_texture_s_made_of_it_on_both_engines() {
+        let picture =
+            |alpha| dds_convert::encode_png(&[200, 30, 40, alpha].repeat(64), 8, 8).unwrap();
+        let level = picture(255);
+        let level_file = LevelFile {
+            levels: 1..=1,
+            bytes: &level,
+            format: SourceFormat::Png,
+            name: "skin_mip1.png",
+        };
+        let hand_made = std::slice::from_ref(&level_file);
+        // An 8x8 chain is 7 blocks, of 8 bytes each in a DXT1 and of 16 in a DXT5.
+        for version in [PesVersion::Pes17, PesVersion::Pes21] {
+            for (name, alpha, level_files, expected, known) in [
+                ("skin.png", 255, &[][..], 56, true),
+                ("skin.png", 128, &[], 112, true),
+                ("skin.png", 255, hand_made, 56, true),
+                // A normal map's DXT5 says nothing of a colour texture with the same content,
+                // nor does a faded texture's.
+                ("skin_nrm.png", 255, &[], 112, false),
+                ("skin_mips_alpha255-0.png", 255, &[], 112, false),
+            ] {
+                let ctx = context(version);
+                let png = picture(alpha);
+                let fade = alpha_of(name);
+                convert_levels(
+                    &ctx,
+                    SourceFormat::Png,
+                    name,
+                    &png,
+                    level_files,
+                    &fade,
+                    true,
+                )
+                .unwrap();
+                let checked = dds_convert::vram_size(&png, SourceFormat::Png, false).unwrap();
+                assert!(
+                    checked.bytes == 112 && checked.assumed_dxt5.is_some(),
+                    "premise: a check counts the picture as DXT5"
+                );
+                let path = ScopePath::new("Players/05 - A/skin.png").unwrap();
+                let sizes = BTreeMap::from([(path.clone(), checked)]);
+                let settled = ctx.made_sizes.settled(sizes)[&path];
+                assert_eq!(
+                    (settled.bytes, settled.assumed_dxt5.is_none()),
+                    (expected, known),
+                    "{version}: {name}, alpha {alpha}, {} level files",
+                    level_files.len()
+                );
+            }
+        }
     }
 
     #[test]

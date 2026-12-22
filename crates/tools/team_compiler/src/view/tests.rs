@@ -38,6 +38,10 @@ struct Headless {
     /// The clipboard: the text the latest `CopyText` command put on it, kept until
     /// another copy replaces it, as a real clipboard's contents are.
     copied: Option<String>,
+    /// What the next frame's input drops on the window.
+    dropped: Vec<egui::DroppedFileHandle>,
+    /// What each frame's input holds dragged over the window.
+    hovered: Vec<egui::HoveredFile>,
 }
 
 impl Headless {
@@ -53,6 +57,8 @@ impl Headless {
             repaint_delay: Duration::MAX,
             shapes: Vec::new(),
             copied: None,
+            dropped: Vec::new(),
+            hovered: Vec::new(),
         }
     }
 
@@ -70,6 +76,8 @@ impl Headless {
                 egui::vec2(1280.0, 780.0),
             )),
             events,
+            dropped_files: std::mem::take(&mut self.dropped),
+            hovered_files: self.hovered.clone(),
             ..Default::default()
         };
         let mut result = None;
@@ -350,6 +358,11 @@ fn has_cells(row: &Row) -> bool {
     matches!(&row.body, RowBody::Lines(lines) if !lines.is_empty())
 }
 
+/// Whether `row` shows a deep check: a `.7z`'s cells come from its entry table before that.
+fn deep_checked(row: &Row) -> bool {
+    row.label.state == CellState::FullOk
+}
+
 /// The cell at `position` of `row`'s line `line`, column group `group`.
 fn position(row: &Row, line: usize, group: usize, position: usize) -> Option<&Cell> {
     let RowBody::Lines(lines) = &row.body else {
@@ -620,6 +633,80 @@ fn first_check(tool: &mut Tool, ctx: &ToolContext, window: &mut Headless) -> Vec
     window.frame(Vec::new(), |ui| tool.view(ui, ctx)).1
 }
 
+/// The Compiler's whole view over a sandbox, drawn a frame at a time, its file manager
+/// replaced by a recorder.
+struct ToolScene {
+    temp: ScratchFolder,
+    ctx: ToolContext,
+    tool: Tool,
+    window: Headless,
+    /// What the view handed the file manager, in order.
+    opened: Arc<Mutex<Vec<Open>>>,
+}
+
+impl ToolScene {
+    /// The view over the sandbox `name`, once `exports` has added its exports to the
+    /// sandbox's folder and the first check has ended: the scene and that frame's nodes.
+    fn new(name: &str, exports: impl FnOnce(&Path)) -> (ToolScene, Vec<accesskit::Node>) {
+        let temp = sandbox(name);
+        list_teams(temp.path());
+        exports(temp.path());
+        let ctx = tool_context(temp.path(), "");
+        let mut tool = Tool::new();
+        let opened = Arc::new(Mutex::new(Vec::new()));
+        let record = opened.clone();
+        tool.detail.file_manager =
+            Box::new(move |open: &Open| record.lock().unwrap().push(open.clone()));
+        let mut window = Headless::new();
+        let nodes = first_check(&mut tool, &ctx, &mut window);
+        let scene = ToolScene {
+            temp,
+            ctx,
+            tool,
+            window,
+            opened,
+        };
+        (scene, nodes)
+    }
+
+    /// One frame with `events`; its nodes.
+    fn frame(&mut self, events: Vec<egui::Event>) -> Vec<accesskit::Node> {
+        let ToolScene {
+            window, tool, ctx, ..
+        } = self;
+        window.frame(events, |ui| tool.view(ui, ctx)).1
+    }
+
+    /// A right-click at `at`: the secondary button pressed and released there, then the
+    /// frame after, whose nodes it returns.
+    fn right_click(&mut self, at: egui::Pos2) -> Vec<accesskit::Node> {
+        let secondary = egui::PointerButton::Secondary;
+        self.frame(vec![
+            egui::Event::PointerMoved(at),
+            pointer_button(at, secondary, true),
+        ]);
+        self.frame(vec![pointer_button(at, secondary, false)]);
+        self.frame(Vec::new())
+    }
+
+    /// A click on the widget `nodes` holds labelled `label`; the frame after's nodes.
+    fn click_labeled(&mut self, nodes: &[accesskit::Node], label: &str) -> Vec<accesskit::Node> {
+        let ToolScene {
+            window, tool, ctx, ..
+        } = self;
+        click_labeled(window, nodes, label, tool, ctx)
+    }
+
+    /// What the file manager was handed, each as `opened` gives it.
+    fn opened(&self) -> Vec<Option<(&'static str, PathBuf)>> {
+        let opened_all = self.opened.lock().unwrap();
+        opened_all
+            .iter()
+            .map(|open| grid::opened(Some(open)))
+            .collect()
+    }
+}
+
 /// The log after a normal compile of `root`'s sandbox, deployed into `install_pes`'s
 /// install, and the check that follows the run: the check's lines, then the run's, each of
 /// the export's run lines headed by `run_head` (the row's label `/egg/` when the check had
@@ -681,6 +768,7 @@ fn label_only_row() -> Row {
         id: Some(IdCell::Known("792".to_owned())),
         body: RowBody::Lines(Vec::new()),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }
@@ -735,11 +823,13 @@ mod close;
 mod compile;
 mod compile_menu;
 mod detail;
+mod exports_drop;
 mod grid;
 mod id_cell;
 mod launch_pes;
 mod live_check;
 mod log_panel;
+mod pick;
 mod pictures;
 mod rights;
 mod row_actions;

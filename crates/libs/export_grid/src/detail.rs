@@ -224,6 +224,9 @@ pub struct GridResponse {
     pub entered_id: Option<EnteredId>,
     /// A click on a row's button: one of its message's, or of its last column's.
     pub row_button: Option<RowButton>,
+    /// The key of the row whose checkbox was clicked. The box changes once the tool gives the
+    /// row its new [`Row::tick`].
+    pub ticked: Option<String>,
 }
 
 /// What the member typed into a row's ID cell and confirmed with Enter.
@@ -244,14 +247,20 @@ pub struct RowButton {
     pub label: &'static str,
 }
 
-/// What the detail window draws from beside the rows: the catalog that explains a finding,
-/// and the tool's pictures, `None` while one loads or when it cannot be read.
+/// What the tool gives the grid beside the rows: what the detail window draws from, and the
+/// menu of a row's label.
 pub struct Sources<'a> {
     /// The tool's message catalog.
     pub catalog: &'a [CatalogRow],
-    /// The texture of a picture the window shows. It is asked only for the pictures of the
-    /// cell whose window is drawn, each frame the window is open under a look with a top box.
+    /// The texture of a picture the window shows, `None` while it loads or when it cannot be
+    /// read. It is asked only for the pictures of the cell whose window is drawn, each frame the
+    /// window is open under a look with a top box.
     pub pictures: &'a mut dyn FnMut(&PictureFile) -> Option<TextureHandle>,
+    /// Shows the menu a right-click on a row's label opens, and answers whether it is open. It
+    /// is called each frame for every label drawn, with the row and the label's response. While
+    /// it answers true the label does not count as hovered: no window opens on it, and one a
+    /// hover opened closes. A pinned window stays, and a click on the label still counts.
+    pub label_menu: &'a mut dyn FnMut(&Row, &egui::Response) -> bool,
 }
 
 /// What the window shows a cell from: the grid's columns and rows as `show` was handed them,
@@ -279,19 +288,22 @@ pub(crate) struct Found {
 }
 
 impl Found {
-    /// Takes in what `response`, the cell at `place` in the row keyed `row`, reports.
+    /// Takes in what `response`, the cell at `place` in the row keyed `row`, reports. While the
+    /// cell's menu is open (`menu_open`) the cell is not hovered, whatever egui says: its window
+    /// would open under the menu.
     pub(crate) fn record(
         &mut self,
         detail: &Detail,
         row: &str,
         place: Place,
         response: &egui::Response,
+        menu_open: bool,
     ) {
         let key = || CellKey {
             row: row.to_owned(),
             place,
         };
-        if response.hovered() {
+        if response.hovered() && !menu_open {
             self.hovered = Some(key());
         }
         if response.clicked() {
@@ -618,8 +630,9 @@ impl Detail {
                                     outline: shown_state.1,
                                     window: columns.window,
                                     colouring,
+                                    catalog,
                                 },
-                                &mut Sources { catalog, pictures },
+                                pictures,
                                 &mut response,
                             );
                             let copies = key.place == Place::Label && !row.log_lines.is_empty();
@@ -746,12 +759,14 @@ fn title_bar(ui: &mut egui::Ui, title: &str, pinned: bool) -> Bar {
 }
 
 /// What the body draws for the cell: its state and ring as shown (`cells::shown`),
-/// the grid's window look and what its cells are coloured by.
-struct Shown {
+/// the grid's window look, what its cells are coloured by, and the catalog that explains a
+/// finding.
+struct Shown<'a> {
     state: CellState,
     outline: Option<Outline>,
     window: WindowLook,
     colouring: Colouring,
+    catalog: &'a [CatalogRow],
 }
 
 /// The window's body above its buttons: the top box with the cell's pictures when the look has one,
@@ -768,7 +783,7 @@ fn body(
     row: &Row,
     cell: &Cell,
     shown: Shown,
-    sources: &mut Sources,
+    pictures: &mut dyn FnMut(&PictureFile) -> Option<TextureHandle>,
     response: &mut GridResponse,
 ) {
     let visuals = ui.visuals().clone();
@@ -780,12 +795,7 @@ fn body(
         ui.painter()
             .rect_filled(top_box, RADIUS, visuals.extreme_bg_color);
         let painter = ui.painter_at(top_box);
-        paint_top_box(
-            &painter,
-            &cell.top,
-            sources.pictures,
-            visuals.weak_text_color(),
-        );
+        paint_top_box(&painter, &cell.top, pictures, visuals.weak_text_color());
         ui.add_space(BOX_GAP);
     }
     if !cell.place.is_empty() {
@@ -879,7 +889,7 @@ fn body(
                         .collect();
                     ui.label(RichText::new(fields.join(", ")).monospace().color(colour));
                 }
-                if let Some(row) = sources
+                if let Some(row) = shown
                     .catalog
                     .iter()
                     .find(|row| row.code == message.code.code)

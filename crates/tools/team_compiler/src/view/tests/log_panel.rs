@@ -127,8 +127,13 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
     ];
     assert_eq!(tool.run_log.texts(), check);
 
-    tool.run_log
-        .start_compile(&ctx, crate::cli::Mode::Normal, Vec::new);
+    tool.run_log.start_compile(
+        &ctx,
+        crate::cli::Mode::Normal,
+        &[],
+        Vec::new,
+        &Arc::default(),
+    );
     assert_eq!(tool.run_log.texts(), check, "a Compile keeps them");
     poll_until_done(|| {
         tool.tick(&ctx);
@@ -188,8 +193,13 @@ fn the_log_heads_a_check_s_lines_with_the_label_and_a_run_s_with_the_file_name()
     // Added after the check: the grid has no row for `a Midcup Grid`, so its run lines
     // are headed by its file name, not a label.
     add_player(root, "a Midcup Grid", "03 - B");
-    tool.run_log
-        .start_compile(&ctx, crate::cli::Mode::Normal, Vec::new);
+    tool.run_log.start_compile(
+        &ctx,
+        crate::cli::Mode::Normal,
+        &[],
+        Vec::new,
+        &Arc::default(),
+    );
     poll_until_done(|| {
         tool.tick(&ctx);
         tool.run_log.is_running()
@@ -441,77 +451,6 @@ fn an_error_line_s_click_outlines_its_cell_and_pins_its_window() {
     assert_eq!(scene.outlines(), [cell_rect(&nodes, "03")]);
 }
 
-/// The Compiler's whole view over a sandbox, drawn a frame at a time, its file manager
-/// replaced by a recorder.
-struct ToolScene {
-    temp: ScratchFolder,
-    ctx: ToolContext,
-    tool: Tool,
-    window: Headless,
-    /// What the view handed the file manager, in order.
-    opened: Arc<Mutex<Vec<Open>>>,
-}
-
-impl ToolScene {
-    /// The view over the sandbox `name`, once `exports` has added its exports to the
-    /// sandbox's folder and the first check has ended: the scene and that frame's nodes.
-    fn new(name: &str, exports: impl FnOnce(&Path)) -> (ToolScene, Vec<accesskit::Node>) {
-        let temp = sandbox(name);
-        list_teams(temp.path());
-        exports(temp.path());
-        let ctx = tool_context(temp.path(), "");
-        let mut tool = Tool::new();
-        let opened = Arc::new(Mutex::new(Vec::new()));
-        let record = opened.clone();
-        tool.detail.file_manager =
-            Box::new(move |open: &Open| record.lock().unwrap().push(open.clone()));
-        let mut window = Headless::new();
-        let nodes = first_check(&mut tool, &ctx, &mut window);
-        let scene = ToolScene {
-            temp,
-            ctx,
-            tool,
-            window,
-            opened,
-        };
-        (scene, nodes)
-    }
-
-    /// One frame with `events`; its nodes.
-    fn frame(&mut self, events: Vec<egui::Event>) -> Vec<accesskit::Node> {
-        let ToolScene {
-            window, tool, ctx, ..
-        } = self;
-        window.frame(events, |ui| tool.view(ui, ctx)).1
-    }
-
-    /// A right-click at `at`: the secondary button pressed and released there, then the
-    /// frame after, whose nodes it returns.
-    fn right_click(&mut self, at: egui::Pos2) -> Vec<accesskit::Node> {
-        let secondary = egui::PointerButton::Secondary;
-        self.frame(vec![
-            egui::Event::PointerMoved(at),
-            pointer_button(at, secondary, true),
-        ]);
-        self.frame(vec![pointer_button(at, secondary, false)]);
-        self.frame(Vec::new())
-    }
-
-    /// A click on the widget `nodes` holds labelled `label`; the frame after's nodes.
-    fn click_labeled(&mut self, nodes: &[accesskit::Node], label: &str) -> Vec<accesskit::Node> {
-        let ToolScene {
-            window, tool, ctx, ..
-        } = self;
-        click_labeled(window, nodes, label, tool, ctx)
-    }
-
-    /// What the file manager was handed, each as `opened` gives it.
-    fn opened(&self) -> Vec<Option<(&'static str, PathBuf)>> {
-        let opened_all = self.opened.lock().unwrap();
-        opened_all.iter().map(|open| opened(Some(open))).collect()
-    }
-}
-
 /// A `Full` export, `co Full Spring`, whose player 03 - A has no portrait:
 /// `portrait_missing`, a Warning on his folder.
 fn player_without_portrait(root: &Path) {
@@ -624,8 +563,13 @@ fn a_run_s_finding_line_on_a_player_s_folder_opens_no_menu() {
     // name, and the check the run ends with heads its own by the row's label.
     player_without_portrait(scene.temp.path());
     let ToolScene { ctx, tool, .. } = &mut scene;
-    tool.run_log
-        .start_compile(ctx, crate::cli::Mode::Normal, Vec::new);
+    tool.run_log.start_compile(
+        ctx,
+        crate::cli::Mode::Normal,
+        &[],
+        Vec::new,
+        &Arc::default(),
+    );
     poll_until_done(|| {
         tool.tick(ctx);
         tool.run_log.is_running()
