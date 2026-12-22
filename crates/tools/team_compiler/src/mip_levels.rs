@@ -58,7 +58,8 @@ fn parse_levels(rest: &str) -> Option<Result<Levels, ()>> {
 /// `digits` as a level number: `None` when it is empty, holds a non-digit or overflows a
 /// `u32` (which makes no suffix rather than an invalid one).
 fn level_number(digits: &str) -> Option<u32> {
-    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+    // `parse` refuses every other malformed number, but reads `+5`.
+    if !digits.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
     digits.parse().ok()
@@ -194,6 +195,7 @@ mod tests {
         for stem in [
             "body_mip",
             "body_mipx",
+            "body_mip+5",
             "bodymip2",
             "body_mip2_kit1",
             "body_mip99999999999999999999",
