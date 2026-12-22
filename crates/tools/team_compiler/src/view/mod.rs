@@ -315,7 +315,7 @@ pub(crate) fn show(
                 (
                     Unit::Vram,
                     "VRAM",
-                    "The textures' and models' size in the game's video memory: exact after a compile; before one, a PNG or other picture with alpha counts as DXT5",
+                    "The textures' and models' size in the game's video memory. A PNG or other picture with alpha counts as DXT5 until a compile converts it.",
                 ),
                 (Unit::Disk, "Disk", "The files' size on disk"),
             ] {

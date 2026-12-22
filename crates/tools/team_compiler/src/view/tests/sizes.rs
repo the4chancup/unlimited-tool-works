@@ -311,7 +311,7 @@ fn the_unit_pair_says_why_it_is_off_and_what_it_measures() {
     tooltip_is(
         &mut window,
         button(&nodes, "VRAM"),
-        "The textures' and models' size in the game's video memory: exact after a compile; before one, a PNG or other picture with alpha counts as DXT5",
+        "The textures' and models' size in the game's video memory. A PNG or other picture with alpha counts as DXT5 until a compile converts it.",
         |window, events| frame(window, events),
     );
 }
