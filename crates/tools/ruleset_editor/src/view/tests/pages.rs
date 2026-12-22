@@ -351,9 +351,7 @@ fn the_start_page_reads_whole() {
     );
     seed_settings(&ctx, &dir, vec![recent.to_string_lossy().into_owned()]);
     open_path(&mut view, &ctx, &broken);
-    // A card already drawn keeps its height, and these lines would stand under
-    // its edge: they are read in a card that opens with them.
-    let mut window = Headless::sized(1224.0, 756.0);
+    // The card on screen grows for them: only what stands inside it is read.
     let frame = settled(&mut window, &mut view, &ctx);
     assert_eq!(
         rows(&window, &frame, start_card(&window.ctx)),

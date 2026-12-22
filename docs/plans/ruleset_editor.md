@@ -45,7 +45,9 @@ Recent files below, newest first.
 
 The start page has two forms. When the tool opens there is no document yet, so the start
 page fills the tool's area under the toolbar: its entries sit in the middle, in a titled frame
-that looks like a dialog but has no dimmed backdrop and no Close. The toolbar is the Save
+that looks like a dialog but has no dimmed backdrop and no Close. The frame is as tall as its
+entries, the lines about a file it could not open included, and scrolls only when the window is
+too short for them. The toolbar is the Save
 editor's with no save open: what needs a document is disabled (Save, Save as… and New from
 template…, which the page already offers), and the name and Show preview are not drawn. It must not be a real dialog, because a dialog
 also blocks the sidebar: a member who opened the Ruleset editor by mistake could not switch to

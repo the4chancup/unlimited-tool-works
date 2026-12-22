@@ -43,7 +43,11 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut RulesetView) {
                     entry = entry
                         .right_text(egui::RichText::new("⚠").color(ui.visuals().error_fg_color));
                 }
-                if studio_core::widgets::row(ui, shown, entry).clicked() {
+                let mut response = studio_core::widgets::row(ui, shown, entry);
+                if bad {
+                    response = response.on_hover_text("This section has a problem");
+                }
+                if response.clicked() {
                     view.section = section;
                 }
             }

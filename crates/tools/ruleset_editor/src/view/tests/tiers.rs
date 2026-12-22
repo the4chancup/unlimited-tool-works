@@ -1869,7 +1869,7 @@ fn a_medal_count_stands_under_its_tiers_checkbox() {
 }
 
 /// The frame drawn with the pointer resting on `node`'s centre.
-fn hovered(
+pub(super) fn hovered(
     window: &mut Headless,
     view: &mut RulesetView,
     ctx: &ToolContext,
@@ -1880,6 +1880,13 @@ fn hovered(
         show(ui, view, ctx)
     });
     settled(window, view, ctx)
+}
+
+/// Whether `frame` paints `text`, as one text of its own.
+pub(super) fn painted(frame: &Frame, text: &str) -> bool {
+    frame.shapes.iter().any(
+        |clipped| matches!(&clipped.shape, egui::Shape::Text(shape) if shape.galley.text() == text),
+    )
 }
 
 /// A tier's ✕ and a medal system's have no frame at rest, and a button's
@@ -1957,18 +1964,13 @@ fn the_color_field_and_the_medal_checkbox_say_what_they_are() {
         ("4cc Autumn 26", "Gold", "Add a medal system first"),
     ] {
         let (ctx, _events, mut window, mut view) = tiers_view(template(name), true);
-        let painted = |frame: &Frame| {
-            frame.shapes.iter().any(|clipped| {
-                matches!(&clipped.shape, egui::Shape::Text(text) if text.galley.text() == tip)
-            })
-        };
         let frame = settled(&mut window, &mut view, &ctx);
-        assert!(!painted(&frame), "{name}: no tooltip at rest");
+        assert!(!painted(&frame, tip), "{name}: no tooltip at rest");
         let widget = find(&frame.nodes, "the widget", |node| {
             node.label() == Some(label)
         });
         let frame = hovered(&mut window, &mut view, &ctx, widget);
-        assert!(painted(&frame), "{name}: {tip:?} under the pointer");
+        assert!(painted(&frame, tip), "{name}: {tip:?} under the pointer");
     }
 }
 

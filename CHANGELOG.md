@@ -169,6 +169,8 @@
 - **Compiler**: on PES 2018 to 2021, the referees' marker on the grass never showed in a match,
   because it was written under a name the game doesn't load for referees. It now shows, with the
   picture of the export's own `ref_marker.dds`.
+- **Ruleset editor**: on the start page, the reason a rules file could not be opened now shows
+  at once, where it could stay out of sight until you scrolled down.
 
 ### Minor fixes
 

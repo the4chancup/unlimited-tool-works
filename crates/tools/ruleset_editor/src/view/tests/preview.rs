@@ -3,6 +3,7 @@
 //! `changed` set.
 
 use super::general::{beside, choose_picture, focus_field, ruleset_name, small_png, type_text};
+use super::tiers::{hovered, painted};
 use super::*;
 
 /// A real event logo the drafts draw, `stem` naming it (`dbc7`); each
@@ -129,6 +130,20 @@ fn the_preview_draws_the_block_and_the_edit_marks_its_changed_lines() {
         "an untouched line is not marked: {:?}",
         view.changed
     );
+}
+
+/// Under the pointer, "(read-only)" says where the block can be edited.
+#[test]
+fn the_previews_read_only_mark_says_where_the_block_is_edited() {
+    const TIP: &str = "The editor writes this block; you can also edit it by hand in the file. \
+                       Changed lines are highlighted.";
+    let (ctx, _events, mut window, mut view) = fresh_blank();
+    view.show_preview = true;
+    let frame = settled(&mut window, &mut view, &ctx);
+    assert!(!painted(&frame, TIP), "no tooltip at rest");
+    let mark = node(&frame.nodes, "(read-only)");
+    let frame = hovered(&mut window, &mut view, &ctx, mark);
+    assert!(painted(&frame, TIP), "the tooltip under the pointer");
 }
 
 #[test]
