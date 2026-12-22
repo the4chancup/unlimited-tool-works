@@ -82,7 +82,7 @@ use aesthetics_export::{
     ModelFormat, PlayerFolder, SharedKind, SharedModelFolder, ValidatedAestheticsExport,
     common_link_target, legacy_kit_tokens,
 };
-use dds_convert::SourceFormat;
+use dds_convert::{SourceFormat, TextureRole, VramSize};
 use pes_savefile::settings_toml::PlayerSettings;
 use pes_version::{Engine, PesVersion};
 use rayon::prelude::*;
@@ -159,10 +159,10 @@ pub(crate) struct ContentPass {
     /// patch's entries for his players hold no `[appearance]`.
     pub(crate) settings_refused: BTreeSet<ScopePath>,
     /// Each file the pass read, by its export path, with its size in the game's video
-    /// memory in bytes (`file_outcome`): a WESYS-wrapped file's declared unpacked length,
-    /// a texture's header-read DDS size. A file whose bytes give no size is not among
-    /// them.
-    pub(crate) vram: BTreeMap<ScopePath, u64>,
+    /// memory (`file_outcome`): a WESYS-wrapped file's declared unpacked length, which rests
+    /// on no assumption, and a texture's size by [`dds_convert::vram_size`]. A file whose
+    /// bytes give no size is not among them.
+    pub(crate) vram: BTreeMap<ScopePath, VramSize>,
 }
 
 impl ContentPass {
@@ -1745,23 +1745,21 @@ pub(crate) fn named_on_folder(path: &ScopePath, folder: &ScopePath) -> String {
 }
 
 /// The size in the game's video memory of the file named `name`, read as `checked`, from its
-/// `bytes`: a WESYS wrapper's declared unpacked length, else a texture's header-read DDS size.
-/// `None` for a logo, a model that is not wrapped, and a texture whose header gives no size.
-fn vram_size(checked: Checked, name: &str, bytes: &[u8]) -> Option<u64> {
-    let format = match checked {
-        Checked::Logo(..) => return None,
-        Checked::Model(_) => None,
-        Checked::Texture(format, _) => Some(format),
-    };
+/// `bytes` (`ContentPass::vram`). `None` for a model or a logo that is not wrapped, and for a
+/// texture whose header gives no size.
+fn vram_size(checked: Checked, name: &str, bytes: &[u8]) -> Option<VramSize> {
     if let Some(unpacked) = wezlib::unpacked_len(bytes) {
-        return Some(u64::from(unpacked));
+        return Some(VramSize {
+            bytes: u64::from(unpacked),
+            assumed_dxt5: false,
+        });
     }
-    dds_convert::vram_size(
-        bytes,
-        format?,
-        crate::processing::texture_role(file_stem(name)),
-    )
-    .ok()
+    let Checked::Texture(format, rule) = checked else {
+        return None;
+    };
+    let always_dxt5 = rule == SizeRule::Portrait
+        || crate::processing::texture_role(file_stem(name)) == TextureRole::Normal;
+    dds_convert::vram_size(bytes, format, always_dxt5).ok()
 }
 
 /// The findings of `file`, read as `checked`, each on `scope` and naming the file `name`. A
@@ -3935,8 +3933,8 @@ mod tests {
     // Every place the pass reads a texture records the file's VRAM size, an
     // 8x8 RGBA PNG as the DXT5 the compile makes of it (its chain's 7 blocks of
     // 16 bytes, 112); a picture without alpha as the DXT1 (7 blocks of 8 bytes,
-    // 56), a `*_nrm` one as a normal map's DXT5 (112); a WESYS-wrapped model or
-    // DDS records its declared unpacked length.
+    // 56), a `*_nrm` one or a portrait as the DXT5 each always is (112); a
+    // WESYS-wrapped model or DDS records its declared unpacked length.
     #[test]
     fn the_pass_records_each_read_files_vram_size() {
         let temp = scratch("deep_vram");
@@ -3961,7 +3959,9 @@ mod tests {
                 ("Kits/all/kit_back.png", png.clone()),
                 ("Common/skin.png", png.clone()),
                 ("Common/colour.tga", tga.clone()),
-                ("Common/normal_nrm.tga", tga),
+                ("Common/normal_nrm.tga", tga.clone()),
+                ("Players/06 - C/portrait.tga", tga.clone()),
+                ("Portraits/07.tga", tga),
                 ("Common/wrapped.dds", wezlib::compress(&wrapped_dds)),
                 ("Portraits/05.png", png.clone()),
                 ("Collars/collar_12.model", model.clone()),
@@ -3970,6 +3970,10 @@ mod tests {
             &[],
             &["kit_textures_inherited"],
         );
+        let vram = |file: &str| {
+            let size = pass.vram.get(&path(file))?;
+            Some((size.bytes, size.assumed_dxt5))
+        };
         for file in [
             "Players/05 - B/skin.png",
             "Players/05 - B/portrait.png",
@@ -3979,31 +3983,42 @@ mod tests {
             "Common/skin.png",
             "Portraits/05.png",
         ] {
-            assert_eq!(pass.vram.get(&path(file)), Some(&112), "{file}'s VRAM size");
+            let assumed = !file.contains("ortrait");
+            assert_eq!(
+                vram(file),
+                Some((112, assumed)),
+                "{file}'s VRAM size, assumed but for a portrait"
+            );
         }
         assert_eq!(
-            pass.vram.get(&path("Common/colour.tga")),
-            Some(&56),
+            vram("Common/colour.tga"),
+            Some((56, false)),
             "a colour texture without alpha is DXT1: 7 blocks of 8 bytes"
         );
         assert_eq!(
-            pass.vram.get(&path("Common/normal_nrm.tga")),
-            Some(&112),
+            vram("Common/normal_nrm.tga"),
+            Some((112, false)),
             "a normal map without alpha is still DXT5: 7 blocks of 16 bytes"
         );
+        for file in ["Players/06 - C/portrait.tga", "Portraits/07.tga"] {
+            assert_eq!(
+                vram(file),
+                Some((112, false)),
+                "{file}: a portrait without alpha is still DXT5"
+            );
+        }
         assert_eq!(
-            pass.vram.get(&path("Common/wrapped.dds")),
-            Some(&wrapped_dds_vram),
+            vram("Common/wrapped.dds"),
+            Some((wrapped_dds_vram, false)),
             "a WESYS-wrapped DDS is measured at its unpacked length"
         );
         for file in ["Players/05 - B/boots.model", "Collars/collar_12.model"] {
             assert_eq!(
-                pass.vram.get(&path(file)),
-                Some(&model_vram),
+                vram(file),
+                Some((model_vram, false)),
                 "{file}: the wrapped model's unpacked length"
             );
         }
-        let legs = path("Players/05 - B/legs.model");
         assert!(
             pass.findings
                 .iter()
@@ -4011,8 +4026,8 @@ mod tests {
             "premise: legs.model does not parse"
         );
         assert_eq!(
-            pass.vram.get(&legs),
-            Some(&40),
+            vram("Players/05 - B/legs.model"),
+            Some((40, false)),
             "a model that does not parse is measured all the same"
         );
     }

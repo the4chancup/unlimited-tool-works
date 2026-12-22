@@ -1,6 +1,6 @@
 //! The Export upgrader's window, render-only: it reads the tool's state — the
 //! `old_exports` listing, the Save field, the read's rows, the run's log —
-//! and reports the clicks that ask for work (Upgrade). `gui_run` holds the
+//! and reports the clicks that ask for work (`Intent`). `gui_run` holds the
 //! listing and save discovery the window reads, the read of each listed
 //! export, and the `upgrade --all` run a click starts.
 
@@ -166,10 +166,9 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
     {
         intent = Some(Intent::Cancel);
     }
-    if running || tool.reads.is_running() {
-        // egui repaints only on input, and the run's events and the read's
-        // rows arrive on their own: without this the window would advance
-        // only when the mouse moves.
+    if tool.reads.is_running() {
+        // egui repaints only on input, and a read's rows arrive on their own:
+        // without this they would show only when the mouse moves.
         ui.ctx().request_repaint_after(Duration::from_millis(100));
     }
     intent
@@ -215,11 +214,10 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
 }
 
 /// The list: while `exports_in`'s listing holds an export, the legend and the
-/// grid — a row per export as the read left it, painted as being read while
-/// a read runs — in place of the paths. A missing or empty folder instead
-/// centres `No old exports found` and the folder's path in a frame with a
-/// dashed edge; any other listing error keeps the title, then its message
-/// and the path.
+/// grid: a row per export as the read left it, painted as being read while
+/// a read runs. A missing or empty folder instead centres `No old exports
+/// found` and the folder's path in a frame with a dashed edge; any other
+/// listing error gives `Old export`, its message and the path.
 fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
     let old_exports = old_exports(ctx);
     // The view's edges are the panel's: the grid and its legend bring their own margins,
@@ -305,8 +303,8 @@ fn empty_state(ui: &mut egui::Ui, old_exports: &std::path::Path) {
     );
 }
 
-/// `path`'s text, monospace: a list row, or the folder's path in the empty
-/// state and under the listing error.
+/// `path`'s text, monospace: the folder's path in the empty state and under
+/// the listing error.
 fn path_label(ui: &mut egui::Ui, path: &std::path::Path) {
     ui.add(egui::Label::new(
         egui::RichText::new(path.display().to_string()).monospace(),
@@ -314,9 +312,9 @@ fn path_label(ui: &mut egui::Ui, path: &std::path::Path) {
 }
 
 /// The toolbar, a bottom panel above the log, right to left:
-/// - `Upgrade`, enabled once no read runs, the last read left an export ready
-///   and the Save field is not empty; while a run goes it reads `Cancel`,
-///   enabled, with no tip;
+/// - `Upgrade`, disabled with its reason as the tip while something holds it
+///   back (`Tool::upgrade_off`); while a run goes it reads `Cancel`, enabled,
+///   with no tip;
 /// - `Switch to the Compiler`, enabled whenever no run goes, and drawn in the
 ///   accent once a run has written an export, until the next run starts;
 /// - the strip (`strip::parts`).
@@ -328,23 +326,20 @@ fn toolbar(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: bool)
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let off = if running { None } else { tool.upgrade_off() };
                 // egui pairs a release with the id pressed, so Cancel and Upgrade are two ids.
                 let upgrade = ui
                     .push_id(running, |ui| {
                         add_enabled(
                             ui,
-                            running
-                                || (!tool.reads.is_running()
-                                    && tool.reads.any_ready()
-                                    && !tool.save_text.is_empty()),
+                            off.is_none(),
                             egui::Button::new(if running { "Cancel" } else { "Upgrade" }),
                         )
                     })
                     .inner;
-                let upgrade = if running {
-                    upgrade
-                } else {
-                    upgrade.on_disabled_hover_text("No old export is ready to upgrade")
+                let upgrade = match off {
+                    Some(tip) => upgrade.on_disabled_hover_text(tip),
+                    None => upgrade,
                 };
                 let switch = if running {
                     add_enabled(ui, false, egui::Button::new("Switch to the Compiler"))

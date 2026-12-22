@@ -751,11 +751,16 @@ function summary() {
   return parts.flatMap((p, i) => i ? [" · ", p] : [p]);
 }
 function toolbar() {
-  const run = S.run, can = rows().some(eligible), sum = summary();
+  const run = S.run, all = rows(), sum = summary();
+  // Why Upgrade is off, which its tooltip says. sample: while any export is being
+  // read it is off too, saying "Waiting for the old exports to be read"; here /an/ is always
+  // half read, to show that state, so Upgrade ignores it.
+  const off = run ? null : all.length && !S.loose && !savefile() ? "Fill in the Save field first"
+    : all.some(eligible) ? null : "No old export is ready to upgrade";
   const strip = run ? `Upgrading · ${mmss(run.elapsed)} · ${run.done} of ${run.tasks.length} folders written`
     : S.last && sum.length ? [S.last, " · ", ...sum] : S.last || sum;
   const main = button(run ? "Cancel" : "Upgrade", run ? cancelRun : askRun,
-    { disabled: !run && !can, title: !run && !can ? "No old export is ready to upgrade" : null });
+    { disabled: !!off, title: off });
   main.id = "upgrade-btn";
   const arrow = button("⏷", e => { e.stopPropagation(); moreMenu(e.currentTarget); }, { disabled: !!run });
   return h("div", { class: "tc-bar", "data-panel": "run" },

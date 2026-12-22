@@ -4,6 +4,7 @@
 use export_grid::{CellSize, Line, SizeKind, Unit};
 use studio_core::Severity;
 
+use super::id_cell::enter_id;
 use super::*;
 use crate::view::sort::{Sort, order};
 
@@ -56,7 +57,8 @@ fn sized_row(
 // C's Error sits on a player cell alone, so a sort reading the label alone would
 // miss it; D has no size, so it is last under both size orders; E1 and E2 measure
 // the same under every sort and keep the folder's order between them; A, D, E1
-// and E2, equal under Errors first, keep the folder's order.
+// and E2, equal under Errors first though E1 alone has an Info, keep the folder's
+// order.
 #[test]
 fn order_sorts_the_rows_by_the_picked_key() {
     let mb = 1_048_576_u64;
@@ -95,7 +97,7 @@ fn order_sorts_the_rows_by_the_picked_key() {
                 Some(20 * mb),
                 None,
                 None,
-                vec![],
+                vec![finding("export_identified", Severity::Info)],
                 vec![],
             ),
             sized_row(
@@ -160,8 +162,8 @@ fn cells_row(key: &str, players: Vec<Cell>, kits: Vec<Cell>) -> Row {
     }
 }
 
-// Largest player compares each row's heaviest player: R's is its second, over T's one, and
-// S's kit, the heaviest cell of the three rows, lifts nothing.
+// Largest player compares each row's heaviest player: R's is its second, over T's two, whose
+// sum is more, and S's kit, the heaviest cell of the three rows, lifts nothing.
 #[test]
 fn largest_player_compares_each_row_s_heaviest_player_and_no_kit() {
     let mb = 1_048_576_u64;
@@ -172,7 +174,7 @@ fn largest_player_compares_each_row_s_heaviest_player_and_no_kit() {
             vec![player("01", 10)],
             vec![measured("K1", SizeKind::Kit, 50 * mb)],
         ),
-        cells_row("T", vec![player("01", 20)], vec![]),
+        cells_row("T", vec![player("01", 20), player("02", 20)], vec![]),
         cells_row("R", vec![player("01", 1), player("02", 30)], vec![]),
     ];
     order(&mut rows, Sort::LargestPlayer, Unit::Disk);
@@ -203,7 +205,7 @@ fn errors_first_reads_an_error_on_a_blocked_cell() {
 
 // The VRAM unit: the size sorts compare `bytes(Unit::Vram)`, whose order here
 // differs from disk's under both keys; E has disk sizes and no VRAM ones, so
-// it is last under VRAM and keeps its folder-order place among the unmeasured.
+// under VRAM it comes after every measured row, in folder order with D.
 #[test]
 fn order_compares_vram_sizes_in_the_vram_unit() {
     let mb = 1_048_576_u64;
@@ -310,8 +312,8 @@ fn sort_combo(nodes: &[accesskit::Node]) -> &accesskit::Node {
         .expect("the Sort combo")
 }
 
-/// Picks `choice` in the legend's Sort combo: opens it, clicks the item; the
-/// nodes of the frame after.
+/// Picks `choice` in the legend's Sort combo: opens it, which lists the four
+/// sorts in their order, and clicks the item; the nodes of the frame after.
 fn pick_sort(
     window: &mut Headless,
     nodes: &[accesskit::Node],
@@ -322,10 +324,21 @@ fn pick_sort(
     let opened = click_on(window, sort_combo(nodes), |window, events| {
         frame(window, tool, ctx, events)
     });
-    let item = opened
-        .iter()
-        .find(|node| node.role() != accesskit::Role::ComboBox && node.label() == Some(choice))
-        .unwrap_or_else(|| panic!("no {choice:?} in the open list"));
+    let names = [
+        "Folder order",
+        "Errors first",
+        "Largest export",
+        "Largest player",
+    ];
+    let items = names.map(|name| {
+        opened
+            .iter()
+            .find(|node| node.role() != accesskit::Role::ComboBox && node.label() == Some(name))
+            .unwrap_or_else(|| panic!("no {name:?} in the open list"))
+    });
+    let tops = items.map(|item| node_rect(item).unwrap().top());
+    assert!(tops.is_sorted(), "{names:?}, top to bottom: {tops:?}");
+    let item = items[names.iter().position(|name| *name == choice).unwrap()];
     click_on(window, item, |window, events| {
         frame(window, tool, ctx, events)
     })
@@ -477,5 +490,42 @@ fn picking_vram_re_sorts_the_rows_by_vram_size() {
     assert!(
         label_top(&nodes, "/a/") < label_top(&nodes, "/co/"),
         "the order holds on Status"
+    );
+}
+
+// An ID another team holds, typed for a team the teams list lacks, puts the question in
+// place of the row's cells: the row, which Largest player drew first, keeps its place, so the
+// question shows where the member typed.
+// TC-GUI-30
+#[test]
+fn a_row_that_asks_about_its_id_keeps_its_place_under_the_sort() {
+    let temp = sandbox("view_sort_id_question");
+    let root = temp.path();
+    list_teams_but_egg(root);
+    add_player(root, "a Midcup Sort", "01 - A");
+    add_player(root, "egg Midcup Tracer", "01 - A");
+    add_sparse_file(root, "egg Midcup Tracer/Players/01 - A/big.bin", 20);
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    assert!(
+        label_top(&nodes, "/a/") < label_top(&nodes, "/egg/"),
+        "premise: the folder's order draws /a/ first"
+    );
+    let nodes = pick_sort(&mut window, &nodes, &mut tool, &ctx, "Largest player");
+    assert!(
+        label_top(&nodes, "/egg/") < label_top(&nodes, "/a/"),
+        "premise: /egg/ holds the heavier player"
+    );
+
+    let nodes = enter_id(&mut window, &mut tool, &ctx, "702");
+    assert!(
+        shows_text(&nodes, "702 is in use by /a/; reassign?"),
+        "premise: the row asks"
+    );
+    assert!(
+        label_top(&nodes, "/egg/") < label_top(&nodes, "/a/"),
+        "the row that asks is still first"
     );
 }

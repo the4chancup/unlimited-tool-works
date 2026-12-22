@@ -54,10 +54,9 @@ would drift apart.
 
   The teams-list write is picked up like any file change: every export re-resolves and
   revalidates, so a reassignment's effect on other rows (the team that lost the ID turning red)
-  is immediately visible. While any check runs, every ID cell takes the Checking colours, as
-  the other cells do unless they hold a compile's outcome, and none offers a field: each shows
-  what the last check read, so a team
-  that was just given its ID still reads `???` until the check ends. We do not keep the field
+  is immediately visible. While a row is being checked, its ID cell takes the Checking
+  colours, in Sizes as in Status, and offers no field: it shows what the last check read, so
+  a team that was just given its ID still reads `???` until the check ends. We do not keep the field
   open, because an ID typed during the check after a write would be judged against the list
   from before it: an ID just given to one team would look free, and a second team would take it
   without the reassign question.
@@ -249,25 +248,31 @@ whether the legend is folded or not:
     zlib-packed on disk, and the game unpacks them into the block-compressed texture;
   - a WESYS-wrapped file takes its unpacked length (the wrapper's header holds it);
   - a texture in a picture format (a PNG, a JPEG, or another the compile accepts) takes the
-    DDS the compile makes of it, with its mips: DXT1 when its header shows no alpha (no alpha
-    channel, nor a PNG's `tRNS`) and it is not a normal map, else DXT5 until a compile;
+    DDS the compile makes of it, with its mips: always DXT5 for a normal map or a portrait; for
+    any other, DXT1 when its header shows no alpha (no alpha channel, nor a PNG's `tRNS`), else
+    DXT5 until a compile;
   - any other file takes its size on disk.
 
   The compile, without BC7, picks DXT1 for such a picture whose pixels are all opaque
   (`dds_convert`'s codec choice), which only a full decode tells, too slow for a check. So
   before a compile it counts as DXT5, the most it can take, and after one its real size is
-  shown. An `.7z` export, read shallowly, has no VRAM size until its deep check. One set of thresholds
+  shown. A `.7z` export, read shallowly, has no VRAM size until its deep check. One set of thresholds
   serves both units, because today's exports ship DDS textures, whose VRAM size equals their
   payload on disk (the census: VRAM over disk 1.00 to 1.01 on 75 exports).
 - **Sort**, in either colouring: Folder order, Errors first (an Error, then a Warning, then
   the rest), Largest export and Largest player (the export with the heaviest player first),
-  in the unit chosen. Rows equal under the sort keep the folder's order.
-- **The window in Sizes** adds the cell's size on disk and in VRAM (noting the textures
-  counted as DXT5 until a compile), the shared folders a player's total takes in, and the five
-  largest files. A label's window lists the five largest players instead, since that is what
-  to shrink first.
+  in the unit chosen. Rows equal under the sort keep the folder's order. A row that asks about
+  its team's ID keeps its place while it asks, so that the question shows where the member typed.
+- **The window in Sizes** adds the cell's size on disk and in VRAM, the shared folders a
+  player's total takes in, and the five largest files. The VRAM size notes the textures counted
+  as DXT5 until a compile, and reads `not measured` while it is unknown. A label's window lists
+  the five largest players instead, since that is what to shrink first; a player folder that
+  serves several players is listed once. A file of the cell's own folder is named by its path in
+  it, any other by its path in the export. A size too small to round to 0.1 MB reads
+  `under 0.1 MB`, never `0.0 MB`.
 - **The strip in Sizes** adds the exports' total in the chosen unit (`2.5 GB on disk`),
-  `at least` while any export is not measured.
+  `at least` while any export is not measured. An export that is off is left out, since the
+  game never loads it, and so is the whole total while no export is measured.
 
 ### Row actions
 
@@ -505,13 +510,14 @@ models, textures and portrait in that player's cell, a `Portraits/` file in the 
 cell, a kit's task in that kit's cell, every other task (the logo, the collar, `Common/`, a
 shared folder) in the label. A cell keeps its check state while any of its tasks is in
 flight. Once none is, it shows the worst outcome of its tasks so far, and a task of it that
-starts later makes it processing again. The check's Warning ring on the cell raises that
-outcome to at least done with warning, its Error ring to done with errors. A task that fails and drops its folder
-leaves the cell in its check colour with an Error ring, as a scope the run skipped.
+starts later makes it processing again. A Warning ring on the cell, from the check or from a finding of
+the run, raises that outcome to at least done with warning, and an Error ring to done with errors. A task
+that fails and drops its folder leaves the cell in its check colour with an Error ring, as a scope the run skipped.
 
 The label turns done, done with warning or done with errors once its export has left the run.
-Its outcome is the worst of its cells' outcomes and its own tasks', a cell the run skipped
-for its error counting as an error. A row no task of the run belongs to keeps its label.
+Its outcome is the worst of its cells' outcomes, its own tasks' and the rings still drawn: the label's own, and
+that of a cell no task reached. A Warning ring counts as done with warning, an Error ring as done with errors,
+so a cell the run skipped for its error counts as an error. A row no task of the run belongs to keeps its label.
 
 The outcomes stay until the next compile starts. A check, the one the compile's end starts
 among them, draws them as they are rather than in the Checking colours. While the compile

@@ -174,10 +174,11 @@ pub(crate) struct GridDetail {
     /// administrator (`Tool::ask_or_start`).
     pub(crate) elevation_needed: bool,
     /// What the grid's cells are coloured by: their check state, or their size in
-    /// the picked unit, for the session.
+    /// the picked unit, for the session. In Sizes a cell's window gives its sizes and the
+    /// toolbar's strip the exports' total.
     colouring: Colouring,
-    /// The unit a size is measured in when `colouring` is Sizes: disk or the game's
-    /// video memory, for the session.
+    /// The unit a size is measured in, disk or the game's video memory, for the session:
+    /// the Sizes colouring's, and in either colouring the sorts' by size.
     pub(crate) unit: Unit,
     /// The rows' order the Sort control picked, for the session.
     pub(crate) sort: sort::Sort,

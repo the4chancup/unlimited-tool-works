@@ -5,7 +5,7 @@ use super::*;
 
 /// A click on the grid cell reading `text`, pinning its window: the nodes of the frame
 /// after, the window laid out (a fresh window's first frame is a sizing pass).
-fn pin_cell(
+pub(super) fn pin_cell(
     window: &mut Headless,
     nodes: &[accesskit::Node],
     text: &str,

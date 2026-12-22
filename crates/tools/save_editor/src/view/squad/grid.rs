@@ -6,6 +6,7 @@
 
 use std::collections::HashSet;
 
+use pes_savefile::EditFile;
 use pes_savefile::model::TeamEntry;
 use studio_core::theme::palette;
 use studio_core::widgets::{checkbox_without_text, radio};
@@ -16,7 +17,7 @@ use crate::session::Session;
 use crate::view::{Selection, abilities, info_strip, live_marks, player_list};
 
 use super::block::{
-    GestureCtx, cells_for, empty_press, gesture, group_rows, move_active, move_step,
+    GestureCtx, cells_for, covered_slots, empty_press, gesture, group_rows, move_active, move_step,
     selected_cells, sync_selection, take_keyboard,
 };
 use super::columns::{self, Cell, CellRead, Group, RowRead};
@@ -357,6 +358,22 @@ fn paint_cell_mark(
         .galley(centre - galley.size() / 2.0, galley, color);
 }
 
+/// `team`'s rows and scrollable columns as the table draws them under
+/// `shown`, the rows in `sort`'s order or, without one, the roster's.
+pub(super) fn rows_and_columns<'a>(
+    file: &'a EditFile,
+    team: &'a TeamEntry,
+    shown: &columns::Shown,
+    sort: Option<&Sort>,
+) -> (Vec<RowRead<'a>>, Vec<columns::Column>) {
+    let mut rows = columns::team_rows(file, team);
+    let cols = columns::columns(file.version(), shown, &rows);
+    if let Some(sort) = sort {
+        sort_rows(&cols, &mut rows, sort);
+    }
+    (rows, cols)
+}
+
 /// The table's draw (the draft's `squadTable`): one `ScrollArea`
 /// scrolling both ways over the whole table's size — the frozen
 /// columns' span and the heading rows' included — drawing only the rows
@@ -388,11 +405,7 @@ pub(super) fn show(
     // The cells' slots are this team's roster slots, so a roster trade
     // can remap them (`following_selection`).
     selection.cell.team = Some(team_id);
-    let mut rows = columns::team_rows(file, team);
-    let cols = columns::columns(file.version(), shown, &rows);
-    if let Some(sort) = selection.sort.as_ref() {
-        sort_rows(&cols, &mut rows, sort);
-    }
+    let (rows, cols) = rows_and_columns(file, team, shown, selection.sort.as_ref());
     // A cell left past a smaller table (another team, a ruleset with
     // fewer columns) comes back inside it before anything reads it, and
     // the block with it: the active cell alone stays selected.
@@ -466,7 +479,11 @@ pub(super) fn show(
     let anchor_held = rows
         .iter()
         .any(|row| row.slot == selection.cell.anchor.slot);
-    if alone || !anchor_held {
+    // An edit or an undo can move the rows of a sorted table. A block that
+    // would now cover other players ends with the active cell alone, or the
+    // next edit would reach players nobody selected.
+    let covers_others = covered_slots(&rows, selection.cell, active_row) != selection.cell.covered;
+    if alone || !anchor_held || covers_others {
         selection.cell.anchor.slot = selection.cell.slot;
         selection.cell.anchor.column = selection.cell.column;
     }
@@ -515,10 +532,11 @@ pub(super) fn show(
     let radius = ui.visuals().widgets.noninteractive.corner_radius;
     ui.painter()
         .rect_filled(table, radius, ui.visuals().extreme_bg_color);
-    // The offset the scroll area draws at — a wheel landing this frame
-    // lands in the area's state after its content — and the rows it
-    // shows, for the bands' own draw.
-    let mut shown_offset = egui::Vec2::ZERO;
+    // Where the scroll area puts its content's top left, and the rows it
+    // shows, for the bands' own draw. Not the area's offset: egui moves the
+    // content by whole pixels, so bands drawn at an offset with a fraction
+    // would shift against the cells while the table scrolls.
+    let mut content_min = egui::Pos2::ZERO;
     let mut shown_rows = 0..0usize;
     let table_model = TableModel {
         team,
@@ -658,7 +676,7 @@ pub(super) fn show(
             .auto_shrink([false, false])
             .show_viewport(&mut table_ui, |ui, viewport| {
                 ui.set_min_size(content);
-                shown_offset = viewport.min.to_vec2();
+                content_min = ui.max_rect().min;
                 if let Some((x0, x1)) = sorted_span {
                     let origin = ui.max_rect().min;
                     let rect = egui::Rect::from_min_max(
@@ -715,6 +733,7 @@ pub(super) fn show(
         edits.extend(flip(&cols[column - 1], &rows[row], cells));
     }
     let inner = output.inner_rect;
+    let shown_offset = inner.min - content_min;
     let visuals = ui.visuals().clone();
     // The bands over the scrolled cells (the draft's sticky cells' own
     // backgrounds): the heading rows' panel fill, the frozen columns'
@@ -1108,6 +1127,7 @@ pub(super) fn show(
     let Some(active) = rows.iter().position(|row| row.slot == selection.cell.slot) else {
         return edits;
     };
+    selection.cell.covered = covered_slots(&rows, selection.cell, active);
     let (x, width, band) = match selection.cell.column.checked_sub(1) {
         Some(at) => (
             placed[at].x - shown_offset.x,
@@ -1287,7 +1307,15 @@ fn cells(
                 paint_cell_mark(ui, rect, mark, false);
                 continue;
             }
-            match placed.column.cell(row) {
+            // An id of the cell's own. Ids counted from the first column drawn
+            // change on every cell once a scroll takes a column out of view, and
+            // Windows' accessibility then reads the whole table as new, which
+            // took about two frames' time as each scroll began. `push_id`
+            // counts too. The scope has the cell's rect: without one it would
+            // take room of its own and the table would scroll past its end.
+            let cell_id = ui.scope_id().with(("squad cell", row.slot, at));
+            let cell_scope = egui::UiBuilder::new().scope_id(cell_id).max_rect(rect);
+            ui.scope_builder(cell_scope, |ui| match placed.column.cell(row) {
                 Cell::Text(text) => {
                     paint_selection(ui, rect, washed, active);
                     paint_cell_mark(ui, rect, mark, false);
@@ -1368,7 +1396,7 @@ fn cells(
                         );
                     }
                 }
-            }
+            });
         }
         // One hit region per row over the scrollable columns, not one
         // widget per cell; the pointer's x names the column. It is made

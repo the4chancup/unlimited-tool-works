@@ -83,8 +83,8 @@ pub(crate) fn read_rows(paths: Vec<PathBuf>, save_text: String, output: PathBuf)
     rows
 }
 
-/// The rows the grid shows until a read ends, when it has none: each export's
-/// label alone, not read yet.
+/// The rows an empty grid shows until a read ends: each export's label alone,
+/// not read yet.
 pub(crate) fn listing_rows(paths: &[PathBuf]) -> Vec<ReadRow> {
     paths
         .iter()

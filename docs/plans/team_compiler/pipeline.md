@@ -186,12 +186,10 @@ What exists of this is in `spec/team_compiler/pipeline.md` "6. Post-processing".
   work nor ask about it. The same goes for a quick compile about to close its window, which has
   nothing to relaunch for. A prompt that is declined or fails starts nothing, leaves the window
   open and is a line in the log.
-- **The savefile in the preflight**: the save's header is read with the destination preflight
-  (live in the GUI, before any export is read in the CLI), so a save of another version or a
-  damaged one (`savefile_invalid`) is reported before minutes of compiling rather than rolling
-  the deployment back at the end. The end-of-run read stays as it is, since the file can change
-  between the two. With `savefile_path = auto` the preflight rarely finds anything, which costs
-  one header read.
+- **The savefile in the live preflight**: the live check of the destinations ("Destination
+  writability preflight", above) opens the savefile too, as a compile does before it reads any
+  export, so a save of another version or a damaged one (`savefile_invalid`) shows before Compile
+  is pressed.
 - **Tactical patch** (Release 0.1.0): a team export may carry its Team TOML as `team.toml` at
   its root (`aesthetics_export/object_model.md` "Validation semantics"), from which the
   compile takes the team's tactics alone. The run

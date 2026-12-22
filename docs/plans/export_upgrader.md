@@ -197,7 +197,8 @@ members use (`quick_upgrade.bat`) reads the same two.
   folder, `.zip` or `.7z`), each read as the upgrade reads it up to the write, four at a
   time: its cells show what the run would do and what stops it, before anything is written. The folder is
   watched as the Compiler watches `exports`: a second after the last change in it, every export
-  is read again, so one copied in appears. A change made during a run is read once the run has
+  is read again, so one copied in appears. Another exports folder picked in the settings has them
+  read again too, since each row names where its export goes. A change made during a run is read once the run has
   ended, and that read takes the place of the run's outcomes, as any read does.
   A folder, `.zip` or `.7z` dropped on the view is copied into `old_exports`, as the
   Compiler's drop copies into `exports`, and refused with a notice when `old_exports`
@@ -206,7 +207,8 @@ members use (`quick_upgrade.bat`) reads the same two.
 - **The arguments**, one row under the title bar:
   - **Save**, prefilled with the newest save `pes_savefile::discovery` finds for the
     selected PES version (empty when it finds none), with a Browse button. It follows the
-    selected version's discovered save until the member edits or picks one. One save serves
+    selected version's discovered save until the member edits or picks one; a version selected
+    during a run is followed once the run has ended. One save serves
     every export, since a cup's teams come from one save. The field turns red while any
     listed team is missing from it, its tooltip naming those teams, and each such export's
     row says so (below).
@@ -324,7 +326,11 @@ members use (`quick_upgrade.bat`) reads the same two.
   - **Upgrade** is a split button. Its arrow opens Open old_exports folder, Open exports
     folder and **Copy report** (the run's lines as the log shows them, for a member
     asking for help in the cup's thread). Upgrade is enabled once any export is ready,
-    and during the run it reads Cancel.
+    and during the run it reads Cancel. A change in `old_exports` disables it until the exports
+    have been read again, because the run upgrades whatever the folder holds: half of an export
+    still being copied in would land in `exports`, and that folder would then block the upgrade
+    of the whole one. While it is disabled its tooltip says why: the exports are still to be read,
+    the Save field is empty, or none is ready.
 - **The run** upgrades every ready export through the command's own code, so the view
   upgrades nothing the command line would refuse. It takes the exports in the grid's order
   and writes them one at a time ("CLI", Several exports at once), so the cells change down
@@ -433,7 +439,9 @@ EU-GUI-01  GIVEN the selector at PES 21, EU-CLI-01's `co - Spring` export in old
                 reads how many player folders hold a portrait out of all of them (`2/3`); a
                 finding under Portraits/ lands on the Portraits cell, not on the left-out
                 cell; GIVEN no discovered save THEN the field is empty and Upgrade disabled
-                until a save is picked or the loose switch ticked; GIVEN the Save field
+                until a save is picked or the loose switch ticked; WHEN the pointer rests on the
+                disabled Upgrade THEN its tooltip gives the reason: the old exports are still
+                to be read, the Save field is empty, or no old export is ready; GIVEN the Save field
                 holding a flag (`--loose`) where the path goes THEN Upgrade starts no run and
                 the log gives an Error line naming `--savefile`; GIVEN old_exports cannot be
                 listed THEN Old export is named with `cannot be read`; GIVEN old_exports
@@ -583,15 +591,19 @@ EU-GUI-14  GIVEN a /co/ export in old_exports holding its players' face
 EU-GUI-15  GIVEN two old exports, both Ready, and an upgrade in flight
            WHEN the run has written the first and moves on to the second
            THEN the first one's label shows Upgraded while the run still goes, and the
-                second's keeps Ready
+                second's keeps Ready; GIVEN another tool's view active THEN the upgrade's
+                elapsed time in the status bar and the window title still moves every second
 EU-GUI-16  GIVEN the view open on old_exports holding one export, read
            WHEN an export is copied in and the folder has then been quiet for a second
-           THEN every export is read again and the new one has its row; WHEN an export is
-                deleted THEN a second later its row and its log lines go; WHEN the last one is
+           THEN every export is read again and the new one has its row, Upgrade disabled from the
+                copy's start until that read ends; WHEN another exports folder is set THEN
+                every export is read again and its label's window names that folder; WHEN an
+                export is deleted THEN a second later its row and its log lines go; WHEN the last one is
                 deleted THEN the list reads No old exports found, the strip shows no count and
                 Upgrade is disabled; WHEN the folder changes again while a read runs THEN
                 another read follows it; GIVEN an upgrade in flight WHEN the folder changes
-                THEN the read waits for the upgrade's end
+                THEN the read waits for the upgrade's end; WHEN another PES version is selected
+                THEN the Save field keeps the upgrade's save and no read starts until its end
 ```
 
 **0.0.2-ux1 scope.** The progress line ("CLI"). Observed through the console printer's

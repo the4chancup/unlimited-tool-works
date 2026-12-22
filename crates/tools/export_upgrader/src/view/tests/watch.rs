@@ -10,7 +10,7 @@ use pes_version::PesVersion;
 use pipeline::FolderChange;
 
 use super::{
-    Window, button, draw_empty, game_save, minimal_old_export, old_export, open, painted,
+    Window, button, click, draw_empty, game_save, minimal_old_export, old_export, open, painted,
     read_to_end, released_run, tick, tick_until_done,
 };
 use crate::gui_run::watch_old_exports;
@@ -43,10 +43,15 @@ fn wait_until(never: &str, mut done: impl FnMut() -> bool) {
     }
 }
 
+/// What the tool's watch says at `now` of the folder since the last listing.
+fn change_at(w: &Window, now: Instant) -> FolderChange {
+    let watch = w.tool.watch.as_ref();
+    watch.map_or(FolderChange::None, |watch| watch.change(now))
+}
+
 /// Whether the tool's watch has seen a change since the last listing.
 fn sees_change(w: &Window) -> bool {
-    let watch = w.tool.watch.as_ref();
-    watch.is_some_and(|watch| watch.change(Instant::now()) != FolderChange::None)
+    change_at(w, Instant::now()) != FolderChange::None
 }
 
 /// Waits until the tool's watch has seen a change made before the call.
@@ -55,16 +60,25 @@ fn change_seen(w: &Window) {
     wait_until("the watch saw no change", || sees_change(w));
 }
 
-/// Draws until `change`, made in `old_exports` before the call, starts a read, and leaves
-/// the read unpolled.
+/// Draws until `change`, made in `old_exports` before the call, starts a read once the
+/// folder has settled, and leaves the read unpolled.
 fn changed_read_starts(w: &mut Window, change: &str) {
     assert!(!w.tool.reads.is_running(), "premise: no read in flight");
     change_seen(w);
+    let mut settles = Instant::now();
     wait_until("the change did not settle", || {
+        let now = Instant::now();
+        if let FolderChange::Settling(left) = change_at(w, now) {
+            settles = now + left;
+        }
         draw_empty(w);
         let reading = w.tool.reads.is_running();
         // A new listing's watch has seen no change.
         assert!(reading || sees_change(w), "{change}: listed but not read");
+        assert!(
+            !reading || Instant::now() >= settles,
+            "{change}: read before it settled"
+        );
         reading
     });
 }
@@ -118,7 +132,16 @@ fn a_change_in_old_exports_reads_it_again() {
     minimal_old_export(&w, "a Winter", "/a/");
     changed_read(&mut w, "an export copied in");
     assert_eq!(shown_exports(&w), ["a Winter", "co Spring"]);
-    assert!(lines_about(&w, "/a/") > 0, "its log lines");
+    let lines = lines_about(&w, "/a/");
+    assert!(lines > 0, "its log lines");
+
+    // The listing is the same as before: only a read of the export tells.
+    let stray = w.root.join("old_exports/a Winter/Stray");
+    fs::create_dir(&stray).unwrap();
+    fs::write(stray.join("readme.txt"), b"x").unwrap();
+    changed_read(&mut w, "an export changed in place");
+    assert_eq!(shown_exports(&w), ["a Winter", "co Spring"]);
+    assert!(lines_about(&w, "/a/") > lines, "the new finding's line");
 
     delete_export(&w, "a Winter");
     changed_read(&mut w, "an export deleted");
@@ -168,13 +191,40 @@ fn a_change_made_while_a_read_runs_is_read_after_it() {
     changed_read_starts(&mut w, "the first change");
     minimal_old_export(&w, "b Autumn", "/b/");
     change_seen(&w);
+    // The first read stays unpolled, so it still runs for the window once the
+    // second change has settled and is listed, by a watch that has seen none.
+    wait_until("the second change was not listed", || {
+        draw_empty(&mut w);
+        !sees_change(&w)
+    });
+    assert!(w.tool.reads.is_running(), "premise");
 
-    let all = ["a Winter", "b Autumn", "co Spring"];
-    wait_until("the second change was not read", || {
+    read_to_end(&mut w);
+    assert_eq!(shown_exports(&w), ["a Winter", "b Autumn", "co Spring"]);
+}
+
+// EU-GUI-16
+#[test]
+fn a_changed_folder_holds_upgrade_back_until_it_is_read() {
+    let mut w = watching_window("view_watch_upgrade");
+    let nodes = draw_empty(&mut w);
+    assert!(!button(&nodes, "Upgrade").is_disabled(), "premise");
+
+    minimal_old_export(&w, "a Winter", "/a/");
+    change_seen(&w);
+    let nodes = draw_empty(&mut w);
+    let upgrade = button(&nodes, "Upgrade");
+    assert!(upgrade.is_disabled(), "an export is being copied in");
+    click(&mut w, upgrade);
+    assert!(w.tool.run.is_none(), "the click started a run");
+
+    wait_until("the export copied in was not read", || {
         draw_empty(&mut w);
         tick(&mut w);
-        !w.tool.reads.is_running() && shown_exports(&w) == all
+        !w.tool.reads.is_running() && shown_exports(&w) == ["a Winter", "co Spring"]
     });
+    let nodes = draw_empty(&mut w);
+    assert!(!button(&nodes, "Upgrade").is_disabled(), "read");
 }
 
 // The watch's maker adds an export here, and the listing holds it: a watch begun any later
@@ -193,7 +243,6 @@ fn the_watch_begins_before_old_exports_is_listed() {
     assert_eq!(shown_exports(&w), ["a Winter", "co Spring"]);
 }
 
-// EU-GUI-16
 #[test]
 fn a_changed_folder_asks_for_a_frame_once_it_will_have_settled() {
     let mut w = watching_window("view_watch_frame");

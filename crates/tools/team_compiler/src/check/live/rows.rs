@@ -2,26 +2,28 @@
 //! holding the findings about it, and the `Layout` that says where a run's tasks and findings
 //! land in them.
 
+mod sizes;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use aesthetics_export::{
-    AestheticsExportDraft, ExportKind, FileDescriptor, FileKind, FolderDraft, KitTextureSource,
+    AestheticsExportDraft, ExportKind, FileDescriptor, FileKind, FolderDraft,
     ParsedAestheticsExport, PlayerSlot, RefSlot, ResolvedAestheticsExport, ValidatedRoster,
     folder_slot, is_referee_marker, kit_textures, logo_parts, split_folder_name,
 };
 use egui::Color32;
 use export_grid::{
-    Cell, CellSize, CellState, IdCell, KitIcon, Line, Open, Outline, PictureFile, Position, Row,
-    RowBody, RowMessage, SizeKind, Tone, TopBox, Width,
+    Cell, CellState, IdCell, KitIcon, Line, Open, Outline, PictureFile, Position, Row, RowBody,
+    RowMessage, Tone, TopBox, Width,
 };
 use kit_config::KitSlot;
 use studio_core::{Message, Scope, Severity};
 use teams_list::{TeamName, TeamsList};
 use vtree::{ScopePath, fold_name};
 
+use self::sizes::{Sizes, sizes, with_size};
 use crate::id_cell::unknown_team_tooltip;
-use crate::plan::roles::linked_folder;
 use crate::reader::{ExportSource, SourceKind};
 use crate::row_actions::{action_buttons, tag_buttons};
 use crate::validation::{CheckedSource, KitMenu};
@@ -197,19 +199,15 @@ pub(super) fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row
             RowBody::Lines(Vec::new())
         }
     };
+    let label = Cell {
+        place: source.file_name.clone(),
+        open: Some(disk.root()),
+        top: boxes.as_ref().map_or(TopBox::Empty, Boxes::label),
+        ..cell(name, label, shallow, false)
+    };
     let mut row = Row {
         key: source.file_name.clone(),
-        label: Cell {
-            place: source.file_name.clone(),
-            open: Some(disk.root()),
-            top: boxes.as_ref().map_or(TopBox::Empty, Boxes::label),
-            size: sizes.map(|sizes| CellSize {
-                kind: SizeKind::Export,
-                disk: sizes.label.disk,
-                vram: sizes.label.vram,
-            }),
-            ..cell(name, label, shallow, false)
-        },
+        label: with_size(label, sizes.as_ref().map(|sizes| &sizes.label)),
         id: Some(id),
         body,
         actions,
@@ -741,149 +739,6 @@ fn within(path: &ScopePath, folder: &ScopePath) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
-/// A cell's two sizes: its files' bytes on disk, and their bytes in the game's video
-/// memory — `None` when the deep pass did not run, so the second was never measured.
-#[derive(Clone, Copy)]
-struct Measures {
-    /// The files' sizes on disk, summed.
-    disk: u64,
-    /// The files' VRAM sizes, summed: each file's size in the deep pass's map when it
-    /// holds one, else its size on disk.
-    vram: Option<u64>,
-}
-
-impl Measures {
-    /// The sum of `files`' measures under the deep pass's per-file VRAM map `vram`
-    /// (`None` when the pass did not run).
-    fn of<'a>(
-        files: impl Iterator<Item = &'a FileDescriptor>,
-        vram: Option<&'a BTreeMap<ScopePath, u64>>,
-    ) -> Measures {
-        let mut disk = 0;
-        let mut memory = 0;
-        for file in files {
-            disk += file.size;
-            memory += vram.map_or(0, |map| map.get(&file.path).copied().unwrap_or(file.size));
-        }
-        Measures {
-            disk,
-            vram: vram.map(|_| memory),
-        }
-    }
-
-    /// `self` and `other` summed; the VRAM sum is `None` when either side was not
-    /// measured.
-    fn plus(self, other: Measures) -> Measures {
-        Measures {
-            disk: self.disk + other.disk,
-            vram: match (self.vram, other.vram) {
-                (Some(a), Some(b)) => Some(a + b),
-                _ => None,
-            },
-        }
-    }
-}
-
-/// Each cell's sizes, read from the files' listed sizes at check time and the deep
-/// pass's VRAM map: nothing is opened, a `.zip`'s or `.7z`'s entry table gives the
-/// sizes too.
-struct Sizes {
-    /// A player folder's own files' bytes, plus, for a validated export, each shared
-    /// folder its links name, each folder once, by the player folder's path.
-    players: BTreeMap<ScopePath, Measures>,
-    /// A kit folder's own files' bytes plus the `all/` textures it takes, by folder path.
-    kits: BTreeMap<ScopePath, Measures>,
-    /// The portraits cell's bytes: the row's portraits, the ones its layout holds;
-    /// `None` on a row with no portraits cell.
-    portraits: Option<Measures>,
-    /// The label's bytes: every file the listing holds.
-    label: Measures,
-}
-
-/// `parsed`'s export's cell sizes, `layout`'s cells the ones measured: a player folder's
-/// own files in the draft plus, when `resolved` holds the validated export, the shared
-/// folders his links name (a dropped export's links were never resolved, so its folders
-/// measure their own files only); a kit folder's own files plus the `all/` textures its
-/// `KitFolder::textures` takes as `Shared`; for the portraits cell, the portraits the layout
-/// holds; for the label, every listed file. `vram`, the deep pass's per-file VRAM sizes
-/// (`CheckedSource::vram`), is `None` when the pass did not run, and then every cell's VRAM
-/// size is `None`.
-fn sizes(
-    parsed: &ParsedAestheticsExport,
-    resolved: Option<&ResolvedAestheticsExport>,
-    layout: Option<&Layout>,
-    vram: Option<&BTreeMap<ScopePath, u64>>,
-) -> Sizes {
-    let draft = &parsed.draft;
-    // Every folder's own files' bytes, by path: a player or kit folder's base, and the
-    // shared folders a validated export's links resolve to are read from it too.
-    let mut folders: BTreeMap<ScopePath, Measures> = BTreeMap::new();
-    for folder in draft
-        .players
-        .iter()
-        .chain(&draft.faces)
-        .chain(&draft.boots)
-        .chain(&draft.gloves)
-        .chain(&draft.kits)
-    {
-        folders.insert(folder.path.clone(), Measures::of(folder.files.iter(), vram));
-    }
-    let mut players = BTreeMap::new();
-    let mut kits = BTreeMap::new();
-    if let Some(layout) = layout {
-        for (folder, _) in &layout.players {
-            if let Some(&own) = folders.get(folder) {
-                players.insert(folder.clone(), own);
-            }
-        }
-        for (_, folder) in &layout.kits {
-            if let Some(&own) = folders.get(folder) {
-                kits.insert(folder.clone(), own);
-            }
-        }
-    }
-    if let Some(resolved) = resolved {
-        let export = &resolved.export;
-        for player in &export.players {
-            // A folder no slot of the roster names has no cell.
-            let Some(entry) = players.get_mut(&player.path) else {
-                continue;
-            };
-            for link in &player.links {
-                if let Some(shared) = linked_folder(export, link)
-                    && let Some(&shared) = folders.get(&shared.path)
-                {
-                    *entry = entry.plus(shared);
-                }
-            }
-        }
-        for kit in export.kits.kits.values() {
-            // The empty kit a `Full` export is given has no cell.
-            let Some(entry) = kits.get_mut(&kit.path) else {
-                continue;
-            };
-            let shared = Measures::of(
-                kit.textures
-                    .iter()
-                    .filter(|texture| texture.source == KitTextureSource::Shared)
-                    .map(|texture| &texture.file),
-                vram,
-            );
-            *entry = entry.plus(shared);
-        }
-    }
-    Sizes {
-        players,
-        kits,
-        portraits: layout.and_then(|layout| {
-            layout
-                .portraits
-                .map(|_| Measures::of(layout.portrait_files.values(), vram))
-        }),
-        label: Measures::of(listed_files(draft), vram),
-    }
-}
-
 /// The lines of an export laid out as `layout`, on `disk`, each cell holding the `messages`
 /// that land in it, the rest going to `label`, and its pictures from `boxes` (`None`: no
 /// pictures): one line of 23 player positions, the portraits and the kits, and on a referee
@@ -934,17 +789,12 @@ fn lines(
                 Some(messages) => {
                     let folder = folders.get(&slot).copied();
                     let portrait = layout.portrait_files.get(&slot);
-                    Position::Cell(Box::new(Cell {
+                    let measured = folder.and_then(|folder| sizes.players.get(folder));
+                    let cell = Cell {
                         top: boxes.map_or(TopBox::Empty, |boxes| boxes.player(portrait)),
-                        size: folder
-                            .and_then(|folder| sizes.players.get(folder))
-                            .map(|size| CellSize {
-                                kind: SizeKind::Player,
-                                disk: size.disk,
-                                vram: size.vram,
-                            }),
                         ..disk.cell(format!("{slot:02}"), messages, blocked, folder)
-                    }))
+                    };
+                    Position::Cell(Box::new(with_size(cell, measured)))
                 }
                 None => Position::Empty,
             })
@@ -956,13 +806,8 @@ fn lines(
             // With no `Portraits/`, each portrait is in its player's folder, and a finding
             // about one is on that player's cell: this cell has no folder.
             let folder = layout.portraits_folder.as_ref();
-            Position::Cell(Box::new(Cell {
+            let cell = Cell {
                 width: Width::Wide,
-                size: sizes.portraits.map(|size| CellSize {
-                    kind: SizeKind::Portraits,
-                    disk: size.disk,
-                    vram: size.vram,
-                }),
                 place: folder.map_or_else(
                     || "Portraits in the player folders".to_owned(),
                     |folder| folder.as_str().to_owned(),
@@ -978,7 +823,8 @@ fn lines(
                     shallow,
                     blocked,
                 )
-            }))
+            };
+            Position::Cell(Box::new(with_size(cell, sizes.portraits.as_ref())))
         }
         None => Position::Empty,
     };
@@ -993,21 +839,16 @@ fn lines(
             Some(messages) => {
                 let folder = kit_folders.get(slot).copied();
                 let texture = layout.kit_textures.get(slot);
-                Position::Cell(Box::new(Cell {
+                let measured = folder.and_then(|folder| sizes.kits.get(folder));
+                let cell = Cell {
                     kit_icon: layout.kit_menus.get(slot).map(|menu| KitIcon {
                         number: menu.icon,
                         colors: menu.colors.map(|[r, g, b]| Color32::from_rgb(r, g, b)),
                     }),
-                    size: folder
-                        .and_then(|folder| sizes.kits.get(folder))
-                        .map(|size| CellSize {
-                            kind: SizeKind::Kit,
-                            disk: size.disk,
-                            vram: size.vram,
-                        }),
                     top: boxes.map_or(TopBox::Empty, |boxes| boxes.kit(texture)),
                     ..disk.cell((*text).to_owned(), messages, blocked, folder)
-                }))
+                };
+                Position::Cell(Box::new(with_size(cell, measured)))
             }
             None => Position::Empty,
         })

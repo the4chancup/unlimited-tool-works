@@ -4,7 +4,7 @@
 
 use std::time::Instant;
 
-use export_grid::{Cell, CellState, Row, cell_places};
+use export_grid::{Cell, CellState, Colouring, Row, Unit, cell_places, megabytes};
 use studio_core::widgets::{
     StripCount, StripPart, add_enabled, counts, menu_above, menu_separator, resting_edge,
     show_strip,
@@ -14,6 +14,7 @@ use studio_core::{LogFilter, LogPanel, Severity, ToolContext};
 use crate::cli::{self, Mode};
 use crate::gui_run::RunLog;
 use crate::messages::TOOL_ID;
+use crate::view::sort::export_size;
 use crate::view::{GridDetail, Intent};
 
 /// The room between the strip and the button (the draft's `.tc-bar` gap).
@@ -135,11 +136,38 @@ pub(crate) fn strip(summary: &Summary) -> Vec<StripCount> {
     .collect()
 }
 
+/// What the exports of `rows` that are not off weigh together in `unit` (`2.5 GB on disk`), with
+/// `at least` before it when one of them is not measured in it; `None` while none is. A blocked
+/// export counts, since the check measured it too.
+fn total_size(rows: &[Row], unit: Unit) -> Option<String> {
+    let sizes: Vec<Option<u64>> = rows
+        .iter()
+        .filter(|row| !row.off)
+        .map(|row| export_size(row, unit))
+        .collect();
+    let measured: Vec<u64> = sizes.iter().flatten().copied().collect();
+    if measured.is_empty() {
+        return None;
+    }
+    let at_least = if measured.len() < sizes.len() {
+        "at least "
+    } else {
+        ""
+    };
+    let place = match unit {
+        Unit::Disk => "on disk",
+        Unit::Vram => "in VRAM",
+    };
+    let total = megabytes(measured.iter().sum());
+    Some(format!("{at_least}{total} {place}"))
+}
+
 /// What the strip shows at `now` (the draft's `toolbar()`): while a compile runs, its live
 /// line alone ([`RunLog::live_line`]); while the DpFileList upgrade runs, nothing; with no
 /// run in flight, the last compile's line ([`RunLog::run_line`]), ` — `, then `rows` summed
-/// up ([`strip`]), either alone when the other is missing.
-fn strip_parts(log: &RunLog, rows: &[Row], now: Instant) -> Vec<StripPart> {
+/// up ([`strip`]), either alone when the other is missing. In the Sizes colouring the counts end
+/// with the exports' `total_size`, in the unit `sized_in`, which is `None` in Status.
+fn strip_parts(log: &RunLog, rows: &[Row], sized_in: Option<Unit>, now: Instant) -> Vec<StripPart> {
     if log.is_running() {
         return log
             .live_line(now)
@@ -147,7 +175,11 @@ fn strip_parts(log: &RunLog, rows: &[Row], now: Instant) -> Vec<StripPart> {
             .into_iter()
             .collect();
     }
-    let row_counts = counts(&strip(&summary(rows)));
+    let mut row_counts = counts(&strip(&summary(rows)));
+    if let Some(total) = sized_in.and_then(|unit| total_size(rows, unit)) {
+        row_counts.push(StripPart::plain(" · "));
+        row_counts.push(StripPart::plain(total));
+    }
     let Some(line) = log.run_line() else {
         return row_counts;
     };
@@ -402,7 +434,11 @@ pub(crate) fn show(
                         intent = Some(Intent::LaunchPes);
                     }
                 }
-                show_strip(ui, &strip_parts(log, rows, Instant::now()), panel);
+                let sized_in = match detail.colouring {
+                    Colouring::Status => None,
+                    Colouring::Sizes => Some(detail.unit),
+                };
+                show_strip(ui, &strip_parts(log, rows, sized_in, Instant::now()), panel);
                 intent
             })
             .inner

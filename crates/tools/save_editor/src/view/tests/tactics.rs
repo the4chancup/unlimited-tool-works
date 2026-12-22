@@ -3101,6 +3101,119 @@ fn the_pitch_draws_a_starter_s_portrait_from_the_open_saves_game() {
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let spot = portrait_spot(&view, canvas_of(&nodes), 701, 4);
     portrait_drawn(&mut window, &mut view, spot);
+
+    // With the Portraits checkbox off, an outdated source is not read again until it is ticked.
+    for (ticked, outdated) in [(false, true), (true, false)] {
+        view.tactics.portraits = ticked;
+        view.portraits.outdated = true;
+        window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        assert_eq!(view.portraits.outdated, outdated, "ticked: {ticked}");
+    }
+}
+
+// The portraits are read again once the window comes back into focus, or the
+// editor is shown again after another tool, and on no other frame.
+#[test]
+fn the_window_or_the_editor_coming_back_outdates_the_portraits() {
+    let folder = crate::test_support::scratch("portraits_back");
+    let mut view = SaveView::new();
+    let mut window = Headless::new();
+    let mut outdated = |shown: bool, events: Vec<egui::Event>| {
+        window.frame(events, |ui| {
+            if shown {
+                view.select_portraits(ui.ctx(), &folder, PesVersion::Pes21);
+            }
+        });
+        std::mem::take(&mut view.portraits.outdated)
+    };
+    outdated(true, Vec::new());
+    assert!(!outdated(true, Vec::new()), "the next frame");
+    assert!(outdated(true, vec![egui::Event::WindowFocused(true)]));
+    assert!(!outdated(true, vec![egui::Event::WindowFocused(false)]));
+    outdated(false, vec![egui::Event::WindowFocused(true)]);
+    assert!(outdated(true, Vec::new()), "shown again");
+
+    for events in [vec![egui::Event::WindowFocused(true)], Vec::new()] {
+        window.frame(events, |ui| {
+            view.select_portraits(ui.ctx(), &folder, PesVersion::Pes21);
+        });
+    }
+    assert!(
+        view.portraits.outdated,
+        "still, after a frame that read no portrait"
+    );
+}
+
+/// Frames of the whole tool until the marker whose portrait stands at `spot` draws another one than
+/// `old` (`None`: the placeholder every marker shares), which it draws until then.
+fn next_portrait(
+    window: &mut Headless,
+    tool: &mut crate::Tool,
+    ctx: &studio_core::ToolContext,
+    spot: egui::Pos2,
+    old: Option<egui::TextureId>,
+) -> egui::TextureId {
+    let deadline = Instant::now() + Duration::from_secs(120);
+    loop {
+        let (nodes, shapes) = tool_frame(window, tool, ctx);
+        let shown = lone_portrait_at(&nodes, &shapes, spot);
+        if shown != old {
+            return shown.expect("the old portrait stays until the new one is read");
+        }
+        assert!(Instant::now() < deadline, "no other portrait in 120 s");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+// SE-GUI-111
+#[test]
+fn a_new_portrait_replaces_the_shown_one_once_the_editor_comes_back() {
+    use studio_core::StudioTool;
+
+    let dir = crate::test_support::scratch("tactics_portrait_back");
+    let folder = dir.join("PES 2017");
+    game_portraits(&folder, 71808);
+    let mut settings = studio_core::Settings::default();
+    settings
+        .common
+        .pes_folders
+        .insert(PesVersion::Pes17, folder.display().to_string());
+    let (ctx, _events_rx, _requests_rx) = tool_context(&dir, settings);
+    let mut tool = crate::Tool::new();
+    tool.view
+        .open(&fixture(PesVersion::Pes17, "tactics_portrait_back_save"));
+    tool.view.selected = Some(Selection::Team(718));
+    let mut window = Headless::sized(1600.0, 1400.0);
+    let position = starter_position(&tool.view, 718, 71808);
+    let (nodes, _) = tool_frame(&mut window, &mut tool, &ctx);
+    let spot = portrait_spot(&tool.view, canvas_of(&nodes), 718, position);
+    let mut shown = next_portrait(&mut window, &mut tool, &ctx, spot, None);
+    let image = |tool: &crate::Tool| tool.view.portraits.decoded_image(71808).cloned();
+    let first = image(&tool);
+
+    let entry = pes_savefile::portrait::portrait_path(PesVersion::Pes17, 71808);
+    let other: &[u8] = include_bytes!("../../../tests/fixtures/portraits/75823_midcup66.dds");
+    let download = folder.join("download");
+    crate::test_support::write_cpk(
+        &download.join("4cc_66_midcup.cpk"),
+        &[(entry.as_str(), other)],
+    );
+    std::fs::write(
+        download.join("DpFileList.bin"),
+        crate::test_support::dp_file_list(&["4cc_40_faces.cpk", "4cc_66_midcup.cpk"]),
+    )
+    .unwrap();
+
+    // The window comes back into focus.
+    window.frame(vec![egui::Event::WindowFocused(true)], |ui| {
+        tool.view(ui, &ctx);
+    });
+    shown = next_portrait(&mut window, &mut tool, &ctx, spot, Some(shown));
+    assert_ne!(image(&tool), first, "the new CPK's portrait");
+
+    // Another tool is shown for a frame, then the editor again.
+    window.frame(Vec::new(), |_| ());
+    next_portrait(&mut window, &mut tool, &ctx, spot, Some(shown));
 }
 
 /// The pitch's portrait meshes in `shapes`: each 50-point image mesh drawn
@@ -3127,9 +3240,16 @@ fn portrait_meshes(
 /// the pitch's portraits carries it: `None` while every marker shares the
 /// placeholder or the spot has none (the worker's answer has not landed).
 fn lone_portrait_at(
-    portraits: &[(egui::Rect, egui::TextureId)],
+    nodes: &[accesskit::Node],
+    shapes: &[egui::epaint::ClippedShape],
     expected: egui::Pos2,
 ) -> Option<egui::TextureId> {
+    let canvas = canvas_of(nodes);
+    let canvas = egui::Rect::from_min_max(
+        egui::pos2(canvas.x0 as f32, canvas.y0 as f32),
+        egui::pos2(canvas.x1 as f32, canvas.y1 as f32),
+    );
+    let portraits = portrait_meshes(canvas, shapes);
     let at: Vec<egui::TextureId> = portraits
         .iter()
         .filter(|(rect, _)| (rect.center() - expected).length() < 1.0)
@@ -3561,12 +3681,7 @@ fn portrait_drawn(window: &mut Headless, view: &mut SaveView, canvas_spot: egui:
     let deadline = Instant::now() + Duration::from_secs(120);
     loop {
         let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-        let canvas = canvas_of(&nodes);
-        let canvas_rect = egui::Rect::from_min_max(
-            egui::pos2(canvas.x0 as f32, canvas.y0 as f32),
-            egui::pos2(canvas.x1 as f32, canvas.y1 as f32),
-        );
-        if lone_portrait_at(&portrait_meshes(canvas_rect, &shapes), canvas_spot).is_some() {
+        if lone_portrait_at(&nodes, &shapes, canvas_spot).is_some() {
             return;
         }
         assert!(

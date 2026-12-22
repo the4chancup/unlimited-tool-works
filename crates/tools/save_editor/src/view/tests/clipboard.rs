@@ -52,7 +52,7 @@ fn player_row_label(view: &SaveView, team_id: u32, slot: u8) -> String {
 /// A click on `team_id`'s roster `slot`'s row: the first `label` row
 /// under the team's own row (`update.nodes` is unordered and rows of
 /// different teams can share the label).
-fn click_player_row(window: &mut Headless, view: &mut SaveView, team_id: u32, slot: u8) {
+pub(super) fn click_player_row(window: &mut Headless, view: &mut SaveView, team_id: u32, slot: u8) {
     let label = player_row_label(view, team_id, slot);
     let nodes = draw(window, view);
     let under = team_row(&nodes, view, team_id)
@@ -79,19 +79,25 @@ fn send(window: &mut Headless, view: &mut SaveView, events: Vec<egui::Event>) {
     window.frame(events, |ui| show(ui, view, &|| Vec::new()));
 }
 
-/// Ctrl+C: one frame carrying `Event::Copy`; the text that frame put on
-/// the system clipboard, `None` when it put none.
-fn ctrl_c(window: &mut Headless, view: &mut SaveView) -> Option<String> {
-    send(window, view, vec![egui::Event::Copy]);
+/// The text the last frame put on the system clipboard, `None` when it
+/// put none.
+pub(super) fn copied_text(window: &Headless) -> Option<String> {
     window.commands.iter().find_map(|command| match command {
         egui::OutputCommand::CopyText(text) => Some(text.clone()),
         _ => None,
     })
 }
 
+/// Ctrl+C: one frame carrying `Event::Copy`; the text that frame put on
+/// the system clipboard, `None` when it put none.
+pub(super) fn ctrl_c(window: &mut Headless, view: &mut SaveView) -> Option<String> {
+    send(window, view, vec![egui::Event::Copy]);
+    copied_text(window)
+}
+
 /// Ctrl+V as the window hears it: one frame carrying the system
 /// clipboard's `text`.
-fn ctrl_v(window: &mut Headless, view: &mut SaveView, text: &str) {
+pub(super) fn ctrl_v(window: &mut Headless, view: &mut SaveView, text: &str) {
     send(window, view, vec![egui::Event::Paste(text.to_owned())]);
 }
 
@@ -103,7 +109,7 @@ fn copy(window: &mut Headless, view: &mut SaveView) -> String {
 /// The status bar's notice, its text and kind (`None` with none): a
 /// copy's and a paste's notice is a success one, which the text alone
 /// does not say.
-fn notice(view: &SaveView) -> Option<(&str, NoticeKind)> {
+pub(super) fn notice(view: &SaveView) -> Option<(&str, NoticeKind)> {
     view.notice
         .as_ref()
         .map(|notice| (notice.text.as_str(), notice.kind))
@@ -116,14 +122,14 @@ fn head(text: &str) -> Vec<&str> {
 
 /// A window of its own with the save at `path` open, as a second Save
 /// editor window is.
-fn open_window(path: &Path) -> (Headless, SaveView) {
+pub(super) fn open_window(path: &Path) -> (Headless, SaveView) {
     let mut view = SaveView::new();
     view.open(path);
     (Headless::sized(DEFAULT_PANE.x, 900.0), view)
 }
 
 /// Asserts that `view`'s save holds no edit: no undo entry, not dirty.
-fn assert_no_edit(view: &SaveView, case: &str) {
+pub(super) fn assert_no_edit(view: &SaveView, case: &str) {
     let session = view.session.as_ref().expect("an open save");
     assert!(!session.can_undo(), "{case}: no undo entry was pushed");
     assert!(!session.is_dirty(), "{case}: nothing was written");
@@ -131,7 +137,7 @@ fn assert_no_edit(view: &SaveView, case: &str) {
 
 /// The PES 17 fixture with 70101's stats made distinct (the fixture's
 /// players are placeholder clones), so a stats copy is a real change.
-fn stats_fixture(test: &str) -> PathBuf {
+pub(super) fn stats_fixture(test: &str) -> PathBuf {
     let path = fixture(PesVersion::Pes17, test);
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes17)).unwrap();
     let player = file.player_mut(70101).unwrap();
@@ -144,7 +150,7 @@ fn stats_fixture(test: &str) -> PathBuf {
 /// What Copy stats from `a` writes onto `b` in the save at `path`, built
 /// through a second session of it. Asserts that it differs from `b` as he
 /// stands, so a paste that wrote nothing cannot pass.
-fn copy_stats_result(path: &Path, a: u32, b: u32) -> PlayerEntry {
+pub(super) fn copy_stats_result(path: &Path, a: u32, b: u32) -> PlayerEntry {
     let mut second = Session::open(path, Recorder::default()).unwrap();
     let before = second.file().player(b).unwrap().clone();
     second.copy_stats(b, a);
@@ -2139,19 +2145,29 @@ fn the_edit_menus_copy_copies_what_ctrl_c_copies() {
     view.notice = None;
 
     choose(&mut window, &mut view, "Edit", "Copy");
-    let menu_copy = window
-        .commands
-        .iter()
-        .find_map(|command| match command {
-            egui::OutputCommand::CopyText(text) => Some(text.clone()),
-            _ => None,
-        })
-        .expect("the menu's Copy wrote the system clipboard");
+    let menu_copy = copied_text(&window).expect("the menu's Copy wrote the system clipboard");
     assert_eq!(menu_copy, key_copy, "the menu copies what Ctrl+C copies");
     assert_eq!(
         notice(&view),
         Some((key_text.as_str(), key_kind)),
         "the menu copy's notice is the key's"
+    );
+}
+
+/// A click on the Edit menu's Paste, asserted to ask the window for the
+/// system clipboard's text.
+pub(super) fn menu_paste(window: &mut Headless, view: &mut SaveView) {
+    let nodes = open_menu(window, view, "Edit", "Paste");
+    let at = centre(menu_item(&nodes, "Paste"));
+    window.frame(pointer_at(at, true), |ui| show(ui, view, &|| Vec::new()));
+    let (commands, _, _) = window.frame(pointer_at(at, false), |ui| {
+        show(ui, view, &|| Vec::new());
+        ui.ctx()
+            .viewport_for(egui::ViewportId::ROOT, |viewport| viewport.commands.clone())
+    });
+    assert!(
+        commands.contains(&egui::ViewportCommand::RequestPaste),
+        "Paste asks the window for the clipboard's text: {commands:?}"
     );
 }
 
@@ -2177,20 +2193,7 @@ fn the_edit_menus_paste_asks_for_the_clipboard_text_then_pastes_it() {
     view.notice = None;
 
     click_player_row(&mut window, &mut view, 701, 1);
-    let nodes = open_menu(&mut window, &mut view, "Edit", "Paste");
-    let at = centre(menu_item(&nodes, "Paste"));
-    window.frame(pointer_at(at, true), |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
-    let (commands, _, _) = window.frame(pointer_at(at, false), |ui| {
-        show(ui, &mut view, &|| Vec::new());
-        ui.ctx()
-            .viewport_for(egui::ViewportId::ROOT, |viewport| viewport.commands.clone())
-    });
-    assert!(
-        commands.contains(&egui::ViewportCommand::RequestPaste),
-        "Paste asks the window for the clipboard's text: {commands:?}"
-    );
+    menu_paste(&mut window, &mut view);
     assert_eq!(
         player_entry(&view, b),
         b_before,
@@ -2325,7 +2328,7 @@ fn the_edit_menu_is_undo_redo_then_copy_paste_under_a_separator() {
 
 /// The Edit menu's Copy and Paste hovers for the target now selected,
 /// each read by resting the pointer on the entry in the open menu.
-fn assert_edit_menu_tips(
+pub(super) fn assert_edit_menu_tips(
     window: &mut Headless,
     view: &mut SaveView,
     copy_tip: &str,

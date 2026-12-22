@@ -66,13 +66,14 @@ const NAME_SMALLEST: f32 = 5.0;
 
 /// Draws `rows` under a title row from `columns`, in the room `ui` has left, and the detail window
 /// of the cell `detail` has open, drawn from `sources`, its cells painted as `painting` says:
-/// coloured by their state in Status or by their size in `unit` in Sizes; and in a row being
-/// checked, in Status alone, the label and every cell in the Checking colours but those holding a
-/// run's outcome (`cells::shown`). A row that is off ([`Row::off`]) keeps its grey through both. In
-/// a row being checked, and in every row with `running`, a button that waits
-/// ([`crate::GridButton::waits`]) is greyed and reports no click. `id_salt` keeps the scroll
-/// position and the window apart from another grid's. Returns what the member asked for: a folder
-/// opened, the help at a finding's code, an ID typed into a row's cell, a row's button.
+/// coloured by their state in Status or by their size in `unit` in Sizes. In a row being
+/// checked, the ID cell takes the Checking colours in both, and the label and the other cells
+/// in Status alone, but those holding a run's outcome (`cells::shown`). A row that is off
+/// ([`Row::off`]) keeps its grey through both. In a row being checked, and in every row with
+/// `running`, a button that waits ([`crate::GridButton::waits`]) is greyed and reports no
+/// click. `id_salt` keeps the scroll position and the window apart from another grid's. Returns
+/// what the member asked for: a folder opened, the help at a finding's code, an ID typed into a
+/// row's cell, a row's button.
 pub fn show(
     ui: &mut egui::Ui,
     id_salt: impl egui::AsIdSalt,
@@ -214,6 +215,7 @@ pub fn show(
         columns,
         rows,
         checking,
+        colouring,
         catalog: sources.catalog,
     };
     let window = detail.window(

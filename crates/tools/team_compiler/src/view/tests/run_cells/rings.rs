@@ -241,37 +241,44 @@ fn a_run_s_finding_lands_last_in_its_cell_s_messages() {
 }
 
 // Copy messages copies the row's log lines, so an export the check found clean offers it once
-// the compile finds an Error in it, and the label's lines hold what the run said of it after
-// the check's own. An Info of the run's alone offers nothing.
+// the compile finds an Error in a player's folder. The lines are the export's, then the player's,
+// what the run found after the check's own in each. An Info of the run's alone offers nothing.
 // TC-GUI-25
 #[test]
 fn copy_messages_takes_what_only_the_compile_found() {
     let (_temp, ctx, mut tool, release) = compiling("run_cells_copied", |root| {
         ringless_export(root, "a Midcup Grid", &["01 - A"]);
     });
-    let found = |code, severity| {
-        let export_id = ExportId(1);
-        finding(code, severity, Scope::Export { export_id })
-    };
+    let export_id = ExportId(1);
     let lines = |tool: &mut Tool| row(tool.rows(), "/a/").log_lines.clone();
     tool.run_log.append_test_events([
         started(1, "a Midcup Grid"),
-        found("kit_repacked", Severity::Info),
+        finding("kit_repacked", Severity::Info, Scope::Export { export_id }),
     ]);
     tool.tick(&ctx);
     assert_eq!(lines(&mut tool), Vec::<String>::new(), "Infos alone");
-    tool.run_log
-        .append_test_events([found("pack_failed", Severity::Error)]);
+    let path = ScopePath::new("Players/01 - A").unwrap();
+    tool.run_log.append_test_events([finding(
+        "pack_failed",
+        Severity::Error,
+        Scope::Folder { export_id, path },
+    )]);
     tool.tick(&ctx);
     let copied = lines(&mut tool);
+    let [identified, repacked, checked @ .., failed] = &copied[..] else {
+        panic!("the export's two lines and the player's: {copied:?}")
+    };
     assert!(
-        copied[0].starts_with("Info - /a/ - export_identified"),
+        identified.starts_with("Info - /a/ - export_identified"),
         "{copied:?}"
     );
-    assert_eq!(
-        copied[1..3],
-        ["Info - /a/ - kit_repacked", "Error - /a/ - pack_failed"]
-    );
+    assert_eq!(repacked, "Info - /a/ - kit_repacked");
+    assert!(!checked.is_empty(), "premise: his folder's own findings");
+    for line in checked {
+        let own = "Info - /a/ - fmdl_weights_not_normalized at Players/01 - A";
+        assert!(line.starts_with(own), "{copied:?}");
+    }
+    assert_eq!(failed, "Error - /a/ - pack_failed at Players/01 - A");
     end_run(&mut tool, &ctx, release);
 }
 

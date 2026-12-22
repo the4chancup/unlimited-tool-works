@@ -55,7 +55,7 @@ use pes_version::PesVersion;
 use pipeline::FolderChange;
 use studio_core::{
     CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, RestartRefusal, RunningPes,
-    StudioTool, Theme, ToolActivity, ToolContext,
+    StudioTool, Theme, ToolActivity, ToolContext, until_next_second,
 };
 use teams_list::TeamId;
 
@@ -98,7 +98,7 @@ pub struct Tool {
     run_log: RunLog,
     live_check: LiveCheck,
     detail: GridDetail,
-    /// What the last Enter in each ID cell left there, and the rows the grid draws with it.
+    /// What the last Enter in each ID cell left there.
     id_notes: IdNotes,
     /// The rows `view` draws, rebuilt by `refresh_rows` when a source changed.
     shown_rows: ShownRows,
@@ -281,7 +281,7 @@ impl Tool {
             && *checked != settings
         {
             self.detail.dpfl_dialog = None;
-            self.id_notes.close_questions(self.live_check.rows());
+            self.id_notes.close_questions();
             self.start_check(ctx, Reach::Every);
         }
     }
@@ -304,18 +304,14 @@ impl Tool {
         };
         match verdict {
             Verdict::NotAnId => {
-                self.id_notes
-                    .set(&entered.row, Some(Note::NotAnId), self.live_check.rows());
+                self.id_notes.set(&entered.row, Some(Note::NotAnId));
             }
             Verdict::InUse { id, holder } => {
                 let path = self.live_check.teams_list_file();
                 match id_cell::test_write(path) {
                     Ok(()) => {
-                        self.id_notes.set(
-                            &entered.row,
-                            Some(Note::InUse { id, holder }),
-                            self.live_check.rows(),
-                        );
+                        self.id_notes
+                            .set(&entered.row, Some(Note::InUse { id, holder }));
                     }
                     Err(error) => {
                         export_grid::clear_typed_id(egui_ctx, &entered.row);
@@ -351,7 +347,7 @@ impl Tool {
             return;
         }
         if button.label != id_cell::YES {
-            self.id_notes.set(&button.row, None, self.live_check.rows());
+            self.id_notes.set(&button.row, None);
             return;
         }
         let text = export_grid::typed_id(egui_ctx, &button.row).unwrap_or_default();
@@ -359,10 +355,7 @@ impl Tool {
             return;
         };
         match verdict {
-            Verdict::NotAnId => {
-                self.id_notes
-                    .set(&button.row, Some(Note::NotAnId), self.live_check.rows())
-            }
+            Verdict::NotAnId => self.id_notes.set(&button.row, Some(Note::NotAnId)),
             Verdict::InUse { id, .. } | Verdict::Free(id) => {
                 self.write_id(ctx, egui_ctx, &button.row, id);
             }
@@ -380,7 +373,7 @@ impl Tool {
         export_grid::clear_typed_id(egui_ctx, row);
         match id_cell::write(self.live_check.teams_list_file(), id, team) {
             Ok(()) => {
-                self.id_notes.set(row, None, self.live_check.rows());
+                self.id_notes.set(row, None);
                 self.check_from_row(ctx, row);
             }
             Err(error) => self.write_refused(row, &error),
@@ -391,8 +384,7 @@ impl Tool {
     /// `teams_list_read_only`, shared by `write_id`'s failed write and `enter_id`'s test.
     fn write_refused(&mut self, row: &str, error: &anyhow::Error) {
         log::warn!("the teams list was not changed: {error:#}");
-        self.id_notes
-            .set(row, Some(Note::ReadOnly), self.live_check.rows());
+        self.id_notes.set(row, Some(Note::ReadOnly));
     }
 
     /// The Compile menu's Open output folder: `create_output_folder`'s folder opened in
@@ -455,7 +447,7 @@ impl Tool {
 
     /// Rebuilds `shown_rows` when the check's rows, the ID notes, the run's cells,
     /// the picked sort or the Sizes unit changed since it was built: the check's
-    /// rows with the notes, the run's outcomes over them, then the sort's order.
+    /// rows with the run's outcomes over them, in the sort's order, then the notes.
     /// A frame with nothing new copies no row.
     fn refresh_rows(&mut self) {
         let built_from = (
@@ -468,9 +460,10 @@ impl Tool {
         if self.shown_rows.built_from == built_from {
             return;
         }
-        let noted = self.id_notes.rows(self.live_check.rows());
-        let mut rows = run_cells::with_outcomes(noted, self.run_log.run_cells());
+        let mut rows = run_cells::with_outcomes(self.live_check.rows(), self.run_log.run_cells());
         view::sort::order(&mut rows, self.detail.sort, self.detail.unit);
+        // After the sort: a question takes the place of the cells the sort reads.
+        self.id_notes.show_on(&mut rows);
         self.shown_rows.rows = rows;
         self.shown_rows.built_from = built_from;
     }
@@ -578,12 +571,6 @@ impl Default for Tool {
     fn default() -> Tool {
         Tool::new()
     }
-}
-
-/// How long after `elapsed` its next whole second comes: a whole second, never zero, when
-/// `elapsed` is one.
-fn until_next_second(elapsed: Duration) -> Duration {
-    Duration::from_secs(1) - Duration::from_nanos(u64::from(elapsed.subsec_nanos()))
 }
 
 /// The running-PES probe: the real process list (`studio_core::running_pes`).
@@ -1014,17 +1001,6 @@ mod tests {
             tool.run_log.poll(Instant::now());
             tool.run_log.is_running()
         });
-    }
-
-    #[test]
-    fn the_clock_asks_for_a_frame_at_the_next_whole_second_never_at_once() {
-        for (elapsed, delay) in [(72_300, 700), (72_000, 1000)] {
-            assert_eq!(
-                until_next_second(Duration::from_millis(elapsed)),
-                Duration::from_millis(delay),
-                "{elapsed} ms"
-            );
-        }
     }
 
     #[test]

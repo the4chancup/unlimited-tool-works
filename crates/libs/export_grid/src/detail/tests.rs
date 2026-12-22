@@ -16,6 +16,7 @@ use crate::rows::{Columns, IdCell, Line, OpenButton, WindowLook};
 use crate::testing::{COLUMNS, Drawn, Headless, dark, press, release, wheel};
 
 mod findings;
+mod sizes;
 mod title_row;
 mod window;
 
@@ -282,6 +283,8 @@ struct Scene {
     pointing: Option<CellKey>,
     /// The rows being checked, handed to `show` each frame.
     checking: Checking<'static>,
+    /// What the cells are coloured by, handed to `show` each frame.
+    colouring: Colouring,
     /// A modal drawn over the grid (a tool's dialog). `modal_closed` holds whether its
     /// `should_close` has fired.
     modal: bool,
@@ -325,6 +328,7 @@ impl Scene {
             asked: Vec::new(),
             pointing: None,
             checking: Checking::NoRow,
+            colouring: Colouring::Status,
             modal: false,
             modal_closed: false,
             menu: false,
@@ -347,6 +351,7 @@ impl Scene {
             asked,
             pointing,
             checking,
+            colouring,
             modal,
             modal_closed,
             menu,
@@ -385,6 +390,7 @@ impl Scene {
                         rows,
                         crate::Painting {
                             checking: *checking,
+                            colouring: *colouring,
                             ..Default::default()
                         },
                         detail,
@@ -565,6 +571,26 @@ fn a_rows_log_lines_are_its_findings_once_each_acting_for_their_first_cell() {
     let places: Vec<Place> = cells.iter().map(|cell| cell.place).collect();
     assert_eq!(places, [Place::Label, player_03, player_03]);
     assert!(cells.iter().all(|cell| cell.row == row.key));
+}
+
+#[test]
+fn a_member_is_sent_every_line_once_one_is_a_warning_or_worse() {
+    let line = |severity| {
+        let scope = folder("Players/03 - B");
+        LogLine::finding(Some("/co/"), &finding("fpc_conflict", severity, scope, &[]))
+    };
+    let cases: [(&[Severity], bool); 4] = [
+        (&[], false),
+        (&[Severity::Info], false),
+        (&[Severity::Info, Severity::Warning], true),
+        (&[Severity::Error], true),
+    ];
+    for (severities, sent) in cases {
+        let lines: Vec<LogLine> = severities.iter().map(|&severity| line(severity)).collect();
+        let all: Vec<String> = lines.iter().map(LogLine::text).collect();
+        let expected = if sent { all } else { Vec::new() };
+        assert_eq!(lines_to_send(&lines), expected, "{severities:?}");
+    }
 }
 
 // TC-GUI-09
@@ -2009,6 +2035,55 @@ fn a_cells_window_shows_from_to_and_notes_in_order() {
     let (_, drawn) = scene.click(drawn.one("p3").center());
     assert!(drawn.all("From").is_empty(), "no paths, no From");
     assert!(drawn.all("To").is_empty(), "no path, no To");
+}
+
+/// Asserts the room between each two texts of `gaps`, the first over the second, within half a
+/// point of its number.
+fn assert_gaps(drawn: &Drawn, gaps: &[(&str, &str, f32)]) {
+    for (over, under, expected) in gaps {
+        let room = drawn.one(under).top() - drawn.one(over).bottom();
+        assert!(
+            (room - expected).abs() <= 0.5,
+            "{room} between {over:?} and {under:?}, not {expected}"
+        );
+    }
+}
+
+#[test]
+fn the_lines_stand_right_under_each_other_but_for_their_own_gaps() {
+    let mut scene = Scene::new();
+    let code = "fmdl_weights_not_normalized";
+    let context = [("count", "16")];
+    let message = finding(code, Severity::Info, folder("Old/Z"), &context);
+    scene.rows = vec![look_row(vec![Cell {
+        from: vec!["Old/A".to_owned(), "Old/B".to_owned()],
+        to: Some("New/C".to_owned()),
+        notes: vec!["A note.".to_owned()],
+        ..cell("p1", "Players/01 - A", vec![message])
+    }])];
+    let drawn = scene.settled();
+    let (_, drawn) = scene.click(drawn.one("p1").center());
+    let under_box = drawn.one("Players/01 - A").top() - top_box(&drawn).bottom();
+    assert!((under_box - 8.0).abs() <= 0.5, "{under_box} under the box");
+    let when = "In PES 2018 to 2021, a vertex's weights sum to neither 255 nor 0.";
+    assert_gaps(
+        &drawn,
+        &[
+            ("Players/01 - A", "Checked", 0.0),
+            ("Checked", "From", 0.0),
+            ("From", "Old/A", 2.0),
+            ("Old/A", "Old/B", 2.0),
+            ("Old/B", "To", 2.0),
+            ("To", "New/C", 2.0),
+            ("New/C", "A note.", 2.0),
+            ("A note.", code, 6.0),
+            (code, "Old/Z", 0.0),
+            ("Old/Z", "count=16", 0.0),
+            ("count=16", when, 2.0),
+            (when, "Nothing to do.", 2.0),
+            ("Nothing to do.", "Open folder", 6.0),
+        ],
+    );
 }
 
 #[test]

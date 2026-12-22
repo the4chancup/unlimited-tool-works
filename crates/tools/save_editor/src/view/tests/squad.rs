@@ -1707,6 +1707,87 @@ fn the_frozen_columns_and_headings_stay_put() {
     );
 }
 
+// A cell is the same node to Windows' accessibility before and after a
+// scroll takes a column out of view. With ids counted from the first
+// column drawn, every cell on screen would be another node, which took
+// Windows about two frames' time as each scroll began.
+#[test]
+fn a_cell_keeps_its_node_when_a_column_leaves_the_view() {
+    let (mut view, mut window) = squad_selection_window("squad_cell_node", 1282.0, 700.0);
+    let wheel = |points: f32| egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(-points, 0.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let mut cell_nodes = |events: Vec<egui::Event>| {
+        for event in events {
+            window.frame(vec![event], |ui| show(ui, &mut view, &|| Vec::new()));
+        }
+        for _ in 0..20 {
+            drain_frame(&mut window, &mut view);
+        }
+        let (_, ids, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let nodes: Vec<accesskit::Node> = ids.iter().map(|(_, node)| node.clone()).collect();
+        let cells = [("Low Pass", Role::Label), ("Captain", Role::RadioButton)];
+        let found = cells.map(|(heading, role)| {
+            let cell = cell_in_row(&nodes, "P72209", heading, role);
+            let (id, _) = ids
+                .iter()
+                .find(|(_, node)| node.role() == role && node.bounds() == cell.bounds())
+                .expect("the cell's node is the frame's");
+            *id
+        });
+        (found, has_heading(&nodes, "Age"))
+    };
+    let (before, age_shown) = cell_nodes(Vec::new());
+    assert!(age_shown, "premise: the Age column is in view");
+    let over = egui::Event::PointerMoved(egui::pos2(800.0, 300.0));
+    let (after, age_shown) = cell_nodes(vec![over, wheel(70.0)]);
+    assert!(
+        !age_shown,
+        "premise: the scroll took the Age column out of view"
+    );
+    assert_eq!(after, before);
+}
+
+// Scrolled by steps that are no whole number of pixels, a heading keeps
+// its place over its column's cells at every frame.
+// SE-GUI-95
+#[test]
+fn a_heading_scrolls_with_its_column() {
+    let (mut view, mut window) = squad_selection_window("squad_heading_scroll", 1282.0, 700.0);
+    let middle = |bounds: accesskit::Rect| (bounds.x0 + bounds.x1) / 2.0;
+    let mut placed = Vec::new();
+    for _ in 0..40 {
+        let wheel = egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(-3.3, 0.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let over = egui::Event::PointerMoved(egui::pos2(800.0, 300.0));
+        let (_, nodes, _) = window.frame(vec![over, wheel], |ui| {
+            show(ui, &mut view, &|| Vec::new());
+        });
+        let heading = middle(heading_bounds(&nodes, "Low Pass"));
+        let cell = cell_in_row(&nodes, "P72209", "Low Pass", Role::Label);
+        let cell = middle(cell.bounds().expect("a drawn cell has bounds"));
+        placed.push((heading, heading - cell));
+    }
+    let (first, last) = (placed[0], placed[placed.len() - 1]);
+    assert!(first.0 - last.0 > 50.0, "premise: the table scrolled");
+    for (heading, over_cell) in placed {
+        assert!(
+            (over_cell - first.1).abs() < 0.05,
+            "at {heading}, {over_cell} from its cell and not {}",
+            first.1
+        );
+    }
+}
+
 // A window wider and taller than the default: the table's left and
 // right edges each move out by half the extra width past the head's,
 // and its bottom down by the extra height, while the Team selector and
@@ -3194,6 +3275,8 @@ fn two_cells_apart_in_one_row_fill_its_row_and_keep_the_selection() {
     let age = |view: &SaveView| typing::player(view, 72203).basic.age;
     let column = view.squad_cell.column;
     let apart_key = view.squad_cell.apart[0].key.clone();
+    assert_ne!(typing::speed(&view, 72203), 55, "premise");
+    assert_ne!(age(&view), 55, "premise");
     typing::type_text(&mut window, &mut view, "55");
     typing::press(&mut window, &mut view, egui::Key::Enter);
     assert_eq!(typing::speed(&view, 72203), 55, "his Speed took the text");
@@ -3521,6 +3604,7 @@ fn a_cell_past_the_table_comes_back_inside_it() {
 mod block;
 mod boxes;
 mod clear;
+mod clipboard;
 mod lists;
 mod marks;
 mod medals;

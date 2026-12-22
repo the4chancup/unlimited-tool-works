@@ -10,7 +10,7 @@ fn heading_card() -> usize {
 
 /// Squad open on /gd/ in a window that shows every column, 72201 the captain and `holders` the only
 /// players with a card, Heading.
-fn gd_cards(test: &str, holders: &[u32]) -> (SaveView, Headless) {
+pub(super) fn gd_cards(test: &str, holders: &[u32]) -> (SaveView, Headless) {
     let path = gd_named(test);
     let mut file = EditFile::load(&path).unwrap();
     for id in gd_ids(&file) {
@@ -30,7 +30,7 @@ fn gd_cards(test: &str, holders: &[u32]) -> (SaveView, Headless) {
 }
 
 /// The /gd/ players who hold Heading.
-fn holders(view: &SaveView) -> Vec<u32> {
+pub(super) fn holders(view: &SaveView) -> Vec<u32> {
     let file = view.session.as_ref().unwrap().file();
     let mut ids = gd_ids(file);
     ids.retain(|&id| player(view, id).skills.skills[heading_card()]);
@@ -38,7 +38,7 @@ fn holders(view: &SaveView) -> Vec<u32> {
 }
 
 /// The player /gd/'s captain slot names.
-fn captain(view: &SaveView) -> u32 {
+pub(super) fn captain(view: &SaveView) -> u32 {
     let team = view.session.as_ref().unwrap().file().team(722).unwrap();
     team.roster[usize::from(team.tactics.set_pieces.captain)].player_id
 }

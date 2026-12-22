@@ -67,6 +67,20 @@
 - **Save editor**: the Comparator's second save is now picked from a list of the game's own save
   and your recent saves of the same PES version, in place of the Pick… button. Browse… at the
   list's end opens any other file.
+- **Save editor**: a portrait compiled or copied into your PES folder while UTW is open now
+  shows on the Gameplan pitch once you come back to the editor, no longer only after a restart.
+- **All tools**: the first start now also asks which PES version you play. It suggests the one
+  whose save changed last, or else the newest PES found in its default folder.
+- **Save editor**: importing a Team TOML file whose shirt number is too high for the save (999
+  on PES 2018, which stops at 255) now writes the highest number and says so. The whole file
+  was refused before.
+- **Save editor**: `check-aatf` now gives the shirt number and name of the player each problem
+  is about, no longer only his ID.
+- **Compiler**: a message about a name that doesn't exist, such as a link to a missing file, now
+  gives the nearest name that does, and a message about something left out now ends with what it
+  was (`folder left out`).
+- **Compiler**: a team's kits and collars can now use collar 77, which 0.0.2 kept for the
+  referees' marker.
 
 ### New checks
 
@@ -80,6 +94,14 @@
   written.
 - **Save editor and Compiler**: a save in which two teams have the same Manager ID, or a team's
   Manager ID belongs to no manager, is no longer written. PES 2019 does not load such a save.
+- **Compiler**: `check` now also reports what only a compile told you: a texture that a PES 2018
+  to 2021 model uses and nobody supplies, a texture set with no file for one of the export's
+  kits, linked folders with different textures of one name, two teams replacing one collar, a
+  kit with no colors for the game's menus, a logo that will be enlarged, and an installed kit
+  the compile cannot change.
+- **Compiler**: two warnings are new: `kits_folder_missing`, for a `Full` export with no kits,
+  and `model_name_type_misplaced`, for a boots or glove model that PES 2018 to 2021 would show
+  as hair because of its name, such as `boots2.fmdl`.
 
 ### Fixes
 
@@ -137,6 +159,9 @@
   padded texture.
 - **Compiler**: a damaged `.fmdl` model with a face count far larger than its file holds now fails
   with an error on that file, where it closed the program.
+- **Compiler**: on PES 2018 to 2021, the referees' marker on the grass never showed in a match,
+  because it was written under a name the game doesn't load for referees. It now shows, with the
+  picture of the export's own `ref_marker.dds`.
 
 ### Minor fixes
 
@@ -176,6 +201,11 @@
   PES 2017 to 2021 save now show the game's own pitch.
 - **Save editor**: in `Team file interchange`, Apply now ends the `Sections` row, and the
   sentence saying the changes stay unsaved until you click Save now shows only after Apply.
+- **Ruleset editor**: one Ctrl+Z now undoes a whole turn of the mouse wheel over a box, no longer
+  one notch of it.
+- **Ruleset editor**: a rules file that can't be opened or saved now has its problems listed in
+  plain words, each with its line or its place in the rules first.
+
 
 ## [0.0.2] - 2026-11-18
 

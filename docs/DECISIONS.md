@@ -22892,3 +22892,93 @@ The plan's events with an export revision, which the grid would have compared wi
 step gives every row, so the rows and the record of what they were read from are replaced together.
 Plan: `team_compiler/gui.md` "Live validation" (Parallel checking), TC-GUI-04 and TC-GUI-06 edited, and the core
 plan's sentence on rejected events dropped; worklog item `rowbyrow`.
+
+## 2026-12-22 — team_compiler — one name for an export whose Full or Midcup stands too late in its name
+Decision: the row's Full and Midcup buttons rename an export to the name `export_tag_missing` proposes. A `Full` or
+`Midcup` later in the name goes, since the new one takes its place: `b Spring Full` becomes `b Full Spring`.
+Why: the button added its word and kept the later one (`b Full Spring Full`), while the finding on the same row
+proposed the shorter name, each through a function of its own from a different branch. The shorter name is the one a
+member would type.
+Plan: `team_compiler/gui.md` "Untagged export" edited on `sk/findsync`, with the code; worklog item `findsync`.
+
+## 2026-12-22 — export_upgrader — a PES version switched during an upgrade is followed once the upgrade has ended
+Decision: while an upgrade runs, the window neither looks for another version's save nor reads the exports again.
+It did both at once when the version changed.
+Why: the read's end took the finished exports' Upgraded marks and the progress line away while the upgrade was still
+going. The sidebar also follows a PES that starts, so a member can meet this without touching the selector. A changed
+`old_exports` already waited in the same way. Turning the selector off during an upgrade would stop it too, but it
+would lock the other tools' version for this one's sake.
+Plan: `export_upgrader.md` "Save" and EU-GUI-16 edited.
+
+## 2026-12-22 — team_compiler — three cases of the sizes in the detail window and the strip
+Decision: in the Sizes colouring, a player folder that serves several players is listed once among a team's largest
+players; a size that would round to `0.0 MB` reads `under 0.1 MB`; the strip shows no total while no export is
+measured.
+Why: the draft left the first open, and showed `0.0 MB` and `at least 0.0 MB` in the other two. The list is there to say what to
+shrink, and such a folder is shrunk once. A file that exists never weighs nothing, and a total of nothing tells a
+member nothing.
+Plan: `team_compiler/gui.md` "Sizes and sorting", TC-GUI-42 and TC-GUI-43; the draft follows.
+
+## 2026-12-22 — export_upgrader — Upgrade waits for a changed `old_exports`, and says why it is disabled
+
+Decision: a change in `old_exports` disables Upgrade until the exports have been read again. While Upgrade is
+disabled its tooltip gives the reason: "The old exports are being read", "Fill in the Save field first" or "No old
+export is ready to upgrade".
+
+Why: the run upgrades whatever the folder holds. An export still being copied in was upgraded by half, and its folder in
+`exports` then blocked the upgrade of the whole one. The one tooltip, about no export being ready, was false while the
+exports were read again and with a referee export ready beside an empty Save field. Handing the run the exports the window lists was
+passed over: one of those being copied again over itself would still be read halfway.
+
+Plan: `plans/export_upgrader.md` "GUI" (Upgrade, in the toolbar's list), EU-GUI-01 and EU-GUI-16.
+
+## 2026-12-22 — team_compiler — an unknown VRAM size, and a balls export in the strip's total
+Decision: in the Sizes colouring, a cell's window says `In VRAM: not measured` while that size is unknown, and the
+strip's total keeps saying `at least` while a balls export is in the folder.
+Why: the draft said `after a compile (a .7z is read shallowly until then)`, but the check itself reads a `.7z` whole.
+A balls export is never measured, and a total that left it out without a word would say less than the folder holds.
+Plan: `team_compiler/gui.md` "Sizes and sorting", the window's and the strip's bullets; the draft follows.
+
+## 2026-12-22 — export_upgrader — Upgrade's tooltip while the old exports are still to be read
+
+Decision: from a change in `old_exports` until the read that follows it has ended, the disabled Upgrade's tooltip is
+"Waiting for the old exports to be read", in place of "The old exports are being read".
+
+Why: the read starts only a second after the last change, so while a large export was being copied in the old words named
+a read that had not begun. The new ones hold during the copy and during the read, so neither needs a tooltip of its own.
+
+Plan: `plans/export_upgrader.md` "GUI" (Upgrade, in the toolbar's list) and EU-GUI-01.
+
+## 2026-12-22 — save_editor — what a paste on Squad counts, and the Edit menu with no cell to act on
+
+Decision: on Squad, a paste's notice counts the selected cells that take the text, those already holding it included. An empty
+Cards held cell copies nothing. The Edit menu's Copy and Paste say what they act on (`Copies X's Speed`, `Pastes into the selected
+cells`), and when they are dead their tooltips say why: `No cell is selected`, `The active cell is empty`.
+
+Why: the draft counted the cells that changed, so a paste of a value the cells already held showed no notice, as if the key had
+not worked. The draft's two entries stayed clickable with no cell selected and did nothing.
+
+Plan: `plans/save_editor.md`, the Edit menu's paragraph, the Squad screen's "Copy and paste" and SE-GUI-115; the draft follows.
+
+## 2026-12-22 — save_editor — a block of Squad cells when an edit moves a sorted table's rows
+
+Decision: when an edit, an undo or a redo moves the rows of a sorted table, and the block of selected cells would then cover other
+players than before, the block ends and the active cell alone stays selected. A block that still covers the same players stays, and
+so do cells selected apart.
+
+Why: a block is kept as its two corners. Three players selected in a table sorted by Finishing and given 60 take new places, and
+the rows between the corners can then be other players', whom a second paste would overwrite. Turning the block into cells selected
+apart would have kept all three selected, but cells selected apart also select their players together, so the member's next edit on
+another screen would have reached all three without being asked to. A click on a heading already ends a block this way.
+
+Plan: `plans/save_editor.md`, the Squad screen's "Sorting" and SE-GUI-116; the draft follows.
+
+## 2026-12-22 — reviews — no paid review runs through Devin, so Neon's rounds stop until further notice (maintainer)
+Decision: no Neon round starts until the maintainer says so. A surface's paid round goes to Astra
+through the Codex CLI, under an `A<round><surface>` ID, as between 2026-12-10 and 2026-12-21: a
+Tier 1 surface gets SWE-2's loop, then Astra's; a Tier 2 surface gets SWE-2's loop and one Astra
+round. SWE-2's rounds are free and go on. Rounds already ruled keep their IDs and rulings.
+The branch of `findsync` does not wait for a paid round any more. Its last part, briefed for Neon
+as `N1fheld`, gets a round of SWE-2 (`S1fheld`) before the merge, and Astra's over main after it.
+Why: the maintainer's ruling. Astra's queue is long, and each day on a branch adds conflicts.
+Plan: no plan edit needed here, since RUNBOOK.md "Review rounds" names no model.

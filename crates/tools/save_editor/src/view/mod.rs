@@ -380,6 +380,9 @@ pub(crate) struct SaveView {
     /// where a worker answered empty. A re-picked folder restarts where the
     /// pick lands (`tactics::show`).
     portraits_check: Option<ExeCheck>,
+    /// The egui pass `select_portraits` last ran in. A gap since is another tool shown in the
+    /// editor's place, or no save open in it, which reads the portraits once more than needed.
+    portraits_pass: u64,
     /// The save's version and the folder the Set PES path button's picker
     /// returned, drained by `Tool::view` into `ctx.set_pes_folder_for` (the
     /// shell owns the settings).
@@ -670,6 +673,7 @@ impl SaveView {
             pes_exe_check: None,
             pes_folder: None,
             portraits_check: None,
+            portraits_pass: 0,
             picked_pes_folder: None,
             notice: None,
             live_aatf: false,
@@ -700,7 +704,9 @@ impl SaveView {
     /// Points the pitch's portrait source at `pes_folder` for `version`: `Tool::view` calls it
     /// each frame with the open save's PES and its version's PES folder, as it refreshes `hide_ids`.
     /// The exe check turning `Found` restarts the source: the folder it answers for was
-    /// repaired where a worker read empty, so its `None` answers are stale.
+    /// repaired where a worker read empty, so its `None` answers are stale. The window
+    /// coming back into focus, or the editor shown again after another tool, outdates the
+    /// portraits: one may have been compiled meanwhile.
     pub(crate) fn select_portraits(
         &mut self,
         ctx: &egui::Context,
@@ -712,6 +718,11 @@ impl SaveView {
                 .portraits_check
                 .is_some_and(|check| check != ExeCheck::Found);
         self.portraits_check = self.pes_exe_check;
+        let pass = ctx.cumulative_pass_nr();
+        let shown_again = pass > self.portraits_pass + 1;
+        self.portraits_pass = pass;
+        let focused = ctx.input(|input| input.events.contains(&egui::Event::WindowFocused(true)));
+        self.portraits.outdated |= shown_again || focused;
         self.portraits.select(ctx, pes_folder, version);
         if repaired {
             self.portraits.restart(ctx);
@@ -1338,14 +1349,15 @@ fn toolbar(
     // Ctrl+C and Ctrl+V copy `copy_target` and paste onto `target`
     // (the selected row, the shown preset, the shown formation) —
     // `copy_target` is `target`, but none for a player row under a
-    // group. They arrive as `Event::Copy`/`Event::Paste`, never
+    // group. On Squad they copy the active cell's value and paste into the
+    // selected cells. They arrive as `Event::Copy`/`Event::Paste`, never
     // `Event::Key`, held off while a dialog is up or a text edit holds
     // the keyboard — a field keeps its own copy and paste; a focused
     // button does not hold them.
     // Ctrl+C is a label's own too while one of its texts is selected:
     // the selection's copy is the text, not the save's target. A paste
-    // carries the system clipboard's text, which is the copy;
-    // `Event::PasteImage` means the clipboard holds an image, no copy.
+    // carries the system clipboard's text;
+    // `Event::PasteImage` means the clipboard holds an image, no text.
     let copy_key = !typing
         && !ui
             .ctx()
@@ -1627,7 +1639,8 @@ enum EditAction {
     Undo,
     /// Redo (Ctrl+Y).
     Redo,
-    /// What Ctrl+C does on the target (`clipboard::copy`).
+    /// What Ctrl+C does on the target or, on Squad, the active cell
+    /// (`clipboard::copy`).
     Copy,
     /// Asks egui for the system clipboard's text (`RequestPaste`), which
     /// the next frame hands over as Ctrl+V's `Event::Paste`.
@@ -1636,13 +1649,13 @@ enum EditAction {
 
 /// The Edit menu: Undo and Redo with their shortcuts' text, each
 /// disabled with nothing to undo or redo, then under a separator Copy
-/// and Paste, which do what Ctrl+C and Ctrl+V do on the same target:
-/// Copy dead when Ctrl+C would copy nothing, Paste dead only with no
-/// target (the window cannot read the clipboard before it asks for it),
-/// both dead with no save open. A dead entry keeps its hover
-/// ([`clipboard::tooltips`]). The menu button itself is always enabled.
-/// Returns the entry clicked this frame, `None` with none: the toolbar
-/// runs it, for a click as for a key.
+/// and Paste, which do what Ctrl+C and Ctrl+V do on the same target or,
+/// on Squad, the same cells: Copy dead when Ctrl+C would copy nothing,
+/// Paste dead only with no target or no cell selected (the window cannot
+/// read the clipboard before it asks for it), both dead with no save
+/// open. A dead entry keeps its hover ([`clipboard::tooltips`]). The menu
+/// button itself is always enabled. Returns the entry clicked this frame,
+/// `None` with none: the toolbar runs it, for a click as for a key.
 fn edit_menu(ui: &mut egui::Ui, view: &SaveView) -> Option<EditAction> {
     let (can_undo, can_redo) = view
         .session
@@ -1663,8 +1676,9 @@ fn edit_menu(ui: &mut egui::Ui, view: &SaveView) -> Option<EditAction> {
             clicked
         };
     menu_button(ui, "Edit", |ui| {
-        // Inside the menu's draw: the copy's answer builds an export, so
-        // it is asked only while the menu is open.
+        // Inside the menu's draw: the copy's answer builds an export or
+        // the Squad table's rows, so it is asked only while the menu is
+        // open.
         let tips = clipboard::tooltips(view);
         let (copy_tip, paste_tip) = tips.as_ref().map_or((None, None), |(copy, paste)| {
             (Some(copy.as_str()), Some(paste.as_str()))
@@ -1936,14 +1950,12 @@ fn following_selection<R>(view: &mut SaveView, step: impl FnOnce(&mut Session) -
     // keeping its column, so an undo keeps the cells selected.
     let traded = view.squad_cell.team.map(|team_id| {
         let cell = &view.squad_cell;
-        let mut records = Vec::with_capacity(2 + cell.apart.len());
-        records.push(record_at(team_id, cell.slot));
-        records.push(record_at(team_id, cell.anchor.slot));
-        records.extend(
-            cell.apart
-                .iter()
-                .map(|apart| record_at(team_id, apart.slot)),
-        );
+        let records: Vec<Option<u32>> = [cell.slot, cell.anchor.slot]
+            .into_iter()
+            .chain(cell.apart.iter().map(|apart| apart.slot))
+            .chain(cell.covered.iter().copied())
+            .map(|slot| record_at(team_id, slot))
+            .collect();
         (team_id, records)
     });
     let result = step(session);
@@ -1972,12 +1984,14 @@ fn following_selection<R>(view: &mut SaveView, step: impl FnOnce(&mut Session) -
         for slot in [&mut cell.slot, &mut cell.anchor.slot]
             .into_iter()
             .chain(cell.apart.iter_mut().map(|apart| &mut apart.slot))
+            .chain(&mut cell.covered)
         {
             if let Some(new) = landed.next().flatten() {
                 changed |= new != *slot;
                 *slot = new;
             }
         }
+        cell.covered.sort_unstable();
         // The draw keeps the cells as the trade left them only when the
         // trade moved one while the table shows; an undo that traded
         // nothing follows as ever, and one on another screen leaves

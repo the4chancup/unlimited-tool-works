@@ -4063,8 +4063,10 @@ function editMenu() {
       S.redo.length ? "Redo: " + S.redo[S.redo.length - 1].label : "Nothing to redo"],
     "-",
     ...(S.squad ? [
-      ["Copy\tCtrl+C", () => { squadCopy(); render(); }, !hasRows(), "Copies the active cell's value"],
-      ["Paste\tCtrl+V", () => { squadPaste(); render(); }, !hasRows(), "Pastes into the selected cells"],
+      ["Copy\tCtrl+C", () => { squadCopy(); render(); }, !squadCopied(),
+        SQ.none ? "No cell is selected" : squadCopied() ? "Copies " + squadCopied().name : "The active cell is empty"],
+      ["Paste\tCtrl+V", () => { squadPaste(); render(); }, !hasRows() || SQ.none,
+        SQ.none ? "No cell is selected" : "Pastes into the selected " + (squadSelectedCount() === 1 ? "cell" : "cells")],
     ] : [
       ["Copy\tCtrl+C", () => { clipCopy(); render(); }, !hasRows() || (clipKind() === "player" && groupOn()),
         !hasRows() ? undefined
@@ -5755,7 +5757,9 @@ const SQ = { anchor: { r: 0, c: 0 }, active: { r: 0, c: 0 }, typed: null, sort: 
   scroll: { left: 0, top: 0 }, dragging: false, reveal: false, follow: false, apart: [],
   // A click on the table's empty space cleared the selection: no cell is selected or active
   // until a cell's click, or a key that moves, brings the active cell back where it was.
-  none: false };
+  none: false,
+  // The team last drawn and its rows' roster slots in their order, which the indices count in.
+  drawn: null };
 
 // One column: its group, its heading (`label`, the full name, also the tooltip's), how a
 // cell draws (`kind`) and the value's read and write. `num` takes digits in [min, max];
@@ -5903,20 +5907,20 @@ function squadSyncSel(team, rows, cols) {
 
 // Writes `value` (or, for a card, `value(p, col)`) into every selected cell whose column
 // takes it, as one undo step: a block set is one edit, whatever its size. Returns how many
-// cells changed.
+// cells took it, those that held it already included.
 function squadSetBlock(rows, cols, accepts, value, label) {
   const cells = squadCells(rows, cols).filter(([, c]) => accepts(cols[c])).map(([r, c]) => [rows[r], cols[c]]);
   const changes = cells.map(([p, col]) => [p, col, typeof value === "function" ? value(p, col) : value])
     .filter(([p, col, x]) => col.get(p) !== x);
-  if (!changes.length) return 0;
-  edit(label + (changes.length > 1 ? " (" + changes.length + " values)" : ""),
+  if (changes.length) edit(label + (changes.length > 1 ? " (" + changes.length + " values)" : ""),
     () => changes.forEach(([p, col, x]) => col.put(p, x)));
-  return changes.length;
+  return cells.length;
 }
 
 // Ctrl+C on Squad copies the active cell's value as plain text, so it pastes into a
-// spreadsheet too: the text the cell shows, a card's as 1 or 0. Ctrl+V writes the
-// clipboard's text into every selected cell that takes it, as typing it with Enter does.
+// spreadsheet too: the text the cell shows, a card's or the captain's mark as 1 or 0; an
+// empty Cards held cell copies nothing. Ctrl+V writes the clipboard's text into every
+// selected cell that takes it, as typing it with Enter does.
 function squadCellText(col, p) {
   const x = col.get(p);
   if (col.kind === "check" || col.kind === "radio") return x ? "1" : "0";
@@ -5926,12 +5930,23 @@ function squadCellText(col, p) {
 }
 // A held card's name as its chip shows it: the short one under Cards Short.
 const heldName = card => SQUAD_SHOW.cards === "short" ? CARD_SHORT[card.card] : card.label;
-function squadCopy() {
+// What Ctrl+C copies now, as {name, text}: null while no cell is selected or the cell is empty.
+function squadCopied() {
+  if (!hasRows() || SQ.none) return null;
   const team = selTeam(), cols = squadColumns(team), rows = squadRows(team, cols);
   const p = rows[SQ.active.r], col = cols[SQ.active.c];
-  if (!p || !col || SQ.none) return;
-  if (navigator.clipboard) navigator.clipboard.writeText(squadCellText(col, p)).catch(() => {});
-  publishNotice(displayName(p.name) + "'s " + col.label + " copied.", null, "success");
+  const text = p && col ? squadCellText(col, p) : "";
+  return text ? { name: displayName(p.name) + "'s " + col.label, text } : null;
+}
+function squadSelectedCount() {
+  const team = selTeam(), cols = squadColumns(team);
+  return squadCells(squadRows(team, cols), cols).length;
+}
+function squadCopy() {
+  const copied = squadCopied();
+  if (!copied) return;
+  if (navigator.clipboard) navigator.clipboard.writeText(copied.text).catch(() => {});
+  publishNotice(copied.name + " copied.", null, "success");
 }
 function squadPaste() {
   if (!navigator.clipboard || SQ.none) return;
@@ -6083,6 +6098,21 @@ function squadTable(team) {
   const cols = squadColumns(team), rows = squadRows(team, cols);
   // A redraw replaces the heading under the pointer without a mouseleave.
   if (squadTipEl) squadTipEl.style.display = "none";
+  // An edit or an undo can move the rows of a sorted table: the active cell stays on its
+  // player, and a block that would now cover other players than it did ends there, so the
+  // next paste reaches nobody who was not selected.
+  const slots = rows.map(p => p.slot), drawn = SQ.drawn;
+  SQ.drawn = { team: team.id, slots };
+  if (drawn && drawn.team === team.id && !SQ.follow) {
+    const now = q => ({ r: slots.indexOf(drawn.slots[q.r]), c: q.c });
+    const covered = list => {
+      const { r0, r1 } = squadRect();
+      return list.slice(r0, r1 + 1).sort((a, b) => a - b).join();
+    };
+    const before = covered(drawn.slots);
+    SQ.active = now(SQ.active); SQ.anchor = now(SQ.anchor);
+    if (covered(slots) !== before) SQ.anchor = { ...SQ.active };
+  }
   // A selection left past a narrower table (a group hidden, another team) comes back inside it.
   const clampAt = q => ({ r: Math.min(q.r, rows.length - 1), c: Math.min(q.c, cols.length - 1) });
   SQ.anchor = clampAt(SQ.anchor); SQ.active = clampAt(SQ.active);

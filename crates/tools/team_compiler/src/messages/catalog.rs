@@ -841,7 +841,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "savefile_invalid",
         CatalogSeverity::ErrorOrFatal,
         r#"The configured or found savefile cannot be read, or it is for a PES version other than the one compiled for."#,
-        r#"The save is not modified. After a deployment this is Fatal: the old CPKs are put back in `download/`, and the new ones go to the output folder. In `--mode sideload` it is an Error, and the new `livecpk` files stay in place."#,
+        r#"The save is not modified. This is Fatal, and it stops the compile before any export is read. If the save changed during the compile, the old CPKs are put back in `download/`, and the new ones go to the output folder. In `--mode sideload` it is an Error, and the new `livecpk` files stay in place."#,
     ),
     (
         "savefile_written",

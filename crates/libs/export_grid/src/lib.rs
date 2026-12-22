@@ -19,8 +19,9 @@ mod rows;
 mod testing;
 
 pub use cells::{
-    Cell, CellSize, CellState, Checking, Colouring, KitIcon, Open, Outline, Painting, PictureFile,
-    Position, SizeKind, StateWords, TextSize, TopBox, Unit, Width, open_in_file_manager,
+    Cell, CellSize, CellState, Checking, Colouring, KitIcon, NamedSize, Open, Outline, Painting,
+    PictureFile, Position, SizeDetail, SizeKind, StateWords, TextSize, TopBox, Unit, Width,
+    megabytes, open_in_file_manager,
 };
 pub use detail::{
     CellKey, Detail, EnteredId, GridResponse, Place, RowButton, Sources, cell_places,

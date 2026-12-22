@@ -226,11 +226,20 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     };
     // The roster as the widgets list it, indexed by roster slot.
     let rows = roster_slots(session.file(), &team);
-    // The roster's player ids (`None` an empty slot): the portrait source's ask.
+    // The roster's player ids (`None` an empty slot): the portrait source's ask. With the
+    // checkbox off the pitch draws no portrait, so none is read.
     let player_ids = roster_player_ids(session.file(), &team);
-    // Asked before the portraits, so that the pitch is the worker's first answer.
+    // An outdated source starts again before it is asked for anything, and the pitch is asked
+    // for before the portraits, so that it is the worker's first answer.
+    if tactics.portraits {
+        portraits.refresh(ui.ctx());
+    }
     tactics.turf = portraits.pitch(ui.ctx());
-    let textures = portraits.textures(ui.ctx(), &player_ids);
+    let textures = if tactics.portraits {
+        portraits.textures(ui.ctx(), &player_ids)
+    } else {
+        vec![None; player_ids.len()]
+    };
     let held_medals = held_medals(
         ui,
         session,

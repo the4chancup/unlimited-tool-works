@@ -16,6 +16,7 @@ use aesthetics_export::{
     misplaced_type, model_suffix, parse_listing, read_colors_txt,
 };
 use anyhow::Context;
+use dds_convert::VramSize;
 use kit_config::KitSlot;
 use pes_savefile::portrait::portrait_path;
 use pes_savefile::settings_toml::PlayerSettings;
@@ -105,10 +106,10 @@ pub(crate) struct CheckedSource {
     /// beside `resolved`.
     pub(crate) settings_refused: BTreeSet<ScopePath>,
     /// Each file the deep pass read whose bytes give a size in the game's video memory,
-    /// by its export path, with that size in bytes (`deep::ContentPass::vram`); `None`
+    /// by its export path, with that size (`deep::ContentPass::vram`); `None`
     /// when the deep pass did not run. Read for a dropped export too: its row's label
-    /// still carries the VRAM size.
-    pub(crate) vram: Option<BTreeMap<ScopePath, u64>>,
+    /// and cells still carry their VRAM sizes.
+    pub(crate) vram: Option<BTreeMap<ScopePath, VramSize>>,
     /// What the source looked like when it was listed, which `compile` checks its tasks'
     /// reads against; `None` when routing or the listing's parse set the source aside.
     /// `check` carries it and does nothing with it.

@@ -473,7 +473,8 @@ function sizeFill(kind, mb) {
   return mb < a ? mix(SIZE_GREEN, SIZE_AMBER, Math.log(mb / g) / Math.log(a / g))
     : mix(SIZE_AMBER, SIZE_RED, Math.log(mb / a) / Math.log(r / a));
 }
-const fmtMB = mb => mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + " MB";
+const fmtMB = mb => mb < 0.05 ? "under 0.1 MB" : mb >= 1023.5 ? (mb / 1024).toFixed(1) + " GB"
+  : (mb < 9.95 ? mb.toFixed(1) : Math.round(mb)) + " MB";
 // The sample sizes, MB: a cell's on disk, in VRAM after a compile, and in VRAM
 // before one (its pictures counted as DXT5), the folders a player links to, and
 // its files. Seeded per row, with a few set by hand to show the scale. One
@@ -551,7 +552,7 @@ function sizesBlock(r, cell) {
   const disk = sizeOf(r, cell, "disk"), vram = sizeOf(r, cell, "vram");
   if (disk === null) return h("div", { class: "sizes weak" }, "Not measured yet");
   const guessed = cell === r.label ? cellsOf(r).reduce((t, c) => t + (c.size ? c.size.guessed : 0), 0) : cell.size.guessed;
-  const vramText = vram === null ? "after a compile (a .7z is read shallowly until then)"
+  const vramText = vram === null ? "not measured"
     : fmtMB(vram) + (!S.compiled && guessed ? ` (${guessed === 1 ? "a texture" : guessed + " textures"} counted as DXT5 until a compile)` : "");
   const file = (name, mb) => h("div", { class: "file" }, h("span", { class: "mono" }, name), h("span", {}, fmtMB(mb)));
   const largest = cell === r.label
@@ -1145,9 +1146,9 @@ function summary() {
     filterLink(count(having(["error", "partialError"]), "with errors"), "errors", "Show only the errors in the log"),
     filterLink(count(having(["warning"]), "with warnings"), "warnings", "Show only the warnings and errors in the log")]
     .filter(Boolean);
-  // In the Sizes colouring, the exports' total in the chosen unit.
-  if (S.colour === "sizes") {
-    const mbs = S.rows.filter(r => !rowOff(r)).map(r => sizeOf(r, r.label));
+  // In the Sizes colouring, the exports' total in the chosen unit, once one is measured.
+  const mbs = S.rows.filter(r => !rowOff(r)).map(r => sizeOf(r, r.label));
+  if (S.colour === "sizes" && mbs.some(mb => mb !== null)) {
     parts.push((mbs.some(mb => mb === null) ? "at least " : "") + fmtMB(mbs.reduce((t, mb) => t + (mb ?? 0), 0))
       + (S.measure === "disk" ? " on disk" : " in VRAM"));
   }

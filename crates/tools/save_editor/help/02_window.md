@@ -57,7 +57,8 @@ The table works like a spreadsheet:
 - Ctrl+click adds a cell to the selection or takes it out, and Ctrl with a drag adds a
   block, so cells in different rows and columns can be selected together. A typed value,
   Space, a pick from a list and a click on a selected card's box reach each of them that
-  can take it. Enter keeps them selected; any other plain click, an arrow or Tab ends them.
+  can take it. Enter keeps them selected; any other plain click on a cell, an arrow or Tab
+  ends them.
 - A click on the empty space below or beside the rows clears the selection.
 - Players of the team shown here that were selected together on another screen come as
   their cells in one column.
@@ -67,9 +68,12 @@ roster's order.
 
 **Copy and paste**
 
-Ctrl+C copies the selected row, and Ctrl+V pastes it onto another row of the same kind, or
-onto every selected player: a player's row copies his stats (the ones **Copy and Swap stats**
-lists in **The Player menu**), and a team's row copies its Gameplan.
+On the Squad screen, Ctrl+C copies the active cell, and Ctrl+V pastes into every selected cell
+that can take the value.
+
+On the other screens, Ctrl+C copies the selected row, and Ctrl+V pastes it onto another row of
+the same kind, or onto every selected player: a player's row copies his stats (the ones **Copy
+and Swap stats** lists in **The Player menu**), and a team's row copies its Gameplan.
 
 To copy one preset or formation alone, click its button on the **Gameplan** screen before
 pressing Ctrl+C, and the button of the one to paste over before pressing Ctrl+V.
