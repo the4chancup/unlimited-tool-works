@@ -32,6 +32,7 @@ use team_widgets::pitch::FORMATIONS;
 use crate::session::Session;
 use crate::session::import_sections::{Sections, keep_sections};
 use crate::view::interchange::{NoteGroup, NoteKind, stage};
+use crate::view::menus::ONE_PLAYER_TIP;
 use crate::view::multi_aatf;
 use crate::view::{
     SaveView, Selection, group_on, selected_members, selected_player, selected_team_id,
@@ -354,16 +355,20 @@ pub(super) fn has_target(view: &SaveView) -> bool {
 }
 
 /// The Edit menu's hover texts for the target `target` resolves now:
-/// Copy's `Copies <the copy's words>` and Paste's `Pastes the copied
-/// <kind> onto <the target>`, the kind the one the target takes (the
-/// clipboard's own is unknown until asked for). `None` with no target,
-/// or one naming nothing the save holds.
+/// Copy's `Copies <the copy's words>`, or why it copies nothing under a
+/// group ([`copy_target`]), and Paste's `Pastes the copied <kind> onto
+/// <the target>`, the kind the one the target takes (the clipboard's own
+/// is unknown until asked for). `None` with no target, or one naming
+/// nothing the save holds.
 pub(super) fn tooltips(view: &SaveView) -> Option<(String, String)> {
     let target = target(view)?;
     let session = view.session.as_ref()?;
     let file = session.file();
     let shown = shown(view);
-    let copy = format!("Copies {}", words(file, &target, shown)?);
+    let copy = match copy_target(view) {
+        Some(target) => format!("Copies {}", words(file, &target, shown)?),
+        None => ONE_PLAYER_TIP.to_owned(),
+    };
     let what = match target.kind() {
         Kind::Stats => "stats",
         Kind::Gameplan => "Gameplan",

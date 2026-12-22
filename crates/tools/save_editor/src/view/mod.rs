@@ -1637,10 +1637,10 @@ enum EditAction {
 /// and Paste, which do what Ctrl+C and Ctrl+V do on the same target:
 /// Copy dead when Ctrl+C would copy nothing, Paste dead only with no
 /// target (the window cannot read the clipboard before it asks for it),
-/// both dead with no save open, each enabled entry's hover naming the
-/// copy or the target in the notices' words. The menu button itself is
-/// always enabled. Returns the entry clicked this frame, `None` with
-/// none: the toolbar runs it, for a click as for a key.
+/// both dead with no save open. A dead entry keeps its hover
+/// ([`clipboard::tooltips`]). The menu button itself is always enabled.
+/// Returns the entry clicked this frame, `None` with none: the toolbar
+/// runs it, for a click as for a key.
 fn edit_menu(ui: &mut egui::Ui, view: &SaveView) -> Option<EditAction> {
     let (can_undo, can_redo) = view
         .session
@@ -1652,7 +1652,7 @@ fn edit_menu(ui: &mut egui::Ui, view: &SaveView) -> Option<EditAction> {
             let button = egui::Button::new(label).shortcut_text(shortcut);
             let mut response = add_enabled(ui, enabled, button);
             if let Some(tip) = tip {
-                response = response.on_hover_text(tip);
+                response = response.on_hover_text(tip).on_disabled_hover_text(tip);
             }
             let clicked = response.clicked();
             if clicked {
