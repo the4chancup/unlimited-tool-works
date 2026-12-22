@@ -841,7 +841,7 @@ const BUILD_HELP = {
         },
         {
           "code": "output_commit_failed",
-          "effect": "The compile stops, and the previous output stays as it was.",
+          "effect": "The compile stops. The previous CPKs stay as they were, but `livecpk` or `test_output` can be left with files missing. Close any program that uses the files there and compile again.",
           "severity": "Fatal",
           "when": "A finished CPK or output folder could not be moved into its final place."
         },
@@ -853,7 +853,7 @@ const BUILD_HELP = {
         },
         {
           "code": "patch_write_failed",
-          "effect": "The compile stops. A deployment is rolled back, putting the old CPKs back in `download/`, and nothing more is put in place. The files already written to `livecpk` stay in place.",
+          "effect": "The compile stops. If the new CPKs were already installed in `download/`, the old ones are put back. New files already in the output folder or in `livecpk` stay there.",
           "severity": "Fatal",
           "when": "The `aesthetics_patch.toml` could not be written."
         },
@@ -877,13 +877,13 @@ const BUILD_HELP = {
         },
         {
           "code": "savefile_write_failed",
-          "effect": "It is Fatal after a deployment, which is rolled back and its CPKs are left in the output folder. In `--mode sideload` it is an Error, with the new `livecpk` files in place.",
+          "effect": "After a deployment this is Fatal: the old CPKs are put back in `download/`, and the new ones go to the output folder. In `--mode sideload` it is an Error, and the new `livecpk` files stay in place.",
           "severity": "Error or Fatal",
           "when": "The savefile could not be updated, because the patch could not be applied or the file could not be written back."
         },
         {
           "code": "savefile_invalid",
-          "effect": "It is Fatal after a deployment, which is rolled back and its CPKs are left in the output folder. In `--mode sideload` it is an Error, with the new `livecpk` files in place. The save is not modified.",
+          "effect": "The save is not modified. After a deployment this is Fatal: the old CPKs are put back in `download/`, and the new ones go to the output folder. In `--mode sideload` it is an Error, and the new `livecpk` files stay in place.",
           "severity": "Error or Fatal",
           "when": "The configured or found savefile cannot be read, or it is for a PES version other than the one compiled for."
         },
@@ -909,7 +909,7 @@ const BUILD_HELP = {
           "code": "deploy_skipped_by_flag",
           "effect": "The save step is skipped.",
           "severity": "Info",
-          "when": "`--no-deploy` was given, so the CPK was left in the output folder instead of being installed (one line per CPK with `multicpk_mode` on)."
+          "when": "`--no-deploy` was given, so the CPK was left in the output folder instead of being installed. A compile that writes several CPKs shows one line for each."
         },
         {
           "code": "pes_folder_not_found",

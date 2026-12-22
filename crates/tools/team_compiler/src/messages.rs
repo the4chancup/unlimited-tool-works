@@ -504,13 +504,15 @@ pub(crate) enum Code {
     DuplicatePath,
     /// The CPK could not be written; the run's staging is discarded.
     CpkWriteFailed,
-    /// The written CPK could not replace the previous one; the run's staging is discarded.
+    /// The written CPKs or loose tree could not be put in place; the run's staging is
+    /// discarded. The previous CPKs stay; a loose tree may be left partly replaced.
     OutputCommitFailed,
     /// The run's `aesthetics_patch.toml` was written to the output folder (context: the
     /// path and the team ids it covers).
     PatchWritten,
-    /// The `aesthetics_patch.toml` could not be written or moved aside; the run is aborted,
-    /// prior published outputs untouched (`AbortRun`).
+    /// The `aesthetics_patch.toml` could not be written or moved aside; the run is aborted
+    /// (`AbortRun`) and a deployment rolled back, while CPKs promoted to the output folder and
+    /// a loose tree in `livecpk/` or `test_output/` stay (context: `path`, `error`).
     PatchWriteFailed,
     /// `savefile_path = auto` resolved a savefile under Documents\KONAMI (context: the path,
     /// `candidates` how many there were; the newest is used).
@@ -528,11 +530,13 @@ pub(crate) enum Code {
     SavefileSkippedPesRunning,
     /// The savefile could not be updated: the patch's `apply` refused it, or `EditFile`
     /// could not write it back (context: `path`, `error`); Fatal (`AbortRun`) after a
-    /// deployment, which is rolled back, an Error in sideload mode.
+    /// deployment, which is rolled back (context: `output` too, the output folder its CPKs go
+    /// to), an Error in sideload mode.
     SavefileWriteFailed,
     /// The configured or found savefile cannot be read, or its version is not the compile
     /// target's (context: `path`, `error` or `version`); the save is not modified. Fatal
-    /// (`AbortRun`) after a deployment, which is rolled back, an Error in sideload mode.
+    /// (`AbortRun`) after a deployment, which is rolled back (context: `output` too, the output
+    /// folder its CPKs go to), an Error in sideload mode.
     SavefileInvalid,
     /// The patch was applied to the local savefile and the savefile replaced, the previous
     /// file kept as `.bak` (context: `path`, the team ids applied).

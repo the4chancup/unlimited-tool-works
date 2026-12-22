@@ -795,7 +795,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "output_commit_failed",
         CatalogSeverity::Fatal,
         r#"A finished CPK or output folder could not be moved into its final place."#,
-        r#"The compile stops, and the previous output stays as it was."#,
+        r#"The compile stops. The previous CPKs stay as they were, but `livecpk` or `test_output` can be left with files missing. Close any program that uses the files there and compile again."#,
     ),
     (
         "patch_written",
@@ -807,7 +807,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "patch_write_failed",
         CatalogSeverity::Fatal,
         r#"The `aesthetics_patch.toml` could not be written."#,
-        r#"The compile stops. A deployment is rolled back, putting the old CPKs back in `download/`, and nothing more is put in place. The files already written to `livecpk` stay in place."#,
+        r#"The compile stops. If the new CPKs were already installed in `download/`, the old ones are put back. New files already in the output folder or in `livecpk` stay there."#,
     ),
     (
         "savefile_autodetected",
@@ -835,13 +835,13 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "savefile_write_failed",
         CatalogSeverity::ErrorOrFatal,
         r#"The savefile could not be updated, because the patch could not be applied or the file could not be written back."#,
-        r#"It is Fatal after a deployment, which is rolled back and its CPKs are left in the output folder. In `--mode sideload` it is an Error, with the new `livecpk` files in place."#,
+        r#"After a deployment this is Fatal: the old CPKs are put back in `download/`, and the new ones go to the output folder. In `--mode sideload` it is an Error, and the new `livecpk` files stay in place."#,
     ),
     (
         "savefile_invalid",
         CatalogSeverity::ErrorOrFatal,
         r#"The configured or found savefile cannot be read, or it is for a PES version other than the one compiled for."#,
-        r#"It is Fatal after a deployment, which is rolled back and its CPKs are left in the output folder. In `--mode sideload` it is an Error, with the new `livecpk` files in place. The save is not modified."#,
+        r#"The save is not modified. After a deployment this is Fatal: the old CPKs are put back in `download/`, and the new ones go to the output folder. In `--mode sideload` it is an Error, and the new `livecpk` files stay in place."#,
     ),
     (
         "savefile_written",
@@ -864,7 +864,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "deploy_skipped_by_flag",
         CatalogSeverity::Info,
-        r#"`--no-deploy` was given, so the CPK was left in the output folder instead of being installed (one line per CPK with `multicpk_mode` on)."#,
+        r#"`--no-deploy` was given, so the CPK was left in the output folder instead of being installed. A compile that writes several CPKs shows one line for each."#,
         r#"The save step is skipped."#,
     ),
     (
