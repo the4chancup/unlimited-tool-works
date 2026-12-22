@@ -61,7 +61,7 @@ each line saying what it waits on.
   the draft. A third Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round ruled (`N1cancelstop`), one on a real input, its fixes merged (`n1cancelstopfix`) and Neon's second round over them ruled, ending its reviews (`N2cancelstop`);
   its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes merged (`s1stripfix`), Neon's round ruled (`N1strip`), one on a real input, its fixes merged (`n1stripfix`) and Neon's second round ruled, ending its reviews (`N2strip`), one on a real input, its fixes made (`n2stripfix`); and its close prompt
-  merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes merged (`s1closefix`) and Neon's round ruled (`N1close`), one on a real input, its fixes with a sidekick (`n1closefix`); the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
+  merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes merged (`s1closefix`) and Neon's round ruled (`N1close`), one on a real input, its fixes merged (`n1closefix`), a second round over them owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 loop ended with its first round (`S1a1sqshowfix`), its fixes merged (`s1a1sqsparsefixfix`). The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
@@ -1001,9 +1001,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            - [x] **N1close** Neon's round over the prompt and both tools' use of it (Tier 2), ruled 2026-12-22
              (`.tmp/lead/rulings_n1close.md`): 6 of 8 accepted, one on a real input. After Cancel is clicked, closing
              the window still offers to keep the run
-             - [~] **n1closefix** its fixes, with an Opus sidekick since 2026-12-22 (`.tmp/lead/brief_n1closefix.md`): no
-               prompt after a Cancel, the rule both tools copy moved into the shared prompt, and the tests
-             - [ ] **N2close** [after n1closefix] Neon's second round, over the fixes
+             - [x] **n1closefix** 2026-12-22, its fixes, by an Opus sidekick, 03:52 to 04:17
+               (`.tmp/lead/brief_n1closefix.md`), landed first time: no prompt after a Cancel, the rule both tools copied
+               now one type beside the shared prompt (`RunClose`), and the tests (`e40028cfd`, merge `556e6bf0a`). Its
+               full checks passed (`.tmp/lead/n1closefix_verify.log`), the lead's three wrong versions red
+             - [ ] **N2close** [after n1closefix] Neon's second round, over the fixes; its brief is written
+               (`4cc-studio-temp/review_n1cancelstop/.tmp/n2close.md`)
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
        code 0 when `quick_compile_close_on_success` is on (TC-GUI-18, ST-RUN-03), the setting's row in the
        Compiler's settings section. Merged 2026-12-13 (`sk/autorun`, `1daa1688c`): Opus, landed first time;
@@ -2988,7 +2991,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           - [x] **n1sqclearfix** 2026-12-22, its fixes, by the lead: that undo shows the active cell again; the
             scenario types values Finishing takes; a clear tested on a block of several columns and on a card's
             box. Six wrong versions red
-          - [ ] **N2sqclear** [after n1sqclearfix] Neon's second round, over the fixes
+          - [ ] **N2sqclear** [after n1sqclearfix] Neon's second round, over the fixes (`f17132875`); its brief is
+            written (`.tmp/lead/n2sqclear.md`), its worktree to name in it
         - [x] **sqboxblock** the build: a click on a selected card's box flips every selected card in a block too,
           not only in cells selected apart (the maintainer, 2026-12-12: it failed after a drag). Built by `sparse`
           already, untested: `gesture`'s `selected_box` tests the box against `selected_cells`, a block's cells
@@ -9685,7 +9689,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 02:14, landed first time. It found the help's sentence its brief gave to be false (some files
                 that cannot be read are left out alone), and wrote a true one. The lead gave `folder_pack_failed`'s texts
                 the same correction. Five wrong versions red
-              - [~] **N2ciC** Neon's second round over the group, sent out 2026-12-22, waiting for a free session
+              - [~] **N2ciC** Neon's second round over the group, running since 2026-12-22 04:18
                 (`4cc-studio-temp/review_cic2/.tmp/n2cic.md`)
             - [x] **ciCcount** `N1ciC-1`'s count: done 2026-12-07, which ruled `N1ciC-1` accepted (a)
               (`.tmp/lead/rulings_compilein.md`). `.tmp/lead/ciccount.py`
@@ -11920,6 +11924,11 @@ points there.
   them from `.tmp/lowswe/queue.txt` (a `STOP` file there stops it). Its logs beside it are the record:
   `queue.run.log` to the PC's restart, `queue.run2.log` to the PC's shutdown on 2026-12-21, `queue.run3.log`
   to the mode's end. Started 11:30 with `S1close`'s two parts.
+  No round started from 02:19 to 04:31 on 2026-12-22. A round needs two free sessions at once, and the queue asks
+  every five minutes. The sessions were often all taken, and at 03:01 and 03:21 it was a Neon review of this
+  project that had taken the free one, since its launcher asked for one every 45 seconds. The launcher
+  (`.tmp/lead/neon_when_free.py`) now waits until a round is under way. How the sessions are shared with the
+  other project is the maintainer's to say (card `devin-sessions-shared`)
   A queued round's own item keeps its mark until the round is ruled
   - [x] **restartfail** 2026-12-19, a failure: the PC's restart at the maintainer's word killed the Devin
     CLI during `S1sizes3`, and the queue marked it and the next four briefs (`S1toolbar1`, `S1toolbar2`
@@ -11965,8 +11974,9 @@ points there.
     at the present copy of a commit rewritten since
   - [~] **untriaged3** color_tools, model_convert, epaint_raster, with an Opus sidekick since 2026-12-22 03:53
     (`4cc-studio-temp/sk_n1n1cicfix/.tmp/brief_untriaged3.md`). The exclusions it proposes are the lead's to write
-  - [ ] **untriaged4** export_upgrader, by the lead, after `n1closefix`, which edits the same files
-  - [ ] **untriaged5** dds_convert and apk, then ruleset_editor, then save_editor, each a sidekick's
+  - [ ] **untriaged4** export_upgrader, by the lead, once the maintainer says when (card `mutation-survivors-when`)
+  - [ ] **untriaged5** [after untriaged4] dds_convert and apk, then ruleset_editor, then save_editor, each a sidekick's; the first's brief is
+    drafted (`.tmp/lead/brief_untriaged5.md`)
   - [ ] **S1untriaged** the SWE-2 loop over these answers, once every crate has its own, then the paid rounds of
     their tiers (cpk and pes_savefile are Tier 1)
 - [x] **GUIJUNCTION** resolved 2026-12-14: `scripts/built_window/gui.py` matched the copy's folder as typed
