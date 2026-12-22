@@ -391,6 +391,20 @@ TC-GUI-30  GIVEN three exports of 120, 480 and 300 MB, the 120 MB one holding th
                 export and Largest player compare the VRAM sizes, in Status too; GIVEN Largest
                 player picked and an unlisted team's row drawn first WHEN an ID another team
                 holds is typed in it THEN the row that asks stays first
+TC-GUI-42  GIVEN a player's folder holding a face texture of 12 MB, five other files of 3, 2, 1 and
+                0.5 MB and of 2 KB, and a link to a shared Boots folder with a texture of 15 MB
+           WHEN Sizes is picked and the window opens on him
+           THEN it lists five files, largest first: the Boots texture by its path in the export,
+                then the face texture and the next three by their paths in his folder; WHEN it
+                opens on the team's label THEN it lists the five heaviest player folders in
+                their place, a folder that serves two players once; WHEN Status is picked THEN
+                the window shows no size; GIVEN a cell of 2 KB THEN its size reads under 0.1 MB
+TC-GUI-43  GIVEN exports of 120 and 480 MB, and one of 300 MB that is off
+           WHEN Sizes is picked
+           THEN the strip ends with `600 MB on disk`; WHEN VRAM is picked and the check could not
+                measure one of the first two in VRAM THEN the total is the other's alone, with
+                `at least` before it; GIVEN no export measured yet, or Status picked, THEN the
+                strip shows no size
 TC-GUI-31  GIVEN an export with a logo, a kit whose main texture is kit.dds, and 22 of its 23
                 players with a portrait (player 20 without)
            WHEN the window opens on the kit, on the portraits cell, on the label and on

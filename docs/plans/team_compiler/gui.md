@@ -264,9 +264,12 @@ whether the legend is folded or not:
 - **The window in Sizes** adds the cell's size on disk and in VRAM (noting the textures
   counted as DXT5 until a compile), the shared folders a player's total takes in, and the five
   largest files. A label's window lists the five largest players instead, since that is what
-  to shrink first.
+  to shrink first; a player folder that serves several players is listed once. A file of the
+  cell's own folder is named by its path in it, any other by its path in the export. A size
+  too small to round to 0.1 MB reads `under 0.1 MB`, never `0.0 MB`.
 - **The strip in Sizes** adds the exports' total in the chosen unit (`2.5 GB on disk`),
-  `at least` while any export is not measured.
+  `at least` while any export is not measured. An export that is off is left out, since the
+  game never loads it, and so is the whole total while no export is measured.
 
 ### Row actions
 

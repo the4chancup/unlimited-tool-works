@@ -117,8 +117,9 @@ each line saying what it waits on.
   control is merged too (`sizes3`) and seen in the built window, as are the VRAM sizes and the
   Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
   with a real input, their fixes are merged (`s1sizesfix`), and the second round (`S2sizes`) ended the loop.
-  Its fixes are merged (`s2sizesfix`), and so are those of Neon's first round (`n1sizesfix`); its
-  second one is running (`N2sizes`).
+  Its fixes are merged (`s2sizesfix`), and so are those of Neon's two rounds (`n1sizesfix`,
+  `n2sizesfix`), the second of which ended the reviews (`N2sizes`). The last slice but one, the sizes in the detail
+  window and the strip (`sizes4`), is with a sidekick.
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
@@ -134,7 +135,7 @@ each line saying what it waits on.
   (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged with
   main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first ruled and its
   fixes on the branch, the other six briefed. The compile's early look at the savefile (`heldsave`) is merged with main on its branch, and
-  its Neon round briefed.
+  its first Neon round is running (`N1saveearly`).
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -1544,7 +1545,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              2026-12-21 (`.tmp/lead/lowswe_rulings/S1sizes2a_duck_rulings.md`): 22 of 33 accepted, one on a real input. While
              Status is picked, Disk and VRAM are greyed and show no tooltip to say why
          - [ ] **sizes2b** [after sizes2a] the compile's real sizes: once a compile has run, each
-           converted picture's VRAM size is the DDS it made, and the VRAM tooltip takes the draft's wording
+           converted picture's VRAM size is the DDS it made, and the VRAM tooltip and the detail window's note take the
+           draft's wording
        - [x] **sizes3** [after sizes1] the Sort control: folder order, errors first, largest export, largest
          player, stable. "Errors first" ranks rows by the strip's own count of rows with errors, through
          one helper. Built by a SWE-2 Flash Medium sidekick 2026-12-14 08:47 to 09:15
@@ -1575,10 +1577,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          versions red: a row that asks about its team's ID keeps its place under the sort, where Largest player sent it to
          the bottom of the grid; a portrait in a picture format counts as DXT5 in VRAM, as the compile makes it; three
          outcomes no test saw
-       - [~] **N2sizes** [after n1sizesfix] Neon's second round, over those fixes and the surface again, in
-         `4cc-studio-temp/review_s2sizes` (`.tmp/n2sizes.md`), running since 2026-12-22 12:05
-       - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
-         files; a label's five largest players) and the strip's total, which leaves a disabled export out as the draft does
+       - [x] **N2sizes** [after n1sizesfix] Neon's second round, over those fixes and the surface again, ruled 2026-12-22
+         (`.tmp/lead/rulings_n2sizes.md`): 2 of 4 accepted, a test gap and a wrong comment, which ends the slices' reviews
+       - [x] **n2sizesfix** [after N2sizes] 2026-12-22, its fixes by the lead (`fc5292270`, merge `c613da429`): one row of a
+         test, seen red on the wrong version, and two comments
+       - [~] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
+         files; a label's five largest players) and the strip's total, which leaves a disabled export out as the draft does.
+         With an Opus sidekick since 2026-12-22 (`4cc-studio-temp/sk_s1sizesfix_b`, on `sk/sizes4`, brief `.tmp/brief_sizes4.md`
+         there). Until `sizes2b` the window says a texture is "counted as DXT5", without the draft's "until a compile"
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
        Launch PES, the writability badge, and the compile column's toggle that the draft's
        Compile menu lists. Its code map: a SWE-2 Flash search 2026-12-14 07:24 to 07:29 in
@@ -8540,9 +8546,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] before it: the maintainer's "universal export" (the Team TOML and music in one
     export), remembered as devised but written nowhere; to be talked through with the
     maintainer when its time comes (2026-11-17)
-- [/] **pitchring** the Tactics pitch's turf meets its border in the corners, where grey showed between them (the
-  maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`a18ac37dd`),
-  merged and reviewed with it (`heldpitch`). Looked at in the built window at 100%; the look at 200% is owed
+- [x] **pitchring** 2026-12-22, the Tactics pitch's turf meets its border in the corners, where grey showed between them
+  (the maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`a18ac37dd`),
+  merged and reviewed with it (`heldpitch`). Seen right in the built window at 100% and at 200%
+  (`.tmp/lead/pitch200/corners.png`)
 - [ ] after 0.0.2 (the maintainer, 2026-11-15; DECISIONS 2026-11-15 "the File menu: the
   picker and the writes first"): the Ruleset editor's File menu takes the Save editor's
   layout: its picker, Save, Save as… with Ctrl+Shift+S, Recent files, Close file with
@@ -10547,11 +10554,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **heldmusic** 2026-12-22, the same for `sk/music`, merged (`050cda46b`). Its round (`N1music`) accepted 4 of 7
     concerns (`.tmp/lead/rulings_n1music.md`), each a wrong comment or a test another repeats, fixed with it
     (`a02c3dafe`). None of the 56 different music exports on this PC holds a warcry
-  - [/] **heldsave** the same for `sk/saveearly`, Tier 1: Neon's loop, then Astra's. Main is in it since 2026-12-22, on
+  - [~] **heldsave** the same for `sk/saveearly`, Tier 1: Neon's loop, then Astra's. Main is in it since 2026-12-22, on
     `sk/heldsave` in `4cc-studio-temp/sk_squad_s3b` (`932b6ee2c`). Main's narrower rule on a running game had left the branch's test
     of one checking nothing, and main's test of a failed promotion (TC-SAV-24) needed a failure the early look does not stop:
     both are mended. Five wrong versions red, the full checks passed, 0 new audit flags
-    - [/] **N1saveearly** Neon's first round, briefed there (`.tmp/n1saveearly.md`); it starts after `N2sizes`
+    - [~] **N1saveearly** Neon's first round, briefed there (`.tmp/n1saveearly.md`), running since 2026-12-22 12:20
     - [ ] **A1saveearly** [after N1saveearly] Astra's loop
   - [~] **findsync** `sk/findings` merged onto main, a slice of its own (37 files in conflict, `check` and the Compiler's
     processing among them), before the Neon rounds still owed by its slices and by the squad branches merged into it. The
