@@ -133,7 +133,7 @@ each line saying what it waits on.
   (`pickcolumn`), both merged; their reviews and their look in the built window are left. So are those of
   the button that hands an old export to the Export upgrader (`upgrade`), merged too, and those of the empty
   grid and an export dropped on the window (`drop`), merged as well. The button that makes a finding's one obvious
-  rename (`renames`) is with a sidekick.
+  rename (`renames`) is merged too, its reviews and its look left.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
@@ -163,7 +163,7 @@ each line saying what it waits on.
 - The star rating written as 0 for a player with FPC on whose models show nothing of the kit (`starzero`) is merged, its
   SWE-2 round ruled, ending its loop (`S1star`), and Astra's round is owed.
 - The whole-crate mutation runs never answered (`UNTRIAGED`): twenty crates' survivors are answered
-  (`untriaged1`, `untriaged2`, `untriaged3`), and the last five crates' wait for the maintainer to say when.
+  (`untriaged1`, `untriaged2`, `untriaged3`), and the last five crates' are next, at the maintainer's word.
 - A fifth build for the maintainer to try the Compiler's and the upgrader's windows and the Squad table's scroll
   is packed and opened (`testbuild5`), its cards on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -1239,8 +1239,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            one drive the export moved and the upgrader opened, listing it; from another drive the move was refused, the
            export left in place and the reason written in the log. Its cold run is left, in one run with
            `pickcolumnlook`'s
-         - [ ] **upgradedrive** the log line of a move refused across two drives says why, but not what to do: it has to
-           tell the member to move the export into `old_exports` by hand
+         - [x] **upgradedrive** 2026-12-22 (`76f25538d`, merge `3977ebcde`), the log line of a move refused across two drives
+           also tells the member to move the export. With it, from the first part of `S1pickcolumn`: the tooltip of the
+           Compile button's arrow covers its whole menu, a doc comment and a help sentence corrected
        - [x] **drop** 2026-12-22 (`3161a833e`, merge `7a524a22e`), the empty grid (the folder's path, Open exports folder)
          and a folder or archive dropped on the window copied into the exports folder (TC-GUI-47): an Opus sidekick's,
          landed first time. It found that a rename replaces a file without a word, so the name is looked for again just
@@ -1253,12 +1254,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [ ] **droplook** the empty grid, an export dropped on it, the outline and the strip in the built window beside
            the draft, with a cold run; one run with `sevenpicslook`'s. The look's copy of the app
            (`.tmp/onoff_look/app`) had `thread_count = 1` in its settings: 0 before the next look
-       - [~] **renames** the detail window's one-click fixes (TC-GUI-48): a hidden `.txt`, an old portrait name, a player folder's
-         missing separator. Drafted 2026-12-22 with the button under its finding (card `fix-button-place` on the UI decisions
-         page). An Opus sidekick has it since 21:39 (`4cc-studio-temp/sk_mips/.tmp/brief_renames.md`, branch
-         `sk/renames`). No real export on this PC holds such a name: all of them came out of the upgrader
-         - [ ] **S1renames** [after renames] its SWE-2 loop's first round (Tier 2), with `waitbar`'s
-         - [ ] **A1renames** [after S1renames] Astra's one round (Tier 2), with `waitbar`'s
+       - [x] **renames** 2026-12-22 (`374a5e72f`, merge `1e2083c88`), the detail window's one-click fixes (TC-GUI-48): a hidden
+         `.txt`, an old portrait name, a player folder's missing separator, the button under its finding (card
+         `fix-button-place` on the UI decisions page). An Opus sidekick's, landed first time. It found that the check leaves an
+         extra folder layer out of the names it gives, so the rename as briefed would have failed there. All its wrong versions red, and the
+         lead's two (`4cc-studio-temp/sk_mips/.tmp/perturb_renames_lead.log`); the full checks passed with main merged in
+         (`.tmp/lead/verify_renames.log`). Not run on Linux, nor seen in a built window: `droplook`'s run looks at it. No real
+         export on this PC holds such a name: all of them came out of the upgrader
+         - [ ] **S1renames** [after renames] its SWE-2 loop's first round (Tier 2), with `waitbar`'s and `upgradedrive`'s
+         - [ ] **A1renames** [after S1renames] Astra's one round (Tier 2), with the same two
        - [x] **waitbar** 2026-12-22 (`383eac50b`, merge `02bbac282`), a cell's moving bar stops when its work ends, and its colour
          still comes with the write (TC-GUI-12). The maintainer had seen about 40 cells moving on 15 threads. The lead's own: six
          wrong versions red (`4cc-studio-temp/fix_postruncheck/.tmp/perturb_waitbar.log`), its full checks passed
@@ -1417,9 +1421,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [x] **shallowlook** 2026-12-22, the blue cells in the built window (`0.1.0-test.6`), on two real exports packed as
            `.7z`: drawn within half a second of opening the Compiler, while the folders were still being checked, and
            purple once their own check ended
-         - [ ] **shallowkits** the draft draws a blue row's kits with their colours, which the build cannot: they are in the
-           kit's files, and those wait for the full check (`docs/plans/team_compiler/gui.md` "Live validation"). The draft's
-           sample is to be corrected, with a card on the UI decisions page showing both looks
+         - [x] **shallowkits** 2026-12-22 (`76f25538d`), the draft's blue row no longer shows what the build cannot know before the
+           full check (`docs/plans/team_compiler/gui.md` "Live validation"): its kits' colours, and a texture's size as its
+           sample finding. Card `blue-row-kit-colours` on the UI decisions page shows both looks
        - [x] **sevenpics** 2026-12-22 (`fbc0eab71`, merge `245e6f98f`), a `.7z`'s pictures (logo, portraits, kit textures)
          kept with its row by its deep check, scaled down as the detail window draws them (TC-GUI-31): an Opus
          sidekick's, landed first time. On a real export of 24 pictures the check takes no longer than its runs vary by.
@@ -12473,10 +12477,22 @@ points there.
     cancelled `S3ciC_b` ("Operation canceled by user"). The queue stopped and marked nothing, as
     `restartfail`'s fix meant, and was relaunched at 18:57 on another Devin login, where the free models'
     limit is rarely met (the maintainer). So the overseer, stopped for `toolbarlimit`, runs again
+- [ ] **ANSWERS1222** the maintainer's answers of 2026-12-22, whose cards leave the questions page as each lands:
+  - the last five crates' survivors (`mutation-survivors-when`): **now**, since 0.1.0 is in no hurry. `untriaged4` is free;
+  - the Devin sessions (`devin-sessions-shared`): the limit of seven is for the free models alone, and **a Neon review does not
+    count**. `launchcheck.py` counts every session: it has to leave Neon's out, and the accounts file has to say so
+    (on a branch in `claude-config-share`, `SHAREBRANCH`);
+  - fixtures (`fixtures-by-hand-split`): **a sidekick may write the code**, the lead still writing the outcomes and the wrong versions.
+    A decision entry, the runbook, and a request to the cycle's lead for its own rule. The slice that waited
+    on it (`VTL12F/data/fixtures`, in `4cc-studio-temp/sk_vtl12ffix2`) can merge;
+  - review loops before or after the read-back (`review-loops-or-pes21-readback`): obsolete, the card goes
+- [ ] **PICKRESUME** the SWE-2.1 run of `S1pickcolumn`'s first part ended without its pass over the tests and texts: it is resumed by
+  hand and what it adds is ruled before the round closes. If it cannot be, the gap goes into `A1pickcolumn`'s entry in
+  `.tmp/lead/astra_queue.md`
 - [/] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
-  whose runs left no survivor were recorded. Left, waiting on the card `mutation-survivors-when`: apk, dds_convert,
+  whose runs left no survivor were recorded. Left, to be done now (`ANSWERS1222`): apk, dds_convert,
   export_upgrader, ruleset_editor, and save_editor, whose run ended 2026-11-28 and which the status no
   longer lists, being excluded from the runs (`bonsai.toml`, `[mutation]`). Many survivors repeat ones
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
@@ -12502,7 +12518,7 @@ points there.
     Every wrong version red, the lead's two included (`.tmp/lead/perturb_untriaged3.log`); verified
     (`.tmp/lead/untriaged3_verify.log`). All three crates are recorded, `epaint_raster` at the present copy of a
     commit rewritten since
-  - [ ] **untriaged4** export_upgrader, by the lead, once the maintainer says when (card `mutation-survivors-when`)
+  - [ ] **untriaged4** export_upgrader, by the lead: next, the maintainer having said to do them now
   - [ ] **untriaged5** [after untriaged4] dds_convert and apk, then ruleset_editor, then save_editor, each a sidekick's; the first's brief is
     drafted (`.tmp/lead/brief_untriaged5.md`)
   - [ ] **S1untriaged** the SWE-2 loop over these answers, once every crate has its own, then the paid rounds of
