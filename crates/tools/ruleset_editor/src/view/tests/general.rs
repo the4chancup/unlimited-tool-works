@@ -16,7 +16,7 @@ fn at_most(view: &RulesetView) -> Vec<String> {
 }
 
 /// Whether the document's `stats.at_most` holds `name`.
-fn has_at_most(view: &RulesetView, name: &str) -> bool {
+pub(super) fn has_at_most(view: &RulesetView, name: &str) -> bool {
     at_most(view).iter().any(|target| target == name)
 }
 
@@ -532,7 +532,7 @@ fn the_edit_menus_redo_is_disabled_over_the_gesture_in_flight() {
 
 /// The "Attacking Prowess" at-most box unchecked (the second of that
 /// name): one recorded edit.
-fn edited(window: &mut Headless, view: &mut RulesetView, ctx: &ToolContext) {
+pub(super) fn edited(window: &mut Headless, view: &mut RulesetView, ctx: &ToolContext) {
     click_drawn_nth(window, view, ctx, "Attacking Prowess", 1);
     assert!(
         !has_at_most(view, "attacking_prowess"),
@@ -587,6 +587,43 @@ fn a_shortcut_pressed_over_an_open_menu_closes_it() {
         assert!(
             !egui::Popup::is_any_open(&window.ctx),
             "{name}: the menu closed on the shortcut's frame"
+        );
+    }
+}
+
+/// A menu entry picked with the arrow keys and Enter closes its menu. No
+/// pointer is clicked, which closes a menu by itself.
+#[test]
+fn enter_on_a_menu_entry_closes_the_menu() {
+    let (ctx, _events, mut window, mut view) = fresh_blank();
+    edited(&mut window, &mut view, &ctx);
+    let frame = window.draw(&mut view, &ctx);
+    click_labeled(
+        &mut window,
+        &frame.nodes,
+        &menu_label("Edit"),
+        &mut view,
+        &ctx,
+    );
+    let frame = window.draw(&mut view, &ctx);
+    assert!(
+        drawn(&frame.nodes, "Redo Ctrl+Y"),
+        "premise: the menu is open"
+    );
+    for pressed in [egui::Key::ArrowDown, egui::Key::Enter] {
+        window.frame(vec![key(pressed, egui::Modifiers::NONE)], |ui| {
+            show(ui, &mut view, &ctx)
+        });
+    }
+    assert!(
+        has_at_most(&view, "attacking_prowess"),
+        "premise: Enter picked Undo"
+    );
+    for _ in 0..2 {
+        let frame = window.draw(&mut view, &ctx);
+        assert!(
+            !drawn(&frame.nodes, "Redo Ctrl+Y"),
+            "the menu's other entry is gone"
         );
     }
 }
@@ -719,6 +756,21 @@ fn the_checklists_draw_held_stats_checked_and_a_toggle_keeps_the_rest() {
         Some(accesskit::Toggled::True),
         "the neighbours stay checked"
     );
+
+    // Tick "Tight Possession" in the at-most list (the second): that list
+    // alone gains it.
+    let mut expected = at_most(&view);
+    expected.push("tight_possession".to_string());
+    click_nth(
+        &mut window,
+        &frame.nodes,
+        "Tight Possession",
+        1,
+        &mut view,
+        &ctx,
+    );
+    assert_eq!(at_most(&view), expected, "ticked into the at-most list");
+    assert_eq!(self::rating(&view), rating, "the rating list as it was");
 }
 
 /// The preview panel's left edge: its fill is the panel-coloured rect
@@ -900,7 +952,7 @@ fn logo_picture(nodes: &[accesskit::Node]) -> Option<accesskit::Rect> {
 }
 
 /// Whether `right` stands on `left`'s row, after it.
-fn beside(left: accesskit::Rect, right: accesskit::Rect) -> bool {
+pub(super) fn beside(left: accesskit::Rect, right: accesskit::Rect) -> bool {
     right.x0 >= left.x1 && right.y0 < left.y1 && right.y1 > left.y0
 }
 

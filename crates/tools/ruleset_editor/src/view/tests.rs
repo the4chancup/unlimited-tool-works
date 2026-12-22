@@ -7,6 +7,7 @@
 mod custom_checks;
 mod file;
 mod general;
+mod pages;
 mod preview;
 mod problems;
 mod prompt;
@@ -486,6 +487,12 @@ fn preview_fill(frame: &Frame, ctx: &egui::Context, pane: egui::Vec2) -> egui::R
     .expect("the preview panel's fill")
 }
 
+/// The start page's card: its area's rect as the last frame left it.
+fn start_card(ectx: &egui::Context) -> egui::Rect {
+    ectx.memory(|memory| memory.area_rect(egui::Id::unique("ruleset_start")))
+        .expect("the start page's area rect")
+}
+
 /// The start page card's centre and the centre of the room it centres
 /// on — the pane below the toolbar's band — measured off the
 /// `ruleset_start` area's rect in the context that drew `frame` (a
@@ -498,11 +505,8 @@ fn card_centres(frame: &Frame, ectx: &egui::Context, pane: egui::Vec2) -> (egui:
     .map(|rect| rect.max.y)
     .reduce(f32::max)
     .expect("the toolbar band's fill");
-    let card = ectx
-        .memory(|memory| memory.area_rect(egui::Id::unique("ruleset_start")))
-        .expect("the start page's area rect");
     (
-        card.center(),
+        start_card(ectx).center(),
         egui::pos2(pane.x / 2.0, (pane.y + band_bottom) / 2.0),
     )
 }

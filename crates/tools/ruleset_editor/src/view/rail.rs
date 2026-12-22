@@ -21,7 +21,6 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut RulesetView) {
     let problems = document.ruleset.check();
     egui::ScrollArea::vertical()
         .id_salt("ruleset_rail")
-        .auto_shrink(false)
         .show(ui, |ui| {
             // The draft's `.rail .sel` `padding: 3px 6px`: three points
             // of padding above and below each row set their tops 24
