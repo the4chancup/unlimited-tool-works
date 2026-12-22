@@ -310,7 +310,18 @@ TC-GUI-47  GIVEN an exports folder with no export
                 were; GIVEN exports in the grid THEN a drop does the same; WHEN a name the folder already holds is
                 dropped THEN nothing is copied and a notice names it, and the same for a .txt; WHEN the copy
                 fails THEN a notice says why and nothing of it is left; WHEN a compile runs or a check is made
-                while an export is being copied THEN neither takes it
+                while an export is being copied THEN neither takes it; WHILE files are dragged over the
+                window the grid's place is outlined
+TC-GUI-48  GIVEN a folder export with a player folder 15_Snuffy, a Portraits/player_05.dds and a player
+                folder holding settings.toml.txt
+           WHEN the detail windows of its label, its portraits and that player are shown
+           THEN each of the three findings has a button under it that names the file or folder and its
+                new name (15 - Snuffy, 05.dds, settings.toml), and a finding with no such fix has none; a click
+                renames it on disk and the row comes back checked under the new name; GIVEN two such
+                findings in one window THEN each has its own button; GIVEN the new name already taken
+                THEN a click renames nothing and the log names it; while the row is being checked,
+                or a compile runs, the buttons are greyed; GIVEN the same export as an archive THEN no
+                finding has a button
 TC-GUI-46  GIVEN an export in the old layout, a folder or a .zip, and no old_exports folder beside the app
            WHEN Upgrade on its row is clicked
            THEN the export is in old_exports, created for it, its row leaves the grid and the Export

@@ -23034,3 +23034,13 @@ Why: the plan said only that a drop is copied. Copied under its own name, a larg
 started then would build that half with no error. A copy that shows nothing until its end looks like a drop that did not work, so the
 member drops it again.
 Plan: `plans/team_compiler/gui.md` "Row actions", "The empty grid"; TC-GUI-47; the Compiler's draft (`dropNames`, `toolbar`).
+
+## 2026-12-22 — team_compiler — a one-click fix stands under the finding it fixes
+Decision: in the Compiler's detail window, the button that renames a file or folder to fix a finding is drawn under that finding, in the
+part that scrolls, and no longer beside Open folder at the window's bottom. An old portrait's fix keeps the file in `Portraits/`
+(`player_05.dds` becomes `05.dds`).
+Why: a cell can have several findings with a fix, two files with a hidden `.txt` for one. At the bottom their buttons would have to be
+matched to the findings by name, and many of them would leave no room for the findings. The plan's "the player folder's portrait name" could
+also be read as a move into the player's folder; the draft always showed the name `05.dds`.
+Plan: `plans/team_compiler/gui.md` "The detail window" and "Row actions", "One-click fixes for the mechanical cases"; TC-GUI-48; the
+Compiler's draft (`detailPanel`).

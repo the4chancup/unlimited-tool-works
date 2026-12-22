@@ -159,6 +159,7 @@ const TEAM_COMPILER_CSS = `
     border-bottom: 1px solid var(--stroke); cursor: move; user-select: none; }
   .tc-detail .body { padding: 8px; }
   .tc-detail .find { margin: 6px 0; }
+  .tc-detail .fix { margin-top: 4px; }
   /* The window's top box: a player's 3D preview (a later feature; sample look), the
      export's logo on the other cells. */
   .tc-detail .preview { height: 180px; margin-bottom: 8px; background: var(--extreme);
@@ -269,7 +270,7 @@ const PORTRAITS = {
   // An old Portraits/player_05.dds, with the one-click rename the plan gives it.
   // The rename gives player 05 his portrait, so his portrait_missing goes too.
   a: [21, "error", ["portrait_name_invalid"],
-    { label: "Rename player_05.dds to 05.dds", apply: r => {
+    { code: "portrait_name_invalid", label: "Rename player_05.dds to 05.dds", apply: r => {
       Object.assign(r.portraits, { folder: "Portraits", count: 22, status: "fullOk", codes: [] });
       delete r.portraits.fix;
       Object.assign(r.players[5], { status: "fullOk", codes: [] }); } }, false,
@@ -307,7 +308,7 @@ function sampleRows() {
     { key: "a", name: "/a/", id: 702, display: "a Full Aesthetics Export Autumn26", logo: "assets/team_logos/a.png",
       label: { status: "error", codes: ["shared_folder_orphaned", "player_folder_number_invalid"],
         at: { shared_folder_orphaned: "Boots/Predator", player_folder_number_invalid: "Players/15_Snuffy" },
-        fix: { label: "Rename 15_Snuffy to 15 - Snuffy", apply: r => {
+        fix: { code: "player_folder_number_invalid", label: "Rename 15_Snuffy to 15 - Snuffy", apply: r => {
           r.players[15] = { status: "fullOk", folder: "15 - Snuffy", codes: [] };
           r.label = { status: "warning", codes: ["shared_folder_orphaned"],
             at: { shared_folder_orphaned: "Boots/Predator" } }; } } },
@@ -1095,21 +1096,19 @@ function detailPanel() {
           (cell.at || {})[code] ? h("div", { class: "mono at" }, cell.at[code]) : null,
           (cell.ctx || {})[code] ? h("div", { class: "mono at" }, cell.ctx[code]) : null,
           h("div", { class: "what" }, mdInline(row_.when || "")),
-          h("div", { class: "what weak" }, mdInline(row_.effect || "")));
+          h("div", { class: "what weak" }, mdInline(row_.effect || "")),
+          // A finding with one obvious fix: a rename the member asks for by a click, under
+          // the finding it fixes. Nothing is renamed inside an archive.
+          cell.fix && cell.fix.code === code && !r.archive
+            ? h("div", { class: "fix" }, folderButton(cell.fix.label, () => { cell.fix.apply(r); render(); },
+              "A rename; refused when that name exists")) : null);
       }) : h("div", { class: "find weak" }, "No findings."),
       row(folderPath(r, at.what, cell) === null ? null
           : button("Open folder", () => openFolder(folderPath(r, at.what, cell)),
             { title: r.archive ? "Opens the folder holding this archive" : null }),
         at.what === "label" && L.log.some(l => l.at && l.at.row === r.key)
           ? button(S.copied === r.key ? "Copied" : "Copy messages", () => copyMessages(r),
-            { title: "Puts this export's log lines on the clipboard, to send to its member" }) : null,
-        // A finding with one obvious fix: a rename the member asks for by a click.
-        cell.fix && !r.archive ? button(cell.fix.label, () => {
-          if (cell.fix.apply) cell.fix.apply(r);
-          else { cell.folder = cell.fix.folder; if (cell.fix.count) cell.count = cell.fix.count;
-            cell.status = "fullOk"; cell.codes = []; delete cell.fix; }
-          render(); },
-          { title: "A rename; refused when that name exists" }) : null)));
+            { title: "Puts this export's log lines on the clipboard, to send to its member" }) : null)));
   return win;
 }
 

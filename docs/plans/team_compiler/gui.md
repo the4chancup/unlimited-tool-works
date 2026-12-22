@@ -109,8 +109,9 @@ would drift apart.
 - **The detail window** shows one cell (a player, the portraits, a kit, or a team label for its
   export's own messages): its folder, its state (`Checking` while a check runs, unless the cell
   holds a compile's outcome), and each message with the file, folder or roster line it is about when it names one, and the catalog's When and Effect texts (their
-  backticked words in the monospace font, as code), then Open folder (when the cell has a folder to
-  open, below) and, for a finding with one obvious fix, the rename that fixes it. Its title
+  backticked words in the monospace font, as code), then, for a finding with one obvious fix, the
+  rename that fixes it ("Row actions", below). At the window's bottom is Open folder, when the cell has a
+  folder to open. Its title
   bar names the team and the cell (`/co/ 03`); for a cell alone in its group, such as the
   portraits, the team and the group (`/co/ portraits`); for a team label, the team alone
   (`/co/`). When the messages are too many for
@@ -301,14 +302,18 @@ second click would act on a name or a marker already gone.
   rename, a link or a removal in the file manager, so the click saves finding the folder by
   hand.
 - **One-click fixes for the mechanical cases.** A finding with one obvious fix gets a button
-  in the detail panel that applies it, the member still choosing:
+  under it in the detail panel that applies it, the member still choosing:
   - a known file with a hidden `.txt` (`settings.toml.txt` → `settings.toml`; kept disallowed,
     so the mistake is named);
-  - an old `Portraits/player_05.dds` (→ the player folder's portrait name);
+  - an old `Portraits/player_05.dds` (→ `Portraits/05.dds`);
   - a player folder `15_Snuffy` (→ `15 - Snuffy`; `15 Snuffy` is a valid name,
     `spec/aesthetics_export/object_model.md` "Validation semantics", its "Folder names" item).
 
-  Each is a rename refused when the target name exists (the refusal says so), and the row
+  The button stands under its finding, not at the window's bottom, because a cell can have several
+  findings with a fix (two files with a hidden `.txt`). It names both names: `Rename 15_Snuffy to 15 - Snuffy`.
+  Like the buttons above, it is greyed while its row is being checked or a compile runs.
+
+  Each is a rename refused when the target name exists (the log says so), and the row
   revalidates as after any rename. The buttons are for a folder export only: inside an archive
   nothing is renamed, so an archive's finding has no button. These fixes widen the precedent
   of the GUI renaming in an export, which the untagged row's **Full**/**Midcup** buttons set.

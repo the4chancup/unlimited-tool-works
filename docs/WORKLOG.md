@@ -107,8 +107,8 @@ each line saying what it waits on.
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
   the loop; its fixes are merged (`a1tcsurvfix`). The latest checkpoint passed at `b35e1c05f` on 2026-12-22
-  (`CKB35E`), and left five mutants alive, now answered (`B35ESURV`); the next one runs, over the slices merged
-  since (`CK37B6`).
+  (`CKB35E`), and left five mutants alive, now answered (`B35ESURV`); the one over the slices merged since passed too, with no
+  mutant left alive (`CK37B6`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
   (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three answered (`29C1SURV`).
@@ -242,7 +242,7 @@ each line saying what it waits on.
   fixed (`euviewlookfix`) and seen again, the empty state's spacing after that look fixed too
   (`euviewrelookfix`); the window's SWE-2 loop ended with its second round (`S2euviewview`). The Compiler's
   settings form (`GRID/rest/settings`), its `--gui` launch (`autorun`), Cancel and the run strip (`cancel`)
-  are merged too, and where their reviews stand is in the Compiler's window's line above. `sk/cttarget` is merged; `sk/mips`, the last branch held back, is merged with main on a branch of its own and has one review round left (`REL010/merges`),
+  are merged too, and where their reviews stand is in the Compiler's window's line above. `sk/cttarget` is merged, and so is `sk/mips`, the last branch held back (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
   `conflict`'s round is ruled, ending its loop, and its closing fixes committed (`a1conflictfix`).
@@ -339,9 +339,8 @@ each line saying what it waits on.
 - Counter Target never takes the keeper as its target (`cttarget`): built and committed on `sk/cttarget`, its SWE-2.1 round
   `S1cttarget` and Astra's `A1cttarget` ruled, the fixes `a1r` committed, the built window matches the draft (`look`);
   the branch merges now that no 0.0.3 is cut (`REL010`).
-- Hand-made mip levels (8.47's `mips`): built and reviewed on `sk/mips`, and now merged with main on `sk/mips_main` (`mainmeet`), with the
-  code the merge asked for. The free review round over that is ruled (`S4mips`), and the branch merges with its fixes
-  (`s4mipsfix`).
+- Hand-made mip levels (8.47's `mips`): merged into main on 2026-12-22, after the free review round over the code that
+  bringing the branch up to main had asked for (`S4mips`) and its fixes (`s4mipsfix`). Astra's round over that code is owed.
 - The hair the game loads by name (`NEON`'s hair part): its SWE-2 rounds are done, the last after the surviving
   mutant's fix (`SURV1205`); Neon's round `N1hair` is ruled (6 accepted) and its fixes merged (`hairfix`);
   Astra's loop runs on Codex, sized to its rounds, after 0.0.3's last converge rounds.
@@ -1247,13 +1246,21 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          before it. The sidekick's wrong versions all red, and the lead's three
          (`4cc-studio-temp/sk_n1n1cicfix/.tmp/perturb_lead.log`); the full checks passed (`.tmp/lead/verify_drop.log`). Not
          run on Linux. Its card is `export-drop-copying` on the UI decisions page
-         - [ ] **S1drop** its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests: its brief is to be written, in
+         - [ ] **S1drop** its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests, briefed, in the `LOWSWE` queue, in
            `4cc-studio-temp/sk_n1n1cicfix` (don't move it)
          - [ ] **A1drop** [after S1drop] Astra's one round (Tier 2), with `A1b35esurv`'s
          - [ ] **droplook** the empty grid, an export dropped on it, the outline and the strip in the built window beside
-           the draft, with a cold run; one run with `sevenpicslook`'s
-       - [ ] **renames** the detail window's one-click fixes: a hidden `.txt`, an old portrait name, a player folder's
-         missing separator
+           the draft, with a cold run; one run with `sevenpicslook`'s. The look's copy of the app
+           (`.tmp/onoff_look/app`) had `thread_count = 1` in its settings: 0 before the next look
+       - [/] **renames** the detail window's one-click fixes (TC-GUI-48): a hidden `.txt`, an old portrait name, a player folder's
+         missing separator. Drafted 2026-12-22 with the button under its finding (card `fix-button-place` on the UI decisions
+         page). Briefed for an Opus sidekick (`4cc-studio-temp/sk_mips/.tmp/brief_renames.md`, branch `sk/renames`), not
+         launched yet. No real export on this PC holds such a name: all of them came out of the upgrader
+       - [ ] **waitbar** the moving bar stays on a cell whose work is done until its files are written, and they are
+         written in a fixed order: the maintainer saw about 40 cells moving with 15 threads (2026-12-22, `0.1.0-test.6`).
+         The plan means it for the cells being compiled. The bar has to stop when the last task of the cell ends its work;
+         the outcome's colour still comes with the write (`compile.rs`' `coordinate` and `write_batches`, `run_cells.rs`'
+         `folder_status`)
        - [ ] **save** the savefile step's findings: Apply in Save editor on `savefile_missing`, and the Edit mode
          question in place of the skip
      - [x] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
@@ -3066,8 +3073,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           they shifted against each other at most steps; they now move together
           - [/] **smoothlook** the maintainer's own scroll, on their 4K monitor: waits on their card
             `squad-scroll-sideways` (tasks page, on `testbuild5`)
-          - [ ] **S1smooth** its SWE-2 round (Tier 2, a view), at `d122d895d` in `4cc-studio-temp/review_n2runcells` (don't
-            move it; brief `.tmp/S1smooth.md` there), waiting in `LOWSWE`
+          - [x] **S1smooth** 2026-12-22, its SWE-2 round (Tier 2, a view): 2 of 15 concerns accepted, one cause, so the loop
+            ends (`.tmp/lead/lowswe_rulings/S1smooth_duck_rulings.md`). The headings' test passed with every heading a few points
+            beside its column; it now asks for the distance itself (`cbad5dbeb`, merge `17a84a896`), its wrong version red
           - [ ] **A1smooth** [after S1smooth] Astra's one round over the same change (Tier 2)
           - [x] **scrollids** 2026-12-22 the same renaming looked for in the other tables that scroll, by reading their code:
             none has it. The Compiler's and the upgrader's grid name a cell by its row and column, the player list by team
@@ -6224,7 +6232,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   and below, and `_mips_alpha255-255-127-0` on the texture's name fades it. Plan written
   (`plans/team_compiler/pipeline.md` "3. Per-model-folder parallel steps", DECISIONS
   "hand-made mip levels"), with its scenarios (TC-TEX-26 to 28).
-  - [/] **mips** the code, on `sk/mips` (from `sk/findings`), then on `sk/mips_main`, merged once its last round is ruled:
+  - [x] **mips** the code, on `sk/mips` (from `sk/findings`), then on `sk/mips_main`, merged 2026-12-22 (`fa7042dc9`):
     - [x] a: `dds_convert::with_levels` builds a texture's levels from other images or an alpha
       list (`92c3135d4`); its SWE-2.1 round comes with b's, then Astra's
     - [x] b: the Compiler reads the override files and the alpha list (TC-TEX-26 to 28); main
@@ -6269,13 +6277,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **S4mips** the free round over what no review had read: Astra's fix slices `a1r` and `a2r`, the merge and
       `mainmeet`'s code. Ruled 2026-12-22 (`.tmp/lead/lowswe_rulings/S4mips_duck_rulings.md`): four accepted, none on a
       real input, so the loop ends
-    - [~] **s4mipsfix** its fixes, the lead's, committed on `sk/mips_main` in `4cc-studio-temp/sk_mips` (`bd4c0467c`): a link
-      to a texture with an alpha list is satisfied by the one an installed CPK holds, and `Common/body.png` conflicts with
-      `Common/body_mips_alpha255-0.png`. Four wrong versions red (`sk_mips/.tmp/perturb_s4mips.log`). Left: main merged in,
-      with three files in conflict (`processing/texture.rs`, the drafts' help and the citation rulings), the full checks, and
-      the merge into main
-    - [ ] **A3mips** [after S4mips] Astra's loop (Tier 1) over `mainmeet`'s code, which its earlier rounds came before. The
-      merge does not wait for it
+    - [x] **s4mipsfix** 2026-12-22, its fixes, the lead's (`bd4c0467c`): a link to a texture with an alpha list is satisfied by
+      the one an installed CPK holds, and `Common/body.png` conflicts with `Common/body_mips_alpha255-0.png`. Four wrong
+      versions red (`sk_mips/.tmp/perturb_s4mips.log`). Main was merged in again (`4f1740f11`), where the sizes the window keeps
+      after a compile met the level files: a texture with level files keeps its size, a faded one does not, two wrong
+      versions red (`sk_mips/.tmp/perturb_madesize.log`). The full checks of the three crates passed
+      (`.tmp/lead/verify_s4mips.log`); merged into main as `fa7042dc9`. Not run on Linux
+    - [ ] **A3mips** [after S4mips] Astra's loop (Tier 1) over `mainmeet`'s code and what `s4mipsfix` added, which its
+      earlier rounds came before
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
   FPC on none of whose models uses a texture that follows the kit, so the pre-match screen is more likely to show a
   teammate whose kit shows; `star_rating = -7` keeps the 7, "only for special occasions"
@@ -10371,10 +10380,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK37B6** the checkpoint pipeline over main past `b35e1c05f`, started 2026-12-22 20:24 at
+                    - [x] **CK37B6** the checkpoint pipeline over main past `b35e1c05f`, 2026-12-22 20:24 to 21:31 at
                       `37b632ace` (`.tmp/lead/pipeline_37b632ac.log`): the column that picks what a compile takes, the
                       Upgrade button on an old export's row, a `.7z`'s cells before its turn, and the answers to the
-                      last 21 mutants
+                      last 21 mutants. Its gates passed here and on the VPS, and no mutant was left alive
                     - [x] **CKB35E** the checkpoint pipeline over main past `db8dfa534`, 2026-12-22 19:12 to 20:23 at
                       `b35e1c05f` (`.tmp/lead/pipeline_b35e1c05f.log`): the star rating of 0, a texture's real size in VRAM
                       after a compile, compiling one export from its row, and the restart as administrator's fixes. Its
@@ -11611,12 +11620,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `plans/core/distribution.md` "Data location: asked on first run" plans for this moment: the CHANGELOG says
     the first start asks for the PES version, and in a bundle that ships the file it asks nothing (seen in
     `testbuild5`, which opened on PES 17). If the file stays, that CHANGELOG line goes
-  - [/] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
+  - [x] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:
     `sk/cttarget`, its reviews done, merged 2026-12-12 (`73401db21`); `sk/findings`
-    merged 2026-12-22 (`39b0dd632`, `findsync`). Left: `sk/mips`, brought together with main on `sk/mips_main`, which merges once
-    its last review round is ruled (`S4mips`)
+    merged 2026-12-22 (`39b0dd632`, `findsync`), and so is the last one, `sk/mips`, through `sk/mips_main`
+    (`fa7042dc9`)
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** the version bump, the tag `v0.1.0` and the release workflow
@@ -12332,6 +12341,8 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to the maintainer's questions page, and an issue that waits on one
 points there.
 
+- [/] **SHAREBRANCH** whether the leads' changes to claude-config-share go straight on its main branch or on a branch: waits
+  on the maintainer's card `config-share-branch`. Until then this project's lead commits there on a branch
 - [x] **CITFLAGS** 2026-12-19, last merge `39121aacd`: the citation audit's 80 new flags of
   2026-12-18, and the 7 its fixes raised, ruled (`scripts/gates/citation_rulings.md`) and fixed in
   four slices (`citfixeu`, `citfixrest`, `citfixtc`, `citfixeu11`) and `a1tcsurvfix`: scenarios
