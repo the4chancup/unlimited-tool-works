@@ -883,7 +883,7 @@ const BUILD_HELP = {
         },
         {
           "code": "savefile_invalid",
-          "effect": "The save is not modified. After a deployment this is Fatal: the old CPKs are put back in `download/`, and the new ones go to the output folder. In `--mode sideload` it is an Error, and the new `livecpk` files stay in place.",
+          "effect": "The save is not modified. This is Fatal, and it stops the compile before any export is read. If the save changed during the compile, the old CPKs are put back in `download/`, and the new ones go to the output folder. In `--mode sideload` it is an Error, and the new `livecpk` files stay in place.",
           "severity": "Error or Fatal",
           "when": "The configured or found savefile cannot be read, or it is for a PES version other than the one compiled for."
         },

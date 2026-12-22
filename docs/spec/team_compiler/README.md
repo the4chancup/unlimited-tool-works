@@ -2794,10 +2794,10 @@ TC-DEP-13  GIVEN an installed DPFL listing 4cc_38_balls, 4cc_40_faces, 4cc_45_un
                 4cc_86_mine.cpk is still present and reported as no longer loaded, and every
                 other official entry is the 6,272-byte placeholder
 TC-DEP-14  GIVEN an installed DPFL holding the official list's entries, and download/ holding
-           every listed CPK but 4cc_62_midcup.cpk
-           WHEN /co/ is compiled with the default cpk_name
-           THEN dpfilelist_cpk_missing is reported naming 4cc_62_midcup.cpk, the run's CPK is
-                deployed, and the exit code is 0
+           every listed CPK but 4cc_62_midcup.cpk, and a PES 19 savefile
+           WHEN /co/ is compiled for PES 21 with the default cpk_name
+           THEN dpfilelist_cpk_missing is reported naming 4cc_62_midcup.cpk and no savefile_
+                finding is, the run's CPK is deployed, and the exit code is 0
 TC-DEP-15  GIVEN an installed DPFL holding the official list's entries, or those plus one of its own
            WHEN upgrade-dpfl --yes runs
            THEN the official list is not rewritten: dpfilelist_up_to_date when download/ holds
@@ -2882,11 +2882,11 @@ TC-SAV-04  GIVEN savefile_path naming a missing file
 TC-SAV-05  GIVEN a PES 19 savefile for a PES 21 compile, and a root holding the /co/ and /egg/
            exports with a savefile holding team 792 and not 714
            WHEN each is compiled
-           THEN the first reports savefile_invalid, leaves the savefile byte-identical and the
-                PES folder's previous CPK in place; the second reports savefile_team_missing
-                naming 714 and applies 792's entries; the first exits 3 (its deployment rolled
-                back), the second 1; WHEN the first is compiled with --mode sideload THEN it
-                reports savefile_invalid, leaves the savefile byte-identical and exits 1, the
+           THEN the first, with PES 21 running or not, reports savefile_invalid before it reads
+                any export, leaves the savefile byte-identical and the PES folder's previous CPK in
+                place, and writes no CPK; the second reports savefile_team_missing naming 714 and
+                applies 792's entries; the first exits 3, the second 1; WHEN the first is compiled
+                with --mode sideload THEN it reports savefile_invalid, leaves the savefile byte-identical and exits 1, the
                 new livecpk/ tree left in place, since a sideload has no deployment to roll back
 TC-SAV-06  GIVEN an output folder holding an aesthetics_patch.toml from an earlier run
            WHEN an export with kits and no player folder is compiled
@@ -2923,8 +2923,8 @@ TC-SAV-15  GIVEN a folder at <output_folder_path>/aesthetics_patch.toml and an e
            WHEN it is compiled with --no-deploy
            THEN patch_write_failed is reported (Fatal), no teamnotes.txt is written, and the exit
                 code is 3
-TC-SAV-16  GIVEN a PES 21 savefile present and an export whose settings.toml sets a motion key
-           WHEN it is compiled with --no-deploy, and again in --mode test
+TC-SAV-16  GIVEN a PES 19 savefile present and an export whose settings.toml sets a motion key
+           WHEN it is compiled for PES 21 with --no-deploy, and again in --mode test
            THEN no savefile_ finding is reported, the savefile is byte-identical, and each exit
                 code is 0
 TC-SAV-17  GIVEN a running PES of the compile target's version (the tests' running-PES probe)
@@ -3062,11 +3062,11 @@ TC-SAV-22  GIVEN an output folder holding a previous <cpk_name>.cpk and aestheti
            WHEN it is compiled for PES 21
            THEN no patch is written, no .bak is made, the previous CPK and patch are
                 byte-identical to before, and the exit code is 1
-TC-SAV-24  GIVEN multicpk_mode on, a PES 19 savefile for a PES 21 compile, and a previous CPK
-                 at each path the run writes in download/ and in the output folder, except
-                 that one of the output folder's is a folder
+TC-SAV-24  GIVEN multicpk_mode on, a savefile that cannot be replaced (its .bak path taken by
+                 a folder), and a previous CPK at each path the run writes in download/ and in
+                 the output folder, except that one of the output folder's is a folder
            WHEN the root is compiled
-           THEN savefile_invalid then output_commit_failed are reported, the exit code is 3,
+           THEN savefile_write_failed then output_commit_failed are reported, the exit code is 3,
                 no file is counted as written, and every previous CPK is byte-identical to
                 before
 TC-BIN-50  GIVEN a savefile whose 71405 record holds boots 7, and a /co/ export whose slot 05
