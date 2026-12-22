@@ -127,12 +127,12 @@ each line saying what it waits on.
   its first SWE-2 round ruled (`S1runpes`), two on a real input, its fixes merged (`s1runpesfix`), the
   loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`) and Neon's round owed. The app
   restarting as administrator when a click needs the rights
-  (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`); its cold run on
-  the built window is next, and its SWE-2 round is queued.
+  (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`). Its real permission
+  prompt waits for the maintainer, who has a card for it, and its SWE-2 round is queued.
 - The whole-crate mutation runs never answered (`UNTRIAGED`): twenty crates' survivors are answered
   (`untriaged1`, `untriaged2`, `untriaged3`), and the last five crates' wait for the maintainer to say when.
-- A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
-  merges, is packed and walked (`testbuild2`), its card on the tasks page.
+- A fourth build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
+  merges, is packed and opened (`testbuild4`), its cards on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Neon's round over both fixes (`N1n1cic`) is ruled, ending the reviews, and its fixes are merged (`n1n1cicfix`). A look at a merged face in game is left.
 - What one task of a compile does with a member's files: Neon's second round over that code (`N2ciC`) is ruled, none of
@@ -1147,7 +1147,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          05:09 (`fe5aa8545`, merge `16828b6d7`; brief and report in `4cc-studio-temp/sk_s1sizesfix_b/.tmp/`), landed
          first time. The grid's buttons gained a tooltip and the greyed state. It found that the brief's words for
          a rename the system refuses said the new name was the open one; the lead reworded them, and added the test that
-         the system's reason reaches the log. Not yet seen in the built window
+         the system's reason reaches the log. Seen in the built window, on `testbuild4`: the row's two
+         buttons, and Midcup's rename; not yet compared with the draft's
        - [~] **onoff** the Actions column: Enable on a disabled export, its row greyed; Disable and
          Move to unused on clashing ones (TC-GUI-40, TC-GUI-41); `unused/` skipped by the discovery
          (TC-SRC-12). An Opus sidekick's in `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/onoff`, brief
@@ -1564,18 +1565,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            a failed start's line; the docs of the launcher. Three wrong versions red
          - [ ] **N1runpes** [after s2runpesfix] Neon's one round over the setting (Tier 2), after `N2ciC`; its brief is
            written (`4cc-studio-temp/review_n1cic2fix/.tmp/n1runpes.md`)
-       - [~] **relaunchadmin** the app relaunched as administrator
+       - [/] **relaunchadmin** the app relaunched as administrator
          (`plans/team_compiler/pipeline.md` "6. Post-processing"; TC-GUI-16, TC-GUI-38, TC-GUI-39): when the
          game needs those rights, so that one prompt serves every later start, and when a click writes to a
          game folder that needs them. Drafted 2026-12-22 (`team_compiler.js` `withRights`), with no button of
-         its own: the click asks. Two slices, then a cold run on the built window
+         its own: the click asks. Two slices, both merged. The real prompt and the restarted window are the
+         maintainer's to try: card `restart-as-administrator`, on `testbuild4`
          - [x] **relaunchshell** 2026-12-22, the shell's part (`plans/core/gui.md` "Cancellation", its restart as administrator;
            ST-RUN-16): a tool asks for the restart, the shell checks that no tool would hold the close, asks for
            the rights and closes the window, or tells the tool why not. An Opus sidekick, 02:13 to 02:33
            (`fd0e92003`, merge `17209773c`; brief and report in `4cc-studio-temp/sk_s1sizesfix_b/.tmp/`), landed first
            time. It found that the Save editor's typed text, which its brief had it count, sits in a file the
            brief kept closed, and left it to the lead, who made that part. Nineteen wrong versions red. The real
-           prompt and the new window have never run: the cold run after the next slice sees them
+           prompt and the new window have never run
          - [x] **relaunchuse** 2026-12-22, the Compiler's part: the clicks that ask, what the new
            window carries on with, the game's own start, the badge in the sideload mode. An Opus sidekick,
            02:51 to 03:11 (`547b917ee`, merge `c23560449`;
@@ -11155,16 +11157,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     11:51 to 11:56 and copied to `4cc-studio-temp/tasks_build/` (its checksum checked). A fresh unpack
     opened on the Compiler with the upgrader on the sidebar (`.tmp/lead/testbuild3_check/start.png`);
     not walked further. The tasks page names it for every card
-  - [ ] **testbuild4** a fourth build, with the restart as administrator, the close prompt and the row
-    buttons: main merged into `sk/testbuild` (`4cc-studio-temp/testbuild`), version `0.1.0-test.4`, packed, copied to
-    `4cc-studio-temp/tasks_build/`, a fresh unpack opened. Then the tasks page: its intro names this build,
-    the first card's steps and "Not built yet" list brought up to date, and a card for the restart's real
-    permission prompt (`relaunchadmin`). It waits for no pipeline
-  - [ ] **CK29SURV** the two mutants the checkpoint at `29f07e958` missed (passed 2026-12-22 05:07, its log
-    `.tmp/pipeline_29f07e958.log`): both exclusions, read at `ff2284e66`. `studio_core`'s `start_elevated` only
-    calls the permission prompt, as `elevation`'s `relaunch_elevated` does (`.cargo/mutants.toml`). In the Compiler's
-    `start`, `launch_pes`'s `closing` flag matters only when the game's start needs rights the window lacks, and
-    `resume launch-pes` only ever starts in a window restarted with them (`.cargo/extra_mutants.toml`)
+  - [x] **testbuild4** 2026-12-22, a fourth build, with the restart as administrator, the close prompt and
+    the Full and Midcup buttons: main at `8f39c40f4` merged into `sk/testbuild` (`3223c0992`), version
+    `0.1.0-test.4` (`ebf0cf7c7`), packed and copied to `4cc-studio-temp/tasks_build/` (its checksum checked). A
+    fresh unpack opened: the badge beside Compile for a game folder that refuses writes, the sideload mode,
+    and an untagged export renamed by Midcup were seen (`.tmp/lead/testbuild4_check/`). The tasks page names it for
+    every card, and its new card `restart-as-administrator` has the maintainer try the real permission prompt on a
+    prepared copy (`tasks_build/restart_test/`, made by `.tmp/lead/make_restart_test.py`: a stand-in game only
+    administrators may write to, and a copied save)
+  - [x] **CK29SURV** 2026-12-22 (`d06cec156`, merge `150f48e67`), the two mutants the checkpoint at `29f07e958`
+    missed, both excluded. `studio_core`'s `start_elevated` only calls the permission prompt, as `elevation`'s
+    `relaunch_elevated` does (`.cargo/mutants.toml`). In the Compiler's `start`, `launch_pes`'s `closing` flag
+    matters only when the game's start needs rights the window lacks, and `resume launch-pes` only ever starts
+    in a window restarted with them (`.cargo/extra_mutants.toml`). Each list then dropped its own mutant alone
+    - [ ] **S1ck29surv** its SWE-2 round (two exclusions), in one brief with `untriaged4`'s
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
