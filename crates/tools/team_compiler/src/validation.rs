@@ -9,11 +9,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use aesthetics_export::{
-    ExportCoverage, ExportIdentity, FileDescriptor, FileKind, FpcDirective, ModelFormat,
-    ModelSuffix, ParsedAestheticsExport, PlayerIndex, PlayerSlot, ResolvedAestheticsExport,
-    SharedKind, SourceError, ValidatedAestheticsExport, ValidatedRoster, ValidationContext,
-    common_link_name, common_link_target, is_txt_note, model_suffix, parse_listing,
-    read_colors_txt,
+    CanonicalListing, ExportCoverage, ExportIdentity, FileDescriptor, FileKind, FpcDirective,
+    ModelFormat, ModelSuffix, ParsedAestheticsExport, PlayerIndex, PlayerSlot,
+    ResolvedAestheticsExport, SharedKind, SmallMetadata, SourceError, ValidatedAestheticsExport,
+    ValidatedRoster, ValidationContext, common_link_name, common_link_target, is_txt_note,
+    model_suffix, parse_listing, read_colors_txt,
 };
 use anyhow::Context;
 use kit_config::KitSlot;
@@ -65,8 +65,9 @@ pub(crate) struct CheckedSource {
     /// The export with its identity resolved; `None` when a finding dropped it.
     pub(crate) resolved: Option<ResolvedAestheticsExport>,
     /// The export as its listing parsed, before any finding dropped a part of it: the
-    /// window's grid draws a dropped export's player and kit folders from it. `None` when
-    /// routing or the parse set the source aside.
+    /// window's grid draws a dropped export's player and kit folders from it, a disabled
+    /// export's and a conflicting referee export's included ([`set_aside`]). `None` for a
+    /// balls export, and for a source that could not be listed or parsed.
     pub(crate) parsed: Option<ParsedAestheticsExport>,
     /// The valid colors of the export's root `colors.txt`, at most four (empty when no line
     /// gives one); `None` when the export has no such file, is a referee export, or a
@@ -257,7 +258,10 @@ fn check_sources(
         .iter()
         .map(|(_, (_, route))| match route {
             Route::Validate { decompressed, .. } => *decompressed,
-            Route::Unreadable(_) | Route::Disabled | Route::Balls | Route::ConflictingRefs => 0,
+            Route::Unreadable(_)
+            | Route::Disabled(_)
+            | Route::Balls
+            | Route::ConflictingRefs(_) => 0,
         })
         .collect();
     // Decided here, in the order the `.7z` exports are checked, and before the next one's
@@ -333,28 +337,6 @@ fn check_source(
     let export = Scope::Export {
         export_id: source.export_id,
     };
-    // Each route's catalog consequence is "export skipped".
-    let skipped = |source, code, context| CheckedSource {
-        source,
-        messages: vec![tool_message(
-            code,
-            export.clone(),
-            Disposition::DropExport,
-            context,
-        )],
-        resolved: None,
-        parsed: None,
-        team_colors: None,
-        kit_menus: BTreeMap::new(),
-        notes: None,
-        hand_weighted: BTreeSet::new(),
-        metal_models: BTreeSet::new(),
-        settings: BTreeMap::new(),
-        settings_refused: BTreeSet::new(),
-        vram: None,
-        revision: None,
-        content: None,
-    };
     let (listing, revision) = match route {
         Route::Unreadable(failure) => {
             return skipped(
@@ -363,9 +345,13 @@ fn check_source(
                 vec![("path", failure.path), ("error", failure.error)],
             );
         }
-        Route::Disabled => return skipped(source, Code::ExportDisabled, vec![]),
+        Route::Disabled(listing) => {
+            return set_aside(source, Code::ExportDisabled, listing, budget);
+        }
         Route::Balls => return skipped(source, Code::ExportBallsSkipped, vec![]),
-        Route::ConflictingRefs => return skipped(source, Code::MultipleRefExports, vec![]),
+        Route::ConflictingRefs(listing) => {
+            return set_aside(source, Code::MultipleRefExports, listing, budget);
+        }
         Route::Validate {
             listing, revision, ..
         } => (listing, revision),
@@ -537,6 +523,59 @@ fn check_source(
         vram,
         revision: Some(revision),
         content,
+    }
+}
+
+/// `source` skipped whole, with `code` and its `context` as its one finding: the catalog
+/// consequence of every route but `Validate`, and of a listing that does not parse.
+fn skipped(
+    source: ExportSource,
+    code: Code,
+    context: Vec<(&'static str, String)>,
+) -> CheckedSource {
+    let export = Scope::Export {
+        export_id: source.export_id,
+    };
+    CheckedSource {
+        source,
+        messages: vec![tool_message(code, export, Disposition::DropExport, context)],
+        resolved: None,
+        parsed: None,
+        team_colors: None,
+        kit_menus: BTreeMap::new(),
+        notes: None,
+        hand_weighted: BTreeSet::new(),
+        metal_models: BTreeSet::new(),
+        settings: BTreeMap::new(),
+        settings_refused: BTreeSet::new(),
+        vram: None,
+        revision: None,
+        content: None,
+    }
+}
+
+/// `source` skipped with `code`, its `listing` parsed all the same for the grid to draw its
+/// cells. A listing that does not parse gives no cell, and is not reported: the source keeps
+/// its one finding. A folder's and a `.zip`'s small metadata is read, whose roster says which
+/// slot each player folder has. A `.7z`'s is not, since reading it decompresses the whole
+/// archive: one that holds a roster file shows no player cell.
+fn set_aside(
+    source: ExportSource,
+    code: Code,
+    listing: CanonicalListing,
+    budget: &Arc<MemoryBudget>,
+) -> CheckedSource {
+    let metadata = match source.kind {
+        SourceKind::Folder | SourceKind::Zip => {
+            ContentSource::new(&source, budget).read_metadata(&listing)
+        }
+        SourceKind::SevenZ => SmallMetadata {
+            files: BTreeMap::new(),
+        },
+    };
+    CheckedSource {
+        parsed: parse_listing(listing, metadata).ok(),
+        ..skipped(source, code, vec![])
     }
 }
 

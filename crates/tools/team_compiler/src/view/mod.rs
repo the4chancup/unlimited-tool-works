@@ -58,8 +58,8 @@ pub(crate) enum Intent {
     OpenOutputFolder,
     /// Enter in a row's ID cell: the typed ID is checked, then written to the teams list.
     EnterId(EnteredId),
-    /// A click on a button of a row's message: Full or Midcup, which renames the row's
-    /// export, or the reassign question's Yes or No.
+    /// A click on a row's button: one that changes the exports folder
+    /// ([`crate::row_actions::RowAction`]), or the reassign question's Yes or No.
     AnswerRow(RowButton),
 }
 
@@ -85,8 +85,8 @@ const GROUPS: [ColumnGroup; 3] = [
 /// The words the grid's detail windows and its legend give the cell states.
 const WORDS: StateWords = StateWords::CHECK;
 
-/// The grid's columns: the team's ID beside its label, the groups, and the row actions'
-/// column, empty until the row actions are built.
+/// The grid's columns: the team's ID beside its label, the groups, and the column of each
+/// row's own buttons (Enable, Disable, Move to unused).
 const COLUMNS: Columns = Columns {
     id_title: Some("ID"),
     line_names: false,

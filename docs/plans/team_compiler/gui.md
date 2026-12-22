@@ -505,6 +505,10 @@ outcomes in its own cells once that check ends. A run that puts
 nothing in place (cancelled, or stopped by a failure) leaves none: every cell returns to its
 check state, since a done cell would say its files were written.
 
+What set an export aside, its `NO_USE` marker or a clash with another export, is shown by the
+check alone. The check always finds it as well, and the row's button settles it without a
+compile: the run's own finding would then stay on a row that has nothing left to settle.
+
 The debugging invariant **a red final compile outcome means nothing from that scope was written**
 applies to final outcomes, not check-phase colors. During checking, a deep Error with `DropFile`
 disposition is red because the offending file will be dropped; after compilation, the folder is

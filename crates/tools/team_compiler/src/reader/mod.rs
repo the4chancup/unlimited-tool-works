@@ -17,6 +17,12 @@ use teams_list::TeamName;
 pub(crate) use source::{ContentSource, SourceFailure, SourceRevision};
 use source::{Listed, list};
 
+/// The marker file that disables the export whose root it is in.
+pub(crate) const NO_USE: &str = "NO_USE";
+/// The folder of the exports root that holds the archives set aside, which discovery
+/// skips.
+pub(crate) const UNUSED_FOLDER: &str = "unused";
+
 /// One export source found by discovery: a folder or an archive.
 #[derive(Debug)]
 pub(crate) struct ExportSource {
@@ -76,12 +82,14 @@ pub(crate) enum SourceKind {
 pub(crate) enum Route {
     /// The source could not be listed: `export_extract_failed`.
     Unreadable(SourceFailure),
-    /// A `NO_USE` marker at its root: `export_disabled`, and nothing else.
-    Disabled,
+    /// A `NO_USE` marker at its root: `export_disabled`, and nothing else. Its listing, every
+    /// file and folder in the source, gives the grid its cells.
+    Disabled(CanonicalListing),
     /// A `/balls/` export, the Balls compiler's: `export_balls_skipped`.
     Balls,
-    /// One of several non-disabled `/refs/` exports: `multiple_ref_exports`.
-    ConflictingRefs,
+    /// One of several non-disabled `/refs/` exports: `multiple_ref_exports`. It carries its
+    /// listing as `Disabled` does.
+    ConflictingRefs(CanonicalListing),
     /// To be validated, from this listing.
     Validate {
         /// Every file and folder in the source.
@@ -137,12 +145,12 @@ pub(crate) struct Discovery {
 }
 
 /// The export sources of a run: exactly the `exports` paths when any are given (the root is then
-/// not scanned — a named path is taken as it is, `.upgrading` ending or not), else every folder
-/// and `.zip`/`.7z` file directly in `exports_root`, other files ignored, a folder whose name
-/// ends in `.upgrading` skipped aside (`skipped`), sorted by folded file name, then by the name
-/// itself, so the order is the same on every file system, names differing only in case included,
-/// and numbered in that order. An exports root that cannot be listed is an error naming it, and
-/// so is a named path that is no longer a folder or an archive.
+/// not scanned — a named path is taken as it is, one the scan would skip too), else every folder
+/// and `.zip`/`.7z` file directly in `exports_root` but those [`scan_root`] leaves out, other
+/// files ignored. They are sorted by folded file name, then by the name itself, so the order is
+/// the same on every file system, names differing only in case included, and numbered in that
+/// order. An exports root that cannot be listed is an error naming it, and so is a named path
+/// that is no longer a folder or an archive.
 pub(crate) fn discover(exports_root: &Path, exports: &[PathBuf]) -> anyhow::Result<Discovery> {
     let (mut paths, mut skipped) = if exports.is_empty() {
         let ScanRoot { paths, skipped } = scan_root(exports_root)?;
@@ -174,20 +182,24 @@ struct ScanRoot {
     skipped: Vec<PathBuf>,
 }
 
-/// The exports root's sources, and the `.upgrading` folders skipped beside them.
+/// The exports root's sources, and beside them the folders skipped because their names end in
+/// `.upgrading`. A folder named `unused`, in any letter case, is in neither: the member set
+/// aside what it holds, so there is nothing to report.
 fn scan_root(exports_root: &Path) -> anyhow::Result<ScanRoot> {
     let cannot_read = || format!("cannot read the exports folder {}", exports_root.display());
     let mut paths = Vec::new();
     let mut skipped = Vec::new();
     for entry in fs::read_dir(exports_root).with_context(cannot_read)? {
         let path = entry.with_context(cannot_read)?.path();
-        if path.is_dir()
-            && file_name(&path)
-                .to_ascii_lowercase()
-                .ends_with(".upgrading")
-        {
-            skipped.push(path);
-            continue;
+        if path.is_dir() {
+            let name = file_name(&path);
+            if name.eq_ignore_ascii_case(UNUSED_FOLDER) {
+                continue;
+            }
+            if name.to_ascii_lowercase().ends_with(".upgrading") {
+                skipped.push(path);
+                continue;
+            }
         }
         if let Some(kind) = source_kind(&path) {
             paths.push((path, kind));
@@ -259,22 +271,25 @@ fn source(path: PathBuf, kind: SourceKind, export_id: ExportId) -> ExportSource 
 pub(crate) fn route(sources: &[ExportSource]) -> Vec<Route> {
     // A source is only listed here, nothing read that waits for memory. The indexed `collect`
     // keeps the source order.
-    let mut routes: Vec<Route> = sources.par_iter().map(route_source).collect();
-    let refs: Vec<usize> = sources
+    let routes: Vec<Route> = sources.par_iter().map(route_source).collect();
+    let refs = sources
         .iter()
         .zip(&routes)
-        .enumerate()
-        .filter(|(_, (source, route))| {
-            matches!(route, Route::Validate { .. }) && source.is_referees()
-        })
-        .map(|(index, _)| index)
-        .collect();
-    if refs.len() > 1 {
-        for index in refs {
-            routes[index] = Route::ConflictingRefs;
-        }
+        .filter(|(source, route)| matches!(route, Route::Validate { .. }) && source.is_referees())
+        .count();
+    if refs < 2 {
+        return routes;
     }
-    routes
+    sources
+        .iter()
+        .zip(routes)
+        .map(|(source, route)| match route {
+            Route::Validate { listing, .. } if source.is_referees() => {
+                Route::ConflictingRefs(listing)
+            }
+            route => route,
+        })
+        .collect()
 }
 
 /// One source's route before the duplicate-refs rule, from its listing alone: a disabled export
@@ -291,7 +306,7 @@ fn route_source(source: &ExportSource) -> Route {
         Err(failure) => return Route::Unreadable(failure),
     };
     if is_disabled(&listing) {
-        return Route::Disabled;
+        return Route::Disabled(listing);
     }
     if source.team_name.as_ref().is_some_and(TeamName::is_balls) {
         return Route::Balls;
@@ -303,16 +318,21 @@ fn route_source(source: &ExportSource) -> Route {
     }
 }
 
-/// A `NO_USE` or `NO_USE.txt` file directly in the source's own root. Compared folded, as
-/// Windows does; a marker below a wrapper folder is the nested root's content, not the
-/// source's, and is reported as an unexpected root file instead.
+/// Whether the source holds a marker file ([`is_marker`]).
 fn is_disabled(listing: &CanonicalListing) -> bool {
-    let markers = [vtree::fold_name("NO_USE"), vtree::fold_name("NO_USE.txt")];
-    listing.entries.iter().any(|entry| {
-        matches!(entry.kind, ListedKind::File { .. })
-            && !entry.path.contains('/')
-            && markers.contains(&vtree::fold_name(&entry.path))
-    })
+    listing
+        .entries
+        .iter()
+        .any(|entry| matches!(entry.kind, ListedKind::File { .. }) && is_marker(&entry.path))
+}
+
+/// Whether a file at `path` in an export disables it: a `NO_USE` or `NO_USE.txt` directly in
+/// the export's own root. Compared folded, as Windows does; a marker below a wrapper folder is
+/// the nested root's content, not the export's, and is reported as an unexpected root file
+/// instead.
+pub(crate) fn is_marker(path: &str) -> bool {
+    let markers = [vtree::fold_name(NO_USE), vtree::fold_name("NO_USE.txt")];
+    !path.contains('/') && markers.contains(&vtree::fold_name(path))
 }
 
 #[cfg(test)]
@@ -541,9 +561,9 @@ mod tests {
             .into_iter()
             .map(|route| match route {
                 Route::Unreadable(failure) => format!("unreadable: {}", failure.error),
-                Route::Disabled => "disabled".to_owned(),
+                Route::Disabled(_) => "disabled".to_owned(),
                 Route::Balls => "balls".to_owned(),
-                Route::ConflictingRefs => "conflicting refs".to_owned(),
+                Route::ConflictingRefs(_) => "conflicting refs".to_owned(),
                 Route::Validate { listing, .. } => format!("validate {}", listing.display_name),
             })
             .collect();
@@ -575,7 +595,7 @@ mod tests {
         let sources = discover(root, &[]).unwrap().sources;
         let routes = route(&sources);
         assert!(matches!(routes[0], Route::Validate { .. }), "{routes:?}");
-        assert_eq!(routes[1], Route::Disabled);
+        assert!(matches!(routes[1], Route::Disabled(_)), "{routes:?}");
     }
 
     #[test]

@@ -204,3 +204,8 @@ Two folders beside the settings file change what goes into the CPK:
 The team colors, kit colors and kit configs build on those of the CPKs that `DpFileList.bin`
 lists before the one being compiled, and in multi-CPK mode on those of the bins CPK
 installed in the game, so the teams this compile does not touch keep theirs.
+
+**Two exports of one team**
+
+When two exports are for the same team, neither is compiled. In the window, click **Disable** or
+**Move to unused** on the row of the one you don't want. **Enable** brings a disabled one back.

@@ -8,6 +8,8 @@ use crate::testing::{
     COLUMNS, Drawn, GROUPS, Headless, dark, lines, press, release, text_shape, wheel,
 };
 
+mod actions;
+mod off;
 mod scroll;
 mod sizes;
 
@@ -39,6 +41,8 @@ fn team_row() -> Row {
             name: None,
             groups: vec![players, vec![Position::Cell(Box::new(portraits))], kits],
         }]),
+        actions: Vec::new(),
+        off: false,
         log_lines: Vec::new(),
     }
 }
@@ -676,6 +680,8 @@ fn an_empty_wide_position_takes_two_square_columns() {
                 kits
             }],
         }]),
+        actions: Vec::new(),
+        off: false,
         log_lines: Vec::new(),
     };
     let drawn = draw(&NAMED_COLUMNS, &[row], false);
@@ -738,6 +744,8 @@ fn an_empty_wide_position_takes_one_wide_column_or_two_square_ones() {
                 vec![Position::EmptyWide, word("Square cell")],
             ],
         }]),
+        actions: Vec::new(),
+        off: false,
         log_lines: Vec::new(),
     };
     let drawn = draw(&MIXED_COLUMNS, &[row], false);
@@ -839,6 +847,8 @@ fn named_row(label: &str) -> Row {
         label: Cell::new(label, CellState::FullOk),
         id: None,
         body: RowBody::Lines(vec![line("Face"), line("Boots"), line("Gloves")]),
+        actions: Vec::new(),
+        off: false,
         log_lines: Vec::new(),
     }
 }
@@ -867,6 +877,8 @@ fn named_word_row(label: &str) -> Row {
             line("Boots", files),
             line("Gloves", empty(10)),
         ]),
+        actions: Vec::new(),
+        off: false,
         log_lines: Vec::new(),
     }
 }
@@ -1026,6 +1038,8 @@ fn a_cell_draws_its_text_at_its_text_size() {
                 empty(10),
             ],
         }]),
+        actions: Vec::new(),
+        off: false,
         log_lines: Vec::new(),
     };
     let drawn = draw(&COLUMNS, &[row], false);

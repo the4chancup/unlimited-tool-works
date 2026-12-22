@@ -37,6 +37,8 @@ fn listed_rows(count: usize) -> Vec<Row> {
                         vec![Position::Empty; 10],
                     ],
                 }]),
+                actions: Vec::new(),
+                off: false,
                 log_lines: Vec::new(),
             }
         })
@@ -116,6 +118,8 @@ fn the_summary_counts_rows_by_the_findings_of_their_labels_and_cells() {
         },
         id: Some(IdCell::Missing { tooltip: None }),
         body: RowBody::Lines(Vec::new()),
+        actions: Vec::new(),
+        off: false,
         log_lines: Vec::new(),
     });
     assert_eq!(

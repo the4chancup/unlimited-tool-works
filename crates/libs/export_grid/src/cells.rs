@@ -97,7 +97,8 @@ pub enum Colouring {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Painting {
     /// A check is running: in Status, the cells holding no run's outcome take the
-    /// Checking colours (`shown`); the Sizes colouring keeps the size colours.
+    /// Checking colours (`shown`). The Sizes colouring keeps the size colours, and a row
+    /// that is off keeps its grey ([`crate::Row::off`]).
     pub checking: bool,
     /// A run of the tool's is in flight. Like `checking`, it greys the rows' buttons that
     /// wait ([`crate::GridButton::waits`]).
@@ -272,8 +273,9 @@ pub fn open_in_file_manager(open: &Open) {
 }
 
 /// The words a detail window gives each cell state and ring, one per name
-/// [`state_name`] can return, so a grid's window speaks its tool's language (the
-/// Compiler's [`StateWords::CHECK`], the Export upgrader's `Not read yet` family).
+/// [`state_name`] can return, and an off row's, so a grid's window speaks its tool's
+/// language (the Compiler's [`StateWords::CHECK`], the Export upgrader's `Not read yet`
+/// family).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StateWords {
     /// The `Unchecked` state's word.
@@ -296,6 +298,8 @@ pub struct StateWords {
     pub done_with_errors: &'static str,
     /// The `Blocked` state's word.
     pub blocked: &'static str,
+    /// The word of every cell of a row that is off ([`crate::Row::off`]), whatever its state.
+    pub off: &'static str,
 }
 
 impl StateWords {
@@ -311,6 +315,7 @@ impl StateWords {
         done_with_warnings: "Done with warnings",
         done_with_errors: "Done with errors",
         blocked: "Blocked",
+        off: "Off: not compiled",
     };
 }
 
@@ -390,10 +395,22 @@ pub(crate) fn look(state: CellState, outline: Option<Outline>, visuals: &egui::V
     }
 }
 
-/// The state and ring `cell` is drawn in. While a check runs (`checking`) it is drawn as
-/// Checking, unless it holds a run's outcome (done, with warnings or with errors, or a
-/// ring the run gave it): a check never undoes what a run wrote, so the outcome stays
-/// until the tool clears it.
+/// The look of the label and every cell of a row that is off ([`crate::Row::off`]): flat
+/// grey, whatever the cell's state, ring and size.
+pub(crate) fn off_look(visuals: &egui::Visuals) -> Look {
+    let colours = palette(visuals);
+    Look {
+        fill: colours.grid_off,
+        text: colours.grid_off_text,
+        ring: None,
+        dashed: false,
+    }
+}
+
+/// The state and ring `cell` is drawn in, in a row that is not off. While a check runs (`checking`)
+/// it is drawn as Checking, unless it holds a run's outcome (done, with warnings or with errors, or
+/// a ring the run gave it): a check never undoes what a run wrote, so the outcome stays until the
+/// tool clears it.
 pub(crate) fn shown(cell: &Cell, checking: bool) -> (CellState, Option<Outline>) {
     let outcome = cell.run_ring
         || matches!(
@@ -488,9 +505,9 @@ pub(crate) fn size_look(cell: &Cell, unit: Unit, visuals: &egui::Visuals) -> Loo
     }
 }
 
-/// Whether a cell drawn in `state` shows its kit's menu icon: the state part of the
-/// draft's `swatch` test, which hides it on an unchecked, checking or blocked cell.
-/// The test's `rowOff` half has no counterpart here: the grid draws no off row yet.
+/// Whether a cell drawn in `state` shows its kit's menu icon, in a row that is not off: the
+/// state part of the draft's `swatch` test, which hides it on an unchecked, checking or
+/// blocked cell.
 pub(crate) fn shows_icon(state: CellState) -> bool {
     !matches!(
         state,

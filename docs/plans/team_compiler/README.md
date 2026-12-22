@@ -260,9 +260,10 @@ TC-GUI-41  GIVEN two exports of one team, a folder and a .zip; and two folder ex
            THEN their cells are blocked; each folder's row holds a Disable button, which writes
                 NO_USE at its root, and the .zip's a Move to unused button, which moves it into
                 the exports folder's unused/, created when missing; after either click the other
-                export of the pair is checked and no longer blocked; GIVEN unused/ already holding
-                an archive of that name THEN nothing is moved and the log names it; while a check
-                or a compile runs the buttons are greyed
+                export of the pair is checked and no longer blocked, a compile's own findings on
+                the clash gone from it too; GIVEN unused/ already holding an archive of that name
+                THEN nothing is moved and the log names it; while a check or a compile runs the
+                buttons are greyed
 TC-GUI-09  GIVEN a cell with findings and no cell pinned
            WHEN the pointer rests on it
            THEN the detail window opens on it, titled by the team and the cell (by the

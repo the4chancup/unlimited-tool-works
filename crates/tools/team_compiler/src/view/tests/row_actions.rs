@@ -1,6 +1,8 @@
-//! Full and Midcup, the buttons on the row of an export whose name says neither: the rename
-//! a click makes, the refusal of a taken name, and when the buttons wait.
+//! The buttons on a row that change the exports folder: the rename Full and Midcup make on an
+//! untagged export's row, the marker Enable removes and Disable writes, the archive Move to
+//! unused moves; what each refuses, and when they wait.
 
+use super::grid::codes;
 use super::id_cell::{enter_id, id_on_disk, list_text};
 use super::*;
 
@@ -11,12 +13,16 @@ const FOLDER: (&str, &str) = ("asp Aesthetics", "asp Full Aesthetics");
 /// has player 05 alone.
 fn add_untagged(root: &Path, name: &str) {
     if name.ends_with(".zip") {
-        let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures/sources/egg Midcup Tracer.zip");
-        fs::copy(fixture, root.join("exports").join(name)).unwrap();
+        add_archive(root, "egg Midcup Tracer.zip", name);
     } else {
         add_player(root, name, "05 - B");
     }
+}
+
+/// The archive `fixture` in `root`'s exports, named `name`.
+fn add_archive(root: &Path, fixture: &str, name: &str) {
+    let sources = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources");
+    fs::copy(sources.join(fixture), root.join("exports").join(name)).unwrap();
 }
 
 /// A sandbox with the untagged export `name` beside the tracer's, `/asp/` and `/co/` on its
@@ -30,17 +36,31 @@ fn untagged(test: &str, name: &str) -> ScratchFolder {
 
 /// The window over `root` once its first check has ended, with that frame's nodes.
 fn open(root: &Path) -> (ToolContext, Tool, Headless, Vec<accesskit::Node>) {
+    let opened = open_any(root);
+    assert!(
+        shows_text(&opened.3, "Full or Midcup?"),
+        "premise: untagged"
+    );
+    opened
+}
+
+/// `open` on exports with no untagged one among them.
+fn open_any(root: &Path) -> (ToolContext, Tool, Headless, Vec<accesskit::Node>) {
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
     let mut window = Headless::new();
     let nodes = first_check(&mut tool, &ctx, &mut window);
-    assert!(shows_text(&nodes, "Full or Midcup?"), "premise: untagged");
     (ctx, tool, window, nodes)
 }
 
 /// The names in `root`'s exports folder, sorted.
 fn exports(root: &Path) -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(root.join("exports"))
+    names_in(&root.join("exports"))
+}
+
+/// The names in `folder`, sorted.
+fn names_in(folder: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(folder)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
@@ -265,4 +285,448 @@ fn a_tag_and_the_reassign_question_each_answer_for_themselves() {
         assert_eq!(list_text(root) == before, asp.is_none(), "{label}");
         finish_check(&mut tool, &ctx);
     }
+}
+
+/// The folder export and the archive of /co/ that stop each other.
+const CLASH: [&str; 2] = ["co Midcup Map", "co Midcup Tracer.zip"];
+
+/// `root`'s export `name`: players 01 and 03 and the goalkeeper kit.
+fn add_folder(root: &Path, name: &str) {
+    add_player(root, name, "01 - A");
+    add_player(root, name, "03 - C");
+    add_kit(root, name, "g1");
+}
+
+/// A sandbox with `CLASH`'s two exports beside the tracer's: the folder with players 01 and
+/// 03, the archive with player 05.
+fn clash(test: &str) -> ScratchFolder {
+    let temp = sandbox(test);
+    let [folder, archive] = CLASH;
+    list_teams(temp.path());
+    add_folder(temp.path(), folder);
+    add_archive(temp.path(), "egg Midcup Tracer.zip", archive);
+    temp
+}
+
+/// The check a click started ended: the rows it made, and the next frame's nodes.
+fn checked_again(
+    window: &mut Headless,
+    tool: &mut Tool,
+    ctx: &ToolContext,
+) -> (Vec<Row>, Vec<accesskit::Node>) {
+    assert!(tool.live_check.is_running(), "the click started a check");
+    finish_check(tool, ctx);
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, ctx)).1;
+    (tool.rows().to_vec(), nodes)
+}
+
+/// The row of the export whose folder or archive is named `name`.
+fn keyed<'a>(rows: &'a [Row], name: &str) -> &'a Row {
+    rows.iter()
+        .find(|row| row.key == name)
+        .unwrap_or_else(|| panic!("no row {name:?}"))
+}
+
+/// The labels of `row`'s actions.
+fn actions(row: &Row) -> Vec<&str> {
+    row.actions.iter().map(|button| button.label).collect()
+}
+
+/// The states of `row`'s cells for the players `slots`.
+fn states<const N: usize>(row: &Row, slots: [usize; N]) -> [Option<CellState>; N] {
+    slots.map(|slot| player(row, slot).map(|cell| cell.state))
+}
+
+/// The CRC-32 a zip keeps of each entry.
+fn crc32(bytes: &[u8]) -> u32 {
+    let crc = bytes.iter().fold(u32::MAX, |crc, byte| {
+        (0..8).fold(crc ^ u32::from(*byte), |crc, _| {
+            (crc >> 1) ^ (0xedb8_8320 * (crc & 1))
+        })
+    });
+    !crc
+}
+
+/// The `.zip` `name` in `root`'s exports, holding `files` uncompressed.
+fn write_zip(root: &Path, name: &str, files: &[(&str, &[u8])]) {
+    let mut entries = Vec::new();
+    let mut directory = Vec::new();
+    for (path, bytes) in files {
+        let offset = u32::try_from(entries.len()).unwrap();
+        let size = u32::try_from(bytes.len()).unwrap();
+        // Version 2.0, no flags, stored, 1980-01-01, then the sizes and the name's length.
+        let mut header = vec![20, 0, 0, 0, 0, 0, 0, 0, 0x21, 0];
+        for value in [crc32(bytes), size, size] {
+            header.extend(value.to_le_bytes());
+        }
+        header.extend(u16::try_from(path.len()).unwrap().to_le_bytes());
+        header.extend([0; 2]);
+        entries.extend(*b"PK\x03\x04");
+        entries.extend(&header);
+        entries.extend(path.as_bytes());
+        entries.extend(*bytes);
+        directory.extend(*b"PK\x01\x02\x14\x00");
+        directory.extend(&header);
+        directory.extend([0; 10]);
+        directory.extend(offset.to_le_bytes());
+        directory.extend(path.as_bytes());
+    }
+    let count = u16::try_from(files.len()).unwrap().to_le_bytes();
+    let (size, start) = (directory.len(), entries.len());
+    entries.extend(directory);
+    entries.extend(*b"PK\x05\x06\0\0\0\0");
+    entries.extend(count);
+    entries.extend(count);
+    for value in [size, start] {
+        entries.extend(u32::try_from(value).unwrap().to_le_bytes());
+    }
+    entries.extend([0; 2]);
+    add_file(root, name, &entries);
+}
+
+// TC-GUI-40
+#[test]
+fn a_disabled_folder_s_row_is_grey_and_enable_brings_it_back() {
+    let name = "co Midcup Map";
+    for (test, markers) in [
+        ("view_row_enable_txt", ["NO_USE.txt"].as_slice()),
+        ("view_row_enable_both", ["no_use", "No_Use.TXT"].as_slice()),
+    ] {
+        let temp = sandbox(test);
+        let root = temp.path();
+        list_teams(root);
+        add_folder(root, name);
+        for marker in markers {
+            add_file(root, &format!("{name}/{marker}"), b"redone next week");
+        }
+        let (ctx, mut tool, mut window, nodes) = open_any(root);
+        let team = keyed(tool.rows(), name).clone();
+        assert!(team.off, "{markers:?}");
+        assert_eq!(codes(&team.label), ["export_disabled"], "{markers:?}");
+        assert!(kit(&team, 0).is_some(), "{markers:?}: the kit's cell");
+        let grey = studio_core::theme::palette(&window.ctx.global_style().visuals).grid_off;
+        let is_grey = |window: &Headless, nodes: &[accesskit::Node], when: &str| {
+            for text in ["/co/", "01", "03"] {
+                let fill = painted_fill(window, cell_rect(nodes, text));
+                assert_eq!(fill, grey, "{markers:?}: {text}, {when}");
+            }
+        };
+        is_grey(&window, &nodes, "checked");
+        let nodes = click_labeled(&mut window, &nodes, "Sizes", &mut tool, &ctx);
+        is_grey(&window, &nodes, "in Sizes");
+        let nodes = click_labeled(&mut window, &nodes, "Status", &mut tool, &ctx);
+
+        let cell = cell_rect(&nodes, "01").center();
+        window.frame(press(cell), |ui| tool.view(ui, &ctx));
+        window.frame(release(cell), |ui| tool.view(ui, &ctx));
+        window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+        let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+        assert!(shows_text(&nodes, "Off: not compiled"), "its window");
+        let nodes = window
+            .frame(vec![key(egui::Key::Escape)], |ui| tool.view(ui, &ctx))
+            .1;
+
+        tooltip_is(
+            &mut window,
+            button(&nodes, "Enable"),
+            "Removes the export's NO_USE marker",
+            |window, events| window.frame(events, |ui| tool.view(ui, &ctx)).1,
+        );
+        // No `tick` runs until `checked_again`, so the check the click starts is in flight.
+        let nodes = click_labeled(&mut window, &nodes, "Enable", &mut tool, &ctx);
+        is_grey(&window, &nodes, "checking");
+        let left = names_in(&root.join("exports").join(name));
+        assert_eq!(left, ["Kits", "Players"], "{markers:?}: the markers gone");
+        let (rows, nodes) = checked_again(&mut window, &mut tool, &ctx);
+        let team = keyed(&rows, name);
+        assert!(!team.off, "{markers:?}");
+        assert_eq!(states(team, [1, 3]), [Some(CellState::FullOk); 2]);
+        assert!(!labeled(&nodes, "Enable"), "{markers:?}");
+    }
+}
+
+// TC-GUI-40
+#[test]
+fn a_disabled_archive_s_row_is_off_with_its_cells_and_no_button() {
+    let temp = sandbox("view_row_disabled_zip");
+    let root = temp.path();
+    list_teams(root);
+    let (listed, unparsed) = ("co Midcup Map.zip", "a Midcup Case.zip");
+    let marker = ("NO_USE", b"".as_slice());
+    write_zip(
+        root,
+        listed,
+        &[
+            marker,
+            ("players.txt", b"07 Keeper\n"),
+            ("Players/Keeper/face_high.fmdl", b""),
+        ],
+    );
+    // Two names that are one on Windows: the listing does not parse.
+    write_zip(
+        root,
+        unparsed,
+        &[marker, ("players.txt", b""), ("Players.txt", b"")],
+    );
+    let (_ctx, mut tool, _window, nodes) = open_any(root);
+    let rows = tool.rows();
+    for (name, cells) in [(listed, 1), (unparsed, 0)] {
+        let disabled = keyed(rows, name);
+        assert!(disabled.off, "{name}");
+        assert_eq!(codes(&disabled.label), ["export_disabled"], "{name}");
+        assert_eq!(actions(disabled), Vec::<&str>::new(), "{name}");
+        let players = export_grid::cell_places(disabled)
+            .filter(|(_, cell)| cell.text == "07")
+            .count();
+        assert_eq!(players, cells, "{name}: the roster's player at his slot");
+    }
+    assert!(!labeled(&nodes, "Enable"));
+}
+
+// TC-GUI-41
+#[test]
+fn two_exports_of_one_team_are_settled_from_either_row() {
+    let [folder, archive] = CLASH;
+    let blocked = Some(CellState::Blocked);
+    let checked = Some(CellState::FullOk);
+    for (test, label, tooltip) in [
+        (
+            "view_row_clash_disable",
+            "Disable",
+            "Writes the export's NO_USE marker, so the other one compiles",
+        ),
+        (
+            "view_row_clash_move",
+            "Move to unused",
+            "Moves the archive into the exports folder's unused folder: no NO_USE marker can \
+             be written inside an archive",
+        ),
+    ] {
+        let temp = clash(test);
+        let root = temp.path();
+        let bytes = fs::read(root.join("exports").join(archive)).unwrap();
+        let (ctx, mut tool, mut window, nodes) = open_any(root);
+        let rows = tool.rows();
+        assert_eq!(states(keyed(rows, folder), [1, 3]), [blocked; 2]);
+        assert_eq!(states(keyed(rows, archive), [5]), [blocked]);
+        assert_eq!(actions(keyed(rows, folder)), ["Disable"]);
+        assert_eq!(actions(keyed(rows, archive)), ["Move to unused"]);
+
+        tooltip_is(
+            &mut window,
+            button(&nodes, label),
+            tooltip,
+            |window, events| window.frame(events, |ui| tool.view(ui, &ctx)).1,
+        );
+        click_labeled(&mut window, &nodes, label, &mut tool, &ctx);
+        let (rows, nodes) = checked_again(&mut window, &mut tool, &ctx);
+        let other = if label == "Disable" {
+            assert_eq!(exports(root), [folder, archive, "egg Midcup Tracer"]);
+            assert_eq!(
+                fs::read(root.join("exports").join(folder).join("NO_USE")).unwrap(),
+                b""
+            );
+            assert!(keyed(&rows, folder).off);
+            assert_eq!(actions(keyed(&rows, folder)), ["Enable"]);
+            assert_eq!(states(keyed(&rows, archive), [5]), [checked]);
+            archive
+        } else {
+            assert_eq!(exports(root), [folder, "egg Midcup Tracer", "unused"]);
+            assert_eq!(names_in(root), ["data", "exports"]);
+            assert!(fs::read(root.join("exports/unused").join(archive)).unwrap() == bytes);
+            assert_eq!(rows.len(), 2, "the folder's row and the tracer's");
+            assert_eq!(states(keyed(&rows, folder), [1, 3]), [checked; 2]);
+            folder
+        };
+        assert_eq!(actions(keyed(&rows, other)), Vec::<&str>::new());
+        for gone in ["Disable", "Move to unused"] {
+            assert!(!labeled(&nodes, gone), "{label}: {gone}");
+        }
+    }
+}
+
+// TC-GUI-41
+#[test]
+fn two_referee_exports_draw_their_rosters_and_disable_clears_the_other() {
+    let temp = sandbox("view_row_refs_disable");
+    let root = temp.path();
+    let names = ["refs Cup", "refs Old"];
+    for name in names {
+        add_file(
+            root,
+            &format!("{name}/players.txt"),
+            b"02 Keeper\n35 Keeper\n",
+        );
+        add_player(root, name, "Keeper");
+    }
+    let (ctx, mut tool, mut window, nodes) = open_any(root);
+    for name in names {
+        let referees = keyed(tool.rows(), name);
+        assert_eq!(codes(&referees.label), ["multiple_ref_exports"], "{name}");
+        assert_eq!(
+            states(referees, [1, 2, 35]),
+            [None, Some(CellState::Blocked), Some(CellState::Blocked)],
+            "{name}"
+        );
+        assert_eq!(actions(referees), ["Disable"], "{name}");
+    }
+    // The rows stand in name order, so the upper button is `refs Cup`'s.
+    let upper = nodes
+        .iter()
+        .filter(|node| node.label() == Some("Disable"))
+        .min_by(|a, b| centre(a).y.total_cmp(&centre(b).y))
+        .unwrap();
+    click_on(&mut window, upper, |window, events| {
+        window.frame(events, |ui| tool.view(ui, &ctx)).1
+    });
+    let (rows, _) = checked_again(&mut window, &mut tool, &ctx);
+    assert!(root.join("exports/refs Cup/NO_USE").is_file());
+    assert!(keyed(&rows, "refs Cup").off);
+    let other = keyed(&rows, "refs Old");
+    assert_eq!(states(other, [2, 35]), [Some(CellState::FullOk); 2]);
+    assert_eq!(actions(other), Vec::<&str>::new());
+}
+
+// A `.7z` is never decompressed to draw a row that is set aside: without its roster, its
+// players stand at the slots their folders' names claim.
+// TC-GUI-41
+#[test]
+fn a_conflicting_referee_7z_draws_its_players_and_moves_to_unused() {
+    let temp = sandbox("view_row_refs_7z");
+    let root = temp.path();
+    add_file(root, "refs Cup/players.txt", b"02 Keeper\n");
+    add_player(root, "refs Cup", "Keeper");
+    add_archive(root, "egg Midcup Tracer.7z", "refs Old.7z");
+    let (ctx, mut tool, mut window, nodes) = open_any(root);
+    let archive = keyed(tool.rows(), "refs Old.7z");
+    assert_eq!(states(archive, [5]), [Some(CellState::Blocked)]);
+    assert_eq!(actions(archive), ["Move to unused"]);
+    click_labeled(&mut window, &nodes, "Move to unused", &mut tool, &ctx);
+    let (rows, _) = checked_again(&mut window, &mut tool, &ctx);
+    assert_eq!(names_in(&root.join("exports/unused")), ["refs Old.7z"]);
+    let cup = keyed(&rows, "refs Cup");
+    assert_eq!(states(cup, [2]), [Some(CellState::FullOk)]);
+}
+
+// TC-GUI-41
+#[test]
+fn an_archive_whose_name_unused_already_holds_stays_and_the_log_names_it() {
+    let temp = clash("view_row_move_taken");
+    let root = temp.path();
+    let [folder, archive] = CLASH;
+    let bytes = fs::read(root.join("exports").join(archive)).unwrap();
+    add_file(root, &format!("unused/{archive}"), b"the twin's own bytes");
+    let (ctx, mut tool, mut window, nodes) = open_any(root);
+    click_labeled(&mut window, &nodes, "Move to unused", &mut tool, &ctx);
+    let twin = root.join("exports").join("unused").join(archive);
+    let kept = fs::read(&twin).unwrap() == b"the twin's own bytes";
+    assert!(kept, "the archive already there keeps its bytes");
+    assert!(fs::read(root.join("exports").join(archive)).unwrap() == bytes);
+    assert_eq!(
+        exports(root),
+        [folder, archive, "egg Midcup Tracer", "unused"]
+    );
+    assert_eq!(
+        tool.run_log.texts().pop(),
+        Some(format!(
+            "Error - cannot rename {archive} to {}, because that name is already taken",
+            twin.display()
+        ))
+    );
+    assert!(!tool.live_check.is_running(), "no check started");
+}
+
+// TC-GUI-41
+#[test]
+fn an_action_the_system_refuses_gives_its_reason_in_the_log() {
+    let [folder, archive] = CLASH;
+    let exports_folder = |root: &Path| root.join("exports");
+    // Each scene breaks what the check saw: the folder gone, or a file where `unused` goes.
+    for (test, label, marker, refusal) in [
+        ("view_row_disable_gone", "Disable", None, "cannot write"),
+        (
+            "view_row_enable_gone",
+            "Enable",
+            Some("NO_USE"),
+            "cannot read",
+        ),
+        (
+            "view_row_move_file",
+            "Move to unused",
+            None,
+            "cannot create",
+        ),
+    ] {
+        let temp = clash(test);
+        let root = temp.path();
+        if let Some(marker) = marker {
+            add_file(root, &format!("{folder}/{marker}"), b"");
+        }
+        let (ctx, mut tool, mut window, nodes) = open_any(root);
+        let path = if label == "Move to unused" {
+            add_file(root, "unused", b"");
+            exports_folder(root).join("unused")
+        } else {
+            fs::remove_dir_all(exports_folder(root).join(folder)).unwrap();
+            let export = exports_folder(root).join(folder);
+            if label == "Disable" {
+                export.join("NO_USE")
+            } else {
+                export
+            }
+        };
+        click_labeled(&mut window, &nodes, label, &mut tool, &ctx);
+        let line = tool.run_log.texts().pop().unwrap();
+        let start = format!("Error - {refusal} {}: ", path.display());
+        assert!(line.starts_with(&start), "{line} after {start}");
+        assert!(line.contains("(os error "), "the system's reason: {line}");
+        assert!(!tool.live_check.is_running(), "{label}: no check started");
+        assert!(exports_folder(root).join(archive).is_file(), "{label}");
+    }
+}
+
+// TC-GUI-41
+#[test]
+fn the_three_buttons_wait_for_a_compile_and_for_a_check() {
+    let temp = clash("view_row_action_waits");
+    let root = temp.path();
+    let [folder, archive] = CLASH;
+    add_player(root, "a Midcup Off", "05 - B");
+    add_file(root, "a Midcup Off/NO_USE", b"");
+    let (ctx, mut tool, mut window, _) = open_any(root);
+    let untouched = |root: &Path| {
+        let names = ["a Midcup Off", folder, archive, "egg Midcup Tracer"];
+        exports(root) == names && !root.join("exports").join(folder).join("NO_USE").exists()
+    };
+    let (release_run, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until);
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    for label in ["Enable", "Disable", "Move to unused"] {
+        assert!(button(&nodes, label).is_disabled(), "{label}, compiling");
+        tooltip_is(
+            &mut window,
+            button(&nodes, label),
+            "Available once the check or compile ends",
+            |window, events| window.frame(events, |ui| tool.view(ui, &ctx)).1,
+        );
+        click_labeled(&mut window, &nodes, label, &mut tool, &ctx);
+    }
+    assert!(untouched(root) && root.join("exports/a Midcup Off/NO_USE").exists());
+    assert!(!tool.live_check.is_running(), "no check started");
+    release_run.send(()).unwrap();
+    poll_until_done(|| {
+        tool.run_log.poll(Instant::now());
+        tool.run_log.is_running()
+    });
+
+    // Enable's click starts a check, in flight until the next `tick`.
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    let nodes = click_labeled(&mut window, &nodes, "Enable", &mut tool, &ctx);
+    assert!(!root.join("exports/a Midcup Off/NO_USE").exists());
+    for label in ["Disable", "Move to unused"] {
+        assert!(button(&nodes, label).is_disabled(), "{label}, checking");
+        click_labeled(&mut window, &nodes, label, &mut tool, &ctx);
+    }
+    assert!(untouched(root), "nothing done while the check runs");
+    finish_check(&mut tool, &ctx);
 }
