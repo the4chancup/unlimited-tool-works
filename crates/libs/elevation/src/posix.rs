@@ -1,6 +1,5 @@
-//! The POSIX half of the crate: root detection via `geteuid`. There is no sudo prompt to
-//! raise here — `relaunch_elevated` is `Unsupported` and the tool prints the sudo hint
-//! itself, since it knows its own command line.
+//! The POSIX half of the crate: root detection via `geteuid`. There is no elevation prompt to
+//! raise here, so `relaunch_elevated` is `Unsupported`.
 
 use std::ffi::OsString;
 use std::path::Path;

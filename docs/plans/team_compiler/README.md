@@ -505,7 +505,8 @@ TC-GUI-38  GIVEN a game folder that needs administrator rights, and the app runn
            WHEN Compile or Compile for sideloading is clicked
            THEN Windows' permission prompt opens before any export is read; WHEN it is accepted
                 THEN the window closes and a new one, running as administrator, starts that
-                compile by itself and stays open when it ends, even with
+                compile by itself, its Compile button in that compile's mode from the first
+                frame, and stays open when it ends, even with
                 quick_compile_close_on_success set; WHEN it is declined THEN Compile compiles
                 to the output folder and Compile for sideloading starts nothing; WHEN Upgrade
                 DpFileList is clicked THEN the same prompt opens, and the upgrade's dialog

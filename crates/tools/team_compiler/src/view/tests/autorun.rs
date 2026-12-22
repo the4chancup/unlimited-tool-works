@@ -179,6 +179,38 @@ fn an_autorun_runs_the_launch_s_mode_and_the_button_reads_it() {
     );
 }
 
+// TC-GUI-38
+#[test]
+fn the_button_reads_the_resumed_compile_s_mode_while_the_first_check_runs() {
+    let temp = sandbox("view_autorun_resumed_mode");
+    install_pes(temp.path());
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    tool.gui_run(&gui_matches(&["resume", "sideload"]), &ctx)
+        .unwrap();
+    let mut window = Headless::new();
+    let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    assert!(
+        tool.live_check.is_running(),
+        "premise: the first frame started the check"
+    );
+    assert!(
+        !button(&nodes, "Compile for sideloading").is_disabled(),
+        "a click now compiles in the mode the restart was for"
+    );
+
+    // Another mode picked meanwhile does not change what the restart was for.
+    tool.detail.mode = Mode::Test;
+    finish_check(&mut tool, &ctx);
+    assert_eq!(tool.detail.mode, Mode::Sideload);
+    assert!(tool.run_log.is_running(), "the check's end starts it");
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(&mut tool, &ctx);
+}
+
 // The game started is the one the compile kept as it began, a real compile's from its start.
 // TC-GUI-18, TC-GUI-37
 #[test]

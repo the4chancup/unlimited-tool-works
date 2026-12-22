@@ -3,8 +3,7 @@
 
 use std::fs;
 
-use studio_core::RunningPes;
-
+use super::launch_pes::{no_pes, pes19_running, pes21_running};
 use super::*;
 use crate::testing::ScratchFolder;
 use crate::view::toolbar::badge;
@@ -16,27 +15,6 @@ const ELEVATION: &str = "Writing to the game folder needs administrator rights. 
 const ELEVATION: &str =
     "The game folder needs administrator rights to write to. Restart the app as administrator";
 const WARNING: &str = "\u{26a0}";
-
-/// The probe reporting no game.
-fn no_pes() -> Vec<RunningPes> {
-    Vec::new()
-}
-
-/// The probe reporting PES 2021 running.
-fn pes21_running() -> Vec<RunningPes> {
-    vec![RunningPes {
-        version: PesVersion::Pes21,
-        exe: None,
-    }]
-}
-
-/// The probe reporting PES 2019 running.
-fn pes19_running() -> Vec<RunningPes> {
-    vec![RunningPes {
-        version: PesVersion::Pes19,
-        exe: None,
-    }]
-}
 
 /// The badge's node: the only `⚠` label the toolbar draws.
 fn badge_node(nodes: &[accesskit::Node]) -> &accesskit::Node {
