@@ -65,15 +65,15 @@ const NAME_ONE_LINE: f32 = 9.0;
 const NAME_SMALLEST: f32 = 5.0;
 
 /// Draws `rows` under a title row from `columns`, in the room `ui` has left, and the detail window
-/// of the cell `detail` has open, drawn from `sources`, its cells painted as `painting` says:
-/// coloured by their state in Status or by their size in `unit` in Sizes. In a row being
-/// checked, the ID cell takes the Checking colours in both, and the label and the other cells
-/// in Status alone, but those holding a run's outcome (`cells::shown`). A row that is off
-/// ([`Row::off`]) keeps its grey through both. In a row being checked, and in every row with
-/// `running`, a button that waits ([`crate::GridButton::waits`]) is greyed and reports no
-/// click. `id_salt` keeps the scroll position and the window apart from another grid's. Returns
-/// what the member asked for: a folder opened, the help at a finding's code, an ID typed into a
-/// row's cell, a row's button.
+/// of the cell `detail` has open. `sources` gives what that window draws from and the menu of
+/// each row's label. The cells are painted as `painting` says: coloured by their state in Status
+/// or by their size in `unit` in Sizes. In a row being checked, the ID cell takes the Checking
+/// colours in both, and the label and the other cells in Status alone, but those holding a run's
+/// outcome (`cells::shown`). A row that is off ([`Row::off`]) keeps its grey through both. In a
+/// row being checked, and in every row with `running`, a button that waits
+/// ([`crate::GridButton::waits`]) is greyed and reports no click. `id_salt` keeps the scroll
+/// position and the window apart from another grid's. Returns what the member asked for: a
+/// folder opened, the help at a finding's code, an ID typed into a row's cell, a row's button.
 pub fn show(
     ui: &mut egui::Ui,
     id_salt: impl egui::AsIdSalt,
@@ -125,7 +125,7 @@ pub fn show(
             let empty = ui.interact(view, id.with("empty"), Sense::click());
             let mut found = Found::default();
             let mut top = area.top() + rows_top;
-            for (index, row) in rows.iter().enumerate() {
+            for row in rows {
                 let height = row_height(row);
                 let span = egui::Rangef::new(top, top + height);
                 // A row out of view is skipped: a cup's hundred rows would otherwise give
@@ -135,7 +135,9 @@ pub fn show(
                         ui,
                         layout: &layout,
                         left,
-                        id: id.with(index),
+                        // Not from the row's place: a label's open menu would pass to the row a
+                        // new check puts in that place, and act on that row's export.
+                        id: id.with(&row.key),
                         off: row.off,
                         checking: checking.reads(&row.key),
                         running,
@@ -144,7 +146,9 @@ pub fn show(
                         saw_sweep: false,
                     };
                     let answer = grid.row(row, top, &mut |place, response| {
-                        found.record(detail, &row.key, place, response);
+                        let menu_open =
+                            place == Place::Label && (sources.label_menu)(row, response);
+                        found.record(detail, &row.key, place, response, menu_open);
                     });
                     sweeping |= grid.saw_sweep;
                     match answer {

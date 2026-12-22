@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn only_the_rows_in_view_are_drawn() {
-    let rows = vec![team_row(); 200];
+    let rows = repeated(&team_row(), 200);
     let drawn = draw(&COLUMNS, &rows, false);
     let labels = drawn.all("/a/").len();
     assert!((1..40).contains(&labels), "{labels} labels drawn");
@@ -13,7 +13,7 @@ fn rows_taller_than_the_room_the_grid_has_overflow_it() {
     // The room's edges measured, never typed: the first row's top is the title
     // row's bottom, and a row's pitch is the next row's top less the first's. A
     // room of `room` pitches holds `room` rows exactly.
-    let mut tops = draw(&COLUMNS, &[team_row(), team_row()], false)
+    let mut tops = draw(&COLUMNS, &repeated(&team_row(), 2), false)
         .all("/a/")
         .iter()
         .map(egui::Rect::top)
@@ -23,7 +23,7 @@ fn rows_taller_than_the_room_the_grid_has_overflow_it() {
     for (count, room, overflows) in [(30, 20, true), (2, 20, false), (20, 20, false)] {
         let mut window = Headless::new();
         window.screen = vec2(1280.0, tops[0] + room as f32 * pitch);
-        let rows = vec![team_row(); count];
+        let rows = repeated(&team_row(), count);
         let (response, drawn) =
             window.frame_with(Vec::new(), |ui| plain(ui, &COLUMNS, &rows, false));
         assert_eq!(
@@ -78,6 +78,7 @@ fn grid_frame(
         let mut sources = Sources {
             catalog: &[],
             pictures: &mut |_| None,
+            label_menu: &mut |_, _| false,
         };
         show(
             ui,
@@ -93,7 +94,7 @@ fn grid_frame(
 
 #[test]
 fn the_title_row_stays_in_view_while_the_rows_scroll_under_it() {
-    let rows = vec![team_row(); 40];
+    let rows = repeated(&team_row(), 40);
     let mut window = scrolling();
     let mut grid = |events| window.frame(events, |ui| plain(ui, &COLUMNS, &rows, false));
     let drawn = grid(Vec::new());
@@ -109,7 +110,7 @@ fn the_title_row_stays_in_view_while_the_rows_scroll_under_it() {
 fn a_row_scrolled_half_above_the_view_is_still_drawn() {
     // A 300 scroll leaves the topmost line in view cut by its top: its span still
     // intersects the view, so exactly one drawn label's top is above it.
-    let rows = vec![team_row(); 40];
+    let rows = repeated(&team_row(), 40);
     let mut window = scrolling();
     let mut grid = |events| window.frame(events, |ui| plain(ui, &COLUMNS, &rows, false));
     grid(Vec::new());
@@ -128,7 +129,7 @@ fn a_row_scrolled_half_above_the_view_is_still_drawn() {
 // stays put over the rows.
 #[test]
 fn a_go_to_scrolls_the_cell_to_just_under_the_title_row() {
-    let rows = vec![team_row(); 40];
+    let rows = repeated(&team_row(), 40);
     let mut detail = Detail::default();
     let mut window = scrolling();
     let ctx = window.ctx.clone();
@@ -154,7 +155,7 @@ fn a_go_to_scrolls_the_cell_to_just_under_the_title_row() {
     );
 
     detail.go_to(CellKey {
-        row: "a Midcup Grid".to_owned(),
+        row: rows[0].key.clone(),
         place: Place::Position {
             line: 0,
             group: 0,
@@ -219,7 +220,7 @@ fn the_scroll_area_holds_exactly_the_content_the_rows_make() {
     // high and 1118 + the 42.25 Actions title + the 8 right margin = 1168.25
     // wide. A window 1000 by 600 is too small both ways, so the farthest the
     // scroll goes is the content less the window.
-    let rows = vec![team_row(); 40];
+    let rows = repeated(&team_row(), 40);
     let mut window = scrolling();
     window.screen = vec2(1000.0, 600.0);
     let mut grid = |events| window.frame(events, |ui| plain(ui, &COLUMNS, &rows, false));
@@ -234,7 +235,7 @@ fn the_last_row_scrolls_wholly_into_view_when_rows_have_a_gap() {
     // 40 rows of 28 with a 6 gap under each: the content is 26.65625 + 40 × 34
     // = 1386.65625 high, so the farthest the scroll goes is 786.65625 — reached
     // only when the gap counts toward the content's height.
-    let mut rows = vec![team_row(); 40];
+    let mut rows = repeated(&team_row(), 40);
     rows.last_mut().unwrap().label.text = "/last/".to_owned();
     let columns = Columns {
         row_gap: 6.0,

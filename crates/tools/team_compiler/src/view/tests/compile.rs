@@ -70,7 +70,10 @@ fn a_click_on_compile_is_reported_on_the_frame_of_the_release() {
             &mut detail,
         )
     });
-    assert!(matches!(clicked, Some(Intent::Compile(Mode::Normal))));
+    assert!(matches!(
+        clicked,
+        Some(Intent::Compile(Mode::Normal, exports)) if exports.is_empty()
+    ));
 }
 
 // TC-GUI-03

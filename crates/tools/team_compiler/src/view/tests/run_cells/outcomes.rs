@@ -397,8 +397,13 @@ fn the_outcomes_stay_through_the_check_the_run_s_end_starts_until_the_next_compi
             "the outcomes outlive a later check too"
         );
     }
-    tool.run_log
-        .start_compile(&ctx, crate::cli::Mode::Normal, Vec::new, &Arc::default());
+    tool.run_log.start_compile(
+        &ctx,
+        crate::cli::Mode::Normal,
+        &[],
+        Vec::new,
+        &Arc::default(),
+    );
     {
         let rows = tool.rows();
         assert_eq!(

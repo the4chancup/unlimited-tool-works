@@ -92,7 +92,7 @@ struct ShownRows {
 }
 
 /// The Compiler, as registered with the `studio` binary. Its window state is
-/// the run log — the `compile` the Compile button started, and its lines — the
+/// the run log — the `compile` a click or a launch started, and its lines — the
 /// grid's check and its rows, the grid's detail window, and the log panel's own
 /// view state.
 pub struct Tool {
@@ -170,9 +170,10 @@ impl Tool {
     /// ([`view::compile_state`]), the autorun is dropped, and the button's disabled tooltip
     /// says why.
     fn fire_autorun(&mut self, ctx: &ToolContext) {
-        let Autorun::Queued(asked) = self.autorun else {
+        let Autorun::Queued(asked) = &self.autorun else {
             return;
         };
+        let asked = asked.clone();
         self.autorun = Autorun::Idle;
         if let Asked::Compile { mode, .. } = asked {
             self.detail.mode = mode;
@@ -207,17 +208,21 @@ impl Tool {
     /// Asks the shell to restart the app as administrator, the new window starting with
     /// `asked`, which is kept for `restart_refused`.
     fn ask_restart(&mut self, ctx: &ToolContext, asked: Asked) {
+        ctx.restart_elevated(TOOL_ID, cli::gui_args(&asked));
         self.asked = Some(asked);
-        ctx.restart_elevated(TOOL_ID, cli::gui_args(asked));
     }
 
     /// Starts `asked` in this window with the rights it has.
     fn start(&mut self, ctx: &ToolContext, asked: Asked) {
         match asked {
-            Asked::Compile { mode, quick } => {
+            Asked::Compile {
+                mode,
+                quick,
+                exports,
+            } => {
                 let made_sizes = self.live_check.made_sizes();
                 self.run_log
-                    .start_compile(ctx, mode, self.running, made_sizes);
+                    .start_compile(ctx, mode, &exports, self.running, made_sizes);
                 if quick {
                     self.autorun = Autorun::Running;
                 }
@@ -519,11 +524,18 @@ fn check_settings(ctx: &ToolContext) -> (CommonSettings, toml::Table) {
 /// Something the window does that may need administrator rights: what a click or a compile's
 /// end asks for, and what a `UTW --gui compiler` launch starts its window with. A restart as
 /// administrator carries it to the new window as that launch's arguments ([`cli::gui_args`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Asked {
-    /// A compile in this mode; `quick` when it is `quick_compile.bat`'s, whose window may
-    /// close at its end.
-    Compile { mode: cli::Mode, quick: bool },
+    /// A compile.
+    Compile {
+        /// The output mode it compiles in.
+        mode: cli::Mode,
+        /// Set when it is `quick_compile.bat`'s, whose window may close at its end.
+        quick: bool,
+        /// The exports it compiles, as `--export` names them: empty for every export of the
+        /// exports folder.
+        exports: Vec<PathBuf>,
+    },
     /// The Upgrade DpFileList button's click.
     Upgrade,
     /// The start of this version's game.
@@ -531,7 +543,7 @@ enum Asked {
 }
 
 /// Where what a `UTW --gui compiler` launch asked for stands.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Autorun {
     /// No launch asked for anything, or it was carried out or dropped.
     Idle,
@@ -644,9 +656,9 @@ impl StudioTool for Tool {
         studio_core::icons::TEAM_COMPILER
     }
 
-    /// The window; the first time it is shown, it starts the grid's check. A click on Compile
-    /// or Upgrade DpFileList goes through `ask_or_start`, which may ask for a restart as
-    /// administrator in place of starting anything.
+    /// The window; the first time it is shown, it starts the grid's check. A click on Compile,
+    /// a row's Compile only this export or Upgrade DpFileList goes through `ask_or_start`, which
+    /// may ask for a restart as administrator in place of starting anything.
     fn view(&mut self, ui: &mut egui::Ui, ctx: &ToolContext) {
         if !self.run_log.is_running() {
             self.recheck_settings(ctx);
@@ -669,9 +681,14 @@ impl StudioTool for Tool {
             checking,
             &mut self.detail,
         ) {
-            Some(Intent::Compile(mode)) => {
-                self.ask_or_start(ctx, Asked::Compile { mode, quick: false })
-            }
+            Some(Intent::Compile(mode, exports)) => self.ask_or_start(
+                ctx,
+                Asked::Compile {
+                    mode,
+                    quick: false,
+                    exports,
+                },
+            ),
             Some(Intent::Cancel) => self.run_log.cancel(),
             Some(Intent::LaunchPes) => {
                 self.launch_pes(ctx, &Game::of(ctx), false);
@@ -795,10 +812,10 @@ impl StudioTool for Tool {
                 .collect();
             self.running_read = Some(now);
         }
-        if let Autorun::Queued(asked @ Asked::Game(version)) = self.autorun {
+        if let Autorun::Queued(Asked::Game(version)) = self.autorun {
             self.autorun = Autorun::Idle;
             if !self.detail.running_versions.contains(&version) {
-                self.start(ctx, asked);
+                self.start(ctx, Asked::Game(version));
             }
         }
         let compiling = self.run_log.is_running();

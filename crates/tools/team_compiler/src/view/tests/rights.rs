@@ -21,7 +21,7 @@ const NOT_FOUND: i32 = 2;
 
 /// What the tool asked of the shell since the last read of `requests`: the arguments of each
 /// restart as administrator, and whether the window's close.
-fn shell_asks(requests: &Receiver<ShellRequest>) -> (Vec<String>, bool) {
+pub(super) fn shell_asks(requests: &Receiver<ShellRequest>) -> (Vec<String>, bool) {
     let mut restarts = Vec::new();
     let mut closes = false;
     for request in requests.try_iter() {
@@ -39,7 +39,7 @@ fn shell_asks(requests: &Receiver<ShellRequest>) -> (Vec<String>, bool) {
 }
 
 /// `tool`'s run in flight ticked to its end, and the check after it.
-fn run_to_end(tool: &mut Tool, ctx: &ToolContext) {
+pub(super) fn run_to_end(tool: &mut Tool, ctx: &ToolContext) {
     poll_until_done(|| {
         tool.tick(ctx);
         tool.run_log.is_running()
@@ -183,8 +183,31 @@ fn a_refused_restart_starts_the_normal_compile_alone_and_nothing_while_a_tool_ho
 
 #[test]
 fn what_was_asked_comes_back_from_its_own_arguments() {
-    let compile = |mode, quick| Asked::Compile { mode, quick };
+    let compile_of = |mode, quick, exports: &[&str]| Asked::Compile {
+        mode,
+        quick,
+        exports: exports.iter().map(PathBuf::from).collect(),
+    };
+    let compile = |mode, quick| compile_of(mode, quick, &[]);
+    let one = ["E:/PES cup/co Midcup Map"];
+    let two = ["E:/PES cup/co Midcup Map", "E:/exports/egg.zip"];
     for (asked, spelled) in [
+        (
+            compile_of(Mode::Normal, false, &one),
+            "resume compile --export E:/PES cup/co Midcup Map",
+        ),
+        (
+            compile_of(Mode::Normal, false, &two),
+            "resume compile --export E:/PES cup/co Midcup Map --export E:/exports/egg.zip",
+        ),
+        (
+            compile_of(Mode::Sideload, false, &one),
+            "resume sideload --export E:/PES cup/co Midcup Map",
+        ),
+        (
+            compile_of(Mode::Sideload, false, &two),
+            "resume sideload --export E:/PES cup/co Midcup Map --export E:/exports/egg.zip",
+        ),
         (compile(Mode::Normal, true), "compile --mode normal"),
         (compile(Mode::Sideload, true), "compile --mode sideload"),
         (compile(Mode::Test, true), "compile --mode test"),
@@ -200,11 +223,17 @@ fn what_was_asked_comes_back_from_its_own_arguments() {
             "resume launch-pes --pes-version 21",
         ),
     ] {
-        let args = cli::gui_args(asked);
+        let args = cli::gui_args(&asked);
         let args: Vec<&str> = args.iter().map(|arg| arg.to_str().unwrap()).collect();
         assert_eq!(args.join(" "), spelled, "{asked:?}");
         assert_eq!(cli::gui_asked(&gui_matches(&args)).unwrap(), asked);
     }
+
+    // No quick compile has exports of its own. One that did is refused, not made one of all.
+    let args = cli::gui_args(&compile_of(Mode::Normal, true, &one));
+    let args: Vec<&str> = args.iter().map(|arg| arg.to_str().unwrap()).collect();
+    assert_eq!(args, ["compile", "--mode", "normal", "--export", one[0]]);
+    assert!(cli::gui_asked(&gui_matches(&args)).is_err());
 }
 
 // TC-GUI-38

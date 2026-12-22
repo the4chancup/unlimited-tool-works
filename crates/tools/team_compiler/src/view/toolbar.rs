@@ -47,23 +47,25 @@ pub(crate) struct Summary {
     pub(crate) with_warnings: usize,
 }
 
-/// `rows` summed up. A row is skipped when the check dropped its export whole: it has no cell past
+/// Whether a compile skips `row`'s export whole, the check having dropped it: it has no cell past
 /// its label (its listing was not parsed, or it shows a message in place of the cells), or one of
-/// its cells is blocked, as a disabled export's are under their grey. It then counts in no other
-/// way, since a Compile compiles none of it. A row the check has not read yet has no cell either,
-/// and counts among the exports alone. The others count by the colour each cell shows, its
-/// worst finding's (the draft's cell status): a row is with errors when its label or one of its
-/// cells shows an Error or a Fatal, and with warnings when one shows a Warning, so a row can count
-/// in both. A cell holding both an Error and a Warning shows the Error alone, and counts only
-/// there.
+/// its cells is blocked, as a disabled export's are under their grey. A row the check has not read
+/// yet has no cell either, and is not skipped.
+pub(super) fn skipped(row: &Row) -> bool {
+    row.label.state != CellState::Unchecked
+        && (cells(row).nth(1).is_none()
+            || cells(row)
+                .skip(1)
+                .any(|cell| cell.state == CellState::Blocked))
+}
+
+/// `rows` summed up. A row that is [`skipped`] counts in no other way, since a Compile compiles
+/// none of it. A row the check has not read yet counts among the exports alone. The others count
+/// by the colour each cell shows, its worst finding's (the draft's cell status): a row is with
+/// errors when its label or one of its cells shows an Error or a Fatal, and with warnings when
+/// one shows a Warning, so a row can count in both. A cell holding both an Error and a Warning
+/// shows the Error alone, and counts only there.
 pub(crate) fn summary(rows: &[Row]) -> Summary {
-    let skipped = |row: &&Row| {
-        row.label.state != CellState::Unchecked
-            && (cells(row).nth(1).is_none()
-                || cells(row)
-                    .skip(1)
-                    .any(|cell| cell.state == CellState::Blocked))
-    };
     let having = |wanted: fn(Severity) -> bool| {
         rows.iter()
             .filter(|row| !skipped(row))
@@ -80,7 +82,7 @@ pub(crate) fn summary(rows: &[Row]) -> Summary {
     };
     Summary {
         exports: rows.len(),
-        skipped: rows.iter().filter(skipped).count(),
+        skipped: rows.iter().filter(|row| skipped(row)).count(),
         with_errors: rows
             .iter()
             .filter(|row| !skipped(row))
@@ -205,8 +207,9 @@ pub(crate) enum CompileState {
 }
 
 /// The Compile button's main part in `mode`, from `log` and `served` (whether a
-/// sideloading runtime exists for the selected PES version): what the toolbar draws, and
-/// what a `--gui` launch's compile checks before it starts as a click would.
+/// sideloading runtime exists for the selected PES version): what the toolbar draws, what
+/// greys a row's Compile only this export, and what a `--gui` launch's compile checks before
+/// it starts as a click would.
 pub(crate) fn compile_state(log: &RunLog, mode: Mode, served: bool) -> CompileState {
     if log.can_cancel() {
         return CompileState::Cancel;
@@ -374,7 +377,7 @@ pub(crate) fn show(
                     intent = Some(match state {
                         CompileState::Cancel => Intent::Cancel,
                         CompileState::Enabled | CompileState::Running | CompileState::Off(_) => {
-                            Intent::Compile(*mode)
+                            Intent::Compile(*mode, Vec::new())
                         }
                     });
                 }

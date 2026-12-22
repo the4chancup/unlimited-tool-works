@@ -21,13 +21,15 @@ use export_grid::{
 };
 use pes_version::PesVersion;
 use studio_core::widgets::{
-    RunClose, add_enabled_ui, combo_item, combo_width, context_menu, edge_to_edge, lock_selection,
+    RunClose, add_enabled, add_enabled_ui, combo_item, combo_width, context_menu, edge_to_edge,
+    lock_selection,
 };
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
 
-use crate::cli::Mode;
+use crate::cli::{Mode, sideload_served};
 use crate::gui_run::RunLog;
 use crate::messages::{self, TOOL_ID};
+use crate::row_actions::export_path;
 use crate::view::pictures::Pictures;
 
 pub(crate) use settings_form::SettingsForm;
@@ -38,8 +40,10 @@ use upgrade_dpfl::Outcome;
 /// A click's ask of the tool, reported for it to act on: the view is render-only, so a
 /// click never starts a run itself.
 pub(crate) enum Intent {
-    /// Compile in `Mode`: the split button's main part, labelled by the same mode.
-    Compile(Mode),
+    /// Compile the exports at these paths in `Mode`, with none every export of the exports
+    /// folder. The split button's main part gives none, and is labelled by the same mode;
+    /// Compile only this export, in the menu of a row's label, gives that row's.
+    Compile(Mode, Vec<PathBuf>),
     /// Cancel: the split button's main part while a compile runs, or the close prompt's
     /// Cancel and close.
     Cancel,
@@ -154,9 +158,9 @@ pub(crate) struct GridDetail {
     catalog: Vec<CatalogRow>,
     pictures: Pictures,
     log_start_decided: bool,
-    /// The output mode the Compile button's main part runs and reads: `Normal` until the
-    /// arrow's menu or a `--gui` launch's compile picks another, never written to the
-    /// settings.
+    /// The output mode the Compile button's main part reads, and that it and a row's Compile
+    /// only this export run: `Normal` until the arrow's menu or a `--gui` launch's compile
+    /// picks another, never written to the settings.
     pub(crate) mode: Mode,
     /// The Upgrade DpFileList dialog's state while it is open: the preview it was
     /// opened on and the member's delete ticks.
@@ -183,7 +187,7 @@ pub(crate) struct GridDetail {
     /// The rows' order the Sort control picked, for the session.
     pub(crate) sort: sort::Sort,
     /// Opens a cell's folder in the file manager after a double-click on the cell, or a
-    /// click on Open folder in its window or in a log line's menu. It is
+    /// click on Open folder in its window, in a row's label's menu or in a log line's. It is
     /// [`open_in_file_manager`]; a test replaces it with a recorder, since a test cannot
     /// open the file manager.
     file_manager: Box<dyn FnMut(&Open)>,
@@ -222,7 +226,8 @@ impl GridDetail {
 
 /// Shows the window over `rows`, the grid's check's, those of `checking` drawn as being checked,
 /// with `detail`'s windows over the grid; the `Intent` a click asked for this frame, when
-/// one was. A folder the grid or a log line's menu asks for opens in the file manager. At
+/// one was. A right-click on a row's label opens a menu: Compile only this export, and Open
+/// folder. A folder the grid, that menu or a log line's asks for opens in the file manager. At
 /// the first frame with rows the log is collapsed if, open, it left the grid too little
 /// room to show them all; after that only the member opens and closes it.
 pub(crate) fn show(
@@ -328,9 +333,25 @@ pub(crate) fn show(
     let egui_ctx = ui.ctx().clone();
     detail.pictures.receive(&egui_ctx);
     let pictures = &mut detail.pictures;
+    let mode = detail.mode;
+    let state = compile_state(log, mode, sideload_served(ctx.common().pes_version));
     let mut sources = Sources {
         catalog: &detail.catalog,
         pictures: &mut |file: &PictureFile| pictures.texture(&egui_ctx, file),
+        label_menu: &mut |row: &Row, label: &egui::Response| {
+            let menu = context_menu(label, |ui| {
+                if compile_only_button(ui, row, state).clicked() {
+                    intent = export_path(rows, &row.key)
+                        .map(|path| Intent::Compile(mode, vec![path.to_owned()]));
+                    ui.close();
+                }
+                if open_folder_button(ui, row.label.open.as_ref()).clicked() {
+                    chosen = row.label.open.clone();
+                    ui.close();
+                }
+            });
+            menu.is_some()
+        },
     };
     let grid = export_grid::show(
         ui,
@@ -391,6 +412,18 @@ pub(crate) fn show(
         ui.ctx().request_repaint_after(Duration::from_millis(100));
     }
     intent
+}
+
+/// The entry of `row`'s label's menu that compiles its export alone. It is greyed when a compile
+/// skips the export whole ([`toolbar::skipped`]), and whenever the Compile button, whose state is
+/// `state`, would not start a compile. A disabled button's tooltip is the entry's too.
+fn compile_only_button(ui: &mut egui::Ui, row: &Row, state: CompileState) -> egui::Response {
+    let enabled = state == CompileState::Enabled && !toolbar::skipped(row);
+    let entry = add_enabled(ui, enabled, egui::Button::new("Compile only this export"));
+    match state {
+        CompileState::Off(tip) => entry.on_disabled_hover_text(tip),
+        CompileState::Enabled | CompileState::Cancel | CompileState::Running => entry,
+    }
 }
 
 /// The line between two groups of the legend's controls (the draft's `.tc-modes .sep-v`):
