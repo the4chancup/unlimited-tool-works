@@ -144,10 +144,10 @@ pub(crate) fn team_menu(ui: &mut egui::Ui, view: &mut SaveView) {
     });
 }
 
-/// The disabled hover of the Player menu's one-player entries under a
-/// group — the FPC entry and the two Generate items, which act on the
-/// selected player alone.
-const ONE_PLAYER_TIP: &str = "Acts on one player: select one row";
+/// The disabled hover of the menus' one-player entries under a group: the
+/// Player menu's FPC entry and two Generate items, which act on the
+/// selected player alone, and the Edit menu's Copy.
+pub(super) const ONE_PLAYER_TIP: &str = "Acts on one player: select one row";
 
 /// The Player menu button (the draft's `playerMenu`): the Set all stats and
 /// Bump all stats dialogs, the one FPC entry (its Ctrl+I drawn beside, its

@@ -2274,6 +2274,12 @@ fn under_a_group_a_player_rows_ctrl_c_copies_nothing() {
         !menu_item(&nodes, "Paste").is_disabled(),
         "the row stays a target: Paste enabled"
     );
+    let copy = centre(menu_item(&nodes, "Copy"));
+    assert_eq!(
+        tooltip_containing(&mut window, &mut view, copy, "one player"),
+        Some("Acts on one player: select one row".to_owned()),
+        "the dead Copy's hover says why"
+    );
 
     view.group.clear();
     assert!(
