@@ -68,7 +68,7 @@ each line saying what it waits on.
   (`s2autorunfix`), and Astra's round is ruled, ending its reviews (`A1autorun`), its fixes made
   (`a1autorunfix`). Astra's round over the Squad screen's cells selected apart is
   ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop's first round ruled (`S1a1sqsparsefix`), one on a
-  real input, its fixes merged (`s1a1sqsparsefixfix`) and a second round owed. Astra's round over the settings section is
+  real input, its fixes merged (`s1a1sqsparsefixfix`) and the second round running (`S2a1sqsparsefix`). Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The fixes of the third round over a compile's outcomes on the grid (`S3runcells`) are merged
   (`s3runcellsfix`): a player whose folder was added after the last check gets his outcome in his own
@@ -117,8 +117,8 @@ each line saying what it waits on.
   control is merged too (`sizes3`) and seen in the built window, as are the VRAM sizes and the
   Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
   with a real input, their fixes are merged (`s1sizesfix`), and the second round (`S2sizes`) ended the loop.
-  Its fixes are merged (`s2sizesfix`), and so are those of Neon's first round (`n1sizesfix`); it owes a
-  second one (`N2sizes`), which waits for a free Devin session.
+  Its fixes are merged (`s2sizesfix`), and so are those of Neon's first round (`n1sizesfix`); its
+  second one is running (`N2sizes`).
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
@@ -126,13 +126,14 @@ each line saying what it waits on.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
-  watches its own folder too (`euwatch`), its SWE-2 round ruled and the fixes merged (`s1euwatchfix`). Each
+  watches its own folder too (`euwatch`), its SWE-2 round ruled and the fixes merged (`s1euwatchfix`), and Neon's
+  round over that whole window is briefed (`N1euview`). Each
   export's row is handed over as its team is checked (`rowbyrow`), merged. The others' SWE-2 rounds are queued.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
   (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged with
   main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first ruled and its
-  fixes on the branch, the second briefed. The compile's early look at the savefile (`heldsave`) is merged with main on its branch, and
+  fixes on the branch, the other six briefed. The compile's early look at the savefile (`heldsave`) is merged with main on its branch, and
   its Neon round briefed.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
@@ -1574,8 +1575,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          versions red: a row that asks about its team's ID keeps its place under the sort, where Largest player sent it to
          the bottom of the grid; a portrait in a picture format counts as DXT5 in VRAM, as the compile makes it; three
          outcomes no test saw
-       - [/] **N2sizes** [after n1sizesfix] Neon's second round, over those fixes and the surface again, briefed in
-         `4cc-studio-temp/review_s2sizes` (`.tmp/n2sizes.md`); it waits for a free Devin session since 2026-12-22 11:38
+       - [~] **N2sizes** [after n1sizesfix] Neon's second round, over those fixes and the surface again, in
+         `4cc-studio-temp/review_s2sizes` (`.tmp/n2sizes.md`), running since 2026-12-22 12:05
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total, which leaves a disabled export out as the draft does
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -3026,8 +3027,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 lead's review found the scroll test's second half passing on an undo that always scrolls, since
                 the active cell was in view: it is scrolled out first now. It also removed a key check egui makes
                 redundant, and three copied scenes
-              - [ ] **S2a1sqsparsefix** the loop's second round, in two parts, briefed and in the review queue
-                (`4cc-studio-temp/review_s2runpes/.tmp/S2a1sqsparsefix_a.md`, `_b.md`), then Astra's second
+              - [~] **S2a1sqsparsefix** the loop's second round, in two parts, the first running since
+                2026-12-22 12:00, the second in the review queue (`4cc-studio-temp/review_s2runpes/.tmp/S2a1sqsparsefix_a.md`, `_b.md`), then Astra's second
                 round (`A2sqsparse`)
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
               (questions.html `sq-sort-apart`); the build keeps each cell's column until then
@@ -10582,13 +10583,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       plans and writes: the two parts a merge conflict names, the stage of a
       failed conversion, the referees' marker (`plan/`, `output/writer.rs`, `paths.rs`, the rest of `processing/`, and
       the merges of `fmdl` and `pes_model`)
-    - [ ] **N1fvariants** (Tier 2) a texture set with no file for one of the kits (`kit_variants.rs` and its callers)
-    - [ ] **N1fcheck** (Tier 2) the Compiler's check: collars across exports, the installed kits, a kit's missing
+    - [/] **N1fvariants** (Tier 2, briefed in the same worktree, `.tmp/n1fvariants.md`; it starts after `N1euview`) a texture
+      set with no file for one of the kits (`kit_variants.rs` and its callers)
+    - [/] **N1fcheck** (Tier 2, briefed 2026-12-22 as the four after it are, in `4cc-studio-temp/review_n2runcells/.tmp/`,
+      each file named after its round; they run one at a time in this order) the Compiler's check: collars across exports, the installed kits, a kit's missing
       colours, an enlarged logo, shared folders that conflict (`deep/`, `validation.rs`, `check.rs`, `check/live/`)
-    - [ ] **N1fexports** (Tier 2) `aesthetics_export`'s findings: the nearest name, and what is needed to fix each
-    - [ ] **N1fphrase** (Tier 2) what a finding's line says was left out, in the two windows, the logs and the parity
+    - [/] **N1fexports** (Tier 2) `aesthetics_export`'s findings: the nearest name, and what is needed to fix each
+    - [/] **N1fphrase** (Tier 2) what a finding's line says was left out, in the two windows, the logs and the parity
       scripts
-    - [ ] **N1fheld** (Tier 1 for the imported shirt number, Tier 2 for the rest) the four squad branches: the shirt
+    - [/] **N1fheld** (Tier 1 for the imported shirt number, Tier 2 for the rest) the four squad branches: the shirt
       number, the first run's PES version, the Ruleset editor's undo, the player `check-aatf` names
   - [/] **A1findings** [after findsync] its open rounds are `findsync`'s Neon rounds since 2026-12-22. `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `7dbd38e31` to
     `7715f74e2` but `4dc549ffc`), `collars` (`ed0109941`, `0ed696aec`, `88fa85aab`), `kitconfigs` (`e5d8a9035`,
@@ -10963,9 +10966,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 on its wrong version. Seen in a built window (`.tmp/lead/euviewrelook/b_empty2.png`, the
                 `look_grid` build with the fix applied): the first line's centre 44 under the frame's top and the
                 lines 27 apart, as the draft's 44 and 26 to 28. Its review rides with `S1euviewlookfix`
-      - [ ] **N1euview** [after S1euwatch] the surface's one paid round (Tier 2), on Neon (`NEON/reroute`), over `share`
-        with `view` and both loops' closing fixes, and over `euwatch`, which changes the same view. It was
-        `A1euview` in Astra's queue; its brief is still to write
+      - [/] **N1euview** [after S1euwatch] Neon's round over the window from its list of old exports to a run's end (Tier 2):
+        `share` with `view` and both loops' closing fixes, and `euwatch`. Briefed 2026-12-22 over main's code in
+        `4cc-studio-temp/review_s2euviewview` (`.tmp/n1euview.md`); it starts after `N1fcompile`. The grid's cells, the
+        detail windows and the strip's counts are left to their own rounds
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
