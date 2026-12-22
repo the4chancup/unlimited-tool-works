@@ -166,8 +166,8 @@ impl RunEvents {
         );
     }
 
-    /// The run ended after compiling (`Complete`): `written`, the entries put in place (the
-    /// output folder, or the game's `download/` when the run deploys) and their bytes, the
+    /// The run ended after compiling (`Complete`): `written`, what it put in place (the
+    /// entries of its CPKs or, in the loose-file modes, its files) and their bytes, the
     /// counts the findings kept, and `success` when nothing error-level was reported.
     pub(crate) fn complete(&self, written: OutputCounts) {
         self.emit(

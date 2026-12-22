@@ -6,7 +6,7 @@ use std::path::Path;
 
 use crate::bins::install_names;
 use crate::common::Sandbox;
-use crate::compile::{cpk_entries, pes_settings, pes21_settings};
+use crate::compile::{cpk_entries, pes_settings, pes21_settings, stages};
 use crate::compile_exports::TEAM_COLOR;
 use crate::deploy::tracer_copy;
 use crate::referees::{REFS, REFS_CPK, write_ref_a};
@@ -125,6 +125,19 @@ fn sideload_writes_what_the_cpk_holds_as_loose_files_replacing_livecpk() {
         .map(|(path, _)| path);
     assert_eq!(first_difference, None, "the first entry whose bytes differ");
     assert_eq!(written[TEAM_COLOR], TEAM_COLOR_OVERRIDE);
+    // The run's end counts the files of the tree, and no stage packs a CPK.
+    let complete = run.complete();
+    assert_eq!(
+        (complete.files_written, complete.bytes_written),
+        (
+            written.len(),
+            written.values().map(|bytes| bytes.len() as u64).sum()
+        )
+    );
+    assert_eq!(
+        stages(&run),
+        ["stage Processing", "stage Updating the save"]
+    );
     // The same findings as the normal run's, `overrides_active` and `duplicate_path` among them.
     let normal_root = normal.root.display().to_string();
     let root = sandbox.root.display().to_string();

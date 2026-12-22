@@ -2246,7 +2246,9 @@ ST-CLI-03   GIVEN the tracer export; then a Midcup export whose player folders A
                  skips it with no error; without C, 2 and 2; GIVEN a team export, a refs export
                  and an override THEN the summary counts both CPKs' entries, the override's among
                  them; GIVEN the test mode THEN no Packing the CPKs, and the summary counts the
-                 files under test_output; GIVEN a deploying compile with a save THEN Updating the
+                 files under test_output; GIVEN the sideload mode THEN no Packing the CPKs
+                 either, Updating the save as when it deploys, and the summary counts the files
+                 under livecpk; GIVEN a deploying compile with a save THEN Updating the
                  save before the savefile step's finding
 ```
 

@@ -982,6 +982,14 @@ fn a_compile_reports_progress_per_task_and_ends_with_one_complete_holding_the_co
     );
 }
 
+/// The stages `run` reported, in order: `strip_events`' `stage <stage>` lines.
+pub(crate) fn stages(run: &Run) -> Vec<String> {
+    strip_events(run)
+        .into_iter()
+        .filter(|event| event.starts_with("stage "))
+        .collect()
+}
+
 /// What the run strip reads of `run`'s events, in order, one line each: `stage <stage>`,
 /// `progress <processed>`, `metrics <files> <bytes> <memory>` and `complete`; a finding is
 /// `message <code>`, a task's `FolderStatus` is left out (the run strip never reads it), any
