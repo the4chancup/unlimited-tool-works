@@ -211,7 +211,10 @@ TC-GUI-04  GIVEN an exports folder holding a plain-folder export with players 01
                 released after it; GIVEN the .7z holds a players.txt THEN its row stays in the
                 Checking colours until its deep check; WHEN every export is checked again THEN
                 the cells the .7z's deep check gave stay, in the Checking colours, until the next
-                one ends; GIVEN a Midcup export with a full-body player, whose team has
+                one ends; GIVEN the .7z's team is not on the teams list THEN its label shows
+                team_name_unknown and its other cells are blocked before its deep check; GIVEN a
+                disabled .7z beside another THEN its row does not wait for the other's deep
+                check; GIVEN a Midcup export with a full-body player, whose team has
                 a kit that the installed CPKs hold no config for THEN its row shows the Warning
                 kit_config_fpc_unpatched
 TC-GUI-05  GIVEN the view open on an exports folder

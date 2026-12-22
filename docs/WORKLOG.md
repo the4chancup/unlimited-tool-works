@@ -1384,7 +1384,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          first time. An archive with a roster file still gets its cells from its deep check alone; none of the real
          exports at hand holds one. The sidekick's twenty wrong versions red, and the lead's three
          (`4cc-studio-temp/sk_n1n1cicfix/.tmp/perturb_shallow.log`); the full checks passed (`.tmp/lead/verify_shallow.log`)
-         - [ ] **S1shallow** its SWE-2 loop's first round (Tier 2)
+         - [ ] **S1shallow** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
+           `4cc-studio-temp/review_shallow` (don't move it)
          - [ ] **A1shallow** [after S1shallow] Astra's one round (Tier 2)
          - [ ] **shallowlook** the blue cells turning purple in the built window, on real exports packed as `.7z`; in one
            build with `pickcolumnlook`
