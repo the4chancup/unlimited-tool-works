@@ -2541,7 +2541,9 @@ TC-REF-08  GIVEN a refs export with no ref_marker.dds, or one that texture_codec
                 marker texture (the template's kit textures, or on PES 17 its prop texture, at
                 their paths), its kit
                 configs keep the template's collar, and on PES 21 the team CPK's
-                UniformParameter.bin entries of their names equal them
+                UniformParameter.bin entries of their names equal them; WHEN it is checked
+                instead THEN check gives texture_codec_unsupported on a ref_marker.dds in a
+                format the compiler cannot read, and exits with 1
 TC-REF-09  GIVEN TC-REF-01's refs export
            WHEN the root is compiled for PES 17
            THEN the referee CPK holds common/character0/model/character/face/real/referee001.cpk,
