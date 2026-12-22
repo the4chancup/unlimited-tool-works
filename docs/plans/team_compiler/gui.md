@@ -320,8 +320,12 @@ second click would act on a name or a marker already gone.
   export can be dropped here. A folder, `.zip` or `.7z` dropped anywhere on the grid is copied
   into the exports folder (refused, naming it, when that name exists) and checked like any new
   export; the drop works on a filled grid too.
-- **Compile one export, or a chosen few.** A row's context menu has **Compile only this
-  export**, the CLI's `--export` from the grid, in the current output mode.
+- **Compile one export, or a chosen few.** A right-click on a row's label opens a menu
+  with **Open folder** and **Compile only this export**, which is the CLI's `--export` from the
+  grid, in the current output mode. The compile is greyed on a row whose export a compile skips
+  whole, while a run is in flight, and while the Compile button is disabled, with that button's
+  tooltip. When it first has to restart the app as administrator, the new window compiles that
+  export alone too: compiling them all would install what the member did not ask for.
 
   A **compile column** of checkboxes at the start of each row, ticked by default, picks the
   exports the next Compile takes. It is this run's selection only: it is written nowhere, and

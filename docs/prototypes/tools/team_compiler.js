@@ -766,15 +766,19 @@ function gridRow(r) {
 const playerSlot = (r, n) => h("td", { class: "tc-slot" },
   r.players[n] ? cellEl(r, r.players[n], pad(n), `${r.name} ${pad(n)}`, "player") : null);
 
-// A row's context menu: the CLI's --export from the grid.
+// A row's context menu, on its label: the CLI's --export from the grid, off with the
+// Compile button. The open menu ends the label's pending hover, as a log line's does.
 function rowMenu(e, r) {
   closeMenus();
+  clearTimeout(hoverTimer);
   const [left, top] = inWin(e.clientX, e.clientY);
-  const item = (text, fn, disabled) => h("button", { disabled,
+  const item = (text, fn, disabled, title) => h("button", { disabled, title,
     onclick: ev => { ev.stopPropagation(); closeMenus(); fn(); } }, text);
+  const off = compileOff();
   document.getElementById("win").append(h("div", { class: "menu", style: `left:${left}px; top:${top}px` },
-    item("Compile only this export", () => compile([r.key]), !eligible(r) || !!S.run),
-    item("Open folder", () => openFolder(r.display))));
+    item("Compile only this export", () => compile([r.key]), !eligible(r) || !!S.run || !!off, off),
+    item("Open folder", () => openFolder(r.display), false,
+      r.archive ? "Opens the folder holding this archive" : undefined)));
 }
 // A log line's context menu: Open folder for the cell the line acts for, the
 // folder its window's button opens. A line acting for no cell has no menu.
@@ -1154,26 +1158,32 @@ function summary() {
   }
   return parts.flatMap((p, i) => i ? [" · ", p] : [p]);
 }
+const sideloadUnserved = () => ["2015", "2016"].includes(shellPesVersion());
+// Why a compile in the picked mode is not offered, with no run in flight; undefined when it is.
+function compileOff() {
+  if (S.run) return undefined;
+  // An outdated list stops a compile that installs at its preflight, so that
+  // compile is not offered until the list is upgraded; sideloading and test
+  // mode install no CPK and stay usable.
+  if (S.mode === "normal" && D.dpfl === "outdated")
+    return "The game's DpFileList.bin does not list this compile's CPK, so the game would not load it. Upgrade DpFileList first";
+  // A sideload mode picked on PES 2017-2021 stays picked when the sidebar moves to 2015 or
+  // 2016, where no runtime serves it.
+  if (S.mode === "sideload" && sideloadUnserved())
+    return "No runtime serves sideloaded files on PES 2015 and 2016";
+  return undefined;
+}
 function toolbar() {
   const run = S.run;
   const sum = summary();
   const strip = run
     ? `${run.stage} · ${mmss(run.elapsed)} · ${run.files} files written (${Math.round(run.mb)} MB) · ${run.memory} MB of system memory in use`
     : S.last && sum.length ? [S.last, "  —  ", ...sum] : S.last || sum;
-  const sideloadOff = ["2015", "2016"].includes(shellPesVersion());
-  // An outdated list stops a compile that installs at its preflight, so that
-  // compile is not offered until the list is upgraded; sideloading and test
-  // mode install no CPK and stay usable.
-  // A sideload mode picked on PES 2017-2021 stays picked when the sidebar moves to 2015 or
-  // 2016, where no runtime serves it.
-  const blocked = !run && S.mode === "normal" && D.dpfl === "outdated";
-  const unserved = !run && S.mode === "sideload" && sideloadOff;
+  const off = compileOff();
   const main = button(run ? "Cancel" : MODES[S.mode], run ? cancelRun : () => compile(),
-    { disabled: blocked || unserved,
-      title: blocked ? "The game's DpFileList.bin does not list this compile's CPK, so the game would not load it. Upgrade DpFileList first"
-        : unserved ? "No runtime serves sideloaded files on PES 2015 and 2016" : undefined });
+    { disabled: !!off, title: off });
   main.id = "compile-btn";
-  const arrow = button("⏷", e => { e.stopPropagation(); modeMenu(e.currentTarget, sideloadOff); },
+  const arrow = button("⏷", e => { e.stopPropagation(); modeMenu(e.currentTarget, sideloadUnserved()); },
     { disabled: !!run, title: "The output modes" });
   return h("div", { class: "tc-bar", "data-panel": "run" },
     h("span", { class: "strip mono", id: "compile-progress" }, strip),
