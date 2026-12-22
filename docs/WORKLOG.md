@@ -150,7 +150,7 @@ each line saying what it waits on.
   loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`), and Neon's round ruled, ending its reviews (`N1runpes`), its fixes merged (`n1runpesfix`). The app
   restarting as administrator when a click needs the rights
   (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`). Its real permission
-  prompt waits for the maintainer, who has a card for it, and its SWE-2 round runs (`S1relaunch`), one of its three
+  prompt waits for the maintainer, who has a card for it, and its SWE-2 round runs (`S1relaunch`), two of its three
   parts ruled.
 - The whole-crate mutation runs never answered (`UNTRIAGED`): twenty crates' survivors are answered
   (`untriaged1`, `untriaged2`, `untriaged3`), and the last five crates' wait for the maintainer to say when.
@@ -1701,9 +1701,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            spec's sentence on the game's start. Its full checks passed (`.tmp/lead/relaunchuse_verify.log`)
          - [~] **S1relaunch** the restart's SWE-2 loop, both slices together (Tier 2), then Astra's one round. Its
            first round runs in three parts (`4cc-studio-temp/review_n1n1cic/.tmp/S1relaunch_*.md`: the shell, the
-           Compiler's code, its tests). The shell's is ruled (`.tmp/lead/lowswe_rulings/S1relaunch_duck_rulings.md`): 2 of
-           10 accepted, none on a real input, a test's scene and the words on a sudo hint, to be fixed with the other
-           two's once those are ruled
+           Compiler's code, its tests). Two are ruled (`.tmp/lead/lowswe_rulings/S1relaunch_duck_rulings.md`), their fixes
+           to be made with the third's. The shell's: 2 of 10 accepted, none on a real input, a test's scene and the
+           words on a sudo hint. The Compiler's code: 1 of 11, on a real input: after a restart for a sideload compile
+           the button reads Compile until the first check ends, and a click on it then starts a normal compile
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
@@ -2969,12 +2970,25 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         the tasks page asking for the small changes they had in mind. Answered 2026-12-12, the card taken off the page;
         the four answers are the items below. A code map of what they touch, a SWE-2 Flash search, running since
         17:05 in `4cc-studio-temp/search_squadtry` (findings `.tmp/squadtry.findings.md` there)
-        - [/] **smooth** scrolling sideways is not smooth: find what the table draws each frame that it need not,
-          measured in the built window before and after. First figures 2026-12-22, a release build's frames with no window
-          (`4cc-studio-temp/look_grid`, the uncommitted test `squad_timing.rs`; log `.tmp_squad_timing.log`): at full screen the
-          view takes 4.4 ms at the least and 7.4 at the median, and egui's shapes 1 and 3.2, for 2195 shapes. Other builds
-          ran beside it, so it is to be run again on a quiet PC. Each visible cell is a label widget of its own, the first
-          thing to try drawing as plain text. `cellcopy`, which changed `grid.rs`, is merged, so its build can start
+        - [/] **smooth** scrolling sideways is not smooth. Drawing the table is not the cause: on a quiet PC it takes 2.4 ms
+          a frame at full screen, and egui's shapes 1.1. Two causes found 2026-12-22 (`4cc-studio-temp/look_grid`,
+          uncommitted: the measuring tests in `squad_timing.rs`, and a frame log in the shell). First, each scroll began
+          with one frame of 30 to 39 ms, more than two screen refreshes, spent in the accessibility tree that Windows
+          reads. Something on this PC asks every window for it, so it is on without a screen reader. The cells' ids were
+          counted from the first column drawn, so a column leaving the view renamed nearly all of the tree's 3,860 nodes.
+          Each cell now has an id of its own: a first version brought that frame to 13 to 15 ms, but let the table scroll
+          past its last row (a test caught it), so the corrected one is to be timed again. Second, the headings and the
+          group lines followed the scroll by fractions of a pixel and the cells by whole ones, so they shifted against
+          each other at most steps. Both are fixed on `sk/smooth` (`4cc-studio-temp/sk_squad_s3b`), uncommitted: 164 Squad
+          tests pass, and three wrong versions fail theirs (`.tmp/perturb_smooth3.log` there). Next: the full checks'
+          result (`.tmp/lead/verify_smooth.log`, started 16:05); the timing of the corrected version in the window with no
+          build running, since the first was taken beside one (`.tmp/lead/frame_spikes.py`, the app of `look_grid`
+          started with `UTW_FRAMES` naming `.tmp/lead/frames1.txt`); its figure in `.tmp/lead/msg_smooth.txt`, the
+          commit and the merge
+          - [ ] **smoothlook** the maintainer's own scroll, on their 4K monitor: a card on the tasks page once merged
+          - [ ] **S1smooth** its SWE-2 round (Tier 2, a view), once merged
+          - [ ] **scrollids** the same renaming looked for in the other tables that scroll, the Compiler's and the
+            upgrader's grid first
         - [x] **flicker** with the active cell at column 0, row 4, a click on column 4, row 0 showed column 4, row 4
           selected for one frame first: every row now paints the selection as the frame began. Built with `sparse`,
           one slice: SWE-2 Flash Medium from 2026-12-12 20:18 in `4cc-studio-temp/sk_sqsparse` (brief
@@ -11044,7 +11058,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [/] **upgradegreylook** in the built window: Upgrade greyed with each of its tooltips, and the upgrader's detail window
           with the lines spaced by `detailgaps`. Seen 2026-12-22 on main at `55424d03d` (`.tmp/lead/greylook/`): the three tooltips
           read as planned (`none_ready_01.png`, `waiting_02.png`, `no_save_02.png`), and a kit cell's window (`detail_kit.png`).
-          Left: that window beside the draft's
+          The look also showed the exports being read while one file in the folder was still being written, by a script of the lead's
+          that keeps its file readable. A copy made by Windows leaves no half upgrade there: nobody can open the file being copied
+          (`.tmp/lead/half_copy_probe.py`), and an upgrade that meets such a file ends in an Error and writes nothing
+          (`.tmp/lead/locked_file_upgrade.py`, run 2026-12-22 on a real export). Left: that window beside the draft's
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
