@@ -22,6 +22,7 @@ mod id_cell;
 mod kit_variants;
 mod made_sizes;
 mod messages;
+mod mip_levels;
 mod model_textures;
 mod mtl_search;
 mod output;

@@ -21226,6 +21226,10 @@ neither, now does both.
 Why: the maintainer's choice, from pictures of the two looks of each.
 Plan: plans/save_editor.md "The Squad screen" and its Appearance screen's layout edited.
 
+## 2026-12-05 — team_compiler, dds_convert — hand-made mip levels are resized with the suite's one resampler
+Decision: an image drawn for a texture's smaller levels is resized with `dds_convert::resize` (Lanczos3). This replaces the Triangle filter that the plan of 2026-11-13 named.
+Why: `resize` is the suite's one resampler, and a second filter would be one more thing to keep. Neither choice was measured in the game.
+Plan: plans/team_compiler/pipeline.md "3. Per-model-folder parallel steps (rayon)" edited.
 ## 2026-12-04 — team_compiler — an Info that says what the compile did stays out of the deep check
 Decision: of the findings only `compile` reports, the Errors and Warnings whose inputs exist
 before a compile move to the deep check. The Infos that say what the compile did with a file stay

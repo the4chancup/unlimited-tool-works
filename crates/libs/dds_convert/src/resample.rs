@@ -94,7 +94,7 @@ pub fn resize_straight_alpha(
 }
 
 /// `numerator / denominator` rounded to the nearest integer, for a quotient of at most 255.
-fn rounded_ratio(numerator: u32, denominator: u32) -> u8 {
+pub(crate) fn rounded_ratio(numerator: u32, denominator: u32) -> u8 {
     u8::try_from((numerator + denominator / 2) / denominator)
         .expect("a colour times its alpha over 255, or a colour held at most its alpha over it")
 }

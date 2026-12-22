@@ -21,6 +21,7 @@ use vtree::ScopePath;
 
 use super::model::MaterialRead;
 use crate::messages::Code;
+use crate::mip_levels;
 use crate::plan::roles::{
     FolderModels, PlayerFile, below_common, common_folder, file_stem, player_file,
 };
@@ -390,7 +391,10 @@ pub(super) fn held_common(kept: &[FileDescriptor]) -> HeldTextures {
     let mut textures = TextureFolders::default();
     for file in kept {
         if file.kind == FileKind::Texture {
-            textures.insert(true, file_stem(below_common(&file.path)));
+            textures.insert(
+                true,
+                mip_levels::texture_stem(file_stem(below_common(&file.path))),
+            );
         }
     }
     HeldTextures {

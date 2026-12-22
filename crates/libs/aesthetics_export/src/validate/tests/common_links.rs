@@ -116,8 +116,12 @@ fn installed(stems: &[&str]) -> ValidationContext {
 #[test]
 fn a_texture_link_whose_texture_an_installed_cpk_holds_stays_with_no_finding() {
     // The set is folded by its producer and the link's stem by validation, so either spelling
-    // matches.
-    for (link, held) in [("hair.dds.common", "hair"), ("Hair.dds.common", "HAIR")] {
+    // matches. A texture with an alpha list was compiled under its base's name.
+    for (link, held) in [
+        ("hair.dds.common", "hair"),
+        ("Hair.dds.common", "HAIR"),
+        ("hair_mips_alpha255-0.png.common", "hair"),
+    ] {
         let report = report_with(
             &installed(&[held]),
             "egg Midcup",

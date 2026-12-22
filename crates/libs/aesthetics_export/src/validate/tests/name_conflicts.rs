@@ -150,6 +150,23 @@ fn common_textures_of_one_stem_conflict_per_common_directory() {
 }
 
 #[test]
+fn a_common_texture_s_alpha_list_is_no_part_of_the_name_it_conflicts_by() {
+    let listed = [
+        ("Common/hair.png", 9),
+        ("Common/hair_mips_alpha255-0.png", 9),
+        ("Common/skin_mips_alpha255-0.png", 9),
+    ];
+    let report = report("egg Midcup", &listed, &[], &[]);
+    assert_eq!(
+        issue_codes(&report),
+        vec![("texture_stem_conflict", Disposition::DropFile); 2]
+    );
+    for (issue, (path, _)) in report.issues.iter().zip(listed) {
+        assert_eq!(issue.scope, file_scope(path));
+    }
+}
+
+#[test]
 fn two_collisions_on_one_loose_path_report_once() {
     // Both flattened names claim `docs/`'s spelling: one finding.
     let report = report(
@@ -168,4 +185,37 @@ fn two_collisions_on_one_loose_path_report_once() {
         vec![("nested_root_conflict", Disposition::DropExport)]
     );
     assert!(report.validated.is_none());
+}
+
+#[test]
+fn an_alpha_named_texture_claims_its_base_stem() {
+    // `body_mips_alpha255-0.png` is the texture `body`: beside `body.png` the two claim
+    // one stem.
+    let conflict = report(
+        "egg Midcup",
+        &[
+            ("Players/03 - A/body.png", 9),
+            ("Players/03 - A/body_mips_alpha255-0.png", 9),
+            ("Players/03 - A/face_high.fmdl", 10),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(
+        issue_codes(&conflict),
+        vec![("texture_stem_conflict", Disposition::DropFolder)]
+    );
+
+    // A malformed list is no alpha name: it claims its own whole stem, no conflict.
+    let malformed = report(
+        "egg Midcup",
+        &[
+            ("Players/03 - A/body.png", 9),
+            ("Players/03 - A/body_mips_alpha255-300.png", 9),
+            ("Players/03 - A/face_high.fmdl", 10),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(issue_codes(&malformed), vec![]);
 }

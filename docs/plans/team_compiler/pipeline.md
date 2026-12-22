@@ -81,7 +81,9 @@ their own beside the texture, where anyone copying the folder sees them:
   every smaller one, in any accepted source format. Level 0 is the texture itself, so a
   `_mip0` file is refused (`texture_mip_invalid`, E). The suffix is matched in any case and
   comes last (`body_nrm_mip2` gives `body_nrm`'s level 2). A `_mip` file with no texture of
-  its stem beside it in the same lookup namespace is an ordinary texture, as today.
+  its stem beside it in the same lookup namespace is an ordinary texture, as today. On PES
+  18-21, where a `Common/` subfolder's files are read only when a `.common` link reaches
+  them, a link to a texture there reaches its `_mip` files too.
 - Once a texture has an override, level 0 is the texture's top level, and each other level
   comes from the override whose suffix names it or, when none does, from the texture's top
   level, halved down to that level's size as a raster source's chain is. An override never
@@ -91,10 +93,11 @@ their own beside the texture, where anyone copying the folder sees them:
   texture's format: a DDS or FTEX texture's own lower levels are dropped once it has an
   override, so every hand-made level is one a member can see. A DDS or FTEX override gives
   its top level. A texture with no override keeps its levels as today.
-- An override of any size is resized to each level it gives (`image`'s resize, Triangle
-  filter; a file already at the level's size is taken as it is). The member can draw it at
-  full size, and the levels keep working when the texture is later swapped for a larger or
-  smaller one.
+- An override of any size is resized to each level it gives (a file already at the level's size
+  is taken as it is). The member can draw it at full size, and the levels keep working when the
+  texture is later swapped for a larger or smaller one. The resize does not weigh colors by
+  their alpha, because a DXT5 normal map holds a normal component there; nor does the halving
+  that makes the other levels.
 - A level past the texture's smallest is a Warning (`texture_mip_level_missing`), and the
   file's other levels are used: a texture swapped for a smaller one keeps its levels, with
   less effect. Two files giving one level are an Error (`texture_mip_overlap`).
@@ -113,6 +116,10 @@ their own beside the texture, where anyone copying the folder sees them:
   `body.png` cached without them is not reused once they appear, and two folders with the
   same `body.png` and different levels get their own textures. BC1 eligibility reads every
   emitted level, so a faded level keeps the texture in BC3.
+- For the checks that compare a folder's textures, an override file and an alpha list belong to
+  their texture. Two shared folders a player combines conflict (`shared_texture_conflict`) when
+  they hold one texture with different levels or lists, and `pants_kit1_mip2.png` is no member
+  of a kit set of its own (`kit_variant_missing`).
 - PES 15-17 move to smaller levels at a shorter distance than PES 18-21, so one set of levels
   fades a little earlier there. We do not shift the levels by one on PES 15-17: the cups play
   the Fox games and are not expected to go back.

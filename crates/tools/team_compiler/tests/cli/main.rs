@@ -19,6 +19,7 @@ mod deploy;
 mod face_folders;
 mod kit_layout;
 mod logo;
+mod mip_levels;
 mod models;
 mod multicpk;
 mod patch;

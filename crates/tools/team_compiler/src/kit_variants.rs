@@ -20,6 +20,7 @@ use vtree::ScopePath;
 
 use crate::deep::relative;
 use crate::messages::{Code, tool_message};
+use crate::mip_levels;
 use crate::plan::ids::shared_folders_taking_ids;
 use crate::plan::roles::{
     TextureClaim, combined_folders, file_stem, linked_common_files, native_format, plans_a_package,
@@ -386,9 +387,20 @@ pub(crate) fn texture_variant_messages(
     for (directory, textures) in
         common_texture_directories(&export.common, engine, &linked_common).into_values()
     {
-        let paths: Vec<String> = textures
+        let belows: Vec<String> = textures
             .iter()
-            .map(|file| file_stem(&relative(&file.path, &directory)).to_owned())
+            .map(|file| {
+                mip_levels::texture_stem(file_stem(&relative(&file.path, &directory))).to_owned()
+            })
+            .collect();
+        // A level file is written into its texture, so it is no member of a set.
+        let below_refs: Vec<&str> = belows.iter().map(String::as_str).collect();
+        let level_files = mip_levels::valid_level_files(&mip_levels::level_files(&below_refs));
+        let paths: Vec<String> = belows
+            .into_iter()
+            .enumerate()
+            .filter(|(index, _)| !level_files.contains(index))
+            .map(|(_, below)| below)
             .collect();
         messages.extend(variant_messages(&paths, &kits, export_id, directory));
     }
@@ -962,6 +974,43 @@ mod tests {
                 "1".to_owned(),
                 "tape_kit2".to_owned()
             )]
+        );
+    }
+
+    #[test]
+    fn a_member_s_level_files_are_no_set_and_its_alpha_list_no_part_of_its_name() {
+        // In each folder, kit 1's texture alone has hand-made levels, kit 2's alone an alpha
+        // list. Two files are textures of their own, whose sets lack kit 2: `_mip0` names no level,
+        // and there is no `skirt_kit1` for the last to give one to.
+        let files = |folder: &str| {
+            [
+                "pants_kit1.dds",
+                "pants_kit1_mip2.dds",
+                "pants_kit1_mip0.dds",
+                "pants_kit2_mips_alpha255-0.dds",
+                "skirt_kit1_mip2.dds",
+            ]
+            .map(|file| format!("{folder}/{file}"))
+        };
+        let folders = ["Players/05 - A", "Common"];
+        let textures = folders.map(files);
+        let mut listed = vec![("Players/05 - A/face_high.fmdl", 1)];
+        listed.extend(textures.iter().flatten().map(|path| (path.as_str(), 1)));
+        let kits = ["Kits/p1", "Kits/p2"];
+        let export = resolved_for("co Midcup Kits", PesVersion::Pes21, &listed, &kits, None);
+
+        assert_eq!(
+            variant_messages(&export, PesVersion::Pes21),
+            folders
+                .map(
+                    |folder| [("pants", "mip0"), ("skirt", "mip2")].map(|(part, suffix)| (
+                        folder.to_owned(),
+                        format!("{part}_kitN_{suffix}"),
+                        "2".to_owned(),
+                        format!("{part}_kit1_{suffix}")
+                    ))
+                )
+                .concat()
         );
     }
 

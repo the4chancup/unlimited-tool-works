@@ -322,6 +322,7 @@ crates/libs/aesthetics_export/src/
 │   ├── mod.rs          #   content-folder names, small-metadata names, OS artifacts, the split of folder names into head and label
 │   ├── player_folder.rs#   the model-name suffix table (ModelSuffix) and the per-player singletons
 │   ├── kit_token.rs    #   the kitN / kit1–kit9 / kitF kit tokens in file stems (kit-dependent assets)
+│   ├── mips_alpha.rs   #   the `_mips_alpha` texture name: its base and its list of alpha values
 │   └── file_types.rs   #   FileKind and the name → kind classification, the `.txt` tolerance
 ├── parse/              # listing → ParsedAestheticsExport (raw, everything retained)
 │   ├── mod.rs          #   canonicalization and root normalization

@@ -248,9 +248,13 @@ whether the legend is folded or not:
     zlib-packed on disk, and the game unpacks them into the block-compressed texture;
   - a WESYS-wrapped file takes its unpacked length (the wrapper's header holds it);
   - a texture in a picture format (a PNG, a JPEG, or another the compile accepts) takes the
-    DDS the compile makes of it, with its mips: always DXT5 for a normal map or a portrait; for
-    any other, DXT1 when its header shows no alpha (no alpha channel, nor a PNG's `tRNS`), else
-    DXT5 until a compile;
+    DDS the compile makes of it, with its mips: always DXT5 for a normal map, a portrait or a
+    texture with a `_mips_alpha` list; for any other, DXT1 when its header shows no alpha (no
+    alpha channel, nor a PNG's `tRNS`), else DXT5 until a compile;
+  - a `_mip` file takes nothing, since the game loads only the texture whose level it gives
+    (`pipeline.md` "3. Per-model-folder parallel steps (rayon)"). Its own transparency is not
+    read, so a picture without alpha counts as DXT1 even when a transparent level file makes
+    it a DXT5;
   - any other file takes its size on disk.
 
   The compile, without BC7, picks DXT1 for such a picture whose pixels are all opaque

@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use vtree::ScopePath;
 
 use super::closest::closest;
-use super::folders::{below_common, counts_as_link, fold, shared_folders, stem};
+use super::folders::{alpha_claim, below_common, counts_as_link, fold, shared_folders, stem};
 use super::roster::SlotMap;
 use crate::FileKind;
 use crate::conventions::{
@@ -59,13 +59,13 @@ impl ResolvedLink {
 }
 
 /// Whether `name`, a `.common` link's target name, is a texture an installed CPK holds in the
-/// team's Common output. A model or material file never is: a Fox merge needs the source
-/// model, which no CPK holds.
+/// team's Common output, where one with an alpha list has its base's name (`alpha_claim`). A
+/// model or material file never is: a Fox merge needs the source model, which no CPK holds.
 fn is_installed_texture(name: &str, context: &ValidationContext) -> bool {
     classify(name) == FileKind::Texture
         && context
             .installed_common_textures
-            .contains(&fold(stem(name)))
+            .contains(&fold(stem(&alpha_claim(name))))
 }
 
 /// Every player folder's link files resolved to their targets: its `SharedLink` and
