@@ -119,7 +119,8 @@ each line saying what it waits on.
   with a real input, their fixes are merged (`s1sizesfix`), and the second round (`S2sizes`) ended the loop.
   Its fixes are merged (`s2sizesfix`), and so are those of Neon's two rounds (`n1sizesfix`,
   `n2sizesfix`), the second of which ended the reviews (`N2sizes`). The last slice but one, the sizes in the detail
-  window and the strip (`sizes4`), is merged; its look in the built window comes next (`sizes4look`).
+  window and the strip (`sizes4`), is merged and seen in the built window (`sizes4look`), and the one difference found is
+  fixed (`detailgaps`); its SWE-2 round comes next (`S1sizes4`).
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
@@ -128,7 +129,7 @@ each line saying what it waits on.
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
   watches its own folder too (`euwatch`), its SWE-2 round ruled and the fixes merged (`s1euwatchfix`). Neon's
-  round over that whole window is ruled and its fixes merged (`N1euview`); a second one is briefed (`N2euview`). Each
+  round over that whole window is ruled and its fixes merged (`N1euview`); a second one is running (`N2euview`). Each
   export's row is handed over as its team is checked (`rowbyrow`), merged. The others' SWE-2 rounds are queued.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
@@ -1588,9 +1589,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          `4cc-studio-temp/sk_s1sizesfix_b/.tmp/`), landed first time. Until `sizes2b` the window says a texture is "counted as DXT5",
          without the draft's "until a compile". A balls export, or an archive that cannot be read, is never measured, so the
          total says "at least" while one is in the folder
-         - [~] **sizes4look** the built window beside the draft's capture (`.tmp/lead/sizes4look/draft_all.png`), and the cards of
-           its choices on the UI decisions page
-         - [ ] **S1sizes4** [after sizes4look] its SWE-2 round (Tier 2)
+         - [x] **sizes4look** 2026-12-22, the built window over 23 real exports beside the draft's (`.tmp/lead/sizes4look/`): the
+           sizes, the lists, the DXT5 note, "not measured" and the strip's total all as drawn, and one difference, `detailgaps`. The
+           choices are one card on the UI decisions page (`sizes-window-and-total`)
+         - [x] **detailgaps** 2026-12-22 (`8ed7cbea5`, merge `904acf3e4`), the detail window's lines no longer 3 points apart where
+           the draft stacks them, in the Compiler and the Export upgrader. By the lead; eight wrong versions red, the full
+           checks passed (`.tmp/lead/verify_detailgaps.log`), seen in the built window. `S1sizes4` reviews it too
+         - [~] **S1sizes4** [after sizes4look] its SWE-2 round (Tier 2), over `sizes4` and `detailgaps`
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
        Launch PES, the writability badge, and the compile column's toggle that the draft's
        Compile menu lists. Its code map: a SWE-2 Flash search 2026-12-14 07:24 to 07:29 in
@@ -10993,8 +10998,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`db5b0a8f6`): Upgrade stays disabled while `old_exports` changes and gives the reason in its tooltip, another exports folder
         starts a read, and a run's time moves with another tool in view. Eight wrong versions red, the full checks passed
         (`.tmp/lead/verify_n1euviewfix.log`)
-        - [/] **N2euview** [after N1fheld] the second round, over those fixes and what they meet, briefed in the same worktree
-          (`.tmp/n2euview.md`)
+        - [~] **N2euview** the second round, over those fixes and what they meet, running since 2026-12-22 13:33 in the same
+          worktree (`.tmp/n2euview.md`)
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an

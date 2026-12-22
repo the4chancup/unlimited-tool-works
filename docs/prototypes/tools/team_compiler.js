@@ -547,7 +547,7 @@ function sizesBlock(r, cell) {
   const disk = sizeOf(r, cell, "disk"), vram = sizeOf(r, cell, "vram");
   if (disk === null) return h("div", { class: "sizes weak" }, "Not measured yet");
   const guessed = cell === r.label ? cellsOf(r).reduce((t, c) => t + (c.size ? c.size.guessed : 0), 0) : cell.size.guessed;
-  const vramText = vram === null ? "after a compile (a .7z is read shallowly until then)"
+  const vramText = vram === null ? "not measured"
     : fmtMB(vram) + (!S.compiled && guessed ? ` (${guessed === 1 ? "a texture" : guessed + " textures"} counted as DXT5 until a compile)` : "");
   const file = (name, mb) => h("div", { class: "file" }, h("span", { class: "mono" }, name), h("span", {}, fmtMB(mb)));
   const largest = cell === r.label

@@ -22931,3 +22931,10 @@ exports were read again and with a referee export ready beside an empty Save fie
 passed over: one of those being copied again over itself would still be read halfway.
 
 Plan: `plans/export_upgrader.md` "GUI" (Upgrade, in the toolbar's list), EU-GUI-01 and EU-GUI-16.
+
+## 2026-12-22 — team_compiler — an unknown VRAM size, and a balls export in the strip's total
+Decision: in the Sizes colouring, a cell's window says `In VRAM: not measured` while that size is unknown, and the
+strip's total keeps saying `at least` while a balls export is in the folder.
+Why: the draft said `after a compile (a .7z is read shallowly until then)`, but the check itself reads a `.7z` whole.
+A balls export is never measured, and a total that left it out without a word would say less than the folder holds.
+Plan: `team_compiler/gui.md` "Sizes and sorting", the window's and the strip's bullets; the draft follows.
