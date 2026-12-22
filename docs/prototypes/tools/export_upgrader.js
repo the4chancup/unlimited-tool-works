@@ -753,7 +753,7 @@ function summary() {
 function toolbar() {
   const run = S.run, all = rows(), sum = summary();
   // Why Upgrade is off, which its tooltip says. sample: while any export is being
-  // read it is off too, saying "The old exports are being read"; here /an/ is always
+  // read it is off too, saying "Waiting for the old exports to be read"; here /an/ is always
   // half read, to show that state, so Upgrade ignores it.
   const off = run ? null : all.length && !S.loose && !savefile() ? "Fill in the Save field first"
     : all.some(eligible) ? null : "No old export is ready to upgrade";

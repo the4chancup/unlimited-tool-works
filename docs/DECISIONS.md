@@ -22972,3 +22972,12 @@ apart would have kept all three selected, but cells selected apart also select t
 another screen would have reached all three without being asked to. A click on a heading already ends a block this way.
 
 Plan: `plans/save_editor.md`, the Squad screen's "Sorting" and SE-GUI-116; the draft follows.
+## 2026-12-22 — reviews — no paid review runs through Devin, so Neon's rounds stop until further notice (maintainer)
+Decision: no Neon round starts until the maintainer says so. A surface's paid round goes to Astra
+through the Codex CLI, under an `A<round><surface>` ID, as between 2026-12-10 and 2026-12-21: a
+Tier 1 surface gets SWE-2's loop, then Astra's; a Tier 2 surface gets SWE-2's loop and one Astra
+round. SWE-2's rounds are free and go on. Rounds already ruled keep their IDs and rulings.
+The branch of `findsync` does not wait for a paid round any more. Its last part, briefed for Neon
+as `N1fheld`, gets a round of SWE-2 (`S1fheld`) before the merge, and Astra's over main after it.
+Why: the maintainer's ruling. Astra's queue is long, and each day on a branch adds conflicts.
+Plan: no plan edit needed here, since RUNBOOK.md "Review rounds" names no model.
