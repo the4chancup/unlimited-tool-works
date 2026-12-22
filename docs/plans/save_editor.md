@@ -3921,6 +3921,15 @@ SE-GUI-88  GIVEN the PES 2021 save, a team whose presets hold an advanced instru
                 after `↳`; a value wider than the column ends in `…`; under the grid one
                 line holds `Automatic settings` and its four pairs; GIVEN the PES 2016 save
                 THEN no `Advanced instructions` and three Automatic pairs
+SE-GUI-110 GIVEN the PES 2021 save open on a team, the PES folder's `dt11_x64.cpk` holding the
+                game's pitch texture
+           WHEN the Tactics screen is shown
+           THEN once the texture is read the pitch is the game's, with its own lines and none
+                painted over them; GIVEN a `download` CPK holding another copy THEN that one is
+                drawn; GIVEN no PES folder, a folder without the texture, or a PES 2016 save
+                THEN the pitch is the painted one; WHEN the team's picture is written THEN its
+                pitches are the game's too; GIVEN the grain box ticked THEN they are painted in
+                flat bands; WHEN a range of pictures is written THEN the texture is read once
 SE-GUI-89  GIVEN a cup save open
            WHEN Savefile, `Save formation pictures for a range of teams…` is pressed
            THEN its dialog holds `Teams`, a combo with the save's first cup team, `to`, a
