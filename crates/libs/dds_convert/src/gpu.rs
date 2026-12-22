@@ -630,6 +630,30 @@ mod tests {
 
     #[test]
     #[ignore = "needs a Vulkan or Metal GPU"]
+    fn convert_with_gpu_describes_the_texture_convert_does() {
+        let mut gpu = GpuEncoder::new().expect("a Vulkan or Metal adapter");
+        let mut decoded = crate::decode(PNG, crate::SourceFormat::Png).unwrap();
+        let target = crate::Target {
+            version: pes_version::PesVersion::Pes21,
+            role: crate::TextureRole::Color,
+            keep_uncompressed: false,
+        };
+        let on_gpu = crate::convert_with_gpu(&decoded, target, &mut gpu).unwrap();
+        let on_cpu = crate::convert(&decoded, target).unwrap();
+        // The two encoders' bytes may differ, the texture they describe may not.
+        assert_eq!(ftex::info(&on_gpu).unwrap(), ftex::info(&on_cpu).unwrap());
+        assert_eq!(gpu.unavailable(), None);
+
+        // As `convert`, it refuses a texture no decode makes.
+        decoded.width = 0;
+        assert!(matches!(
+            crate::convert_with_gpu(&decoded, target, &mut gpu),
+            Err(ConvertError::InvalidDecoded("zero dimension"))
+        ));
+    }
+
+    #[test]
+    #[ignore = "needs a Vulkan or Metal GPU"]
     fn device_failure_falls_back_to_cpu_and_stays_unavailable() {
         let mut gpu = GpuEncoder::new().expect("a Vulkan or Metal adapter");
         let limit = gpu.device.limits().max_texture_dimension_2d;
