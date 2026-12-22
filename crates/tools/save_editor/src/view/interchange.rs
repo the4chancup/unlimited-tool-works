@@ -1269,7 +1269,7 @@ pub(super) enum NoteKind {
     NotEncodable,
     /// A name or shirt name cut to the target field.
     TextCropped,
-    /// A value lowered, or reset, to one the target version has.
+    /// A value changed to one the target version has.
     Capped,
 }
 

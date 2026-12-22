@@ -748,101 +748,60 @@ fn label_on_row<'a>(
 #[test]
 fn the_skin_palette_draws_its_entries_held_swatch_and_the_number_of_one_it_lacks() {
     let path = fixture(PesVersion::Pes21, "palette_skin");
-    // Held at 0 (outside the drawn entries), then at 1 ("Skin Light"),
-    // then past the top (7, a PES 21 save can hold it) and at it (6).
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
-    file.player_mut(70101)
-        .unwrap()
-        .appearance
-        .ingame_face
-        .set(IngameFaceField::SkinColor, 0)
-        .unwrap();
-    file.save(&path).unwrap();
     let mut view = SaveView::new();
-    view.open(&path);
     view.aesthetics_from_exports = true;
     view.edit_aesthetics = true;
     let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
-    open_appearance(&mut window, &mut view);
-
-    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let swatches = skin_swatches(&nodes);
-    assert_eq!(swatches.len(), 6, "PES 21 draws entries 1 to 6");
-    // The first swatch drawn is the stored 1's, in name and in colour.
-    assert_eq!(swatches[0].label(), Some("Skin Light"));
-    assert_eq!(
-        fill_at(&shapes, swatches[0].bounds().expect("bounds")),
-        Some(egui::Color32::from_rgb(0xE8, 0xBF, 0xA0)),
-        "Light's colour, not White's"
-    );
-    for absent in ["Skin White", "Skin Custom"] {
-        assert!(
-            !swatches.iter().any(|sw| sw.label() == Some(absent)),
-            "no {absent} swatch on PES 21"
+    // One below the first entry, the first, the last and one past it: a
+    // PES 21 save can hold each.
+    for (stored, held) in [
+        (0, None),
+        (1, Some("Skin Light")),
+        (6, Some("Skin Black")),
+        (7, None),
+    ] {
+        file.player_mut(70101)
+            .unwrap()
+            .appearance
+            .ingame_face
+            .set(IngameFaceField::SkinColor, stored)
+            .unwrap();
+        file.save(&path).unwrap();
+        view.open(&path);
+        open_appearance(&mut window, &mut view);
+        let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let swatches = skin_swatches(&nodes);
+        assert_eq!(swatches.len(), 6, "PES 21 draws entries 1 to 6");
+        // The first swatch drawn is the stored 1's, in name and in colour.
+        assert_eq!(swatches[0].label(), Some("Skin Light"));
+        assert_eq!(
+            fill_at(&shapes, swatches[0].bounds().expect("bounds")),
+            Some(egui::Color32::from_rgb(0xE8, 0xBF, 0xA0)),
+            "Light's colour, not White's"
+        );
+        for absent in ["Skin White", "Skin Custom"] {
+            assert!(
+                !swatches.iter().any(|sw| sw.label() == Some(absent)),
+                "no {absent} swatch on PES 21"
+            );
+        }
+        let selected: Vec<Option<&str>> = swatches
+            .iter()
+            .filter(|sw| sw.toggled() == Some(accesskit::Toggled::True))
+            .map(|sw| sw.label())
+            .collect();
+        assert_eq!(
+            selected,
+            Vec::from_iter(held.map(Some)),
+            "the swatch {stored} holds"
+        );
+        assert_eq!(
+            label_on_row(&nodes, swatches[0], &stored.to_string()).is_some(),
+            held.is_none(),
+            "{stored}'s number draws only where no swatch is its own"
         );
     }
-    assert!(
-        label_on_row(&nodes, swatches[0], "0").is_some(),
-        "the undrawn stored 0's number draws"
-    );
-
-    // A stored value inside the drawn entries holds its swatch and draws
-    // no number.
-    file.player_mut(70101)
-        .unwrap()
-        .appearance
-        .ingame_face
-        .set(IngameFaceField::SkinColor, 1)
-        .unwrap();
-    file.save(&path).unwrap();
-    view.open(&path);
-    open_appearance(&mut window, &mut view);
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let swatches = skin_swatches(&nodes);
-    let held: Vec<&accesskit::Node> = swatches
-        .iter()
-        .copied()
-        .filter(|sw| sw.toggled() == Some(accesskit::Toggled::True))
-        .collect();
-    assert_eq!(held.len(), 1, "exactly the held swatch is selected");
-    assert_eq!(held[0].label(), Some("Skin Light"), "skin 1 held");
-    assert!(
-        label_on_row(&nodes, swatches[0], "1").is_none(),
-        "a drawn value draws no number"
-    );
-
-    // A stored value past the top draws its number after the swatches.
-    file.player_mut(70101)
-        .unwrap()
-        .appearance
-        .ingame_face
-        .set(IngameFaceField::SkinColor, 7)
-        .unwrap();
-    file.save(&path).unwrap();
-    view.open(&path);
-    open_appearance(&mut window, &mut view);
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let swatches = skin_swatches(&nodes);
-    assert!(
-        label_on_row(&nodes, swatches[0], "7").is_some(),
-        "the past-top value's number draws"
-    );
-    // One at the top draws none.
-    file.player_mut(70101)
-        .unwrap()
-        .appearance
-        .ingame_face
-        .set(IngameFaceField::SkinColor, 6)
-        .unwrap();
-    file.save(&path).unwrap();
-    view.open(&path);
-    open_appearance(&mut window, &mut view);
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let swatches = skin_swatches(&nodes);
-    assert!(
-        label_on_row(&nodes, swatches[0], "6").is_none(),
-        "a value at the top draws no number"
-    );
 
     // PES 20 keeps White: seven swatches, White among them.
     let path20 = fixture(PesVersion::Pes20, "palette_skin_20");
