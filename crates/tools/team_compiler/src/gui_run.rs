@@ -56,7 +56,7 @@ enum CompileEnd {
 }
 
 /// The game a compile is for: its PES version and the folder it is installed in.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub(crate) struct Game {
     pub(crate) version: PesVersion,
     pub(crate) folder: PathBuf,

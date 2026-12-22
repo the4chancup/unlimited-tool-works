@@ -68,7 +68,7 @@ use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
 /// launch or an exit by this much, and a frame asks nothing of the system.
 const RUNNING_PROBE_EVERY: Duration = Duration::from_secs(5);
 
-/// What starts a game's exe for the Launch PES button: `Tool::launcher`.
+/// What starts a game's exe: `Tool::launcher`.
 type Launcher = Box<dyn FnMut(&Path) -> io::Result<()>>;
 
 /// The rows the grid draws, kept across frames and rebuilt only when the check's
@@ -123,10 +123,8 @@ pub struct Tool {
     /// the probe at most once every `RUNNING_PROBE_EVERY`, and only while the
     /// Compile or the sideload mode is picked.
     running_read: Option<Instant>,
-    /// What the Launch PES button's click starts the selected version's game
-    /// through: the exe spawned with the game folder as its working folder in
-    /// production; a test replaces it with a recorder, since a test cannot start
-    /// the game.
+    /// What `launch_pes` starts a game's exe through: `spawn_pes` in production; a
+    /// test replaces it with a recorder, since a test cannot start the game.
     launcher: Launcher,
 }
 
@@ -473,8 +471,8 @@ fn running_probe() -> fn() -> Vec<RunningPes> {
 /// flags) and the caller has none. No other platform's error numbers collide with it.
 const ERROR_ELEVATION_REQUIRED: i32 = 740;
 
-/// The Launch PES button's launcher: `exe`, the selected version's `PES20xx.exe`,
-/// started and not waited for, its working folder the game folder it sits in. A start
+/// `Tool::launcher` in production: `exe`, a game's `PES20xx.exe`, started and not
+/// waited for, its working folder the game folder it sits in. A start
 /// Windows refuses for want of administrator rights (`ERROR_ELEVATION_REQUIRED`) is
 /// retried through `elevation`'s prompt instead.
 fn spawn_pes(exe: &Path) -> io::Result<()> {
@@ -591,7 +589,7 @@ impl StudioTool for Tool {
     /// no Cancel clicked, the window is asked to close when `quick_compile_close_on_success`
     /// is on. With `run_pes` on, a compile in the normal or sideload mode ending the same
     /// way starts the game the compile was for, its own PES version and folder rather
-    /// than the selector's, through the Launch PES button's launcher, unless that
+    /// than the selector's, through `launch_pes`, unless that
     /// version is already running; a test compile and the DpFileList upgrade start
     /// nothing, and a start that fails keeps the window open for its error line
     /// instead of closing it. A close the member chose while the run was in flight
@@ -803,9 +801,10 @@ mod tests {
             ),
             (
                 "another error",
-                io::Error::new(io::ErrorKind::NotFound, "no exe"),
+                // Windows' and Linux's "file not found": an error of the system's, as 740 is.
+                io::Error::from_raw_os_error(2),
                 Elevated::Never,
-                Err("no exe".to_owned()),
+                Err(io::Error::from_raw_os_error(2).to_string()),
             ),
             (
                 "declined",

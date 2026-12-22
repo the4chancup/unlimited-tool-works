@@ -1,6 +1,7 @@
-//! The toolbar's Launch PES button: shown while the sideload mode is picked,
-//! starting the selected version's exe from its game folder, and disabled
-//! while that version runs (TC-GUI-36).
+//! The game's two starts. The toolbar's Launch PES button: shown while the
+//! sideload mode is picked, starting the selected version's exe from its game
+//! folder, and disabled while that version runs (TC-GUI-36). And `run_pes`: a
+//! compile's end starting the game the compile was for (TC-GUI-37).
 
 use std::io;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -350,11 +351,11 @@ fn finish_run(
     finish_check(tool, ctx);
 }
 
-// `run_pes` starts the selected version's game once a compile in the window ends
-// with exit code 0 and no Cancel, through the Launch PES button's launcher.
+// `run_pes` starts the game a compile in the window was for, once it ends with exit
+// code 0 and no Cancel, through the Launch PES button's launcher.
 // TC-GUI-37
 #[test]
-fn a_normal_compile_ending_with_no_error_starts_the_selected_versions_exe() {
+fn a_normal_compile_ending_with_no_error_starts_its_versions_exe() {
     let (_temp, ctx, mut tool, launched) = run_end_scene("view_run_pes_normal", no_pes, RUN_PES);
     let (release, until) = unbounded();
     tool.run_log = RunLog::in_flight(until).for_game(&ctx);
@@ -363,7 +364,7 @@ fn a_normal_compile_ending_with_no_error_starts_the_selected_versions_exe() {
     assert_eq!(
         launched.lock().unwrap().as_slice(),
         [expected].as_slice(),
-        "the launcher was handed the selected version's exe once"
+        "the launcher was handed the compile's version's exe once"
     );
 }
 
@@ -485,7 +486,7 @@ fn run_pes_starts_nothing_for_a_version_already_running() {
         } else {
             assert!(
                 handed.is_empty(),
-                "{name}: the selected version already runs, nothing starts"
+                "{name}: the compile's version already runs, nothing starts"
             );
         }
     }
@@ -499,22 +500,27 @@ fn a_version_picked_during_the_compile_is_not_the_one_started() {
     let (release, until) = unbounded();
     tool.run_log = RunLog::in_flight(until).for_game(&ctx);
     let expected = ctx.common().pes_folder().join("PES2021.exe");
-    // The sidebar's pick while the compile runs, of a version with a folder of its own: the
-    // game the compile was for stays PES 2021's.
+    // While the compile runs, the sidebar's pick of a version with a folder of its own, and
+    // another folder for PES 2021: the game the compile was for stays the PES 2021 of its
+    // start.
     {
         let mut settings = settings.lock().unwrap();
         settings.common.pes_version = PesVersion::Pes19;
-        let folder = "E:/PES 2019".to_owned();
-        settings
-            .common
-            .pes_folders
-            .insert(PesVersion::Pes19, folder);
+        for (version, folder) in [
+            (PesVersion::Pes19, "E:/PES 2019"),
+            (PesVersion::Pes21, "E:/PES 2021"),
+        ] {
+            settings
+                .common
+                .pes_folders
+                .insert(version, folder.to_owned());
+        }
     }
     finish_run(&mut tool, &ctx, release, true);
     assert_eq!(
         launched.lock().unwrap().as_slice(),
         [expected].as_slice(),
-        "the compile's own version's exe, once"
+        "the compile's own version's exe, in the folder it had, once"
     );
 }
 
@@ -558,9 +564,10 @@ fn a_start_that_fails_keeps_the_window_open() {
         !asked_to_close(&requests),
         "a start that failed keeps the window open for its error line"
     );
+    let exe = ctx.common().pes_folder().join("PES2021.exe");
     let last = tool.run_log.texts().last().cloned().unwrap_or_default();
     assert!(
-        last.starts_with("Error - cannot start "),
+        last.starts_with(&format!("Error - cannot start {}: ", exe.display())),
         "the failed start is the log's last line: {last}"
     );
 }
@@ -619,7 +626,7 @@ fn a_quick_compile_ending_with_no_error_starts_pes_and_closes_the_window() {
     assert_eq!(
         launched.lock().unwrap().as_slice(),
         [expected].as_slice(),
-        "the launcher was handed the selected version's exe once"
+        "the launcher was handed the compile's version's exe once"
     );
     assert!(
         asked_to_close(&requests),
