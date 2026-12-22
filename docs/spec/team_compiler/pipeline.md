@@ -2035,11 +2035,17 @@ not a serial scheduling requirement.
   5. and then how it differs from the official list (`dpfilelist_not_official`,
      `dpfilelist_cpk_missing`, both Warnings).
 
+  After the probe it opens the savefile that `savefile_path` resolves to, when the game will load
+  the run's CPKs (TC-SAV-05). One that cannot be read, or is of another version, is
+  `savefile_invalid` here, rather than at the end of a compile whose deployment it would roll
+  back. It stops the run even while PES runs, and even if nothing would have been written to the
+  save, which is known only once the exports are compiled.
+
   The first Error or Fatal ends the checks. After an Error the run compiles to `output/`; after
-  a Fatal (`dpfilelist_outdated`, `cpk_name_unlisted`) it stops there, having read no export
-  (TC-DEP-05, TC-DEP-08). The probe does not report an old CPK in use: PES may be closed before
-  the run ends, and the deployment stage meets the lock if it is not. The CLI's message for
-  each of these Errors names the path the CPK is promoted to instead.
+  a Fatal (`dpfilelist_outdated`, `cpk_name_unlisted`, `savefile_invalid`) it stops there,
+  having read no export (TC-DEP-05, TC-DEP-08). The probe does not report an old CPK in use:
+  PES may be closed before the run ends, and the deployment stage meets the lock if it is not.
+  The CLI's message for each of these Errors names the path the CPK is promoted to instead.
 - **Aesthetics patch**: written to the output folder (`output_folder_path`) as
   `aesthetics_patch.toml`, one per run in every output mode, its header naming the CPKs the run
   publishes (none for a sideload tree). It holds the resolved savefile writes for the compiled
@@ -2148,12 +2154,14 @@ not a serial scheduling requirement.
   and the savefile step has ended without `savefile_invalid` or `savefile_write_failed`; only
   then are the `.old` files removed.
 
-  Either of those two findings, or `patch_write_failed`, rolls the deployment back: the run's
-  CPKs leave `download/` and the old ones return, so the game keeps loading what it loaded
-  before the run, and the finding is Fatal (`AbortRun`, exit 3). After a savefile failure the
-  staged CPKs are promoted to `output/` beside the patch, which names them, so the compiled
-  artifacts remain available; after a patch failure nothing more is published, as for every
-  `AbortRun`.
+  The save was opened before the compile too ("Destination writability preflight"), so
+  `savefile_invalid` comes here only when the save changed in between, or when `auto` finds
+  another one by then. Either of those two findings, or `patch_write_failed`, rolls the
+  deployment back: the run's CPKs leave `download/` and the old ones return, so the game keeps
+  loading what it loaded before the run, and the finding is Fatal (`AbortRun`, exit 3). After a
+  savefile failure the staged CPKs are promoted to `output/` beside the patch, which names them,
+  so the compiled artifacts remain available; after a patch failure nothing more is published, as
+  for every `AbortRun`.
 
   A `.old` left by a run that was killed before its commit needs nothing: the next run's move
   aside replaces it (a rename replaces an existing file) and its commit removes it. We keep the

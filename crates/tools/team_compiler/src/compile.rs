@@ -184,13 +184,14 @@ impl CpkLayout {
 /// disable, whether or not it writes one, and in multi-CPK mode on those of the bins CPK
 /// itself before them (`bins::installed`). Returns
 /// the worst severity reported: a `templates/` file or an installed bin that cannot be read, an
-/// installed `DpFileList.bin` that does not list the run's CPKs, an output that cannot be written
-/// or put in place, a team the parts cannot take, or an export file that changes while the run
-/// reads it, is a Fatal finding, after which the previous output is all that is left, unless it
-/// was a loose tree whose replacement stopped partway ([`deploy::promote_tree`]). An exports
-/// folder or an `overrides/` folder that cannot be read is an error. A run of several CPKs installs
-/// all of them or none. A run cancelled (`paths`' [`RunCancel`]) before its tasks and its writer
-/// are done puts nothing in place. The `aesthetics_patch.toml` written beside the output is applied to the
+/// installed `DpFileList.bin` that does not list the run's CPKs, a save that a deploying run
+/// would have to refuse (`savefile::check`), an output that cannot be written or put in place, a
+/// team the parts cannot take, or an export file that changes while the run reads it, is a Fatal
+/// finding, after which the previous output is all that is left, unless it was a loose tree whose
+/// replacement stopped partway ([`deploy::promote_tree`]). An exports folder or an `overrides/`
+/// folder that cannot be read is an error. A run of several CPKs installs all of them or none. A
+/// run cancelled (`paths`' [`RunCancel`]) before its tasks and its writer are done puts nothing in
+/// place. The `aesthetics_patch.toml` written beside the output is applied to the
 /// save `savefile_path` resolves to when the game loads the run's output
 /// (`spec/team_compiler/pipeline.md` "6. Post-processing").
 pub(crate) fn run(
@@ -240,6 +241,20 @@ pub(crate) fn run(
         if aborted {
             return Ok(events.worst());
         }
+        // Only a run the game will load writes the save.
+        if download.as_ref().is_some_and(|download| download.loaded) {
+            let version = inputs.common.pes_version;
+            let located = locate_save(&paths.savefile_path, version);
+            if let Err(failure) = savefile::check(&mut events, &located, version) {
+                events.message(tool_message(
+                    failure.code,
+                    Scope::Run,
+                    Disposition::AbortRun,
+                    failure.context,
+                ));
+                return Ok(events.worst());
+            }
+        }
         download
     } else {
         None
@@ -269,6 +284,13 @@ pub(crate) fn run(
         ctx,
     )?;
     build(planned, bins, templates, layout, refs, paths, mode)
+}
+
+/// The save `setting` resolves to for `version`, looked for under Documents\KONAMI at `auto`.
+fn locate_save(setting: &SavefilePath, version: PesVersion) -> savefile::Located {
+    savefile::locate(setting, || {
+        pes_savefile::discovery::discover_savefiles(version)
+    })
 }
 
 /// The findings about the game's `DpFileList.bin` that a normal compile, installing (no
@@ -780,9 +802,7 @@ fn build(
                             events.stage(Stage::UpdatingSave);
                             savefile::update(
                                 &mut events,
-                                savefile::locate(savefile_path, || {
-                                    pes_savefile::discovery::discover_savefiles(version)
-                                }),
+                                locate_save(savefile_path, version),
                                 &(paths.game.probe)(),
                                 paths.game.edit_mode_closed,
                                 &output_folder.join(patch::FILE_NAME),

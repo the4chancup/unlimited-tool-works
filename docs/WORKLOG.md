@@ -134,8 +134,8 @@ each line saying what it waits on.
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
   (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged with
   main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first ruled and its
-  fixes on the branch, the other six briefed. The compile's early look at the savefile (`heldsave`) is merged with main on its branch, and
-  its first Neon round is running (`N1saveearly`).
+  fixes on the branch, the second running (`N1fcompile`), the other five briefed. The compile's early look at the
+  savefile (`heldsave`) is merged, its Neon round ruled, and Astra's round over it is owed.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -5612,8 +5612,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [/] 8.22f the savefile in the preflight (`plans/team_compiler/pipeline.md` "6.
       Post-processing") → verify: another version's save reported before any export is read
       - [/] **saveearly** a compile refuses a bad savefile before it reads any export, built on the
-        branch `sk/saveearly`, now merged with main on `sk/heldsave` (`heldsave`), which merges
-        after its Neon rounds. The live check in the window is the plan's, for later
+        branch `sk/saveearly` and merged through `sk/heldsave` (`heldsave`). The live check in the
+        window is the plan's, for later
         - [x] **S1saveearly** its first SWE-2.1 round: eight accepted, fixed in `8362828e1`
         - [x] **S2saveearly** 2026-12-04 the second, which ends the SWE loop: four accepted, fixed in
           `43fb0a617`. Then one Astra round, batched with the branches' others
@@ -10554,12 +10554,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **heldmusic** 2026-12-22, the same for `sk/music`, merged (`050cda46b`). Its round (`N1music`) accepted 4 of 7
     concerns (`.tmp/lead/rulings_n1music.md`), each a wrong comment or a test another repeats, fixed with it
     (`a02c3dafe`). None of the 56 different music exports on this PC holds a warcry
-  - [~] **heldsave** the same for `sk/saveearly`, Tier 1: Neon's loop, then Astra's. Main is in it since 2026-12-22, on
-    `sk/heldsave` in `4cc-studio-temp/sk_squad_s3b` (`932b6ee2c`). Main's narrower rule on a running game had left the branch's test
-    of one checking nothing, and main's test of a failed promotion (TC-SAV-24) needed a failure the early look does not stop:
-    both are mended. Five wrong versions red, the full checks passed, 0 new audit flags
-    - [~] **N1saveearly** Neon's first round, briefed there (`.tmp/n1saveearly.md`), running since 2026-12-22 12:20
-    - [ ] **A1saveearly** [after N1saveearly] Astra's loop
+  - [/] **heldsave** 2026-12-22, the same for `sk/saveearly`, merged (`5d70a1600`), Tier 1: Neon's loop, then Astra's. Main's
+    narrower rule on a running game had left the branch's test of one checking nothing, and main's test of a failed promotion
+    (TC-SAV-24) needed a failure the early look does not stop: both are mended
+    - [x] **N1saveearly** 2026-12-22, Neon's round: 3 of 6 concerns accepted (`.tmp/lead/rulings_n1saveearly.md`), none on a real
+      input, which ends its loop. Fixed (`d00dcce01`): two tests of what the early look leaves alone, three wrong versions
+      red, and the spec says a compile stops even when it would have written nothing to the save
+    - [ ] **A1saveearly** Astra's loop, over main
   - [~] **findsync** `sk/findings` merged onto main, a slice of its own (37 files in conflict, `check` and the Compiler's
     processing among them), before the Neon rounds still owed by its slices and by the squad branches merged into it. The
     merge is committed on `sk/findsync` in `4cc-studio-temp/sk_mips` (`1ddaed90d`, an Opus sidekick's, its report
@@ -10586,7 +10587,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       Neon's loop. Fixed on the branch (`ba67fc0d9`): TC-MOD-88 and `pipeline.md` named the wrong finding for a converted
       `.model`, several comments were out of date, a guard nothing could reach is gone, and tests now hold a linked folder's
       models and a `Common/` model. Ten wrong versions red, the full checks passed (`.tmp/lead/verify_n1ftextures.log`)
-    - [/] **N1fcompile** (Tier 1, briefed in the same worktree, `.tmp/n1fcompile.md`; it starts after `N1saveearly`) what a compile
+    - [~] **N1fcompile** (Tier 1, briefed in the same worktree, `.tmp/n1fcompile.md`; running since 2026-12-22 12:33) what a compile
       plans and writes: the two parts a merge conflict names, the stage of a
       failed conversion, the referees' marker (`plan/`, `output/writer.rs`, `paths.rs`, the rest of `processing/`, and
       the merges of `fmdl` and `pes_model`)
@@ -12194,7 +12195,8 @@ points there.
   `queue.run.log` to the PC's restart, `queue.run2.log` to the PC's shutdown on 2026-12-21, `queue.run3.log`
   to the mode's end. Started 11:30 with `S1close`'s two parts.
   No round started from 02:19 to 06:23 on 2026-12-22. A round needs two free sessions at once, and the queue asks
-  every five minutes. The sessions were often all taken, and at 03:01 and 03:21 it was a Neon review of this
+  every five minutes. The queue's own check passes with one free, so a `start` line with a `refused` one a minute or two
+  later means that only one was: the round is tried again, and nothing is wrong. The sessions were often all taken, and at 03:01 and 03:21 it was a Neon review of this
   project that had taken the free one, since its launcher asked for one every 45 seconds. The launcher
   (`.tmp/lead/neon_when_free.py`) now lets a round go first, for an hour at most. The round of 06:23 started
   minutes after the other project's lead was asked, once, to leave two sessions free. How the sessions
