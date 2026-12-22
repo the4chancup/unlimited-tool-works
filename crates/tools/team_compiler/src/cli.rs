@@ -3,6 +3,7 @@
 //! invalid, and the run's outcome turned into the exit code scripts read.
 
 use std::collections::BTreeSet;
+use std::ffi::OsString;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -23,7 +24,7 @@ use crate::messages::TOOL_ID;
 use crate::output::deploy;
 use crate::reader::is_archive;
 use crate::settings::{SavefilePath, TeamCompilerSettings, from_table};
-use crate::{check, compile, upgrade};
+use crate::{Asked, check, compile, upgrade};
 
 // The exit codes are the command line's contract with scripts
 // (`spec/team_compiler/settings.md` "CLI").
@@ -47,6 +48,29 @@ enum TeamCompilerCommand {
         /// Apply the change instead of only listing it.
         #[arg(long)]
         yes: bool,
+    },
+    /// Carry on in the window with what it was restarted as administrator for.
+    #[command(hide = true)]
+    Resume {
+        #[command(subcommand)]
+        resumed: Resumed,
+    },
+}
+
+/// What `resume` carries on with, each an [`Asked`] that [`gui_args`] spells.
+#[derive(Debug, Subcommand)]
+enum Resumed {
+    /// The Compile button's compile.
+    Compile,
+    /// The compile for sideloading.
+    Sideload,
+    /// The DpFileList upgrade's dialog.
+    UpgradeDpfl,
+    /// The start of a game.
+    LaunchPes {
+        /// The game's PES version, such as 21.
+        #[arg(long)]
+        pes_version: PesVersion,
     },
 }
 
@@ -121,19 +145,64 @@ pub(crate) fn command() -> Command {
     TeamCompilerCommand::augment_subcommands(Command::new(TOOL_ID).subcommand_required(true))
 }
 
-/// The output mode of a `UTW --gui compiler compile` launch, whose window compiles the
-/// exports its grid shows as a click on Compile does. So it takes `compile` with `--mode`
-/// alone: `check`, `upgrade-dpfl`, and `compile` given an exports folder or any other
-/// option are refused.
-pub(crate) fn gui_compile_mode(matches: &clap::ArgMatches) -> anyhow::Result<Mode> {
+/// The arguments after `UTW --gui compiler` that start a window with `asked`: [`gui_asked`]
+/// reads them back.
+pub(crate) fn gui_args(asked: Asked) -> Vec<OsString> {
+    let args = match asked {
+        Asked::Compile { mode, quick: true } => {
+            vec!["compile".to_owned(), "--mode".to_owned(), mode_name(mode)]
+        }
+        Asked::Compile { mode, quick: false } => {
+            let resumed = match mode {
+                Mode::Normal => "compile",
+                Mode::Sideload => "sideload",
+                Mode::Test => unreachable!(
+                    "a test compile writes nothing to the game folder, so it asks for no restart"
+                ),
+            };
+            vec!["resume".to_owned(), resumed.to_owned()]
+        }
+        Asked::Upgrade => vec!["resume".to_owned(), "upgrade-dpfl".to_owned()],
+        Asked::Game(version) => vec![
+            "resume".to_owned(),
+            "launch-pes".to_owned(),
+            "--pes-version".to_owned(),
+            version.number().to_string(),
+        ],
+    };
+    args.into_iter().map(OsString::from).collect()
+}
+
+/// What a `UTW --gui compiler` launch asks of its window: `compile` a quick compile, `resume`
+/// what the window before it was restarted for. The window compiles the exports its grid
+/// shows, as a click on Compile does, so `compile` takes `--mode` alone: with an exports
+/// folder or any other option it is refused, as `check` and `upgrade-dpfl` are.
+pub(crate) fn gui_asked(matches: &clap::ArgMatches) -> anyhow::Result<Asked> {
     let refused = || {
         anyhow!(
             "With --gui, the Compiler runs compile alone, with --mode as its only option. \
              Run anything else without --gui."
         )
     };
-    let TeamCompilerCommand::Compile(args) = TeamCompilerCommand::from_arg_matches(matches)? else {
-        return Err(refused());
+    let args = match TeamCompilerCommand::from_arg_matches(matches)? {
+        TeamCompilerCommand::Compile(args) => args,
+        TeamCompilerCommand::Resume { resumed } => {
+            return Ok(match resumed {
+                Resumed::Compile => Asked::Compile {
+                    mode: Mode::Normal,
+                    quick: false,
+                },
+                Resumed::Sideload => Asked::Compile {
+                    mode: Mode::Sideload,
+                    quick: false,
+                },
+                Resumed::UpgradeDpfl => Asked::Upgrade,
+                Resumed::LaunchPes { pes_version } => Asked::Game(pes_version),
+            });
+        }
+        TeamCompilerCommand::Check(_) | TeamCompilerCommand::UpgradeDpfl { .. } => {
+            return Err(refused());
+        }
     };
     // Destructured whole, so an option added later is a compile error here until it is
     // refused too. A flag given reads true and a path given is there, so each test below
@@ -153,7 +222,7 @@ pub(crate) fn gui_compile_mode(matches: &clap::ArgMatches) -> anyhow::Result<Mod
     {
         return Err(refused());
     }
-    Ok(mode)
+    Ok(Asked::Compile { mode, quick: true })
 }
 
 /// Runs a parsed `compiler` command: the preflight, then the command. `running` is the
@@ -222,6 +291,10 @@ pub(crate) fn run(
             // The command line never deletes: the window's dialog passes its ticked CPKs.
             verdict(upgrade::run(&download, yes, &BTreeSet::new(), ctx))
         }
+        TeamCompilerCommand::Resume { .. } => Err(invalid(anyhow!(
+            "`resume` is what the window starts itself with after a restart as administrator. \
+             Run `compile` instead."
+        ))),
     }
 }
 
@@ -658,7 +731,7 @@ fn prepare_exports_root(
 mod tests {
     use super::*;
     use crate::output::savefile::EDIT_MODE_CLOSED_FLAG;
-    use crate::testing::scratch;
+    use crate::testing::{scratch, tool_context};
 
     fn parse(args: &[&str]) -> TeamCompilerCommand {
         let matches = command()
@@ -696,6 +769,32 @@ mod tests {
                 .try_get_matches_from(["compiler", "check", EDIT_MODE_CLOSED_FLAG])
                 .is_err()
         );
+    }
+
+    #[test]
+    fn resume_is_refused_without_the_window_and_the_help_leaves_it_out() {
+        let ctx = tool_context(Path::new("exe"), "");
+        for args in [
+            &["resume", "compile"][..],
+            &["resume", "sideload"],
+            &["resume", "upgrade-dpfl"],
+            &["resume", "launch-pes", "--pes-version", "21"],
+        ] {
+            let matches = command()
+                .try_get_matches_from(std::iter::once(&"compiler").chain(args))
+                .unwrap();
+            let error = run(&matches, &ctx, Vec::new, &Arc::default()).unwrap_err();
+            assert_eq!(error.exit_code, 2, "{args:?}");
+            assert_eq!(
+                error.to_string(),
+                "`resume` is what the window starts itself with after a restart as \
+                 administrator. Run `compile` instead.",
+                "{args:?}"
+            );
+        }
+        let help = command().render_long_help().to_string();
+        assert!(help.contains("upgrade-dpfl"), "premise: {help}");
+        assert!(!help.contains("resume"), "{help}");
     }
 
     #[test]

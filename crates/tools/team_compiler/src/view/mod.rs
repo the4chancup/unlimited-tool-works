@@ -164,8 +164,9 @@ pub(crate) struct GridDetail {
     /// button's badge may lag a launch or an exit by that much.
     pub(crate) running_versions: Vec<PesVersion>,
     /// Whether the last check found the game's `download/` refusing the run's CPKs for
-    /// want of rights, while the app is not elevated: the Compile button's badge's
-    /// elevation reason.
+    /// want of rights, while the app is not elevated. The Compile button's badge then says
+    /// so, and what writes to the game folder first asks for the app to restart as
+    /// administrator (`Tool::ask_or_start`).
     pub(crate) elevation_needed: bool,
     /// What the grid's cells are coloured by: their check state, or their size in
     /// the picked unit, for the session.

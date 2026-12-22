@@ -626,6 +626,7 @@ mod launch_pes;
 mod live_check;
 mod log_panel;
 mod pictures;
+mod rights;
 mod run_cells;
 mod run_compile;
 mod settings_form;

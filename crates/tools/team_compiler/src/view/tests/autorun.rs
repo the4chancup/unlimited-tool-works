@@ -3,28 +3,30 @@
 
 use super::*;
 use crate::testing::tool_context_with_requests;
-use crate::{Autorun, cli};
+use crate::{Asked, Autorun, cli};
 
 /// The `compiler` command line's matches for `args`, as a `UTW --gui compiler <args>` launch
 /// hands them to `gui_run`.
-fn gui_matches(args: &[&str]) -> clap::ArgMatches {
+pub(super) fn gui_matches(args: &[&str]) -> clap::ArgMatches {
     cli::command()
         .try_get_matches_from(std::iter::once(TOOL_ID).chain(args.iter().copied()))
         .unwrap()
 }
 
 /// The settings line that turns `quick_compile_close_on_success` on.
-const CLOSE_ON_SUCCESS: &str = "[compiler]\nquick_compile_close_on_success = true\n";
+pub(super) const CLOSE_ON_SUCCESS: &str = "[compiler]\nquick_compile_close_on_success = true\n";
 
 /// A launch's autorun from the window's first frame on: no run while the grid's first check
 /// goes, a run started by itself at the check's end, then ticks until that run and the check
 /// after it have ended. Returns the nodes of the frame after.
-fn autorun_through(
+pub(super) fn autorun_through(
     tool: &mut Tool,
     ctx: &ToolContext,
     window: &mut Headless,
 ) -> Vec<accesskit::Node> {
-    // The first frame starts the grid's check; no tick has polled it yet.
+    // The shell ticks before it draws. The first frame starts the grid's check; no tick has
+    // polled it yet.
+    tool.tick(ctx);
     window.frame(Vec::new(), |ui| tool.view(ui, ctx));
     assert!(
         !tool.run_log.is_running(),
@@ -438,6 +440,10 @@ fn gui_run_takes_compile_with_mode_alone() {
     ] {
         let mut tool = Tool::new();
         tool.gui_run(&gui_matches(args), &ctx).unwrap();
-        assert_eq!(tool.autorun, Autorun::Queued(mode), "{args:?}");
+        assert_eq!(
+            tool.autorun,
+            Autorun::Queued(Asked::Compile { mode, quick: true }),
+            "{args:?}"
+        );
     }
 }

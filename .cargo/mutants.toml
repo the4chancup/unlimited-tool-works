@@ -86,6 +86,9 @@ exclude_re = [
     # The settings rows' Browse picker, `pick` (`settings_row.rs`), the same way: its real body
     # is `#[cfg(not(test))]`, its test twin answers with the paths a test queued.
     "studio_core/src/widgets/settings_row\\.rs:\\d+:\\d+: replace pick -> Option<PathBuf> with",
+    # The Compiler's start of a game through the permission prompt, `prompt_pes`, the same way:
+    # its real body is `#[cfg(not(test))]`, its test twin panics.
+    "team_compiler/src/lib\\.rs:\\d+:\\d+: replace prompt_pes -> Result<\\(\\), ElevationError> with",
     # `relaunch_elevated`'s Windows arm can only be exercised through the UAC consent prompt,
     # which no test can click: the `-> Ok(())` replacements of the body (`windows.rs`) and of
     # its wrapper (`lib.rs`), and the ERROR_CANCELLED arm. The relaunch is checked by hand
