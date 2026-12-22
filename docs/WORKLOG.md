@@ -60,7 +60,7 @@ each line saying what it waits on.
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round ruled (`N1cancelstop`), one on a real input, its fixes merged (`n1cancelstopfix`) and Neon's second round over them ruled, ending its reviews (`N2cancelstop`);
-  its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes merged (`s1stripfix`) and Neon's round owed; and its close prompt
+  its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes merged (`s1stripfix`) and Neon's round running (`N1strip`); and its close prompt
   merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes merged (`s1closefix`) and Neon's round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 loop ended with its first round (`S1a1sqshowfix`), its fixes merged (`s1a1sqsparsefixfix`). The `--gui` launch's first round is ruled and its fixes merged
@@ -123,7 +123,8 @@ each line saying what it waits on.
   its first SWE-2 round ruled (`S1runpes`), two on a real input, its fixes merged (`s1runpesfix`), the
   loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`) and Neon's round owed. The app
   restarting as administrator when a click needs the rights
-  (`relaunchadmin`) is being built, its shell part first (`relaunchshell`).
+  (`relaunchadmin`) is being built: its shell part is merged (`relaunchshell`), and the Compiler's is with an Opus
+  sidekick (`relaunchuse`).
 - A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
   merges, is packed and walked (`testbuild2`), its card on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
@@ -940,7 +941,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            - [x] **s1stripfix** 2026-12-22, its fixes, by the lead, owing no round (`286efc41d`, merge `892c52fd0`): the
              live line's tests, a guard for events no upgrade sends removed, the docs, three CLI tests joined to
              the compile a neighbour runs, two cases added to ST-CLI-03. Nine wrong versions red
-           - [ ] **N1strip** [after s1stripfix] Neon's one round over the strip (Tier 2)
+           - [~] **N1strip** Neon's one round over the strip (Tier 2), running since 2026-12-22 02:44
+             (`4cc-studio-temp/review_n1cancelstop/.tmp/n1strip.md`)
        - [x] **close** the Compiler's prompt when the window is closed during a compile (TC-GUI-23),
          through `hold_close`: Cancel and close, or Keep compiling; during the DpFileList upgrade the close
          waits for its end and asks nothing (DECISIONS 2026-12-13). Drafted 2026-12-13 (`tools/team_compiler.js`
@@ -1502,13 +1504,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          game needs those rights, so that one prompt serves every later start, and when a click writes to a
          game folder that needs them. Drafted 2026-12-22 (`team_compiler.js` `withRights`), with no button of
          its own: the click asks. Two slices, then a cold run on the built window
-         - [~] **relaunchshell** the shell's part (`plans/core/gui.md` "Cancellation", its restart as administrator;
+         - [x] **relaunchshell** 2026-12-22, the shell's part (`plans/core/gui.md` "Cancellation", its restart as administrator;
            ST-RUN-16): a tool asks for the restart, the shell checks that no tool would hold the close, asks for
-           the rights and closes the window, or tells the tool why not. With an Opus sidekick since 2026-12-22
-           (`4cc-studio-temp/sk_s1sizesfix_b/.tmp/brief_relaunchshell.md`)
-         - [ ] **relaunchuse** [after relaunchshell] the Compiler's part: the clicks that ask, what the new
-           window carries on with, the game's own start, the badge in the sideload mode. Its brief is drafted
-           (`.tmp/lead/brief_relaunchuse.md`, whose first lines say what to fill in before it goes out)
+           the rights and closes the window, or tells the tool why not. An Opus sidekick, 02:13 to 02:33
+           (`fd0e92003`, merge `17209773c`; brief and report in `4cc-studio-temp/sk_s1sizesfix_b/.tmp/`), landed first
+           time. It found that the Save editor's typed text, which its brief had it count, sits in a file the
+           brief kept closed, and left it to the lead, who made that part. Nineteen wrong versions red. The real
+           prompt and the new window have never run: the cold run after the next slice sees them
+         - [~] **relaunchuse** the Compiler's part: the clicks that ask, what the new
+           window carries on with, the game's own start, the badge in the sideload mode. With an Opus
+           sidekick since 2026-12-22 (`4cc-studio-temp/sk_n1n1cicfix/.tmp/brief_relaunchuse.md`)
+         - [ ] **S1relaunch** [after relaunchuse] the restart's SWE-2 loop, both slices together (Tier 2), then
+           Neon's one round
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
@@ -2861,7 +2868,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 lead's review found the scroll test's second half passing on an undo that always scrolls, since
                 the active cell was in view: it is scrolled out first now. It also removed a key check egui makes
                 redundant, and three copied scenes
-              - [ ] **S2a1sqsparsefix** [after s1a1sqsparsefixfix] the loop's second round, then Astra's second
+              - [ ] **S2a1sqsparsefix** the loop's second round, in two parts, briefed and in the review queue
+                (`4cc-studio-temp/review_s2runpes/.tmp/S2a1sqsparsefix_a.md`, `_b.md`), then Astra's second
                 round (`A2sqsparse`)
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
               (questions.html `sq-sort-apart`); the build keeps each cell's column until then
