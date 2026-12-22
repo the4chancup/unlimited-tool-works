@@ -11346,6 +11346,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     matters only when the game's start needs rights the window lacks, and `resume launch-pes` only ever starts
     in a window restarted with them (`.cargo/extra_mutants.toml`). Each list then dropped its own mutant alone
     - [ ] **S1ck29surv** its SWE-2 round (two exclusions), in `S1tipsoff`'s brief
+  - [ ] **CK243SURV** the eight mutants the checkpoint at `243373e64` missed on 2026-12-22, its gates passed on Windows and
+    on Linux (list `.tmp/lead/ck243_missed.txt`), to be answered: four in `export_grid`'s `lines_to_send` (`detail.rs`), four in the
+    Compiler (`read_teams`, `unread_row` and `export_row` of the window's check, `group_separator` of the toolbar)
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
