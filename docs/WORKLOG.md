@@ -107,7 +107,7 @@ each line saying what it waits on.
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
   the loop; its fixes are merged (`a1tcsurvfix`). The latest checkpoint passed at `06e6ec550` on 2026-12-22, with no mutant
-  left alive (`.tmp/lead/pipeline_06e6ec550.log`).
+  left alive (`.tmp/lead/pipeline_06e6ec550.log`); the next one runs, over the findings branch's merge (`CKFINDSYNC`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
   (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three answered (`29C1SURV`).
@@ -135,9 +135,8 @@ each line saying what it waits on.
   export's row is handed over as its team is checked (`rowbyrow`), merged. The others' SWE-2 rounds are queued.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
-  (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged with
-  main on their branch, which passed its full checks. Six Neon rounds over it are ruled and their fixes are on the
-  branch; a SWE-2 round over its last part comes before it merges (`S1fheld`), Neon being stopped. The compile's early look at the
+  (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged too, after
+  six Neon rounds and a SWE-2 one (`S1fheld`); Astra's rounds over them are owed. The compile's early look at the
   savefile (`heldsave`) is merged, its Neon round ruled, and Astra's round over it is owed.
 - Copying and pasting a cell on the Save editor's Squad screen (`cellcopy`): merged, with a sorted table's block of cells
   ending when its rows move (`blocksort`), and seen in the built window (`cellcopylook`); its SWE-2 round is queued
@@ -233,7 +232,7 @@ each line saying what it waits on.
   fixed (`euviewlookfix`) and seen again, the empty state's spacing after that look fixed too
   (`euviewrelookfix`); the window's SWE-2 loop ended with its second round (`S2euviewview`). The Compiler's
   settings form (`GRID/rest/settings`), its `--gui` launch (`autorun`), Cancel and the run strip (`cancel`)
-  are merged too, and where their reviews stand is in the Compiler's window's line above. `sk/cttarget` is merged; `sk/mips` waits for `sk/findings` (`REL010/merges`),
+  are merged too, and where their reviews stand is in the Compiler's window's line above. `sk/cttarget` is merged; `sk/mips`, the last branch held back, no longer waits for `sk/findings` (`REL010/merges`),
   whose first Astra round (`A1findings/marker`, the `marker` slice) is ruled and its closing fixes
   committed (`a1markerfix`); `collars`' round is ruled too, ending its loop, and its closing fixes committed (`a1collarsfix`);
   `conflict`'s round is ruled, ending its loop, and its closing fixes committed (`a1conflictfix`).
@@ -2970,25 +2969,25 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         the tasks page asking for the small changes they had in mind. Answered 2026-12-12, the card taken off the page;
         the four answers are the items below. A code map of what they touch, a SWE-2 Flash search, running since
         17:05 in `4cc-studio-temp/search_squadtry` (findings `.tmp/squadtry.findings.md` there)
-        - [/] **smooth** scrolling sideways is not smooth. Drawing the table is not the cause: on a quiet PC it takes 2.4 ms
-          a frame at full screen, and egui's shapes 1.1. Two causes found 2026-12-22 (`4cc-studio-temp/look_grid`,
-          uncommitted: the measuring tests in `squad_timing.rs`, and a frame log in the shell). First, each scroll began
-          with one frame of 30 to 39 ms, more than two screen refreshes, spent in the accessibility tree that Windows
-          reads. Something on this PC asks every window for it, so it is on without a screen reader. The cells' ids were
-          counted from the first column drawn, so a column leaving the view renamed nearly all of the tree's 3,860 nodes.
-          Each cell now has an id of its own: a first version brought that frame to 13 to 15 ms, but let the table scroll
-          past its last row (a test caught it), so the corrected one is to be timed again. Second, the headings and the
-          group lines followed the scroll by fractions of a pixel and the cells by whole ones, so they shifted against
-          each other at most steps. Both are fixed on `sk/smooth` (`4cc-studio-temp/sk_squad_s3b`), uncommitted: 164 Squad
-          tests pass, and three wrong versions fail theirs (`.tmp/perturb_smooth3.log` there). Next: the full checks'
-          result (`.tmp/lead/verify_smooth.log`, started 16:05); the timing of the corrected version in the window with no
-          build running, since the first was taken beside one (`.tmp/lead/frame_spikes.py`, the app of `look_grid`
-          started with `UTW_FRAMES` naming `.tmp/lead/frames1.txt`); its figure in `.tmp/lead/msg_smooth.txt`, the
-          commit and the merge
-          - [ ] **smoothlook** the maintainer's own scroll, on their 4K monitor: a card on the tasks page once merged
-          - [ ] **S1smooth** its SWE-2 round (Tier 2, a view), once merged
-          - [ ] **scrollids** the same renaming looked for in the other tables that scroll, the Compiler's and the
-            upgrader's grid first
+        - [/] **smooth** scrolling sideways was not smooth. Merged 2026-12-22 (`80a2c30e9`, merge `d122d895d`), the full checks
+          passed (`.tmp/lead/verify_smooth.log`) and three wrong versions red. Drawing the table was not the cause: on a quiet
+          PC it took 2.4 ms a frame at full screen, and egui's shapes 1.1. There were two (measured in
+          `4cc-studio-temp/look_grid`, uncommitted: the tests in `squad_timing.rs`, and a frame log in the shell). First, each
+          scroll began with one frame of 30 to 39 ms, about two refreshes of a 60 Hz screen, spent in the accessibility tree
+          that Windows reads. Something on this PC asks every window for it, so it is on without a screen reader. The cells'
+          ids were counted from the first column drawn, so a column leaving the view renamed nearly all of the tree's 3,860
+          nodes. Each cell now has an id of its own, and that frame takes 13 to 15 ms in 13 scrolls of 15, 19 and 23 in the
+          other two (`.tmp/lead/frame_spikes.py`, no build running). The ids cost every frame about 0.4 ms: its median went
+          from 2.4 to 2.9 ms at full screen (`.tmp_squad_timing2.log` and `.tmp_squad_timing3.log` there, both on a quiet PC).
+          Second, the headings and the group lines followed the scroll by fractions of a pixel and the cells by whole ones, so
+          they shifted against each other at most steps; they now move together
+          - [ ] **smoothlook** the maintainer's own scroll, on their 4K monitor: a card on the tasks page with the next test
+            build, due now that `findsync` is merged
+          - [ ] **S1smooth** its SWE-2 round (Tier 2, a view), at `d122d895d` in `4cc-studio-temp/review_n2runcells` (don't
+            move it; brief `.tmp/S1smooth.md` there), waiting in `LOWSWE`
+          - [x] **scrollids** 2026-12-22 the same renaming looked for in the other tables that scroll, by reading their code:
+            none has it. The Compiler's and the upgrader's grid name a cell by its row and column, the player list by team
+            and slot, egui keeps the comparator's rows, and the log draws all its lines
         - [x] **flicker** with the active cell at column 0, row 4, a click on column 4, row 0 showed column 4, row 4
           selected for one frame first: every row now paints the selection as the frame began. Built with `sparse`,
           one slice: SWE-2 Flash Medium from 2026-12-12 20:18 in `4cc-studio-temp/sk_sqsparse` (brief
@@ -5590,21 +5589,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       finding line says what was lost") → verify: a CLI test per phrase, the pinned lines
       updated
       - [x] **phrase** 2026-12-04 a finding's line ends with what was left out. SWE-2 Flash, simplified by the lead: `a7fa68b84`, merged into
-        `sk/findings` (`f67b60a7e`). Both drafts' logs show it (`6100efe19`). When the branch merges into main, the plan's paragraph
-        "Every finding line says what was lost" goes, since the spec has it
+        `sk/findings` (`f67b60a7e`). Both drafts' logs show it (`6100efe19`). On main since 2026-12-22 (`39b0dd632`)
         - [x] **S1phrase** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: two accepted, fixed in `4dc549ffc`. A failed face, boots or gloves package
           now says `part left out`. Then the batched Astra round
     - [/] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
       "A failed name lookup names the nearest existing name") → verify: a test per code with a
       real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near.
-      - [/] **closest** the field, built on the branch `sk/closest` (now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`)
-        (`4891ac973`), which merges after release 0.0.3 is cut
+      - [x] **closest** the field, built on the branch `sk/closest` (`4891ac973`), on main since 2026-12-22
+        (`39b0dd632`)
         - [x] **S1closest** its first SWE-2.1 round: five accepted, fixed in `c194db56a`
         - [x] **S2closest** the second, which ends the SWE loop: four accepted, fixed in `cfd4b8a93` and merged
           into `sk/findings`. Then one Astra round, batched with the branches' others
     - [/] 8.22c the deep check runs every check whose inputs exist before a compile
       (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal). Every slice is built on
-      `sk/findings`, which merges after 0.0.3's cut; the batched Astra round is owed. The course was: first an audit of
+      `sk/findings`, on main since 2026-12-22 (`39b0dd632`); the batched Astra round is owed. The course was: first an audit of
       every code the catalog marks "reported by `compile`", each kept with its reason or
       moved; then `fmdl_texture_not_found`'s lookup shared by both callers → verify: the
       audit's list; a deep check reporting a missing texture with no compile, a test pair
@@ -5666,8 +5664,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `43fb0a617`. Then one Astra round, batched with the branches' others
     - [/] **8.22g** the first run picks the PES version last played (`plans/core/distribution.md`
       "Data location") → verify: ST-RUN-14, over a fake Documents tree. Drafted (`docs/prototypes/index.html`,
-      the settings file set to none). Built on the branch `sk/firstrun` (`3e29bcff6`,
-      now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), compared with its draft in the built window.
+      the settings file set to none). Built on the branch `sk/firstrun` (`3e29bcff6`, on main since 2026-12-22 in `39b0dd632`),
+      compared with its draft in the built window.
       P62 (a release's first start picks it too) accepted 2026-12-11, by a release with no settings file once
       the window replaces `quick_compile.bat`; the early releases keep theirs, so nothing is built for it now
       - [x] **S1firstrun** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in `2a0fcffd1`.
@@ -5679,8 +5677,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         format, which names. Built (`4c34e690c`) and merged into `sk/findings`, in `4cc-studio-temp/sk_squad_s3b`
         - [x] **S1context** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in
           `97f959c0f` and merged. Then the batched Astra round
-      - [/] **aatfplayer** a `check-aatf` line names its player, built on the branch `sk/aatfplayer` (`d7b0ebfe4`,
-        now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), which merges after 0.0.3's cut
+      - [x] **aatfplayer** a `check-aatf` line names its player, built on the branch `sk/aatfplayer` (`d7b0ebfe4`), on main
+        since 2026-12-22 (`39b0dd632`)
         - [x] **S1aatfplayer** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: four accepted, fixed in
           `9418d5ab3`. Then the batched Astra round
       - [x] **parts** the three merge conflicts name the two models that disagree, and
@@ -6177,7 +6175,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   FPC on and no kit-dependent textures, so the pre-match screen shows a teammate whose kit
   shows; `star = -7` keeps the value, "only for special occasions"
   (`plans/aesthetics_export/settings_toml.md` "From 0.1.0, a pre-match screen that shows the
-  kit"), with its scenario (TC-SAV-23). Left: the code, after `sk/findings` merges, whose `check` already reads the textures
+  kit"), with its scenario (TC-SAV-23). Left: the code. `check` on main now reads the textures
   each Fox model uses (only PES 19 and later have a star rating)
 - [ ] 8.49 the Save editor's Squad screen (the maintainer, 2026-11-14): one player per row,
   one stat or card per column, edited in place; it takes a larger window's extra width and
@@ -8613,12 +8611,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   fixtures with the draft's hash; `draft_compare.py`'s matching rules ported to Rust test
   support; one test per screen of its list. Then, if still worth it: `egui_kittest`
   (dev-dependency) for the colour and weight checks
-- [/] **shirtnum** a team file import writes a shirt number past the target's range as the range's end,
+- [x] **shirtnum** a team file import writes a shirt number past the target's range as the range's end,
   listed among its notes, in place of refusing the file (DECISIONS 2026-11-15 "A shirt number past the
-  target's range is clamped"). Built on the branch `sk/shirtnum` (`23da0a24e`,
-  now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), which merges after 0.0.3's cut: `gbfg_vgl27.ted` imports into a PES 2017 save,
-  its 420 and 450 written as 255. At its merge, the capped-value catalog text (the "Lowered to fit" heading's
-  tooltip) is checked to name shirt numbers (S1sedialogs-G10)
+  target's range is clamped"). Built on the branch `sk/shirtnum` (`23da0a24e`), on main since 2026-12-22 (`39b0dd632`): `gbfg_vgl27.ted` imports
+  into a PES 2017 save, its 420 and 450 written as 255. The capped values' catalog text, the tooltip of the notes'
+  `Changed to fit` heading, names the shirt number (S1sedialogs-G10)
   - [x] **S1shirtnum** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: three accepted, fixed in `be5866d01`. Then
     the batched Astra round
 - [ ] after 0.0.2 (the maintainer, 2026-11-15): docstrings: every doc comment of the codebase reread under the Shakespeare rule's
@@ -8651,9 +8648,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 - [ ] after 0.0.2 (from 0.0.1's cv7): split the modules past a thousand lines, with the tests'
   pass below: `save_editor` `view/mod.rs` (1,672 lines), `view/interchange.rs` (1,484),
   `team_widgets` `pitch/mod.rs` (1,600) and `tactics/mod.rs` (1,292)
-- [/] **rulesundo** the Ruleset editor's undo merges a run of steps to one value as the Save editor's does
-  (`plans/ruleset_editor.md`, the undo paragraph). Built on the branch `sk/rulesundo` (`b50c06488`,
-  now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), which merges after 0.0.3's cut
+- [x] **rulesundo** the Ruleset editor's undo merges a run of steps to one value as the Save editor's does
+  (`plans/ruleset_editor.md`, the undo paragraph). Built on the branch `sk/rulesundo` (`b50c06488`), on main since 2026-12-22 (`39b0dd632`)
   - [x] **S1rules** 2026-12-04 one SWE-2.1 round over it and over `ruleslines`, which ends the SWE loop: two accepted, fixed in
     `4bc855622`, where a save also ends the run, as in the Save editor. Then the batched Astra round
 - [x] mutfast (2026-11-19, `7feea20c`, `aa9928dd`): mutation runs test each mutant with
@@ -10261,6 +10257,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [~] **CKFINDSYNC** the checkpoint pipeline over main past `06e6ec550`, on the commit that adds this
+                      line (`.tmp/lead/pipeline_findsync.log`): 57 commits touching code, most of them the findings
+                      branch's (`findsync`)
                     - [x] **CK29C1** the checkpoint pipeline over main past `ba5675659`, 2026-12-22 07:44 to 09:15 at
                       `29c15b053` (`.tmp/pipeline_29c1.log`): its gates passed here and on the VPS, and three mutants
                       were left alive
@@ -10610,8 +10609,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       red, and the spec says a compile stops even when it would have written nothing to the save
     - [/] **A1saveearly** Astra's loop, over main at `5d70a1600`: briefed 2026-12-22
       (`4cc-studio-temp/review_s2sizes/.tmp/a1saveearly.md`), in Astra's queue
-  - [~] **findsync** `sk/findings` merged onto main, a slice of its own (37 files in conflict, `check` and the Compiler's
-    processing among them), before the Neon rounds still owed by its slices and by the squad branches merged into it. The
+  - [/] **findsync** `sk/findings` merged onto main, a slice of its own (37 files in conflict, `check` and the Compiler's
+    processing among them), before the Neon rounds still owed by its slices and by the squad branches merged into it.
+    **On main since 2026-12-22** (`39b0dd632`), its full checks passed with main's later work in it
+    (`.tmp/lead/verify_findsync2.log`), and the changelog lines its branches never wrote added. Left: Astra's rounds
+    below. The
     merge is committed on `sk/findsync` in `4cc-studio-temp/sk_mips` (`1ddaed90d`, an Opus sidekick's, its report
     `.tmp/sidekick/sk_findsync.report.md` there), read whole against git's own merge by the lead, no test of either side
     missing. In the window's check, the exports holding a collar go together, as a team's do, and the installed kits are
@@ -10630,7 +10632,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **A1ftextures** [after N1ftextures] the textures a Fox model names
       - [ ] **A1fcompile** [after N1fcompile] what a compile plans and writes, for what the merge changed in the files of
         `marker`, `collars` and `conflict`, which had their round before it
-      - [ ] **A1fshirt** [after S1fheld] the four squad branches, which no paid round has read, the shirt number imported
+      - [ ] **A1fshirt** the four squad branches, which no paid round has read, the shirt number imported
         into the save first (Tier 1)
       - [ ] **A2fphrase** [after N1fphrase] a second paid round over what a finding's line says was left out (Tier 2), owed by
         the round rule since two of `N1fphrase`'s concerns were on real inputs
@@ -10665,11 +10667,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       give the reason once, as the draft does; five messages no longer say of a shared folder that the rest of it builds; three
       parity scripts read a code with nothing after it; and the lists of what a finding can do are whole again. Four wrong
       versions red, the full checks passed (`.tmp/lead/verify_n1fphrase.log`)
-    - [~] **S1fheld** (was `N1fheld`; Neon is stopped, DECISIONS 2026-12-22) a SWE-2 round over the four squad branches as
-      merged: the shirt number, the first run's PES version, the Ruleset editor's undo, the player `check-aatf` names. Started
-      2026-12-22 15:08 in `LOWSWE` (`4cc-studio-temp/review_n2runcells/.tmp/S1fheld.md`, at `8c80a46a0`: don't move it);
-      `findsync` merges into main once it is ruled
-  - [/] **A1findings** [after findsync] its open rounds are `findsync`'s Neon rounds since 2026-12-22. `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `7dbd38e31` to
+    - [x] **S1fheld** 2026-12-22 (was `N1fheld`; Neon is stopped, DECISIONS 2026-12-22) a SWE-2 round over the four squad
+      branches as merged: the shirt number, the first run's PES version, the Ruleset editor's undo, the player `check-aatf`
+      names. Three of nine concerns accepted (`.tmp/lead/lowswe_rulings/S1fheld_duck_rulings.md`), none on a real input,
+      which ends the loop. Fixed on the branch (`236b82673`): the spec tells of the shirt number lowered to the highest a
+      save holds, a comment is true again, and the number's test reads a file of the save's own version. Three wrong
+      versions red (`.tmp/perturb_s1fheld.log` in `4cc-studio-temp/sk_mips`)
+  - [/] **A1findings** its open rounds are `findsync`'s Neon rounds since 2026-12-22. `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `7dbd38e31` to
     `7715f74e2` but `4dc549ffc`), `collars` (`ed0109941`, `0ed696aec`, `88fa85aab`), `kitconfigs` (`e5d8a9035`,
     `c6d705b58`), `conflict` (`f09c5e7f8`, `5613446a8`), `fmdl` (`82872d440`, `87226755e`), `variants` (`e37fa2a42`), `kits`
     (`f248627b0`, `6100efe19`), `parts` (`b70114d38`, `d998afb20`), `closest` (`4891ac973`, `c194db56a`, `cfd4b8a93`),
@@ -11061,7 +11065,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           The look also showed the exports being read while one file in the folder was still being written, by a script of the lead's
           that keeps its file readable. A copy made by Windows leaves no half upgrade there: nobody can open the file being copied
           (`.tmp/lead/half_copy_probe.py`), and an upgrade that meets such a file ends in an Error and writes nothing
-          (`.tmp/lead/locked_file_upgrade.py`, run 2026-12-22 on a real export). Left: that window beside the draft's
+          (`.tmp/lead/locked_file_upgrade.py`, run 2026-12-22 on a real export). An archive extracted into the folder by 7-Zip
+          leaves its files readable while they are written, so there only the second without a change protects a half-extracted
+          export. It is enough on this PC: in three real exports of 440 to 485 MB the longest silence was 0.07 s
+          (`.tmp/lead/extract_gaps.py`; in two more 7-Zip put back the files' old dates, so nothing could be read). Not
+          measured: a slow disk, and the extraction built into Windows. No fix is planned, since a click would also have to
+          fall inside such a pause. Left: that window beside the draft's
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
       turn; the Grid look's cells, states, legend and detail window from `export_grid`, and an
@@ -11462,11 +11471,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [/] **merges** the branches that waited for 0.0.3's cut, each merged once its own reviews are done
     (`HELDA1` for the paid rounds they owe); each worklog line saying it merges after 0.0.3's cut is
     corrected as its branch merges. Read 2026-12-12 with `git merge-tree` against main at `dc6049d88`:
-    `sk/cttarget`, its reviews done, merged 2026-12-12 (`73401db21`); `sk/mips` holds
-    42 of `sk/findings`' commits under its own 8, so it waits for `A1findings` and merges after
-    `sk/findings`. Merging `sk/findings` meets about 40 conflicting hunks in 26 files (the Compiler's
-    processing and `check`, its spec, the Save editor's team TOML, the help and roadmap pages), a slice of
-    its own; `sk/mips` meets nearly the same files, so most of its conflicts go with that slice
+    `sk/cttarget`, its reviews done, merged 2026-12-12 (`73401db21`); `sk/findings`
+    merged 2026-12-22 (`39b0dd632`, `findsync`). Left: `sk/mips`, 8 commits of its own over `sk/findings`' older ones,
+    which meets nearly the same files
   - [ ] **changelog** the `[Unreleased]` section approved by the maintainer, and the tasks page run, once the
     release's work is in: its card goes on the tasks page then
   - [ ] **cut** the version bump, the tag `v0.1.0` and the release workflow
