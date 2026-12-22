@@ -693,11 +693,12 @@ fn a_vertex_blends_two_moved_bones() {
 #[test]
 fn an_unweighted_missing_bone_just_disappears() {
     // `dsk_pos_1_wrist_l` is a PES19 bone PES15 lacks; the mesh's bone group
-    // lists it but nothing weights it, so it leaves the bone list and the
-    // group with no fold finding and appends no `sk_hand_l` to either.
+    // lists it but nothing weights it (the second vertex names it in a slot of
+    // no weight), so it leaves the bone list and the group with no fold
+    // finding and appends no `sk_hand_l` to either.
     let mut ir = ir_with_bones(&["sk_belly", "dsk_pos_1_wrist_l"], PesVersion::Pes19);
     assert_eq!(ir.meshes[0].bone_group, [0, 1]);
-    ir.meshes[0].vertices.bone_indices = Some(vec![[0, 0, 0, 0]; 2]);
+    ir.meshes[0].vertices.bone_indices = Some(vec![[0, 0, 0, 0], [0, 1, 0, 0]]);
     ir.meshes[0].vertices.bone_weights = Some(vec![[1.0, 0.0, 0.0, 0.0]; 2]);
     let (ir, findings) = retarget(ir, PesVersion::Pes15).expect("retarget");
     assert_eq!(

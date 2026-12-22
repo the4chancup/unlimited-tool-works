@@ -2154,40 +2154,44 @@ fn a_hue_chosen_on_a_hueless_color_survives_for_the_square() {
     );
 }
 
-// An R/G/B drag through black keeps the working hue too: the hueless
-// result takes the new saturation and value under the old hue, so the
-// square's saturated corner still picks it.
+// An R/G/B drag to a hueless color keeps the working hue too: the result takes
+// the new saturation and value under the old hue, so the square's saturated
+// corner still picks it.
 #[test]
-fn an_rgb_drag_through_black_keeps_the_working_hue() {
-    let mut window = Headless::new();
-    let mut color = [0, 0, 255];
-    let (nodes, _) = window.field(&mut color, &[], Vec::new());
-    window.click_at(centre(field_button(&nodes, 0)), &mut color, &[]);
-    let (nodes, _) = window.field(&mut color, &[], Vec::new());
-    let square_rect = egui_rect(entry(&nodes, "saturation and value"));
+fn an_rgb_drag_to_a_hueless_color_keeps_the_working_hue() {
+    // The B field dragged past its bottom, then past its top.
+    for (start, drag, hueless) in [
+        ([0, 0, 255], -600.0, [0, 0, 0]),
+        ([255, 255, 0], 600.0, [255, 255, 255]),
+    ] {
+        let mut window = Headless::new();
+        let mut color = start;
+        let (nodes, _) = window.field(&mut color, &[], Vec::new());
+        window.click_at(centre(field_button(&nodes, 0)), &mut color, &[]);
+        let (nodes, _) = window.field(&mut color, &[], Vec::new());
+        let square_rect = egui_rect(entry(&nodes, "saturation and value"));
 
-    // Drag the B field left past 0: blue's only nonzero channel, so the
-    // working color goes black, which holds no hue.
-    let blue_field = centre(spin_field(&nodes, "B "));
-    let far = egui::pos2(blue_field.x - 600.0, blue_field.y);
-    let (_, out) = window.field(&mut color, &[], pointer_at(blue_field, true));
-    assert!(!out.changed, "the press only arms the drag");
-    window.field(&mut color, &[], vec![egui::Event::PointerMoved(far)]);
-    let (_, out) = window.field(&mut color, &[], pointer_at(far, false));
-    assert!(out.changed, "the release commits the drag");
-    assert_eq!(color, [0, 0, 0], "dragging B to 0 leaves black");
-    let (_, out) = window.field(&mut color, &[], Vec::new());
-    assert_eq!(out.candidate, None, "the gesture ended cleanly");
+        let blue_field = centre(spin_field(&nodes, "B "));
+        let far = egui::pos2(blue_field.x + drag, blue_field.y);
+        let (_, out) = window.field(&mut color, &[], pointer_at(blue_field, true));
+        assert!(!out.changed, "the press only arms the drag");
+        window.field(&mut color, &[], vec![egui::Event::PointerMoved(far)]);
+        let (_, out) = window.field(&mut color, &[], pointer_at(far, false));
+        assert!(out.changed, "the release commits the drag");
+        assert_eq!(color, hueless, "where the drag ends");
+        let (_, out) = window.field(&mut color, &[], Vec::new());
+        assert_eq!(out.candidate, None, "the gesture ended cleanly");
 
-    // A click at the square's top-right (s=1, v=1) commits the kept hue:
-    // blue again, not the red a rebuilt-from-RGB hue would give.
-    let (_, out) = window.click_at(
-        egui::pos2(square_rect.right(), square_rect.top()),
-        &mut color,
-        &[],
-    );
-    assert!(out.changed, "the square click commits");
-    assert_eq!(color, [0, 0, 255], "the kept hue picks blue again");
+        // A click at the square's top-right (s=1, v=1) commits the kept hue:
+        // the first color again, not the red a rebuilt-from-RGB hue would give.
+        let (_, out) = window.click_at(
+            egui::pos2(square_rect.right(), square_rect.top()),
+            &mut color,
+            &[],
+        );
+        assert!(out.changed, "the square click commits");
+        assert_eq!(color, start, "the kept hue picks the first color again");
+    }
 }
 
 // The recent colors row keeps at most eight.
@@ -2590,8 +2594,8 @@ fn the_squares_marker_ring_marks_the_working_colors_point() {
     );
 }
 
-// Each of the strip's six sectors is a quad of two triangles: a point in either
-// half of any sector lies inside a painted triangle.
+// Each of the strip's six sectors is a quad of two triangles that cover it: a
+// point near the middle of any of its four sides lies inside one of them.
 #[test]
 fn the_hue_strip_paints_every_sector_with_two_triangles() {
     let mut color = [255, 128, 0];
@@ -2603,8 +2607,6 @@ fn the_hue_strip_paints_every_sector_with_two_triangles() {
             .any(|vertex| vertex.color == Color32::RED)
     });
     assert_eq!(strip.indices.len(), 36, "six sectors of two triangles");
-    // The quad splits on the diagonal from the sector's bottom-left to its
-    // top-right: the points a third of the way into each half.
     for sector in 0..6 {
         let x0 = lerp(strip_rect.left()..=strip_rect.right(), sector as f32 / 6.0);
         let x1 = lerp(
@@ -2612,13 +2614,11 @@ fn the_hue_strip_paints_every_sector_with_two_triangles() {
             (sector + 1) as f32 / 6.0,
         );
         let (top, bottom) = (strip_rect.top(), strip_rect.bottom());
-        for point in [
-            egui::pos2((2.0 * x0 + x1) / 3.0, (2.0 * top + bottom) / 3.0),
-            egui::pos2((x0 + 2.0 * x1) / 3.0, (top + 2.0 * bottom) / 3.0),
-        ] {
+        for (across, down) in [(0.5, 0.1), (0.9, 0.5), (0.5, 0.9), (0.1, 0.5)] {
+            let point = egui::pos2(lerp(x0..=x1, across), lerp(top..=bottom, down));
             assert!(
                 triangle_holding(strip, point).is_some(),
-                "sector {sector}'s half at {point:?} is painted"
+                "sector {sector} is painted {across} across and {down} down"
             );
         }
     }

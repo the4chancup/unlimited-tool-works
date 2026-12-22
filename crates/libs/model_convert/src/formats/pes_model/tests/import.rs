@@ -139,9 +139,9 @@ fn a_nonzero_flags_field_reports_native_field_dropped() {
 
 #[test]
 fn a_group_that_stays_split_imports_without_its_marker() {
-    let component = |offset: usize, count: usize, faces: usize| {
+    let component = |header: &str, offset: usize, count: usize, faces: usize| {
         let mut mesh = pes_mesh(vec![]);
-        mesh.extension_headers = vec!["Split-Mesh: 1".to_string()];
+        mesh.extension_headers = vec![header.to_string()];
         mesh.vertices = ::pes_model::format::MeshVertices {
             positions: (0..count)
                 .map(|index| [(offset + index) as f32, 0.0, 0.0])
@@ -168,9 +168,13 @@ fn a_group_that_stays_split_imports_without_its_marker() {
         mesh
     };
     // Two components referencing 70000 distinct vertices: u16 faces cannot
-    // index the combined mesh, so the decode keeps the group split.
-    let mut input = pes_model(vec![], component(0, 40000, 13333));
-    input.meshes.push(component(40000, 30000, 10000));
+    // index the combined mesh, so the decode keeps the group split. The
+    // second one's marker is in another case and spacing, which name the
+    // same group.
+    let mut input = pes_model(vec![], component("Split-Mesh: 1", 0, 40000, 13333));
+    input
+        .meshes
+        .push(component(" split-mesh : 1", 40000, 30000, 10000));
     let imported = model_to_ir(&input, &mtl_of("mat", "Basic_C")).expect("import");
     assert_eq!(imported.model.meshes.len(), 2);
     assert_eq!(imported.model.mesh_groups.len(), 2);
