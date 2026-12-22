@@ -1410,8 +1410,8 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   Enter or a double-click on Registered position or Playing style opens its list under the
   cell, which keeps its look, and the pick goes into the selected cells of that column.
 - **Copy and paste.** On Squad, Ctrl+C copies the active cell's value, not the player's
-  stats: the text the cell shows (88, A, L, a position's code), and 1 or 0 for a card and for
-  the captain's mark, as plain text, so it pastes into a spreadsheet too. An empty cell of
+  stats: the text the cell shows (88, A, L, a position's code), and 1 or 0 for a card's box
+  and for the captain's mark, as plain text, so it pastes into a spreadsheet too. An empty cell of
   Cards held copies nothing. Ctrl+V writes the clipboard's text into every
   selected cell that takes it, as typing it with Enter does, as one undo step, without the
   spaces and line ends around it, since a cell copied in a spreadsheet comes with a line end; a text no
