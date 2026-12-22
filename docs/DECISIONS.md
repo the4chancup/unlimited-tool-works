@@ -22892,3 +22892,11 @@ The plan's events with an export revision, which the grid would have compared wi
 step gives every row, so the rows and the record of what they were read from are replaced together.
 Plan: `team_compiler/gui.md` "Live validation" (Parallel checking), TC-GUI-04 and TC-GUI-06 edited, and the core
 plan's sentence on rejected events dropped; worklog item `rowbyrow`.
+
+## 2026-12-22 — team_compiler — one name for an export whose Full or Midcup stands too late in its name
+Decision: the row's Full and Midcup buttons rename an export to the name `export_tag_missing` proposes. A `Full` or
+`Midcup` later in the name goes, since the new one takes its place: `b Spring Full` becomes `b Full Spring`.
+Why: the button added its word and kept the later one (`b Full Spring Full`), while the finding on the same row
+proposed the shorter name, each through a function of its own from a different branch. The shorter name is the one a
+member would type.
+Plan: `team_compiler/gui.md` "Untagged export" edited on `sk/findsync`, with the code; worklog item `findsync`.

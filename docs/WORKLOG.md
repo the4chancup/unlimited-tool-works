@@ -116,7 +116,8 @@ each line saying what it waits on.
   colouring on disk, is merged (`sizes1`) and its built window matches the draft (`sizes1look`). The Sort
   control is merged too (`sizes3`) and seen in the built window, as are the VRAM sizes and the
   Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
-  with a real input, their fixes are merged (`s1sizesfix`), and the second round (`S2sizes`) is on its last part.
+  with a real input, their fixes are merged (`s1sizesfix`), and the second round (`S2sizes`) ended the loop.
+  Its fixes are committed and in their full checks (`s2sizesfix`); Neon's one round comes after them.
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
@@ -128,8 +129,8 @@ each line saying what it waits on.
   (`rowbyrow`), merged. Their SWE-2 rounds are queued.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`) and the warcry fix (`heldmusic`) are merged, their Neon rounds ruled. The portraits read
-  again when the window comes back (`heldportraits`) are brought up to main for their round, and
-  `check`'s findings (`findsync`) are being merged with main by a sidekick.
+  again when the window comes back (`heldportraits`) have passed their full checks and wait for their
+  round, and `check`'s findings (`findsync`) are merged with main on their branch, in their full checks.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -1553,11 +1554,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          SWE-2 Flash Medium sidekick's. The lead's review of the second: a kit's VRAM size measured from
          `all/` again, a sort test that a wrong version passed, the test of an Error only a run finds
          (`S1sz3-9`, which the brief's files did not reach), and three copies of test code gone
-       - [~] **S2sizes** [after s1sizesfix] the second round, one for the three slices, briefed 2026-12-22 in
-         three parts (`4cc-studio-temp/review_s2sizes/.tmp/S2sizes_a.md`, `_b.md`, `_c.md`) and in the
-         review queue (`LOWSWE`) after `S4runcells`; after the loop, Neon's one round (Tier 2). Parts A and B are
-         ruled (`.tmp/lead/rulings_s2sizes.md`): 5 of 15 accepted, none on a real input; part C is running, and
-         one slice fixes the three
+       - [x] **S2sizes** [after s1sizesfix] the second round, one for the three slices, in three parts, ruled
+         2026-12-22 (`.tmp/lead/rulings_s2sizes.md`): 8 of 23 accepted, none on a real input, which ends the loop
+       - [~] **s2sizesfix** [after S2sizes] its fixes, tests and texts alone, by the lead on `sk/s2sizesfix` in
+         `4cc-studio-temp/sk_s1sizesfix_b`, eight wrong versions red; its full checks run
+         (`.tmp/lead/verify_s2sizesfix.log`), then the merge
+       - [ ] **N1sizes** [after s2sizesfix] Neon's one round over the three slices and their fixes (Tier 2)
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total, which leaves a disabled export out as the draft does
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -10524,16 +10526,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     four tests; six wrong versions red
   - [~] **heldportraits** [after heldpitch] the same for `sk/portraits`, on `sk/heldportraits` in
     `4cc-studio-temp/sk_squad_s3b`. Its round (`N1portraits`, `.tmp/n1portraits.md` there) also asks whether the two
-    branches' changes to `portraits.rs` work together. Its line in `CHANGELOG.md` is to be written with the round's fixes
+    branches' changes to `portraits.rs` work together. Five wrong versions are red and its full checks passed
+    (`.tmp/lead/verify_portraits.log`); the round starts once `N2runcells` ends. Its line in `CHANGELOG.md` is to be
+    written with the round's fixes
   - [x] **heldmusic** 2026-12-22, the same for `sk/music`, merged (`050cda46b`). Its round (`N1music`) accepted 4 of 7
     concerns (`.tmp/lead/rulings_n1music.md`), each a wrong comment or a test another repeats, fixed with it
     (`a02c3dafe`). None of the 56 different music exports on this PC holds a warcry
   - [ ] **heldsave** the same for `sk/saveearly`, Tier 1: Neon's loop (`N1saveearly`), then Astra's
   - [~] **findsync** `sk/findings` merged onto main, a slice of its own (37 files in conflict, `check` and the Compiler's
     processing among them), before the Neon rounds still owed by its slices and by the squad branches merged into it. The
-    merge is open in `4cc-studio-temp/sk_mips` (branch `sk/findsync` at `59f2f09b7`), its two drafts resolved by the lead; the rest
-    is with an Opus sidekick since 2026-12-22 09:29 (`.tmp/brief_findsync.md`, `.tmp/sk_findsync.log` there). In the window's check, the exports holding a collar go together,
-    as a team's do, and the installed kits are opened once a check
+    merge is committed on `sk/findsync` in `4cc-studio-temp/sk_mips` (`1ddaed90d`, an Opus sidekick's, its report
+    `.tmp/sidekick/sk_findsync.report.md` there), read whole against git's own merge by the lead, no test of either side
+    missing. In the window's check, the exports holding a collar go together, as a team's do, and the installed kits are
+    opened once a check. The Full and Midcup buttons take the name the finding proposes (`f3db3cfe1`). Ruled out: a check
+    for a `.mtl` that names the game's kit texture folder in the Fox spelling, which none of the 2,245 different `.mtl`
+    files on this PC does (`.tmp/lead/mtl_kit_path_census.py`). Main is in it (`cbb41ccd0`) and its full checks run
+    (`.tmp/lead/verify_findsync.log`). Then the Neon rounds, before it merges into main
   - [ ] **A1findings** [after findsync] `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `7dbd38e31` to
     `7715f74e2` but `4dc549ffc`), `collars` (`ed0109941`, `0ed696aec`, `88fa85aab`), `kitconfigs` (`e5d8a9035`,
     `c6d705b58`), `conflict` (`f09c5e7f8`, `5613446a8`), `fmdl` (`82872d440`, `87226755e`), `variants` (`e37fa2a42`), `kits`
