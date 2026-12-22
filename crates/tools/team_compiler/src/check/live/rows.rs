@@ -25,17 +25,20 @@ use vtree::{ScopePath, fold_name};
 use self::sizes::{Sizes, sizes, with_size};
 use crate::id_cell::unknown_team_tooltip;
 use crate::reader::{ExportSource, SourceKind};
-use crate::row_actions::{action_buttons, tag_buttons};
+use crate::row_actions::{RowAction, action_buttons, tag_buttons};
 use crate::validation::{CheckedSource, KitMenu};
 
 /// What the row of the export named `file_name` (its folder's or archive's name) shows in
 /// place of its cells when `message` is one of the two that leave it none: an export whose
 /// name says neither `Full` nor `Midcup`, with a button for each, and one in the old layout,
-/// which only the Export upgrader reads.
+/// which only the Export upgrader reads, with the button that hands it over.
 fn row_message(message: &Message, file_name: &str) -> Option<RowMessage> {
     let (tone, text, buttons) = match message.code.code.as_ref() {
         "export_tag_missing" => (Tone::Warning, "Full or Midcup?", tag_buttons(file_name)),
-        "export_layout_old" => (Tone::Error, "Old export format", Vec::new()),
+        "export_layout_old" => {
+            let upgrade = RowAction::Upgrade.button(file_name);
+            (Tone::Error, "Old export format", vec![upgrade])
+        }
         _ => return None,
     };
     Some(RowMessage {
