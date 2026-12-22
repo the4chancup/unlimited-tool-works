@@ -217,7 +217,8 @@ whether the legend is folded or not:
   `Boots/` and `Gloves/` folders he links to, since the compile copies those into his files:
   a player split over several folders shows his whole weight. A kit cell measures its folder
   plus what it takes from `all/`, the portraits cell its portraits, and a team label its whole
-  export.
+  export. In an export the check refuses, whose links are never resolved, a player or a kit cell
+  measures its own folder alone.
 - **The scale.** Each kind has three fixed thresholds: green up to the first, amber at the
   second, red from the third, blended on a log scale between. They are players 10, 20 and
   32 MB, kits 6, 10 and 16 MB, portraits 1, 2 and 4 MB, and exports 150, 300 and 500 MB, a MB

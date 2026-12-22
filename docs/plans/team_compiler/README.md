@@ -341,7 +341,8 @@ TC-GUI-30  GIVEN three exports of 120, 480 and 300 MB, the 120 MB one holding th
            WHEN Largest export, Largest player and Errors first are picked in turn
            THEN the rows read 480, 300, 120; then 120 first; then 300 first, the others in the
                 folder's order; and the same sorts work in Status; GIVEN a second check THEN
-                the picked sort still orders the rows
+                the picked sort still orders the rows; GIVEN Sizes and VRAM picked THEN Largest
+                export and Largest player compare the VRAM sizes, in Status too
 TC-GUI-31  GIVEN an export with a logo, a kit whose main texture is kit.dds, and 22 of its 23
                 players with a portrait (player 20 without)
            WHEN the window opens on the kit, on the portraits cell, on the label and on

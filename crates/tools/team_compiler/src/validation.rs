@@ -97,9 +97,10 @@ pub(crate) struct CheckedSource {
     /// `[appearance]` in the patch; empty when the deep pass did not run. Read only
     /// beside `resolved`.
     pub(crate) settings_refused: BTreeSet<ScopePath>,
-    /// Each file the deep pass read, by its export path, with its size in the game's video
-    /// memory in bytes (`deep::ContentPass::vram`); `None` when the deep pass did not run.
-    /// Read only beside `resolved`.
+    /// Each file the deep pass read whose bytes give a size in the game's video memory,
+    /// by its export path, with that size in bytes (`deep::ContentPass::vram`); `None`
+    /// when the deep pass did not run. Read for a dropped export too: its row's label
+    /// still carries the VRAM size.
     pub(crate) vram: Option<BTreeMap<ScopePath, u64>>,
     /// What the source looked like when it was listed, which `compile` checks its tasks'
     /// reads against; `None` when routing or the listing's parse set the source aside.

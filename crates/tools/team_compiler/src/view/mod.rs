@@ -167,8 +167,8 @@ pub(crate) struct GridDetail {
     /// want of rights, while the app is not elevated: the Compile button's badge's
     /// elevation reason.
     pub(crate) elevation_needed: bool,
-    /// What the grid's cells are coloured by: their check state, or their size on
-    /// disk, for the session.
+    /// What the grid's cells are coloured by: their check state, or their size in
+    /// the picked unit, for the session.
     colouring: Colouring,
     /// The unit a size is measured in when `colouring` is Sizes: disk or the game's
     /// video memory, for the session.
@@ -293,18 +293,18 @@ pub(crate) fn show(
             if !units_enabled {
                 lock_selection(ui);
             }
-            ui.selectable_value(&mut detail.unit, Unit::Vram, "VRAM")
-                .on_hover_text(if units_enabled {
-                    "The textures' and models' size in the game's video memory, a PNG or other picture with alpha counted as DXT5"
-                } else {
-                    "The unit of the Sizes colouring"
-                });
-            ui.selectable_value(&mut detail.unit, Unit::Disk, "Disk")
-                .on_hover_text(if units_enabled {
-                    "The files' size on disk"
-                } else {
-                    "The unit of the Sizes colouring"
-                });
+            for (unit, name, tooltip) in [
+                (
+                    Unit::Vram,
+                    "VRAM",
+                    "The textures' and models' size in the game's video memory, a PNG or other picture with alpha counted as DXT5",
+                ),
+                (Unit::Disk, "Disk", "The files' size on disk"),
+            ] {
+                ui.selectable_value(&mut detail.unit, unit, name)
+                    .on_hover_text(tooltip)
+                    .on_disabled_hover_text("The unit of the Sizes colouring");
+            }
         });
         ui.separator();
         ui.selectable_value(&mut detail.colouring, Colouring::Sizes, "Sizes")

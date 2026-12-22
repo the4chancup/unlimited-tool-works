@@ -1,8 +1,6 @@
 //! The Sizes colouring: the legend's Status | Sizes toggle repaints each measured
-//! cell green to red by its size on disk, the button staying under the pointer.
-
-use std::fs::File;
-use std::path::Path;
+//! cell green to red by its size in the picked unit, the button staying under the
+//! pointer.
 
 use egui::Color32;
 
@@ -20,14 +18,14 @@ fn the_sizes_colouring_recolours_the_measured_cells() {
     list_teams(root);
     add_player(root, "co Midcup Sizes", "01 - A");
     add_player(root, "co Midcup Sizes", "03 - B");
-    let big = root.join("exports/co Midcup Sizes/Players/01 - A/big.bin");
-    File::create(&big).unwrap().set_len(40 * 1_048_576).unwrap();
+    add_sparse_file(root, "co Midcup Sizes/Players/01 - A/big.bin", 40);
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
     let mut window = Headless::new();
     let nodes = first_check(&mut tool, &ctx, &mut window);
     let sizes_button = button(&nodes, "Sizes");
     let before = node_rect(sizes_button).expect("the Sizes button has bounds");
+    let status_fill = painted_fill(&window, cell_rect(&nodes, "01"));
 
     let nodes = click_labeled(&mut window, &nodes, "Sizes", &mut tool, &ctx);
     let after = node_rect(button(&nodes, "Sizes")).expect("the Sizes button has bounds");
@@ -42,34 +40,14 @@ fn the_sizes_colouring_recolours_the_measured_cells() {
         Color32::from_rgb(0x3f, 0xb9, 0x50),
         "grid_size_small"
     );
-}
 
-/// One flat-colour 2048x2048 RGBA PNG: a few KB on disk, 5,592,432 bytes in
-/// VRAM as the DXT5 the compile makes of it.
-pub(super) fn flat_png() -> Vec<u8> {
-    let pixel = [200u8, 30, 40, 128];
-    let mut pixels = Vec::with_capacity(2048 * 2048 * 4);
-    pixels.extend(std::iter::repeat_n(pixel, 2048 * 2048).flatten());
-    dds_convert::encode_png(&pixels, 2048, 2048).unwrap()
-}
-
-/// `root`'s export `export`'s player `folder` holding `copies` of `png`, named
-/// `prefix01.png` on.
-fn add_png_copies(
-    root: &Path,
-    export: &str,
-    folder: &str,
-    prefix: &str,
-    png: &[u8],
-    copies: usize,
-) {
-    for index in 1..=copies {
-        add_file(
-            root,
-            &format!("{export}/Players/{folder}/{prefix}{index:02}.png"),
-            png,
-        );
-    }
+    // Back on Status the cells take their state's fill again.
+    let nodes = click_labeled(&mut window, &nodes, "Status", &mut tool, &ctx);
+    assert_eq!(
+        painted_fill(&window, cell_rect(&nodes, "01")),
+        status_fill,
+        "01 back in its state's fill"
+    );
 }
 
 // Six 2048x2048 RGBA PNGs of one flat colour — a few KB on disk,
@@ -83,9 +61,7 @@ fn the_vram_unit_recolours_the_cells() {
     let root = temp.path();
     list_teams(root);
     add_player(root, "co Midcup VRAM", "01 - A");
-    add_player(root, "co Midcup VRAM", "03 - B");
-    let png = flat_png();
-    add_png_copies(root, "co Midcup VRAM", "01 - A", "vram", &png, 6);
+    add_png_copies(root, "co Midcup VRAM", "01 - A", "vram", 6);
     let ctx = tool_context(root, "");
 
     // In Status the pair is disabled: a click on VRAM changes nothing, and
@@ -101,30 +77,81 @@ fn the_vram_unit_recolours_the_cells() {
         "grid_size_small: the unit stayed Disk"
     );
 
-    // Under Sizes, Disk first, then a click on VRAM.
+    // Under Sizes, Disk first, then a click on VRAM, then back on Disk.
     let nodes = click_labeled(&mut window, &nodes, "VRAM", &mut tool, &ctx);
     assert_eq!(
         painted_fill(&window, cell_rect(&nodes, "01")),
         Color32::from_rgb(0xf8, 0x51, 0x49),
         "grid_size_large: six textures over 32 MB in VRAM"
     );
+    let nodes = click_labeled(&mut window, &nodes, "Disk", &mut tool, &ctx);
+    assert_eq!(
+        painted_fill(&window, cell_rect(&nodes, "01")),
+        Color32::from_rgb(0x3f, 0xb9, 0x50),
+        "grid_size_small: the click on Disk took the unit back"
+    );
+}
+
+// The unit pair's tooltips: greyed outside Sizes with no word of why, each says
+// it is the Sizes colouring's unit there and names its measure inside.
+#[test]
+fn the_unit_pair_says_why_it_is_off_and_what_it_measures() {
+    let ctx = settings_only_context();
+    let log = RunLog::default();
+    let mut panel = LogPanel::new(TOOL_ID);
+    let mut detail = GridDetail::new();
+    let mut window = Headless::new();
+    let mut frame = view_frame(&ctx, &log, &mut panel, &mut detail);
+    // egui styles a widget from its state on the frame before.
+    frame(&mut window, Vec::new());
+    let nodes = frame(&mut window, Vec::new());
+
+    // In Status the pair is disabled, and its disabled hover still shows.
+    tooltip_is(
+        &mut window,
+        button(&nodes, "Disk"),
+        "The unit of the Sizes colouring",
+        |window, events| frame(window, events),
+    );
+    tooltip_is(
+        &mut window,
+        button(&nodes, "VRAM"),
+        "The unit of the Sizes colouring",
+        |window, events| frame(window, events),
+    );
+
+    // In Sizes each names its own measure.
+    let nodes = click_on(&mut window, button(&nodes, "Sizes"), |window, events| {
+        frame(window, events)
+    });
+    tooltip_is(
+        &mut window,
+        button(&nodes, "Disk"),
+        "The files' size on disk",
+        |window, events| frame(window, events),
+    );
+    tooltip_is(
+        &mut window,
+        button(&nodes, "VRAM"),
+        "The textures' and models' size in the game's video memory, a PNG or other picture with alpha counted as DXT5",
+        |window, events| frame(window, events),
+    );
 }
 
 // In Status the held unit's button draws as a disabled button, not
-// in the selection's blue — `lock_selection`'s fill.
+// in the selection's blue — `lock_selection`'s fill. Drawn over no rows, as
+// the toolbar's paint tests are.
 #[test]
 fn the_held_unit_draws_disabled_outside_sizes() {
-    let temp = sandbox("view_grid_vram_disabled");
-    let root = temp.path();
-    list_teams(root);
-    add_player(root, "co Midcup VRAM", "01 - A");
-    let ctx = tool_context(root, "");
-    let mut tool = Tool::new();
+    let ctx = settings_only_context();
+    let log = RunLog::default();
+    let mut panel = LogPanel::new(TOOL_ID);
+    let mut detail = GridDetail::new();
     let mut window = Headless::new();
-    first_check(&mut tool, &ctx, &mut window);
+    let mut frame = view_frame(&ctx, &log, &mut panel, &mut detail);
     // egui styles a widget from its state on the frame before.
-    let _ = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    frame(&mut window, Vec::new());
+    let nodes = frame(&mut window, Vec::new());
     let blue = window
         .ctx
         .style_of(window.ctx.theme())
