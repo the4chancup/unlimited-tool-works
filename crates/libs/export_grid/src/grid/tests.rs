@@ -105,6 +105,7 @@ fn plain_with(
         catalog: &[],
         pictures: &mut |_| None,
         label_menu: &mut |_, _| false,
+        fixes: &|_, _| None,
     };
     show(
         ui,

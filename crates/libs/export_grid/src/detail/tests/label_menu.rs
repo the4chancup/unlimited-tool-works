@@ -64,6 +64,7 @@ fn menu_frame(window: &mut Headless, rows: &[Row], events: Vec<egui::Event>) -> 
         catalog: &[],
         pictures: &mut |_| None,
         label_menu: &mut label_menu,
+        fixes: &|_, _| None,
     };
     window.frame(events, |ui| {
         show(

@@ -239,6 +239,7 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
                 catalog: &tool.catalog,
                 pictures: &mut |_| None,
                 label_menu: &mut |_, _| false,
+                fixes: &|_, _| None,
             };
             let rows = tool
                 .outcome_rows

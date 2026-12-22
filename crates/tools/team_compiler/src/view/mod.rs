@@ -16,9 +16,9 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use export_grid::{
-    CellState, Checking, Colouring, ColumnGroup, Columns, Detail, EnteredId, GridResponse,
-    LegendContent, LegendEntry, Open, OpenButton, Outline, Painting, PictureFile, Row, RowButton,
-    Sources, StateWords, Unit, Width, WindowLook, empty_state, open_folder_button,
+    CellState, Checking, Colouring, ColumnGroup, Columns, Detail, EnteredId, FixClick,
+    GridResponse, LegendContent, LegendEntry, Open, OpenButton, Outline, Painting, PictureFile,
+    Row, RowButton, Sources, StateWords, Unit, Width, WindowLook, empty_state, open_folder_button,
     open_in_file_manager, open_of,
 };
 use pes_version::PesVersion;
@@ -30,6 +30,7 @@ use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
 
 use crate::cli::{Mode, sideload_served};
 use crate::exports_drop::ExportsDrop;
+use crate::fixes;
 use crate::gui_run::RunLog;
 use crate::messages::{self, TOOL_ID};
 use crate::row_actions::export_path;
@@ -70,6 +71,9 @@ pub(crate) enum Intent {
     /// A click on a row's button: one that changes the exports folder
     /// ([`crate::row_actions::RowAction`]), or the reassign question's Yes or No.
     AnswerRow(RowButton),
+    /// A click on the button under a finding in a cell's window: the rename that fixes it
+    /// ([`crate::fixes`]).
+    FixFinding(FixClick),
 }
 
 /// The grid's column groups: a player's 23 positions, the portraits, the 10 kits.
@@ -333,6 +337,7 @@ pub(crate) fn show(
             });
             menu.is_some()
         },
+        fixes: &fixes::button,
     };
     let columns = Columns {
         tick_tooltip: detail.picks.shown().then_some(TICK_TOOLTIP),
@@ -384,6 +389,9 @@ pub(crate) fn show(
     }
     if let Some(button) = grid.row_button {
         intent = Some(Intent::AnswerRow(button));
+    }
+    if let Some(click) = grid.fix {
+        intent = Some(Intent::FixFinding(click));
     }
     if let Some(open) = detail.dpfl_dialog.as_mut() {
         match open.show(ui) {

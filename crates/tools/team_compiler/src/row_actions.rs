@@ -16,7 +16,7 @@ use crate::paths::rename_entry;
 use crate::reader::{NO_USE, UNUSED_FOLDER, is_marker};
 
 /// The tooltip of a button that changes the exports folder, while it is greyed.
-const WAITS: &str = "Available once the check or compile ends";
+pub(crate) const WAITS: &str = "Available once the check or compile ends";
 
 /// The folder beside the app whose exports the Export upgrader's window lists.
 const OLD_EXPORTS_FOLDER: &str = "old_exports";

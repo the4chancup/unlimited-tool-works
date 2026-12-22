@@ -87,6 +87,18 @@ pub struct GridButton {
     pub waits: Option<&'static str>,
 }
 
+/// The button under a finding in the detail window that fixes it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FixButton {
+    /// Its text.
+    pub label: String,
+    /// What it says on hover.
+    pub tooltip: &'static str,
+    /// What it says instead while it is greyed: while its row is being checked or a run is in
+    /// flight.
+    pub waits: &'static str,
+}
+
 /// The colour of a row's message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tone {

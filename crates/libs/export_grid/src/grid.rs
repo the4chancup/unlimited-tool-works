@@ -78,8 +78,8 @@ const NAME_SMALLEST: f32 = 5.0;
 /// row being checked, and in every row with `running`, a button that waits
 /// ([`crate::GridButton::waits`]) is greyed and reports no click. `id_salt` keeps the scroll
 /// position and the window apart from another grid's. Returns what the member asked for: a
-/// folder opened, the help at a finding's code, an ID typed into a row's cell, a row's button
-/// or its checkbox.
+/// folder opened, the help at a finding's code, a finding's fix, an ID typed into a row's cell,
+/// a row's button or its checkbox.
 pub fn show(
     ui: &mut egui::Ui,
     id_salt: impl egui::AsIdSalt,
@@ -91,9 +91,9 @@ pub fn show(
 ) -> GridResponse {
     let Painting {
         checking,
-        running,
         colouring,
         unit,
+        ..
     } = painting;
     let id = ui.make_persistent_id(id_salt);
     let layout = Layout::new(columns);
@@ -147,7 +147,7 @@ pub fn show(
                         id: id.with(&row.key),
                         off: row.off,
                         checking: checking.reads(&row.key),
-                        running,
+                        in_flight: in_flight(painting, &row.key),
                         colouring,
                         unit,
                         saw_sweep: false,
@@ -202,7 +202,7 @@ pub fn show(
                 id: id.with("titles"),
                 off: false,
                 checking: false,
-                running,
+                in_flight: false,
                 colouring,
                 unit,
                 saw_sweep: false,
@@ -226,9 +226,9 @@ pub fn show(
     let contents = Contents {
         columns,
         rows,
-        checking,
-        colouring,
+        painting,
         catalog: sources.catalog,
+        fixes: sources.fixes,
     };
     let window = detail.window(
         ui,
@@ -246,6 +246,7 @@ pub fn show(
         entered_id,
         row_button,
         ticked,
+        fix: window.fix,
     }
 }
 
@@ -433,6 +434,28 @@ fn buttons_width(ui: &egui::Ui, buttons: &[GridButton]) -> f32 {
     widths + MESSAGE_GAP * buttons.len().saturating_sub(1) as f32
 }
 
+/// Whether the buttons that wait are greyed for the row keyed `row`: it is being checked, or a
+/// run is in flight.
+pub(crate) fn in_flight(painting: Painting<'_>, row: &str) -> bool {
+    painting.checking.reads(row) || painting.running
+}
+
+/// Adds `button`, which says `tooltip` on hover. With `greyed` it takes no click, and says that
+/// instead.
+pub(crate) fn button_or_why(
+    ui: &mut egui::Ui,
+    button: egui::Button<'_>,
+    tooltip: Option<&str>,
+    greyed: Option<&str>,
+) -> egui::Response {
+    let response = add_enabled(ui, greyed.is_none(), button);
+    match (greyed, tooltip) {
+        (Some(why), _) => response.on_disabled_hover_text(why),
+        (None, Some(tooltip)) => response.on_hover_text(tooltip),
+        (None, None) => response,
+    }
+}
+
 /// The width of a cell, or of a column, of `width`.
 fn column_width(width: Width) -> f32 {
     match width {
@@ -452,7 +475,8 @@ struct Grid<'a> {
     off: bool,
     /// The row is being checked ([`Painting::checking`]).
     checking: bool,
-    running: bool,
+    /// The row's buttons that wait are greyed ([`in_flight`]).
+    in_flight: bool,
     colouring: Colouring,
     unit: Unit,
     /// A cell drawn this row has a sweep bar: the grid asks for the next frame.
@@ -625,7 +649,6 @@ impl Grid<'_> {
         x: f32,
         top: f32,
     ) -> (Option<&'static str>, f32) {
-        let in_flight = self.checking || self.running;
         let room = Rect::from_min_max(pos2(x, top), pos2(f32::INFINITY, top + SQUARE));
         let mut buttons = self.ui.new_child(
             UiBuilder::new()
@@ -637,17 +660,13 @@ impl Grid<'_> {
         let mut clicked = None;
         let mut right = x;
         for button in row_buttons {
-            let greyed = button.waits.filter(|_| in_flight);
+            let greyed = button.waits.filter(|_| self.in_flight);
             let widget = egui::Button::new(button.label);
-            let response = add_enabled(&mut buttons, greyed.is_none(), widget);
+            let tooltip = button.tooltip.as_deref();
+            let response = button_or_why(&mut buttons, widget, tooltip, greyed);
             right = right.max(response.rect.right());
             if response.clicked() {
                 clicked = Some(button.label);
-            }
-            if let Some(why) = greyed {
-                response.on_disabled_hover_text(why);
-            } else if let Some(tooltip) = &button.tooltip {
-                response.on_hover_text(tooltip);
             }
         }
         (clicked, right)

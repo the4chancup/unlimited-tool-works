@@ -79,6 +79,7 @@ fn grid_frame(
             catalog: &[],
             pictures: &mut |_| None,
             label_menu: &mut |_, _| false,
+            fixes: &|_, _| None,
         };
         show(
             ui,
