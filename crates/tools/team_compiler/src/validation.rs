@@ -101,7 +101,7 @@ pub(crate) struct CheckedSource {
     /// Each file the deep pass read whose bytes give a size in the game's video memory,
     /// by its export path, with that size in bytes (`deep::ContentPass::vram`); `None`
     /// when the deep pass did not run. Read for a dropped export too: its row's label
-    /// still carries the VRAM size.
+    /// and cells still carry their VRAM sizes.
     pub(crate) vram: Option<BTreeMap<ScopePath, u64>>,
     /// What the source looked like when it was listed, which `compile` checks its tasks'
     /// reads against; `None` when routing or the listing's parse set the source aside.

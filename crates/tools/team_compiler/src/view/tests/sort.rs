@@ -4,6 +4,7 @@
 use export_grid::{CellSize, Line, SizeKind, Unit};
 use studio_core::Severity;
 
+use super::id_cell::enter_id;
 use super::*;
 use crate::view::sort::{Sort, order};
 
@@ -56,7 +57,8 @@ fn sized_row(
 // C's Error sits on a player cell alone, so a sort reading the label alone would
 // miss it; D has no size, so it is last under both size orders; E1 and E2 measure
 // the same under every sort and keep the folder's order between them; A, D, E1
-// and E2, equal under Errors first, keep the folder's order.
+// and E2, equal under Errors first though E1 alone has an Info, keep the folder's
+// order.
 #[test]
 fn order_sorts_the_rows_by_the_picked_key() {
     let mb = 1_048_576_u64;
@@ -95,7 +97,7 @@ fn order_sorts_the_rows_by_the_picked_key() {
                 Some(20 * mb),
                 None,
                 None,
-                vec![],
+                vec![finding("export_identified", Severity::Info)],
                 vec![],
             ),
             sized_row(
@@ -488,5 +490,42 @@ fn picking_vram_re_sorts_the_rows_by_vram_size() {
     assert!(
         label_top(&nodes, "/a/") < label_top(&nodes, "/co/"),
         "the order holds on Status"
+    );
+}
+
+// An ID another team holds, typed for a team the teams list lacks, puts the question in
+// place of the row's cells: the row, which Largest player drew first, keeps its place, so the
+// question shows where the member typed.
+// TC-GUI-30
+#[test]
+fn a_row_that_asks_about_its_id_keeps_its_place_under_the_sort() {
+    let temp = sandbox("view_sort_id_question");
+    let root = temp.path();
+    list_teams_but_egg(root);
+    add_player(root, "a Midcup Sort", "01 - A");
+    add_player(root, "egg Midcup Tracer", "01 - A");
+    add_sparse_file(root, "egg Midcup Tracer/Players/01 - A/big.bin", 20);
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    assert!(
+        label_top(&nodes, "/a/") < label_top(&nodes, "/egg/"),
+        "premise: the folder's order draws /a/ first"
+    );
+    let nodes = pick_sort(&mut window, &nodes, &mut tool, &ctx, "Largest player");
+    assert!(
+        label_top(&nodes, "/egg/") < label_top(&nodes, "/a/"),
+        "premise: /egg/ holds the heavier player"
+    );
+
+    let nodes = enter_id(&mut window, &mut tool, &ctx, "702");
+    assert!(
+        shows_text(&nodes, "702 is in use by /a/; reassign?"),
+        "premise: the row asks"
+    );
+    assert!(
+        label_top(&nodes, "/egg/") < label_top(&nodes, "/a/"),
+        "the row that asks is still first"
     );
 }

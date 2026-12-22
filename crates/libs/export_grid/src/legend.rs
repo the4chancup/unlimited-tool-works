@@ -174,7 +174,7 @@ fn sizes(ui: &mut egui::Ui, id: egui::Id) {
     entries(ui, id, &[unmeasured]);
 }
 
-/// One kind's column of the Sizes legend: `name` centred on the first row, and on the
+/// One kind's column of the Sizes legend: `name` at the left of the first row, and on the
 /// second a swatch in each of `fills` followed by its threshold (`10`, `20`, `32 MB`).
 fn size_column(
     ui: &mut egui::Ui,

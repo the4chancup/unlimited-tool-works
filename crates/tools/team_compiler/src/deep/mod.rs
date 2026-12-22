@@ -80,7 +80,7 @@ use aesthetics_export::{
     ModelFormat, PlayerFolder, SharedKind, SharedModelFolder, ValidatedAestheticsExport,
     common_link_target, legacy_kit_tokens,
 };
-use dds_convert::SourceFormat;
+use dds_convert::{SourceFormat, TextureRole};
 use pes_savefile::settings_toml::PlayerSettings;
 use pes_version::{Engine, PesVersion};
 use rayon::prelude::*;
@@ -1699,18 +1699,14 @@ fn file_outcome(
     };
     // The file's size in the game's video memory, read from the bytes already held: a
     // WESYS wrapper's declared unpacked length, else a texture's header-read DDS size.
-    // A logo adds nothing, and neither does a model that is not wrapped.
+    // A model that is not wrapped adds nothing.
     let mut vram = BTreeMap::new();
-    if !matches!(checked, Checked::Logo(_)) {
-        if let Some(unpacked) = wezlib::unpacked_len(&bytes) {
-            vram.insert(file.path.clone(), u64::from(unpacked));
-        } else if let Checked::Texture(format, _) = checked
-            && let Ok(size) = dds_convert::vram_size(
-                &bytes,
-                format,
-                crate::processing::texture_role(file_stem(name)),
-            )
-        {
+    if let Some(unpacked) = wezlib::unpacked_len(&bytes) {
+        vram.insert(file.path.clone(), u64::from(unpacked));
+    } else if let Checked::Texture(format, rule) = checked {
+        let always_dxt5 = rule == SizeRule::Portrait
+            || crate::processing::texture_role(file_stem(name)) == TextureRole::Normal;
+        if let Ok(size) = dds_convert::vram_size(&bytes, format, always_dxt5) {
             vram.insert(file.path.clone(), size);
         }
     }
@@ -3732,8 +3728,8 @@ mod tests {
     // Every place the pass reads a texture records the file's VRAM size, an
     // 8x8 RGBA PNG as the DXT5 the compile makes of it (its chain's 7 blocks of
     // 16 bytes, 112); a picture without alpha as the DXT1 (7 blocks of 8 bytes,
-    // 56), a `*_nrm` one as a normal map's DXT5 (112); a WESYS-wrapped model or
-    // DDS records its declared unpacked length.
+    // 56), a `*_nrm` one or a portrait as the DXT5 each always is (112); a
+    // WESYS-wrapped model or DDS records its declared unpacked length.
     #[test]
     fn the_pass_records_each_read_files_vram_size() {
         let temp = scratch("deep_vram");
@@ -3758,7 +3754,9 @@ mod tests {
                 ("Kits/all/kit_back.png", png.clone()),
                 ("Common/skin.png", png.clone()),
                 ("Common/colour.tga", tga.clone()),
-                ("Common/normal_nrm.tga", tga),
+                ("Common/normal_nrm.tga", tga.clone()),
+                ("Players/06 - C/portrait.tga", tga.clone()),
+                ("Portraits/07.tga", tga),
                 ("Common/wrapped.dds", wezlib::compress(&wrapped_dds)),
                 ("Portraits/05.png", png.clone()),
                 ("Collars/collar_12.model", model.clone()),
@@ -3788,6 +3786,13 @@ mod tests {
             Some(&112),
             "a normal map without alpha is still DXT5: 7 blocks of 16 bytes"
         );
+        for file in ["Players/06 - C/portrait.tga", "Portraits/07.tga"] {
+            assert_eq!(
+                pass.vram.get(&path(file)),
+                Some(&112),
+                "{file}: a portrait without alpha is still DXT5"
+            );
+        }
         assert_eq!(
             pass.vram.get(&path("Common/wrapped.dds")),
             Some(&wrapped_dds_vram),

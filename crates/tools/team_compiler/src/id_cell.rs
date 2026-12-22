@@ -156,25 +156,27 @@ pub(crate) fn test_write(path: Option<&Path>) -> anyhow::Result<()> {
     fs::remove_file(&temporary).with_context(|| format!("cannot remove {}", temporary.display()))
 }
 
-/// The ID cells' notes, by row key, and the rows the grid draws while a note stands: the
-/// check's rows, a noted row's ID cell with its note as its tooltip, and the question in
-/// place of the cells of a row that asks.
+/// The ID cells' notes, by row key.
 #[derive(Default)]
 pub(crate) struct IdNotes {
     notes: BTreeMap<String, Note>,
-    /// `None` while no note stands: the grid draws the check's rows as they are.
-    shown: Option<Vec<Row>>,
-    /// Bumped on each remake of `shown`, for the outcome rows' rebuild.
+    /// Bumped on each change of the notes but a check's step, which the check's own version
+    /// counts: for the shown rows' rebuild.
     version: u64,
 }
 
 impl IdNotes {
-    /// The rows the grid draws: `checked`, the last check's, with the notes shown.
-    pub(crate) fn rows<'a>(&'a self, checked: &'a [Row]) -> &'a [Row] {
-        self.shown.as_deref().unwrap_or(checked)
+    /// Shows the notes on `rows`: a noted row's ID cell with its note as its tooltip, and the
+    /// question in place of the cells of a row that asks.
+    pub(crate) fn show_on(&self, rows: &mut [Row]) {
+        for row in rows {
+            if let Some(note) = self.notes.get(&row.key) {
+                noted(row, note);
+            }
+        }
     }
 
-    /// How many times `shown` has been remade.
+    /// How many times the notes have changed, a check's steps aside.
     pub(crate) fn version(&self) -> u64 {
         self.version
     }
@@ -184,13 +186,13 @@ impl IdNotes {
         self.notes.get(row)
     }
 
-    /// Makes `note` the row's (`None` takes its note away), over `checked`.
-    pub(crate) fn set(&mut self, row: &str, note: Option<Note>, checked: &[Row]) {
+    /// Makes `note` the row's (`None` takes its note away).
+    pub(crate) fn set(&mut self, row: &str, note: Option<Note>) {
         match note {
             Some(note) => self.notes.insert(row.to_owned(), note),
             None => self.notes.remove(row),
         };
-        self.show(checked);
+        self.version += 1;
     }
 
     /// A step of a check replaced the rows with `checked`: a note stays on a row whose cell is
@@ -198,34 +200,15 @@ impl IdNotes {
     pub(crate) fn rows_replaced(&mut self, checked: &[Row]) {
         self.notes
             .retain(|key, _| checked.iter().any(|row| row.key == *key && typed_into(row)));
-        self.show(checked);
-    }
-
-    /// Remakes `shown` from `checked`: a copy only while a note stands, made when the notes
-    /// or the rows change, never on a frame.
-    fn show(&mut self, checked: &[Row]) {
-        self.version += 1;
-        self.shown = (!self.notes.is_empty()).then(|| {
-            checked
-                .iter()
-                .map(|row| {
-                    let mut row = row.clone();
-                    if let Some(note) = self.notes.get(&row.key) {
-                        noted(&mut row, note);
-                    }
-                    row
-                })
-                .collect()
-        });
     }
 
     /// The settings the rows were checked with changed: a question asked under them is
-    /// stale, so every `InUse` note goes, the other notes stay, and `shown` is remade over
-    /// `checked`. The typed text stays in the field (egui's memory is untouched).
-    pub(crate) fn close_questions(&mut self, checked: &[Row]) {
+    /// stale, so every `InUse` note goes and the other notes stay. The typed text stays in
+    /// the field (egui's memory is untouched).
+    pub(crate) fn close_questions(&mut self) {
         self.notes
             .retain(|_, note| !matches!(note, Note::InUse { .. }));
-        self.show(checked);
+        self.version += 1;
     }
 }
 
@@ -333,14 +316,18 @@ mod tests {
             id: id(702),
             holder: team("a"),
         };
-        notes.set("egg Midcup Tracer", Some(in_use.clone()), &typed_into);
+        notes.set("egg Midcup Tracer", Some(in_use.clone()));
         notes.rows_replaced(&typed_into);
         assert_eq!(notes.get("egg Midcup Tracer"), Some(&in_use));
-        assert_ne!(notes.rows(&typed_into), typed_into, "the question shows");
+        let mut shown = typed_into.clone();
+        notes.show_on(&mut shown);
+        assert_ne!(shown, typed_into, "the question shows");
         let listed = [egg_row(IdCell::Known("713".to_owned()))];
         notes.rows_replaced(&listed);
         assert_eq!(notes.get("egg Midcup Tracer"), None);
-        assert_eq!(notes.rows(&listed), listed);
+        let mut shown = listed.clone();
+        notes.show_on(&mut shown);
+        assert_eq!(shown, listed);
     }
 
     #[test]

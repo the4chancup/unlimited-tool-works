@@ -490,8 +490,7 @@ fn an_id_note_and_a_run_s_outcome_are_both_drawn_whichever_came_first() {
         )
     };
     // The note first, the outcomes second: /co/'s own cell and /a/'s.
-    tool.id_notes
-        .set("co Midcup Map", Some(in_use()), tool.live_check.rows());
+    tool.id_notes.set("co Midcup Map", Some(in_use()));
     tool.run_log.append_test_events([
         started(1, "co Midcup Map"),
         status(1, &co_place, FolderStatus::Processing),
@@ -513,8 +512,7 @@ fn an_id_note_and_a_run_s_outcome_are_both_drawn_whichever_came_first() {
         );
     }
     // The note lifted, the noted row's own cell shows the outcome its run sent.
-    tool.id_notes
-        .set("co Midcup Map", None, tool.live_check.rows());
+    tool.id_notes.set("co Midcup Map", None);
     {
         let rows = tool.rows();
         assert!(
@@ -528,8 +526,7 @@ fn an_id_note_and_a_run_s_outcome_are_both_drawn_whichever_came_first() {
         );
     }
     // Then the note again once the outcome is drawn, and lifted once more.
-    tool.id_notes
-        .set("co Midcup Map", Some(in_use()), tool.live_check.rows());
+    tool.id_notes.set("co Midcup Map", Some(in_use()));
     {
         let rows = tool.rows();
         assert!(
@@ -542,8 +539,7 @@ fn an_id_note_and_a_run_s_outcome_are_both_drawn_whichever_came_first() {
             "the outcome stays"
         );
     }
-    tool.id_notes
-        .set("co Midcup Map", None, tool.live_check.rows());
+    tool.id_notes.set("co Midcup Map", None);
     {
         let rows = tool.rows();
         assert_eq!(

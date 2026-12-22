@@ -352,9 +352,9 @@ fn an_id_another_team_holds_asks_after_the_rows_own_message() {
     );
     // The row's own message stays beside it: the label's finding would show the text
     // even with the body replaced, so the body itself is what is asserted.
-    let message_texts = |tool: &Tool| {
-        let shown = tool.id_notes.rows(tool.live_check.rows());
-        let asked = shown
+    let message_texts = |tool: &mut Tool| {
+        let asked = tool
+            .rows()
             .iter()
             .find(|row| {
                 matches!(row.id, Some(IdCell::Missing { .. }))
@@ -370,12 +370,12 @@ fn an_id_another_team_holds_asks_after_the_rows_own_message() {
             .collect::<Vec<_>>()
     };
     assert_eq!(
-        message_texts(&tool),
+        message_texts(&mut tool),
         ["Full or Midcup?", "702 is in use by /a/; reassign?"]
     );
     let nodes = click_labeled(&mut window, &nodes, "No", &mut tool, &ctx);
     assert_eq!(
-        message_texts(&tool),
+        message_texts(&mut tool),
         ["Full or Midcup?"],
         "No leaves it alone"
     );
