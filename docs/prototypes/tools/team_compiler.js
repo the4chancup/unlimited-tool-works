@@ -663,8 +663,8 @@ function rowMessage(r) {
       folderButton("Midcup", () => tagExport(r, "Midcup"), "Renames the export: " + r.display.replace(" ", " Midcup ")));
   if (r.special === "old")
     acts.push(h("span", { class: "err" }, "Old export format"),
-      button("Upgrade", () => switchToTool("export-upgrader"),
-        { title: "Opens the Export upgrader with this export as its input" }));
+      folderButton("Upgrade", () => switchToTool("export-upgrader"),
+        "Moves the export to the old_exports folder and opens the Export upgrader"));
   const asked = r.id == null && !r.refs && idEntry(r).note;
   if (asked && asked.ask)
     acts.push(h("span", { class: "warn" }, asked.text + "; reassign?"),

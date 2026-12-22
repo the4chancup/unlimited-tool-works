@@ -23003,3 +23003,14 @@ referee export at most. So the state would add a case to the export object model
 reaches.
 Plan: `plans/team_compiler/gui.md` "Live validation", the shallow check; `plans/team_compiler/pipeline.md`;
 `spec/aesthetics_export/object_model.md`, "Small metadata" and `SmallMetadata`; TC-GUI-04.
+
+## 2026-12-22 — team_compiler — Upgrade on an old export's row moves the export to `old_exports`
+Decision: the Upgrade button moves the old export from the exports folder into `old_exports`, then switches
+to the Export upgrader. The plan had it switch with the export as the upgrader's input, and the upgrader
+ask after the upgrade whether to move the old export away.
+Why: the upgrader's window, designed later, takes no path and upgrades what `old_exports` holds. An input of
+its own would need a second kind of row there and a question at the end. The move needs neither, and the
+old export's red row leaves the grid at the click. The cost: when the exports folder is on another drive the
+move is refused, and the member moves the export by hand.
+Plan: `plans/team_compiler/gui.md` "Row actions"; TC-GUI-46; the Compiler's draft (`rowMessage`), whose
+tooltip says it.

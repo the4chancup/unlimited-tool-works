@@ -297,6 +297,14 @@ TC-GUI-44  GIVEN the view open on two checked exports, Test output picked
                 its tooltip then the button's; GIVEN a game folder that needs administrator
                 rights and the Compile mode picked THEN the window the restart opens compiles that
                 export alone, and so does this one when the prompt is declined
+TC-GUI-46  GIVEN an export in the old layout, a folder or a .zip, and no old_exports folder beside the app
+           WHEN Upgrade on its row is clicked
+           THEN the export is in old_exports, created for it, its row leaves the grid and the Export
+                upgrader is the tool shown; GIVEN old_exports already holding an export of that
+                name THEN nothing is moved, the log names it and the Compiler stays the tool shown;
+                GIVEN a referee export whose player folders hold face/ or boots/ folders THEN its
+                row offers Upgrade too; while the row is being checked, or a compile runs, the
+                button is greyed
 TC-GUI-09  GIVEN a cell with findings and no cell pinned
            WHEN the pointer rests on it
            THEN the detail window opens on it, titled by the team and the cell (by the

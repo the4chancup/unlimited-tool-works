@@ -309,12 +309,18 @@ second click would act on a name or a marker already gone.
   nothing is renamed, so an archive's finding has no button. These fixes widen the precedent
   of the GUI renaming in an export, which the untagged row's **Full**/**Midcup** buttons set.
 - **An old export offers its upgrade.** A row red with `export_layout_old` or
-  `player_layout_proto` carries an **Upgrade** button: the shell switches to the Export
-  upgrader with the export as its input (a tool switch with an argument, as the Refs arranger's
-  handoff). After a clean upgrade, the upgrader asks once whether to move the old export into a
-  sibling `old exports/` folder, so its red row goes. If that is declined, the old export stays
-  where it is. The upgrader's "Move to exports and compile" (`plans/export_upgrader.md` "GUI")
-  is the handoff back.
+  `player_layout_proto` carries an **Upgrade** button. It moves the export into the `old_exports`
+  folder beside the app, created when missing, and switches to the Export upgrader, which lists
+  that folder. Like the other buttons that change the exports folder, it is greyed while its row is
+  being checked or a compile runs. A move that is refused (the name already in `old_exports`,
+  the exports folder on another drive) leaves the export where it is, writes the reason as a
+  line in the log and switches to no tool.
+
+  The upgrader is not given the export as its input, because its window takes no path: it upgrades
+  what `old_exports` holds (`plans/export_upgrader.md` "GUI"). Moved there, the export leaves the
+  Compiler's grid at once, and cannot stand in the way of its upgraded copy, which may have the
+  same name.
+  **Move to exports** on the upgrader's side is the same move the other way.
 - **The empty grid.** An exports folder with no export (`no_exports_found`) shows, in the
   grid's place, the folder's path, an **Open exports folder** button and a line saying an
   export can be dropped here. A folder, `.zip` or `.7z` dropped anywhere on the grid is copied
@@ -336,8 +342,8 @@ second click would act on a name or a marker already gone.
   run.
 - **Save findings open the Save editor at their fix.** `savefile_missing` (the patch written,
   no save to write it into) carries **Apply in Save editor**: the shell switches to the Save
-  editor with that patch loaded and its apply action ready, the member picking the save. It is
-  the tool switch with an argument the Upgrade button uses. The save is written by the Save
+  editor with that patch loaded and its apply action ready, the member picking the save. It
+  needs a tool switch that carries an argument, the patch's path. The save is written by the Save
   editor's own apply, the one save-writing path (`savefile_player_not_stripped` goes with the
   stripped route, worklog 8.36c).
 
@@ -358,7 +364,7 @@ second click would act on a name or a marker already gone.
   Where two exports clash (`duplicate_aesthetics_export`, `multiple_ref_exports`, which skip
   every export involved), each clashing folder export's row offers **Disable** (writing its
   `NO_USE` marker). An archive offers **Move to unused** instead, a move into the exports
-  folder's `unused/`, since no marker can be written inside it. `unused/` is not `old exports/`,
+  folder's `unused/`, since no marker can be written inside it. `unused/` is not `old_exports`,
   which is for exports in the old format. The discovery skips a folder of that name, or it would
   be read as an export of a team called `unused`. Disabling one export clears the clash and the
   other compiles.

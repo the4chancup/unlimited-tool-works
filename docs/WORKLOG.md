@@ -1213,8 +1213,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            plan, the draft, TC-GUI-45 and the decision are on `sk/pick` (`68373ea74`): a row has a checkbox unless a
            compile skips its export whole, and Compile is disabled while no box is ticked. Briefed
            (`4cc-studio-temp/sk_pick/.tmp/brief_pickcolumn.md`) for an Opus sidekick, which runs since 2026-12-22 18:59
-       - [ ] **upgrade** [after tag] Upgrade on an old export's row: the shell switches to the Export upgrader with
-         that export as its input
+       - [ ] **upgrade** [after pick/pickcolumn] Upgrade on an old export's row moves the export to `old_exports` and
+         switches to the Export upgrader (TC-GUI-46). Designed 2026-12-22, a small slice for the lead: a sixth
+         `RowAction` in `row_actions.rs` beside Move to unused, the old layout's button in `row_message`, and
+         `ToolContext::switch_to_tool` once the move is made. It gets a card on the UI decisions page with its build
        - [ ] **drop** the empty grid (the folder's path, Open exports folder) and a folder or archive dropped on
          the grid copied into the exports folder
        - [ ] **renames** the detail window's one-click fixes: a hidden `.txt`, an old portrait name, a player folder's
