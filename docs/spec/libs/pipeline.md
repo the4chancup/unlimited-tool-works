@@ -5,23 +5,25 @@ Part of the [Library crates spec](README.md). The shared scaffolding every compi
 spec's [Parallelism](../core/parallelism.md) section and the Compiler's
 [pipeline walkthrough](../team_compiler/pipeline.md); this part is the crate's contract.
 
-The crate holds four pieces, built in Phase 3: the memory budget and its cap, the thread count
-and `CpkStem`. The folder watch joins with live validation (Phase 8; its design is
-`plans/team_compiler/gui.md` "Live validation", its consumers the Compiler's `check/` and the
-Export upgrader's and Balls compiler's list views). The browser variants (`spec/core/gui.md` "Browser
+The crate holds five pieces: the memory budget and its cap, the thread count and `CpkStem`,
+built in Phase 3, and the watch over a folder of exports, built in Phase 8 for the windows that
+list one (the Compiler's grid, and later the Export upgrader's and Balls compiler's lists). The
+browser variants (`spec/core/gui.md` "Browser
 deployment: Studio Web") join with the web build's pipeline tier.
 
 ## Crate layout
 
 ```
 crates/libs/pipeline/
-├── Cargo.toml          # thiserror; windows (cfg(windows), Win32_System_SystemInformation)
+├── Cargo.toml          # thiserror; windows (cfg(windows), Win32_System_SystemInformation);
+│                       #   notify (native targets)
 └── src/
     ├── lib.rs          # re-exports
     ├── budget.rs       # MemoryBudget, Permit, Cancelled
     ├── memory.rs       # memory_cap: the available physical memory, per OS
     ├── threads.rs      # thread_count_detect
-    └── cpk_stem.rs     # CpkStem, CpkStemError
+    ├── cpk_stem.rs     # CpkStem, CpkStemError
+    └── folder_watch.rs # FolderWatch, FolderChange, WatchError; native targets only
 ```
 
 ## Memory budget
@@ -239,6 +241,45 @@ is counted in characters, which the character rule makes equal to bytes.
 
 Uniqueness among a run's stems is the consumer's check and is case-insensitive. On an ASCII-only
 stem that is `eq_ignore_ascii_case`, so the type adds no key method for it.
+
+## Folder watch
+
+```rust
+/// What has happened in a watched folder since its watch began.
+pub enum FolderChange {
+    /// Nothing has changed.
+    None,
+    /// Something changed under a second ago; `Settled` after this long, unless it changes again.
+    Settling(Duration),
+    /// Something changed, and nothing has for a second since.
+    Settled,
+}
+
+/// A watch over a folder and everything under it, ended when it is dropped.
+pub struct FolderWatch { /* the time of the last change, the system's watch */ }
+
+impl FolderWatch {
+    /// `wake` is called at each change, on a thread of the watch's own.
+    pub fn new(folder: &Path, wake: impl Fn() + Send + 'static) -> Result<FolderWatch, WatchError>;
+    pub fn change(&self, now: Instant) -> FolderChange;
+}
+```
+
+A window that lists a folder reads it again once its watch is `Settled`. The watch says that
+something changed and not what, since its caller reads the folder again anyway. Why a second, and
+why no test of a file's size, is `plans/team_compiler/gui.md` "Live validation".
+
+A caller makes a new watch before each read, which forgets the changes seen so far. A change made
+during the read is then seen by the new one.
+
+Two reports of the system's count as no change, or each read of the folder would ask for another:
+
+- files being opened, read and closed, which Linux reports;
+- a folder's own update, its modified time above all, which Windows reports when something lists a
+  folder written moments before. What changed inside the folder is reported by itself. A folder's
+  rename does count.
+
+A report that some changes may have been missed counts as one.
 
 ## Tests
 

@@ -1,6 +1,6 @@
 [package]
 name = "pipeline"
-description = "The compiling tools' shared run scaffolding: memory budget, thread count, CPK stem"
+description = "The compiling tools' shared run scaffolding: memory budget, thread count, CPK stem, folder watch"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,6 +12,12 @@ thiserror.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+notify.workspace = true
+
+[dev-dependencies]
+test_scratch.workspace = true
 
 [lints]
 workspace = true
