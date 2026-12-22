@@ -150,6 +150,23 @@ fn common_textures_of_one_stem_conflict_per_common_directory() {
 }
 
 #[test]
+fn a_common_texture_s_alpha_list_is_no_part_of_the_name_it_conflicts_by() {
+    let listed = [
+        ("Common/hair.png", 9),
+        ("Common/hair_mips_alpha255-0.png", 9),
+        ("Common/skin_mips_alpha255-0.png", 9),
+    ];
+    let report = report("egg Midcup", &listed, &[], &[]);
+    assert_eq!(
+        issue_codes(&report),
+        vec![("texture_stem_conflict", Disposition::DropFile); 2]
+    );
+    for (issue, (path, _)) in report.issues.iter().zip(listed) {
+        assert_eq!(issue.scope, file_scope(path));
+    }
+}
+
+#[test]
 fn two_collisions_on_one_loose_path_report_once() {
     // Both flattened names claim `docs/`'s spelling: one finding.
     let report = report(

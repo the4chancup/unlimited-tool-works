@@ -669,7 +669,7 @@ fn texture_claim(file: &FileDescriptor) -> Option<String> {
 /// `name` as a texture claim: a well-formed `_mips_alpha` name claims its base's name
 /// (`body_mips_alpha255-0.png` claims `body.png`), the file being that texture; a
 /// malformed one claims its own whole stem.
-fn alpha_claim(name: &str) -> String {
+pub(super) fn alpha_claim(name: &str) -> String {
     let stem = stem(name);
     if let Some((base, Ok(_))) = mips_alpha(stem) {
         return format!("{base}{}", &name[stem.len()..]);
@@ -902,7 +902,7 @@ pub(crate) fn check_common(
             context,
             files
                 .into_iter()
-                .map(|file| (fold(stem(file.path.name())), file)),
+                .map(|file| (fold(stem(&alpha_claim(file.path.name()))), file)),
             issues,
         );
     }

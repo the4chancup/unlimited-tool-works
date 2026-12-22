@@ -4309,6 +4309,8 @@ mod tests {
                 ("Common/normal_nrm.tga", tga.clone()),
                 ("Common/faded_mips_alpha255-0.tga", tga.clone()),
                 ("Common/colour_mip1.png", png.clone()),
+                // There is no `Common/lone.png`, so this is a texture of its own.
+                ("Common/lone_mip1.png", png.clone()),
                 ("Players/05 - B/skin_mip1.png", png.clone()),
                 ("Players/06 - C/portrait.tga", tga.clone()),
                 ("Portraits/07.tga", tga),
@@ -4331,6 +4333,7 @@ mod tests {
             "Kits/p1/kit.png",
             "Kits/all/kit_back.png",
             "Common/skin.png",
+            "Common/lone_mip1.png",
             "Portraits/05.png",
         ] {
             let assumed = !file.contains("ortrait");

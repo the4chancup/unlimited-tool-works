@@ -980,13 +980,15 @@ mod tests {
     #[test]
     fn a_member_s_level_files_are_no_set_and_its_alpha_list_no_part_of_its_name() {
         // In each folder, kit 1's texture alone has hand-made levels, kit 2's alone an alpha
-        // list, and `_mip0` names no level: that file is a texture, whose set lacks kit 2.
+        // list. Two files are textures of their own, whose sets lack kit 2: `_mip0` names no level,
+        // and there is no `skirt_kit1` for the last to give one to.
         let files = |folder: &str| {
             [
                 "pants_kit1.dds",
                 "pants_kit1_mip2.dds",
                 "pants_kit1_mip0.dds",
                 "pants_kit2_mips_alpha255-0.dds",
+                "skirt_kit1_mip2.dds",
             ]
             .map(|file| format!("{folder}/{file}"))
         };
@@ -999,12 +1001,16 @@ mod tests {
 
         assert_eq!(
             variant_messages(&export, PesVersion::Pes21),
-            folders.map(|folder| (
-                folder.to_owned(),
-                "pants_kitN_mip0".to_owned(),
-                "2".to_owned(),
-                "pants_kit1_mip0".to_owned()
-            ))
+            folders
+                .map(
+                    |folder| [("pants", "mip0"), ("skirt", "mip2")].map(|(part, suffix)| (
+                        folder.to_owned(),
+                        format!("{part}_kitN_{suffix}"),
+                        "2".to_owned(),
+                        format!("{part}_kit1_{suffix}")
+                    ))
+                )
+                .concat()
         );
     }
 
