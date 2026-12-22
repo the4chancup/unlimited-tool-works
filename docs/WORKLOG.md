@@ -3162,7 +3162,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           2026-12-12): the plan's "Copy and paste" bullet, DECISIONS 2026-12-12; drafted (`squadCopy`,
           `squadPaste`, the Edit menu's entries on Squad), the same probe: a shirt number copied, "PEPSI MAN's
           Shirt number copied.", then pasted into two cells selected apart, "3 pasted into 2 cells." With the
-          selection cleared (`sqclear`), both do nothing
+          selection cleared (`sqclear`), both do nothing. Briefed 2026-12-22 for an Opus sidekick
+          (`4cc-studio-temp/sk_squad_s3b/.tmp/brief_cellcopy.md`), on `sk/cellcopy` at `b31448de0`, which holds SE-GUI-115
+          and the two choices the plan had left open: what the paste's notice counts, and why the Edit menu's entries
+          are greyed (`.tmp/lead/cellcopy_probe2.py` drives them in the draft)
+          - [ ] **S1cellcopy** [after cellcopy] its SWE-2 round (Tier 2, a view), then one Neon round
         - [x] **allteams** every player of the save shown by default, not one team (the maintainer: "let's try", and
           to push back if it complicates too much). Pushed back 2026-12-12: team rows between teams for every key,
           block and sort to step over, and a team named on its captain and Live AATF's team-wide issues, while
