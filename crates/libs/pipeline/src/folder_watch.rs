@@ -147,6 +147,30 @@ mod tests {
         assert_eq!(after(5000), FolderChange::Settled);
     }
 
+    /// A folder's own update is told from what changed inside it, whatever system reports it.
+    #[test]
+    fn a_folder_s_own_update_alone_is_set_apart() {
+        use notify::event::{CreateKind, DataChange, MetadataKind, RenameMode};
+        let folder = exports_folder("folder_watch_update");
+        let time = ModifyKind::Metadata(MetadataKind::WriteTime);
+        let rename = ModifyKind::Name(RenameMode::To);
+        for (kind, at, expected) in [
+            (EventKind::Modify(ModifyKind::Any), "co Full", true),
+            (EventKind::Modify(time), "co Full", true),
+            (EventKind::Modify(ModifyKind::Any), FILE, false),
+            (
+                EventKind::Modify(ModifyKind::Data(DataChange::Any)),
+                FILE,
+                false,
+            ),
+            (EventKind::Modify(rename), "co Full", false),
+            (EventKind::Create(CreateKind::Folder), "co Full", false),
+        ] {
+            let event = Event::new(kind).add_path(folder.join(at));
+            assert_eq!(is_folder_update(&event), expected, "{kind:?}, {at}");
+        }
+    }
+
     /// The watch's thread may see a change after its caller took the time.
     #[test]
     fn a_change_seen_after_now_is_settling() {

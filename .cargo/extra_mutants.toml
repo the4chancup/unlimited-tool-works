@@ -486,6 +486,12 @@ description = "in show: saw_sweep: false becomes true | removed: false"
 why = "the title row's Grid: titles() takes &self and draws no cell, and nothing reads its saw_sweep"
 
 [[exclude]]
+path = "crates/libs/export_grid/src/grid.rs"
+kind = "bool"
+description = "in show: off: false becomes true | removed: false"
+why = "the title row's Grid: titles() and title() alone are called on it, and neither reads off, which greys a row's cells (look_of, cell, id_cell); a row's own Grid takes its off from the row"
+
+[[exclude]]
 path = "crates/studio_core/src/files.rs"
 kind = "call"
 description = "in select_command: the arg() statement is deleted | removed: command.arg(\"-R\").arg(file);"
