@@ -114,10 +114,12 @@ each line saying what it waits on.
   control is merged too (`sizes3`) and seen in the built window, as are the VRAM sizes and the
   Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
   with a real input, their fixes are merged (`s1sizesfix`), and the second round is queued.
-- What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first being built,
-  the Full and Midcup buttons of an export whose name has neither (`tag`).
+- What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
+  merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and the second being
+  built, Enable, Disable and Move to unused (`onoff`).
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
-  slices, the first being built, the folder watch itself (`folderwatch`).
+  slices, the first merged, the folder watch itself (`folderwatch`); the next waits for the row actions
+  being built (`onoff`), which change the same files.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -125,12 +127,12 @@ each line saying what it waits on.
   its first SWE-2 round ruled (`S1runpes`), two on a real input, its fixes merged (`s1runpesfix`), the
   loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`) and Neon's round owed. The app
   restarting as administrator when a click needs the rights
-  (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`); its cold run on
-  the built window is next, and its SWE-2 round is queued.
+  (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`). Its real permission
+  prompt waits for the maintainer, who has a card for it, and its SWE-2 round is queued.
 - The whole-crate mutation runs never answered (`UNTRIAGED`): twenty crates' survivors are answered
   (`untriaged1`, `untriaged2`, `untriaged3`), and the last five crates' wait for the maintainer to say when.
-- A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
-  merges, is packed and walked (`testbuild2`), its card on the tasks page.
+- A fourth build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
+  merges, is packed and opened (`testbuild4`), its cards on the tasks page.
 - The 35 pre-Fox exports PES 21 still refuses (`n1cic2`): its count of which parts meet in each conflicting
   merge (`n1cic2count`) is done, and the fix (`n1cic2fix`) is merged; its recount (`n1cic2recount`) clears 31 of the 35 exports, the two exports left clear once the merges take the conversion's tolerance (`n1cic2rest`), and its first SWE-2.1 round (`S1n1cic2fix`) is ruled; their fix slice (`s1n1cic2fixfix`) is merged, its recount (`s1n1cic2recount2`) compiles all 35 exports with no conflict for PES 21 and 19, and the loop's second SWE-2.1 round (`S2n1cic2fix`) is ruled, ending the loop, its fixes (`s2n1cic2fixfix`) made; Neon's round over both fixes (`N1n1cic`) is ruled, ending the reviews, and its fixes are merged (`n1n1cicfix`). A look at a merged face in game is left.
 - What one task of a compile does with a member's files: Neon's second round over that code (`N2ciC`) is ruled, none of
@@ -1141,13 +1143,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      - [~] **rows** the row actions (`plans/team_compiler/gui.md` "Row actions"), sliced on 2026-12-22. Open
        folder is built already, in the detail window and a log line's menu. The draft's buttons are greyed
        while a check or a compile runs (DECISIONS 2026-12-22, card `row-buttons-greyed`)
-       - [~] **tag** the untagged export's Full and Midcup buttons (TC-GUI-08), an Opus sidekick's in
-         `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/rowtag`, brief `.tmp/brief_rowtag.md` there). The grid's
-         buttons gain a tooltip and the greyed state
-       - [ ] **onoff** [after tag] the Actions column: Enable on a disabled export, its row greyed; Disable and
+       - [x] **tag** 2026-12-22, the untagged export's Full and Midcup buttons (TC-GUI-08): an Opus sidekick, 04:54 to
+         05:09 (`fe5aa8545`, merge `16828b6d7`; brief and report in `4cc-studio-temp/sk_s1sizesfix_b/.tmp/`), landed
+         first time. The grid's buttons gained a tooltip and the greyed state. It found that the brief's words for
+         a rename the system refuses said the new name was the open one; the lead reworded them, and added the test that
+         the system's reason reaches the log. Seen in the built window, on `testbuild4`: the row's two
+         buttons, and Midcup's rename; not yet compared with the draft's
+       - [~] **onoff** the Actions column: Enable on a disabled export, its row greyed; Disable and
          Move to unused on clashing ones (TC-GUI-40, TC-GUI-41); `unused/` skipped by the discovery
-         (TC-SRC-12). Its brief is drafted (`4cc-studio-temp/sk_s1sizesfix_b/.tmp/brief_onoff.md`), to read
-         against `tag`'s merged code before it goes out
+         (TC-SRC-12). An Opus sidekick's in `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/onoff`, brief
+         `.tmp/brief_onoff.md` there), since 2026-12-22
        - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices; after the loop,
          Neon's one round (Tier 2)
        - [ ] **pick** [after onoff] Compile only this export in a row's menu, and the compile column with its
@@ -1267,18 +1272,24 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          tests; the help hit line's nine (`help_window.rs` `draw_topic`'s guards and clip, `hit_line_rect`,
          the search's trim and lowercase, `table_paragraph`'s width) to `S1hitline`'s; the settings rows'
          two and `has_settings_view` to `S1gridsettings`'s (ruled there, in `s1gridsettingsfix`); `grid.rs` `typed_id`'s three to `S2gridids`'s (tested in `s2grididsfix`)
-     - [~] **watcher** the exports folder watched, unchanged exports keeping their rows, and a `.7z`
+     - [/] **watcher** the exports folder watched, unchanged exports keeping their rows, and a `.7z`
        checked shallowly first (`plans/team_compiler/gui.md` "Live validation"; DECISIONS 2026-12-22),
        sliced on 2026-12-22 after timing the check on 23 real exports
-       - [~] **folderwatch** `FolderWatch` in `libs/pipeline`, on `notify` 9.0.0: whether anything under a
-         folder changed, and whether it has been quiet for a second since. Made by the lead
-       - [ ] **recheck** [after folderwatch, GRID/rest/rows/onoff] the Compiler's window checks again when its exports folder
-         has changed (TC-GUI-05), and creates a missing one named by a relative path at its launch
+       - [x] **folderwatch** 2026-12-22, `FolderWatch` in `libs/pipeline`, on `notify` 9.0.0: whether anything under a
+         folder changed, and whether it has been quiet for a second since (`spec/libs/pipeline.md` "Folder watch").
+         Made by the lead (`e8ac3d106`, merge `18e314b2e`), nine wrong versions red, one of them on Linux. Its first
+         run found that Windows reports a folder written moments before as changed when it is listed, which would
+         have had each check start another
+       - [ ] **recheck** [after GRID/rest/rows/onoff] the Compiler's window checks again when its exports folder
+         has changed (TC-GUI-05). Its brief is drafted (`.tmp/lead/brief_recheck.md`), to read against
+         `onoff`'s merged code before it goes out
+       - [ ] **S1watch** [after recheck] the SWE-2 loop's first round, over `folderwatch` and `recheck`; after
+         the loop, Neon's one round (Tier 2)
        - [ ] **keptrows** [after recheck] a check hands each export's row over as it ends, and leaves the
          unchanged exports theirs (TC-GUI-06), so an archive dropped in no longer has every `.7z` read again
        - [ ] **shallow** [after keptrows] a `.7z`'s entry table first, its cells blue, then its deep check in
          its turn, its pictures kept with its row (TC-GUI-04)
-       - [ ] **euwatch** [after folderwatch] the Export upgrader's list watches `old_exports` the same way
+       - [ ] **euwatch** [after GRID/rest/rows/onoff] the Export upgrader's list watches `old_exports` the same way
      - [~] **run** a run updating the cells as it goes (TC-GUI-12), and a dropped export's cells
        naming why (TC-GUI-14). Its code map: a SWE-2 Flash search from 2026-12-13 22:54 in
        `4cc-studio-temp/search_tcrun` at `80b58f71f` (brief `.tmp/tcrun_search.md` there, findings
@@ -1554,18 +1565,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            a failed start's line; the docs of the launcher. Three wrong versions red
          - [ ] **N1runpes** [after s2runpesfix] Neon's one round over the setting (Tier 2), after `N2ciC`; its brief is
            written (`4cc-studio-temp/review_n1cic2fix/.tmp/n1runpes.md`)
-       - [~] **relaunchadmin** the app relaunched as administrator
+       - [/] **relaunchadmin** the app relaunched as administrator
          (`plans/team_compiler/pipeline.md` "6. Post-processing"; TC-GUI-16, TC-GUI-38, TC-GUI-39): when the
          game needs those rights, so that one prompt serves every later start, and when a click writes to a
          game folder that needs them. Drafted 2026-12-22 (`team_compiler.js` `withRights`), with no button of
-         its own: the click asks. Two slices, then a cold run on the built window
+         its own: the click asks. Two slices, both merged. The real prompt and the restarted window are the
+         maintainer's to try: card `restart-as-administrator`, on `testbuild4`
          - [x] **relaunchshell** 2026-12-22, the shell's part (`plans/core/gui.md` "Cancellation", its restart as administrator;
            ST-RUN-16): a tool asks for the restart, the shell checks that no tool would hold the close, asks for
            the rights and closes the window, or tells the tool why not. An Opus sidekick, 02:13 to 02:33
            (`fd0e92003`, merge `17209773c`; brief and report in `4cc-studio-temp/sk_s1sizesfix_b/.tmp/`), landed first
            time. It found that the Save editor's typed text, which its brief had it count, sits in a file the
            brief kept closed, and left it to the lead, who made that part. Nineteen wrong versions red. The real
-           prompt and the new window have never run: the cold run after the next slice sees them
+           prompt and the new window have never run
          - [x] **relaunchuse** 2026-12-22, the Compiler's part: the clicks that ask, what the new
            window carries on with, the game's own start, the badge in the sideload mode. An Opus sidekick,
            02:51 to 03:11 (`547b917ee`, merge `c23560449`;
@@ -11041,12 +11053,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [ ] **writebar** the light bar along a cell being written (`plans/export_upgrader.md` "Cell states",
           as the Compiler's). Waits for the maintainer (`questions.html` `upgrade-sweep`): the draft sweeps
           each cell on its own (DECISIONS 2026-11-26), while the upgrade reads a whole export, then writes it
-          in one pass (`upgrade/mod.rs` `upgrade_export`), so the build can tell only the export being
+          in one pass (`upgrade/mod.rs` `finish_export`), so the build can tell only the export being
           upgraded. `export_grid` has no processing state yet (the Compiler's comes with its `run`, TC-GUI-12):
           whichever lands first builds the bar there, for both tools
-        - [ ] **parallelrun** the run upgrades the ready exports in parallel, a few at a time
-          (`plans/export_upgrader.md` "The run"); the built run upgrades them one after another
-          (`upgrade/mod.rs` `run`), found 2026-12-13
+        - [x] **parallelrun** 2026-12-22, with this line's commit: a run of several exports reads three ahead while
+          it writes one, and the window's first read of the list reads four at once (`ahead.rs`). Made by the
+          lead, ten wrong versions red. Timed on 26 real exports, the same files and the same printed lines
+          as before (`.tmp/lead/upgrade_timing_run.log`; DECISIONS 2026-12-22)
+          - [ ] **S1parallelrun** the SWE-2 loop's first round, over this change (Tier 1: the upgrader's output)
         - [x] **secondrun** a second run with no read between: the rows are the first read's, so the exports
           the first run wrote show Not written. Checked 2026-12-13 on `6f96fd828`'s release build
           (`.tmp/lead/outcomelook/b2_second.png`): the second run refuses each with "the output folder ...
@@ -11145,6 +11159,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     11:51 to 11:56 and copied to `4cc-studio-temp/tasks_build/` (its checksum checked). A fresh unpack
     opened on the Compiler with the upgrader on the sidebar (`.tmp/lead/testbuild3_check/start.png`);
     not walked further. The tasks page names it for every card
+  - [x] **testbuild4** 2026-12-22, a fourth build, with the restart as administrator, the close prompt and
+    the Full and Midcup buttons: main at `8f39c40f4` merged into `sk/testbuild` (`3223c0992`), version
+    `0.1.0-test.4` (`ebf0cf7c7`), packed and copied to `4cc-studio-temp/tasks_build/` (its checksum checked). A
+    fresh unpack opened: the badge beside Compile for a game folder that refuses writes, the sideload mode,
+    and an untagged export renamed by Midcup were seen (`.tmp/lead/testbuild4_check/`). The tasks page names it for
+    every card, and its new card `restart-as-administrator` has the maintainer try the real permission prompt on a
+    prepared copy (`tasks_build/restart_test/`, made by `.tmp/lead/make_restart_test.py`: a stand-in game only
+    administrators may write to, and a copied save)
+  - [x] **CK29SURV** 2026-12-22 (`d06cec156`, merge `150f48e67`), the two mutants the checkpoint at `29f07e958`
+    missed, both excluded. `studio_core`'s `start_elevated` only calls the permission prompt, as `elevation`'s
+    `relaunch_elevated` does (`.cargo/mutants.toml`). In the Compiler's `start`, `launch_pes`'s `closing` flag
+    matters only when the game's start needs rights the window lacks, and `resume launch-pes` only ever starts
+    in a window restarted with them (`.cargo/extra_mutants.toml`). Each list then dropped its own mutant alone
+    - [ ] **S1ck29surv** its SWE-2 round (two exclusions), in one brief with `untriaged4`'s
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
@@ -11945,9 +11973,12 @@ points there.
   - [x] **S1mut21da** its one review round, over `recheckpath` and `survivors`. Closed 2026-12-17:
     four concerns accepted, fixed with this line's commit. The size tests now have a player with a
     portrait of his own, and check the portraits cell's VRAM
-- [ ] **DRV081** the mutation driver restarted, to run on the cycle's version 0.8.1, which this
-  project is on. It waits for the hold on the PC lane, the maintainer's own, to be taken off:
-  whether it is still needed is asked on the questions page (`pc-lane-hold`)
+- [ ] **DRV081** the mutation driver restarted, to run on the cycle's newest version, 0.8.2: `bonsai.version`
+  set to it, then both lanes restarted and the VPS's deployed. This project is on 0.8.1, and 0.8.2 runs a
+  mutant again on this PC when the VPS counted it as caught only because its test was killed for memory. It
+  waits for the hold on the PC lane, the maintainer's own, to be taken off: whether it is still needed is
+  asked on the questions page (`pc-lane-hold`). The first time the VPS kills a test so, the cycle's lead is told
+  what the driver printed and where it filed the mutant
 - [ ] **TIPSOFF** three greyed controls whose tooltip never shows, since egui opens `on_hover_text`
   only on an enabled widget (`s1sizesfix`'s search): the Save editor's Edit menu entries for Copy
   and Paste (`view/mod.rs`, the `entry` closure), the Ruleset editor's medal checkbox with no

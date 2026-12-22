@@ -18,6 +18,7 @@
 //! `naming`, the staging folder by `staging`, and every finding goes through
 //! the `messages` catalog.
 
+mod ahead;
 mod cancel;
 mod carried;
 mod cli;

@@ -596,6 +596,12 @@ description = "in check_settings: check_for_updates: false becomes true | remove
 why = "both sides of recheck_settings' one comparison come from check_settings, so the field holds the same constant on both"
 
 [[exclude]]
+path = "crates/tools/team_compiler/src/lib.rs"
+kind = "bool"
+description = "in start: self.launch_pes arg 3: false becomes true | removed: false"
+why = "launch_pes reads the flag only when Windows refuses the exe for want of administrator rights, and start gets a game only from a launch that carries on after the restart as administrator, whose window has them"
+
+[[exclude]]
 path = "crates/tools/team_compiler/src/compile.rs"
 kind = "bool"
 description = "in list_findings: no_deploy: false becomes true | removed: false"

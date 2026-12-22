@@ -1,0 +1,224 @@
+//! Watching a folder: a tool that lists a folder's exports lists them again once the folder has
+//! changed and the changes have stopped.
+
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use notify::event::ModifyKind;
+use notify::{Config, Event, EventKind, EventKindMask, RecommendedWatcher, RecursiveMode, Watcher};
+
+/// How long a changed folder must stay unchanged before it is read again. Copying an export in
+/// or unpacking one makes a long run of changes, and a read in the middle finds half of it.
+const QUIET: Duration = Duration::from_secs(1);
+
+/// What has happened in a watched folder since its watch began.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FolderChange {
+    /// Nothing has changed.
+    None,
+    /// Something changed under a second ago. The folder is [`FolderChange::Settled`] after this
+    /// long, unless it changes again.
+    Settling(Duration),
+    /// Something changed, and nothing has for a second since: the folder is ready to be read.
+    Settled,
+}
+
+/// A watch over a folder and everything under it. It tells that something changed and not what,
+/// since its caller reads the folder again. Files being read count as no change, or reading the
+/// folder would ask for another read.
+///
+/// The watch ends when it is dropped. To forget the changes seen so far, a caller about to read
+/// the folder makes a new watch first, so a change made during the read is seen by that one.
+pub struct FolderWatch {
+    /// When the last change was seen; `None` before the first.
+    last_change: Arc<Mutex<Option<Instant>>>,
+    /// Holds the system's watch open.
+    _watcher: RecommendedWatcher,
+}
+
+/// A folder that cannot be watched: it does not exist, or the system refused the watch.
+#[derive(Debug, thiserror::Error)]
+#[error("cannot watch {}: {source}", folder.display())]
+pub struct WatchError {
+    folder: PathBuf,
+    source: notify::Error,
+}
+
+impl FolderWatch {
+    /// Watches `folder`, which must exist. `wake` is called at each change, on a thread of the
+    /// watch's own, so that a window asleep until its next input asks [`FolderWatch::change`]
+    /// again.
+    pub fn new(folder: &Path, wake: impl Fn() + Send + 'static) -> Result<FolderWatch, WatchError> {
+        let last_change = Arc::new(Mutex::new(None));
+        let seen = Arc::clone(&last_change);
+        let on_event = move |reported: notify::Result<Event>| {
+            // An error counts as a change: it says that some changes may have been missed.
+            if reported.is_ok_and(|event| is_folder_update(&event)) {
+                return;
+            }
+            *seen.lock().unwrap() = Some(Instant::now());
+            wake();
+        };
+        // `CORE` leaves out the events of files being opened, read and closed.
+        let config = Config::default().with_event_kinds(EventKindMask::CORE);
+        RecommendedWatcher::new(on_event, config)
+            .and_then(|mut watcher| {
+                watcher.watch(folder, RecursiveMode::Recursive)?;
+                Ok(FolderWatch {
+                    last_change,
+                    _watcher: watcher,
+                })
+            })
+            .map_err(|source| WatchError {
+                folder: folder.to_owned(),
+                source,
+            })
+    }
+
+    /// What has happened in the folder, as of `now`.
+    pub fn change(&self, now: Instant) -> FolderChange {
+        let last_change = *self.last_change.lock().unwrap();
+        last_change.map_or(FolderChange::None, |last| settled(last, now))
+    }
+}
+
+/// Whether `event` is an update of a folder itself, its modified time above all, and no rename.
+/// What changed inside the folder is reported by itself, and Windows may report the folder's new
+/// time only once something lists the folder. Counted as a change, reading a folder just
+/// written would ask for it to be read again.
+fn is_folder_update(event: &Event) -> bool {
+    match event.kind {
+        EventKind::Modify(ModifyKind::Name(_)) => false,
+        EventKind::Modify(_) => event.paths.iter().any(|path| path.is_dir()),
+        _ => false,
+    }
+}
+
+/// Whether a folder last changed at `last` has been quiet for long enough at `now`.
+fn settled(last: Instant, now: Instant) -> FolderChange {
+    match QUIET.saturating_sub(now.saturating_duration_since(last)) {
+        Duration::ZERO => FolderChange::Settled,
+        left => FolderChange::Settling(left),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::sync::mpsc::{Receiver, channel};
+
+    use super::*;
+
+    /// How long a test waits for the system to report a change, only so that it cannot hang.
+    const REPORTED: Duration = Duration::from_secs(120);
+
+    /// An exports folder of the test's own, holding one export with one file in a player's
+    /// folder.
+    fn exports_folder(name: &str) -> PathBuf {
+        let folder = test_scratch::fresh(&test_scratch::build_folder(), name);
+        fs::create_dir_all(folder.join("co Full/Players/05 - Hibiki")).unwrap();
+        fs::write(folder.join(FILE), "before").unwrap();
+        folder
+    }
+
+    const FILE: &str = "co Full/Players/05 - Hibiki/face.dds";
+
+    /// A watch over `folder`, and what receives a message at each of its wakes.
+    fn watched(folder: &Path) -> (FolderWatch, Receiver<()>) {
+        let (woken, wakes) = channel();
+        let watch = FolderWatch::new(folder, move || {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "a late report may come once the test and its receiver are gone"
+            )]
+            let _ = woken.send(());
+        });
+        (watch.unwrap(), wakes)
+    }
+
+    #[test]
+    fn a_folder_settles_one_second_after_its_last_change() {
+        let last = Instant::now();
+        let after = |millis| settled(last, last + Duration::from_millis(millis));
+        assert_eq!(after(0), FolderChange::Settling(Duration::from_secs(1)));
+        assert_eq!(after(999), FolderChange::Settling(Duration::from_millis(1)));
+        assert_eq!(after(1000), FolderChange::Settled);
+        assert_eq!(after(5000), FolderChange::Settled);
+    }
+
+    /// The watch's thread may see a change after its caller took the time.
+    #[test]
+    fn a_change_seen_after_now_is_settling() {
+        let now = Instant::now();
+        assert_eq!(
+            settled(now + Duration::from_millis(5), now),
+            FolderChange::Settling(QUIET)
+        );
+    }
+
+    #[test]
+    fn each_kind_of_change_deep_in_the_folder_wakes_and_settles() {
+        type Change = fn(&Path);
+        let changes: [(&str, Change); 5] = [
+            ("written", |folder| {
+                fs::write(folder.join(FILE), "after").unwrap();
+            }),
+            ("added", |folder| {
+                fs::write(folder.join("co Full/Players/05 - Hibiki/boots.dds"), "new").unwrap();
+            }),
+            ("renamed", |folder| {
+                fs::rename(folder.join("co Full"), folder.join("co Midcup")).unwrap();
+            }),
+            ("deleted", |folder| {
+                fs::remove_file(folder.join(FILE)).unwrap();
+            }),
+            ("folder_added", |folder| {
+                fs::create_dir(folder.join("co Full/Kits")).unwrap();
+            }),
+        ];
+        for (name, change) in changes {
+            let folder = exports_folder(&format!("folder_watch_{name}"));
+            let (watch, wakes) = watched(&folder);
+            assert_eq!(watch.change(Instant::now()), FolderChange::None, "{name}");
+            change(&folder);
+            wakes
+                .recv_timeout(REPORTED)
+                .unwrap_or_else(|_| panic!("{name}: the change was never reported"));
+            let now = Instant::now();
+            assert_ne!(watch.change(now), FolderChange::None, "{name}");
+            // Any later report of the same change comes long before this.
+            let later = now + Duration::from_secs(3600);
+            assert_eq!(watch.change(later), FolderChange::Settled, "{name}");
+        }
+    }
+
+    /// The folder was written just before, as when a change has the exports read again.
+    #[test]
+    fn reading_the_folder_is_no_change() {
+        let folder = exports_folder("folder_watch_read");
+        let (watch, wakes) = watched(&folder);
+        for listed in [
+            "",
+            "co Full",
+            "co Full/Players",
+            "co Full/Players/05 - Hibiki",
+        ] {
+            let entries = fs::read_dir(folder.join(listed)).unwrap();
+            assert_eq!(entries.count(), 1, "{listed}");
+        }
+        assert_eq!(fs::read(folder.join(FILE)).unwrap(), b"before");
+        // waitbound: a window in which no wake must come; a report takes milliseconds.
+        assert!(wakes.recv_timeout(Duration::from_millis(500)).is_err());
+        assert_eq!(watch.change(Instant::now()), FolderChange::None);
+    }
+
+    #[test]
+    fn a_missing_folder_is_refused_by_name() {
+        let missing = exports_folder("folder_watch_missing").join("exports");
+        let error = FolderWatch::new(&missing, || {}).err().unwrap();
+        let shown = error.to_string();
+        let named = format!("cannot watch {}: ", missing.display());
+        assert!(shown.starts_with(&named), "{shown}");
+    }
+}

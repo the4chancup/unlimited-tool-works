@@ -71,7 +71,7 @@ The suite follows a **platform + plugins** model with strict modularity rules:
 │       │                             #   validation (shared by compiler, upgrader, kit config
 │       │                             #   editor, refs arranger, team creator)
 │       ├── pipeline/                 # Shared pipeline scaffolding: memory budget, thread count,
-│       │                             #   CpkStem (the folder watch joins in Phase 8)
+│       │                             #   CpkStem, the watch over a folder of exports
 │       ├── elevation/                 # Admin elevation: detect + elevated relaunch (UAC),
 │       │                             #   access-denied recognition
 │       ├── model_convert/            # IR + importers/exporters + skeleton data, material

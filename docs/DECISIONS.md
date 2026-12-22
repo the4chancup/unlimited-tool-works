@@ -22847,3 +22847,17 @@ its red ring and its finding with nothing left to settle. Dropping the findings 
 clicked was the alternative. It would have left the same row red for a member who settles the clash in
 the file manager.
 Plan: `team_compiler/gui.md` "Cell states" and TC-GUI-41 edited; worklog item `onoff`.
+## 2026-12-22 — export_upgrader — an upgrade of several exports reads three ahead, and writes one at a time
+Decision: a run of several exports writes them one after another, in order, and reads the next three
+while it writes one. The window's first read of the list reads four at once the same way. At most four
+exports are held at once.
+Why: the plan had whole upgrades run a few at a time. But most of an upgrade is reading, about 41 of 57
+seconds when 26 of the VGL27 Friendlies' exports are upgraded by a command each, so reading ahead gains
+nearly all there is. In one command they took 41 and 49 seconds one after another, and take 18 and 20
+now. Four whole upgrades at once took 18. Writing one at a time keeps what the order gives for free. Two
+exports that give one output folder never race for it, the later is the one refused; a Cancel finds one
+unfinished folder to remove; and the console's blocks and the grid's outcomes come in the run's order.
+Eight whole upgrades at once took 11 seconds, but would hold twice as many exports in memory, and a
+`.7z` is held whole, decompressed: the run now holds 2.3 GB at most on these exports, against 1.3 before.
+Plan: `export_upgrader.md` "CLI" (Several exports at once) and "GUI" (The folder, The run) edited;
+worklog item `parallelrun`.
