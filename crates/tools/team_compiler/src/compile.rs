@@ -691,9 +691,9 @@ fn build(
         return Ok(end_run(&events, OutputCounts::default()));
     }
     if let Some(change) = coordinated {
-        // The staged CPK holds only the batches spawned before the change, and its writer may
-        // have failed on the ones that never came: the change is reported alone, never also
-        // as a write failure, and the staging goes either way.
+        // The writer stopped on the cancelled budget, or had failed before the change: the
+        // change is reported alone, never also as a write failure, and the staging goes either
+        // way.
         if let Err(error) = written {
             log::debug!("the aborted run's staged CPK: {error:#}");
         }
@@ -1160,9 +1160,9 @@ struct SourceChange {
 /// source's revision; on a change no further task is read or spawned, and the change is
 /// returned. A cancelled budget stops the coordinator before the
 /// next task's read and at a waiting acquire, with no change to report; a `.7z` that was
-/// waiting for memory is still read before the stop ([`ContentSource`]). The window's Cancel
-/// cancels the budget, and so does the writer's `cpk_write_failed`, which the writer reports
-/// itself.
+/// waiting for memory is still read before the stop ([`ContentSource`]). A task still queued
+/// in the pool then does nothing and sends no batch. The window's Cancel cancels the budget,
+/// and so does a write that fails, which the writer reports itself.
 fn coordinate<'scope>(
     sources: Vec<CompileSource>,
     tasks: Vec<BuildTask>,
@@ -1177,6 +1177,11 @@ fn coordinate<'scope>(
                       files: Result<TaskFiles, SourceFailure>,
                       permit: Option<Arc<Permit>>| {
         pool.spawn(move |_| {
+            // The run can stop while the task waits for a worker, and its batch would only be
+            // thrown away.
+            if context.budget.is_cancelled() {
+                return;
+            }
             task_starts.started(task.export_id, task.kind.folder_path());
             let mut batch = task_batch(index, task, files, context);
             // The findings' `made` time is the task's own finish, before the batch waits
@@ -2498,6 +2503,29 @@ mod tests {
         }
     }
 
+    /// The run `run` plans over `inputs`' exports for `mode`, with no game to deploy to, its
+    /// tasks charging `budget` and its events going to `ctx`.
+    fn planned(
+        inputs: &RunInputs,
+        mode: &OutputMode,
+        budget: Arc<MemoryBudget>,
+        ctx: &ToolContext,
+    ) -> PlannedRun {
+        plan(
+            inputs,
+            reader::discover(&inputs.exports_root, &[]).unwrap().sources,
+            InstalledPaths::Unknown,
+            RunOutput {
+                applies_overrides: mode.applies_overrides(),
+                download: None,
+            },
+            budget,
+            RunEvents::new(ctx, false),
+            ctx,
+        )
+        .unwrap()
+    }
+
     #[test]
     fn a_7z_export_s_source_keeps_its_decompressed_content_into_the_planned_run() {
         // `check` lets the archive go (`check.rs`'s call), `compile` keeps it: the tasks
@@ -2513,25 +2541,12 @@ mod tests {
         .unwrap();
         let ctx = tool_context(root, "");
         let inputs = sandbox_inputs(root, &ctx);
-        let sources = reader::discover(&inputs.exports_root, &[]).unwrap().sources;
         // A fixed cap, so the keep does not depend on the machine's free memory: the
         // fixture's archive decompresses to 365,975 bytes, under an eighth of the 2 GiB cap
         // and under the 1 GiB the cap leaves beside MIN_FREE_BUDGET.
         let budget = MemoryBudget::new(2 << 30);
 
-        let planned = plan(
-            &inputs,
-            sources,
-            InstalledPaths::Unknown,
-            RunOutput {
-                applies_overrides: OutputMode::Test.applies_overrides(),
-                download: None,
-            },
-            budget,
-            RunEvents::new(&ctx, false),
-            &ctx,
-        )
-        .unwrap();
+        let planned = planned(&inputs, &OutputMode::Test, budget, &ctx);
 
         let [source] = planned.sources.as_slice() else {
             panic!("{} sources", planned.sources.len());
@@ -2698,7 +2713,7 @@ mod tests {
     #[test]
     fn a_file_replaced_after_planning_aborts_the_run_and_keeps_the_previous_cpk() {
         // The boots are read before any batch is committed, so nothing is staged yet; the kit
-        // is read after the player's group and the portrait are, so a staged CPK exists and
+        // is read after the player's group and the portrait are, so a staged CPK may exist and
         // must be discarded.
         for (scratch_name, replaced) in [
             ("compile_boots_changed", format!("{PLAYER}/boots.fmdl")),
@@ -2730,20 +2745,7 @@ mod tests {
 
             let (events_tx, events) = unbounded();
             let ctx = ctx.with_events(events_tx);
-            let sources = reader::discover(&inputs.exports_root, &[]).unwrap().sources;
-            let planned = plan(
-                &inputs,
-                sources,
-                InstalledPaths::Unknown,
-                RunOutput {
-                    applies_overrides: normal.applies_overrides(),
-                    download: None,
-                },
-                run_budget(&inputs),
-                RunEvents::new(&ctx, false),
-                &ctx,
-            )
-            .unwrap();
+            let planned = planned(&inputs, &normal, run_budget(&inputs), &ctx);
             let file = root
                 .join("exports")
                 .join("egg Midcup Tracer")
@@ -2800,6 +2802,61 @@ mod tests {
             );
             assert!(!output.join(".staging").exists(), "{replaced}");
         }
+    }
+
+    #[test]
+    fn the_tasks_still_queued_when_the_run_stops_are_never_processed() {
+        let temp = sandbox("compile_queued_tasks");
+        let root = temp.path();
+        let (events_tx, events) = unbounded();
+        let ctx = tool_context(root, "").with_events(events_tx);
+        let mut inputs = sandbox_inputs(root, &ctx);
+        inputs.common.thread_count = 1;
+        let mode = OutputMode::Normal { no_deploy: true };
+        let budget = MemoryBudget::new(2 << 30);
+        let planned = planned(&inputs, &mode, Arc::clone(&budget), &ctx);
+        assert!(
+            planned.manifest.tasks.len() > 1,
+            "premise: tasks are read before the kit's"
+        );
+        fs::write(
+            root.join("exports/egg Midcup Tracer/Kits/g1/kit.dds"),
+            b"saved over",
+        )
+        .unwrap();
+        // The pool's one worker is busy until the changed kit has stopped the run, so every
+        // task read before it is still queued then.
+        let (release, busy) = unbounded::<()>();
+        planned.pool.spawn(move || while busy.recv().is_ok() {});
+        let stopped = thread::spawn(move || {
+            let _release = release;
+            crate::testing::poll_until_done(|| !budget.is_cancelled());
+        });
+
+        let worst = build(
+            planned,
+            WorkingBins::bundled(PesVersion::Pes21, &Templates::embedded()),
+            Templates::embedded(),
+            &CpkLayout::Single {
+                name: CpkStem::new("4cc_99_test").unwrap(),
+                cap: 3 << 30,
+            },
+            None,
+            &cancellable_paths(root, &Arc::default()),
+            &mode,
+        )
+        .unwrap();
+
+        stopped
+            .join()
+            .expect("the changed kit stops the run while the worker is busy");
+        assert_eq!(worst, Some(Severity::Fatal), "source_changed_during_run");
+        let processed: Vec<PipelineEvent> = events
+            .try_iter()
+            .map(|envelope| envelope.event)
+            .filter(|event| matches!(event, PipelineEvent::FolderStatus { .. }))
+            .collect();
+        assert_eq!(processed, Vec::new());
     }
 
     #[test]

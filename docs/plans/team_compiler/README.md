@@ -521,13 +521,15 @@ TC-GUI-22  GIVEN exports_folder_path an absolute path to a folder that does not 
                 instead THEN the frame woken after its thread ends shows the exit-code line
 TC-GUI-23  GIVEN a run in flight over two exports, another tool's view active
            WHEN the window's close is requested
-           THEN the Compiler's view is active with its prompt; WHEN it keeps the window
-                THEN the run ends as it would have; GIVEN close chosen instead THEN the run is
-                cancelled as by TC-GUI-13 (no CPK written or replaced, the previous outputs as
-                they were) and the window closes after its last line, not before; GIVEN the
+           THEN the Compiler's view is active with its prompt; WHEN Keep compiling is clicked
+                THEN the run ends as it would have; WHEN Cancel and close is clicked instead
+                THEN the run is cancelled as by TC-GUI-13 (no CPK written or replaced, the
+                previous outputs as they were) and the window closes after its last line, not
+                before; GIVEN the
                 prompt left unanswered WHEN the run ends THEN the prompt closes and the
-                window stays; GIVEN the DpFileList upgrade in flight WHEN the close is
-                requested THEN it waits for the upgrade to end, no prompt drawn, then closes;
+                window stays; GIVEN the DpFileList upgrade in flight, or a compile whose
+                Cancel was already clicked, WHEN the close is
+                requested THEN it waits for the run to end, no prompt drawn, then closes;
                 GIVEN no run in flight THEN nothing holds the close and no prompt is drawn
 TC-BIN-43  GIVEN fpc_hide_boots_id = 60 and fpc_hide_gloves_id = 12 in the common settings, and a
                 /co/ export whose slot 05 carries fpc_on and no boots or gloves

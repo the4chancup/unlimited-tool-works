@@ -329,8 +329,8 @@ members use (`quick_upgrade.bat`) reads the same two.
     Compiler takes the accent once one was. The export being written and those the run had not
     reached show as read again, since nothing of them reached `exports`. The log ends with
     `The run was cancelled`, and no notice is published: the member chose the stop.
-  - The window's close during a run asks, with the Compiler's prompt: `An upgrade is running`,
-    with Cancel and close and Keep upgrading.
+  - The window's close during a run asks: `An upgrade is running`, with Cancel and close and
+    Keep upgrading. After a Cancel it asks nothing and waits for the run to end.
 - **Upgrading without the save asks first.** With the loose switch ticked, Upgrade opens a
   dialog before the run. The save is where the players' looks live (skin colour, build,
   strip style, the in-game faces) and the old exports hold none of it, so an upgrade
@@ -473,8 +473,8 @@ EU-GUI-08  GIVEN EU-GUI-03's five exports and the upgrade in flight
            THEN the run stops, every export exports holds is whole (as its own `upgrade` writes
                 it) and none is partial, the log ends `The run was cancelled` and no notice is
                 published; GIVEN another tool's view active and the window's close requested
-                during a run THEN the Export upgrader's view is active with the Compiler's
-                prompt `An upgrade is running`, offering Cancel and close and Keep upgrading
+                during a run THEN the Export upgrader's view is active with the close
+                prompt, `An upgrade is running`, offering Cancel and close and Keep upgrading
                 and asking the shell nothing yet; WHEN Keep upgrading is clicked THEN the
                 prompt closes, nothing is cancelled and the next close ask shows it again;
                 WHEN Escape is pressed THEN the prompt closes and nothing is cancelled; WHEN
@@ -483,7 +483,9 @@ EU-GUI-08  GIVEN EU-GUI-03's five exports and the upgrade in flight
                 WHEN Cancel and close is clicked too late to stop the run THEN the run ends as
                 a finished one and the window still closes once it ends; WHEN the run ends
                 with the prompt unanswered THEN the prompt closes, no close is asked and the
-                window stays; GIVEN a run in flight with no close asked THEN no prompt is
+                window stays; WHEN the close is requested after Cancel was clicked THEN no
+                prompt is drawn and the shell is asked to close once, when the run ends;
+                GIVEN a run in flight with no close asked THEN no prompt is
                 drawn; WHEN Cancel is clicked too late to stop the run THEN the run ends as a
                 finished run, its notice is published and the log has no cancelled line; WHEN
                 a cancelled run wrote nothing THEN the strip reads `0 written to exports` and

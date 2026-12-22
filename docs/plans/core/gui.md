@@ -1452,8 +1452,9 @@ the string: a draft renames a panel only with its plan section.
 
 What exists of this is in `spec/core/gui.md` "Cancellation".
 
-During a compile the Compile button becomes Cancel. A texture task checks the flag between its
-textures, since it converts them one after another and a folder of large BC7 encodes can be one
+During a compile the Compile button becomes Cancel. A task still waiting for a worker at the
+click never starts. A texture task also checks the flag between its textures, since it converts
+them one after another and a folder of large BC7 encodes can be one
 of a run's longest tasks. On a cancel the run's staging is discarded and the previous outputs
 stay as they were. In the grid, every cell returns to its check-phase state (the run put
 nothing in place, so nothing is "done"), and the log's last line says the run was cancelled, so
@@ -1485,7 +1486,8 @@ Compiler's compile, the Export upgrader's run), its prompt offers two choices:
 - or to keep the window.
 
 The Compiler's DpFileList upgrade takes moments and has no Cancel, so it holds the close with
-no prompt, and the window closes once the upgrade has ended.
+no prompt, and the window closes once the upgrade has ended. A run whose Cancel was already
+clicked is held the same way: it has nothing left to keep.
 
 The close is held because an exit cannot discard the run's staging as a cancel does: a run
 killed while writing leaves its staging folder behind, and one killed while it puts its files
@@ -2247,7 +2249,7 @@ ST-CLI-03   GIVEN the tracer export; then a Midcup export whose player folders A
                  and an override THEN the summary counts both CPKs' entries, the override's among
                  them; GIVEN the test mode THEN no Packing the CPKs, and the summary counts the
                  files under test_output; GIVEN the sideload mode THEN no Packing the CPKs
-                 either, Updating the save as when it deploys, and the summary counts the files
+                 either, then Updating the save, and the summary counts the files
                  under livecpk; GIVEN a deploying compile with a save THEN Updating the
                  save before the savefile step's finding
 ```

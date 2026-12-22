@@ -60,8 +60,8 @@ each line saying what it waits on.
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
 - The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round ruled (`N1cancelstop`), one on a real input, its fixes merged (`n1cancelstopfix`) and Neon's second round over them ruled, ending its reviews (`N2cancelstop`);
-  its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes merged (`s1stripfix`), Neon's round ruled (`N1strip`), one on a real input, its fixes merged (`n1stripfix`) and Neon's second round ruled, ending its reviews (`N2strip`), one on a real input, its fixes owed; and its close prompt
-  merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes merged (`s1closefix`) and Neon's round ruled (`N1close`), one on a real input, its fixes owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
+  its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes merged (`s1stripfix`), Neon's round ruled (`N1strip`), one on a real input, its fixes merged (`n1stripfix`) and Neon's second round ruled, ending its reviews (`N2strip`), one on a real input, its fixes made (`n2stripfix`); and its close prompt
+  merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes merged (`s1closefix`) and Neon's round ruled (`N1close`), one on a real input, its fixes with a sidekick (`n1closefix`); the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
   (`a1sqshowfix`), their SWE-2 loop ended with its first round (`S1a1sqshowfix`), its fixes merged (`s1a1sqsparsefixfix`). The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
@@ -123,8 +123,8 @@ each line saying what it waits on.
   its first SWE-2 round ruled (`S1runpes`), two on a real input, its fixes merged (`s1runpesfix`), the
   loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`) and Neon's round owed. The app
   restarting as administrator when a click needs the rights
-  (`relaunchadmin`) is being built: its shell part is merged (`relaunchshell`), and the Compiler's is built and
-  reviewed, its checks passed and its merge next (`relaunchuse`).
+  (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`); its cold run on
+  the built window is next.
 - The whole-crate mutation runs never answered (`UNTRIAGED`): eleven crates' survivors are answered
   (`untriaged1`), and six more crates' answers are being checked (`untriaged2`).
 - A second build for the maintainer to try the Compiler's and the upgrader's windows, with main's latest
@@ -954,8 +954,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                (`4cc-studio-temp/review_n1cic2fix/.tmp/n2strip.md`), ruled in `.tmp/lead/rulings_n2strip.md`: 4 of 7
                accepted, one on a real input, so Neon's loop ends. After a Cancel, or a file changed under the
                run, the tasks already read and waiting in the pool still ran to their end
-             - [ ] **n2stripfix** its fixes, by the lead, after `relaunchuse`'s merge, owing no round: a task that starts
-               after the stop returns at once; a test that holds a worker and reads what the queue does; three texts
+             - [x] **n2stripfix** 2026-12-22, its fixes, by the lead, owing no round: a task that starts
+               after the stop returns at once; a test that holds a worker and reads what the queue does; three texts.
+               Three wrong versions red (`.tmp/lead/n2stripfix_checks.log`)
        - [x] **close** the Compiler's prompt when the window is closed during a compile (TC-GUI-23),
          through `hold_close`: Cancel and close, or Keep compiling; during the DpFileList upgrade the close
          waits for its end and asks nothing (DECISIONS 2026-12-13). Drafted 2026-12-13 (`tools/team_compiler.js`
@@ -998,8 +999,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            - [x] **N1close** Neon's round over the prompt and both tools' use of it (Tier 2), ruled 2026-12-22
              (`.tmp/lead/rulings_n1close.md`): 6 of 8 accepted, one on a real input. After Cancel is clicked, closing
              the window still offers to keep the run
-             - [ ] **n1closefix** its fixes, once `relaunchuse` is merged: no prompt after a Cancel, the rule both tools
-               copy moved into the shared prompt, and the tests; the shape is in the rulings
+             - [~] **n1closefix** its fixes, with an Opus sidekick since 2026-12-22 (`.tmp/lead/brief_n1closefix.md`): no
+               prompt after a Cancel, the rule both tools copy moved into the shared prompt, and the tests
              - [ ] **N2close** [after n1closefix] Neon's second round, over the fixes
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
        code 0 when `quick_compile_close_on_success` is on (TC-GUI-18, ST-RUN-03), the setting's row in the
@@ -1529,13 +1530,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            time. It found that the Save editor's typed text, which its brief had it count, sits in a file the
            brief kept closed, and left it to the lead, who made that part. Nineteen wrong versions red. The real
            prompt and the new window have never run: the cold run after the next slice sees them
-         - [~] **relaunchuse** the Compiler's part: the clicks that ask, what the new
+         - [x] **relaunchuse** 2026-12-22, the Compiler's part: the clicks that ask, what the new
            window carries on with, the game's own start, the badge in the sideload mode. An Opus sidekick,
-           2026-12-22 02:51 to 03:11 (`4cc-studio-temp/sk_n1n1cicfix/.tmp/brief_relaunchuse.md`), landed first
-           time and reviewed (`547b917ee` on its branch, main merged into it). It found that a quick compile does
+           02:51 to 03:11 (`547b917ee`, merge `c23560449`;
+           brief in `4cc-studio-temp/sk_n1n1cicfix/.tmp/brief_relaunchuse.md`), landed first
+           time. It found that a quick compile does
            not close its window after a No while the folder still refuses the CPK, since such a run ends with an
            Error. The lead corrected the badge's text off Windows, which was false in the sideload mode, and the
-           spec's sentence on the game's start. Its full checks passed (`.tmp/lead/relaunchuse_verify.log`). Left: the merge
+           spec's sentence on the game's start. Its full checks passed (`.tmp/lead/relaunchuse_verify.log`)
          - [ ] **S1relaunch** [after relaunchuse] the restart's SWE-2 loop, both slices together (Tier 2), then
            Neon's one round
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
@@ -11933,10 +11935,9 @@ points there.
 - [~] **UNTRIAGED** the whole-crate mutation runs whose survivors were never recorded as answered
   (`tend driver status` lists each; `mutants.rolling/<crate>/result.json` holds its survivors). No
   triage was ever recorded in `.cargo/mutants_checked.toml` before 2026-12-19, when the twelve crates
-  whose runs left no survivor were recorded. Left: aatf, aesthetics_export, apk, color_tools, cpk,
-  dds_convert, elevation, epaint_raster, export_grid, export_upgrader, extra_mutants, fmdl, fox2,
-  model_convert, music_export, pes_model, pes_savefile, pipeline, ruleset_editor, studio, studio_core,
-  team_widgets, teams_list, vtree, and save_editor, whose run ended 2026-11-28 and which the status no
+  whose runs left no survivor were recorded. Left: apk, color_tools, dds_convert, elevation,
+  epaint_raster, export_upgrader, model_convert, music_export, pes_model, pipeline, ruleset_editor,
+  studio, team_widgets, and save_editor, whose run ended 2026-11-28 and which the status no
   longer lists, being excluded from the runs (`bonsai.toml`, `[mutation]`). Many survivors repeat ones
   answered before (`MUTCORE`, `EGSURV`, `FMDLSURV`, the backfill's `triage`): each crate's list is read
   against those first, and a crate is recorded with `tend mutants_diff --checked <crate>` only once
@@ -11947,7 +11948,8 @@ points there.
     timeouts are loops that never end, and `studio_core`'s two on the Linux probe are the accepted ones
     `.cargo/mutants.toml` names. A wrong version per test, all red (`.tmp/lead/untriaged1_checks_r2.log`, `_r3.log`). The
     `export_upgrader` mutant (`+=` to `-=` in `token_markers`) whose catch on the VPS a memory kill may have made
-    is caught here too, by the subtraction's own panic
+    is caught here too, by the subtraction's own panic (`10a478368`). All eleven crates are recorded;
+    extra_mutants' run started from a commit rewritten since, so it is recorded at that commit's present copy
   - [~] **untriaged2** elevation, music_export, pes_model, pipeline, studio, team_widgets, by the lead in
     `4cc-studio-temp/sk_n1n1cicfix` (`sk/untriaged2`): tests, four exclusions, and code that did nothing removed
     in `studio` (the log's flush, a lock file opened to read). Checks: `.tmp/lead/untriaged2_checks.log`

@@ -582,8 +582,8 @@ A single primary action:
   compile is running**, and two buttons:
   **Cancel and close** cancels the compile and closes the window once the run has ended;
   **Keep compiling** leaves both as they were (TC-GUI-23; the shell's part is `core/gui.md`'s
-  close). During the DpFileList upgrade, which takes moments and has no Cancel, the close waits
-  for it to end and asks nothing.
+  close). While a compile already cancelled is stopping, and during the DpFileList upgrade, which
+  takes moments and has no Cancel, the close waits for the run to end and asks nothing.
 
   It is a **split button**: the main part runs the compile in the *current output mode*, the
   arrow part opens the mode list above it, the list's right edge at the arrow's (see "Output
