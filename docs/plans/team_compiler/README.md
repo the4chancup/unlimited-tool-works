@@ -262,8 +262,10 @@ TC-GUI-41  GIVEN two exports of one team, a folder and a .zip; and two folder ex
                 the exports folder's unused/, created when missing; after either click the other
                 export of the pair is checked and no longer blocked, a compile's own findings on
                 the clash gone from it too; GIVEN unused/ already holding an archive of that name
-                THEN nothing is moved and the log names it; while a check or a compile runs the
-                buttons are greyed
+                THEN nothing is moved and the log names it; GIVEN a click the system refuses (the
+                export gone since the check, a file where unused/ goes) THEN the log gives the
+                path and the system's reason, and no check starts; while a check or a compile runs
+                the buttons are greyed
 TC-GUI-09  GIVEN a cell with findings and no cell pinned
            WHEN the pointer rests on it
            THEN the detail window opens on it, titled by the team and the cell (by the
