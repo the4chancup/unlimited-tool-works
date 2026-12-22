@@ -32,7 +32,7 @@ use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, tool_message};
 use crate::reader::{self, Route, Routed, SourceKind};
 use crate::validation::{
-    CheckedSource, check_routed, run_budget, run_findings, run_pool, shallow_check,
+    AfterCheck, CheckedSource, check_routed, run_budget, run_findings, run_pool, shallow_check,
 };
 
 /// What a check's thread gives at its end: the watch over the exports folder, made just before
@@ -500,8 +500,9 @@ fn read_teams(
     found: &mut Found,
 ) {
     let budget = run_budget(inputs);
-    // No tasks follow a check, so no archive is kept past its check.
-    let check = |group| check_routed(inputs, installed, group, &budget, pool, false);
+    // No tasks follow a check, so no archive is kept past its check, only its pictures.
+    let after_check = AfterCheck::ReadPictures;
+    let check = |group| check_routed(inputs, installed, group, &budget, pool, after_check);
     // A `.7z`'s check waits for memory, and one waiting on a worker of the pool could wait for
     // a `.7z` suspended below it on the same worker, which never resumes.
     let (in_turn, at_once): (Vec<_>, Vec<_>) = tied_groups(routed).into_iter().partition(|group| {

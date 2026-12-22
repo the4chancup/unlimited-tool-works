@@ -1,5 +1,6 @@
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap};
+use std::hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher};
 use std::path::PathBuf;
 use std::sync::LazyLock;
 use std::time::Duration;
@@ -151,7 +152,21 @@ fn picture(path: &str) -> PictureFile {
     PictureFile {
         export: PathBuf::from("exports/co Midcup Map"),
         path: path.to_owned(),
+        kept: None,
     }
+}
+
+// Files that all hash alike would make each lookup go through every picture held.
+#[test]
+fn a_picture_file_hashes_by_its_export_and_its_path() {
+    let hash = |file: &PictureFile| BuildHasherDefault::<DefaultHasher>::default().hash_one(file);
+    let logo = picture(LOGO);
+    let of_another_export = PictureFile {
+        export: PathBuf::from("exports/a Midcup Map"),
+        ..logo.clone()
+    };
+    assert_ne!(hash(&logo), hash(&picture(KIT)));
+    assert_ne!(hash(&logo), hash(&of_another_export));
 }
 
 /// /co/'s row: its label holds an orphaned shared folder's Warning; players 01 (clean)

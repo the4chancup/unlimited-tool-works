@@ -133,6 +133,7 @@ fn checked_source(
         vram,
         revision: None,
         content: None,
+        pictures: None,
     };
     (checked, teams)
 }
@@ -523,6 +524,42 @@ fn a_dropped_player_folders_cell_takes_its_files_size_on_disk() {
         Some(50),
         "the kept folder's cell takes the map's size"
     );
+}
+
+// An export refused beside another of its team was checked first, so its kit's menu colours are
+// there, for a kit that will not be compiled.
+#[test]
+fn a_refused_export_s_kit_cell_carries_no_menu_icon() {
+    for refused in [false, true] {
+        let (mut checked, teams) = sizes_checked(None);
+        let menu = KitMenu {
+            colors: [[255, 0, 0], [0, 0, 255]],
+            icon: 11,
+        };
+        checked.kit_menus.insert(KitSlot::P1, menu);
+        if refused {
+            checked.resolved = None;
+        }
+        let row = export_row(checked, &teams, false).0;
+        let RowBody::Lines(lines) = &row.body else {
+            panic!("the row has cells")
+        };
+        let icon = cell_of(lines, "K1").kit_icon;
+        assert_eq!(icon.is_none(), refused, "refused: {refused}");
+    }
+}
+
+// The logo reaches no output, so no box of a referee export's row names it.
+#[test]
+fn a_referee_export_s_pictured_files_hold_its_marker_and_not_its_logo() {
+    let export = TestExport::new("refs Cup", PesVersion::Pes21)
+        .file("players.txt", "01 A\n")
+        .sized("Players/A/face.dds", 100)
+        .sized("logo.png", 100)
+        .sized("ref_marker.dds", 100);
+    let (checked, _) = checked_source(&export, None, false);
+    let files = pictured_files(&checked);
+    assert_eq!(files, BTreeSet::from(["ref_marker.dds".to_owned()]));
 }
 
 // An export the deep pass's own finding drops has a VRAM map and no resolved

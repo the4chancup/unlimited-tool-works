@@ -5,14 +5,15 @@
 mod sizes;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
+use std::sync::Arc;
 
 use aesthetics_export::{
     AestheticsExportDraft, ExportKind, FileDescriptor, FileKind, FolderDraft,
     ParsedAestheticsExport, PlayerSlot, RefSlot, ResolvedAestheticsExport, ValidatedRoster,
     folder_slot, is_referee_marker, kit_textures, logo_parts, split_folder_name,
 };
-use egui::Color32;
+use egui::{Color32, ColorImage};
 use export_grid::{
     Cell, CellState, IdCell, KitIcon, Line, Open, Outline, PictureFile, Position, Row, RowBody,
     RowMessage, Tone, TopBox, Width,
@@ -46,6 +47,15 @@ fn row_message(message: &Message, file_name: &str) -> Option<RowMessage> {
         tone,
         buttons,
     })
+}
+
+/// What `checked`'s row shows in place of its cells, when a finding leaves it none
+/// (`row_message`).
+fn in_place_of_cells(checked: &CheckedSource) -> Option<RowMessage> {
+    checked
+        .messages
+        .iter()
+        .find_map(|message| row_message(message, &checked.source.file_name))
 }
 
 /// The player columns of a line: a referee row's slots past them take a second line.
@@ -145,7 +155,6 @@ pub(super) fn export_row(
     shallow: bool,
 ) -> (Row, Option<Layout>) {
     let source = &checked.source;
-    let referee = source.is_referees();
     let disk = Disk {
         path: &source.path,
         files: checked
@@ -160,30 +169,27 @@ pub(super) fn export_row(
         shallow,
     };
     // An export whose listing was not parsed shows no box: nothing is known of its files.
-    // Nor does a `.7z`, deep-checked or not: the solid archive would be decompressed whole
-    // again to read one picture out of it.
-    let boxes = (source.kind != SourceKind::SevenZ && checked.parsed.is_some()).then(|| Boxes {
-        export: source.path.clone(),
-        logo: logo_file(&checked, referee).map(|file| picture(&source.path, &file)),
+    // Nor does a `.7z` whose check read no pictures: the window cannot read them itself, since
+    // it would decompress the whole archive again for each.
+    let has_boxes = match source.kind {
+        SourceKind::Folder | SourceKind::Zip => checked.parsed.is_some(),
+        SourceKind::SevenZ => checked.pictures.is_some(),
+    };
+    let logo = logo_file(&checked, source.is_referees());
+    let boxes = has_boxes.then(|| Boxes {
+        export: &source.path,
+        logo,
+        pictures: checked.pictures.as_ref(),
     });
     let name = label_text(source);
     let id = id_cell(source, teams_list);
-    let message = checked
-        .messages
-        .iter()
-        .find_map(|message| row_message(message, &source.file_name));
-    // A dropped export has no validated roster: its cells are its listing's folders.
-    // Validation gives every export it resolves its listing too, so none is without one.
-    let layout = match (&checked.resolved, &checked.parsed) {
-        _ if message.is_some() => None,
-        (Some(resolved), Some(parsed)) => {
-            let mut layout = with_dropped(resolved_layout(resolved), draft_layout(parsed));
-            layout.kit_menus = checked.kit_menus;
-            Some(layout)
-        }
-        (None, Some(parsed)) => Some(draft_layout(parsed)),
-        (_, None) => None,
-    };
+    let message = in_place_of_cells(&checked);
+    let mut layout = cells_layout(&checked);
+    if checked.resolved.is_some()
+        && let Some(layout) = &mut layout
+    {
+        layout.kit_menus = checked.kit_menus;
+    }
     // The sizes the Sizes colouring paints: the disk sizes from the listing, the VRAM ones
     // from the deep pass's map, so a row showing a message in place of its cells still has
     // its label's.
@@ -365,6 +371,21 @@ pub(crate) struct Layout {
     /// Each kept kit's menu colors and menu icon, by slot; filled from the check where the
     /// layout is a validated export's, empty for one drawn from a listing alone.
     kit_menus: BTreeMap<KitSlot, KitMenu>,
+}
+
+/// The layout of the cells of `checked`'s row, its `kit_menus` left empty; `None` for a row with
+/// no cells.
+fn cells_layout(checked: &CheckedSource) -> Option<Layout> {
+    if in_place_of_cells(checked).is_some() {
+        return None;
+    }
+    // Validation gives every export it resolves its listing too, so none is without one.
+    let listed = draft_layout(checked.parsed.as_ref()?);
+    Some(match &checked.resolved {
+        Some(resolved) => with_dropped(resolved_layout(resolved), listed),
+        // A dropped export has no validated roster: its cells are its listing's folders.
+        None => listed,
+    })
 }
 
 /// A validated export's layout: its roster's folders, its kits and their pictures. It counts
@@ -613,54 +634,81 @@ fn logo_file(checked: &CheckedSource, referee: bool) -> Option<FileDescriptor> {
         .cloned()
 }
 
+/// The files the boxes of `checked`'s row name, each once, by its `source` path: the one
+/// standing for the export (`logo_file`) and, when the row has cells, the portraits and the
+/// kits' main textures.
+pub(crate) fn pictured_files(checked: &CheckedSource) -> BTreeSet<String> {
+    let logo = logo_file(checked, checked.source.is_referees());
+    let layout = cells_layout(checked);
+    let in_cells = layout.iter().flat_map(|layout| {
+        let portraits = layout.portrait_files.values();
+        portraits.chain(layout.kit_textures.values())
+    });
+    logo.iter()
+        .chain(in_cells)
+        .map(|file| file.source.as_str().to_owned())
+        .collect()
+}
+
 /// What an export's top boxes show: its files as pictures, and the file standing for the
-/// export (`logo_file`). A `.7z` export is never given one: `export_row` says why.
-struct Boxes {
-    /// The export's folder, or its `.zip` file.
-    export: PathBuf,
+/// export (`logo_file`). `export_row` says which exports have none.
+struct Boxes<'a> {
+    /// The export's folder or archive.
+    export: &'a Path,
     /// The logo, or a referee export's marker.
-    logo: Option<PictureFile>,
+    logo: Option<FileDescriptor>,
+    /// The pictures a `.7z`'s check read ([`CheckedSource::pictures`]); `None` for a folder or a
+    /// `.zip`, whose files the window reads.
+    pictures: Option<&'a BTreeMap<String, Arc<ColorImage>>>,
 }
 
-/// `file`, a file of the export `export`, as the picture a window reads. `export` is the
-/// export's folder, or its `.zip` file; `path` is the file's `source`: an entry name for
-/// a `.zip`, and the path on disk for a folder, which differs from the export's own under
-/// a folder layer the listing flattened.
-fn picture(export: &Path, file: &FileDescriptor) -> PictureFile {
-    PictureFile {
-        export: export.to_owned(),
-        path: file.source.as_str().to_owned(),
+impl Boxes<'_> {
+    /// `file`, a file of the export, as a box names it, with the picture the check read of it
+    /// when there is one. Its `path` is the file's `source`: an entry name for an archive, and
+    /// the path on disk for a folder, which differs from the export's own under a folder layer
+    /// the listing flattened.
+    fn picture(&self, file: &FileDescriptor) -> PictureFile {
+        let path = file.source.as_str();
+        PictureFile {
+            export: self.export.to_owned(),
+            path: path.to_owned(),
+            kept: self
+                .pictures
+                .and_then(|pictures| pictures.get(path))
+                .cloned(),
+        }
     }
-}
 
-impl Boxes {
+    /// The logo, or a referee export's marker, as a box names it.
+    fn logo(&self) -> Option<PictureFile> {
+        self.logo.as_ref().map(|file| self.picture(file))
+    }
+
     /// A label's box: the logo.
     fn label(&self) -> TopBox {
-        TopBox::Logo(self.logo.clone())
+        TopBox::Logo(self.logo())
     }
 
     /// A player's box: his `portrait` and the logo.
     fn player(&self, portrait: Option<&FileDescriptor>) -> TopBox {
         TopBox::Player {
-            portrait: portrait.map(|file| picture(&self.export, file)),
-            logo: self.logo.clone(),
+            portrait: portrait.map(|file| self.picture(file)),
+            logo: self.logo(),
         }
     }
 
     /// A kit's box: its main `texture`, or nothing without one.
     fn kit(&self, texture: Option<&FileDescriptor>) -> TopBox {
-        texture.map_or(TopBox::Empty, |file| {
-            TopBox::Picture(picture(&self.export, file))
-        })
+        texture.map_or(TopBox::Empty, |file| TopBox::Picture(self.picture(file)))
     }
 
     /// The portraits cell's box: `portraits` in slot order, and the logo.
     fn portraits<'a>(&self, portraits: impl Iterator<Item = Option<&'a FileDescriptor>>) -> TopBox {
         TopBox::Portraits {
             portraits: portraits
-                .map(|portrait| portrait.map(|file| picture(&self.export, file)))
+                .map(|portrait| portrait.map(|file| self.picture(file)))
                 .collect(),
-            logo: self.logo.clone(),
+            logo: self.logo(),
         }
     }
 }

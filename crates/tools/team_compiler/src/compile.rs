@@ -54,7 +54,7 @@ use crate::processing::{
 use crate::reader::{self, ContentSource, ExportSource, SourceFailure, SourceKind, SourceRevision};
 use crate::settings::SavefilePath;
 use crate::templates::{self, Templates};
-use crate::validation::{run_budget, run_pool, validation_pass};
+use crate::validation::{AfterCheck, run_budget, run_pool, validation_pass};
 
 /// Where a compile puts what it writes, decided on the command line before the run starts.
 #[derive(Debug, PartialEq, Eq)]
@@ -452,7 +452,14 @@ fn plan(
         (BTreeMap::new(), None)
     };
     let pool = run_pool(inputs)?;
-    let pass = validation_pass(inputs, sources, &installed, &budget, &pool, true)?;
+    let pass = validation_pass(
+        inputs,
+        sources,
+        &installed,
+        &budget,
+        &pool,
+        AfterCheck::KeepForTasks,
+    )?;
     for message in pass.run_messages {
         events.message(message);
     }
