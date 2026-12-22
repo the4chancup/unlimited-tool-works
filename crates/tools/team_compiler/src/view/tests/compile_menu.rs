@@ -109,6 +109,21 @@ fn menu_entries(nodes: &[accesskit::Node]) -> Vec<&str> {
     entries.into_iter().map(|(_, label)| label).collect()
 }
 
+// The menu holds more than the output modes, and is the only way to the compile column.
+// TC-GUI-11
+#[test]
+fn the_arrow_s_tooltip_covers_every_entry_of_its_menu() {
+    let ctx = settings_only_context();
+    let log = RunLog::default();
+    let mut panel = LogPanel::new(TOOL_ID);
+    let mut detail = GridDetail::new();
+    let mut window = Headless::new();
+    let mut frame = view_frame(&ctx, &log, &mut panel, &mut detail);
+    let nodes = frame(&mut window, Vec::new());
+    let arrow = button(&nodes, ARROW);
+    tooltip_is(&mut window, arrow, "Compile options", frame);
+}
+
 // TC-GUI-11
 #[test]
 fn the_menu_lists_its_entries_in_order_and_the_column_s_names_what_it_does_next() {
