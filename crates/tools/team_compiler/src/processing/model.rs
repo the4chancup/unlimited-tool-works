@@ -197,19 +197,14 @@ pub(super) fn package(
                             part.textures = PartTextures::Common;
                         }
                         part.references_from = mtl.path.clone();
-                        Some(mtl.path.clone())
+                        let mtl = files.get(&mtl.path).expect(
+                            "a package converting a `.model` reads its source's `.mtl` files \
+                             (`TaskKind::files`)",
+                        );
+                        Some(mtl.as_slice())
                     } else {
                         None
                     };
-                    let mtl = mtl.map(|mtl_path| {
-                        files
-                            .get(&mtl_path)
-                            .expect(
-                                "a package converting a `.model` reads its source's `.mtl` \
-                                 files (`TaskKind::files`)",
-                            )
-                            .as_slice()
-                    });
                     convert_part(&mut part, &model, mtl, owner, package, ctx, findings)?;
                     parts.extend(parts_of(part, &model, hand_split, package, ctx, findings)?);
                 }
@@ -234,19 +229,14 @@ pub(super) fn package(
                             part.textures = PartTextures::CommonSet;
                         }
                         part.references_from = mtl.path.clone();
-                        Some(mtl.path.clone())
+                        let mtl = files.get(&mtl.path).expect(
+                            "a package converting a Common `.model` reads the `.mtl` planning \
+                             resolved for it (`TaskKind::files`)",
+                        );
+                        Some(mtl.as_slice())
                     } else {
                         None
                     };
-                    let mtl = mtl.map(|mtl_path| {
-                        files
-                            .get(&mtl_path)
-                            .expect(
-                                "a package converting a Common `.model` reads the `.mtl` \
-                                 planning resolved for it (`TaskKind::files`)",
-                            )
-                            .as_slice()
-                    });
                     convert_part(&mut part, &model, mtl, owner, package, ctx, findings)?;
                     parts.extend(parts_of(part, &model, hand_split, package, ctx, findings)?);
                 }
@@ -1856,7 +1846,10 @@ mod tests {
     #[test]
     fn byte_identical_skeletons_give_those_bytes() {
         let templates = Templates::embedded();
-        let skeleton = test_skeleton(&[("static", None, 0.0)]);
+        let mut skeleton = test_skeleton(&[("static", None, 0.0)]);
+        // A tail our writer does not give, as some of Konami's files have: reading the
+        // skeletons and writing them back would drop it.
+        skeleton.extend([0; 4]);
         let mut parts = [
             skeleton_part(Some(skeleton.clone())),
             skeleton_part(Some(skeleton.clone())),
@@ -1999,37 +1992,53 @@ mod tests {
         assert_eq!(failure.code, Code::SklMergeConflict);
     }
 
-    /// A one-bone `.skl` whose `shared` root's rotation `[0][0]` is `1.0 + tilt`, the rest
-    /// of the rotation the identity and the translation zero.
-    fn tilted_skeleton(tilt: f32) -> Vec<u8> {
+    /// A one-bone `.skl` of the root `shared`, its transform the identity but for `offset`
+    /// added to `component`: 0 to 8 its rotation's, row by row, 9 to 11 its translation's.
+    fn moved_skeleton(component: usize, offset: f32) -> Vec<u8> {
+        let mut rotation = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+        let mut translation = [0.0; 3];
+        if component < 9 {
+            rotation[component / 3][component % 3] += offset;
+        } else {
+            translation[component - 9] = offset;
+        }
         SklFile::new(vec![SklBone {
             name: "shared".to_owned(),
             parent: None,
-            rotation: [[1.0 + tilt, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
-            translation: [0.0; 3],
+            rotation,
+            translation,
         }])
         .write()
     }
 
-    // The tolerance covers every rotation component too, not only the translation: `2.9e-3`
-    // apart merges, `3.1e-3` is `skl_merge_conflict`.
+    // The tolerance covers each rotation and translation component alone: `2.9e-3` apart on
+    // one merges, `3.1e-3` is `skl_merge_conflict`.
     #[test]
-    fn skeletons_disagreeing_past_the_tolerance_in_rotation_conflict() {
+    fn skeletons_disagreeing_past_the_tolerance_on_any_component_conflict() {
         let templates = Templates::embedded();
         let body = templates.body_skeleton();
-        let pair = |tilt: f32| {
-            [
-                skeleton_part(Some(tilted_skeleton(0.0))),
-                skeleton_part(Some(tilted_skeleton(tilt))),
-            ]
-        };
-        let mut parts = pair(2.9e-3);
-        assert!(merged_skeleton(&mut parts, body).is_ok());
-        let mut parts = pair(3.1e-3);
-        let Err(failure) = merged_skeleton(&mut parts, body) else {
-            panic!("skeletons disagreeing past the tolerance must conflict")
-        };
-        assert_eq!(failure.code, Code::SklMergeConflict);
+        for component in 0..12 {
+            let pair = |offset: f32| {
+                [
+                    skeleton_part(Some(moved_skeleton(component, 0.0))),
+                    skeleton_part(Some(moved_skeleton(component, offset))),
+                ]
+            };
+            let mut parts = pair(2.9e-3);
+            assert!(
+                merged_skeleton(&mut parts, body).is_ok(),
+                "component {component}"
+            );
+            let mut parts = pair(3.1e-3);
+            let Err(failure) = merged_skeleton(&mut parts, body) else {
+                panic!("component {component} past the tolerance must conflict")
+            };
+            assert_eq!(
+                failure.code,
+                Code::SklMergeConflict,
+                "component {component}"
+            );
+        }
     }
 
     // A part whose skeleton is the body skeleton but for `sk_thigh_r`'s translation y
