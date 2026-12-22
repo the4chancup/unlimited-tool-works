@@ -755,6 +755,7 @@ fn label_only_row() -> Row {
         id: Some(IdCell::Known("792".to_owned())),
         body: RowBody::Lines(Vec::new()),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }

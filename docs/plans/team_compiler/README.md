@@ -301,7 +301,9 @@ TC-GUI-45  GIVEN three checked exports, one of them disabled
                 counts it among the skipped, and the next compile leaves it out, one started by
                 quick_compile.bat included; WHEN both are unticked THEN Compile is disabled, its
                 tooltip "No export is ticked"; WHEN the column is hidden THEN the next compile
-                takes both, and shown again its boxes are all ticked
+                takes both, and shown again its boxes are all ticked; GIVEN one unticked WHEN a
+                second export of its team is copied in THEN neither has a box, and neither is
+                greyed; WHEN that one is taken away THEN the first is unticked again
 TC-GUI-09  GIVEN a cell with findings and no cell pinned
            WHEN the pointer rests on it
            THEN the detail window opens on it, titled by the team and the cell (by the

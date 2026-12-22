@@ -72,6 +72,7 @@ const WORDS: StateWords = StateWords {
 /// no top box — the upgrader has no preview — name the states in `WORDS`, and
 /// their open button opens the row label's folder.
 const COLUMNS: Columns = Columns {
+    tick_tooltip: None,
     id_title: None,
     line_names: true,
     groups: &GROUPS,

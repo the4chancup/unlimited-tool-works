@@ -1258,6 +1258,7 @@ mod tests {
                     .collect(),
             ),
             actions: Vec::new(),
+            tick: None,
             off: false,
             log_lines: Vec::new(),
         }

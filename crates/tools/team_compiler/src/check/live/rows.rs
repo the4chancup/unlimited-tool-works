@@ -93,17 +93,25 @@ fn id_cell(source: &ExportSource, teams_list: &TeamsList) -> IdCell {
 }
 
 /// The row of an export new to the grid until a check has read it: its label (`label_text`) and
-/// its ID (`id_cell`), with no cells and no buttons. It has the key `export_row`'s will have.
+/// its ID (`id_cell`), with no cells and no buttons. It has the key `export_row`'s will have, and
+/// its label opens the export as that one's will: a compile picked from the grid finds the
+/// export there.
 pub(super) fn unread_row(source: &ExportSource, teams_list: &TeamsList) -> Row {
+    let open = match source.kind {
+        SourceKind::Folder => Open::Folder(source.path.clone()),
+        SourceKind::Zip | SourceKind::SevenZ => Open::Select(source.path.clone()),
+    };
     Row {
         key: source.file_name.clone(),
         label: Cell {
             place: source.file_name.clone(),
+            open: Some(open),
             ..Cell::new(label_text(source), CellState::Unchecked)
         },
         id: Some(id_cell(source, teams_list)),
         body: RowBody::Lines(Vec::new()),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }
@@ -211,6 +219,7 @@ pub(super) fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> (Row
         id: Some(id),
         body,
         actions,
+        tick: None,
         off,
         log_lines: Vec::new(),
     };

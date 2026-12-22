@@ -342,6 +342,10 @@ second click would act on a name or a marker already gone.
   window's column is hidden. A quick compile that leaves some out goes on there as an ordinary
   one, whose window stays open at its end. The column is not the `NO_USE` marker, because a
   checkbox that wrote into the export would change files on a click meant for one run.
+
+  With the column shown, a clashing archive's **Move to unused** ends a little past the edge of
+  the default window, and the grid scrolls sideways to it. Every other button fits. The
+  columns are not narrowed for that one case.
 - **Save findings open the Save editor at their fix.** `savefile_missing` (the patch written,
   no save to write it into) carries **Apply in Save editor**: the shell switches to the Save
   editor with that patch loaded and its apply action ready, the member picking the save. It is

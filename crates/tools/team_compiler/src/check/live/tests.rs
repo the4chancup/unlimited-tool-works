@@ -14,6 +14,7 @@ fn stale_row() -> Row {
         id: None,
         body: RowBody::Lines(Vec::new()),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }

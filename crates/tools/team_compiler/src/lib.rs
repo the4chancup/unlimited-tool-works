@@ -65,6 +65,7 @@ use crate::gui_run::{Game, RunLog};
 use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::TOOL_ID;
 use crate::row_actions::RowAction;
+use crate::view::picks::picked_exports;
 use crate::view::sort::Sort;
 use crate::view::{CompileState, DpflDialog, GridDetail, Intent, SettingsForm};
 
@@ -79,16 +80,16 @@ type Launcher = Box<dyn FnMut(&Path) -> io::Result<()>>;
 type ElevatedLauncher = Box<dyn FnMut(&Path) -> Result<(), ElevationError>>;
 
 /// The rows the grid draws, kept across frames and rebuilt only when the check's
-/// rows, the ID notes, the run's cells, the picked sort or the Sizes unit changed
-/// since the last build.
+/// rows, the ID notes, the run's cells, the compile column, the picked sort or the
+/// Sizes unit changed since the last build.
 #[derive(Default)]
 struct ShownRows {
     /// The last build's rows.
     rows: Vec<Row>,
-    /// What `rows` was built from: the check's, the notes' and the run cells'
-    /// versions, the sort they were ordered by, and the unit the size orders
-    /// compared in.
-    built_from: (u64, u64, u64, Sort, Unit),
+    /// What `rows` was built from: the check's, the notes', the run cells' and the
+    /// compile column's versions, the sort they were ordered by, and the unit the
+    /// size orders compared in.
+    built_from: (u64, u64, u64, u64, Sort, Unit),
 }
 
 /// The Compiler, as registered with the `studio` binary. Its window state is
@@ -168,18 +169,26 @@ impl Tool {
     /// when the grid's check ends. For a compile, the Compile button takes the autorun's mode
     /// first; when the button would not take a click in that mode
     /// ([`view::compile_state`]), the autorun is dropped, and the button's disabled tooltip
-    /// says why.
+    /// says why. A compile with no exports of its own takes those the compile column picks,
+    /// as the button does; a restart's own are kept.
     fn fire_autorun(&mut self, ctx: &ToolContext) {
         let Autorun::Queued(asked) = &self.autorun else {
             return;
         };
-        let asked = asked.clone();
+        let mut asked = asked.clone();
         self.autorun = Autorun::Idle;
-        if let Asked::Compile { mode, .. } = asked {
+        if let Asked::Compile { mode, exports, .. } = &mut asked {
+            let mode = *mode;
             self.detail.mode = mode;
+            // Drawn last before the check's end, the shown rows may lack its last steps.
+            self.refresh_rows();
+            let rows = &self.shown_rows.rows;
             let served = cli::sideload_served(ctx.common().pes_version);
-            if view::compile_state(&self.run_log, mode, served) != CompileState::Enabled {
+            if view::compile_state(&self.run_log, mode, served, rows) != CompileState::Enabled {
                 return;
+            }
+            if exports.is_empty() {
+                *exports = picked_exports(rows);
             }
         }
         self.ask_or_start(ctx, asked);
@@ -453,15 +462,17 @@ impl Tool {
         }
     }
 
-    /// Rebuilds `shown_rows` when the check's rows, the ID notes, the run's cells,
-    /// the picked sort or the Sizes unit changed since it was built: the check's
-    /// rows with the run's outcomes over them, in the sort's order, then the notes.
+    /// Rebuilds `shown_rows` when the check's rows, the ID notes, the run's cells, the
+    /// compile column, the picked sort or the Sizes unit changed since it was built: the
+    /// check's rows with the run's outcomes over them, in the sort's order, then the
+    /// column's boxes, then the notes.
     /// A frame with nothing new copies no row.
     fn refresh_rows(&mut self) {
         let built_from = (
             self.live_check.rows_version(),
             self.id_notes.version(),
             self.run_log.run_cells().version(),
+            self.detail.picks.version(),
             self.detail.sort,
             self.detail.unit,
         );
@@ -470,6 +481,8 @@ impl Tool {
         }
         let mut rows = run_cells::with_outcomes(self.live_check.rows(), self.run_log.run_cells());
         view::sort::order(&mut rows, self.detail.sort, self.detail.unit);
+        // Before the notes: a question would take away a row's box with its cells.
+        self.detail.picks.show_on(&mut rows);
         // After the sort: a question takes the place of the cells the sort reads.
         self.id_notes.show_on(&mut rows);
         self.shown_rows.rows = rows;
@@ -533,7 +546,8 @@ enum Asked {
         /// Set when it is `quick_compile.bat`'s, whose window may close at its end.
         quick: bool,
         /// The exports it compiles, as `--export` names them: empty for every export of the
-        /// exports folder.
+        /// exports folder. A quick compile a launch queues has none, and takes those the
+        /// compile column picks when it starts.
         exports: Vec<PathBuf>,
     },
     /// The Upgrade DpFileList button's click.

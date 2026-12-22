@@ -13,6 +13,7 @@ mod actions;
 mod off;
 mod scroll;
 mod sizes;
+mod ticks;
 
 /// A checked cell showing `text`.
 fn checked(text: &str) -> Position {
@@ -43,6 +44,7 @@ fn team_row() -> Row {
             groups: vec![players, vec![Position::Cell(Box::new(portraits))], kits],
         }]),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }
@@ -756,6 +758,7 @@ fn an_empty_wide_position_takes_two_square_columns() {
             }],
         }]),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     };
@@ -792,6 +795,7 @@ const WIDE_THEN_SQUARE: [crate::rows::ColumnGroup; 2] = [
     },
 ];
 const MIXED_COLUMNS: Columns = Columns {
+    tick_tooltip: None,
     id_title: None,
     line_names: false,
     groups: &WIDE_THEN_SQUARE,
@@ -820,6 +824,7 @@ fn an_empty_wide_position_takes_one_wide_column_or_two_square_ones() {
             ],
         }]),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     };
@@ -883,6 +888,7 @@ fn the_two_vertical_lines_run_to_the_foot_of_the_area() {
 
 /// The Export upgrader's columns: no ID, a name for each line.
 const NAMED_COLUMNS: Columns = Columns {
+    tick_tooltip: None,
     id_title: None,
     line_names: true,
     groups: &GROUPS,
@@ -923,6 +929,7 @@ fn named_row(label: &str) -> Row {
         id: None,
         body: RowBody::Lines(vec![line("Face"), line("Boots"), line("Gloves")]),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }
@@ -953,6 +960,7 @@ fn named_word_row(label: &str) -> Row {
             line("Gloves", empty(10)),
         ]),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }
@@ -1114,6 +1122,7 @@ fn a_cell_draws_its_text_at_its_text_size() {
             ],
         }]),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     };

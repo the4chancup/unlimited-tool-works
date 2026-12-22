@@ -224,6 +224,9 @@ pub struct GridResponse {
     pub entered_id: Option<EnteredId>,
     /// A click on a row's button: one of its message's, or of its last column's.
     pub row_button: Option<RowButton>,
+    /// The key of the row whose checkbox was clicked. The box changes once the tool gives the
+    /// row its new [`Row::tick`].
+    pub ticked: Option<String>,
 }
 
 /// What the member typed into a row's ID cell and confirmed with Enter.

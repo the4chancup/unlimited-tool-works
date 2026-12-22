@@ -75,8 +75,8 @@ const TEAM_COMPILER_CSS = `
   .tc-grid td { padding: 0; white-space: nowrap; }
   /* A row that is off (disabled, or unticked for this run) is flat grey. */
   .tc-grid tr.off .tc-id { color: #6e6e6e; }
-  /* 4 at the sides and an ID cell of 36: with the compile column shown, the widest row and its button
-     then fit the default window to the point, and no sideways scroll bar shows. */
+  /* 4 at the sides and an ID cell of 36: with the compile column shown, a row and its Disable then fit
+     the default window. A clashing archive's Move to unused ends past it, and the grid scrolls sideways. */
   /* The label is one width for every team; a name too long for it at the
      usual size is drawn smaller (nameSize). */
   .tc-name { width: 52px; min-width: 52px; max-width: 52px; padding: 0 4px !important; height: 26px;

@@ -166,18 +166,19 @@ pub(crate) fn export_args(exports: &[PathBuf]) -> impl Iterator<Item = OsString>
 }
 
 /// The arguments after `UTW --gui compiler` that start a window with `asked`: [`gui_asked`]
-/// reads them back. A quick compile is of every export today. One given `exports` keeps them in
-/// its arguments, which the new window refuses: better than compiling every export unasked.
+/// reads them back. A quick compile given `exports`, some being unticked in the compile column,
+/// comes back as an ordinary one of the same exports, whose window stays open at its end:
+/// `compile` takes no `--export` there.
 pub(crate) fn gui_args(asked: &Asked) -> Vec<OsString> {
     let args = match asked {
         Asked::Compile {
-            mode, quick: true, ..
-        } => {
+            mode,
+            quick: true,
+            exports,
+        } if exports.is_empty() => {
             vec!["compile".to_owned(), "--mode".to_owned(), mode_name(*mode)]
         }
-        Asked::Compile {
-            mode, quick: false, ..
-        } => {
+        Asked::Compile { mode, .. } => {
             let resumed = match mode {
                 Mode::Normal => "compile",
                 Mode::Sideload => "sideload",
@@ -207,9 +208,9 @@ pub(crate) fn gui_args(asked: &Asked) -> Vec<OsString> {
 
 /// What a `UTW --gui compiler` launch asks of its window: `compile` a quick compile, `resume`
 /// what the window before it was restarted for, a compile's `--export` paths included. A quick
-/// compile takes every export of the exports folder, as a click on Compile does, so `compile`
-/// takes `--mode` alone: with an exports folder or any other option, `--export` among them, it
-/// is refused, as `check` and `upgrade-dpfl` are.
+/// compile takes the exports a click on Compile would when it starts, so `compile` takes
+/// `--mode` alone: with an exports folder or any other option, `--export` among them, it is
+/// refused, as `check` and `upgrade-dpfl` are.
 pub(crate) fn gui_asked(matches: &clap::ArgMatches) -> anyhow::Result<Asked> {
     let refused = || {
         anyhow!(
