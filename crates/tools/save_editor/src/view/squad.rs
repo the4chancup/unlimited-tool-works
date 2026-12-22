@@ -79,7 +79,7 @@ pub(super) struct Cell {
     /// ends them — but a plain press on a selected card's box while more
     /// than one cell is selected keeps them, flipping the cards instead.
     pub(super) apart: Vec<Apart>,
-    /// Set when Squad is entered, a player is selected outside the
+    /// Set when Squad is entered, the selection changed outside the
     /// table, or the selected player moved; the next draw puts `slot` on
     /// the selected player's, scrolls it into view and clears this.
     pub(super) follow: bool,
