@@ -281,4 +281,47 @@ mod tests {
         assert_eq!(tree(&exports.join("co Full")), tree(&root.join("co Full")));
         assert_eq!(fs::read_dir(&exports).unwrap().count(), 2, "no leftover");
     }
+
+    /// What `run` returns, run while the file `path` cannot be removed: held open for itself
+    /// alone on Windows, in a folder that takes no change elsewhere.
+    fn while_unremovable<T>(path: &Path, run: impl FnOnce() -> T) -> T {
+        #[cfg(windows)]
+        {
+            let _held = uncopyable(path);
+            run()
+        }
+        #[cfg(not(windows))]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let folder = path.parent().unwrap();
+            let allow = |mode| {
+                fs::set_permissions(folder, fs::Permissions::from_mode(mode)).unwrap();
+            };
+            allow(0o555);
+            let returned = run();
+            allow(0o755);
+            returned
+        }
+    }
+
+    /// Copied over what stays, the export would hold the old copy's files too.
+    #[test]
+    fn a_leftover_that_cannot_be_cleared_stops_the_copy() {
+        let root = scene("copy_in_leftover_held");
+        let exports = root.join("exports");
+        let left = exports.join("co Full.copying/Kits/p1/kit.dds");
+        fs::create_dir_all(left.parent().unwrap()).unwrap();
+        fs::write(&left, "old").unwrap();
+        let (removed, copied) = while_unremovable(&left, || {
+            (
+                remove(&exports.join("co Full.copying")),
+                copy_in(&root.join("co Full"), &exports),
+            )
+        });
+        // Windows refuses to rename a folder holding an open file too, so the copy's failure
+        // alone would not say which step stopped it.
+        assert!(removed.is_err(), "{removed:?}");
+        assert!(matches!(copied, Err(CopyInError::Failed(_))), "{copied:?}");
+        assert!(!exports.join("co Full").exists(), "nothing took the name");
+    }
 }

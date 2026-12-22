@@ -140,20 +140,18 @@ impl Default for Converter {
     }
 }
 
-/// The cache key's hash for a texture with level files: a SHA-256 over a fixed tag,
-/// the texture's bytes, then for each file its range's two ends as little-endian
-/// `u32`s and its bytes' hash, then `alpha`'s length and bytes, so it never equals
-/// `source_hash` of the texture alone.
+/// The cache key's hash for a texture with level files or an alpha list: a SHA-256 over
+/// the texture's bytes, then for each file its range's two ends as little-endian `u32`s
+/// and its bytes' hash, then `alpha`. Nothing separates the parts: two sources could share
+/// a hash only if one's bytes ended in the other's parts, which no texture file's do.
 fn levels_hash(bytes: &[u8], files: &[LevelFile], alpha: &[u8]) -> SourceHash {
     let mut hasher = Sha256::new();
-    hasher.update(b"levels");
     hasher.update(bytes);
     for file in files {
         hasher.update(file.levels.start().to_le_bytes());
         hasher.update(file.levels.end().to_le_bytes());
         hasher.update(source_hash(file.bytes).0);
     }
-    hasher.update((alpha.len() as u64).to_le_bytes());
     hasher.update(alpha);
     SourceHash(hasher.finalize().into())
 }

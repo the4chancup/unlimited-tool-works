@@ -14,12 +14,6 @@
 [[exclude]]
 path = "crates/tools/team_compiler/src/check.rs"
 kind = "bool"
-description = "in validate: validation_pass arg 6: false becomes true | removed: false"
-why = "memory only: check never reads the decompressed content"
-
-[[exclude]]
-path = "crates/tools/team_compiler/src/check.rs"
-kind = "bool"
 description = "in installed_bins: no_deploy: false becomes true | removed: false"
 why = "the mode goes to compile_settings alone, which matches Normal { .. }"
 
@@ -192,6 +186,18 @@ path = "crates/tools/team_compiler/src/deep/mod.rs"
 kind = "bool"
 description = "in content_findings: pass_through_eligible: false becomes true | removed: false"
 why = "the flag is read only for DropFile/DropFolder findings (issues::pass_through, deep::drops_file); this finding is Keep"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/deep/mod.rs"
+kind = "bool"
+description = "in mip_level_findings: pass_through_eligible: false becomes true | removed: false"
+why = "as content_findings' above: texture_mip_level_missing is Keep"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/deep/mod.rs"
+kind = "bool"
+description = "in alpha_name_findings: pass_through_eligible: false becomes true | removed: false"
+why = "as content_findings' above: texture_mip_level_missing is Keep"
 
 # Also drops the second face.xml arm's (the unused-face-file one, a line below), which shares
 # this description: the caught mutant the site naming cannot tell apart (accepted loss).
@@ -673,12 +679,6 @@ path = "crates/tools/team_compiler/src/check/live.rs"
 kind = "bool"
 description = "in new: download_refused: false becomes true | removed: false"
 why = "tick alone reads it, at a check's step, whose own verdict has replaced it by then"
-
-[[exclude]]
-path = "crates/tools/team_compiler/src/check/live.rs"
-kind = "bool"
-description = "in read_teams: check_routed arg 6: false becomes true | removed: false"
-why = "it keeps a .7z decompressed for the tasks of a compile, and a check makes none: the rows are the same, the content dropped with them"
 
 [[exclude]]
 path = "crates/tools/team_compiler/src/plan/ids.rs"

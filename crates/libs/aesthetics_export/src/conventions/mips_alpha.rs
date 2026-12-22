@@ -25,7 +25,8 @@ pub fn mips_alpha(stem: &str) -> Option<(&str, Result<Vec<u8>, ()>)> {
 fn alpha_values(rest: &str) -> Result<Vec<u8>, ()> {
     let mut values = Vec::new();
     for part in rest.split('-') {
-        if part.is_empty() || !part.bytes().all(|b| b.is_ascii_digit()) {
+        // `parse` refuses every other malformed part, but reads `+5`.
+        if !part.bytes().all(|b| b.is_ascii_digit()) {
             return Err(());
         }
         let value: u32 = part.parse().map_err(|_| ())?;
@@ -60,6 +61,7 @@ mod tests {
             "body_mips_alpha",
             "body_mips_alpha99999999999",
             "body_mips_alpha1-x",
+            "body_mips_alpha+5",
         ] {
             let (base, result) = mips_alpha(stem).unwrap();
             assert_eq!(base, "body", "{stem}");

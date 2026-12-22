@@ -4634,7 +4634,7 @@ mod tests {
         let conflict = Some(("skin", "face,boots"));
         let cases = [
             // One folder's texture alone has a hand-made level, both have the same, the images
-            // differ, the levels they give differ.
+            // differ, the levels they give differ: both ends, the last alone, the first alone.
             (
                 vec![
                     ("Faces/Round/skin.dds", &small),
@@ -4670,6 +4670,24 @@ mod tests {
                 ],
                 conflict,
             ),
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Faces/Round/skin_mip1.png", &picture),
+                    ("Boots/Crocs/skin.dds", &small),
+                    ("Boots/Crocs/skin_mip1-2.png", &picture),
+                ],
+                conflict,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Faces/Round/skin_mip1-2.png", &picture),
+                    ("Boots/Crocs/skin.dds", &small),
+                    ("Boots/Crocs/skin_mip2.png", &picture),
+                ],
+                conflict,
+            ),
             // An alpha list is no part of the path.
             (
                 vec![
@@ -4686,5 +4704,63 @@ mod tests {
                 conflict,
             );
         }
+    }
+
+    #[test]
+    fn two_level_files_giving_one_level_drop_the_folder_unless_passed_through() {
+        let temp = scratch("deep_mip_overlap");
+        let (texture, picture) = (bc1_dds(4, 4), png(2, 2));
+        let files = [
+            ("Players/05 - A/boots.fmdl", clean_model()),
+            ("Players/05 - A/skin.dds", texture),
+            ("Players/05 - A/skin_mip1-2.png", picture.clone()),
+            ("Players/05 - A/skin_mip2.png", picture),
+        ];
+        let overlap = ContentFinding {
+            pass_through_eligible: true,
+            ..dropping(
+                "texture_mip_overlap",
+                "Players/05 - A",
+                &[
+                    ("file", "skin.dds"),
+                    ("levels", "skin_mip1-2.png, skin_mip2.png"),
+                ],
+            )
+        };
+        assert_eq!(findings_of(temp.path(), &files, &[]), [overlap]);
+    }
+
+    #[test]
+    fn a_common_alpha_list_is_checked_only_on_a_texture_the_target_reads() {
+        let temp = scratch("deep_common_alpha");
+        let texture = bc1_dds(4, 4);
+        // The list is malformed on all three: PES 21 reads the first, no link reaches the
+        // second, and the third is refused for its name.
+        let files = [
+            ("Players/05 - A/boots.fmdl", clean_model()),
+            ("Common/skin_mips_alpha255-300.dds", texture.clone()),
+            ("Common/jessie/skin_mips_alpha255-300.dds", texture.clone()),
+            ("Common/u0XXXp1_mips_alpha255-300.dds", texture),
+        ];
+        let on_file = |name: &str| IssueScope::File(path(&format!("Common/{name}")));
+        let read = "skin_mips_alpha255-300.dds";
+        let refused = "u0XXXp1_mips_alpha255-300.dds";
+        let expected = [
+            ContentFinding {
+                code: "kit_token_old",
+                scope: on_file(refused),
+                context: vec![("path", format!("Common/{refused}"))],
+                disposition: Disposition::DropFile,
+                pass_through_eligible: false,
+            },
+            texture_finding_on(
+                "texture_mip_invalid",
+                &on_file(read),
+                read,
+                Disposition::DropFile,
+                true,
+            ),
+        ];
+        assert_eq!(findings_of(temp.path(), &files, &[]), expected);
     }
 }
