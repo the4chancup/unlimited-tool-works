@@ -19,12 +19,6 @@ fn add_untagged(root: &Path, name: &str) {
     }
 }
 
-/// The archive `fixture` in `root`'s exports, named `name`.
-fn add_archive(root: &Path, fixture: &str, name: &str) {
-    let sources = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources");
-    fs::copy(sources.join(fixture), root.join("exports").join(name)).unwrap();
-}
-
 /// A sandbox with the untagged export `name` beside the tracer's, `/asp/` and `/co/` on its
 /// teams list.
 fn untagged(test: &str, name: &str) -> ScratchFolder {
@@ -271,31 +265,30 @@ fn a_tag_s_click_draws_its_row_alone_as_checked_and_greys_no_other_button() {
     add_file(root, "a Midcup Off/NO_USE", b"");
     let (ctx, mut tool, mut window, nodes) = open(root);
     let nodes = click_labeled(&mut window, &nodes, "Full", &mut tool, &ctx);
-    // The renamed export's row is not in the grid yet: the old one stays greyed once the
-    // check has said which exports it reads.
-    let compared = compared_frame(&mut window, &mut tool, &ctx);
-    for (nodes, when) in [(nodes, "the next frame"), (compared, "compared")] {
-        for label in ["Full", "Midcup"] {
-            assert!(button(&nodes, label).is_disabled(), "{label}, {when}");
-        }
-        assert!(!button(&nodes, "Enable").is_disabled(), "{when}");
+    for label in ["Full", "Midcup"] {
+        assert!(button(&nodes, label).is_disabled(), "{label}");
     }
-    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
-    assert!(drawn_as_checked(&window, &nodes, "/asp/"));
-    assert!(!drawn_as_checked(&window, &nodes, "/egg/"));
+    let alone = |window: &Headless, nodes: &[accesskit::Node], when: &str| {
+        assert!(!button(nodes, "Enable").is_disabled(), "{when}");
+        assert!(drawn_as_checked(window, nodes, "/asp/"), "{when}");
+        assert!(!drawn_as_checked(window, nodes, "/egg/"), "{when}");
+    };
+    alone(&window, &nodes, "the next frame");
+    // The renamed export's own row is then in the grid, and the old one has gone with its
+    // buttons.
+    let nodes = compared_frame(&mut window, &mut tool, &ctx);
+    assert_eq!(keyed(tool.rows(), tagged).label.text, "/asp/");
+    for label in ["Full", "Midcup"] {
+        assert!(!labeled(&nodes, label), "{label}, renamed");
+    }
+    alone(&window, &nodes, "renamed");
 
-    // Enable is in use during that check, which is then dropped for one of both exports.
+    // Enable is in use during that check, which one of both exports then replaces.
     click_labeled(&mut window, &nodes, "Enable", &mut tool, &ctx);
     assert!(!root.join("exports/a Midcup Off/NO_USE").exists());
-    poll_until_done(|| !tool.live_check.has_ended());
-    tool.tick(&ctx);
-    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
-    for label in ["Full", "Midcup", "Enable"] {
-        assert!(
-            button(&nodes, label).is_disabled(),
-            "{label}, the next check"
-        );
-    }
+    let nodes = compared_frame(&mut window, &mut tool, &ctx);
+    assert!(button(&nodes, "Enable").is_disabled(), "the next check");
+    assert!(drawn_as_checked(&window, &nodes, "/asp/"), "not read yet");
     finish_check(&mut tool, &ctx);
     assert!(!keyed(tool.rows(), "a Midcup Off").off);
     keyed(tool.rows(), tagged);
@@ -358,13 +351,6 @@ fn checked_again(
     finish_check(tool, ctx);
     let nodes = window.frame(Vec::new(), |ui| tool.view(ui, ctx)).1;
     (tool.rows().to_vec(), nodes)
-}
-
-/// The row of the export whose folder or archive is named `name`.
-fn keyed<'a>(rows: &'a [Row], name: &str) -> &'a Row {
-    rows.iter()
-        .find(|row| row.key == name)
-        .unwrap_or_else(|| panic!("no row {name:?}"))
 }
 
 /// The labels of `row`'s actions.

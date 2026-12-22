@@ -201,10 +201,14 @@ impl GridDetail {
         }
     }
 
-    /// The grid's rows were replaced by a new check's: the pictures are read again when next
-    /// shown, since their files may have changed.
-    pub(crate) fn rows_replaced(&mut self) {
-        self.pictures.clear();
+    /// A step of the grid's check replaced the rows, the exports at the paths `read` read in it.
+    /// When a picture held is of one of them, all are read again when next shown, since that
+    /// one's file may have changed. Otherwise they stay: read again at every step, the open
+    /// window's picture would blink.
+    pub(crate) fn rows_replaced(&mut self, read: &[PathBuf]) {
+        if self.pictures.holds_any_of(read) {
+            self.pictures.clear();
+        }
     }
 }
 

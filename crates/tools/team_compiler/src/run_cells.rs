@@ -10,7 +10,7 @@ use kit_config::KitSlot;
 use studio_core::{ExportId, FolderStatus, Message, PipelineEvent, Scope};
 use vtree::ScopePath;
 
-use crate::check::live::{
+use crate::check::live::rows::{
     KIT_COLUMNS, Layout, PLAYER_COLUMNS, Target, outline, scope_target, target,
 };
 use crate::row_actions::sets_aside;
@@ -25,10 +25,15 @@ pub(crate) struct RunCells {
     exports: BTreeMap<ExportId, String>,
     /// The run's state per row key.
     rows: BTreeMap<String, RowRun>,
-    /// Every event the run sent that a cell can show, in the order they came, kept
-    /// until `place_again` has applied them all a second time.
+    /// Every event the run sent that a cell can show, in the order they came. The check
+    /// after the run places them all again at each of its steps (`place_again`). They go
+    ///
+    /// - once that check has ended (`drop_events`); a check that is refused or replaced
+    ///   leaves them to the next one;
+    /// - when the next compile starts, or the run ends having written nothing (`reset`).
     events: Vec<PipelineEvent>,
-    /// How many of `events` `place` has applied.
+    /// How many of `events`, from the first, have been applied to `rows`; `place` applies
+    /// the others.
     placed: usize,
     /// `Complete`'s files written; `None` until it comes.
     files_written: Option<usize>,
@@ -166,9 +171,9 @@ impl RunCells {
         }
     }
 
-    /// Applies the events that came since the last call through `layouts`, the last
-    /// check's row layouts by row key, for the cells to change while the run goes.
-    /// An event of an export with no row there changes nothing until `place_again`.
+    /// Applies the events not placed yet through `layouts`, the grid's row layouts by
+    /// row key, for the cells to change while the run goes. An event of an export with
+    /// no layout there changes nothing until `place_again`.
     pub(crate) fn place(&mut self, layouts: &BTreeMap<String, Layout>) {
         let events = std::mem::take(&mut self.events);
         for event in &events[self.placed..] {
@@ -178,11 +183,12 @@ impl RunCells {
         self.events = events;
     }
 
-    /// Rebuilds `rows` from every kept event through `layouts`, the row layouts of
-    /// the check after the run, then drops the events. An export copied in, or a
-    /// player folder added or given another slot, between the last check and the
-    /// compile has its cell only in these. With no event kept, as when a later
-    /// check ends, `rows` stays as it is.
+    /// Rebuilds `rows` from every event through `layouts`, the row layouts as a step of
+    /// the check after the run leaves them. An export copied in, or a player folder
+    /// added or given another slot, between the last check and the compile has its cell
+    /// only once the step that reads its export has come, so the events are kept for the
+    /// steps after this one. With no event kept, as at the steps of a later check, `rows`
+    /// stays as it is.
     pub(crate) fn place_again(&mut self, layouts: &BTreeMap<String, Layout>) {
         if self.events.is_empty() {
             return;
@@ -192,8 +198,16 @@ impl RunCells {
         for event in &events {
             self.apply(event, layouts);
         }
-        self.placed = 0;
+        self.placed = events.len();
+        self.events = events;
         self.version += 1;
+    }
+
+    /// Drops the events and keeps `rows`, what they came to: the check after the run has
+    /// ended, so no step is left to place them again for.
+    pub(crate) fn drop_events(&mut self) {
+        self.events.clear();
+        self.placed = 0;
     }
 
     /// `event`, one of the run's a cell can show, applied through `layouts`: a
@@ -379,7 +393,7 @@ pub(crate) fn with_outcomes(rows: &[Row], cells: &RunCells) -> Vec<Row> {
 }
 
 /// The place of the cell at `index` of column group `group` on line `line_index`
-/// of a row's lines, as `check::live::lines` lays them out; `None` for a column
+/// of a row's lines, as `check::live::rows::lines` lays them out; `None` for a column
 /// group that is no cell's.
 fn cell_place(line_index: usize, group_index: usize, index: usize) -> Option<CellPlace> {
     match group_index {
@@ -626,6 +640,28 @@ mod tests {
             cells.version() > before,
             "the rows emptied, so the shown ones must be built again"
         );
+    }
+
+    // Kept past the check after the run, they would be placed again by every later check.
+    #[test]
+    fn dropped_events_are_placed_no_more() {
+        let mut cells = RunCells::default();
+        cells.export_started(ExportId(1), "co Midcup Map");
+        cells.queue(PipelineEvent::ExportProcessed {
+            export_id: ExportId(1),
+        });
+        cells.place_again(&BTreeMap::new());
+        let placed = cells.version();
+        cells.place(&BTreeMap::new());
+        assert_eq!(cells.version(), placed, "`place` finds nothing new");
+        cells.place_again(&BTreeMap::new());
+        assert!(cells.version() > placed, "premise: kept for the next step");
+        let placed = cells.version();
+        cells.drop_events();
+        cells.place_again(&BTreeMap::new());
+        cells.place(&BTreeMap::new());
+        assert_eq!(cells.version(), placed);
+        assert!(cells.rows["co Midcup Map"].processed, "its outcome stays");
     }
 
     #[test]

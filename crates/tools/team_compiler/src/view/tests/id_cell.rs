@@ -140,8 +140,8 @@ fn an_id_typed_and_entered_is_written_to_the_teams_list_and_its_row_checked_agai
 fn the_recheck_a_write_starts_draws_the_id_cell_with_no_field() {
     let (_temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_recheck");
     enter_id(&mut window, &mut tool, &ctx, "713");
-    // The check the write started is in flight until a `tick` takes its outcome: the
-    // frames below run none, so it stays in flight for the test's length.
+    // The check the write started is in flight until a `tick` takes its end: the frames
+    // below run none, so it stays in flight for the test's length.
     assert!(
         tool.live_check.is_running(),
         "the write's re-check is in flight"
@@ -237,8 +237,8 @@ fn an_id_taken_from_another_team_has_both_teams_exports_checked_alone() {
     finish_check(&mut tool, &ctx);
 }
 
-// No `tick` runs until the end, so the check the first ID starts stays in flight, and the last
-// check that ended still read a list in which no team holds 713.
+// No `tick` runs until the end, so no step of the check the first ID starts is taken, and the
+// last list the grid has is one in which no team holds 713.
 // TC-GUI-07
 #[test]
 fn an_id_another_row_was_given_since_the_last_check_asks_first() {

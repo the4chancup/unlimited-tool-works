@@ -7,6 +7,8 @@ use super::grid::codes;
 use super::*;
 use crate::check::live::watch_exports;
 
+mod steps;
+
 /// `root`'s PES folder switched to `other`'s through the shared settings, as the sidebar's
 /// pick writes it, then the check `tick` starts for the change run to its end.
 fn switch_install(
@@ -197,7 +199,7 @@ fn a_check_s_rows_reach_the_grid_only_once_the_compile_has_ended() {
         tool.tick(&ctx);
         tool.run_log.is_running()
     });
-    // The ended check's outcome is dropped: it predates the check the run's end
+    // The ended check's step is never taken: it predates the check the run's end
     // asks for, which delivers its own rows.
     assert!(
         tool.live_check.rows().is_empty(),
@@ -444,12 +446,16 @@ fn a_change_made_while_a_check_reads_is_checked_after_it() {
     let asked = asked_frames(&ctx);
     let mut tool = watching_tool();
     Headless::new().frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    // The check has read the export, and no tick has taken its outcome.
+    // The check has read the export, and no tick has taken any of its steps.
     poll_until_done(|| !tool.live_check.has_ended());
     break_roster(root, &asked);
-    tool.tick(&ctx);
-    assert_eq!(tool.live_check.rows_version(), 1, "the outcome is taken");
+    for _ in 0..2 {
+        next_step(&mut tool, &ctx);
+    }
+    assert!(player(row(tool.rows(), "/egg/"), 5).is_some(), "premise");
     assert!(!line_unreadable(&mut tool, "/egg/"), "premise");
+    // This tick takes the check's end, and the folder's watch with it.
+    tool.tick(&ctx);
     frame_asked_within_a_second(&tool, &asked);
 
     settled_check(&mut tool, &ctx);
@@ -514,6 +520,7 @@ fn a_run_holds_back_the_check_of_a_changed_folder() {
     let asked = asked_frames(&ctx);
     let mut tool = watching_tool();
     first_check(&mut tool, &ctx, &mut Headless::new());
+    let before = tool.live_check.rows_version();
     let (release_run, until) = unbounded();
     tool.run_log = RunLog::in_flight(until);
     break_roster(temp.path(), &asked);
@@ -525,15 +532,11 @@ fn a_run_holds_back_the_check_of_a_changed_folder() {
         tool.run_log.is_running()
     });
     finish_check(&mut tool, &ctx);
-    assert_eq!(
-        tool.live_check.rows_version(),
-        2,
-        "one check, the run's end's"
-    );
+    one_check_of_every_export(&mut tool, before, "the run's end's");
     assert!(line_unreadable(&mut tool, "/egg/"));
 }
 
-// The tick that takes a check's outcome starts the compile that waited for it, and finds the
+// The tick that takes a check's end starts the compile that waited for it, and finds the
 // folder's change settled: the compile's end checks it.
 // TC-GUI-05
 #[test]
@@ -549,6 +552,9 @@ fn a_compile_that_waited_for_the_check_goes_before_the_changed_folder() {
     let until = Instant::now() + PAST_THE_QUIET_SECOND;
     poll_until_done(|| Instant::now() < until);
 
+    for _ in 0..2 {
+        next_step(&mut tool, &ctx);
+    }
     tool.tick(&ctx);
     assert!(tool.run_log.is_running(), "premise: the compile started");
     assert!(!tool.live_check.is_running(), "no check beside it");
@@ -654,6 +660,8 @@ fn a_check_of_an_unchanged_folder_keeps_every_row_and_wakes_the_window() {
     for label in ["/a/", "/co/", "/egg/"] {
         assert!(!drawn_as_checked(&window, &nodes, label), "{label}");
     }
+    // The check's one step may be taken before its thread asks for the frame.
+    poll_until_done(|| !tool.live_check.has_ended());
     let frames = asked.lock().unwrap().clone();
     assert_eq!(
         frames,
@@ -701,6 +709,14 @@ fn an_export_come_or_gone_has_the_other_of_its_team_checked() {
     assert_eq!(clashing(&mut tool), [stays, moves], "one copied in");
 }
 
+/// Asserts that the steps taken since `rows_version` was `before` are those of one check of every
+/// export, each of a team of its own: the first, and one for each export the grid shows.
+fn one_check_of_every_export(tool: &mut Tool, before: u64, whose: &str) {
+    let steps = 1 + shown_exports(tool).len() as u64;
+    let taken = tool.live_check.rows_version() - before;
+    assert_eq!(taken, steps, "one check, {whose}");
+}
+
 /// Changes a setting of the tool's that its check reads.
 fn change_a_setting(ctx: &ToolContext) {
     let mut table = ctx.tool_settings(TOOL_ID);
@@ -744,17 +760,19 @@ fn a_changed_setting_a_run_s_end_and_the_referees_have_every_export_checked() {
         let ctx = tool_context(root, "");
         let mut tool = Tool::new();
         unseen_break(root, &mut tool, &ctx, &mut Headless::new());
+        let before = tool.live_check.rows_version();
         cause(root, &mut tool, &ctx);
         finish_check(&mut tool, &ctx);
-        assert_eq!(tool.live_check.rows_version(), 2, "{test}: one check");
+        one_check_of_every_export(&mut tool, before, test);
         assert!(line_unreadable(&mut tool, "/a/"), "{test}");
     }
 }
 
-// The outcome of the check in flight is dropped each time, so what it read is on no row.
+// The check in flight is replaced before any of its steps is taken, so what it read is on no
+// row.
 // TC-GUI-06
 #[test]
-fn the_check_after_a_dropped_one_has_the_wider_reach_of_the_two() {
+fn the_check_that_replaces_another_has_the_wider_reach_of_the_two() {
     for (test, first, second) in [
         ("view_kept_wider_second", Reach::Changed, Reach::Every),
         ("view_kept_wider_first", Reach::Every, Reach::Changed),
@@ -764,6 +782,7 @@ fn the_check_after_a_dropped_one_has_the_wider_reach_of_the_two() {
         let ctx = tool_context(root, "");
         let mut tool = Tool::new();
         unseen_break(root, &mut tool, &ctx, &mut Headless::new());
+        let before = tool.live_check.rows_version();
         tool.start_check(&ctx, first);
         match second {
             Reach::Every => {
@@ -774,7 +793,8 @@ fn the_check_after_a_dropped_one_has_the_wider_reach_of_the_two() {
         }
         poll_until_done(|| !tool.live_check.has_ended());
         tool.tick(&ctx);
-        assert_eq!(tool.live_check.rows_version(), 1, "{test}: dropped");
+        let after = tool.live_check.rows_version();
+        assert_eq!(after, before, "{test}: no step of the replaced check");
         finish_check(&mut tool, &ctx);
         assert!(line_unreadable(&mut tool, "/a/"), "{test}");
     }
@@ -790,10 +810,11 @@ fn the_check_after_a_refused_one_makes_up_for_it() {
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
     unseen_break(root, &mut tool, &ctx, &mut Headless::new());
+    let before = tool.live_check.rows_version();
     fs::write(root.join("data/teams_list.txt"), "no team\n").unwrap();
     change_a_setting(&ctx);
     finish_check(&mut tool, &ctx);
-    assert_eq!(tool.live_check.rows_version(), 1, "premise: refused");
+    assert_eq!(tool.live_check.rows_version(), before, "premise: refused");
     list_teams(root);
     tool.start_check(&ctx, Reach::Changed);
     finish_check(&mut tool, &ctx);
