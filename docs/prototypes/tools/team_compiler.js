@@ -433,7 +433,9 @@ const RANK = { Fatal: 0, Error: 1, Warning: 2, Info: 3 };
 const sorted = codes => [...codes].sort((a, b) =>
   RANK[severity(a)] - RANK[severity(b)] || a.localeCompare(b));
 // What a cell shows: the run's outcome once it has one, else its check status.
-const eligible = r => !r.special && !r.blocked && !S.unticked[r.key];
+// Whether the row has a box in the compile column: not when a compile skips its export whole.
+const tickable = r => !r.special && !r.blocked;
+const eligible = r => tickable(r) && !S.unticked[r.key];
 const rowOff = r => r.special === "disabled" || !!S.unticked[r.key];
 // What a cell shows: blocked while its export is skipped whole (from the
 // check on, so the grid says before Compile what will not compile), else
@@ -724,7 +726,7 @@ function gridRow(r) {
   const off = rowOff(r);
   const cells = [];
   if (S.column)
-    cells.push(h("td", { class: "act" }, r.special ? null
+    cells.push(h("td", { class: "act" }, !tickable(r) ? null
       : h("input", { type: "checkbox", checked: !S.unticked[r.key], title: "Compile this export at the next Compile",
           onchange: e => { if (e.target.checked) delete S.unticked[r.key]; else S.unticked[r.key] = true; render(); } })));
   const l = look(r, r.label), named = nameLines(r.name);
@@ -1171,6 +1173,8 @@ function compileOff() {
   // 2016, where no runtime serves it.
   if (S.mode === "sideload" && sideloadUnserved())
     return "No runtime serves sideloaded files on PES 2015 and 2016";
+  // A compile given no export takes them all, the opposite of what the grid shows.
+  if (S.column && S.rows.some(tickable) && !S.rows.some(eligible)) return "No export is ticked";
   return undefined;
 }
 function toolbar() {

@@ -328,12 +328,20 @@ second click would act on a name or a marker already gone.
   export alone too: compiling them all would install what the member did not ask for.
 
   A **compile column** of checkboxes at the start of each row, ticked by default, picks the
-  exports the next Compile takes. It is this run's selection only: it is written nowhere, and
-  every row is ticked again on the next start. An unticked row is greyed and skipped as if
-  absent. The column is hidden by default, shown and hidden by a toggle in the Compile
-  button's dropdown. While it is hidden, every row is compiled. It is not the `NO_USE` marker,
-  because a checkbox that wrote into the export would change files on a click meant for one
-  run.
+  exports the next compiles take, the one `quick_compile.bat` starts included. An unticked row
+  is greyed as a disabled one is, counts among the skipped in the strip, and is left out of the
+  Sizes total. A row whose export a compile skips whole has no box: its own button or colour
+  already says what it needs. While no box is ticked, Compile is disabled with the tooltip
+  `No export is ticked`, because a compile given no export takes them all. A compile that leaves
+  some out takes the others the grid shows, so an export copied in since the last check waits
+  for the next one.
+
+  The column is hidden by default, shown and hidden from the Compile button's dropdown. The
+  ticks are written nowhere: hiding the column ticks every row again, and so does the next
+  start. A compile that first restarts the app as administrator keeps its exports, and the new
+  window's column is hidden. A quick compile that leaves some out goes on there as an ordinary
+  one, whose window stays open at its end. The column is not the `NO_USE` marker, because a
+  checkbox that wrote into the export would change files on a click meant for one run.
 - **Save findings open the Save editor at their fix.** `savefile_missing` (the patch written,
   no save to write it into) carries **Apply in Save editor**: the shell switches to the Save
   editor with that patch loaded and its apply action ready, the member picking the save. It is

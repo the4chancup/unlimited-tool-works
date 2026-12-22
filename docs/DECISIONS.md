@@ -22991,3 +22991,12 @@ Why: by content and not by path, because a file replaced after the compile would
 size, and an export renamed or disabled would lose a size that still holds. The check after a compile
 reads every export again anyway, so no row has to be corrected in place.
 Plan: `plans/team_compiler/gui.md` "Sizes and sorting", under Disk | VRAM; TC-GUI-29.
+
+## 2026-12-22 — team_compiler — the compile column: which rows have a box, and what no tick means
+Decision: a row has a box unless a compile skips its export whole. While no box is ticked, Compile is disabled with the tooltip
+"No export is ticked". A quick compile that leaves some out, and must first restart the app as administrator, goes on in the new
+window as an ordinary compile, so that window stays open at its end.
+Why: a box on a skipped export would promise a compile it does not get. A compile given no export takes them all, so with every box
+empty the button would do the opposite of what the grid shows. A quick compile's own arguments name no export, and compiling them all
+after the restart would install what the member had left out. A member who unticks boxes is at the window, so its staying open costs nothing.
+Plan: `plans/team_compiler/gui.md` "Row actions", under "Compile one export, or a chosen few"; TC-GUI-45; the draft follows.
