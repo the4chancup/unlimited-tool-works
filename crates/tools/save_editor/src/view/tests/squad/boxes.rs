@@ -449,11 +449,11 @@ fn a_box_clicked_with_ctrl_or_shift_after_a_clear_only_selects() {
         assert!(view.squad_cell.none, "premise: the selection is cleared");
 
         let nodes = draw(&mut window, &mut view);
-        let heading = cell_in_row(&nodes, "P72206", "Heading", Role::CheckBox);
+        let heading = centre(cell_in_row(&nodes, "P72206", "Heading", Role::CheckBox));
         if ctrl {
-            ctrl_click(&mut window, heading, &mut view);
+            ctrl_click_at(&mut window, heading, &mut view);
         } else {
-            shift_click(&mut window, &mut view, centre(heading));
+            shift_click(&mut window, &mut view, heading);
         }
         assert!(holders(&view).is_empty(), "ctrl {ctrl}: no box flipped");
         assert_eq!(
@@ -461,7 +461,15 @@ fn a_box_clicked_with_ctrl_or_shift_after_a_clear_only_selects() {
             Some(Selection::Player(722, 5)),
             "ctrl {ctrl}: 72206's cell was selected"
         );
-        assert!(!view.squad_cell.none, "ctrl {ctrl}: and is active");
+        assert!(view.group.is_empty(), "ctrl {ctrl}: and no other player");
+        let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let (washed, edged) = selection_paint(&shapes, &window.ctx.global_style().visuals);
+        assert_eq!(washed.len(), 1, "ctrl {ctrl}: one cell is selected");
+        assert_eq!(edged.len(), 1, "ctrl {ctrl}: and it is active");
+        assert!(
+            washed[0].contains(heading) && edged[0].contains(heading),
+            "ctrl {ctrl}: his Heading box's"
+        );
     }
 }
 

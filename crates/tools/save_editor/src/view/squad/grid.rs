@@ -400,8 +400,8 @@ pub(super) fn show(
     selection.cell.column = selection.cell.column.min(cols.len());
     selection.cell.anchor.column = selection.cell.anchor.column.min(cols.len());
     // The active cell's row is the selected player's, and one selected
-    // outside the table (a Live AATF row's click, an undo that moves the
-    // roster) takes the cell to his row.
+    // outside the table (a Live AATF row's click, an undo or a redo that
+    // moves him) takes the cell to his row.
     let held = match *selection.selected {
         Some(Selection::Player(team, slot)) if team == team_id => {
             rows.iter().any(|row| row.slot == slot).then_some(slot)

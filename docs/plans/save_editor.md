@@ -1440,8 +1440,8 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   selected player: switching to Squad puts the active cell on his row (with several
   selected together, on the first one's), in the column it was in, and switching back
   shows the player whose row it was on. A player selected outside the table while it shows,
-  by a Live AATF row's click or an undo that moves the roster, takes the active cell to his
-  row, which scrolls into view.
+  by a click on a Live AATF row, or by an undo or a redo that moves him, takes the active cell
+  to his row, which scrolls into view.
 - **Sorting.** A heading's click sorts the rows by its column, greatest first (▼); a second
   click sorts smallest first (▲), a third goes back to the roster's order. Cards held sorts
   by how many. Ties keep the roster's order, and the sort moves no record. The registered
@@ -4374,8 +4374,8 @@ SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
                 cell again, on the row he went back to; GIVEN the empty space clicked, WHEN
                 72206's Finishing is Ctrl+clicked, or Shift+clicked, THEN it alone is selected;
                 GIVEN the empty space clicked, WHEN 72206's Heading box is Ctrl+clicked, or
-                Shift+clicked, THEN its cell is selected and the card unchanged; GIVEN the last
-                row's Pos list open over the empty space, WHEN LB is clicked in it THEN LB is
+                Shift+clicked, THEN its cell alone is selected and the card unchanged; GIVEN the
+                last row's Pos list open over the empty space, WHEN LB is clicked in it THEN LB is
                 written and the Pos cell stays active; GIVEN every group hidden by the Show
                 row's None and 72203's Pos clicked, WHEN the space right of Pos is clicked THEN
                 no cell is drawn selected
