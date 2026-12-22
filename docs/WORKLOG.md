@@ -136,7 +136,8 @@ each line saying what it waits on.
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
   watches its own folder too (`euwatch`), its SWE-2 round ruled and the fixes merged (`s1euwatchfix`). Neon's
   two rounds over that whole window are ruled and their fixes merged (`N1euview`, `N2euview`). Each
-  export's row is handed over as its team is checked (`rowbyrow`), merged. The others' SWE-2 rounds are queued.
+  export's row is handed over as its team is checked (`rowbyrow`), merged. The others' SWE-2 rounds are queued. A `.7z`'s
+  row drawn from its entry table while it waits for its check (`shallow`) is with a sidekick.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
   (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged too, after
@@ -155,8 +156,8 @@ each line saying what it waits on.
   (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`). Its real permission
   prompt waits for the maintainer, who has a card for it. Its SWE-2 loop has ended (`S1relaunch`, its fixes merged, and
   `S2relaunch`, with no concern).
-- The star rating written as 0 for a player with FPC on whose models show nothing of the kit (`starzero`) is merged, and
-  its first SWE-2 round is queued (`S1star`).
+- The star rating written as 0 for a player with FPC on whose models show nothing of the kit (`starzero`) is merged, its
+  SWE-2 round ruled, ending its loop (`S1star`), and Astra's round is owed.
 - The whole-crate mutation runs never answered (`UNTRIAGED`): twenty crates' survivors are answered
   (`untriaged1`, `untriaged2`, `untriaged3`), and the last five crates' wait for the maintainer to say when.
 - A fifth build for the maintainer to try the Compiler's and the upgrader's windows and the Squad table's scroll
@@ -1336,7 +1337,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          tests; the help hit line's nine (`help_window.rs` `draw_topic`'s guards and clip, `hit_line_rect`,
          the search's trim and lowercase, `table_paragraph`'s width) to `S1hitline`'s; the settings rows'
          two and `has_settings_view` to `S1gridsettings`'s (ruled there, in `s1gridsettingsfix`); `grid.rs` `typed_id`'s three to `S2gridids`'s (tested in `s2grididsfix`)
-     - [/] **watcher** the exports folder watched, unchanged exports keeping their rows, and a `.7z`
+     - [~] **watcher** the exports folder watched, unchanged exports keeping their rows, and a `.7z`
        checked shallowly first (`plans/team_compiler/gui.md` "Live validation"; DECISIONS 2026-12-22),
        sliced on 2026-12-22 after timing the check on 23 real exports
        - [x] **folderwatch** 2026-12-22, `FolderWatch` in `libs/pipeline`, on `notify` 9.0.0: whether anything under a
@@ -1370,10 +1371,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          takes it in)
          - [ ] **S1rowbyrow** its SWE-2 loop's first round (Tier 2), with `keptrows`' own check: briefed in two
            parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_held` at `59f2f09b7`; after the loop, Astra's one round
-       - [ ] **shallow** [after GRID/rest/rows/pick/pickcolumn] a `.7z`'s row drawn from its entry table first, its cells blue, then
+       - [~] **shallow** a `.7z`'s row drawn from its entry table first, its cells blue, then
          from its deep check in its turn, purple, as a folder's (TC-GUI-04): today it stays without cells until the deep
-         check, and is blue after it. Designed 2026-12-22 (`docs/plans/team_compiler/gui.md` "Live validation"), its brief
-         `.tmp/lead/brief_shallow.md`; it waits because both slices edit the row's code. An archive with a roster
+         check, and is blue after it. Designed 2026-12-22 (`docs/plans/team_compiler/gui.md` "Live validation"). With an
+         Opus sidekick since 2026-12-22 19:46, on `sk/shallow` in `4cc-studio-temp/sk_pick`
+         (brief `.tmp/lead/brief_shallow.md`). An archive with a roster
          file still gets its cells from its deep check alone; none of the real exports at hand holds one
        - [ ] **sevenpics** [after shallow] a `.7z`'s pictures (logo, portraits, kit textures) kept with its row by its
          deep check, scaled down as the detail window draws them (`docs/plans/team_compiler/gui.md` "Live validation")
@@ -6236,8 +6238,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   passed (`.tmp/lead/verify_star.log`); `e2556ed64`, merge `684380c4a`
   - Known: a player whose file says plain `7` and whose rating the compile made 0 has 0 in the save, so Generate settings.toml
     over his file then writes 0
-  - [~] **S1star** its SWE-2 loop (Tier 1), first round queued in `LOWSWE` (`4cc-studio-temp/held_music/.tmp/S1star.md`: don't move
-    that worktree)
+  - [x] **S1star** 2026-12-22, its SWE-2 loop's one round (Tier 1): 1 of 10 concerns accepted, on the spec's listing of the
+    run driver's types. Of the six on a wrong rating, one is harmless and five need files none of the 54 real player
+    folders with `fpc_on` holds (rulings `.tmp/lead/lowswe_rulings/S1star_duck_rulings.md`)
   - [ ] **A1star** [after S1star] Astra's loop over it (Tier 1)
 - [ ] 8.49 the Save editor's Squad screen (the maintainer, 2026-11-14): one player per row,
   one stat or card per column, edited in place; it takes a larger window's extra width and
