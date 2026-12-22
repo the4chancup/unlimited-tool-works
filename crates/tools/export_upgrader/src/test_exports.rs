@@ -262,6 +262,13 @@ mod tests {
             ),
             ("co midcup Day 5", &[], &[], face),
             ("refs Spring", &[], &[], referee),
+            // A file the test gave stays, whatever its letter case.
+            (
+                "refs Spring",
+                &["Refs.txt"],
+                &[],
+                owned(&["Players/arbiter/boots.fmdl"]),
+            ),
         ] {
             let paths: Vec<String> = old_missing(name, files, &[], without)
                 .into_iter()
@@ -269,6 +276,14 @@ mod tests {
                 .collect();
             assert_eq!(paths, expected, "{name} {files:?} {without:?}");
         }
+    }
+
+    #[test]
+    fn the_note_names_its_team() {
+        assert_eq!(
+            crate::note::team_line(&note("/trg/")).as_deref(),
+            Some("/trg/")
+        );
     }
 
     #[test]

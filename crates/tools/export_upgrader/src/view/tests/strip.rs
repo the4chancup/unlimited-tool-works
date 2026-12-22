@@ -9,9 +9,9 @@ use pes_version::PesVersion;
 use studio_core::{Severity, StudioTool};
 
 use super::{
-    Window, bad_note_export, button, clean_old_export, click, draw_empty, game_save, grid_row,
-    labeled, old_export, open, read_to_end, released_run, replace_save, tick_until_done,
-    upgrade_to_end,
+    Window, bad_note_export, button, clean_old_export, click, draw, draw_empty, game_save,
+    grid_row, labeled, old_export, open, press, read_to_end, release, released_run, replace_save,
+    tick_until_done, upgrade_to_end, widget_bounds,
 };
 
 /// The strip's parts as the member reads them: the text runs painted on the
@@ -265,4 +265,21 @@ fn the_strip_s_counts_filter_the_log_and_are_links_only_while_it_is_collapsed() 
     }
     let nodes = click(&mut w, labeled(&nodes, "1 with warnings"));
     assert_eq!(drawn_heads(&nodes), line_heads(&w, Severity::Warning));
+}
+
+// The strip's panel does not resize: a member who brushes its top edge while reaching for
+// the grid would otherwise grow it and move its buttons.
+#[test]
+fn the_strip_keeps_its_height_when_its_top_edge_is_dragged() {
+    let mut w = open("strip_top_edge", PesVersion::Pes21);
+    draw_empty(&mut w);
+    let upgrade = widget_bounds(&mut w, "Upgrade");
+    // The panel's top edge runs just above the button's, inside the frame's margin.
+    let edge = egui::pos2(640.0, upgrade.y0 as f32 - 2.0);
+    let dragged = edge - egui::vec2(0.0, 60.0);
+    draw(&mut w, press(edge));
+    draw(&mut w, vec![egui::Event::PointerMoved(dragged)]);
+    draw(&mut w, release(dragged));
+    draw_empty(&mut w);
+    assert_eq!(widget_bounds(&mut w, "Upgrade"), upgrade);
 }

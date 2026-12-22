@@ -789,6 +789,7 @@ fn the_save_field_holds_the_discovered_save_and_upgrade_is_enabled() {
         Some(save.display().to_string().as_str()),
         "the field holds the discovered save's path"
     );
+    labeled(&nodes, "Save");
     assert!(
         button(&nodes, "Upgrade").is_disabled(),
         "the read is in flight on the first frame"

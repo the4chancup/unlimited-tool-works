@@ -105,6 +105,14 @@ fn a_root_and_a_subfolder_config_with_equal_bytes_are_one() {
     ] {
         assert!(plan.consumed.contains(file), "{file}");
     }
+    assert!(
+        !plan
+            .findings
+            .iter()
+            .any(|m| m.code.code.as_ref() == "unmigrated_content"),
+        "nothing was lost with the second file: {:?}",
+        plan.findings
+    );
 }
 
 #[test]

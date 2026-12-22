@@ -418,7 +418,7 @@ pub(crate) fn exports_in(folder: &Path) -> std::io::Result<Vec<PathBuf>> {
         let entry = entry.map_err(cannot_list)?;
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().into_owned();
-        if path.is_dir() && name.to_ascii_lowercase().ends_with(".upgrading") {
+        if path.is_dir() && name.ends_with(".upgrading") {
             continue;
         }
         if path.is_dir() || source::is_archive(&path) {
