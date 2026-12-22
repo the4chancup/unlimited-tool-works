@@ -141,8 +141,8 @@ each line saying what it waits on.
   six Neon rounds and a SWE-2 one (`S1fheld`); Astra's rounds over them are owed. The compile's early look at the
   savefile (`heldsave`) is merged, its Neon round ruled, and Astra's round over it is owed.
 - Copying and pasting a cell on the Save editor's Squad screen (`cellcopy`): merged, with a sorted table's block of cells
-  ending when its rows move (`blocksort`), and seen in the built window (`cellcopylook`); its SWE-2 round is queued
-  (`S1cellcopy`).
+  ending when its rows move (`blocksort`), and seen in the built window (`cellcopylook`); its SWE-2 round is ruled, ending
+  its loop (`S1cellcopy`), its fixes merged (`s1cellcopyfix`), and Astra's round is owed.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -1207,7 +1207,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            by the lead's map: a row has a checkbox unless it has a button of its own (untagged, old, disabled,
            clashing); an unticked row is drawn as a disabled one and counts among the skipped; Compile is disabled
            while no box is ticked, since a compile given no export takes them all; a quick compile leaves the
-           unticked rows out too. The disabled Compile is still to draft, with its tooltip
+           unticked rows out too. Briefed (`.tmp/lead/brief_pickcolumn.md`), its first lines listing what the lead
+           writes before it goes out: the plan's sentences, TC-GUI-45, and the disabled Compile in the draft
        - [ ] **upgrade** [after tag] Upgrade on an old export's row: the shell switches to the Export upgrader with
          that export as its input
        - [ ] **drop** the empty grid (the folder's path, Open exports folder) and a folder or archive dropped on
@@ -3208,8 +3209,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           - [x] **cellcopylook** 2026-12-22, in the built window (`.tmp/lead/cellcopylook/`): the copy, the paste's notice, both
             entries of the Edit menu greyed with no cell selected, and a sorted block that ends when its rows move, as in the
             draft. The entries' tooltips were not hovered there; the tests read them
-          - [~] **S1cellcopy** its SWE-2 round (Tier 2, a view), in two parts, queued in `LOWSWE` after `S1relaunch`
-            (`review_s2euviewview` at `b9ee50ecc`: don't move it); then one Astra round
+          - [x] **S1cellcopy** 2026-12-22, its SWE-2 loop's first round (Tier 2, a view), in two parts: 4 of 17
+            accepted, none on a real input, which ends the loop. Rulings in
+            `.tmp/lead/lowswe_rulings/S1cellcopy_duck_rulings.md`
+          - [x] **s1cellcopyfix** [after S1cellcopy] 2026-12-22, its fixes, by the lead (`sk/s1cellcopyfix`): a sorted
+            block's end is tested on a block more than one column wide with a cell selected apart beside it, a pasted
+            text with spaces around it, and the plan's words for a card's copy. Four wrong versions red
+          - [ ] **A1cellcopy** [after s1cellcopyfix] Astra's one round (Tier 2)
         - [x] **allteams** every player of the save shown by default, not one team (the maintainer: "let's try", and
           to push back if it complicates too much). Pushed back 2026-12-12: team rows between teams for every key,
           block and sort to step over, and a team named on its captain and Live AATF's team-wide issues, while
