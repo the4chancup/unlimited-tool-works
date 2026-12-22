@@ -18,6 +18,7 @@ use crate::testing::{COLUMNS, Drawn, Headless, dark, press, release, repeated, w
 mod findings;
 mod label_menu;
 mod sizes;
+mod ticks;
 mod title_row;
 mod window;
 
@@ -224,6 +225,7 @@ fn co_row() -> Row {
             groups: vec![players, vec![Position::Cell(Box::new(portraits))], kits],
         }]),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines,
     }
@@ -240,6 +242,7 @@ fn a_row() -> Row {
         id: Some(IdCell::Known("702".to_owned())),
         body: RowBody::Lines(Vec::new()),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }
@@ -749,6 +752,7 @@ fn blocked_scene(two_causes: bool) -> Scene {
             groups: vec![players, vec![Position::Empty], vec![Position::Empty; 10]],
         }]),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }];
@@ -1916,6 +1920,7 @@ fn look_row(cells: Vec<Cell>) -> Row {
             groups: vec![players, vec![Position::Empty], vec![Position::Empty; 10]],
         }]),
         actions: Vec::new(),
+        tick: None,
         off: false,
         log_lines: Vec::new(),
     }

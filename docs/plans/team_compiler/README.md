@@ -305,6 +305,16 @@ TC-GUI-46  GIVEN an export in the old layout, a folder or a .zip, and no old_exp
                 GIVEN a referee export whose player folders hold face/ or boots/ folders THEN its
                 row offers Upgrade too; while the row is being checked, or a compile runs, the
                 button is greyed
+TC-GUI-45  GIVEN three checked exports, one of them disabled
+           WHEN Show the compile column is picked in the Compile button's menu
+           THEN the two others' rows start with a ticked box and the disabled one's with none;
+                WHEN one is unticked THEN its row is greyed as the disabled one's is, the strip
+                counts it among the skipped, and the next compile leaves it out, one started by
+                quick_compile.bat included; WHEN both are unticked THEN Compile is disabled, its
+                tooltip "No export is ticked"; WHEN the column is hidden THEN the next compile
+                takes both, and shown again its boxes are all ticked; GIVEN one unticked WHEN a
+                second export of its team is copied in THEN neither has a box, and neither is
+                greyed; WHEN that one is taken away THEN the first is unticked again
 TC-GUI-09  GIVEN a cell with findings and no cell pinned
            WHEN the pointer rests on it
            THEN the detail window opens on it, titled by the team and the cell (by the
@@ -354,8 +364,8 @@ TC-GUI-11  GIVEN the toolbar at rest
            WHEN the Compile button's arrow is clicked
            THEN the list opens above the arrow, its right edge at the arrow's, and offers
                 Compile, Compile for sideloading (disabled on PES 15 and 16), Test output,
-                Open output folder and Copy report; picking a mode relabels the main part and
-                the next main-part click runs that mode; the mode is normal again at the next
+                Show the compile column, Open output folder and Copy report; picking a mode
+                relabels the main part and the next main-part click runs that mode; the mode is normal again at the next
                 launch; GIVEN Compile for sideloading picked on PES 2017 WHEN the version
                 switches to PES 2016 THEN the pick stays, its main part disabled with its
                 tooltip, and a switch back enables it; WHEN Open output folder cannot create

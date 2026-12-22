@@ -1,11 +1,12 @@
 //! The Compile button's split: its arrow's menu of output modes, a pick relabelling
-//! the main part for the session, Open output folder and Copy report (TC-GUI-11).
+//! the main part for the session, the compile column shown and hidden, Open output folder
+//! and Copy report (TC-GUI-11).
 
 use super::*;
 
 /// The Compile button's arrow, labelled by the arrow alone (the mode entries and the
 /// menu buttons carry their text first).
-const ARROW: &str = "\u{23f7}";
+pub(super) const ARROW: &str = "\u{23f7}";
 
 /// The sideload entry's hover text while no sideloading runtime serves the selected
 /// PES version.
@@ -65,16 +66,6 @@ fn a_mode_pick_relabels_the_main_part_and_its_click_runs_that_mode() {
     let mut detail = GridDetail::new();
     let mut window = Headless::new();
     let mut nodes = open_mode_menu(&mut window, &ctx, &log, &mut panel, &mut detail);
-    // The menu is open over the toolbar: the modes, then the two actions.
-    for label in [
-        "Compile",
-        "Compile for sideloading",
-        "Test output",
-        "Open output folder",
-        "Copy report",
-    ] {
-        button(&nodes, label);
-    }
     // Normal to Test output to Compile for sideloading to Compile: each pick is
     // looked up while the main part reads another mode, so its label is the menu
     // entry's alone, and the main part relabels to it for the rest of the session.
@@ -100,6 +91,51 @@ fn a_mode_pick_relabels_the_main_part_and_its_click_runs_that_mode() {
         );
         // Reopened for the next pick.
         nodes = open_mode_menu(&mut window, &ctx, &log, &mut panel, &mut detail);
+    }
+}
+
+/// The labels of the open menu's entries in `nodes`, from the top one down: the buttons that
+/// start where Copy report does.
+fn menu_entries(nodes: &[accesskit::Node]) -> Vec<&str> {
+    let last = node_rect(button(nodes, "Copy report")).expect("an entry has bounds");
+    let mut entries: Vec<(f32, &str)> = nodes
+        .iter()
+        .filter(|node| node.role() == accesskit::Role::Button)
+        .filter_map(|node| Some((node_rect(node)?, node.label()?)))
+        .filter(|(rect, _)| rect.left() == last.left())
+        .map(|(rect, label)| (rect.top(), label))
+        .collect();
+    entries.sort_by(|a, b| a.0.total_cmp(&b.0));
+    entries.into_iter().map(|(_, label)| label).collect()
+}
+
+// TC-GUI-11
+#[test]
+fn the_menu_lists_its_entries_in_order_and_the_column_s_names_what_it_does_next() {
+    let ctx = settings_only_context();
+    let log = RunLog::default();
+    let mut panel = LogPanel::new(TOOL_ID);
+    let mut detail = GridDetail::new();
+    let mut window = Headless::new();
+    for column in ["Show", "Hide", "Show"].map(|does| format!("{does} the compile column")) {
+        let nodes = open_mode_menu(&mut window, &ctx, &log, &mut panel, &mut detail);
+        assert_eq!(
+            menu_entries(&nodes),
+            [
+                "Compile",
+                "Compile for sideloading",
+                "Test output",
+                &column,
+                "Open output folder",
+                "Copy report",
+            ]
+        );
+        let nodes = click_on(
+            &mut window,
+            button(&nodes, &column),
+            view_frame(&ctx, &log, &mut panel, &mut detail),
+        );
+        assert!(!labeled(&nodes, "Copy report"), "{column}: menu closed");
     }
 }
 
@@ -130,10 +166,11 @@ fn the_mode_menu_opens_above_the_arrow_right_aligned() {
     });
     let arrow = node_rect(button(&nodes, ARROW)).expect("the arrow has bounds");
     // "Compile" is left out: the main part reads the same while the mode is
-    // Normal. The four measured entries span the menu's width and bottom edge.
+    // Normal. The measured entries span the menu's width and bottom edge.
     let rects: Vec<egui::Rect> = [
         "Compile for sideloading",
         "Test output",
+        "Show the compile column",
         "Open output folder",
         "Copy report",
     ]
@@ -510,13 +547,18 @@ fn a_menu_entry_picked_without_the_pointer_closes_its_menu() {
     }
 
     let (intent, nodes) = pick_by_keyboard(&mut window, &ctx, &log, &mut panel, &mut detail, 4);
+    assert!(intent.is_none(), "the column asks for no intent");
+    assert!(detail.picks.shown(), "the column shows");
+    assert!(!labeled(&nodes, "Open output folder"), "menu closed");
+
+    let (intent, nodes) = pick_by_keyboard(&mut window, &ctx, &log, &mut panel, &mut detail, 5);
     assert!(
         matches!(intent, Some(Intent::OpenOutputFolder)),
         "Open output folder's intent"
     );
     assert!(!labeled(&nodes, "Open output folder"), "menu closed");
 
-    let (intent, nodes) = pick_by_keyboard(&mut window, &ctx, &log, &mut panel, &mut detail, 5);
+    let (intent, nodes) = pick_by_keyboard(&mut window, &ctx, &log, &mut panel, &mut detail, 6);
     assert!(intent.is_none(), "Copy report asks for no intent");
     assert_eq!(
         window.copied.as_deref(),

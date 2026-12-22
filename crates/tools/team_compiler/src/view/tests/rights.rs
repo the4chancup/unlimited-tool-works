@@ -10,6 +10,7 @@ use super::autorun::{CLOSE_ON_SUCCESS, autorun_through, gui_matches};
 use super::launch_pes::{
     finish_run, no_pes, pes19_running, pes21_running, recorder, set_compiler_entries,
 };
+use super::pick::{CO, add_co, click_box_during_the_first_check};
 use super::writability::readonly_test_cpk;
 use super::*;
 use crate::testing::tool_context_with_requests;
@@ -229,11 +230,15 @@ fn what_was_asked_comes_back_from_its_own_arguments() {
         assert_eq!(cli::gui_asked(&gui_matches(&args)).unwrap(), asked);
     }
 
-    // No quick compile has exports of its own. One that did is refused, not made one of all.
-    let args = cli::gui_args(&compile_of(Mode::Normal, true, &one));
-    let args: Vec<&str> = args.iter().map(|arg| arg.to_str().unwrap()).collect();
-    assert_eq!(args, ["compile", "--mode", "normal", "--export", one[0]]);
-    assert!(cli::gui_asked(&gui_matches(&args)).is_err());
+    // A quick compile of some of the exports comes back as an ordinary one of the same.
+    for (mode, spelled) in [(Mode::Normal, "compile"), (Mode::Sideload, "sideload")] {
+        let args = cli::gui_args(&compile_of(mode, true, &two));
+        let args: Vec<&str> = args.iter().map(|arg| arg.to_str().unwrap()).collect();
+        let expected = ["resume", spelled, "--export", two[0], "--export", two[1]];
+        assert_eq!(args, expected);
+        let asked = cli::gui_asked(&gui_matches(&args)).unwrap();
+        assert_eq!(asked, compile_of(mode, false, &two));
+    }
 }
 
 // TC-GUI-38
@@ -330,6 +335,36 @@ fn a_quick_compile_that_needs_the_rights_asks_once_its_check_ends() {
         let closes = end.is_some_and(|(_, closes)| closes);
         assert_eq!(shell_asks(&requests), (Vec::new(), closes), "{what}");
     }
+}
+
+// TC-GUI-45
+#[test]
+fn a_quick_compile_that_leaves_an_export_out_keeps_it_out_through_the_restart() {
+    let temp = sandbox("view_rights_quick_picks");
+    let root = temp.path();
+    list_teams(root);
+    add_co(root);
+    install_pes(root);
+    readonly_test_cpk(&temp);
+    let (ctx, requests) = tool_context_with_requests(root, "");
+    let mut tool = Tool::with_running_probe(no_pes);
+    tool.elevated = false;
+    tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
+    click_box_during_the_first_check(&mut tool, &ctx, "/egg/");
+    finish_check(&mut tool, &ctx);
+    assert!(!tool.run_log.is_running(), "only asked");
+    let co = root.join("exports").join(CO);
+    let spelled = format!("resume compile --export {}", co.display());
+    assert_eq!(shell_asks(&requests), (vec![spelled], false));
+    let args = ["resume", "compile", "--export", co.to_str().unwrap()];
+    assert_eq!(
+        cli::gui_asked(&gui_matches(&args)).unwrap(),
+        Asked::Compile {
+            mode: Mode::Normal,
+            quick: false,
+            exports: vec![co],
+        }
+    );
 }
 
 /// A window on PES 2021, which has a game folder of its own, as PES 2019 has.

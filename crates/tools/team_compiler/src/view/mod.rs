@@ -4,6 +4,7 @@
 //! itself. It shows the export grid under its legend, the toolbar under the grid, and the
 //! log panel.
 
+pub(crate) mod picks;
 mod pictures;
 mod settings_form;
 pub(crate) mod sort;
@@ -30,6 +31,7 @@ use crate::cli::{Mode, sideload_served};
 use crate::gui_run::RunLog;
 use crate::messages::{self, TOOL_ID};
 use crate::row_actions::export_path;
+use crate::view::picks::Picks;
 use crate::view::pictures::Pictures;
 
 pub(crate) use settings_form::SettingsForm;
@@ -41,8 +43,9 @@ use upgrade_dpfl::Outcome;
 /// click never starts a run itself.
 pub(crate) enum Intent {
     /// Compile the exports at these paths in `Mode`, with none every export of the exports
-    /// folder. The split button's main part gives none, and is labelled by the same mode;
-    /// Compile only this export, in the menu of a row's label, gives that row's.
+    /// folder. The split button's main part, labelled by the same mode, gives those the
+    /// compile column picks ([`picks::picked_exports`]); Compile only this export, in the
+    /// menu of a row's label, gives that row's.
     Compile(Mode, Vec<PathBuf>),
     /// Cancel: the split button's main part while a compile runs, or the close prompt's
     /// Cancel and close.
@@ -89,9 +92,13 @@ const GROUPS: [ColumnGroup; 3] = [
 /// The words the grid's detail windows and its legend give the cell states.
 const WORDS: StateWords = StateWords::CHECK;
 
-/// The grid's columns: the team's ID beside its label, the groups, and the column of each
-/// row's own buttons (Enable, Disable, Move to unused).
+/// The tooltip of the compile column's checkboxes.
+const TICK_TOOLTIP: &str = "Compile this export at the next Compile";
+
+/// The grid's columns while the compile column is hidden: the team's ID beside its label,
+/// the groups, and the column of each row's own buttons (Enable, Disable, Move to unused).
 const COLUMNS: Columns = Columns {
+    tick_tooltip: None,
     id_title: Some("ID"),
     line_names: false,
     groups: &GROUPS,
@@ -186,6 +193,8 @@ pub(crate) struct GridDetail {
     pub(crate) unit: Unit,
     /// The rows' order the Sort control picked, for the session.
     pub(crate) sort: sort::Sort,
+    /// The compile column, and the rows unticked in it, for the session.
+    pub(crate) picks: Picks,
     /// Opens a cell's folder in the file manager after a double-click on the cell, or a
     /// click on Open folder in its window, in a row's label's menu or in a log line's. It is
     /// [`open_in_file_manager`]; a test replaces it with a recorder, since a test cannot
@@ -209,6 +218,7 @@ impl GridDetail {
             colouring: Colouring::Status,
             unit: Unit::Disk,
             sort: sort::Sort::default(),
+            picks: Picks::default(),
             file_manager: Box::new(open_in_file_manager),
         }
     }
@@ -334,7 +344,8 @@ pub(crate) fn show(
     detail.pictures.receive(&egui_ctx);
     let pictures = &mut detail.pictures;
     let mode = detail.mode;
-    let state = compile_state(log, mode, sideload_served(ctx.common().pes_version));
+    let served = sideload_served(ctx.common().pes_version);
+    let state = compile_state(log, mode, served, rows);
     let mut sources = Sources {
         catalog: &detail.catalog,
         pictures: &mut |file: &PictureFile| pictures.texture(&egui_ctx, file),
@@ -353,10 +364,14 @@ pub(crate) fn show(
             menu.is_some()
         },
     };
+    let columns = Columns {
+        tick_tooltip: detail.picks.shown().then_some(TICK_TOOLTIP),
+        ..COLUMNS
+    };
     let grid = export_grid::show(
         ui,
         (TOOL_ID, "grid"),
-        &COLUMNS,
+        &columns,
         rows,
         Painting {
             checking,
@@ -385,6 +400,9 @@ pub(crate) fn show(
     }
     if let Some(entered) = grid.entered_id {
         intent = Some(Intent::EnterId(entered));
+    }
+    if let Some(row) = grid.ticked {
+        detail.picks.toggle(row);
     }
     if let Some(button) = grid.row_button {
         intent = Some(Intent::AnswerRow(button));

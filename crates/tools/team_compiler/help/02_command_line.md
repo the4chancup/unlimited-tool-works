@@ -15,7 +15,8 @@ is complete.
 Both commands read every export in the exports folder of the settings, or in `exports-root` when you
 give one. `--export` limits the run to one export, which can be anywhere, and can be repeated. In the
 window, right-click a team's name and click **Compile only this export**: the CPK then holds that
-export alone.
+export alone. To leave some out of a run, open the menu beside Compile, click **Show the compile
+column** and untick them.
 
 To leave an export out, add an empty file named `NO_USE` at its root. A folder named `unused` in
 the exports folder is skipped too.
