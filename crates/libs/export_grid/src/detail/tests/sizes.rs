@@ -202,28 +202,31 @@ fn a_long_name_is_cut_and_moves_neither_its_size_nor_the_window_s_edge() {
     assert!(drawn.one(&long).right() <= size.left());
 }
 
-// The room around the block and above its heading, each past the space egui leaves after a line.
 #[test]
 fn the_sizes_stand_apart_from_the_state_and_the_findings() {
     let mut scene = sizes_scene(vec![full_cell(), cell("p2", "", Vec::new())]);
-    let between = scene.window.ctx.global_style().spacing.item_spacing.y;
     let drawn = pinned(&mut scene, "p2");
-    let block = drawn.one("Not measured yet");
-    let above = block.top() - drawn.one("Checked").bottom();
-    let below = drawn.one("No findings.").top() - block.bottom();
+    assert_gaps(
+        &drawn,
+        &[
+            ("Checked", "Not measured yet", 6.0),
+            ("Not measured yet", "No findings.", 6.0),
+        ],
+    );
     let drawn = pinned(&mut scene, "p1");
-    let last = drawn.one("Includes Faces/Round, 2.0 MB, a shared folder he links to");
-    let heading = drawn.one("Largest files, on disk").top() - last.bottom();
-    for (what, room, expected) in [
-        ("above", above, 6.0),
-        ("below", below, 6.0),
-        ("over the heading", heading, 4.0),
-    ] {
-        assert!(
-            (room - between - expected).abs() <= 1.0,
-            "{what}: {room}, {between} of them egui's"
-        );
-    }
+    let (kaiju, round) = (
+        "Includes Boots/Kaiju, 22 MB, a shared folder he links to",
+        "Includes Faces/Round, 2.0 MB, a shared folder he links to",
+    );
+    assert_gaps(
+        &drawn,
+        &[
+            (kaiju, round, 0.0),
+            (round, "Largest files, on disk", 4.0),
+            ("Largest files, on disk", "18 MB", 0.0),
+            ("18 MB", "14 MB", 0.0),
+        ],
+    );
 }
 
 #[test]

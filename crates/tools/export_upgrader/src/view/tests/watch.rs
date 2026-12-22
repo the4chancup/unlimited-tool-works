@@ -243,7 +243,6 @@ fn the_watch_begins_before_old_exports_is_listed() {
     assert_eq!(shown_exports(&w), ["a Winter", "co Spring"]);
 }
 
-// EU-GUI-16
 #[test]
 fn a_changed_folder_asks_for_a_frame_once_it_will_have_settled() {
     let mut w = watching_window("view_watch_frame");
