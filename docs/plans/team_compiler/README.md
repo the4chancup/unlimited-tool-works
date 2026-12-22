@@ -465,7 +465,9 @@ TC-GUI-31  GIVEN an export with a logo, a kit whose main texture is kit.dds, and
                 show its logo, kit texture and portraits from its listing, the Portraits/
                 file of a slot no folder backs among them; GIVEN the export as a .zip THEN the
                 boxes show the same pictures, read from the zip; GIVEN it as a .7z THEN every
-                box is empty
+                box is empty until its deep check ends, and then shows the same pictures, the
+                archive not opened again for them; GIVEN a disabled .7z THEN every box stays
+                empty
 TC-GUI-32  GIVEN a referee export holding ref_marker.dds and a logo.png, one holding
                  logo.png alone, and one holding neither; a referee's folder holding a
                  portrait.dds, and a kit folder of the export holding kit.dds

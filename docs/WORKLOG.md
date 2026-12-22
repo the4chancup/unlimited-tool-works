@@ -138,7 +138,8 @@ each line saying what it waits on.
   watches its own folder too (`euwatch`), its SWE-2 round ruled and the fixes merged (`s1euwatchfix`). Neon's
   two rounds over that whole window are ruled and their fixes merged (`N1euview`, `N2euview`). Each
   export's row is handed over as its team is checked (`rowbyrow`), merged. The others' SWE-2 rounds are queued. A `.7z`'s
-  row drawn from its entry table while it waits for its check (`shallow`) is with a sidekick.
+  row drawn from its entry table while it waits for its check (`shallow`) is merged too; its pictures, kept from
+  that check (`sevenpics`), are with a sidekick.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
   (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged too, after
@@ -1226,7 +1227,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          `old_exports` and switches to the Export upgrader (TC-GUI-46). The lead's own: seven wrong versions red
          (`4cc-studio-temp/sk_n1n1cicfix/.tmp/perturb_upgrade.log`), its full checks passed
          (`.tmp/lead/verify_upgrade2.log`). Its card is `old-export-upgrade-button` on the UI decisions page
-         - [ ] **S1rowupgrade** its SWE-2 round (Tier 2)
+         - [ ] **S1rowupgrade** its SWE-2 round (Tier 2), briefed, in the `LOWSWE` queue, in
+           `4cc-studio-temp/review_rowupgrade` at `bd80852c7` (don't move it)
          - [ ] **A1rowupgrade** [after S1rowupgrade] Astra's one round (Tier 2)
          - [ ] **rowupgradelook** the button in the built window beside the draft, with a cold run and a move across two
            drives, which no test can make; in one build with `pickcolumnlook`
@@ -1377,14 +1379,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          takes it in)
          - [ ] **S1rowbyrow** its SWE-2 loop's first round (Tier 2), with `keptrows`' own check: briefed in two
            parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_held` at `59f2f09b7`; after the loop, Astra's one round
-       - [~] **shallow** a `.7z`'s row drawn from its entry table first, its cells blue, then
-         from its deep check in its turn, purple, as a folder's (TC-GUI-04): today it stays without cells until the deep
-         check, and is blue after it. Designed 2026-12-22 (`docs/plans/team_compiler/gui.md` "Live validation"). With an
-         Opus sidekick since 2026-12-22 19:46, on `sk/shallow` in `4cc-studio-temp/sk_pick`
-         (brief `.tmp/lead/brief_shallow.md`). An archive with a roster
-         file still gets its cells from its deep check alone; none of the real exports at hand holds one
-       - [ ] **sevenpics** [after shallow] a `.7z`'s pictures (logo, portraits, kit textures) kept with its row by its
-         deep check, scaled down as the detail window draws them (`docs/plans/team_compiler/gui.md` "Live validation")
+       - [x] **shallow** 2026-12-22 (`c00310786`, merge `03c91f53f`), a `.7z`'s row drawn from its entry table first, its
+         cells blue, then from its deep check in its turn, purple, as a folder's (TC-GUI-04): an Opus sidekick's, landed
+         first time. An archive with a roster file still gets its cells from its deep check alone; none of the real
+         exports at hand holds one. The sidekick's twenty wrong versions red, and the lead's three
+         (`4cc-studio-temp/sk_n1n1cicfix/.tmp/perturb_shallow.log`); the full checks passed (`.tmp/lead/verify_shallow.log`)
+         - [ ] **S1shallow** its SWE-2 loop's first round (Tier 2)
+         - [ ] **A1shallow** [after S1shallow] Astra's one round (Tier 2)
+         - [ ] **shallowlook** the blue cells turning purple in the built window, on real exports packed as `.7z`; in one
+           build with `pickcolumnlook`
+       - [~] **sevenpics** [after shallow] a `.7z`'s pictures (logo, portraits, kit textures) kept with its row by its
+         deep check, scaled down as the detail window draws them (`docs/plans/team_compiler/gui.md` "Live validation",
+         "Discard-and-re-read"; TC-GUI-31). With an Opus sidekick, on `sk/sevenpics` in `4cc-studio-temp/sk_pick` (brief
+         `.tmp/lead/brief_sevenpics.md`)
        - [x] **euwatch** 2026-12-22, the Export upgrader's list watches `old_exports` the same way (EU-GUI-16): an
          Opus sidekick's, landed first time (`5a669511a`, merge `deae449ea`). The lead's five wrong versions red, one of
          them only once its test checked that a deleted folder is not read again and again; the full checks

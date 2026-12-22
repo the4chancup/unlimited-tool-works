@@ -154,8 +154,8 @@ would drift apart.
   packs, taken from the export's listing when the check dropped the whole export, so a member still sees what it holds. A
   `.zip` export's pictures are read from the archive, each from its own entry, since a zip
   unpacks one entry without the rest. A `.7z` export's boxes stay empty until its deep check
-  keeps its pictures with its row ("Live validation" below, "Kept results"): reading one out of a solid `.7z` means decompressing it whole,
-  which only its deep check does, in its turn.
+  ends, which keeps its pictures with its row ("Live validation" below, "Discard-and-re-read"). One that is never
+  unpacked, a disabled one for example, keeps them empty.
   - **Hover** opens it on the cell under the pointer, and leaving the cell closes it. It opens
     after 0.15 s, and then follows the pointer from cell to cell with no delay. That is
     longer than the sidebar's 0.1 s, so a pointer crossing the grid does not flash a window
@@ -505,6 +505,12 @@ describing the install the window opened on.
 - **Discard-and-re-read**: a checked export's row is kept, never its contents; the compile
   re-reads them from disk (predictable memory use, consistent with the memory budget). Deep checks acquire from the same memory budget as compilation, so a first launch over a
   large exports folder cannot OOM any more than a compile can.
+
+  A `.7z`'s pictures are the one thing kept: its logo, its portraits and its kits' main textures. Reading one from the
+  solid archive later would decompress it whole again, for a window a member opens by moving the pointer over a cell.
+  So the deep check reads them while it holds the archive decompressed, scales each to at most 256 pixels on its
+  longer side, as the window's other pictures are, and puts them in the row. They live and go with it. An export
+  with 23 portraits, 10 kits and a logo keeps at most 9 MB.
 
 ---
 
