@@ -475,6 +475,7 @@ fn plan(
                 metal_models: checked.metal_models,
                 settings: checked.settings,
                 settings_refused: checked.settings_refused,
+                collar: checked.collar,
             });
         }
         sources.push(CompileSource {
@@ -2379,7 +2380,7 @@ mod tests {
         assert_eq!(message.code.code, "source_read_failed");
         assert_eq!(
             (message.severity, message.disposition),
-            (Severity::Error, Disposition::DropFolder)
+            (Severity::Error, Disposition::DropPart)
         );
         assert_eq!(
             message.scope,

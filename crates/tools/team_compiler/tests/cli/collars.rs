@@ -14,7 +14,7 @@ use crate::compile::{
     compiled_players, cpk_entries, pes_settings, pes21_settings, tracer_kit, tracer_player_file,
 };
 use crate::compile_exports::{UNIFORM_PARAMETER, bundled_uniform_parameter, emitted_config};
-use crate::prefox_faces::card_model;
+use crate::prefox_faces::{card_model, face_cpk, write_slot_05_face};
 use crate::{
     CLEAN_PLAYER, TEAM_COLORS_MISSING, clean_model, findings_of, no_deploy_lines, patch_written,
 };
@@ -63,6 +63,16 @@ fn fpc_fields(config: &KitConfig) -> (u8, u8, u8, u8) {
         config.shirt.collar,
         config.shirt.winter_collar,
     )
+}
+
+/// The whole `collar_id_conflict` lines of `lines`, source prefix included, so a conflict
+/// reported on the wrong export shows.
+fn collar_conflicts(lines: &[String]) -> Vec<&str> {
+    lines
+        .iter()
+        .filter(|line| line.contains("collar_id_conflict"))
+        .map(String::as_str)
+        .collect()
 }
 
 /// The config names of the kits team 714's record in the bundled `UniColor.bin` lists: kit
@@ -170,11 +180,33 @@ fn of_two_exports_replacing_one_collar_the_later_one_loses_it_and_keeps_its_conf
         [
             "Info fmdl_weights_not_normalized [Keep] at Collars/collar_12.fmdl (file=collar_12.fmdl, count=2)",
             "Info export_identified [Keep] (team=/co/, id=714)",
-            TEAM_COLORS_MISSING,
             "Error collar_id_conflict [DropFile] at Collars/collar_12.fmdl (file=collar_12.fmdl, claimant=a Midcup Collars)",
+            TEAM_COLORS_MISSING,
         ]
     );
     assert_eq!(run.exit_code(), 1);
+    // `check` reports the same Error: the claim is decided in validation.
+    let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+    assert_eq!(
+        findings_of(&check.messages(), "co Midcup Collars"),
+        [
+            "Info fmdl_weights_not_normalized [Keep] at Collars/collar_12.fmdl (file=collar_12.fmdl, count=2)",
+            "Info export_identified [Keep] (team=/co/, id=714)",
+            "Error collar_id_conflict [DropFile] at Collars/collar_12.fmdl (file=collar_12.fmdl, claimant=a Midcup Collars)",
+        ],
+        "{:#?}",
+        check.messages()
+    );
+    assert_eq!(check.exit_code(), 1);
+    // The conflict is /co/'s alone: /a/ keeps its collar and hears nothing of it.
+    let conflict = "co Midcup Collars: Error collar_id_conflict [DropFile] at Collars/collar_12.fmdl (file=collar_12.fmdl, claimant=a Midcup Collars)";
+    assert_eq!(collar_conflicts(&lines), [conflict], "{lines:#?}");
+    assert_eq!(
+        collar_conflicts(&check.messages()),
+        [conflict],
+        "{:#?}",
+        check.messages()
+    );
     let entries = compiled(&sandbox);
     assert!(
         entries.get(COLLAR_12) == Some(&firsts),
@@ -208,12 +240,21 @@ fn of_two_exports_replacing_one_collar_the_later_one_loses_it_and_keeps_its_conf
             assert_eq!(config, &a_base[name], "{name}: not offered, the base's");
         }
     }
-    // /co/'s p1 keeps its own collars, and its other configs are the base's.
+    // /co/'s p1 keeps its own collars, in its loose config and in its entry of the bin
+    // alike, and its other configs are the base's.
+    let configs = team_configs(&entries[UNIFORM_PARAMETER], 714);
+    let p1_name = KitSlot::P1.config_name(714);
+    let bin_p1 = &configs[&p1_name];
+    assert_eq!(
+        (bin_p1.shirt.collar, bin_p1.shirt.winter_collar),
+        (30, 31),
+        "{p1_name}"
+    );
     let p1 = emitted_config(&entries, "1st", PesVersion::Pes21);
     assert_eq!((p1.shirt.collar, p1.shirt.winter_collar), (30, 31));
     let base = team_configs(&bundled_uniform_parameter(), 714);
-    for (name, config) in team_configs(&entries[UNIFORM_PARAMETER], 714) {
-        if name != KitSlot::P1.config_name(714) {
+    for (name, config) in configs {
+        if name != p1_name {
             assert_eq!(config, base[&name], "{name}");
         }
     }
@@ -318,8 +359,7 @@ fn a_texture_in_collars_is_dropped_and_the_collar_model_kept() {
     sandbox.write(&format!("{EXPORT}/Collars/collar_12.fmdl"), &clean_model());
     sandbox.write(&format!("{EXPORT}/Collars/collar_12.dds"), b"");
     sandbox.complete(EXPORT);
-    let disallowed =
-        "Error file_type_disallowed [DropFile] at Collars/collar_12.dds (file=collar_12.dds)";
+    let disallowed = "Error file_type_disallowed [DropFile] at Collars/collar_12.dds (file=collar_12.dds, case=place)";
 
     let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
 
@@ -496,6 +536,12 @@ fn a_gltf_collar_is_dropped_and_its_export_compiled_without_it() {
     for (number, version) in [(21, PesVersion::Pes21), (17, PesVersion::Pes17)] {
         let sandbox = Sandbox::new(&format!("collar_gltf_{number}"));
         sandbox.write(&format!("{EXPORT}/Collars/collar_12.glb"), b"glTF");
+        // A mapped player that compiles, so the export's players outlive the dropped file.
+        if number == 21 {
+            sandbox.write(&format!("{EXPORT}/{CLEAN_PLAYER}"), &clean_model());
+        } else {
+            write_slot_05_face(&sandbox, "co Midcup Collars");
+        }
         sandbox.write(&format!("{EXPORT}/Kits/p1/kit.dds"), &tracer_kit());
         sandbox.write(
             &format!("{EXPORT}/Kits/p1/config.toml"),
@@ -510,13 +556,34 @@ fn a_gltf_collar_is_dropped_and_its_export_compiled_without_it() {
             findings_of(&lines, "co Midcup Collars"),
             [
                 "Info export_identified [Keep] (team=/co/, id=714)",
-                TEAM_COLORS_MISSING,
                 "Error model_gltf_unsupported [DropFile] at Collars/collar_12.glb (file=collar_12.glb)",
+                TEAM_COLORS_MISSING,
             ],
             "{version}: {lines:#?}"
         );
         assert_eq!(run.exit_code(), 1, "{version}: {lines:#?}");
         assert_collar_left_out(&sandbox, version, (30, 31));
+        match version {
+            PesVersion::Pes21 => assert_eq!(compiled_players(&sandbox), [71403], "{version}"),
+            _ => assert!(
+                compiled(&sandbox).contains_key(&face_cpk(5)),
+                "{version}: {:?}",
+                compiled(&sandbox).keys()
+            ),
+        }
+
+        // `check` reports the same Error: the claim is decided in validation.
+        let check = sandbox.run(&pes_settings(&sandbox, number), &["check"]);
+        assert_eq!(
+            findings_of(&check.messages(), "co Midcup Collars"),
+            [
+                "Info export_identified [Keep] (team=/co/, id=714)",
+                "Error model_gltf_unsupported [DropFile] at Collars/collar_12.glb (file=collar_12.glb)",
+            ],
+            "{version}: {:#?}",
+            check.messages()
+        );
+        assert_eq!(check.exit_code(), 1, "{version}");
     }
 }
 
@@ -545,7 +612,7 @@ fn a_pes_17_fmdl_collar_whose_conversion_fails_is_dropped_and_its_export_compile
     let mut expected = vec![
         "Info export_identified [Keep] (team=/co/, id=714)",
         TEAM_COLORS_MISSING,
-        "Error model_conversion_failed [DropFile] at Collars/collar_12.fmdl (model=collar_12.fmdl, error=a name or path for the `.mtl` holds a character XML 1.0 cannot represent: \"kit\\u{1}\")",
+        "Error model_conversion_failed [DropFile] at Collars/collar_12.fmdl (model=collar_12.fmdl, error=a name or path for the `.mtl` holds a character XML 1.0 cannot represent: \"kit\\u{1}\", stage=conversion)",
     ];
     expected.extend(NO_LOOSE_CONFIGS);
     assert_eq!(
@@ -766,12 +833,33 @@ fn of_two_pes_17_exports_replacing_one_collar_the_later_one_loses_it() {
         findings_of(&lines, "co Midcup Collars"),
         [
             "Info export_identified [Keep] (team=/co/, id=714)",
-            TEAM_COLORS_MISSING,
             "Error collar_id_conflict [DropFile] at Collars/collar_12.model (file=collar_12.model, claimant=a Midcup Collars)",
+            TEAM_COLORS_MISSING,
         ],
         "{lines:#?}"
     );
     assert_eq!(run.exit_code(), 1, "{lines:#?}");
+    // `check` reports the same Error: the claim is decided in validation.
+    let check = sandbox.run(&pes_settings(&sandbox, 17), &["check"]);
+    assert_eq!(
+        findings_of(&check.messages(), "co Midcup Collars"),
+        [
+            "Info export_identified [Keep] (team=/co/, id=714)",
+            "Error collar_id_conflict [DropFile] at Collars/collar_12.model (file=collar_12.model, claimant=a Midcup Collars)",
+        ],
+        "{:#?}",
+        check.messages()
+    );
+    assert_eq!(check.exit_code(), 1);
+    // The conflict is /co/'s alone: /a/ keeps its collar and hears nothing of it.
+    let conflict = "co Midcup Collars: Error collar_id_conflict [DropFile] at Collars/collar_12.model (file=collar_12.model, claimant=a Midcup Collars)";
+    assert_eq!(collar_conflicts(&lines), [conflict], "{lines:#?}");
+    assert_eq!(
+        collar_conflicts(&check.messages()),
+        [conflict],
+        "{:#?}",
+        check.messages()
+    );
     let entries = compiled(&sandbox);
     assert!(
         entries.get(PRE_FOX_COLLAR_12) == Some(&firsts),
@@ -856,7 +944,7 @@ fn a_collar_below_a_collars_subfolder_is_kept_by_the_lenient_check_and_not_a_col
     assert_eq!(
         findings_of(&lines, "co Midcup Collars"),
         [
-            "Info file_type_disallowed [Keep] at Collars/sub/collar_12.model (file=sub/collar_12.model)",
+            "Info file_type_disallowed [Keep] at Collars/sub/collar_12.model (file=sub/collar_12.model, case=place)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             TEAM_COLORS_MISSING,
         ],
@@ -888,7 +976,7 @@ fn a_file_of_no_model_kind_in_collars_kept_by_the_lenient_check_gets_no_collar_f
     assert_eq!(
         findings_of(&lines, "co Midcup Collars"),
         [
-            "Info file_type_disallowed [Keep] at Collars/README.txt (file=README.txt)",
+            "Info file_type_disallowed [Keep] at Collars/README.txt (file=README.txt, case=place)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             TEAM_COLORS_MISSING,
         ],

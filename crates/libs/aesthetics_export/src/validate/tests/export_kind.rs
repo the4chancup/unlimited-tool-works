@@ -69,7 +69,11 @@ fn a_team_export_without_its_coverage_tag_is_dropped() {
     assert_eq!(report.issues[0].scope, IssueScope::Export);
     assert_eq!(
         report.issues[0].context,
-        vec![("name", "co Spring 2026".to_owned())]
+        vec![
+            ("name", "co Spring 2026".to_owned()),
+            ("full", "co Full Spring 2026".to_owned()),
+            ("midcup", "co Midcup Spring 2026".to_owned()),
+        ]
     );
     assert!(report.validated.is_none());
 }

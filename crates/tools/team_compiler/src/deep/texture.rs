@@ -3,6 +3,7 @@
 //! read or refuses, a side under one block, and the size rules a texture is held to by where
 //! it is and the target's engine.
 
+use aesthetics_export::texture_extensions;
 use dds_convert::{ConvertError, SourceFormat, TextureRole};
 use ftex::FtexError;
 use pes_version::{Engine, PesVersion};
@@ -115,6 +116,13 @@ pub(super) fn texture_finding(
     }
 }
 
+/// The extension of the format whose signature `bytes` open with, as the export's conventions
+/// spell it first (`jpg` for JPEG).
+pub(super) fn signature_extension(bytes: &[u8]) -> Option<&'static str> {
+    let format = signature_format(bytes)?;
+    texture_extensions().find(|extension| SourceFormat::from_extension(extension) == Some(format))
+}
+
 /// The finding on a texture whose header `dds_convert::probe` refuses with `error`: a codec
 /// `dds_convert` cannot convert, or a kind of DDS `ftex::dds::read_layout` refuses (a signed
 /// block format, a volume, an array, a paletted DDS), is `texture_codec_unsupported`; any
@@ -141,9 +149,19 @@ mod tests {
     use super::*;
     use crate::deep::tests::{
         bc1_dds, bc1_dds_levels, findings_for, findings_of, fixture, folder, texture,
-        texture_finding_on,
+        texture_finding_on, texture_mismatch_on,
     };
     use crate::testing::scratch;
+
+    #[test]
+    fn every_signature_has_an_extension() {
+        for (signature, format) in SIGNATURES {
+            let extension = signature_extension(signature).unwrap();
+            assert_eq!(SourceFormat::from_extension(extension), Some(format));
+        }
+        assert_eq!(signature_extension(&[0xff, 0xd8, 0xff]), Some("jpg"));
+        assert_eq!(signature_extension(b"junk"), None);
+    }
 
     #[test]
     fn each_accepted_format_s_signature_is_recognized_and_tga_has_none() {
@@ -229,19 +247,17 @@ mod tests {
                     Disposition::DropFolder,
                     true
                 ),
-                texture_finding_on(
-                    "texture_type_mismatch",
+                texture_mismatch_on(
                     &folder("Players/05 - C"),
                     "skin.dds",
+                    "png",
                     Disposition::DropFolder,
-                    false
                 ),
-                texture_finding_on(
-                    "texture_type_mismatch",
+                texture_mismatch_on(
                     &folder("Players/06 - D"),
                     "skin.tga",
+                    "png",
                     Disposition::DropFolder,
-                    false
                 ),
             ]
         );

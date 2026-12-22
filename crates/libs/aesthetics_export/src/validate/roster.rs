@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use crate::conventions::folder_slot;
 use crate::parse::{AestheticsExportDraft, ExportKind, RawRoster};
 use crate::slots::{PlayerSlot, RefSlot};
+use crate::validate::closest::closest;
 use crate::validate::{Disposition, IssueScope, ValidationIssue, issue};
 
 /// An index into `ValidatedAestheticsExport.players`.
@@ -160,10 +161,15 @@ fn with_roster(
         };
         let name_key = vtree::fold_name(folder_name);
         let Some(&index) = folders.get(&name_key) else {
+            let mut issue_context = vec![("folder", folder_name.to_owned())];
+            let existing = draft.players.iter().map(|folder| folder.path.name());
+            if let Some(closest) = closest(folder_name, existing) {
+                issue_context.push(("closest", closest));
+            }
             issues.push(issue(
                 "players_txt_target_missing",
                 scope(entry),
-                vec![("folder", folder_name.to_owned())],
+                issue_context,
                 Disposition::DropSlot,
             ));
             continue;
@@ -194,7 +200,7 @@ fn with_roster(
         issues.push(issue(
             "players_txt_invalid",
             IssueScope::File(file.clone()),
-            vec![],
+            vec![("cause", "no_assignment".to_owned())],
             Disposition::DropExport,
         ));
     }
@@ -230,11 +236,19 @@ fn without_roster(draft: &AestheticsExportDraft, issues: &mut Vec<ValidationIssu
     let mut assignments = BTreeMap::new();
     for (slot, indices) in claims {
         if indices.len() > 1 {
-            for index in indices {
+            for &index in &indices {
+                // The other claimants, in the export's folder order, never the
+                // folder the finding is on.
+                let others = indices
+                    .iter()
+                    .filter(|&&other| other != index)
+                    .map(|&other| draft.players[other].path.name().to_owned())
+                    .collect::<Vec<_>>()
+                    .join(", ");
                 issues.push(issue(
                     "player_number_duplicate",
                     IssueScope::Folder(draft.players[index].path.clone()),
-                    vec![],
+                    vec![("others", others)],
                     Disposition::DropFolder,
                 ));
             }
@@ -438,6 +452,39 @@ mod tests {
     }
 
     #[test]
+    fn a_duplicate_names_the_other_folders_in_folder_order() {
+        let report = report(
+            "egg Midcup",
+            &[],
+            &["Players/05 - A", "Players/05 - B", "Players/5 - C"],
+            &[],
+        );
+        let others = |path: &str| {
+            report
+                .issues
+                .iter()
+                .find(|issue| {
+                    issue.code == "player_number_duplicate" && issue.scope == scope_folder(path)
+                })
+                .unwrap()
+                .context
+                .clone()
+        };
+        assert_eq!(
+            others("Players/05 - A"),
+            vec![("others", "05 - B, 5 - C".to_owned())]
+        );
+        assert_eq!(
+            others("Players/05 - B"),
+            vec![("others", "05 - A, 5 - C".to_owned())]
+        );
+        assert_eq!(
+            others("Players/5 - C"),
+            vec![("others", "05 - A, 05 - B".to_owned())]
+        );
+    }
+
+    #[test]
     fn a_roster_lists_folders_and_unlisted_ones_drop() {
         let report = report(
             "egg Midcup",
@@ -574,6 +621,31 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_target_names_the_nearest_player_folder() {
+        let report = report(
+            "egg Midcup",
+            &[("players.txt", 30)],
+            &["Players/Snuffy", "Players/Zed"],
+            &[("players.txt", Ok(b"03 Snufy\n05 Qwxzj"))],
+        );
+        let missing: Vec<&ValidationIssue> = report
+            .issues
+            .iter()
+            .filter(|issue| issue.code == "players_txt_target_missing")
+            .collect();
+        assert_eq!(missing.len(), 2);
+        // `Snufy` finds `Snuffy`; `Qwxzj` has nothing near.
+        assert_eq!(
+            missing[0].context,
+            vec![
+                ("folder", "Snufy".to_owned()),
+                ("closest", "Snuffy".to_owned())
+            ]
+        );
+        assert_eq!(missing[1].context, vec![("folder", "Qwxzj".to_owned())]);
+    }
+
+    #[test]
     fn two_lines_naming_one_out_of_range_slot_are_each_invalid_not_a_duplicate() {
         // An out-of-range slot claims nothing, so the second `24` is a second
         // invalid line, not a duplicate.
@@ -670,6 +742,12 @@ mod tests {
         // Line 2 is complete and names Keeper, dropped slot or not, so the
         // folder is listed; both assignments drop and the refs roster is
         // left empty.
+        let invalid = report
+            .issues
+            .iter()
+            .find(|issue| issue.code == "players_txt_invalid")
+            .unwrap();
+        assert_eq!(invalid.context, vec![("cause", "no_assignment".to_owned())]);
         assert_eq!(
             issues_of(&report),
             vec![

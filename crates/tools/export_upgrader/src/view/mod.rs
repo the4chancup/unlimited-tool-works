@@ -63,6 +63,7 @@ const WORDS: StateWords = StateWords {
     done_with_warnings: "Upgraded with warnings",
     done_with_errors: "Not written",
     blocked: "Not written",
+    blocked_by: None,
     off: "Off: not upgraded",
 };
 

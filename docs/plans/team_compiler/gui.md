@@ -63,11 +63,12 @@ would drift apart.
   If the write fails because the data directory is not writable, the
   cell reverts and stays red with `teams_list_read_only` in its tooltip. There is no elevation
   path (see `spec/team_compiler/pipeline.md` "Resolved decisions", "Teams list").
-- **Untagged export**: a team export whose name has neither `Full` nor `Midcup`
-  (`export_tag_missing`) is not compiled and has no player to show, so its row holds two
+- **Untagged export**: a team export with neither `Full` nor `Midcup` right after the team
+  name (`export_tag_missing`) is not compiled and has no player to show, so its row holds two
   buttons, **Full** and **Midcup**, where its player cells would be: no space is reserved for
   them on other rows. A click renames the export's folder or archive, putting the tag right
-  after the team name, and the row revalidates like after any rename. Each button's tooltip
+  after the team name, in place of a `Full` or `Midcup` later in the name (`b Spring Full`
+  becomes `b Full Spring`), and the row revalidates like after any rename. Each button's tooltip
   shows the name it gives. When something in the exports folder already has that name, nothing
   is renamed and the log says so, as it does for any rename the system refuses.
 - **Player cells**: one per player, labeled with the player number (`01`–`23`, from the folder name
@@ -184,7 +185,8 @@ would drift apart.
     While unpinned it lets the pointer through, so a cell under it can still be hovered.
 - **A message's log line** is `Severity - /team/ - code`, headed by its row's label (the
   export's display name when it has no team), then ` at ` and the file, folder or roster line
-  it is about when the finding names one, then its context fields when it has any (the
+  it is about when the finding names one, then its context fields when it has any, then what
+  it left out when it dropped something (the
   line's whole format: `core/architecture.md`, "Event system"). A run's finding about an
   export the grid has no row for yet has no label to take, so its file name heads it
   (`Severity - <file name> - code`), and a finding about no export is `Severity - code` and
@@ -390,9 +392,10 @@ describing the install the window opened on.
   A check hands its results over in steps, and the window takes one step a frame. The first step
   comes once the check has listed the folder and knows which exports it reads: the rows of the
   exports that are gone leave, and a new export shows its label and its ID in the Checking
-  colours, with no cells yet. Then each export's row replaces its old one as soon as its team's
-  exports have all been checked, and not cell by cell: a finding on one folder can drop another,
-  or the whole export, so a cell's colour is not settled before its export is.
+  colours, with no cells yet. Then each export's row replaces its old one as soon as the exports
+  checked together with it ("Kept results" below) have all been checked, and not cell by cell: a
+  finding on one folder can drop another, or the whole export, so a cell's colour is not settled
+  before its export is.
 
   Each step gives every row, saying which ones the check has yet to read, so the rows and the
   record of what they were read from are replaced together. An export not read yet counts as
@@ -410,15 +413,13 @@ describing the install the window opened on.
   finding: a cell that looks fully checked and turns red only at Compile tells the member
   nothing until minutes later.
 
-  `fmdl_texture_not_found` is the first such case: the deep check runs the same texture lookup
-  for each source model's own texture names (one function both callers use, never a copy, with
-  a test pair keeping them in agreement). Only a finding about something the compile itself
-  produces (a merged model's combined texture list, a retargeted model, a converted model over
-  its limit) stays with the compile, and its catalog row says why. So does an Info that says what
-  the compile did with a file (`logo_fit_applied`, `fmdl_merged`): it colours no cell, and there
-  is nothing to fix. The Warnings on a model with a file per kit (`pants_kit1.fmdl`) stay too:
-  no export on record holds one, and checking them before a compile would take a second copy of
-  the face task's rules.
+  Only a finding about something the compile itself produces (a merged model's combined texture
+  list, a retargeted model, a converted model over its limit) stays with the compile, and its
+  catalog row says why. So does an Info that says what the compile did with a file
+  (`logo_fit_applied`, `fmdl_merged`): it colours no cell, and there is nothing to fix. The
+  Warnings on a model with a file per kit (`pants_kit1.fmdl`) stay too: no export on record
+  holds one, and checking them before a compile would take a second copy of the face task's
+  rules.
 - **Shallow check, then a deep one in its turn (`.7z` exports)**: a solid `.7z` is read by
   decompressing it whole into one buffer, so its deep check costs its whole unpacked size in
   memory. A `.7z` therefore gets a shallow check first: its entry table alone (file names,
@@ -450,15 +451,17 @@ describing the install the window opened on.
 
   The exports of one team are checked together: when one of them changes, appears or goes, the
   others are checked again as well. Two exports of a team refuse each other, so what one shows
-  depends on the other. While such a check runs, only the rows it checks take the Checking
-  colours, and the others stay as they are, their buttons and ID field included.
+  depends on the other. The exports holding a collar are checked together too, since only the
+  first of those replacing a stock collar keeps it. While such a check runs, only the rows it
+  checks take the Checking colours, and the others stay as they are, their buttons and ID field
+  included.
 
   Two kinds of check keep the other exports' results: one started by a change in the folder, and
   one started by an ID typed into the grid, which checks again only the exports of the team that
-  gained the ID and of the team that lost it. The first check, a changed setting and a compile's
-  end check every export, since they change what the check reads beside the exports (the
-  settings, the installed CPKs). So does a referee export that appears or goes, since the check
-  passes over the installed refs CPK while there is one.
+  gained the ID, those of the team that lost it, and the ones checked together with them. The
+  first check, a changed setting and a compile's end check every export, since they change what
+  the check reads beside the exports (the settings, the installed CPKs). So does a referee export
+  that appears or goes, since the check passes over the installed refs CPK while there is one.
 
   Nothing is written to disk, so each launch checks every export. Plain folders and `.zip`
   exports are checked in a moment (23 real exports, 5.8 GB as folders, in under two seconds with
@@ -485,6 +488,8 @@ Processing eligibility follows the effective disposition, not severity alone:
 
 - `DropFile` discards only the affected file and processes the remaining folder, which ends as
   `DoneWithErrors`;
+- `DropPart` discards only the face, boots or gloves package that failed to build, and the folder
+  ends as `DoneWithErrors` when anything else of it was written;
 - `DropSlot` removes only the affected roster assignment (and therefore its cell) while other
   slots remain eligible;
 - `DropFolder` skips only that folder while sibling tasks continue;

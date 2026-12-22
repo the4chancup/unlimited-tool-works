@@ -9,8 +9,9 @@ use kit_config::KitSlot;
 
 use vtree::ScopePath;
 
+use super::closest::{closest, marker_closest};
 use super::folders::{directly_in, fold, relative, stem, stem_conflicts};
-use crate::conventions::{Marker, MetadataFile, icon_number, split_folder_name};
+use crate::conventions::{Marker, MetadataFile, disallowed_case, icon_number, split_folder_name};
 use crate::listing::ValidationContext;
 use crate::parse::{AestheticsExportDraft, ExportKind, FileDescriptor, FolderDraft};
 use crate::validate::{
@@ -67,11 +68,16 @@ pub(crate) fn check(
             KitSlot::parse(head).map(KitKind::Slot)
         };
         if kind.is_none() {
+            let mut issue_context = Vec::new();
+            let heads = KitSlot::ALL.iter().map(|slot| slot.as_str());
+            if let Some(closest) = closest(head, heads.chain(["all"])) {
+                issue_context.push(("closest", closest));
+            }
             issues.push(issue_in(
                 context,
                 "kit_folder_invalid",
                 IssueScope::Folder(folder.path.clone()),
-                vec![],
+                issue_context,
                 Disposition::DropFolder,
             ));
         }
@@ -321,12 +327,22 @@ fn check_kit(folder: &FolderDraft, context: &ValidationContext, issues: &mut Vec
 
     // The allowlist row, per file; everything below a subfolder offends.
     for file in &folder.files {
-        if !(direct(&file.path) && kit_direct_allowed(file.kind)) {
+        let is_direct = direct(&file.path);
+        if !(is_direct && kit_direct_allowed(file.kind)) {
+            let mut issue_context = vec![
+                ("file", relative(&file.path, &folder.path)),
+                ("case", disallowed_case(file.path.name()).to_owned()),
+            ];
+            if is_direct
+                && let Some(closest) = marker_closest(file.path.name(), &["pre-fox", "fox"])
+            {
+                issue_context.push(("closest", closest));
+            }
             issues.push(issue_in(
                 context,
                 "file_type_disallowed",
                 scope.clone(),
-                vec![("file", relative(&file.path, &folder.path))],
+                issue_context,
                 strict_disposition(context, Disposition::DropFolder),
             ));
         }

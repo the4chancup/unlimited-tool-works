@@ -11,9 +11,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use aesthetics_export::{
-    FileDescriptor, KitToken, kit_path_token, variant_path, without_kit_token,
-};
+use aesthetics_export::{FileDescriptor, variant_path, without_kit_token};
 use dds_convert::{
     BlockCodec, CachePolicy, ConvertError, SourceFormat, SourceHash, Target, TextureRole, decode,
     encode_dds, probe, source_hash,
@@ -26,10 +24,10 @@ use vtree::ScopePath;
 
 use super::{CompileContext, Entry, Finding, TaskFailure, TaskFiles, take};
 use crate::deep::relative;
-use crate::kit_variants::{self, member_kit};
+use crate::kit_variants;
 use crate::messages::Code;
 use crate::paths;
-use crate::plan::roles::{ModelPackage, PlayerFile, file_stem, texture_format};
+use crate::plan::roles::{ModelPackage, PlayerFile, file_stem, texture_conflict, texture_format};
 use crate::plan::{ENVIRONMENT_MAP_STEM, ModelFolder};
 
 /// Why a texture could not be converted.
@@ -203,7 +201,7 @@ pub(super) fn folder_textures(
             ctx.templates.environment_map().to_vec(),
         ));
     }
-    complete_kit_variants(&mut textures, kits, ctx.version.engine(), findings);
+    complete_kit_variants(&mut textures, kits, ctx.version.engine());
     let entries = textures
         .into_iter()
         .map(|(below, bytes)| {
@@ -220,63 +218,31 @@ pub(super) fn folder_textures(
 /// extension as spelled (a stem, for a texture directly in it) with its converted bytes,
 /// against `kits`, the export's kit numbers, for a target of `engine`
 /// (`spec/model_format.md` "Kit-dependent assets"). The members of one reference, compared
-/// case-folded, are a set: its `kit1` to `kit9` variants and its `kitF` fallback, which is
-/// never emitted under its own name. The set's fallback, its `kitF` member else
-/// its lowest variant, serves every kit number the set lacks: on PES 15-17 it is emitted
-/// under each missing number's spelling, and `kit_variant_missing` is noted in `findings`
-/// for each when the fallback is the lowest variant; on PES 18-21 it is written once under
-/// the reference's spelling (`pants_kitN`, `kitN/armor_bsm`), whatever `kits` holds, which
-/// FoxDen's kit swapper loads for a kit without a variant, with no per-number copies. A
-/// `kitF` fallback reports no finding. A variant of a number `kits` does not hold stays as
-/// it is. The token may be the file name's or a whole directory segment's
-/// (`kit1/armor_bsm` and `kit2/armor_bsm` are the set `kitN/armor_bsm`), spelled exactly:
-/// `old_kit2_hair/skin` is no variant. A name's token wins over a directory's
-/// (`kit1/pants_kit2` is `pants_kitN` in `kit1/`), and a set is one directory's: another
-/// subfolder's files form their own sets there.
-fn complete_kit_variants(
-    textures: &mut Vec<(String, Vec<u8>)>,
-    kits: &[u8],
-    engine: Engine,
-    findings: &mut Vec<Finding>,
-) {
-    // Every member as (kit number — `None` for the `kitF` fallback —, position in
-    // `textures`, folded reference, reference spelled), sorted so each set is a run with
-    // its fallback — its `kitF` member when it has one, else its lowest variant — first.
-    let mut members: Vec<(Option<u8>, usize, String, String)> = textures
-        .iter()
-        .enumerate()
-        // A set's key and reference are each member's path with its token respelled
-        // `kitN`, the file name's token winning over a directory segment's
-        // (`kit_path_token`).
-        .filter_map(|(index, (below, _))| match kit_path_token(below)? {
-            (token @ (KitToken::Variant(_) | KitToken::Fallback), reference) => Some((
-                member_kit(token),
-                index,
-                vtree::fold_name(&reference),
-                reference,
-            )),
-            (KitToken::Reference, _) => None,
-        })
-        .collect();
-    members.sort_by(|a, b| a.2.cmp(&b.2).then(a.0.cmp(&b.0)));
+/// case-folded, are a set (`kit_variants::texture_variant_sets`): its `kit1` to `kit9`
+/// variants and its `kitF` fallback, which is never emitted under its own name. The set's
+/// fallback, its `kitF` member else its lowest variant, serves every kit number the set
+/// lacks: on PES 15-17 it is emitted under each missing number's spelling, and on PES 18-21
+/// it is written once under the reference's spelling (`pants_kitN`, `kitN/armor_bsm`),
+/// whatever `kits` holds, which FoxDen's kit swapper loads for a kit without a variant, with
+/// no per-number copies. A variant of a number `kits` does not hold stays as it is. The
+/// `kit_variant_missing` each gap reports is validation's
+/// (`kit_variants::texture_variant_messages`), decided once for `check` and `compile`.
+fn complete_kit_variants(textures: &mut Vec<(String, Vec<u8>)>, kits: &[u8], engine: Engine) {
+    let sets = kit_variants::texture_variant_sets(textures.iter().map(|(below, _)| below.as_str()));
     // The entries to add, and the positions of the `kitF` members, which nothing emits.
     let mut added = Vec::new();
     let mut dropped = Vec::new();
-    for set in members.chunk_by(|a, b| a.2 == b.2) {
-        let fallback_index =
-            kit_variants::fallback(set, |member| member.0).expect("every set has a member");
-        let (fallback_kit, fallback, _, reference) = &set[fallback_index];
-        let copied = textures[*fallback].0.clone();
+    for set in sets {
+        let copied = textures[set.fallback].0.clone();
         // Each entry owns its bytes: every copy of the fallback's is one.
-        let bytes = || textures[*fallback].1.clone();
-        let held = |kit: u8| set.iter().any(|(number, ..)| *number == Some(kit));
+        let bytes = || textures[set.fallback].1.clone();
         match engine {
             Engine::Fox => {
-                added.push((reference.clone(), bytes()));
+                added.push((set.reference.clone(), bytes()));
             }
             Engine::PreFox => {
                 for &kit in kits {
-                    if held(kit) {
+                    if set.variants.contains(&kit) {
                         continue;
                     }
                     let variant = variant_path(&copied, kit)
@@ -285,22 +251,8 @@ fn complete_kit_variants(
                 }
             }
         }
-        if fallback_kit.is_none() {
-            dropped.push(*fallback);
-        } else {
-            for &kit in kits {
-                if held(kit) {
-                    continue;
-                }
-                findings.push((
-                    Code::KitVariantMissing,
-                    vec![
-                        ("texture", reference.clone()),
-                        ("kit", kit.to_string()),
-                        ("copied", copied.clone()),
-                    ],
-                ));
-            }
+        if set.kit_fallback {
+            dropped.push(set.fallback);
         }
     }
     // Highest position first, so each removal leaves the lower positions where they were.
@@ -327,13 +279,11 @@ fn complete_kit_variants(
 /// `path` is not noted, his link and it naming the one `Common/` file the path names.
 /// With neither, the combined folders'
 /// claims resolve in canonical order (`face` > `boots` > `gloves`), a link standing at the
-/// path as its folder's copy would and always differing from a file: a claim of another
-/// package that differs from the winner's is `shared_texture_conflict` naming the path and
-/// every package claiming it, which fails the player's textures task and so leaves his folder
-/// out; two links at one path name the one
-/// `Common/` file and deduplicate in silence. Two
-/// copies of one package cannot disagree here: the player's own would have won first, and a
-/// player combines one folder of each kind.
+/// path as its folder's copy would: two of different packages that differ are
+/// `shared_texture_conflict` (`texture_conflict`), which fails the player's textures task and so
+/// leaves his folder out, while two links at one path name the one `Common/` file. The deep pass
+/// reports the conflicts before planning, but for the one it cannot see
+/// (`spec/team_compiler/pipeline.md` "3. Per-model-folder parallel steps (rayon)").
 fn resolve_path(
     path: &str,
     copies: &[TextureCopy],
@@ -377,6 +327,27 @@ fn resolve_path(
         // copies differing or one of them a link").
         return Ok(None);
     }
+    let claims: Vec<(ModelPackage, &str, Option<&[u8]>)> = copies
+        .iter()
+        .map(|copy| {
+            (
+                copy.package,
+                copy.below.as_str(),
+                Some(copy.bytes.as_slice()),
+            )
+        })
+        .chain(
+            links
+                .iter()
+                .map(|link| (link.package, link.below.as_str(), None)),
+        )
+        .collect();
+    if let Some(context) = texture_conflict(&claims) {
+        return Err(TaskFailure {
+            code: Code::SharedTextureConflict,
+            context,
+        });
+    }
     // The winning claimant's package in canonical order, `face` first.
     let winner = ModelPackage::first_claimed(|package| {
         copies.iter().any(|copy| copy.package == package)
@@ -384,38 +355,6 @@ fn resolve_path(
     })
     .expect("the caller resolves a path a copy holds");
     let winner_copy = copies.iter().find(|copy| copy.package == winner);
-    // A copy conflicts with the winner on different bytes, and with a winner link always; a
-    // link conflicts only against a winner file — two links at one path stand for the one
-    // `Common/` file the path names.
-    let conflict = copies.iter().any(|copy| {
-        copy.package != winner && winner_copy.is_none_or(|winner| copy.bytes != winner.bytes)
-    }) || (winner_copy.is_some() && links.iter().any(|link| link.package != winner));
-    if conflict {
-        // Every package claiming the path is named, the winner's included: each conflicts
-        // with another claimant's as much as the winner does with the losers'.
-        let packages = ModelPackage::ALL
-            .into_iter()
-            .filter(|package| {
-                copies.iter().any(|copy| copy.package == *package)
-                    || links.iter().any(|link| link.package == *package)
-            })
-            .map(ModelPackage::name)
-            .collect::<Vec<_>>()
-            .join(",");
-        let texture = winner_copy
-            .map(|copy| copy.below.clone())
-            .or_else(|| {
-                links
-                    .iter()
-                    .find(|link| link.package == winner)
-                    .map(|link| link.below.clone())
-            })
-            .expect("the winning package has a claimant");
-        return Err(TaskFailure {
-            code: Code::SharedTextureConflict,
-            context: vec![("texture", texture), ("packages", packages)],
-        });
-    }
     Ok(winner_copy.map(|_| {
         copies
             .iter()
@@ -444,7 +383,6 @@ pub(super) fn common_textures(
     environment_map: bool,
     ctx: &CompileContext,
     files: &mut TaskFiles,
-    findings: &mut Vec<Finding>,
 ) -> Result<Vec<(String, Vec<u8>)>, TaskFailure> {
     let mut converted = Vec::with_capacity(textures.len());
     for file in textures {
@@ -461,7 +399,7 @@ pub(super) fn common_textures(
             ctx.templates.environment_map().to_vec(),
         ));
     }
-    complete_kit_variants(&mut converted, kits, ctx.version.engine(), findings);
+    complete_kit_variants(&mut converted, kits, ctx.version.engine());
     Ok(converted)
 }
 
@@ -1294,10 +1232,9 @@ mod tests {
             ]
         };
         // On PES 18-21 the fallback, the lowest variant, is written once under the
-        // reference, `kit_variant_missing` naming the kit numbers the set lacks.
+        // reference; `kit_variant_missing` is validation's, tested in `kit_variants`.
         let mut textures = set();
-        let mut findings = Vec::new();
-        complete_kit_variants(&mut textures, &[1, 2, 3], Engine::Fox, &mut findings);
+        complete_kit_variants(&mut textures, &[1, 2, 3], Engine::Fox);
         assert_eq!(
             textures,
             [
@@ -1306,21 +1243,9 @@ mod tests {
                 ("kitN/armor_bsm".to_owned(), b"one".to_vec()),
             ]
         );
-        assert_eq!(
-            findings,
-            [(
-                Code::KitVariantMissing,
-                vec![
-                    ("texture", "kitN/armor_bsm".to_owned()),
-                    ("kit", "3".to_owned()),
-                    ("copied", "kit1/armor_bsm".to_owned()),
-                ]
-            )]
-        );
         // On PES 15-17 the copy goes into the missing number's folder.
         let mut textures = set();
-        let mut findings = Vec::new();
-        complete_kit_variants(&mut textures, &[1, 2, 3], Engine::PreFox, &mut findings);
+        complete_kit_variants(&mut textures, &[1, 2, 3], Engine::PreFox);
         assert_eq!(
             textures,
             [
@@ -1329,25 +1254,12 @@ mod tests {
                 ("kit3/armor_bsm".to_owned(), b"one".to_vec()),
             ]
         );
-        assert_eq!(
-            findings,
-            [(
-                Code::KitVariantMissing,
-                vec![
-                    ("texture", "kitN/armor_bsm".to_owned()),
-                    ("kit", "3".to_owned()),
-                    ("copied", "kit1/armor_bsm".to_owned()),
-                ]
-            )]
-        );
-        // The `kitF` member serves and is never emitted: `kitN/a` holds its bytes, no
-        // finding.
+        // The `kitF` member serves and is never emitted: `kitN/a` holds its bytes.
         let mut textures = vec![
             ("kit1/a".to_owned(), b"one".to_vec()),
             ("kitF/a".to_owned(), b"fallback".to_vec()),
         ];
-        let mut findings = Vec::new();
-        complete_kit_variants(&mut textures, &[1, 2], Engine::Fox, &mut findings);
+        complete_kit_variants(&mut textures, &[1, 2], Engine::Fox);
         assert_eq!(
             textures,
             [
@@ -1355,7 +1267,6 @@ mod tests {
                 ("kitN/a".to_owned(), b"fallback".to_vec()),
             ]
         );
-        assert!(findings.is_empty(), "{findings:?}");
     }
 
     #[test]
@@ -1367,8 +1278,7 @@ mod tests {
             ("kit1/b".to_owned(), b"other".to_vec()),
             ("kit2/a".to_owned(), b"two".to_vec()),
         ];
-        let mut findings = Vec::new();
-        complete_kit_variants(&mut textures, &[1, 2, 3], Engine::Fox, &mut findings);
+        complete_kit_variants(&mut textures, &[1, 2, 3], Engine::Fox);
         assert_eq!(
             textures,
             [
@@ -1377,35 +1287,6 @@ mod tests {
                 ("kit2/a".to_owned(), b"two".to_vec()),
                 ("kitN/a".to_owned(), b"one".to_vec()),
                 ("kitN/b".to_owned(), b"other".to_vec()),
-            ]
-        );
-        assert_eq!(
-            findings,
-            [
-                (
-                    Code::KitVariantMissing,
-                    vec![
-                        ("texture", "kitN/a".to_owned()),
-                        ("kit", "3".to_owned()),
-                        ("copied", "kit1/a".to_owned()),
-                    ]
-                ),
-                (
-                    Code::KitVariantMissing,
-                    vec![
-                        ("texture", "kitN/b".to_owned()),
-                        ("kit", "2".to_owned()),
-                        ("copied", "kit1/b".to_owned()),
-                    ]
-                ),
-                (
-                    Code::KitVariantMissing,
-                    vec![
-                        ("texture", "kitN/b".to_owned()),
-                        ("kit", "3".to_owned()),
-                        ("copied", "kit1/b".to_owned()),
-                    ]
-                ),
             ]
         );
     }
@@ -1419,8 +1300,7 @@ mod tests {
             ("z_kitF".to_owned(), b"two".to_vec()),
             ("plain".to_owned(), b"kept".to_vec()),
         ];
-        let mut findings = Vec::new();
-        complete_kit_variants(&mut textures, &[1, 2], Engine::Fox, &mut findings);
+        complete_kit_variants(&mut textures, &[1, 2], Engine::Fox);
         assert_eq!(
             textures,
             [
@@ -1429,7 +1309,6 @@ mod tests {
                 ("z_kitN".to_owned(), b"two".to_vec()),
             ]
         );
-        assert!(findings.is_empty(), "{findings:?}");
     }
 
     #[test]
@@ -1478,16 +1357,8 @@ mod tests {
             let fail = |failure: TaskFailure| panic!("{:?}", failure.code);
             let own = folder_textures(&player, &[], 792, &ctx, &mut files(), &mut findings)
                 .unwrap_or_else(fail);
-            let common = common_textures(
-                &folder,
-                &textures,
-                &[],
-                false,
-                &ctx,
-                &mut files(),
-                &mut findings,
-            )
-            .unwrap_or_else(fail);
+            let common = common_textures(&folder, &textures, &[], false, &ctx, &mut files())
+                .unwrap_or_else(fail);
             (own.len(), common.len(), findings)
         };
         assert_eq!(run_both(), (2, 2, Vec::new()), "premise: both convert both");

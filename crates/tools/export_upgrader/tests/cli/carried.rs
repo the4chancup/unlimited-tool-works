@@ -122,7 +122,7 @@ fn two_portraits_of_one_slot_keep_the_first_and_report_the_second() {
     assert_eq!(run.exit_code(), 1, "{}", run.stdout());
     let stdout = run.stdout();
     assert!(
-        stdout.contains("- co Kits: Error unmigrated_content at Portraits/player_XXX05.dds (reason=portrait_taken, other=Portraits/player_71405.dds)"),
+        stdout.contains("- co Kits: Error unmigrated_content at Portraits/player_XXX05.dds (reason=portrait_taken, other=Portraits/player_71405.dds): export skipped"),
         "{stdout}"
     );
     // The second file alone: the first keeps the slot.
@@ -962,7 +962,7 @@ fn an_export_with_no_logo_upgraded_as_full_writes_nothing_and_as_midcup_is_writt
     let stdout = run.stdout();
     assert_eq!(run.exit_code(), 1, "{stdout}");
     assert!(
-        stdout.contains("- co Full - Spring: Error logo_missing\n"),
+        stdout.contains("- co Full - Spring: Error logo_missing: export skipped\n"),
         "{stdout}"
     );
     assert!(stdout.contains("migration_not_clean"), "{stdout}");
@@ -1179,7 +1179,7 @@ fn a_face_xml_in_a_subfolder_fails_the_strict_output_check() {
     let stdout = run.stdout();
     assert!(
         stdout.contains(
-            "- co Full Spring: Error file_type_disallowed at Players/05 - Bob (file=alt/face.xml)"
+            "- co Full Spring: Error file_type_disallowed at Players/05 - Bob (file=alt/face.xml, case=place): export skipped"
         ),
         "{stdout}"
     );
@@ -1330,14 +1330,14 @@ fn a_dds_beside_an_ftex_of_one_stem_is_resolved_by_use() {
     );
     assert!(!sandbox.path("co Full Spring/Common/shiny.ftex").exists());
     assert!(
-        stdout.contains("- co Spring: Warning texture_duplicate_dropped at Common/shiny.ftex (kept=Common/shiny.dds)"),
+        stdout.contains("- co Spring: Warning texture_duplicate_dropped at Common/shiny.ftex (kept=Common/shiny.dds): file left out"),
         "{stdout}"
     );
     // A `dummy_` stem counts as unused: both files are leftovers.
     for name in ["dummy_srm.dds", "dummy_srm.ftex"] {
         assert!(
             stdout.contains(&format!(
-                "- co Spring: Warning leftover_dropped at Common/{name}\n"
+                "- co Spring: Warning leftover_dropped at Common/{name}: file left out\n"
             )),
             "{name}: {stdout}"
         );

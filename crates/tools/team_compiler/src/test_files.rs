@@ -189,25 +189,24 @@ mod tests {
 
     #[test]
     fn each_default_export_compiles_with_only_its_own_findings() {
-        let team = [
-            "Info export_identified (team=/co/, id=714)",
+        let identified = "Info export_identified (team=/co/, id=714)";
+        let midcup = [identified, "Info team_colors_missing ()"];
+        // A `Full` export's default kit folder holds only its layout marker, so it compiles
+        // an empty `p1` and `g1` as a kit-less one does; a kit texture would add lines of its own.
+        let full = [
+            identified,
+            "Warning kit_colors_missing at Kits/p1 ()",
+            "Warning kit_colors_missing at Kits/g1 ()",
             "Info team_colors_missing ()",
-        ];
-        // A `Full` export holding no kit compiles an empty `p1` and `g1`: the default holds
-        // none, since a kit would add lines of its own to every test's output.
-        let empty_kits = [
             "Info kit_config_generated at Kits/p1 ()",
             "Info kit_placeholder at Kits/p1 ()",
             "Info kit_config_generated at Kits/g1 ()",
             "Info kit_placeholder at Kits/g1 ()",
-            "Warning kit_colors_missing at Kits/p1 ()",
-            "Warning kit_colors_missing at Kits/g1 ()",
         ];
-        let full: Vec<&str> = team.iter().chain(&empty_kits).copied().collect();
         let referees = ["Info export_identified (team=referees)"];
         for version in [PesVersion::Pes17, PesVersion::Pes21] {
             let cases: [(&str, &[&str]); 3] = [
-                ("co Midcup Spring", &team),
+                ("co Midcup Spring", &midcup),
                 ("co Full Spring", &full),
                 ("refs Cup", &referees),
             ];

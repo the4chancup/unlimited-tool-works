@@ -77,8 +77,8 @@ pub use strip::{StripCount, StripPart, counts, show_strip};
 pub use text_box::{number_box, number_box_look, text_box, text_box_border};
 pub use toolbar::{consume_ctrl, toolbar, toolbar_framed, toolbar_separator};
 pub use wheel::{
-    cycle_choice, number_arrows, number_wheel_steps, set_inverted, step_choice, step_number,
-    wheel_steps,
+    RUN_PAUSE, cycle_choice, number_arrows, number_wheel_steps, set_inverted, step_choice,
+    step_number, wheel_stepped, wheel_steps,
 };
 pub use window::show_window;
 

@@ -360,7 +360,9 @@ The commands:
 
   Each violation is one finding line, `aatf_violation`, at the violation's severity:
   - the team;
-  - the player's id for a player's violation;
+  - the player for a player's violation, as the window's rows head him (`player=71802 - 10 - Bob`, his id,
+    shirt number and name); for a roster slot holding another player than its own, the one who belongs there too
+    when he is in the team (`expected`);
   - the rule named in words (`rule=Fielded position`);
   - and what is wrong, the sentence the window's AATF rows print (`problem=Attacking Prowess
     82, over the 77 the rules allow`; `aatf_rules.md` "Hints at a valid value").
@@ -418,7 +420,7 @@ something says so with its own code.
 | `team_exported` | Info | `export-toml` wrote one team's file (`team`, `path`) | informational; goes on |
 | `import_key_not_in_version` | Warning | `import-toml`: in a team file of another version, a key the save's version does not store, an edit flag only when set (one set to false is dropped with no note); dropped (`path`) | warns and goes on |
 | `import_value_not_encodable` | Warning | `import-toml`: a value the save's version cannot store (an instruction it lacks); written as off (`path`, `label`) | warns and goes on |
-| `import_value_capped` | Warning | `import-toml`: in a team file of another version, a face type above the save's version's cap, a motion above its last, or a skin colour it lacks; written as `to` (`path`, `from`, `to`) | warns and goes on |
+| `import_value_capped` | Warning | `import-toml`: a shirt number above the save's version's highest, or, in a team file of another version, a face type above its cap, a motion above its last, or a skin colour it lacks; written as `to` (`path`, `from`, `to`) | warns and goes on |
 | `import_slot_empty` | Warning | `import-toml`: a `[players.NN]` whose roster slot is empty; skipped (`slot`) | warns and goes on |
 | `import_text_cropped` | Warning | `import-toml`: a name or shirt name longer than the save's field; cut to it at whole characters and colour codes (`path`; `cropped`, the cut text as the game shows it, colour codes left out) | warns and goes on |
 | `patch_team_applied` | Info | `apply-patch`: the save holds the team and at least one of its patch players was written (`team`); a team whose players the save all lacks is not listed | informational; goes on |
@@ -434,7 +436,7 @@ something says so with its own code.
 | `teams_list_written` | Info | `export-teams-list`: the merged list was written (`path`) | informational; goes on |
 | `teams_list_not_written` | Info | `export-teams-list` without `--yes`: the summary only, the file untouched (`path`) | nothing is written |
 | `teams_list_read_only` | Error | `export-teams-list --yes`: the file could not be written into the data folder, because none is chosen yet or it cannot be written to (`path`, `error`) | nothing is written; exit 1 |
-| `aatf_violation` | the violation's (Error or Warning) | `check-aatf`: one rule the team breaks under the ruleset (`team`; `player` for a player's violation; `rule`, the rule's name in words; `problem`, what is wrong) | printed; an error-severity violation makes the exit code 1 |
+| `aatf_violation` | the violation's (Error or Warning) | `check-aatf`: one rule the team breaks under the ruleset (`team`; `player` for a player's violation; `expected`, the team's player who belongs in a roster slot holding another; `rule`, the rule's name in words; `problem`, what is wrong) | printed; an error-severity violation makes the exit code 1 |
 | `aatf_check_failed` | Error | `check-aatf`: the ruleset's check itself failed on the team, so the team has no result (`team`, `error`) | the other teams are still checked; exit 1 |
 | `aatf_ruleset_gone` | Warning | `check-aatf` without `--rules`: the `aatf_ruleset` setting names a ruleset that is gone from the data folder or no longer loads (`ruleset`, `used`) | the first embedded ruleset, which the line names, is checked instead |
 
@@ -499,12 +501,13 @@ SE-TOML-04 GIVEN a Team TOML whose only content is [team] id, [players.03] name 
                 is set since his name changed, and every other byte of the payload, the
                 player's other appearance fields included, is unchanged
 SE-TOML-05 GIVEN a Team TOML, exported from the PES 21 fixture save, of a team both fixture
-                saves hold, one of whose players has a goal celebration above PES 18's top
+                saves hold, one of whose players has a goal celebration and a shirt number
+                above PES 18's top
            WHEN it is imported into the PES 18 fixture save
-           THEN the --out save holds the team as converted for PES 18 (that celebration
-                written at the top) with every other byte unchanged, each converted or dropped
-                value is printed as a note line (an edit flag PES 18 lacks, set to false, is
-                dropped with none), and the exit code is 0
+           THEN the --out save holds the team as converted for PES 18 (both written at the
+                top) with every other byte unchanged, each converted or dropped value is
+                printed as a note line (an edit flag PES 18 lacks, set to false, is dropped
+                with none), and the exit code is 0
 SE-TOML-06 GIVEN a Team TOML with a player name longer than the target version's name field
            WHEN it is imported
            THEN it exits 0, --out holds the name cut to the field at whole characters and

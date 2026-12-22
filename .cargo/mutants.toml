@@ -569,7 +569,7 @@ exclude_re = [
     "export_grid/src/cells\\.rs:\\d+:\\d+: replace < with <= in size_fill",
     # export_grid: `tile`'s `2.0 * TILE_GAP` -> `2.0 + TILE_GAP` is the same while the gap is 2.
     # Re-check if `TILE_GAP` changes.
-    "export_grid/src/detail\\.rs:974:47: replace \\* with \\+",
+    "export_grid/src/detail\\.rs:979:47: replace \\* with \\+",
     # export_grid: `buttons_height`'s `max` returns the theme's interact height (18) for the
     # text's height plus 2, plus 3 (`* -> +`), minus 2 (`+ -> -`) or plus 2 (`* -> /`): the
     # theme's button padding is 1 (`studio_core::theme`). Re-check if the theme's spacing changes.

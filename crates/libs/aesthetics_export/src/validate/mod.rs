@@ -5,6 +5,7 @@
 //! join through `ValidationReport::with_content_findings`, which runs the
 //! same body with them.
 
+mod closest;
 mod folders;
 mod issues;
 mod kits;
@@ -211,10 +212,21 @@ impl ParsedAestheticsExport {
         // can lack its tag; one with no team name has `team_name_unknown`
         // alone.
         if draft.team_name.is_some() && draft.coverage.is_none() {
+            let name = &draft.export_display_name;
             issues.push(issue(
                 "export_tag_missing",
                 IssueScope::Export,
-                vec![("name", draft.export_display_name.clone())],
+                vec![
+                    ("name", name.clone()),
+                    (
+                        "full",
+                        crate::parse::tagged_name(name, crate::ExportCoverage::Full),
+                    ),
+                    (
+                        "midcup",
+                        crate::parse::tagged_name(name, crate::ExportCoverage::Midcup),
+                    ),
+                ],
                 Disposition::DropExport,
             ));
         }
@@ -239,16 +251,20 @@ impl ParsedAestheticsExport {
             ));
         } else if draft.kind() == ExportKind::Team
             && draft.coverage == Some(crate::ExportCoverage::Full)
-            && !draft.root_files.iter().any(root::is_logo_candidate)
         {
-            // A `Midcup` export keeps the installed logo, and a referee export's logo
-            // reaches no output. A logo file that is there but refused has its own finding.
-            issues.push(issue(
-                "logo_missing",
-                IssueScope::Export,
-                vec![],
-                Disposition::Keep,
-            ));
+            // A `Midcup` export keeps the installed logo and kits, and a referee export needs
+            // neither. A logo file or a kit folder that is there but refused has its own finding.
+            for (code, missing) in [
+                (
+                    "logo_missing",
+                    !draft.root_files.iter().any(root::is_logo_candidate),
+                ),
+                ("kits_folder_missing", draft.kits.is_empty()),
+            ] {
+                if missing {
+                    issues.push(issue(code, IssueScope::Export, vec![], Disposition::Keep));
+                }
+            }
         }
 
         // The roster: authoritative lines, or the folder names' numbers.
@@ -356,6 +372,7 @@ impl ParsedAestheticsExport {
             kit.colors = kit.colors.take().filter(file_kept);
         }
         root.team_colors = root.team_colors.filter(file_kept);
+        root.referee_marker = root.referee_marker.filter(file_kept);
         portraits.retain(|_, file| file_kept(file));
         let logo = logo.filter(|logo| {
             file_kept(&logo.main.file)

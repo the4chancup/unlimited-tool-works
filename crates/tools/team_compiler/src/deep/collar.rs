@@ -10,17 +10,13 @@ use pes_version::PesVersion;
 use super::model::ModelKind;
 use super::{Checked, ContentPass, file_outcome};
 use crate::messages::Code;
-use crate::paths::REFEREE_MARKER_COLLAR;
 use crate::reader::ContentSource;
 
 /// Why a collar file's name gives no stock collar to replace.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Refusal {
-    /// The ID is one of the suite's own collars, held by `claimant`.
-    Reserved {
-        /// Who holds it: `FPC` or `referees`.
-        claimant: &'static str,
-    },
+    /// The ID is the suite's own collar, the FPC's.
+    Reserved,
     /// The name is no `collar_<ID>`, or the ID is no stock collar of the version that a kit
     /// config can name.
     Invalid,
@@ -75,10 +71,10 @@ pub(super) fn collar_findings(
     let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
     match replaced_collar(stem, version) {
         Ok(_) => {}
-        Err(Refusal::Reserved { claimant }) => {
+        Err(Refusal::Reserved) => {
             return refused(
                 Code::CollarIdConflict,
-                vec![("file", name.to_owned()), ("claimant", claimant.to_owned())],
+                vec![("file", name.to_owned()), ("claimant", "FPC".to_owned())],
             );
         }
         Err(Refusal::Invalid) => {
@@ -100,17 +96,12 @@ pub(super) fn collar_findings(
 }
 
 /// The stock collar the collar file of stem `stem` replaces on `version`, or why it replaces
-/// none. The suite's own collars are checked before the version's stock set, so a file named
-/// for one is a conflict on every version, even one whose stock set ends below it.
+/// none. The suite's own collar is checked before the version's stock set, so a file named
+/// for it is a conflict on every version, even one whose stock set ends below it.
 fn replaced_collar(stem: &str, version: PesVersion) -> Result<u8, Refusal> {
     let id = named_id(stem).ok_or(Refusal::Invalid)?;
     if id == fpc::kit_values().collar {
-        return Err(Refusal::Reserved { claimant: "FPC" });
-    }
-    if id == REFEREE_MARKER_COLLAR {
-        return Err(Refusal::Reserved {
-            claimant: "referees",
-        });
+        return Err(Refusal::Reserved);
     }
     if (1..=last_stock_collar(version)).contains(&id) {
         Ok(id)
@@ -186,17 +177,12 @@ mod tests {
     }
 
     #[test]
-    fn the_suite_s_collars_are_a_conflict_on_every_version() {
+    fn the_suite_s_collar_is_a_conflict_on_every_version() {
         for version in PesVersion::ALL {
-            for (stem, claimant) in [
-                ("collar_105", "FPC"),
-                ("collar_0105", "FPC"),
-                ("collar_77", "referees"),
-                ("COLLAR_077", "referees"),
-            ] {
+            for stem in ["collar_105", "collar_0105"] {
                 assert_eq!(
                     replaced_collar(stem, version),
-                    Err(Refusal::Reserved { claimant }),
+                    Err(Refusal::Reserved),
                     "{stem} on {version:?}"
                 );
             }
@@ -220,7 +206,9 @@ mod tests {
             let top = if last == 105 { 104 } else { last };
             assert_eq!(collar(u32::from(top)), Ok(top), "{version:?}");
             assert_eq!(collar(1), Ok(1), "{version:?}");
-            for refused in [0, u32::from(last) + 1, 901] {
+            // 77 is a stock collar like any other; 255, the marker's, is past them all.
+            assert_eq!(collar(77), Ok(77), "{version:?}");
+            for refused in [0, u32::from(last) + 1, 255, 901] {
                 assert_eq!(
                     collar(refused),
                     Err(Refusal::Invalid),
@@ -243,7 +231,6 @@ mod tests {
             temp.path(),
             &[
                 ("Collars/collar_105.fmdl", far_boots()),
-                ("Collars/collar_77.fmdl", far_boots()),
                 ("Collars/neck.fmdl", far_boots()),
                 ("Collars/neck.glb", b"not a model".to_vec()),
                 ("Collars/collar_12.fmdl", b"not a model".to_vec()),
@@ -323,11 +310,6 @@ mod tests {
                     1,
                     Disposition::Keep,
                     false,
-                ),
-                finding(
-                    "collar_77.fmdl",
-                    "collar_id_conflict",
-                    vec![named("collar_77.fmdl"), ("claimant", "referees".to_owned())],
                 ),
                 finding("neck.fmdl", "collar_id_invalid", vec![named("neck.fmdl")]),
                 finding("neck.glb", "collar_id_invalid", vec![named("neck.glb")]),

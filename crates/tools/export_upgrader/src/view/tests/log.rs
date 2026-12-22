@@ -15,7 +15,7 @@ use super::{
     press, read_directly, read_to_end, reads, release, released_run, replace_save, rest,
     tick_until_done, wear, window_on,
 };
-use crate::test_support::complete_old;
+use crate::test_support::complete_old_with_a_face;
 
 /// A node's bounds as an `egui::Rect`, when it has them.
 fn node_rect(node: &accesskit::Node) -> Option<egui::Rect> {
@@ -455,8 +455,9 @@ fn copy_messages_puts_the_export_s_lines_on_the_clipboard() {
         .map(|line| line.text())
         .collect();
     assert!(
-        own.iter().any(|text| text.contains("unmigrated_content")),
-        "premise: the Note's Error is one of the export's lines: {own:?}"
+        own.iter()
+            .any(|text| text.contains("unmigrated_content") && text.ends_with(": export skipped")),
+        "the Note's Error, one of the export's lines, says what the run's own will: {own:?}"
     );
     assert_eq!(copied, own.join("\n"), "the export's log lines");
 
@@ -471,7 +472,7 @@ fn copy_messages_puts_the_export_s_lines_on_the_clipboard() {
     );
     fs::remove_dir_all(clean.join("Other")).unwrap();
     fs::write(clean.join("co Note.txt"), "Team: /co/\r\n").unwrap();
-    complete_old(&clean);
+    complete_old_with_a_face(&clean);
     game_save(&w.documents, PesVersion::Pes21, None);
     draw_empty(&mut w);
     read_to_end(&mut w);

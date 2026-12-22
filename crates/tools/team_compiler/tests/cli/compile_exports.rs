@@ -199,13 +199,13 @@ fn a_kit_holding_only_a_back_texture_gets_the_placeholder_main_texture() {
         findings_of(&run.messages(), "co Full Back"),
         [
             "Info export_identified [Keep] (team=/co/, id=714)",
+            "Warning kit_colors_missing [Keep] at Kits/p4 ()",
+            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
             "Info team_colors_missing [Keep] ()",
             "Info kit_config_generated [Keep] at Kits/p4 ()",
             "Info kit_placeholder [Keep] at Kits/p4 ()",
             "Info kit_config_generated [Keep] at Kits/g1 ()",
             "Info kit_placeholder [Keep] at Kits/g1 ()",
-            "Warning kit_colors_missing [Keep] at Kits/p4 ()",
-            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
         ]
     );
     assert_eq!(
@@ -585,7 +585,7 @@ fn pass_through_keeps_a_portrait_whose_side_is_not_a_power_of_two() {
     assert_eq!(
         findings_of(&run.messages(), "co Midcup Odd"),
         [
-            &odd_portrait_findings("Keep")[..],
+            &odd_portrait_findings("PassedThrough")[..],
             &[TEAM_COLORS_MISSING.to_owned()]
         ]
         .concat()
@@ -1026,15 +1026,27 @@ fn each_kit_s_menu_colors_come_from_its_colors_txt_its_texture_or_the_missing_pa
         b"#0a1b2c\n#d4e5f6\n",
     );
     sandbox.write(&format!("{export}/Kits/p2/kit.dds"), &tracer_kit());
-    fs::create_dir_all(sandbox.root.join(format!("{export}/Kits/p3"))).unwrap();
+    // One color is too few, with no texture to take the other from.
+    sandbox.write(&format!("{export}/Kits/p3/colors.txt"), b"#0a1b2c\n");
     sandbox.complete(export);
 
+    let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
+    assert_eq!(
+        findings_of(&check.messages(), "co Full Colors"),
+        [
+            "Info export_identified [Keep] (team=/co/, id=714)",
+            "Warning kit_colors_missing [Keep] at Kits/p3 ()",
+            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
+        ]
+    );
     assert_eq!(
         findings_of(&run.messages(), "co Full Colors"),
         [
             "Info export_identified [Keep] (team=/co/, id=714)",
+            "Warning kit_colors_missing [Keep] at Kits/p3 ()",
+            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
             "Info kit_config_generated [Keep] at Kits/p1 ()",
             "Info kit_config_generated [Keep] at Kits/p2 ()",
             "Info kit_config_generated [Keep] at Kits/p3 ()",
@@ -1042,8 +1054,6 @@ fn each_kit_s_menu_colors_come_from_its_colors_txt_its_texture_or_the_missing_pa
             "Info kit_config_generated [Keep] at Kits/g1 ()",
             "Info kit_placeholder [Keep] at Kits/g1 ()",
             "Info kit_colors_derived [Keep] at Kits/p2 ()",
-            "Warning kit_colors_missing [Keep] at Kits/p3 ()",
-            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
         ]
     );
     assert_eq!(run.exit_code(), 0);
@@ -1151,7 +1161,7 @@ fn an_all_kit_texture_that_does_not_decode_drops_each_kit_inheriting_it_and_not_
     assert_eq!(
         findings_of(&run.messages(), "co Midcup Shared"),
         [
-            "Error texture_type_mismatch [DropFolder] at Kits/p2 (file=Kits/all/kit.dds)",
+            "Error texture_type_mismatch [DropFolder] at Kits/p2 (file=Kits/all/kit.dds, format=png)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
         ]
@@ -1179,12 +1189,12 @@ fn a_kit_colors_txt_with_one_valid_color_reports_its_bad_line_and_derives_both_c
         [
             "Warning color_entry_invalid [Keep] at Kits/p1/colors.txt (line=2, reason=not one color)",
             "Info export_identified [Keep] (team=/co/, id=714)",
+            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
             "Info team_colors_missing [Keep] ()",
             "Info kit_config_generated [Keep] at Kits/p1 ()",
             "Info kit_config_generated [Keep] at Kits/g1 ()",
             "Info kit_placeholder [Keep] at Kits/g1 ()",
             "Info kit_colors_derived [Keep] at Kits/p1 ()",
-            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
         ]
     );
     assert_eq!(run.exit_code(), 0);
@@ -1781,21 +1791,26 @@ fn a_full_export_without_kits_compiles_an_empty_p1_and_g1() {
         &format!("exports/co Full Players/{CLEAN_PLAYER}"),
         &clean_model(),
     );
-    sandbox.complete("exports/co Full Players");
+    sandbox.complete_for(
+        "exports/co Full Players",
+        PesVersion::Pes21,
+        &[Requirement::Kits],
+    );
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
     assert_eq!(
         findings_of(&run.messages(), "co Full Players"),
         [
+            "Warning kits_folder_missing [Keep] ()",
             "Info export_identified [Keep] (team=/co/, id=714)",
+            "Warning kit_colors_missing [Keep] at Kits/p1 ()",
+            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
             "Info team_colors_missing [Keep] ()",
             "Info kit_config_generated [Keep] at Kits/p1 ()",
             "Info kit_placeholder [Keep] at Kits/p1 ()",
             "Info kit_config_generated [Keep] at Kits/g1 ()",
             "Info kit_placeholder [Keep] at Kits/g1 ()",
-            "Warning kit_colors_missing [Keep] at Kits/p1 ()",
-            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
         ]
     );
     assert_eq!(run.exit_code(), 0);
@@ -1934,6 +1949,7 @@ fn an_fpc_on_player_writes_the_fpc_values_into_every_kit_config() {
         findings_of(&run.messages(), "co Full Fpc"),
         [
             "Info export_identified [Keep] (team=/co/, id=714)",
+            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
             "Info team_colors_missing [Keep] ()",
             "Info kit_config_generated [Keep] at Kits/p2 ()",
             "Info kit_config_generated [Keep] at Kits/g1 ()",
@@ -1941,7 +1957,6 @@ fn an_fpc_on_player_writes_the_fpc_values_into_every_kit_config() {
             "Info kit_config_fpc_adjusted [Keep] at Kits/p1 ()",
             "Info kit_colors_derived [Keep] at Kits/p1 ()",
             "Info kit_colors_derived [Keep] at Kits/p2 ()",
-            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
         ]
     );
     assert_eq!(run.exit_code(), 0);
@@ -2009,42 +2024,26 @@ fn without_fpc_on_supplied_kit_configs_are_emitted_as_they_are() {
     );
 }
 
-// TC-REF-07
+// TC-KIT-27
 #[test]
-fn a_kit_or_a_collar_file_taking_the_referees_collar_77_is_left_out() {
-    let sandbox = Sandbox::new("kit_collar_reserved");
-    let export = "exports/co Midcup Collars";
+fn a_full_export_whose_one_player_kit_config_is_invalid_compiles_with_an_empty_one() {
+    let sandbox = Sandbox::new("kit_config_invalid_full");
+    let export = "exports/co Full Invalid";
     sandbox.write(&format!("{export}/{CLEAN_PLAYER}"), &clean_model());
-    sandbox.write(&format!("{export}/Collars/collar_77.fmdl"), &clean_model());
-    let configs: [(&str, &[u8]); 2] = [
-        ("p1", b"[shirt]\ncollar = 77\n"),
-        ("p2", b"[shirt]\nwinter_collar = 77\n"),
-    ];
-    for (slot, config) in configs {
-        sandbox.write(&format!("{export}/Kits/{slot}/kit.dds"), &tracer_kit());
-        sandbox.write(&format!("{export}/Kits/{slot}/config.toml"), config);
-    }
+    sandbox.write(&format!("{export}/Kits/p1/kit.dds"), &tracer_kit());
+    sandbox.write(&format!("{export}/Kits/p1/config.toml"), b"shirt = 144\n");
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
-    let lines = run.messages();
-    let findings = findings_of(&lines, "co Midcup Collars");
-    for reserved in [
-        "Error collar_id_conflict [DropFile] at Collars/collar_77.fmdl (file=collar_77.fmdl, claimant=referees)",
-        "Error kit_collar_reserved [DropFolder] at Kits/p1 (field=collar)",
-        "Error kit_collar_reserved [DropFolder] at Kits/p2 (field=winter_collar)",
-    ] {
-        assert!(findings.contains(&reserved), "{lines:#?}");
-    }
     assert_eq!(run.exit_code(), 1);
-    // The player commits, the dropped collar file leaving nothing for the export to be refused
-    // over; neither kit's config nor its texture goes in.
-    assert_eq!(compiled_players(&sandbox), [71403]);
-    assert_eq!(compiled_kits(&sandbox), Vec::<String>::new());
+    let lines = run.messages();
+    let placeholder = "co Full Invalid: Info kit_placeholder [Keep] at Kits/p1 ()";
+    assert!(lines.iter().any(|line| line == placeholder), "{lines:#?}");
+    let invalid = "co Full Invalid: Error kit_config_invalid [DropFolder] at Kits/p1 \
+                   (file=config.toml, error=invalid value for shirt: 144)";
+    assert!(lines.iter().any(|line| line == invalid), "{lines:#?}");
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
-    for ordinal in ["1st", "2nd"] {
-        assert!(!entries.contains_key(&config_path(ordinal)), "{ordinal}");
-    }
+    assert!(entries.contains_key(&config_path("1st")));
 }
 
 // TC-KIT-17
@@ -2349,11 +2348,11 @@ fn a_zip_export_is_compiled_as_the_team_its_name_starts_with() {
         [
             "co Full Spring 2026.zip: Info fmdl_weights_not_normalized [Keep] at Players/05 - The Chad Stormworks Player (file=fcl_hair.fmdl, count=1662)",
             "co Full Spring 2026.zip: Info export_identified [Keep] (team=/co/, id=714)",
+            "co Full Spring 2026.zip: Warning kit_colors_missing [Keep] at Kits/p1 ()",
             "co Full Spring 2026.zip: Info team_colors_missing [Keep] ()",
             // A full export with no player kit compiles an empty `p1/`.
             "co Full Spring 2026.zip: Info kit_config_generated [Keep] at Kits/p1 ()",
             "co Full Spring 2026.zip: Info kit_placeholder [Keep] at Kits/p1 ()",
-            "co Full Spring 2026.zip: Warning kit_colors_missing [Keep] at Kits/p1 ()",
             "co Full Spring 2026.zip: Info kit_colors_derived [Keep] at Kits/g1 ()",
         ],
     );
@@ -2790,9 +2789,11 @@ fn two_exports_of_one_team_are_both_skipped_naming_each_other_and_the_other_team
     let validated = [
         "a Midcup Home: Info export_identified [Keep] (team=/a/, id=702)".to_owned(),
         "co Full A: Info export_identified [Keep] (team=/co/, id=714)".to_owned(),
+        "co Full A: Warning kit_colors_missing [Keep] at Kits/p1 ()".to_owned(),
         format!("co Full A: {CO_DUPLICATE}"),
         "co Full B.zip: Info fmdl_weights_not_normalized [Keep] at Players/05 - The Chad Stormworks Player (file=fcl_hair.fmdl, count=1662)".to_owned(),
         "co Full B.zip: Info export_identified [Keep] (team=/co/, id=714)".to_owned(),
+        "co Full B.zip: Warning kit_colors_missing [Keep] at Kits/p1 ()".to_owned(),
         format!("co Full B.zip: {CO_DUPLICATE}"),
     ];
 

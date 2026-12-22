@@ -59,7 +59,7 @@ fn a_run_holding_no_patch_moves_an_earlier_one_aside_to_bak() {
 // (`spec/team_compiler/pipeline.md` "Output"): a patch whose every entry held
 // only a task-gated ID whose task failed emits no entry either, so the
 // previous CPK and the previous patch stay, no `.bak` turning over.
-// TC-SAV-22
+// TC-SAV-22, ST-CLI-03
 #[test]
 fn a_patch_that_settles_to_nothing_leaves_the_previous_cpk_and_patch_alone() {
     let sandbox = Sandbox::new("patch_settles_nothing");
@@ -87,8 +87,8 @@ fn a_patch_that_settles_to_nothing_leaves_the_previous_cpk_and_patch_alone() {
     for expected in [
         "co Midcup Settle: Error settings_toml_invalid [DropFile] at \
             Players/05 - A/settings.toml (file=settings.toml, error=name: expected true or a string)",
-        "co Midcup Settle: Error skl_merge_conflict [DropFolder] at \
-            Players/05 - A (skeleton=differs)",
+        "co Midcup Settle: Error skl_merge_conflict [DropPart] at \
+            Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)",
     ] {
         assert!(
             lines.iter().any(|line| line == expected),
@@ -98,6 +98,11 @@ fn a_patch_that_settles_to_nothing_leaves_the_previous_cpk_and_patch_alone() {
     assert!(
         lines.iter().all(|line| !line.contains("patch_written")),
         "{lines:#?}"
+    );
+    assert_eq!(
+        run.complete().skipped_folders,
+        1,
+        "nothing of his is compiled"
     );
     let output = sandbox.root.join("output");
     assert_eq!(

@@ -846,7 +846,7 @@ function endRun() {
   S.last = `Upgrade finished in ${mmss(run.elapsed)} · ${run.exports} written to exports`;
   appendLog(rows().filter(x => labelOut(x) === "done" || labelOut(x) === "doneWarn").flatMap(x => [
     ...x.left.map(([path, why]) => line("Warning", x, cellAt(x.key, "left"), "leftover_dropped", scopeOf(x, "left"),
-      ` at ${path} (${why})`)),
+      ` at ${path} (${why}): file left out`)),
     line("Info", x, cellAt(x.key, "label"), "migration_clean", x.name, ` at exports/${outName(x)}`)]), L);
   publishNotice(`Upgraded ${run.exports} exports`, { label: "Open exports folder", run: () => {} }, "success");
   render();
@@ -892,7 +892,8 @@ function seedLog() {
       L.log.push({ severity: "Error", code: null, scope: x.name, head, at: cellAt(x.key, "label"), text: head + blocked(x) });
     }
     const each = (c, what, slot) => { for (const code of c.codes)
-      L.log.push(line(severity(code), x, cellAt(x.key, what, slot), code, scopeOf(x, what, slot), ` at ${c.src[0]}`)); };
+      L.log.push(line(severity(code), x, cellAt(x.key, what, slot), code, scopeOf(x, what, slot),
+        ` at ${c.src[0]}${severity(code) === "Error" ? ": export skipped" : ""}`)); };
     for (const [n, c] of Object.entries(x.faces)) each(c, "face", pad(n));
     each(x.portraits, "portraits");
     for (const [k, c] of Object.entries(x.kits)) each(c, "kit", k);

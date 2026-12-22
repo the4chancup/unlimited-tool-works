@@ -12,14 +12,14 @@ use std::collections::BTreeMap;
 use aesthetics_export::ExportCoverage;
 use kit_config::{KitConfig, KitSlot, apply_fpc, matches_fpc, texture_names};
 use pes_version::PesVersion;
-use studio_core::{Disposition, Message, Scope};
+use studio_core::{Disposition, Message, Scope, Severity};
 use uniparam::UniformParameter;
 
-use super::{UniColorBin, kit_slot};
+use super::{UniColorBin, WorkingBins, kit_slot};
 use crate::deep::version_clamped;
 use crate::messages::{Code, tool_message};
 use crate::paths;
-use crate::plan::{ConfiglessKit, EffectiveTeamKitFpc, TeamKitEdits, TeamKits};
+use crate::plan::{ConfiglessKit, EffectiveTeamKitFpc, TeamKits};
 use crate::processing::Entry;
 
 /// What `patch_fpc` did to one kit slot's config.
@@ -149,6 +149,42 @@ pub(crate) fn loose_kit_configs(
     Ok((configs, messages))
 }
 
+/// The Warnings a compile for `version` would report on `team`'s installed kit configs, every
+/// kit of its export taken as compiled. The edits are made on `bins`, in this team's configs alone:
+/// one set of bins serves every team of a check, which writes none of it. An error when
+/// `UniColor.bin` has no record of the team, as the compile's own edits give.
+pub(crate) fn installed_kit_warnings(
+    bins: &mut WorkingBins,
+    team: &TeamKits,
+    version: PesVersion,
+) -> anyhow::Result<Vec<Message>> {
+    let configless: Vec<(u16, KitSlot)> = team
+        .configless
+        .iter()
+        .map(|kit| (team.team_id, kit.slot))
+        .collect();
+    let teams = std::slice::from_ref(team);
+    let mut messages = match &mut bins.uniform_parameter {
+        Some(bin) => {
+            kit_configs(
+                bin,
+                &bins.uni_color,
+                teams,
+                Vec::new(),
+                &configless,
+                version,
+            )?
+            .2
+        }
+        None => {
+            let installed = &bins.loose_kit_configs;
+            loose_kit_configs(installed, &bins.uni_color, teams, &configless, version)?.1
+        }
+    };
+    messages.retain(|message| message.severity == Severity::Warning);
+    Ok(messages)
+}
+
 /// The kit slots `team`'s `Midcup` export may write a config for, ascending, each with its
 /// `ConfiglessKit` when it is one of `committed`, the committed kits that emitted none: every
 /// such kit's slot, and every slot the team's `UniColor.bin` record holds that the export has
@@ -175,21 +211,18 @@ fn patchable_slots<'a>(
 
 /// The slots of the kits `team`'s record in `uni_color` holds, ascending, that its `Midcup`
 /// export has no kit task for: the slots whose configs it edits. A kit number no slot has, a
-/// second goalkeeper kit, is skipped. None when the export has nothing to give (its FPC status
-/// Unknown and no collar), the record not being read then.
+/// second goalkeeper kit, is skipped. None when the export has nothing to give
+/// (`TeamKitEdits::is_empty`), the record not being read then.
 fn absent_slots(uni_color: &UniColorBin, team: &TeamKits) -> anyhow::Result<Vec<KitSlot>> {
-    match team.edits {
-        TeamKitEdits {
-            fpc: EffectiveTeamKitFpc::Unknown,
-            collar: None,
-        } => Ok(Vec::new()),
-        TeamKitEdits { .. } => Ok(uni_color
-            .kits(team.team_id)?
-            .into_iter()
-            .filter_map(kit_slot)
-            .filter(|slot| !team.slots.contains(slot))
-            .collect()),
+    if team.edits.is_empty() {
+        return Ok(Vec::new());
     }
+    Ok(uni_color
+        .kits(team.team_id)?
+        .into_iter()
+        .filter_map(kit_slot)
+        .filter(|slot| !team.slots.contains(slot))
+        .collect())
 }
 
 /// Edits `team`'s config of `slot`, a kit its `Midcup` export does not hold, for `version`;
@@ -391,6 +424,7 @@ mod tests {
 
     use super::*;
     use crate::bins::WorkingBins;
+    use crate::plan::TeamKitEdits;
     use crate::templates::Templates;
 
     /// The export every `kit_configs` test reports on.
@@ -968,6 +1002,25 @@ mod tests {
         assert_eq!(path, P1_LOOSE);
         let p1 = KitConfig::decode(p1, PesVersion::Pes15).unwrap();
         assert_eq!((p1.shirt.pattern, p1.shirt.collar), (11, 12));
+    }
+
+    #[test]
+    fn a_team_s_installed_kit_warnings_cover_a_kit_resent_without_a_config_file() {
+        // Installed on PES 15, p1's config has a shirt pattern the version has no entry for.
+        let mut bins = WorkingBins::bundled(PesVersion::Pes15, &Templates::embedded());
+        bins.uni_color = uni_color_714(1, &[0]);
+        bins.loose_kit_configs = installed_loose(&[(714, KitSlot::P1)]);
+        let mut team = team_714(
+            ExportCoverage::Midcup,
+            EffectiveTeamKitFpc::On,
+            &[KitSlot::P1],
+        );
+        team.configless = vec![configless_kit(KitSlot::P1)];
+
+        let warnings = installed_kit_warnings(&mut bins, &team, PesVersion::Pes15).unwrap();
+
+        let codes: Vec<&str> = warnings.iter().map(|m| m.code.code.as_ref()).collect();
+        assert_eq!(codes, ["kit_config_version_clamped"]);
     }
 
     #[test]

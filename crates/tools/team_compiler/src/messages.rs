@@ -97,14 +97,11 @@ pub(crate) enum Code {
     /// of its main texture, and of the mask or srm the target reads, are re-laid out to the
     /// target's layout.
     KitLayoutConverted,
-    /// A team kit whose collar or winter collar, after FPC reconciliation, is the referees'
-    /// reserved collar 77: its players would wear the referee marker, so the kit is left out.
-    KitCollarReserved,
     /// A `Collars/` file whose name is not `collar_<ID>`, or whose ID is no stock collar of the
     /// target version that a kit config can name; the file is left out.
     CollarIdInvalid,
-    /// A `Collars/` file replacing a collar someone else holds: the suite's own, 105 (FPC) or
-    /// 77 (the referees' marker); the file is left out.
+    /// A `Collars/` file replacing a collar that is taken: by another export, by another file of
+    /// this one, or by the compiler (105, FPC's); the file is left out.
     CollarIdConflict,
     /// A non-square logo source was made square; names the file and the mode applied (`fit`
     /// for an untagged file, or its tag).
@@ -169,6 +166,9 @@ pub(crate) enum Code {
     /// A Fox model whose name has no recognized suffix: it is face content, a part of the
     /// `fcl_hair.fmdl` merge.
     FmdlFclHairFallback,
+    /// A model `FmdlFclHairFallback` reports whose name says boots, gloves or hands before its end
+    /// (context: `file`, and `rename`, a name of that type).
+    ModelNameTypeMisplaced,
     /// Several models of a package resolve to one allowed name and were merged into one FMDL.
     FmdlMerged,
     /// Pre-Fox: several boots models were merged into one `boots.model` and its `.mtl`.
@@ -202,10 +202,9 @@ pub(crate) enum Code {
     /// kind: it has nothing to load, so it takes no ID and gets no task, and that player wears
     /// the game's own.
     SharedFolderNoModel,
-    /// A model folder's texture variant set (`pants_kit1`, `pants_kit3`), or on PES 2015 to
-    /// 2017 a model set its face's `face.xml` lists, has no variant for a kit number the
-    /// export defines: the lowest variant is copied into the gap (for a model set, the files
-    /// its entries name).
+    /// A folder's texture variant set (`pants_kit1`, `pants_kit3`), or on PES 2015 to 2017 a
+    /// model set its face's `face.xml` lists, has no variant for a kit number the export
+    /// defines and no `kitF` fallback: the lowest variant serves it.
     KitVariantMissing,
     /// Per-kit model files (`pants_kit1.fmdl`, `pants_kit2.fmdl`) where no `face.xml` names
     /// the set, so nothing switches models with the kit: on a Fox target, and on PES 2015 to
@@ -307,9 +306,10 @@ pub(crate) enum Code {
     /// folder, whether or not that folder holds one: a face takes one xml, and the player's
     /// folder is left out.
     XmlSharedFaceConflict,
-    /// Two shared folders a player combines, of different packages, hold a texture of one
-    /// stem with different bytes; the player folder is left out. The player's own copy
-    /// of a stem wins over either (`SharedTextureOverridden`).
+    /// Two shared folders a player combines, of different packages, hold textures at one
+    /// path below them, case and extension aside, with different bytes; the player folder
+    /// is left out. The player's own copy at that path wins over either
+    /// (`SharedTextureOverridden`).
     SharedTextureConflict,
     /// A texture path the player's own folder holds, as a texture or as a texture `.common`
     /// link standing there, that a shared folder he combines also holds, the two copies
@@ -410,8 +410,10 @@ pub(crate) enum Code {
     /// no model of the target's own format of its stem beside it, and the compiler does not
     /// read glTF yet: planning leaves the folder out, never compiling the other engine's
     /// `.model` or `.fmdl` beside it instead. A shared folder's is reported on each player
-    /// folder linking it, which is left out with it. Reported by `compile` alone, before the
-    /// folder's tasks are made, so `pass_through` does not apply.
+    /// folder linking it, which is left out with it. A `Collars/` glTF is the exception:
+    /// validation reports it whatever stands beside it, a model of its name included, in
+    /// `check` and `compile` alike, the file dropped alone. The rest are reported by `compile`
+    /// alone, before the folder's tasks are made, so `pass_through` does not apply.
     ModelGltfUnsupported,
     /// A model the compiler must convert (an FMDL for PES 15-17, a `.model` for PES 18-21, or a
     /// face model to hand auto-split) cannot be read, converted or written back, or its
@@ -477,10 +479,11 @@ pub(crate) enum Code {
     /// holding it is left out (in `Common/`, the file, or the subfolder so named with every
     /// file below it).
     KitTokenOld,
-    /// A file a task reads cannot be read from its export; the task's file or folder is left
-    /// out.
+    /// A file a task reads cannot be read from its export; what the task makes is left out
+    /// (`processing::dropped_unit`).
     SourceReadFailed,
-    /// A task could not build its entries; the task's file or folder is left out.
+    /// A task could not build its entries; what it makes is left out
+    /// (`processing::dropped_unit`).
     FolderPackFailed,
     /// The PES folder has no `download/DpFileList.bin`, so every bin is built on its bundled
     /// base: an Error when the run deploys, a Warning when it deploys nothing.
@@ -649,7 +652,6 @@ impl Code {
         Code::KitColorsDerived,
         Code::KitColorsMissing,
         Code::KitLayoutConverted,
-        Code::KitCollarReserved,
         Code::CollarIdInvalid,
         Code::CollarIdConflict,
         Code::LogoFitApplied,
@@ -671,6 +673,7 @@ impl Code {
         Code::FpcTapingShowsPieces,
         Code::FpcGlovesCheckboxWinterGloves,
         Code::FmdlFclHairFallback,
+        Code::ModelNameTypeMisplaced,
         Code::FmdlMerged,
         Code::ModelMerged,
         Code::ModelMergeFlagsConflict,
@@ -820,7 +823,6 @@ impl Code {
             Code::KitColorsDerived => "kit_colors_derived",
             Code::KitColorsMissing => "kit_colors_missing",
             Code::KitLayoutConverted => "kit_layout_converted",
-            Code::KitCollarReserved => "kit_collar_reserved",
             Code::CollarIdInvalid => "collar_id_invalid",
             Code::CollarIdConflict => "collar_id_conflict",
             Code::LogoFitApplied => "logo_fit_applied",
@@ -842,6 +844,7 @@ impl Code {
             Code::FpcTapingShowsPieces => "fpc_taping_shows_pieces",
             Code::FpcGlovesCheckboxWinterGloves => "fpc_gloves_checkbox_winter_gloves",
             Code::FmdlFclHairFallback => "fmdl_fcl_hair_fallback",
+            Code::ModelNameTypeMisplaced => "model_name_type_misplaced",
             Code::FmdlMerged => "fmdl_merged",
             Code::ModelMerged => "model_merged",
             Code::ModelMergeFlagsConflict => "model_merge_flags_conflict",
@@ -1028,7 +1031,7 @@ fn severity(code: &str, disposition: Disposition, raised: bool) -> Severity {
         CatalogSeverity::Error => Severity::Error,
         CatalogSeverity::Fatal => Severity::Fatal,
         // Keyed by the setting, not the disposition: `pass_through` keeps a disallowed file
-        // (`Keep`) but its finding stays an Error.
+        // (`PassedThrough`) but its finding stays an Error.
         CatalogSeverity::ErrorOrInfo if raised => Severity::Error,
         CatalogSeverity::ErrorOrInfo => Severity::Info,
         CatalogSeverity::ErrorOrWarning if raised => Severity::Error,
@@ -1063,12 +1066,16 @@ pub(crate) fn issue_message(
             slot: *slot,
         },
     };
-    let disposition = match issue.disposition {
-        aesthetics_export::Disposition::Keep => Disposition::Keep,
-        aesthetics_export::Disposition::DropFile => Disposition::DropFile,
-        aesthetics_export::Disposition::DropSlot => Disposition::DropSlot,
-        aesthetics_export::Disposition::DropFolder => Disposition::DropFolder,
-        aesthetics_export::Disposition::DropExport => Disposition::DropExport,
+    let disposition = if issue.passed_through {
+        Disposition::PassedThrough
+    } else {
+        match issue.disposition {
+            aesthetics_export::Disposition::Keep => Disposition::Keep,
+            aesthetics_export::Disposition::DropFile => Disposition::DropFile,
+            aesthetics_export::Disposition::DropSlot => Disposition::DropSlot,
+            aesthetics_export::Disposition::DropFolder => Disposition::DropFolder,
+            aesthetics_export::Disposition::DropExport => Disposition::DropExport,
+        }
     };
     let context = issue
         .context
@@ -1275,8 +1282,11 @@ mod tests {
                 severity(code, Disposition::DropFolder, true),
                 Severity::Error
             );
-            // pass_through's Keep does not lower it.
-            assert_eq!(severity(code, Disposition::Keep, true), Severity::Error);
+            // Kept by `pass_through`, it stays one.
+            assert_eq!(
+                severity(code, Disposition::PassedThrough, true),
+                Severity::Error
+            );
             assert_eq!(severity(code, Disposition::Keep, false), Severity::Info);
         }
     }
@@ -1285,7 +1295,9 @@ mod tests {
     fn a_failed_pack_is_fatal_only_when_it_aborts_the_run() {
         for disposition in [
             Disposition::Keep,
+            Disposition::PassedThrough,
             Disposition::DropFile,
+            Disposition::DropPart,
             Disposition::DropSlot,
             Disposition::DropFolder,
             Disposition::DropExport,
@@ -1442,6 +1454,19 @@ mod tests {
                 ]
             );
         }
+    }
+
+    #[test]
+    fn a_passed_through_issue_keeps_its_severity_and_reports_passed_through() {
+        let mut issue = issue(
+            "file_type_disallowed",
+            IssueScope::File(path("Players/03 - A/readme.doc")),
+            aesthetics_export::Disposition::Keep,
+        );
+        issue.passed_through = true;
+        let message = issue_message(&issue, ExportId(0), true);
+        assert_eq!(message.disposition, Disposition::PassedThrough);
+        assert_eq!(message.severity, Severity::Error);
     }
 
     #[test]

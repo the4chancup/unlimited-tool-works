@@ -5,8 +5,8 @@
 //! `kit_config_version_clamped`, `kit_config_option_ignored`, `settings_toml_invalid`,
 //! `ingame_face_toml_invalid` and `color_entry_invalid`. None of them is
 //! pass-through-eligible: a file that cannot be read leaves no value to keep, and a clamped
-//! config value, an ignored config option and a refused `colors.txt` line are Warnings, which
-//! drop nothing.
+//! config value, an ignored config option and a refused `colors.txt` line are Warnings,
+//! which drop nothing.
 
 use std::fmt;
 
@@ -175,7 +175,7 @@ pub(super) fn kit_config_findings(
         Ok(config) => config,
         Err(invalid) => return vec![invalid],
     };
-    // Once, before both checks: the FPC values touch no field the version clamps, so the
+    // Once, before the checks: the FPC values touch no field the version clamps, so the
     // clamps come out the same either way.
     match fpc {
         EffectiveTeamKitFpc::On => apply_fpc(&mut config),

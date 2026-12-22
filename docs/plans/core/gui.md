@@ -2243,7 +2243,9 @@ ST-CLI-03   GIVEN the tracer export; then a Midcup export whose player folders A
                  folders skipped and folders with errors; the second reports model_broken three
                  times and player_unlisted for C, and its summary counts 3 folders skipped and 2
                  folders with errors: a folder counts once whatever its findings, and C's Warning
-                 skips it with no error; without C, 2 and 2; GIVEN a team export, a refs export
+                 skips it with no error; without C, 2 and 2; GIVEN players whose boots do not
+                 merge THEN one whose face is compiled counts as no folder skipped, and one with
+                 nothing else to compile as one; GIVEN a team export, a refs export
                  and an override THEN the summary counts both CPKs' entries, the override's among
                  them; GIVEN the test mode THEN no Packing the CPKs, and the summary counts the
                  files under test_output; GIVEN the sideload mode THEN no Packing the CPKs

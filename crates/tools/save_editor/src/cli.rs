@@ -465,7 +465,6 @@ fn check_aatf(
     let results = session::rules::check_teams(&rules, &views);
     let listed = session::rules::listed_players(session.file(), &ids);
     for ((id, result), players) in ids.into_iter().zip(results).zip(&listed) {
-        let team = session.file().team(id).expect("checked above");
         let violations = match result {
             Ok(check) => check.violations,
             Err(error) => {
@@ -480,13 +479,8 @@ fn check_aatf(
                 // Suggestions are not printed: there is nothing to fix in an unused allowance.
                 aatf::Severity::Suggestion => continue,
             };
-            let player = violation
-                .slot
-                .and_then(|slot| team.roster.get(usize::from(slot)))
-                .map(|slot| slot.player_id);
             report.message(aatf_violation(
                 id,
-                player,
                 players,
                 &violation,
                 Wording {

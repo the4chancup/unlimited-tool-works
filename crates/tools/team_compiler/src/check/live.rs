@@ -1,8 +1,9 @@
 //! The window's grid check: `check`'s own validation, run on a thread of its own, each export's
 //! result turned there into the row the grid paints (`rows`). The thread hands the rows over in
-//! steps: first every export of the folder, then each team's results as soon as its exports are
-//! checked. The check also watches the exports folder, so that the window checks again once it
-//! has changed: then only the exports that changed are read, and the others keep their rows.
+//! steps: first every export of the folder, then the results of each group of exports checked
+//! together (`seen::Tie`) as soon as they are. The check also watches the exports folder, so that
+//! the window checks again once it has changed: then only the exports that changed are read, with
+//! those whose rows depend on them, and the others keep their rows.
 
 pub(crate) mod rows;
 mod seen;
@@ -20,9 +21,9 @@ use studio_core::{Disposition, Message, Scope, ToolContext};
 use teams_list::TeamsList;
 
 use self::rows::{Layout, export_row, unread_row};
-use self::seen::{Seen, exports_to_read};
+use self::seen::{Seen, exports_to_read, tied_groups};
 use crate::bins::installed::InstalledPaths;
-use crate::check::installed_paths;
+use crate::check::{InstalledKits, installed_paths};
 use crate::cli::{self, RunInputs};
 use crate::compile;
 use crate::messages::{Code, tool_message};
@@ -67,7 +68,8 @@ enum StepExport {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Reach {
     /// Those that changed since a check last read them, or that none has read yet, with the
-    /// others of their teams ([`exports_to_read`]).
+    /// others of their teams and, when one holds a collar, the others holding one
+    /// ([`exports_to_read`]).
     Changed,
     /// Every export: something the check reads beside them (the settings, the installed
     /// CPKs) may have changed.
@@ -410,9 +412,9 @@ fn check_rows(
             )
         })
         .collect();
+    let data_dir = ctx.paths().data_dir.as_deref();
     list.extend(run_findings(&inputs, &discovery.sources));
-    let (compile_list, download_refused) =
-        compile::list_findings(&inputs, referees, ctx.paths().data_dir.as_deref());
+    let (compile_list, download_refused) = compile::list_findings(&inputs, referees, data_dir);
     list.extend(compile_list);
     let pool = run_pool(&inputs).map_err(|error| format!("{error:#}"))?;
     let mut routed = pool.install(|| reader::route(discovery.sources));
@@ -422,6 +424,7 @@ fn check_rows(
     let mut found = Found {
         ctx,
         steps,
+        installed_kits: InstalledKits::new(&inputs, referees, data_dir),
         unread: routed
             .iter()
             .map(|routed| unread_row(&routed.source, &inputs.teams_list))
@@ -432,10 +435,7 @@ fn check_rows(
         download_refused,
         // The file the list was read from, as `load_teams_list` resolves it: an ID the
         // grid writes goes back to this file, whatever the setting says by then.
-        teams_list_file: cli::teams_list_path(
-            &inputs.settings.teams_list_path,
-            ctx.paths().data_dir.as_deref(),
-        ),
+        teams_list_file: cli::teams_list_path(&inputs.settings.teams_list_path, data_dir),
     };
     if found.send(Vec::new()) {
         let installed = installed_paths(&inputs, referees);
@@ -444,9 +444,10 @@ fn check_rows(
     Ok(watch)
 }
 
-/// Checks `routed` team by team, each team's results a step of `found`: first the teams with no
-/// `.7z`, all at once on `pool`, then the others one after another. Stops once `found` is no
-/// longer listened to; the teams checked at once are finished all the same.
+/// Checks `routed` group by group ([`tied_groups`]: a team, or several joined by their collars),
+/// each group's results a step of `found`: first the groups with no `.7z`, all at once on `pool`,
+/// then the others one after another. Stops once `found` is no longer listened to; the groups
+/// checked at once are finished all the same.
 fn read_teams(
     inputs: &RunInputs,
     installed: &InstalledPaths,
@@ -456,58 +457,42 @@ fn read_teams(
 ) {
     let budget = run_budget(inputs);
     // No tasks follow a check, so no archive is kept past its check.
-    let check = |team| check_routed(inputs, installed, team, &budget, pool, false);
+    let check = |group| check_routed(inputs, installed, group, &budget, pool, false);
     // A `.7z`'s check waits for memory, and one waiting on a worker of the pool could wait for
     // a `.7z` suspended below it on the same worker, which never resumes.
-    let (in_turn, at_once): (Vec<_>, Vec<_>) = by_team(routed).into_iter().partition(|team| {
-        team.iter()
+    let (in_turn, at_once): (Vec<_>, Vec<_>) = tied_groups(routed).into_iter().partition(|group| {
+        group
+            .iter()
             .any(|routed| routed.source.kind == SourceKind::SevenZ)
     });
     let (done, checked) = unbounded();
     let heard = pool.in_place_scope(|scope| {
-        for team in at_once {
+        for group in at_once {
             let (check, done) = (&check, done.clone());
             scope.spawn(move |_| {
-                done.send(check(team))
+                done.send(check(group))
                     .expect("the receiver outlives the scope");
             });
         }
-        // The spawned teams hold the other senders: the loop below ends with the last of them.
+        // The spawned groups hold the other senders: the loop below ends with the last of them.
         drop(done);
-        checked.iter().all(|team| found.send(team))
+        checked.iter().all(|group| found.send(group))
     });
     if !heard {
         return;
     }
-    for team in in_turn {
-        if !found.send(check(team)) {
+    for group in in_turn {
+        if !found.send(check(group)) {
             return;
         }
     }
-}
-
-/// `routed` in one group per team, in the order of each team's first export, those with no team
-/// name in a group together. Two exports of a team refuse each other, so what each shows is known
-/// only once both are checked.
-fn by_team(routed: Vec<Routed>) -> Vec<Vec<Routed>> {
-    let mut groups: Vec<Vec<Routed>> = Vec::new();
-    for routed in routed {
-        let team = &routed.source.team_name;
-        let group = groups
-            .iter_mut()
-            .find(|group| group[0].source.team_name == *team);
-        match group {
-            Some(group) => group.push(routed),
-            None => groups.push(vec![routed]),
-        }
-    }
-    groups
 }
 
 /// What a check's thread has found so far, which it makes each step from.
 struct Found<'a> {
     ctx: &'a ToolContext,
     steps: &'a Sender<Step>,
+    installed_kits: InstalledKits<'a>,
     /// The exports still to read, by row key, each with the row an export new to the grid shows
     /// until then.
     unread: BTreeMap<String, Row>,
@@ -520,9 +505,11 @@ struct Found<'a> {
 
 impl Found<'_> {
     /// Sends the step that `read`, the exports just checked, makes, and asks for a frame to take
-    /// it in. Gives whether the step was heard: it is not once the window is closed or has asked
-    /// for another check.
-    fn send(&mut self, read: Vec<CheckedSource>) -> bool {
+    /// it in. The findings on the installed kits are added to them first. Gives whether the step
+    /// was heard: it is not once the window is closed or has asked for another check.
+    fn send(&mut self, mut read: Vec<CheckedSource>) -> bool {
+        self.installed_kits.check(&mut read);
+
         let paths = read
             .iter()
             .map(|checked| checked.source.path.clone())

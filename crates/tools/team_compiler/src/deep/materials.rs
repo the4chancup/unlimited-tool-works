@@ -3,6 +3,7 @@
 //! (`processing::prefox_face`). On Fox, which reads only a `.mtl` a selected `.model` pairs
 //! with, the Models task points them (`processing::model`). So a path this calls supplied is
 //! one the task points, and a path it calls missing is one the task leaves as written.
+//! `model_textures` looks an FMDL's own paths up through the same `supply`.
 //!
 //! A missing texture of a material a paired model's mesh binds is `mtl_texture_not_found`, a
 //! Warning that keeps what holds the `.mtl`: which samplers a pre-Fox shader reads is not
@@ -26,34 +27,36 @@ use crate::plan::roles::{
 use crate::texture_lookup::{self, TextureFolders, TexturePlace};
 use crate::user_face_xml::{Reference, reference};
 
-/// Where the textures a `.mtl`'s paths name may come from, each by its folded stem.
-pub(super) struct TextureSources<'a> {
-    /// The places a texture name of the `.mtl` resolves in, nearest first
-    /// (`HeldTextures::of`): its model folder's textures from the `.mtl`'s own folder up,
-    /// those of the shared folders its packages are built from at each folder's own path,
-    /// and the stems its texture links stand for; for a
-    /// `Common/` `.mtl`, `Common/`'s.
-    pub(super) held: &'a [&'a TexturePlace],
-    /// For a path below the `.mtl`'s folder (`texture_lookup::path_below`), which resolves at
-    /// that path alone: its model folder's textures and the `.mtl`'s path (`HeldTextures::at`).
-    pub(super) below: (&'a HeldTextures, &'a ScopePath),
+/// Where the textures the paths of one file, a `.mtl` or an FMDL, name may come from, each by
+/// its folded stem.
+pub(crate) struct TextureSources<'a> {
+    /// The places a texture name of the file resolves in, nearest first
+    /// (`TextureFolders::nearest_first`): its model folder's textures from the file's own
+    /// folder up, those of the shared folders its packages are built from at each folder's own
+    /// path, and the stems its texture links stand for; for a file in `Common/`, `Common/`'s.
+    pub(crate) held: &'a [&'a TexturePlace],
+    /// For a path below the file's folder (`texture_lookup::path_below`), which resolves at
+    /// that path alone: the texture folders, the folder the file sits in (`folder` of
+    /// `nearest_first`: the model folder, a combined folder's own, `Common/`) and the file's
+    /// path (`TextureFolders::at`).
+    pub(crate) below: (&'a TextureFolders, &'a ScopePath, &'a ScopePath),
     /// The stems of the textures in `Common/` the pass keeps, which the export's Common
     /// textures task packs into the team's Common output.
-    pub(super) common: &'a BTreeSet<String>,
+    pub(crate) common: &'a BTreeSet<String>,
     /// The paths below `Common/` without their extensions, folded (`jessie/skin`), of the
     /// `Common/` textures the pass keeps and the texture links of the folder the pass is on,
     /// which a Common path below a subfolder resolves at (`supply`), with `installed`
     /// answering for the installed CPKs'.
-    pub(super) common_below: &'a BTreeSet<String>,
+    pub(crate) common_below: &'a BTreeSet<String>,
     /// The stems the installed CPKs listed before the run's hold in the team's Common output;
     /// `None` when that lookup cannot be made or the export has no team ID, which holds
     /// nothing.
-    pub(super) installed: Option<&'a BTreeSet<String>>,
+    pub(crate) installed: Option<&'a BTreeSet<String>>,
 }
 
-/// Whether the texture a `.mtl` path names is supplied (`supply`).
+/// Whether the texture a `.mtl`'s or an FMDL's path names is supplied (`supply`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Supply {
+pub(crate) enum Supply {
     /// Supplied, or not looked for: the game's own texture, or a `dummy_` one it substitutes.
     Supplied,
     /// Nobody supplies it: neither the folder, nor for a Common path `Common/` or an installed
@@ -61,9 +64,10 @@ enum Supply {
     Missing,
 }
 
-/// Whether the texture `path`, a `.mtl` sampler's path as written, is supplied from `sources`.
+/// Whether the texture `path`, a `.mtl` sampler's path as written or an FMDL's in the same
+/// spelling (`model_textures::mtl_spelling`), is supplied from `sources`.
 /// A `dummy_` stem or a kit stand-in (`team_kit*`, `team_gk_kit*`), which the exes
-/// substitute, is never looked for. A path below the `.mtl`'s folder
+/// substitute, is never looked for. A path below the file's folder
 /// (`./shorts/y.dds`, `texture_lookup::path_below`) is supplied when the place that path names
 /// holds its stem (folded; the places file each kit set's member under its set's `kitN`
 /// key, so a `kitN` reference finds a member and a `kitF` path none), and missing
@@ -80,7 +84,7 @@ enum Supply {
 /// resolves there alone), or an installed CPK holds it there; an installed lookup that
 /// cannot be made holds nothing. Any other path
 /// names the game's own files, which are not looked in.
-fn supply(path: &str, sources: &TextureSources) -> Supply {
+pub(crate) fn supply(path: &str, sources: &TextureSources) -> Supply {
     let (directory, file_name) = texture_lookup::split(path);
     let stem = file_stem(file_name);
     let key = vtree::fold_name(stem);
@@ -92,11 +96,11 @@ fn supply(path: &str, sources: &TextureSources) -> Supply {
         return Supply::Supplied;
     }
     if let Some(subdirectory) = texture_lookup::path_below(directory) {
-        let (held, mtl) = sources.below;
-        return if held
-            .at(mtl, subdirectory)
+        let (folders, folder, file) = sources.below;
+        return if folders
+            .at(folder, file, subdirectory)
             .iter()
-            .any(|place| place_holds(place))
+            .any(|(place, _)| place_holds(place))
         {
             Supply::Supplied
         } else {
@@ -241,10 +245,10 @@ pub(super) fn texture_findings(
             // the file name.
             let game_supplied_in_common = matches!(reference(path), Reference::Common { .. })
                 && crate::paths::game_supplied(texture_lookup::split(path).1);
-            // `below.1` is the `.mtl`'s own export path.
+            // `below.2` is the `.mtl`'s own export path.
             if into_export
                 && !game_supplied_in_common
-                && super::kit_token_checked(sources.below.1)
+                && super::kit_token_checked(sources.below.2)
                 && !legacy_kit_tokens(path).is_empty()
             {
                 findings.push(ContentFinding {
@@ -279,10 +283,10 @@ pub(super) fn texture_findings(
         .collect()
 }
 
-/// The textures a model folder's `.mtl` paths may name, as the face task collects them
-/// (`processing::prefox_face::face`), built once per folder (`held_textures`) and sliced per
-/// `.mtl` (`of`).
-pub(super) struct HeldTextures {
+/// The textures the paths of a model folder's `.mtl`s and FMDLs may name, as the face task
+/// collects them (`processing::prefox_face::face`), built once per folder (`held_textures`) and
+/// sliced per file (`of` for a `.mtl`, `folders` for an FMDL).
+pub(crate) struct HeldTextures {
     /// The model folder.
     folder: ScopePath,
     /// Its textures (`PlayerFile::Texture`) by the folder of its tree holding each, those of
@@ -304,31 +308,29 @@ impl HeldTextures {
             .collect()
     }
 
-    /// The places a path of the `.mtl` at `mtl` naming `subdirectory` below its folder
-    /// resolves in alone (`TextureFolders::at`).
-    pub(super) fn at(&self, mtl: &ScopePath, subdirectory: &str) -> Vec<&TexturePlace> {
-        self.textures
-            .at(&self.folder, mtl, subdirectory)
-            .into_iter()
-            .map(|(place, _)| place)
-            .collect()
-    }
-
     /// Adds the texture `.common` link standing for the `Common/` texture at `below`, its
     /// path below `Common/` without its extension (`PlayerFile::CommonTexture`): it counts
     /// as the texture present in the directory `below` sits in, as the Models task reads it.
-    pub(super) fn insert_link(&mut self, below: &str) {
+    pub(crate) fn insert_link(&mut self, below: &str) {
         self.textures.insert_link(true, below);
+    }
+
+    /// The texture folders and the folder `of` resolves a file's paths from (`self.folder`):
+    /// a caller checking another file's paths against the same places (`model_textures`,
+    /// `TextureSources::below`) slices `TextureFolders` itself.
+    pub(crate) fn folders(&self) -> (&TextureFolders, &ScopePath) {
+        (&self.textures, &self.folder)
     }
 }
 
-/// The textures the model folder at `folder` holds for its `.mtl` paths: each of its `files`
+/// The textures the model folder at `folder` holds for the paths of its `.mtl`s and FMDLs: each
+/// of its `files`
 /// and of the files of the `shared` folders its packages are built from that is a texture
 /// (`PlayerFile::Texture`), and the `Common/` path each texture link among them stands for
 /// (`PlayerFile::CommonTexture`; the link's own spelling, `Common/`'s being read only at task
 /// time, and only the stems being looked up here); `models` are the folder's, read for a
 /// target of `engine`.
-pub(super) fn held_textures(
+pub(crate) fn held_textures(
     folder: &ScopePath,
     files: &[FileDescriptor],
     models: &FolderModels,
@@ -434,9 +436,10 @@ mod tests {
             .iter()
             .flat_map(|stem| kit_lookup_keys(stem))
             .collect();
+        let (textures, folder) = folders.folders();
         let sources = TextureSources {
             held: &[&place(held)],
-            below: (&folders, &mtl),
+            below: (textures, folder, &mtl),
             common: &common,
             common_below: &common_below,
             installed: installed.as_ref(),
@@ -459,9 +462,10 @@ mod tests {
         let none = BTreeSet::new();
         let folders = slot_05(&[], &[]);
         let mtl = ScopePath::new("Players/05 - A/x.mtl").unwrap();
+        let (textures, folder) = folders.folders();
         let sources = TextureSources {
             held: &[],
-            below: (&folders, &mtl),
+            below: (textures, folder, &mtl),
             common: &none,
             common_below: &kept,
             installed: installed.as_ref(),
@@ -490,10 +494,11 @@ mod tests {
     fn supplied_to(held: &HeldTextures, mtl: &str, path: &str) -> Supply {
         let mtl = ScopePath::new(mtl).unwrap();
         let places = held.of(&mtl);
+        let (textures, folder) = held.folders();
         let common_below = BTreeSet::new();
         let sources = TextureSources {
             held: &places,
-            below: (held, &mtl),
+            below: (textures, folder, &mtl),
             common: &BTreeSet::new(),
             common_below: &common_below,
             installed: None,
@@ -813,9 +818,10 @@ mod tests {
         let folders = slot_05(&[], &[]);
         let mtl = ScopePath::new("Players/05 - A/face.mtl").unwrap();
         let common_below = BTreeSet::new();
+        let (textures, folder) = folders.folders();
         let sources = TextureSources {
             held: &[],
-            below: (&folders, &mtl),
+            below: (textures, folder, &mtl),
             common: &common,
             common_below: &common_below,
             installed: None,
@@ -994,9 +1000,10 @@ mod tests {
         let mtl = ScopePath::new("Common/jessie/x.mtl").unwrap();
         let folders = common_held(&[]);
         let common_below = BTreeSet::new();
+        let (textures, folder) = folders.folders();
         let sources = TextureSources {
             held: &[],
-            below: (&folders, &mtl),
+            below: (textures, folder, &mtl),
             common: &BTreeSet::new(),
             common_below: &common_below,
             installed: None,
@@ -1050,9 +1057,10 @@ mod tests {
         let common_below = BTreeSet::new();
         let folders = slot_05(&[], &[]);
         let mtl = ScopePath::new("Players/05 - A/face.mtl").unwrap();
+        let (textures, folder) = folders.folders();
         let sources = TextureSources {
             held: &[],
-            below: (&folders, &mtl),
+            below: (textures, folder, &mtl),
             common: &BTreeSet::new(),
             common_below: &common_below,
             installed: None,

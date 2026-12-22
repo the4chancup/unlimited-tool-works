@@ -32,7 +32,8 @@ pub struct KitConfig {
 pub struct Shirt {
     /// Literal model byte: 144, 160 or 176, or any other value read.
     pub model: u8,
-    /// Collar id, from 1 up to the version's last stock collar (131 on PES 2021).
+    /// Collar id: a stock collar of the version (1 up to its last, 131 on PES 2021), or an
+    /// id past them whose model the CPK supplies.
     pub collar: u8,
     /// Winter collar id, 0 or in the collar's range: real configs carry a
     /// zero winter collar.

@@ -208,7 +208,9 @@ TC-GUI-04  GIVEN an exports folder holding a plain-folder export with players 01
                 warning or error, and the .zip row's cells the same; the .7z's cells are partial-ok (blue) or
                 partial-error from its entry table alone, nothing decompressed, until the folder
                 and the .zip are checked, then end as their deep check ends, the .7z's buffer
-                released after it
+                released after it; GIVEN a Midcup export with a full-body player, whose team has
+                a kit that the installed CPKs hold no config for THEN its row shows the Warning
+                kit_config_fpc_unpatched
 TC-GUI-05  GIVEN the view open on an exports folder
            WHEN an export folder is copied in and the exports folder has then been quiet for a
                 second
@@ -225,8 +227,10 @@ TC-GUI-06  GIVEN the view open on two checked exports
            WHEN a file of one is edited
            THEN only that one is checked again, the other's row keeping its statuses, and an ID
                 being typed into it, with no check of it running; WHEN an export of the same team
-                as one of them is copied in or deleted THEN that one is checked again too; WHEN a
-                referee export that is not disabled appears or goes, a setting the check reads
+                as one of them is copied in or deleted THEN that one is checked again too; WHEN
+                an export holding a collar is copied in, changed or deleted THEN the others
+                holding one are checked again too; WHEN a referee export that is not disabled
+                appears or goes, a setting the check reads
                 changes, or a compile ends THEN every export is checked again; WHEN that check is
                 refused, or another is asked for before it has listed the folder, THEN the next
                 one checks every export too; WHEN a check has some exports left to check THEN the
@@ -238,7 +242,8 @@ TC-GUI-07  GIVEN an export whose team is not on the teams list
            WHEN the view draws its row
            THEN the ID cell is red and editable; typing an ID in 701-920 and Enter writes it to
                 the data directory's teams_list.txt, and the exports of the team that gained the
-                ID and of the team that lost it are checked again; while the
+                ID and of the team that lost it are checked again, with every export holding a
+                collar when one of theirs does; while the
                 re-check that write starts runs the cell offers no field; an entry out of
                 range keeps the cell red with the reason in its tooltip; an ID another team
                 holds asks "in use by {team}; reassign?" and writes only on yes; GIVEN the
@@ -724,4 +729,21 @@ TC-TEX-21  GIVEN TC-TEX-05's export and PES folder, only 4cc_63_midcup.cpk (list
            THEN fmdl_texture_not_found is reported as a Warning naming face_high.fmdl and the
                 hair path, the same line as with no PES folder, and the CPK holds slot 05's
                 face package (restates TC-TEX-05's second case)
+TC-TEX-23  GIVEN TC-MOD-100's export and TC-MOD-91's
+           WHEN each is checked for PES 21 with `check`
+           THEN it reports the same texture findings as the compile does:
+                fmdl_texture_not_found twice for the first, fmdl_texture_kit_path once for the
+                second, each texture as the model spells it
+TC-TEX-24  GIVEN slot 05 holding boots.fmdl and armor_bsm.dds and linking Boots/Crocs, whose
+                 boots.fmdl names armor_bsm and which holds no texture; and slot 06 holding a
+                 full-body model with its hands on and armor_bsm.dds and linking Gloves/Crocs,
+                 whose two gloves name armor_bsm and which holds no texture
+           WHEN the export is checked for PES 21
+           THEN no texture finding is reported: slot 05's own boots model, and the hands split
+                off slot 06's body, combine each one's link, so the shared models find the
+                texture of the player linking them
+TC-TEX-25  GIVEN slots 05 and 06 holding no boots model of their own and linking Boots/Crocs,
+                 whose boots.fmdl names a texture nothing supplies
+           WHEN the export is checked for PES 21
+           THEN fmdl_texture_not_found is reported once, on Boots/Crocs
 ```

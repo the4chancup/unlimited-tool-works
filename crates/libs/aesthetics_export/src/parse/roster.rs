@@ -69,7 +69,7 @@ fn parse_roster(
         issues.push(issue(
             "players_txt_invalid",
             IssueScope::File(path.clone()),
-            vec![],
+            vec![("cause", "encoding".to_owned())],
             Disposition::DropExport,
         ));
         return RawRoster {
@@ -174,6 +174,7 @@ mod tests {
             .find(|issue| issue.code == "players_txt_invalid")
             .unwrap();
         assert_eq!(invalid.disposition, Disposition::DropExport);
+        assert_eq!(invalid.context, vec![("cause", "encoding".to_owned())]);
         assert!(bad.raw_roster.unwrap().entries.is_empty());
     }
 

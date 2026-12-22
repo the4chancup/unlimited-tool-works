@@ -45,7 +45,7 @@ pub(crate) enum Code {
     /// from `UnmigratedReason`'s closed set, then `other`, the other
     /// candidate's input path, where two candidates claim one place.
     UnmigratedContent,
-    /// The last line: no Error finding, nothing dropped but a leftover.
+    /// The last line: no Error finding, and nothing dropped that a clean upgrade keeps.
     MigrationClean,
     /// The last line otherwise; nothing is written ("Verification").
     MigrationNotClean,
@@ -459,7 +459,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "migration_clean",
         Severity::Info,
-        r#"The report's last line, when there was no Error finding and no finding dropped anything but a leftover."#,
+        r#"The report's last line, when there was no Error finding and nothing was left out that shows in game. A leftover, a `.ftex` whose `.dds` is kept and a model hidden far away do not count."#,
         r#"The upgraded export is written."#,
     ),
     (
@@ -658,7 +658,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "players_txt_invalid",
         Severity::Error,
-        r#"`players.txt` cannot be read as a roster (an encoding failure or a roster-wide ambiguity), or a referee roster is left with no valid assignment."#,
+        r#"`players.txt` is not valid UTF-8, or it has no valid line in a referee export."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (
@@ -834,6 +834,12 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         Severity::Error,
         r#"In PES 2015 to 2017, a `face_edithair.xml` or `hair.xml` sits anywhere in a player or shared folder."#,
         r#"The run is not clean, so nothing is written."#,
+    ),
+    (
+        "kits_folder_missing",
+        Severity::Warning,
+        r#"A team's `Full` export has no kits."#,
+        r#"Found in the upgraded export, which is still written. The compiler would replace the team's kits with placeholders."#,
     ),
     (
         "kit_folder_invalid",

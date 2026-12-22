@@ -740,6 +740,15 @@ fn blocked_scene(two_causes: bool) -> Scene {
     scene
 }
 
+/// Whether an open window gives the blocked line's words.
+fn names_a_cause(drawn: &Drawn) -> bool {
+    drawn
+        .nodes
+        .iter()
+        .filter_map(|node| node.value().or(node.label()))
+        .any(|text| text.starts_with("Blocked:"))
+}
+
 // TC-GUI-09
 #[test]
 fn a_blocked_cells_window_names_the_exports_cause() {
@@ -764,14 +773,9 @@ fn a_blocked_cells_window_names_the_exports_cause() {
         shows(&drawn, "co Midcup Map"),
         "premise: the label's window"
     );
-    let texts: Vec<&str> = drawn
-        .nodes
-        .iter()
-        .filter_map(|node| node.value().or(node.label()))
-        .collect();
     assert!(
-        texts.iter().all(|text| !text.starts_with("Blocked:")),
-        "no blocked line in the label's window: {texts:?}"
+        !names_a_cause(&drawn),
+        "no blocked line in the label's window"
     );
 
     // A second dropping finding on a cell joins the line, the label's code first.
@@ -779,6 +783,20 @@ fn a_blocked_cells_window_names_the_exports_cause() {
     let three = scene.idle().one("03").center();
     let (_, drawn) = scene.click(three);
     drawn.one("Blocked: this export is skipped (team_name_unknown, duplicate_aesthetics_export)");
+}
+
+#[test]
+fn a_look_with_no_words_for_the_cause_leaves_its_line_out() {
+    let words = StateWords {
+        blocked_by: None,
+        ..StateWords::CHECK
+    };
+    let mut scene = blocked_scene(false);
+    with_look(&mut scene, words, true, OpenButton::CellFolder);
+    let one = scene.idle().one("01").center();
+    let (_, drawn) = scene.click(one);
+    drawn.one("Blocked");
+    assert!(!names_a_cause(&drawn), "the state's word alone");
 }
 
 // TC-GUI-40
@@ -1940,6 +1958,7 @@ fn a_looks_words_name_the_states_and_rings() {
         done_with_warnings: "Finished, warnings",
         done_with_errors: "Failed",
         blocked: "Skipped",
+        blocked_by: None,
         off: "Left out",
     };
     let mut scene = Scene::new();

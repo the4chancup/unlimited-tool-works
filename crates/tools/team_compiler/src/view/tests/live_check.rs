@@ -5,6 +5,7 @@
 use super::autorun::gui_matches;
 use super::grid::codes;
 use super::*;
+use crate::check::INSTALLED_BINS_CALLS;
 use crate::check::live::watch_exports;
 
 mod steps;
@@ -674,6 +675,14 @@ fn a_check_of_an_unchanged_folder_keeps_every_row_and_wakes_the_window() {
     assert_eq!(tool.live_check.list_findings(), findings);
 }
 
+/// The keys of the rows whose label shows the finding `code`.
+fn rows_showing(tool: &mut Tool, code: &str) -> Vec<String> {
+    let rows = tool.rows().iter();
+    rows.filter(|row| codes(&row.label).contains(&code))
+        .map(|row| row.key.clone())
+        .collect()
+}
+
 // TC-GUI-06
 #[test]
 fn an_export_come_or_gone_has_the_other_of_its_team_checked() {
@@ -687,13 +696,7 @@ fn an_export_come_or_gone_has_the_other_of_its_team_checked() {
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
     first_check(&mut tool, &ctx, &mut Headless::new());
-    let clash = "duplicate_aesthetics_export";
-    let clashing = |tool: &mut Tool| -> Vec<String> {
-        let rows = tool.rows().iter();
-        rows.filter(|row| codes(&row.label).contains(&clash))
-            .map(|row| row.key.clone())
-            .collect()
-    };
+    let clashing = |tool: &mut Tool| rows_showing(tool, "duplicate_aesthetics_export");
     assert_eq!(clashing(&mut tool), [stays, moves], "premise");
 
     fs::remove_dir_all(root.join("exports").join(moves)).unwrap();
@@ -707,6 +710,139 @@ fn an_export_come_or_gone_has_the_other_of_its_team_checked() {
     tool.start_check(&ctx, Reach::Changed);
     finish_check(&mut tool, &ctx);
     assert_eq!(clashing(&mut tool), [stays, moves], "one copied in");
+}
+
+/// Adds the export `name` to `root`'s, replacing stock collar 13.
+fn add_with_collar(root: &Path, name: &str) {
+    add_rostered(root, name);
+    let model = tracer().join("Players/05 - The Chad Stormworks Player/boots.fmdl");
+    let path = format!("{name}/Collars/collar_13.fmdl");
+    add_file(root, &path, &fs::read(model).unwrap());
+}
+
+/// Checks what changed in the exports folder, to its end, and gives the rows of the exports
+/// that lost their collar to an earlier one's.
+fn recheck_collars(tool: &mut Tool, ctx: &ToolContext) -> Vec<String> {
+    tool.start_check(ctx, Reach::Changed);
+    finish_check(tool, ctx);
+    rows_showing(tool, "collar_id_conflict")
+}
+
+// TC-GUI-06
+#[test]
+fn a_collar_is_the_next_export_s_once_the_first_to_replace_it_goes() {
+    let temp = sandbox("view_kept_collar_gone");
+    let root = temp.path();
+    list_teams(root);
+    for name in PAIR {
+        add_with_collar(root, name);
+    }
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    assert_eq!(recheck_collars(&mut tool, &ctx), [PAIR[1]], "/a/ keeps it");
+
+    fs::remove_dir_all(root.join("exports").join(PAIR[0])).unwrap();
+    assert_eq!(recheck_collars(&mut tool, &ctx), Vec::<String>::new());
+}
+
+// TC-GUI-06
+#[test]
+fn an_export_copied_in_takes_the_collar_from_a_later_one() {
+    let temp = sandbox("view_kept_collar_come");
+    let root = temp.path();
+    list_teams(root);
+    add_with_collar(root, PAIR[1]);
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    assert_eq!(recheck_collars(&mut tool, &ctx), Vec::<String>::new());
+
+    add_with_collar(root, PAIR[0]);
+    assert_eq!(recheck_collars(&mut tool, &ctx), [PAIR[1]]);
+}
+
+// TC-GUI-06
+#[test]
+fn an_export_with_no_collar_is_not_checked_when_another_s_collar_comes_or_goes() {
+    let temp = sandbox("view_kept_no_collar");
+    let root = temp.path();
+    let collarless = "egg Midcup Tracer";
+    list_teams(root);
+    add_rostered(root, collarless);
+    for name in PAIR {
+        add_with_collar(root, name);
+    }
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    assert_eq!(recheck_collars(&mut tool, &ctx), [PAIR[1]], "premise");
+    assert!(!line_unreadable(&mut tool, "/egg/"), "premise");
+    break_unseen(root, collarless);
+
+    fs::remove_dir_all(root.join("exports").join(PAIR[0])).unwrap();
+    assert_eq!(recheck_collars(&mut tool, &ctx), Vec::<String>::new());
+    assert!(!line_unreadable(&mut tool, "/egg/"), "one gone");
+    add_with_collar(root, PAIR[0]);
+    assert_eq!(recheck_collars(&mut tool, &ctx), [PAIR[1]]);
+    assert!(!line_unreadable(&mut tool, "/egg/"), "one copied in");
+
+    // The premise: a check that reads /egg/'s export finds the line.
+    tool.start_check(&ctx, Reach::Every);
+    finish_check(&mut tool, &ctx);
+    assert!(line_unreadable(&mut tool, "/egg/"));
+}
+
+// TC-GUI-04
+#[test]
+fn an_installed_kit_the_compile_cannot_change_is_a_warning_on_its_team_s_row() {
+    let temp = sandbox("view_installed_kits");
+    let root = temp.path();
+    install_pes(root);
+    // The installed bin holds no kit config, for the full-body values to go into.
+    let installed = fs::File::create(root.join("PES/download/4cc_08_bins.cpk")).unwrap();
+    let mut cpk = cpk::CpkWriter::new(installed, "test").unwrap();
+    let configs = uniparam::UniformParameter::new().write();
+    cpk.add(crate::paths::UNIFORM_PARAMETER, &configs, None)
+        .unwrap();
+    cpk.finish().unwrap();
+    list_teams(root);
+    for name in PAIR {
+        add_rostered(root, name);
+        add_file(root, &format!("{name}/Players/Hibiki/fpc_on"), b"");
+    }
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    first_check(&mut tool, &ctx, &mut Headless::new());
+    let unpatched = rows_showing(&mut tool, "kit_config_fpc_unpatched");
+    assert_eq!(unpatched, PAIR);
+
+    assert_eq!(bins_opened(root), 1, "once for all the teams, each apart");
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    assert_eq!(bins_opened(root), 1, "not by a check that reads no export");
+}
+
+/// How many times a check has opened the installed bins of `root`'s PES folder.
+fn bins_opened(root: &Path) -> usize {
+    let pes_folder = root.join("PES");
+    let calls = INSTALLED_BINS_CALLS.lock().unwrap();
+    calls.iter().filter(|folder| **folder == pes_folder).count()
+}
+
+#[test]
+fn the_installed_bins_are_opened_for_an_export_that_changes_the_installed_kits_alone() {
+    let temp = sandbox("view_installed_kits_unread");
+    let root = temp.path();
+    install_pes(root);
+    list_teams(root);
+    add_rostered(root, PAIR[0]);
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    first_check(&mut tool, &ctx, &mut Headless::new());
+    assert_eq!(bins_opened(root), 0, "no full-body player and no collar");
+
+    add_with_collar(root, PAIR[1]);
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    assert_eq!(bins_opened(root), 1, "a collar");
 }
 
 /// Asserts that the steps taken since `rows_version` was `before` are those of one check of every

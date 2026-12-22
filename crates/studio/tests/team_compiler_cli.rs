@@ -175,7 +175,7 @@ fn check_prints_one_line_per_finding_and_exits_with_the_worst() {
     assert_eq!(output.status.code(), Some(1), "stderr: {}", stderr(&output));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "- co Midcup Error: Error file_type_disallowed at Players/03 - A (file=readme.doc)\n\
+        "- co Midcup Error: Error file_type_disallowed at Players/03 - A (file=readme.doc, case=unknown): folder left out\n\
          - co Midcup Error: Info export_identified (team=/co/, id=714)\n"
     );
     assert!(stderr(&output).is_empty(), "{}", stderr(&output));
@@ -391,7 +391,7 @@ fn a_log_file_takes_every_line_of_the_run_and_stdout_leaves_the_info_findings_ou
     ]);
 
     assert_eq!(output.status.code(), Some(0), "stderr: {}", stderr(&output));
-    let warning = "- co Midcup Kit: Warning root_file_unexpected at stray.txt";
+    let warning = "- co Midcup Kit: Warning root_file_unexpected at stray.txt: file left out";
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
         format!("{warning}\n")

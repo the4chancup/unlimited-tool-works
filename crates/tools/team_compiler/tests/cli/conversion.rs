@@ -317,7 +317,7 @@ fn an_fmdl_a_model_of_its_stem_beats_on_pes_17_is_ignored_with_no_finding() {
 
 // TC-MOD-29
 #[test]
-fn a_fox_model_whose_conversion_fails_drops_its_folder_naming_the_model() {
+fn a_fox_model_whose_conversion_fails_leaves_its_part_out_naming_the_model() {
     let sandbox = Sandbox::new("conversion_failed");
     sandbox.copy_tracer("egg Midcup Tracer");
     // The hair's skeleton with one of the FMDL's bones parented past the skeleton's own bone
@@ -348,7 +348,7 @@ fn a_fox_model_whose_conversion_fails_drops_its_folder_naming_the_model() {
         index: parent,
     };
     let failed = format!(
-        "egg Midcup Tracer: Error model_conversion_failed [DropFolder] at Players/05 - The Chad Stormworks Player (model=fcl_hair.fmdl, error={error})"
+        "egg Midcup Tracer: Error model_conversion_failed [DropPart] at Players/05 - The Chad Stormworks Player (model=fcl_hair.fmdl, error={error}, stage=conversion)"
     );
     assert!(lines.contains(&failed), "{lines:#?}");
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
@@ -683,9 +683,9 @@ fn a_converted_path_into_the_pre_fox_common_folder_names_the_fox_one_when_common
         "{directories:?}"
     );
 
-    // Without: pointed at the team's Fox Common output all the same, which no installed
-    // CPK is there to confirm, so the task's lookup says it could not look on top of the
-    // deep check's.
+    // Without: pointed at the team's Fox Common output all the same. A converted `.model`'s
+    // paths are its `.mtl`'s, which the deep check's `mtl_texture_not_found` covers: the
+    // FMDL texture check leaves it alone.
     let missing = Sandbox::new("conversion_pre_fox_common_path_missing");
     write(&missing, false);
     let (code, lines, entries) = compiled_for(&missing, 21, "", export);
@@ -695,7 +695,6 @@ fn a_converted_path_into_the_pre_fox_common_folder_names_the_fox_one_when_common
             "Warning mtl_texture_not_found [Keep] at Players/05 - A (file=boots.mtl, texture=team_common_folder/shirt.dds, materials=card)",
             identified,
             no_colors,
-            "Warning fmdl_texture_not_found [Keep] at Players/05 - A (model=boots.model, texture=/Assets/pes16/model/character/common/714/sourceimages/shirt.dds)",
         ]
     );
     assert_eq!(code, 0);
@@ -722,7 +721,7 @@ fn a_model_whose_conversion_fails_leaves_its_package_out_even_with_pass_through(
 
         let (code, lines, entries) = compiled_for(&sandbox, 21, extra, export);
 
-        let failed = "Error model_conversion_failed [DropFolder] at Players/05 - A (model=boots.model, error=bone 0's stored matrix is singular)";
+        let failed = "Error model_conversion_failed [DropPart] at Players/05 - A (model=boots.model, error=bone 0's stored matrix is singular, stage=conversion)";
         assert!(lines.iter().any(|line| line == failed), "{lines:#?}");
         assert_eq!(code, 1, "pass_through {pass_through}");
         // No boots. The folder's other package, its blank face, and its textures commit as
@@ -1267,7 +1266,7 @@ fn the_skeleton_a_conversion_writes_is_the_boots_or_beside_a_member_s_a_conflict
 
     let (code, lines, entries) = compiled_for(&beside, 21, "", export);
 
-    let conflict = "Error skl_merge_conflict [DropFolder] at Players/05 - A (skeleton=differs)";
+    let conflict = "Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.model)";
     assert!(lines.iter().any(|line| line == conflict), "{lines:#?}");
     assert_eq!(code, 1);
     assert!(!entries.contains_key(BOOTS_FPK), "{:?}", entries.keys());

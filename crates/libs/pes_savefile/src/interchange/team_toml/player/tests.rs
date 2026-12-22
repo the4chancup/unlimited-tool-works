@@ -1941,54 +1941,42 @@ fn a_named_keys_screen_words_and_another_case_are_no_name() {
     }
 }
 
-/// A shirt number wider than the target's roster field is refused at
-/// apply (`write_roster` would fail after `apply` returned Ok), never
-/// clamped. PES 18's field is 8 bits; PES 19's is 16.
+/// A shirt number wider than the target's roster field is written as the
+/// field's last value, with a note, from a document of the target's own
+/// version too. PES 18's field is 8 bits; PES 19's is 16.
 #[test]
-fn a_number_past_the_target_fields_width_is_refused() {
-    let doc =
-        TeamToml::parse("pes_version = 19\n\n[players.01]\nshirt_number = 999\n").expect("parses");
-
-    let (file18, _) = open(PesVersion::Pes18);
-    let team18 = file18
-        .teams()
-        .iter()
-        .find(|team| team.roster.first().is_some_and(|s| s.player_id != 0))
-        .expect("a team with slot 01 rostered");
-    let mut players18 = file18.players().to_vec();
-    let mut target = team18.clone();
-    let err = doc
-        .apply(PesVersion::Pes18, &mut target, &mut players18)
-        .expect_err("999 does not fit an 8-bit number field");
-    assert!(
-        matches!(
-            err,
-            TeamTomlError::OutOfRange {
-                ref key,
-                value: 999,
-                ref range,
-            } if key == "players.01.shirt_number" && range == "0 to 255"
-        ),
-        "{err:?}"
-    );
-    assert_eq!(&target, team18, "nothing was written");
-    let edge =
-        TeamToml::parse("pes_version = 19\n\n[players.01]\nshirt_number = 255\n").expect("parses");
-    edge.apply(PesVersion::Pes18, &mut target, &mut players18)
-        .expect("255 is the 8-bit field's last value");
-    assert_eq!(target.roster[0].number, 255);
-
-    let (file19, _) = open(PesVersion::Pes19);
-    let team19 = file19
-        .teams()
-        .iter()
-        .find(|team| team.roster.first().is_some_and(|s| s.player_id != 0))
-        .expect("a team with slot 01 rostered");
-    let mut players19 = file19.players().to_vec();
-    let mut target = team19.clone();
-    doc.apply(PesVersion::Pes19, &mut target, &mut players19)
-        .expect("PES 19's 16-bit field holds 999");
-    assert_eq!(target.roster[0].number, 999);
+fn a_number_past_the_target_fields_width_is_capped() {
+    for (to, from, number, stored) in [
+        (PesVersion::Pes18, 19, 999, 255),
+        (PesVersion::Pes18, 18, 999, 255),
+        (PesVersion::Pes18, 19, 255, 255),
+        (PesVersion::Pes19, 19, 999, 999),
+    ] {
+        let doc = TeamToml::parse(&format!(
+            "pes_version = {from}\n\n[players.01]\nshirt_number = {number}\n"
+        ))
+        .expect("parses");
+        let (file, _) = open(to);
+        let mut team = file
+            .teams()
+            .iter()
+            .find(|team| team.roster.first().is_some_and(|s| s.player_id != 0))
+            .expect("a team with slot 01 rostered")
+            .clone();
+        assert_ne!(team.roster[0].number, stored, "premise: the number changes");
+        let mut players = file.players().to_vec();
+        let notes = doc
+            .apply(to, &mut team, &mut players)
+            .expect("a number too high is no refusal");
+        let expected = (number != stored).then(|| ImportNote::Capped {
+            path: "players.01.shirt_number".to_owned(),
+            from: number.to_string(),
+            to: stored.to_string(),
+        });
+        let case = format!("{number} from PES {from} into {to:?}");
+        assert_eq!(notes, Vec::from_iter(expected), "{case}");
+        assert_eq!(team.roster[0].number, stored, "{case}");
+    }
 }
 
 /// Hostile integers reach the stored-width check through checked math:

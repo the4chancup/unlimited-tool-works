@@ -20,6 +20,7 @@ mod gui_run;
 mod id_cell;
 mod kit_variants;
 mod messages;
+mod model_textures;
 mod mtl_search;
 mod output;
 mod paths;
@@ -363,7 +364,8 @@ impl Tool {
 
     /// Writes `id` for the team of the row keyed `row` to the teams list, and empties the
     /// row's ID cell. Written, the exports of that team and of any team that lost the ID are
-    /// checked again, which shows both; refused, the cell's note is `teams_list_read_only`.
+    /// checked again, with those checked together with them, which shows both; refused, the cell's
+    /// note is `teams_list_read_only`.
     fn write_id(&mut self, ctx: &ToolContext, egui_ctx: &egui::Context, row: &str, id: TeamId) {
         let Some(team) = id_cell::team_of(self.live_check.rows(), row) else {
             return;

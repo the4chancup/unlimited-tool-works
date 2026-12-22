@@ -6,7 +6,7 @@
 use std::fs;
 use std::path::Path;
 
-use aesthetics_export::{ExportCoverage, with_coverage};
+use aesthetics_export::{ExportCoverage, tagged_name};
 use anyhow::Context;
 use export_grid::{GridButton, Open, Row};
 use studio_core::Message;
@@ -61,7 +61,7 @@ impl RowAction {
     fn button(self, file_name: &str) -> GridButton {
         let tooltip = match self {
             RowAction::Tag(tag) => {
-                format!("Renames the export: {}", with_coverage(file_name, tag))
+                format!("Renames the export: {}", tagged_name(file_name, tag))
             }
             RowAction::Enable => "Removes the export's NO_USE marker".to_owned(),
             RowAction::Disable => {
@@ -84,7 +84,7 @@ impl RowAction {
     pub(crate) fn run(self, path: &Path, file_name: &str) -> anyhow::Result<()> {
         match self {
             RowAction::Tag(tag) => {
-                rename_entry(path, &path.with_file_name(with_coverage(file_name, tag)))
+                rename_entry(path, &path.with_file_name(tagged_name(file_name, tag)))
             }
             RowAction::Enable => enable(path),
             RowAction::Disable => disable(path),

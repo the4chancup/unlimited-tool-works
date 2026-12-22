@@ -348,12 +348,13 @@ fn slot_order<'a>(violations: impl Iterator<Item = &'a aatf::Violation>) -> Vec<
 /// the head `player_head_job` draws, the Save editor's comparator's
 /// accessible label.
 pub fn player_head(id: u32, number: u16, name: &str) -> String {
-    format!(
-        "Player {} - {} - {}",
-        id,
-        number,
-        pes_savefile::model::names::display_name(name)
-    )
+    format!("Player {}", player_label(id, number, name))
+}
+
+/// `player_head` without its first word, for where the place says that it is a player.
+pub fn player_label(id: u32, number: u16, name: &str) -> String {
+    let name = pes_savefile::model::names::display_name(name);
+    format!("{id} - {number} - {name}")
 }
 
 /// `All clean`, the lists' word for a checked team holding no error or

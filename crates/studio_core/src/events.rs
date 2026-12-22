@@ -9,7 +9,8 @@
 //! a tool's log (`LogLine::from_event`). A finding's line in the window shares the console's
 //! text after the head (`message_body`), and only the head differs: the console names the
 //! export as its `ExportStarted` or `ExportNamed` event did (the Compiler's, its file name),
-//! the window by the source the tool gives the line. Any other event the log shows is the
+//! the window by the source the tool gives the line. A finding's line ends with what became
+//! of its content (`disposition_phrase`). Any other event the log shows is the
 //! console's line after an `Info - ` head, an empty `Output` none, and a tool's own lines
 //! (a run's exit) are their text after a `Severity - ` head (`LogLine::plain`); an export a
 //! run of several refused or aborted is an `Error` line naming it (`ExportRefused`).
@@ -261,8 +262,12 @@ impl Severity {
 pub enum Disposition {
     /// Content kept as is.
     Keep,
+    /// Content a finding would have dropped, kept because pass-through is on.
+    PassedThrough,
     /// One file discarded.
     DropFile,
+    /// One part of a player's models discarded: his face, boots or gloves.
+    DropPart,
     /// One normalized roster assignment (a `players.txt` line) discarded.
     DropSlot,
     /// One folder discarded.
@@ -402,7 +407,8 @@ pub fn message_line(export: Option<&str>, message: &Message) -> String {
 /// The part of a finding's line after its head, the same in the console and in a tool's
 /// log: `message`'s code, then ` at ` and the file or folder it is about, or ` at <file>
 /// line <n>` for a roster entry, when its scope names one (a run or an export names
-/// none), then its context fields in parentheses when it has any.
+/// none), then its context fields in parentheses when it has any, then `: ` and what became
+/// of its content when its disposition has a phrase.
 pub(crate) fn message_body(message: &Message) -> String {
     let location = match &message.scope {
         Scope::Run | Scope::Export { .. } => String::new(),
@@ -421,7 +427,24 @@ pub(crate) fn message_body(message: &Message) -> String {
             .collect();
         format!(" ({})", fields.join(", "))
     };
-    format!("{}{location}{context}", message.code.code)
+    let outcome = disposition_phrase(message.disposition)
+        .map(|phrase| format!(": {phrase}"))
+        .unwrap_or_default();
+    format!("{}{location}{context}{outcome}", message.code.code)
+}
+
+/// What became of the content under `disposition`, as the line's last words; `Keep` has none.
+fn disposition_phrase(disposition: Disposition) -> Option<&'static str> {
+    match disposition {
+        Disposition::Keep => None,
+        Disposition::PassedThrough => Some("kept anyway"),
+        Disposition::DropFile => Some("file left out"),
+        Disposition::DropPart => Some("part left out"),
+        Disposition::DropSlot => Some("slot skipped"),
+        Disposition::DropFolder => Some("folder left out"),
+        Disposition::DropExport => Some("export skipped"),
+        Disposition::AbortRun => Some("run stopped"),
+    }
 }
 
 /// `value` as one console line: its lines trimmed, the empty ones dropped, the rest joined
@@ -644,6 +667,38 @@ mod tests {
             printer().line(&PipelineEvent::Message(message)).unwrap(),
             "- Error multiple_ref_exports (exports=refs a, refs b, count=2)"
         );
+    }
+
+    #[test]
+    fn a_finding_line_ends_with_what_its_disposition_left_out() {
+        let scope = Scope::Folder {
+            export_id: ExportId(1),
+            path: path("Players/15 - B"),
+        };
+        let PipelineEvent::Message(mut message) =
+            message(Severity::Warning, "player_unlisted", scope)
+        else {
+            unreachable!("the helper builds a Message");
+        };
+        let line = "- co Midcup Spring.zip: Warning player_unlisted at Players/15 - B";
+        for (disposition, phrase) in [
+            (Disposition::Keep, ""),
+            (Disposition::PassedThrough, ": kept anyway"),
+            (Disposition::DropFile, ": file left out"),
+            (Disposition::DropSlot, ": slot skipped"),
+            (Disposition::DropPart, ": part left out"),
+            (Disposition::DropFolder, ": folder left out"),
+            (Disposition::DropExport, ": export skipped"),
+            (Disposition::AbortRun, ": run stopped"),
+        ] {
+            message.disposition = disposition;
+            message.context = Vec::new();
+            let without = printer().line(&PipelineEvent::Message(message.clone()));
+            assert_eq!(without.unwrap(), format!("{line}{phrase}"));
+            message.context = vec![("file".to_owned(), "face.dds".to_owned())];
+            let with = printer().line(&PipelineEvent::Message(message.clone()));
+            assert_eq!(with.unwrap(), format!("{line} (file=face.dds){phrase}"));
+        }
     }
 
     #[test]

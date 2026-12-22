@@ -22,11 +22,11 @@ use crate::user_face_xml::{COMMON_FOLDER, TEAM_COMMON_FOLDER, TEAM_FOLDER};
 /// written to a team record under it.
 pub(crate) const REFEREE_TEAM_ID: u16 = 999;
 
-/// The stock collar the referees' marker takes: on Fox the marker model is written as this
-/// collar and the referee kit configs name it. A stock collar of every target version that no
-/// kit config on the maintainer's machine uses, so no team's players wear the marker by
-/// accident; a team kit naming it is `kit_collar_reserved`, on both engines.
-pub(crate) const REFEREE_MARKER_COLLAR: u8 = 77;
+/// The collar the referees' marker takes: on Fox the marker model is written as this collar of
+/// the referees' own (`referee_marker`) and the referee kit configs name it. It is past every
+/// stock collar a kit config's byte can name: the stock 9xx collars lie past it, but no byte
+/// can hold them.
+pub(crate) const REFEREE_MARKER_COLLAR: u8 = 255;
 
 /// The game path of the pre-Fox referee template tree's prop texture, the one the game draws
 /// under the referee on PES 2015 to 2017, which the marker replaces.
@@ -139,16 +139,6 @@ impl TextureDirectory {
     /// The directory a model names a texture at `subdirectory` below the home's root by.
     pub(crate) fn of(&self, subdirectory: &str) -> String {
         format!("{}{subdirectory}{}", self.prefix, self.suffix)
-    }
-
-    /// The subdirectory below this home's root that `directory` is `of`'s spelling for,
-    /// `""` for the root's own directory, folded as texture directories compare; `None` when
-    /// `directory` is no `of` spelling of this home (another home's, the game's own).
-    pub(crate) fn subdirectory(&self, directory: &str) -> Option<String> {
-        vtree::fold_name(directory)
-            .strip_prefix(&vtree::fold_name(&self.prefix))
-            .and_then(|rest| rest.strip_suffix(self.suffix))
-            .map(str::to_owned)
     }
 }
 
@@ -326,9 +316,9 @@ pub(crate) fn common_subpath(folder: &ScopePath) -> String {
         .collect()
 }
 
-/// The CPK path of stock collar `id`'s model for a target of `engine`, which a model at that
-/// path replaces: the Collars row of "Game paths reference", the id zero-padded to three
-/// digits, an FMDL on Fox (`collar_105.fmdl`), a `.model` on pre-Fox (`collar_105.model`).
+/// The CPK path of collar `id`'s model for a target of `engine`, which replaces the game's own
+/// where `id` is a stock collar: the Collars row of "Game paths reference", the id zero-padded
+/// to three digits, an FMDL on Fox (`collar_105.fmdl`), a `.model` on pre-Fox (`collar_105.model`).
 pub(crate) fn collar(engine: Engine, id: u8) -> String {
     match engine {
         Engine::Fox => format!("Asset/model/character/uniform/nocloth/#Win/collar_{id:03}.fmdl"),
@@ -338,12 +328,21 @@ pub(crate) fn collar(engine: Engine, id: u8) -> String {
     }
 }
 
+/// The CPK path of the texture of the referees' kit `number`, from 1, on Fox.
+pub(crate) fn referee_kit_texture(number: u8) -> String {
+    kit_texture(Engine::Fox, &format!("referee_{number}"))
+}
+
 /// The CPK path of the entry that is the referees' marker for a target of `engine`: the marker
-/// collar's model on Fox, the template prop's texture (`REFEREE_PROP_TEXTURE`) on pre-Fox.
+/// collar's model on Fox, where a referee's kit loads its collar from `referee_collar_<ID>.fmdl`
+/// and not from the teams' `collar_<ID>.fmdl`, and the template prop's texture
+/// (`REFEREE_PROP_TEXTURE`) on pre-Fox.
 /// Only the marker task writes it.
 pub(crate) fn referee_marker(engine: Engine) -> String {
     match engine {
-        Engine::Fox => collar(Engine::Fox, REFEREE_MARKER_COLLAR),
+        Engine::Fox => format!(
+            "Asset/model/character/uniform/nocloth/#Win/referee_collar_{REFEREE_MARKER_COLLAR:03}.fmdl"
+        ),
         Engine::PreFox => REFEREE_PROP_TEXTURE.to_owned(),
     }
 }
@@ -380,6 +379,12 @@ pub(crate) fn export_fmdl_directory(directory: &str) -> String {
         return format!("{FOX_COMMON_DIRECTORY}sourceimages/");
     }
     directory.to_owned()
+}
+
+/// Whether `directory`, a texture path's directory, is the game's kit texture folder
+/// (`KIT_TEXTURE_DIRECTORY`) or below it, folded as texture directories compare.
+pub(crate) fn is_kit_texture_directory(directory: &str) -> bool {
+    vtree::fold_name(directory).starts_with(&vtree::fold_name(KIT_TEXTURE_DIRECTORY))
 }
 
 /// The kit stand-in's prefixes, the Studio spelling and the game's the modded exes
@@ -869,36 +874,6 @@ mod tests {
     }
 
     #[test]
-    fn a_texture_directory_reads_the_subdirectory_its_of_writes() {
-        let common = common_home(Engine::Fox, 714);
-        assert_eq!(
-            common.subdirectory("/Assets/pes16/model/character/common/714/sourceimages/"),
-            Some("".to_owned())
-        );
-        assert_eq!(
-            common.subdirectory(
-                "/Assets/pes16/model/character/common/714/jessie/shorts/sourceimages/"
-            ),
-            Some("jessie/shorts/".to_owned())
-        );
-        // Folded, as directories compare; a player's own home reads as a subdirectory too.
-        assert_eq!(
-            common.subdirectory("/Assets/pes16/model/character/common/714/05 - A/sourceimages/"),
-            Some("05 - a/".to_owned())
-        );
-        for directory in [
-            // The game's own, another team's, the folder's own directory without
-            // `sourceimages`.
-            "/Assets/pes16/model/character/common/sourceimages/",
-            "/Assets/pes16/model/character/common/702/sourceimages/",
-            "/Assets/pes16/model/character/common/714/jessie/",
-            "./textures/",
-        ] {
-            assert_eq!(common.subdirectory(directory), None, "{directory}");
-        }
-    }
-
-    #[test]
     fn an_export_fmdl_s_short_common_directories_read_as_their_long_forms() {
         let common = FOX_COMMON_DIRECTORY;
         for (short, long) in [
@@ -1016,10 +991,6 @@ mod tests {
             "Asset/model/character/uniform/nocloth/#Win/collar_105.fmdl"
         );
         assert_eq!(
-            collar(Engine::Fox, REFEREE_MARKER_COLLAR),
-            "Asset/model/character/uniform/nocloth/#Win/collar_077.fmdl"
-        );
-        assert_eq!(
             collar(Engine::Fox, 1),
             "Asset/model/character/uniform/nocloth/#Win/collar_001.fmdl"
         );
@@ -1038,10 +1009,10 @@ mod tests {
     }
 
     #[test]
-    fn the_marker_is_collar_77_s_model_on_fox_and_the_template_prop_s_texture_on_pre_fox() {
+    fn the_marker_is_the_referees_collar_255_on_fox_and_the_template_prop_s_texture_on_pre_fox() {
         assert_eq!(
             referee_marker(Engine::Fox),
-            "Asset/model/character/uniform/nocloth/#Win/collar_077.fmdl"
+            "Asset/model/character/uniform/nocloth/#Win/referee_collar_255.fmdl"
         );
         assert_eq!(
             referee_marker(Engine::PreFox),
