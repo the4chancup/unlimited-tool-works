@@ -1213,8 +1213,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              (`4cc-studio-temp/review_pickrow/.tmp/S1pickrow.md`) for the review queue (`LOWSWE`)
            - [ ] **A1pickrow** [after S1pickrow] Astra's one round (Tier 2), once the SWE-2 loop has ended, with `S1ck243surv`'s
              tests
-           - [ ] **pickrowlook** the menu in the built window beside the draft's, both themes, a greyed entry with its
-             tooltip among the states; with `sizes2blook`
+           - [x] **pickrowlook** 2026-12-22, the menu in the built window (`0.1.0-test.6`, pictures in `.tmp/lead/look6/`), as
+             the draft draws it: both themes, the entry greyed on an old export, and greyed with its tooltip while no
+             export is ticked
          - [x] **pickcolumn** [after pickrow] 2026-12-22, the compile column and its toggle in the Compile button's menu
            (`a206112dc`, merge `c787600f6`): a row has a checkbox unless a compile skips its export whole, and Compile is
            disabled while no box is ticked. By an Opus sidekick, 18:59 to 19:31, reviewed by the lead, its full checks passed
@@ -1223,8 +1224,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            - [ ] **S1pickcolumn** its SWE-2 round (Tier 2), briefed in two parts, the second with `S1findsyncsurv`, in the
              `LOWSWE` queue, in `4cc-studio-temp/held_music` at `357750fb9` (don't move it)
            - [ ] **A1pickcolumn** [after S1pickcolumn] Astra's one round (Tier 2), with `S1findsyncsurv`'s tests
-           - [ ] **pickcolumnlook** the column in the built window beside the draft, and a cold run; in one build with
-             `pickrowlook` and `sizes2blook`
+           - [/] **pickcolumnlook** the column in the built window beside the draft: seen on 2026-12-22 (`0.1.0-test.6`), as
+             the draft draws it, one export unticked and none ticked. Its cold run is left, in one run with
+             `rowupgradelook`'s
        - [x] **upgrade** 2026-12-22 (`7b447c423`, merge `9c5964660`), Upgrade on an old export's row moves the export to
          `old_exports` and switches to the Export upgrader (TC-GUI-46). The lead's own: seven wrong versions red
          (`4cc-studio-temp/sk_n1n1cicfix/.tmp/perturb_upgrade.log`), its full checks passed
@@ -1232,8 +1234,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [ ] **S1rowupgrade** its SWE-2 round (Tier 2), briefed, in the `LOWSWE` queue, in
            `4cc-studio-temp/review_rowupgrade` at `bd80852c7` (don't move it)
          - [ ] **A1rowupgrade** [after S1rowupgrade] Astra's one round (Tier 2)
-         - [ ] **rowupgradelook** the button in the built window beside the draft, with a cold run and a move across two
-           drives, which no test can make; in one build with `pickcolumnlook`
+         - [/] **rowupgradelook** the button in the built window beside the draft: seen on 2026-12-22 (`0.1.0-test.6`). On
+           one drive the export moved and the upgrader opened, listing it; from another drive the move was refused, the
+           export left in place and the reason written in the log. Its cold run is left, in one run with
+           `pickcolumnlook`'s
+         - [ ] **upgradedrive** the log line of a move refused across two drives says why, but not what to do: it has to
+           tell the member to move the export into `old_exports` by hand
        - [~] **drop** the empty grid (the folder's path, Open exports folder) and a folder or archive dropped on
          the grid copied into the exports folder (TC-GUI-47). With an Opus sidekick since 2026-12-22 20:20, on `sk/drop` in
          `4cc-studio-temp/sk_n1n1cicfix` (brief `.tmp/lead/brief_drop.md`). Its card is `export-drop-copying` on the UI
@@ -1391,12 +1397,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [ ] **S1shallow** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
            `4cc-studio-temp/review_shallow` (don't move it)
          - [ ] **A1shallow** [after S1shallow] Astra's one round (Tier 2)
-         - [ ] **shallowlook** the blue cells turning purple in the built window, on real exports packed as `.7z`; in one
-           build with `pickcolumnlook`
+         - [x] **shallowlook** 2026-12-22, the blue cells in the built window (`0.1.0-test.6`), on two real exports packed as
+           `.7z`: drawn within half a second of opening the Compiler, while the folders were still being checked, and
+           purple once their own check ended
+         - [ ] **shallowkits** the draft draws a blue row's kits with their colours, which the build cannot: they are in the
+           kit's files, and those wait for the full check (`docs/plans/team_compiler/gui.md` "Live validation"). The draft's
+           sample is to be corrected, with a card on the UI decisions page showing both looks
        - [~] **sevenpics** [after shallow] a `.7z`'s pictures (logo, portraits, kit textures) kept with its row by its
          deep check, scaled down as the detail window draws them (`docs/plans/team_compiler/gui.md` "Live validation",
-         "Discard-and-re-read"; TC-GUI-31). With an Opus sidekick since 2026-12-22 20:14, on `sk/sevenpics` in `4cc-studio-temp/sk_pick` (brief
-         `.tmp/lead/brief_sevenpics.md`)
+         "Discard-and-re-read"; TC-GUI-31). Written by an Opus sidekick, 2026-12-22 20:14 to 20:46, on `sk/sevenpics` in
+         `4cc-studio-temp/sk_pick` (brief `.tmp/lead/brief_sevenpics.md`); the lead's review of it is next
        - [x] **euwatch** 2026-12-22, the Export upgrader's list watches `old_exports` the same way (EU-GUI-16): an
          Opus sidekick's, landed first time (`5a669511a`, merge `deae449ea`). The lead's five wrong versions red, one of
          them only once its test checked that a deleted folder is not read again and again; the full checks
@@ -1606,7 +1616,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              (`.tmp/lead/lowswe_rulings/S1sizes2b_duck_rulings.md`): 4 of 8 accepted, none on a real input, so the loop ends
              - [x] **sizes2bfix** its two fixes, by the lead (`821266322`): the VRAM tooltip, true of a picture the
                compile left out too, and a test that renames an export and a player's folder after a compile
-           - [ ] **sizes2blook** the detail window's note in the built window, now longer, beside the draft's
+           - [x] **sizes2blook** 2026-12-22, the detail window's note in the built window (`0.1.0-test.6`), in the draft's words,
+             wrapped on two lines. None of the 23 real exports at hand has a picture that shows it, so it was seen on a
+             copy with one put in
        - [x] **sizes3** [after sizes1] the Sort control: folder order, errors first, largest export, largest
          player, stable. "Errors first" ranks rows by the strip's own count of rows with errors, through
          one helper. Built by a SWE-2 Flash Medium sidekick 2026-12-14 08:47 to 09:15
