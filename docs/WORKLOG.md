@@ -45,7 +45,7 @@ each line saying what it waits on.
 
 - The review rounds that were owed (`LOWSWE`): the ones run once each on SWE-2.1 during low consumption
   mode, which has ended, are being ruled; the rest run as full rounds, one starting whenever no
-  sidekick runs. Its next two rounds run before another sidekick starts.
+  sidekick runs on SWE-2.
 - The development cycle's move out of this repository (`ATTACH`) is done: everything has left but
   the cleanup of builds, which stays. The mutation runs left last (`MUTATION`), and the first
   pipeline on them has passed. A change this project needs from the cycle now goes to the cycle's
@@ -60,16 +60,16 @@ each line saying what it waits on.
 - Astra's second round over the tests and exclusions that answer `export_grid`'s survivors is ruled
   (`A2egsurv`), and its fixes are merged (`egsurvfix2`): the detail window's pin and place match
   the draft. A third Astra round is owed over them.
-- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round ruled (`N1cancelstop`), one on a real input, its fixes next;
-  its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes next; and its close prompt
-  merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes next; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
+- The Compiler's window: Cancel during a compile, its first slice merged (`stop`), its SWE-2 loop ended with its second round (`S2cancelstop`), Neon's round ruled (`N1cancelstop`), one on a real input, its fixes merged (`n1cancelstopfix`) and Neon's second round owed;
+  its run strip merged too (`strip`), its SWE-2 loop ended (`S1strip`), its fixes merged (`s1stripfix`) and Neon's round owed; and its close prompt
+  merged (`close`), its look taken (`closelook2`), its SWE-2 loop ended (`S1close`), its fixes merged (`s1closefix`) and Neon's round owed; the seven mutants the last checkpoint missed are answered and merged (`CK69SURV`); the ID cell's SWE-2 loop has ended with `S2gridids`, its fixes made, and Astra's
   round is ruled, ending its loop (`A1gridids`), its fixes merged (`a1grididsfix`) and their look taken (`idcelllook`). Astra's round over the Squad screen's Cards toggle is ruled (`A1sqshow`), its fixes merged
-  (`a1sqshowfix`), their SWE-2 loop ended with its first round (`S1a1sqshowfix`), its fixes under way (`s1a1sqsparsefixfix`). The `--gui` launch's first round is ruled and its fixes merged
+  (`a1sqshowfix`), their SWE-2 loop ended with its first round (`S1a1sqshowfix`), its fixes merged (`s1a1sqsparsefixfix`). The `--gui` launch's first round is ruled and its fixes merged
   (`s1autorunfix`), and its second round is ruled, ending the loop (`S2autorun`); its fixes are made
   (`s2autorunfix`), and Astra's round is ruled, ending its reviews (`A1autorun`), its fixes made
   (`a1autorunfix`). Astra's round over the Squad screen's cells selected apart is
   ruled (`A1sqsparse`), its fix slice merged (`a1sqsparsefix`), its SWE-2 loop's first round ruled (`S1a1sqsparsefix`), one on a
-  real input, its fixes under way (`s1a1sqsparsefixfix`). Astra's round over the settings section is
+  real input, its fixes merged (`s1a1sqsparsefixfix`) and a second round owed. Astra's round over the settings section is
   ruled, ending its loop; its fixes are merged (`a1gridsettingsfix`) and the menu's look matches the draft.
   The fixes of the third round over a compile's outcomes on the grid (`S3runcells`) are merged
   (`s3runcellsfix`): a player whose folder was added after the last check gets his outcome in his own
@@ -105,6 +105,9 @@ each line saying what it waits on.
   and `team_compiler`'s 97 survivors are sorted and ruled (`TCSURV`), their tests merged (`tests`),
   and Astra's round over them is ruled (`A1tcsurv`), 43 of 45 accepted, none on a real input, which ends
   the loop; its fixes are merged (`a1tcsurvfix`).
+- The checkpoint over everything merged up to 2026-12-22 01:34 is running (`CKDE47`).
+- The Compiler's model and team tasks: the fixes of their third round (`s3cicfix`) are with an Opus
+  sidekick, and Neon's second round comes after them.
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -183,7 +186,7 @@ each line saying what it waits on.
   are merged (`sparse`, `flicker`), and their SWE-2 loop ended with its second round (`S2sqsparse`), its
   closing fixes made (`s2sqsparsefix`); Astra's round is ruled too (`A1sqsparse`, above); a sort with cells
   apart is parked for the maintainer. The click on empty space that clears the selection (`sqclear`) has its
-  SWE-2 loop ended (`S1sqclear`), its fixes under way (`s1a1sqsparsefixfix`).
+  SWE-2 loop ended (`S1sqclear`), its fixes merged (`s1a1sqsparsefixfix`) and Neon's round owed.
 - Release 0.1.0 (`REL010`), next now that 0.0.3 is skipped: what the Compiler's and the Export upgrader's
   windows still lack is mapped and ordered (`REL010/scope`); the first pair of slices is the upgrader's
   window running an upgrade end to end (`euview/run`, its first half sharing the Compiler's command run)
@@ -226,7 +229,7 @@ each line saying what it waits on.
 
 - The Save editor's Squad screen: a click on the table's empty space clearing the selection (`sqclear`) and
   the table ending where the other screens' frames end (`sqmargin`) are merged and their look matches the
-  draft (`sqclearlook`); their SWE-2 loop has ended (`S1sqclear`), its fixes under way (`s1a1sqsparsefixfix`), then Neon's round. The Pos cell outlined in a medal tier's colour is
+  draft (`sqclearlook`); their SWE-2 loop has ended (`S1sqclear`), its fixes merged (`s1a1sqsparsefixfix`), and Neon's round is owed. The Pos cell outlined in a medal tier's colour is
   merged (`sqmedal`), its SWE-2 round ruled (`S1sqmedal`) and its fixes made (`sqmedalfix`); Astra's
   round's brief is ready (`A1sqmedal`), and the round waits its turn in Astra's queue.
 
@@ -329,7 +332,7 @@ each line saying what it waits on.
   Neon's third round (`N3gamefiles`) is ruled, which ends its loop; its fixes (`n3fix`) are merged, and the gate they
   call for (`HELPGATE`) is committed, its round
   (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed, the gate since removed on the maintainer's ruling. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
-  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and the third round (`S3ciC`) is ruled, ending the loop, its fixes next (`s3cicfix`); the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` open), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
+  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and the third round (`S3ciC`) is ruled, ending the loop, its fixes under way (`s3cicfix`); the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` open), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
 with its fix (`n1cic2`) merged and Neon's round over both fixes (`N1n1cic`) ruled, its own fixes merged. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
@@ -899,10 +902,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              `4cc-studio-temp/review_n1cancelstop` at `f8bba2a28` (brief `.tmp/n1cancelstop.md` there), ruled in
              `.tmp/lead/rulings_n1cancelstop.md`: 6 of 7 accepted, one on a real input. After a click on Cancel the
              run strip can still turn to `Packing the CPKs`, while the run finishes CPKs it then throws away
-             - [ ] **n1cancelstopfix** [after run/runcells/S1runcells/s1runcellsfix/S2runcells/s3runcellsfix]
-               its fixes, one slice, which changes the same files as that one: a cancelled run packs nothing; a
-               sentence of `coordinate`'s doc; three tests, and one that raced its own compile. The shell's plan
-               is already corrected
+             - [x] **n1cancelstopfix** 2026-12-22, its fixes, by the lead (`b12a54f9b`, merge `4d5496a4a`): a
+               cancelled run packs nothing; `coordinate`'s doc; the tests of a normal run's wake and of an upgrade
+               after a cancelled compile; the test that raced its own compile holds it. Six wrong versions red
              - [ ] **N2cancelstop** [after n1cancelstopfix] Neon's second round, which the round rule asks for
        - [x] **strip** the run strip's live line (stage, elapsed time, files written with their size,
          memory in use) and its `Compile finished in …` line, through two new run events and `Complete`'s
@@ -928,8 +930,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            `LOWSWE` queue 12:38 to 14:51 (`4cc-studio-temp/review_lowswe/.tmp/lowswe/S1strip_*.md`), ruled
            2026-12-21 (`.tmp/lead/lowswe_rulings/S1strip_duck_rulings.md`): 10 accepted, none on a real input, so
            the loop ends
-           - [ ] **s1stripfix** its fixes, one slice owing no round: the live line's tests, a guard for events
-             no upgrade sends removed, the docs, three CLI tests joined to the compile a neighbour runs
+           - [x] **s1stripfix** 2026-12-22, its fixes, by the lead, owing no round (`286efc41d`, merge `892c52fd0`): the
+             live line's tests, a guard for events no upgrade sends removed, the docs, three CLI tests joined to
+             the compile a neighbour runs, two cases added to ST-CLI-03. Nine wrong versions red
            - [ ] **N1strip** [after s1stripfix] Neon's one round over the strip (Tier 2)
        - [x] **close** the Compiler's prompt when the window is closed during a compile (TC-GUI-23),
          through `hold_close`: Cancel and close, or Keep compiling; during the DpFileList upgrade the close
@@ -967,8 +970,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            11:30 to 12:03 and part B to 12:38; ruled 2026-12-21
            (`.tmp/lead/lowswe_rulings/S1close_duck_rulings.md`): 8 of 9 accepted, none on a real input, so the loop
            ends. The `spolsky` checks part A's brief left out were made with the ruling: nothing to change
-           - [ ] **s1closefix** its fixes, one slice owing no round: four tests of the prompt, and the
-             sentences that promise a prompt or a notice where none comes
+           - [x] **s1closefix** 2026-12-22, its fixes, by the lead, owing no round (`b2f6ff83c`, merge `c5b89af2c`):
+             four tests of the prompt, and the sentences that promised a prompt or a notice where none comes.
+             Four wrong versions red
            - [ ] **N1close** [after s1closefix] Neon's one round over the prompt and both tools' use of it
              (Tier 2)
      - [x] **autorun** `UTW --gui compiler compile` compiles once the first check ends and closes on exit
@@ -2833,9 +2837,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                 (`.tmp/lead/lowswe_rulings/S1a1sqsparsefix_duck_rulings.md`): 21 of 30 accepted, one on a real input.
                 Undoing a roster move no longer scrolls the table to the player it moves back, as the plan says it does.
                 The rest are tests and texts
-              - [~] **s1a1sqsparsefixfix** its fixes, in one slice with those of the two other rounds over this
-                screen (`S1sqclear`, `S1a1sqshowfix`), all three ruled. A SWE-2 Flash Medium sidekick has it since
-                2026-12-22 00:40 (`4cc-studio-temp/sk_s1squadfix/.tmp/brief_s1squadfix.md`)
+              - [x] **s1a1sqsparsefixfix** 2026-12-22, its fixes, in one slice with those of the two other rounds
+                over this screen (`S1sqclear`, `S1a1sqshowfix`): `96ad6799b`, merge `b59d60342`. SWE-2 Flash Medium,
+                00:40 to 01:43 (`4cc-studio-temp/sk_s1squadfix/.tmp/brief_s1squadfix.md`), landed first time. The
+                lead's review found the scroll test's second half passing on an undo that always scrolls, since
+                the active cell was in view: it is scrolled out first now. It also removed a key check egui makes
+                redundant, and three copied scenes
               - [ ] **S2a1sqsparsefix** [after s1a1sqsparsefixfix] the loop's second round, then Astra's second
                 round (`A2sqsparse`)
             - [ ] **sqsortapart** what a sort does to cells selected apart: waits for the maintainer
@@ -9615,8 +9622,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 in the `LOWSWE` queue, ruled 2026-12-21 (`.tmp/lead/lowswe_rulings/S3ciC_duck_rulings.md`): 11 of 19
                 accepted, tests and texts but for one set of kinds written three times, none on a real input,
                 so the loop ends
-              - [ ] **s3cicfix** its fixes, one slice, briefed 2026-12-22 for SWE-2 Flash Medium, not started
-                (`4cc-studio-temp/sk_s3cicfix/.tmp/brief_s3cicfix.md`)
+              - [~] **s3cicfix** its fixes, one slice, on an Opus sidekick since 2026-12-22 01:57
+                (`4cc-studio-temp/sk_s3cicfix/.tmp/brief_s3cicfix.md`, its report
+                `.tmp/sidelead/sk_s3cicfix.report.md` there)
               - [ ] **N2ciC** [after s3cicfix] Neon's second round over the group
             - [x] **ciCcount** `N1ciC-1`'s count: done 2026-12-07, which ruled `N1ciC-1` accepted (a)
               (`.tmp/lead/rulings_compilein.md`). `.tmp/lead/ciccount.py`
@@ -9987,6 +9995,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
+                    - [~] **CKDE47** the checkpoint pipeline over main past `452024a5d` (`tend pipeline`), from
+                      2026-12-22 01:34 at `de47da08b`: its Linux gates have passed, and it waits for its mutation
+                      jobs, which run on the VPS (`.tmp/pipeline_de47da08.log`)
                     - [x] **BC79SURV** the 18 mutants the checkpoint at `e2f1bcd9a` missed, each answered by a test
                       or a ruling (`mutants.diff/missed_all.txt`, listed in `.tmp/process/pipeline_20261213b.log`):
                       17 in `export_upgrader` (`grid_rows.rs`' referee guard, `portraits_held`, `ready` flags and
