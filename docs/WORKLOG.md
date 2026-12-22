@@ -131,16 +131,16 @@ each line saying what it waits on.
   last column, cut off at the default window size, is whole again (`viewedge`). Compiling one export or a chosen
   few (`pick`) came in two slices, a menu on a row's label (`pickrow`) and a column of checkboxes
   (`pickcolumn`), both merged; their reviews and their look in the built window are left. So are those of
-  the button that hands an old export to the Export upgrader (`upgrade`), merged too. The empty grid and an
-  export dropped on it (`drop`) are with a sidekick.
+  the button that hands an old export to the Export upgrader (`upgrade`), merged too, and those of the empty
+  grid and an export dropped on the window (`drop`), merged as well.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
   watches its own folder too (`euwatch`), its SWE-2 round ruled and the fixes merged (`s1euwatchfix`). Neon's
   two rounds over that whole window are ruled and their fixes merged (`N1euview`, `N2euview`). Each
   export's row is handed over as its team is checked (`rowbyrow`), merged. The others' SWE-2 rounds are queued. A `.7z`'s
-  row drawn from its entry table while it waits for its check (`shallow`) is merged too; its pictures, kept from
-  that check (`sevenpics`), are with a sidekick.
+  row drawn from its entry table while it waits for its check (`shallow`) is merged too, and so are its pictures, kept
+  from that check (`sevenpics`), whose reviews and look in the built window are left.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
   (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged too, after
@@ -340,7 +340,8 @@ each line saying what it waits on.
   `S1cttarget` and Astra's `A1cttarget` ruled, the fixes `a1r` committed, the built window matches the draft (`look`);
   the branch merges now that no 0.0.3 is cut (`REL010`).
 - Hand-made mip levels (8.47's `mips`): built and reviewed on `sk/mips`, and now merged with main on `sk/mips_main` (`mainmeet`), with the
-  code the merge asked for. One free review round over that is left, and then the branch merges.
+  code the merge asked for. The free review round over that is ruled (`S4mips`), and the branch merges with its fixes
+  (`s4mipsfix`).
 - The hair the game loads by name (`NEON`'s hair part): its SWE-2 rounds are done, the last after the surviving
   mutant's fix (`SURV1205`); Neon's round `N1hair` is ruled (6 accepted) and its fixes merged (`hairfix`);
   Astra's loop runs on Codex, sized to its rounds, after 0.0.3's last converge rounds.
@@ -1240,10 +1241,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            `pickcolumnlook`'s
          - [ ] **upgradedrive** the log line of a move refused across two drives says why, but not what to do: it has to
            tell the member to move the export into `old_exports` by hand
-       - [~] **drop** the empty grid (the folder's path, Open exports folder) and a folder or archive dropped on
-         the grid copied into the exports folder (TC-GUI-47). With an Opus sidekick since 2026-12-22 20:20, on `sk/drop` in
-         `4cc-studio-temp/sk_n1n1cicfix` (brief `.tmp/lead/brief_drop.md`). Its card is `export-drop-copying` on the UI
-         decisions page
+       - [x] **drop** 2026-12-22 (`3161a833e`, merge `7a524a22e`), the empty grid (the folder's path, Open exports folder)
+         and a folder or archive dropped on the window copied into the exports folder (TC-GUI-47): an Opus sidekick's,
+         landed first time. It found that a rename replaces a file without a word, so the name is looked for again just
+         before it. The sidekick's wrong versions all red, and the lead's three
+         (`4cc-studio-temp/sk_n1n1cicfix/.tmp/perturb_lead.log`); the full checks passed (`.tmp/lead/verify_drop.log`). Not
+         run on Linux. Its card is `export-drop-copying` on the UI decisions page
+         - [ ] **S1drop** its SWE-2 loop's first round (Tier 2), with `S1b35esurv`'s tests: its brief is to be written, in
+           `4cc-studio-temp/sk_n1n1cicfix` (don't move it)
+         - [ ] **A1drop** [after S1drop] Astra's one round (Tier 2), with `A1b35esurv`'s
+         - [ ] **droplook** the empty grid, an export dropped on it, the outline and the strip in the built window beside
+           the draft, with a cold run; one run with `sevenpicslook`'s
        - [ ] **renames** the detail window's one-click fixes: a hidden `.txt`, an old portrait name, a player folder's
          missing separator
        - [ ] **save** the savefile step's findings: Apply in Save editor on `savefile_missing`, and the Edit mode
@@ -1403,10 +1411,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [ ] **shallowkits** the draft draws a blue row's kits with their colours, which the build cannot: they are in the
            kit's files, and those wait for the full check (`docs/plans/team_compiler/gui.md` "Live validation"). The draft's
            sample is to be corrected, with a card on the UI decisions page showing both looks
-       - [~] **sevenpics** [after shallow] a `.7z`'s pictures (logo, portraits, kit textures) kept with its row by its
-         deep check, scaled down as the detail window draws them (`docs/plans/team_compiler/gui.md` "Live validation",
-         "Discard-and-re-read"; TC-GUI-31). Written by an Opus sidekick, 2026-12-22 20:14 to 20:46, on `sk/sevenpics` in
-         `4cc-studio-temp/sk_pick` (brief `.tmp/lead/brief_sevenpics.md`); the lead's review of it is next
+       - [x] **sevenpics** 2026-12-22 (`fbc0eab71`, merge `245e6f98f`), a `.7z`'s pictures (logo, portraits, kit textures)
+         kept with its row by its deep check, scaled down as the detail window draws them (TC-GUI-31): an Opus
+         sidekick's, landed first time. On a real export of 24 pictures the check takes no longer than its runs vary by.
+         The sidekick's wrong versions all red, and the lead's four (`4cc-studio-temp/sk_pick/.tmp/perturb_lead.log`), two of
+         them on tests the lead added; the full checks passed (`.tmp/lead/verify_sevenpics.log`). Not run on Linux
+         - [ ] **S1sevenpics** its SWE-2 loop's first round (Tier 2), briefed, in the `LOWSWE` queue, in
+           `4cc-studio-temp/sk_pick` (don't move it)
+         - [ ] **A1sevenpics** [after S1sevenpics] Astra's one round (Tier 2)
+         - [ ] **sevenpicslook** a `.7z`'s pictures in the built window beside the draft, in one run with `droplook`'s
        - [x] **euwatch** 2026-12-22, the Export upgrader's list watches `old_exports` the same way (EU-GUI-16): an
          Opus sidekick's, landed first time (`5a669511a`, merge `deae449ea`). The lead's five wrong versions red, one of
          them only once its test checked that a deleted folder is not read again and again; the full checks
@@ -6253,8 +6266,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       passed two shared folders whose hand-made levels differ, which the compile refuses; the VRAM sizes would have counted
       level files. Fixed in `f5b27464a`: ten wrong versions fail its tests, and the full checks of the three crates passed
       (`.tmp/lead/verify_mips.log`). The citation audit's ten flags on the branch's tests widened TC-TEX-26 to 28 (`d80c087ec`)
-    - [ ] **S4mips** the free round over what no review has read: Astra's fix slices `a1r` and `a2r`, the merge and
-      `mainmeet`'s code (brief `sk_mips/.tmp/S4mips.md`, in the review queue, so don't move `sk_mips`). Then the merge
+    - [x] **S4mips** the free round over what no review had read: Astra's fix slices `a1r` and `a2r`, the merge and
+      `mainmeet`'s code. Ruled 2026-12-22 (`.tmp/lead/lowswe_rulings/S4mips_duck_rulings.md`): four accepted, none on a
+      real input, so the loop ends
+    - [~] **s4mipsfix** its fixes, the lead's, committed on `sk/mips_main` in `4cc-studio-temp/sk_mips` (`bd4c0467c`): a link
+      to a texture with an alpha list is satisfied by the one an installed CPK holds, and `Common/body.png` conflicts with
+      `Common/body_mips_alpha255-0.png`. Four wrong versions red (`sk_mips/.tmp/perturb_s4mips.log`). Left: main merged in,
+      with three files in conflict (`processing/texture.rs`, the drafts' help and the citation rulings), the full checks, and
+      the merge into main
     - [ ] **A3mips** [after S4mips] Astra's loop (Tier 1) over `mainmeet`'s code, which its earlier rounds came before. The
       merge does not wait for it
 - [~] **starzero** (8.48, for 0.1.0; the maintainer, 2026-11-13) the compiler writes star rating 0 on a player with
