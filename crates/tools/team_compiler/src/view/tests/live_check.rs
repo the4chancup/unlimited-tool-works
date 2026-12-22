@@ -275,10 +275,15 @@ fn the_window_repaints_while_a_check_is_in_flight() {
         window.repaint_delay
     };
     // A new window's first two frames ask for an immediate repaint of their own.
-    frame(false);
-    frame(false);
-    assert_eq!(frame(false), Duration::MAX, "premise: none asked when idle");
-    assert!(frame(true) <= Duration::from_millis(100));
+    frame(Checking::NoRow);
+    frame(Checking::NoRow);
+    let idle = frame(Checking::NoRow);
+    assert_eq!(idle, Duration::MAX, "premise: none asked when idle");
+    // The second: a check that has not said yet which rows it reads.
+    for checking in [Checking::EveryRow, Checking::Rows(&BTreeSet::new())] {
+        let asked = frame(checking);
+        assert!(asked <= Duration::from_millis(100), "{checking:?}");
+    }
 }
 
 #[test]
@@ -293,7 +298,7 @@ fn a_refused_check_is_a_log_line_and_the_grid_keeps_its_rows() {
     tool.live_check = LiveCheck::in_flight(check_until, vec![label_only_row()]);
     release_check.send(()).unwrap();
     finish_check(&mut tool, &ctx);
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     assert_eq!(tool.live_check.rows(), [label_only_row()]);
     let lines = tool.run_log.texts();
@@ -332,9 +337,6 @@ fn a_refused_check_s_line_is_replaced_by_the_next_check_s() {
 // waitbound: a window in which a check nothing asked for must not start, never a bound on a wait.
 /// A little over the second after which a changed exports folder is checked again.
 const PAST_THE_QUIET_SECOND: Duration = Duration::from_millis(1200);
-
-/// The finding a line of `players.txt` that cannot be read leaves on its export's label.
-const UNREADABLE_LINE: &str = "players_txt_line_invalid";
 
 /// A tool whose checks watch the exports folder, as the program's do.
 fn watching_tool() -> Tool {
@@ -392,11 +394,6 @@ fn frame_asked_within_a_second(tool: &Tool, asked: &Mutex<Vec<Duration>>) {
         tool.live_check.is_running() || asked.iter().any(in_time),
         "{asked:?}"
     );
-}
-
-/// Whether the grid shows `UNREADABLE_LINE` on the label of `team`'s row.
-fn line_unreadable(tool: &mut Tool, team: &str) -> bool {
-    codes(&row(tool.rows(), team).label).contains(&UNREADABLE_LINE)
 }
 
 /// The names of the exports the grid shows, in its order.
@@ -586,4 +583,219 @@ fn a_refused_check_of_a_changed_folder_is_not_repeated() {
     assert_eq!(lines.len(), 1, "premise, refused: {lines:?}");
     assert!(lines[0].starts_with("Error - "), "{lines:?}");
     assert!(!tool.live_check.is_running(), "no check after the refusal");
+}
+
+/// `/a/`'s and `/co/`'s exports, which most of the tests below hold beside the tracer's.
+const PAIR: [&str; 2] = ["a Midcup Cup", "co Midcup Map"];
+
+/// `root`'s exports with `PAIR`'s two added, checked once by `tool`, and `/a/`'s then broken
+/// unseen: its row shows the finding only once a check has read it again.
+fn unseen_break(root: &Path, tool: &mut Tool, ctx: &ToolContext, window: &mut Headless) {
+    list_teams(root);
+    for name in PAIR {
+        add_rostered(root, name);
+    }
+    first_check(tool, ctx, window);
+    for team in ["/a/", "/co/"] {
+        assert!(!line_unreadable(tool, team), "premise: {team}'s roster");
+    }
+    break_unseen(root, PAIR[0]);
+}
+
+// TC-GUI-06
+#[test]
+fn a_changed_export_alone_is_checked_and_drawn_as_checked() {
+    let temp = sandbox("view_kept_changed_alone");
+    let root = temp.path();
+    let ctx = tool_context(root, "");
+    let mut tool = watching_tool();
+    let mut window = Headless::new();
+    unseen_break(root, &mut tool, &ctx, &mut window);
+    add_file(root, "co Midcup Map/players.txt", b"01 Hibiki\nHibiki\n");
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        !tool.live_check.is_running()
+    });
+    let nodes = compared_frame(&mut window, &mut tool, &ctx);
+    assert!(drawn_as_checked(&window, &nodes, "/co/"), "the changed one");
+    for other in ["/a/", "/egg/"] {
+        assert!(!drawn_as_checked(&window, &nodes, other), "{other}");
+    }
+
+    finish_check(&mut tool, &ctx);
+    let shown = [PAIR[0], PAIR[1], "egg Midcup Tracer"];
+    assert_eq!(shown_exports(&mut tool), shown);
+    assert!(line_unreadable(&mut tool, "/co/"), "read again");
+    assert!(!line_unreadable(&mut tool, "/a/"), "kept");
+    let laid_out: Vec<&String> = tool.live_check.layouts().keys().collect();
+    assert_eq!(laid_out, shown, "a kept row keeps its layout");
+
+    // The premise: a check that reads /a/'s export finds the line.
+    tool.start_check(&ctx, Reach::Every);
+    finish_check(&mut tool, &ctx);
+    assert!(line_unreadable(&mut tool, "/a/"));
+}
+
+// TC-GUI-06
+#[test]
+fn a_check_of_an_unchanged_folder_keeps_every_row_and_wakes_the_window() {
+    let temp = sandbox("view_kept_unchanged");
+    let root = temp.path();
+    let ctx = tool_context(root, "");
+    let asked = asked_frames(&ctx);
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    unseen_break(root, &mut tool, &ctx, &mut window);
+    let rows = tool.live_check.rows().to_vec();
+    let findings = tool.live_check.list_findings().to_vec();
+    asked.lock().unwrap().clear();
+    tool.start_check(&ctx, Reach::Changed);
+    let nodes = compared_frame(&mut window, &mut tool, &ctx);
+    for label in ["/a/", "/co/", "/egg/"] {
+        assert!(!drawn_as_checked(&window, &nodes, label), "{label}");
+    }
+    let frames = asked.lock().unwrap().clone();
+    assert_eq!(
+        frames,
+        [Duration::ZERO],
+        "once it knows which rows it reads"
+    );
+    finish_check(&mut tool, &ctx);
+    // Not `assert_eq!`, which would print two whole grids.
+    assert!(tool.live_check.rows() == rows, "every row as it was");
+    assert_eq!(tool.live_check.list_findings(), findings);
+}
+
+// TC-GUI-06
+#[test]
+fn an_export_come_or_gone_has_the_other_of_its_team_checked() {
+    let temp = sandbox("view_kept_team");
+    let root = temp.path();
+    list_teams(root);
+    let [stays, moves] = ["co Midcup Cup", "co Midcup Map"];
+    for name in [stays, moves] {
+        add_rostered(root, name);
+    }
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    first_check(&mut tool, &ctx, &mut Headless::new());
+    let clash = "duplicate_aesthetics_export";
+    let clashing = |tool: &mut Tool| -> Vec<String> {
+        let rows = tool.rows().iter();
+        rows.filter(|row| codes(&row.label).contains(&clash))
+            .map(|row| row.key.clone())
+            .collect()
+    };
+    assert_eq!(clashing(&mut tool), [stays, moves], "premise");
+
+    fs::remove_dir_all(root.join("exports").join(moves)).unwrap();
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    assert_eq!(clashing(&mut tool), Vec::<String>::new(), "one gone");
+    let cell = player(row(tool.rows(), "/co/"), 1).map(|cell| cell.state);
+    assert_eq!(cell, Some(CellState::FullOk), "its cells are back");
+
+    add_rostered(root, moves);
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    assert_eq!(clashing(&mut tool), [stays, moves], "one copied in");
+}
+
+/// Changes a setting of the tool's that its check reads.
+fn change_a_setting(ctx: &ToolContext) {
+    let mut table = ctx.tool_settings(TOOL_ID);
+    let changed = table.insert(
+        "strict_file_type_check".to_owned(),
+        toml::Value::Boolean(false),
+    );
+    assert_eq!(changed, Some(toml::Value::Boolean(true)), "premise");
+    ctx.set_tool_settings(TOOL_ID, table);
+}
+
+// TC-GUI-06
+#[test]
+fn a_changed_setting_a_run_s_end_and_the_referees_have_every_export_checked() {
+    let setting = |_: &Path, tool: &mut Tool, ctx: &ToolContext| {
+        change_a_setting(ctx);
+        tool.tick(ctx);
+    };
+    let run = |_: &Path, tool: &mut Tool, ctx: &ToolContext| {
+        let (release_run, until) = unbounded();
+        tool.run_log = RunLog::in_flight(until);
+        release_run.send(()).unwrap();
+        poll_until_done(|| {
+            tool.tick(ctx);
+            tool.run_log.is_running()
+        });
+    };
+    let referees = |root: &Path, tool: &mut Tool, ctx: &ToolContext| {
+        add_rostered(root, "refs Cup");
+        tool.start_check(ctx, Reach::Changed);
+    };
+    type Cause = fn(&Path, &mut Tool, &ToolContext);
+    let causes: [(&str, Cause); 3] = [
+        ("view_kept_not_setting", setting),
+        ("view_kept_not_run", run),
+        ("view_kept_not_referees", referees),
+    ];
+    for (test, cause) in causes {
+        let temp = sandbox(test);
+        let root = temp.path();
+        let ctx = tool_context(root, "");
+        let mut tool = Tool::new();
+        unseen_break(root, &mut tool, &ctx, &mut Headless::new());
+        cause(root, &mut tool, &ctx);
+        finish_check(&mut tool, &ctx);
+        assert_eq!(tool.live_check.rows_version(), 2, "{test}: one check");
+        assert!(line_unreadable(&mut tool, "/a/"), "{test}");
+    }
+}
+
+// The outcome of the check in flight is dropped each time, so what it read is on no row.
+// TC-GUI-06
+#[test]
+fn the_check_after_a_dropped_one_has_the_wider_reach_of_the_two() {
+    for (test, first, second) in [
+        ("view_kept_wider_second", Reach::Changed, Reach::Every),
+        ("view_kept_wider_first", Reach::Every, Reach::Changed),
+    ] {
+        let temp = sandbox(test);
+        let root = temp.path();
+        let ctx = tool_context(root, "");
+        let mut tool = Tool::new();
+        unseen_break(root, &mut tool, &ctx, &mut Headless::new());
+        tool.start_check(&ctx, first);
+        match second {
+            Reach::Every => {
+                change_a_setting(&ctx);
+                tool.recheck_settings(&ctx);
+            }
+            Reach::Changed => tool.start_check(&ctx, second),
+        }
+        poll_until_done(|| !tool.live_check.has_ended());
+        tool.tick(&ctx);
+        assert_eq!(tool.live_check.rows_version(), 1, "{test}: dropped");
+        finish_check(&mut tool, &ctx);
+        assert!(line_unreadable(&mut tool, "/a/"), "{test}");
+    }
+}
+
+// The grid keeps the rows made under the old setting when the check of the new one is refused,
+// so the check after it cannot keep any of them.
+// TC-GUI-06
+#[test]
+fn the_check_after_a_refused_one_makes_up_for_it() {
+    let temp = sandbox("view_kept_after_refusal");
+    let root = temp.path();
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    unseen_break(root, &mut tool, &ctx, &mut Headless::new());
+    fs::write(root.join("data/teams_list.txt"), "no team\n").unwrap();
+    change_a_setting(&ctx);
+    finish_check(&mut tool, &ctx);
+    assert_eq!(tool.live_check.rows_version(), 1, "premise: refused");
+    list_teams(root);
+    tool.start_check(&ctx, Reach::Changed);
+    finish_check(&mut tool, &ctx);
+    assert!(line_unreadable(&mut tool, "/a/"));
 }

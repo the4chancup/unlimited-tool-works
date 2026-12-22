@@ -20,7 +20,7 @@ use studio_core::{
 
 use super::*;
 use crate::Tool;
-use crate::check::live::LiveCheck;
+use crate::check::live::{LiveCheck, Reach};
 use crate::settings::default_table;
 use crate::test_files::complete;
 use crate::testing::{
@@ -247,6 +247,49 @@ fn add_file(root: &Path, path: &str, bytes: &[u8]) {
     fs::write(path, bytes).unwrap();
 }
 
+/// `root`'s export `name`, with a roster of one player.
+fn add_rostered(root: &Path, name: &str) {
+    add_file(root, &format!("{name}/players.txt"), b"01 Hibiki\n");
+    add_player(root, name, "Hibiki");
+}
+
+/// The finding a line of `players.txt` that cannot be read leaves on its export's label.
+const UNREADABLE_LINE: &str = "players_txt_line_invalid";
+
+/// Makes the roster of `root`'s export `name`, an `add_rostered` one, unreadable, its size and
+/// modified time as they were: a check that reads the export finds [`UNREADABLE_LINE`], and one
+/// that compares it with the last check sees no change.
+fn break_unseen(root: &Path, name: &str) {
+    let path = root.join("exports").join(name).join("players.txt");
+    let modified = fs::metadata(&path).unwrap().modified().unwrap();
+    fs::write(&path, b"xx Hibiki\n").unwrap();
+    let file = fs::File::options().write(true).open(&path).unwrap();
+    file.set_modified(modified).unwrap();
+}
+
+/// Whether the grid shows `UNREADABLE_LINE` on the label of `team`'s row.
+fn line_unreadable(tool: &mut Tool, team: &str) -> bool {
+    grid::codes(&row(tool.rows(), team).label).contains(&UNREADABLE_LINE)
+}
+
+/// The next frame once the check in flight has ended, its outcome not taken: the frame knows
+/// which rows the check read, and none has changed yet.
+fn compared_frame(
+    window: &mut Headless,
+    tool: &mut Tool,
+    ctx: &ToolContext,
+) -> Vec<accesskit::Node> {
+    poll_until_done(|| !tool.live_check.has_ended());
+    window.frame(Vec::new(), |ui| tool.view(ui, ctx)).1
+}
+
+/// Whether the last frame, whose nodes are `nodes`, drew the row labelled `label` as being
+/// checked.
+fn drawn_as_checked(window: &Headless, nodes: &[accesskit::Node], label: &str) -> bool {
+    let checking = window.ctx.global_style().visuals.strong_text_color();
+    painted_fill(window, cell_rect(nodes, label)) == checking
+}
+
 /// The file `path` in `root`'s exports, `megabytes` long and sparse. Under a name of no
 /// format the check reads, such as `big.bin`, it is listed and never opened.
 fn add_sparse_file(root: &Path, path: &str, megabytes: u64) {
@@ -258,7 +301,7 @@ fn add_sparse_file(root: &Path, path: &str, megabytes: u64) {
 fn checked_rows(root: &Path) -> Vec<Row> {
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     tool.live_check.rows().to_vec()
 }
@@ -431,7 +474,9 @@ fn view_frame<'a>(
 ) -> impl FnMut(&mut Headless, Vec<egui::Event>) -> Vec<accesskit::Node> + 'a {
     move |window, events| {
         window
-            .frame(events, |ui| show(ui, ctx, log, panel, &[], false, detail))
+            .frame(events, |ui| {
+                show(ui, ctx, log, panel, &[], Checking::NoRow, detail)
+            })
             .1
     }
 }

@@ -1,6 +1,7 @@
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
+use std::sync::LazyLock;
 use std::time::Duration;
 
 use egui::epaint::Shape;
@@ -279,8 +280,8 @@ struct Scene {
     /// The cell the tool's log line under the pointer stands for, handed to `point_at`
     /// before each frame.
     pointing: Option<CellKey>,
-    /// Whether the grid is drawn as being checked, handed to `show` each frame.
-    checking: bool,
+    /// The rows being checked, handed to `show` each frame.
+    checking: Checking<'static>,
     /// A modal drawn over the grid (a tool's dialog). `modal_closed` holds whether its
     /// `should_close` has fired.
     modal: bool,
@@ -323,7 +324,7 @@ impl Scene {
             textures,
             asked: Vec::new(),
             pointing: None,
-            checking: false,
+            checking: Checking::NoRow,
             modal: false,
             modal_closed: false,
             menu: false,
@@ -757,7 +758,7 @@ fn a_blocked_cells_window_names_the_exports_cause() {
 // TC-GUI-40
 #[test]
 fn the_windows_of_a_row_that_is_off_say_so_and_name_no_blocking_code() {
-    for checking in [false, true] {
+    for checking in [Checking::NoRow, Checking::EveryRow] {
         let mut scene = blocked_scene(false);
         scene.rows[0].off = true;
         scene.checking = checking;
@@ -766,7 +767,7 @@ fn the_windows_of_a_row_that_is_off_say_so_and_name_no_blocking_code() {
             let (_, drawn) = scene.click(grid.one(cell).center());
             drawn.one("Off: not compiled");
             for text in ["Blocked", "Checked", "Checking"] {
-                assert!(drawn.all(text).is_empty(), "{cell}: {text}, {checking}");
+                assert!(drawn.all(text).is_empty(), "{cell}: {text}, {checking:?}");
             }
             let causes = drawn
                 .nodes
@@ -774,7 +775,7 @@ fn the_windows_of_a_row_that_is_off_say_so_and_name_no_blocking_code() {
                 .filter_map(|node| node.value().or(node.label()))
                 .filter(|text| text.starts_with("Blocked:"))
                 .count();
-            assert_eq!(causes, 0, "{cell}: no cause, checking {checking}");
+            assert_eq!(causes, 0, "{cell}: no cause, checking {checking:?}");
         }
     }
 }
@@ -809,16 +810,22 @@ fn the_window_reads_checking_while_a_check_runs() {
     };
     assert_eq!(inside(&drawn, "Checked"), 1, "the state line reads Checked");
 
-    scene.checking = true;
-    let drawn = scene.idle();
-    assert_eq!(inside(&drawn, "Checking"), 1, "Checking while a check runs");
-    assert_eq!(
-        inside(&drawn, "Checked"),
-        0,
-        "the cell's own state is not read"
-    );
+    static OPEN_ROW: LazyLock<BTreeSet<String>> = LazyLock::new(|| BTreeSet::from([co_row().key]));
+    static OTHER_ROW: LazyLock<BTreeSet<String>> = LazyLock::new(|| BTreeSet::from([a_row().key]));
+    for (checking, reads) in [
+        (Checking::EveryRow, "Checking"),
+        (Checking::Rows(&OPEN_ROW), "Checking"),
+        (Checking::Rows(&OTHER_ROW), "Checked"),
+    ] {
+        scene.checking = checking;
+        let drawn = scene.idle();
+        for text in ["Checking", "Checked"] {
+            let expected = usize::from(text == reads);
+            assert_eq!(inside(&drawn, text), expected, "{text}, {checking:?}");
+        }
+    }
 
-    scene.checking = false;
+    scene.checking = Checking::NoRow;
     let drawn = scene.idle();
     assert_eq!(inside(&drawn, "Checked"), 1, "Checked back");
     assert_eq!(inside(&drawn, "Checking"), 0);
@@ -831,7 +838,7 @@ fn the_window_reads_a_run_s_outcome_while_a_check_runs() {
     scene.rows[0].label.state = CellState::Done;
     let at = spots(&scene.idle());
     scene.click(at.label);
-    scene.checking = true;
+    scene.checking = Checking::EveryRow;
     let drawn = scene.idle();
     let window = window_rect(&drawn);
     let inside = |text: &str| {

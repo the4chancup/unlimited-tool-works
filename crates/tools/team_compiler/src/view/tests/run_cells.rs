@@ -40,7 +40,7 @@ fn compiling(
     build(root);
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     let (release, until) = unbounded();
     tool.run_log = RunLog::in_flight(until);

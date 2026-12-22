@@ -178,7 +178,15 @@ fn a_strip_too_long_for_its_room_is_cut_short_with_an_ellipsis() {
     let narrow = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(290.0, 780.0));
     let (_, nodes) = window.frame(Vec::new(), |ui| {
         ui.scope_builder(egui::UiBuilder::new().max_rect(narrow), |ui| {
-            show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+            show(
+                ui,
+                &ctx,
+                &log,
+                &mut panel,
+                &rows,
+                Checking::NoRow,
+                &mut detail,
+            )
         })
     });
     assert_eq!(strip_parts(&nodes), ["4 exports", " · ", "2 with errors"]);
@@ -218,7 +226,15 @@ fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
         },
     ]);
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &rows,
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     let parts = strip_parts_beside(&nodes, "Cancel");
     let [live] = parts.as_slice() else {
@@ -239,7 +255,15 @@ fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
     let (release, until) = unbounded();
     let mut log = RunLog::in_flight_upgrade(until);
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &rows,
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert_eq!(strip_parts(&nodes), Vec::<&str>::new());
     drop(release);
@@ -252,21 +276,45 @@ fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
     let log = RunLog::compiled(Mode::Normal, Duration::from_secs(42), 1184, 641_728_512);
     let line = "Compile finished in 00:42 · 1184 files written (612 MB)";
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &rows,
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert_eq!(
         strip_parts(&nodes),
         [line, " — ", "2 exports", " · ", "1 with errors"]
     );
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert_eq!(strip_parts(&nodes), [line], "no row to sum up");
 
     // The line names the mode the compile ran in, whatever is picked since.
     detail.mode = Mode::Test;
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &rows,
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert_eq!(strip_parts_beside(&nodes, "Test output")[0], line);
 }
@@ -348,7 +396,15 @@ fn the_strip_counts_the_rows_with_errors_and_warnings_and_its_counts_filter_the_
     let mut frame = |window: &mut Headless, events| {
         window
             .frame(events, |ui| {
-                show(ui, &ctx, &log, &mut panel, &rows, false, &mut detail)
+                show(
+                    ui,
+                    &ctx,
+                    &log,
+                    &mut panel,
+                    &rows,
+                    Checking::NoRow,
+                    &mut detail,
+                )
             })
             .1
     };
@@ -413,7 +469,7 @@ fn the_errors_count_shows_the_check_s_error_lines() {
     let temp = strip_sandbox("view_toolbar_check_lines");
     let ctx = tool_context(temp.path(), "");
     let mut tool = Tool::new();
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     let mut window = Headless::new();
     let mut frame =
@@ -444,7 +500,7 @@ fn draw_frames(
     let log = RunLog::default();
     for _ in 0..frames {
         window.frame(Vec::new(), |ui| {
-            show(ui, &ctx, &log, panel, rows, false, detail)
+            show(ui, &ctx, &log, panel, rows, Checking::NoRow, detail)
         });
     }
 }

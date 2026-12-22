@@ -276,9 +276,9 @@ sit in the grid's last column, right of the kits, titled **Actions** in the titl
 other columns, so on the rows with none the column reads as theirs, not as unused space.
 
 A row's button that changes the exports folder (these three, **Full** and **Midcup**) is greyed
-while a check or a compile runs, its tooltip saying it is available once that ends. The rows
-show what the last check read, so until the next one ends the row still shows the export as it
-was before the click, and a second click would act on a name or a marker already gone.
+while its row is being checked or a compile runs, its tooltip saying it is available once that
+ends. Until its check ends, the row still shows the export as it was before the click, and a
+second click would act on a name or a marker already gone.
 
 - **Open folder.** The detail panel and a log line's context menu carry **Open folder**,
   opening the scope's folder in the file manager, a file's folder with the file selected

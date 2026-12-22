@@ -66,19 +66,19 @@ const NAME_SMALLEST: f32 = 5.0;
 
 /// Draws `rows` under a title row from `columns`, in the room `ui` has left, and the detail window
 /// of the cell `detail` has open, drawn from `sources`, its cells painted as `painting` says:
-/// coloured by their state in Status or by their size in `unit` in Sizes; and with `checking`, in
-/// Status alone, every cell and label in the Checking colours but those holding a run's outcome
-/// (`cells::shown`). A row that is off ([`Row::off`]) keeps its grey through both. With `checking`
-/// or `running`, a row's button that waits ([`crate::GridButton::waits`]) is greyed and reports no
-/// click. `id_salt` keeps the scroll position and the window apart from another grid's. Returns
-/// what the member asked for: a folder opened, the help at a finding's code, an ID typed into a
-/// row's cell, a row's button.
+/// coloured by their state in Status or by their size in `unit` in Sizes; and in a row being
+/// checked, in Status alone, the label and every cell in the Checking colours but those holding a
+/// run's outcome (`cells::shown`). A row that is off ([`Row::off`]) keeps its grey through both. In
+/// a row being checked, and in every row with `running`, a button that waits
+/// ([`crate::GridButton::waits`]) is greyed and reports no click. `id_salt` keeps the scroll
+/// position and the window apart from another grid's. Returns what the member asked for: a folder
+/// opened, the help at a finding's code, an ID typed into a row's cell, a row's button.
 pub fn show(
     ui: &mut egui::Ui,
     id_salt: impl egui::AsIdSalt,
     columns: &Columns,
     rows: &[Row],
-    painting: Painting,
+    painting: Painting<'_>,
     detail: &mut Detail,
     sources: &mut Sources<'_>,
 ) -> GridResponse {
@@ -136,7 +136,7 @@ pub fn show(
                         left,
                         id: id.with(index),
                         off: row.off,
-                        checking,
+                        checking: checking.reads(&row.key),
                         running,
                         colouring,
                         unit,
@@ -188,7 +188,7 @@ pub fn show(
                 left,
                 id: id.with("titles"),
                 off: false,
-                checking,
+                checking: false,
                 running,
                 colouring,
                 unit,
@@ -425,6 +425,7 @@ struct Grid<'a> {
     id: egui::Id,
     /// The row is off ([`Row::off`]).
     off: bool,
+    /// The row is being checked ([`Painting::checking`]).
     checking: bool,
     running: bool,
     colouring: Colouring,
@@ -559,11 +560,11 @@ impl Grid<'_> {
     }
 
     /// A message's or the last column's buttons, left to right from `x` on the line whose top is
-    /// `top`; returns the label of the one clicked and the last one's right edge. While a check or
-    /// a run is in flight, one that waits is greyed, its tooltip saying why, and takes no click.
-    /// They are drawn in a child of the grid's `Ui`, which allocates nothing in it: the rows' area
-    /// keeps the size the rows give it. `salt` keeps the ids of each message's buttons and the last
-    /// column's apart.
+    /// `top`; returns the label of the one clicked and the last one's right edge. While the row is
+    /// being checked or a run is in flight, one that waits is greyed, its tooltip saying why, and
+    /// takes no click. They are drawn in a child of the grid's `Ui`, which allocates nothing in it:
+    /// the rows' area keeps the size the rows give it. `salt` keeps the ids of each message's
+    /// buttons and the last column's apart.
     fn buttons(
         &mut self,
         salt: egui::Id,
@@ -747,9 +748,9 @@ impl Grid<'_> {
 
     /// The ID cell of the row keyed `row`: the ID in the strong text on the widgets' grey,
     /// nothing, or `???` on the error red, there as a field to type into when the cell has a
-    /// tooltip; each with its tooltip on hover. While a check runs, the cell takes the
+    /// tooltip; each with its tooltip on hover. While the row is being checked, the cell takes the
     /// Checking colours and offers no field: it holds no run's outcome to keep. In a row that
-    /// is off, a check running or not, it keeps its own fill and its text is the row's grey.
+    /// is off, being checked or not, it keeps its own fill and its text is the row's grey.
     /// Returns the field's text when Enter confirmed it this frame.
     fn id_cell(&mut self, id: &IdCell, row: &str, rect: Rect) -> Option<String> {
         let visuals = self.ui.visuals();

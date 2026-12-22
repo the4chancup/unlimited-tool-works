@@ -122,7 +122,7 @@ fn id_tooltip_is(
 
 // TC-GUI-07
 #[test]
-fn an_id_typed_and_entered_is_written_to_the_teams_list_and_every_row_checked_again() {
+fn an_id_typed_and_entered_is_written_to_the_teams_list_and_its_row_checked_again() {
     let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_written");
     let root = temp.path();
     assert_eq!(id_on_disk(root, "egg"), None);
@@ -198,6 +198,122 @@ fn an_id_another_team_holds_asks_first_and_is_written_only_on_yes() {
     assert_eq!(id_on_disk(root, "egg"), Some(702));
     assert_eq!(id_on_disk(root, "a"), None, "/a/ lost the ID");
     finish_check(&mut tool, &ctx);
+}
+
+// TC-GUI-07
+#[test]
+fn an_id_taken_from_another_team_has_both_teams_exports_checked_alone() {
+    let temp = sandbox("view_id_cell_both_teams");
+    let root = temp.path();
+    list_teams_but_egg(root);
+    for name in ["a Midcup Cup", "co Midcup Map"] {
+        add_rostered(root, name);
+    }
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    first_check(&mut tool, &ctx, &mut window);
+    break_unseen(root, "co Midcup Map");
+    let nodes = enter_id(&mut window, &mut tool, &ctx, "702");
+    click_labeled(&mut window, &nodes, "Yes", &mut tool, &ctx);
+    let nodes = compared_frame(&mut window, &mut tool, &ctx);
+    for (label, checked) in [("/egg/", true), ("/a/", true), ("/co/", false)] {
+        let drawn = drawn_as_checked(&window, &nodes, label);
+        assert_eq!(drawn, checked, "{label}");
+    }
+    finish_check(&mut tool, &ctx);
+    let gained = row(tool.rows(), "/egg/").id.clone();
+    assert_eq!(gained, Some(IdCell::Known("702".to_owned())));
+    let lost = row(tool.rows(), "/a/").id.clone();
+    assert!(matches!(lost, Some(IdCell::Missing { .. })), "{lost:?}");
+    assert!(!line_unreadable(&mut tool, "/co/"), "not read");
+
+    // The next check, of nothing new, draws neither row as being checked.
+    tool.start_check(&ctx, Reach::Changed);
+    let nodes = compared_frame(&mut window, &mut tool, &ctx);
+    for label in ["/egg/", "/a/"] {
+        assert!(!drawn_as_checked(&window, &nodes, label), "{label}, later");
+    }
+    finish_check(&mut tool, &ctx);
+}
+
+// No `tick` runs until the end, so the check the first ID starts stays in flight, and the last
+// check that ended still read a list in which no team holds 713.
+// TC-GUI-07
+#[test]
+fn an_id_another_row_was_given_since_the_last_check_asks_first() {
+    let temp = sandbox("view_id_cell_given_since");
+    let root = temp.path();
+    list_teams_but_egg(root);
+    add_player(root, "v Midcup Spring", "05 - B");
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    for team in ["/egg/", "/v/"] {
+        let at = id_cell_of(&nodes, team);
+        type_at(&mut window, &mut tool, &ctx, at, "713");
+        frame(&mut window, &mut tool, &ctx, vec![key(egui::Key::Enter)]);
+        assert_eq!(id_on_disk(root, "egg"), Some(713), "after {team}'s Enter");
+    }
+    assert_eq!(id_on_disk(root, "v"), None);
+    let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+    let question = "713 is in use by /egg/; reassign?";
+    assert!(shows_text(&nodes, question), "/v/'s row asks");
+
+    click_labeled(&mut window, &nodes, "Yes", &mut tool, &ctx);
+    assert_eq!(id_on_disk(root, "v"), Some(713));
+    assert_eq!(id_on_disk(root, "egg"), None);
+    finish_check(&mut tool, &ctx);
+    let given = row(tool.rows(), "/v/").id.clone();
+    assert_eq!(given, Some(IdCell::Known("713".to_owned())));
+    let lost = row(tool.rows(), "/egg/").id.clone();
+    assert!(matches!(lost, Some(IdCell::Missing { .. })), "{lost:?}");
+}
+
+// TC-GUI-07
+#[test]
+fn an_entry_over_a_file_that_is_no_teams_list_still_gets_its_note() {
+    let (temp, ctx, mut tool, mut window) = unlisted_egg("view_id_cell_no_list");
+    let root = temp.path();
+    fs::write(root.join("data/teams_list.txt"), "no team\n").unwrap();
+    let read_only = "teams_list_read_only: the data folder is not writable, so the teams list was \
+                     not changed";
+    for (text, note) in [
+        ("abc", "A team ID is a number from 701 to 920"),
+        ("713", read_only),
+    ] {
+        let nodes = enter_id(&mut window, &mut tool, &ctx, text);
+        id_tooltip_is(&mut window, &mut tool, &ctx, &nodes, note);
+        assert_eq!(list_text(root), "no team\n", "{text}: the file as it was");
+    }
+}
+
+// TC-GUI-06
+#[test]
+fn a_typed_id_stays_in_its_field_through_another_export_s_check() {
+    let temp = sandbox("view_id_cell_through_check");
+    let root = temp.path();
+    list_teams_but_egg(root);
+    add_rostered(root, "co Midcup Map");
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    let mut window = Headless::new();
+    first_check(&mut tool, &ctx, &mut window);
+    let nodes = type_id(&mut window, &mut tool, &ctx, "71");
+    assert!(shows_text(&nodes, "71"), "premise: typed");
+    add_file(root, "co Midcup Map/players.txt", b"01 Hibiki\nHibiki\n");
+    tool.start_check(&ctx, Reach::Changed);
+    let nodes = compared_frame(&mut window, &mut tool, &ctx);
+    assert!(drawn_as_checked(&window, &nodes, "/co/"), "premise");
+    assert!(shows_text(&nodes, "71"), "during the check");
+    finish_check(&mut tool, &ctx);
+    let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
+    assert!(shows_text(&nodes, "71"), "after it");
+    // The field was never taken away, so it still has the keyboard.
+    let more = vec![egui::Event::Text("3".to_owned())];
+    let nodes = frame(&mut window, &mut tool, &ctx, more);
+    assert!(shows_text(&nodes, "713"), "typed on");
 }
 
 // TC-GUI-07

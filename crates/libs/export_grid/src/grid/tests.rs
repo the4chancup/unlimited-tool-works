@@ -1,9 +1,10 @@
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use color_tools::icon::pattern_shapes;
 
 use super::*;
-use crate::cells::{KitIcon, TextSize, look};
+use crate::cells::{Checking, KitIcon, TextSize, look};
 use crate::testing::{
     COLUMNS, Drawn, GROUPS, Headless, dark, lines, press, release, text_shape, wheel,
 };
@@ -69,6 +70,15 @@ fn icon_row() -> Row {
     row
 }
 
+/// Every row being checked when `checking`, else none.
+fn all_or_none(checking: bool) -> Checking<'static> {
+    if checking {
+        Checking::EveryRow
+    } else {
+        Checking::NoRow
+    }
+}
+
 /// The grid of `rows` in `columns`, with a detail window that has nothing open.
 fn plain(ui: &mut egui::Ui, columns: &Columns, rows: &[Row], checking: bool) -> GridResponse {
     plain_with(
@@ -76,7 +86,7 @@ fn plain(ui: &mut egui::Ui, columns: &Columns, rows: &[Row], checking: bool) -> 
         columns,
         rows,
         Painting {
-            checking,
+            checking: all_or_none(checking),
             ..Painting::default()
         },
     )
@@ -87,7 +97,7 @@ fn plain_with(
     ui: &mut egui::Ui,
     columns: &Columns,
     rows: &[Row],
-    painting: Painting,
+    painting: Painting<'_>,
 ) -> GridResponse {
     let mut sources = Sources {
         catalog: &[],
@@ -262,6 +272,64 @@ fn an_editable_id_cell_is_the_error_red_with_the_text_edits_own_background() {
     );
 }
 
+// Two rows alike but for their keys, the first being checked, then the second: a painting that
+// read the rows' order, or checked every row once one is, differs in one of the two.
+#[test]
+fn a_set_of_rows_is_drawn_as_checked_and_the_others_stay_as_they_are() {
+    let visuals = dark();
+    let named = |key: &str| Row {
+        key: key.to_owned(),
+        actions: vec![GridButton {
+            waits: Some("Once the check ends"),
+            ..plain_button("Disable")
+        }],
+        ..typing_row("Type its ID")
+    };
+    let rows = [named("a Midcup Grid"), named("a Midcup Map")];
+    for (checked, key) in [(0, "a Midcup Grid"), (1, "a Midcup Map")] {
+        let keys = BTreeSet::from([key.to_owned()]);
+        let painting = Painting {
+            checking: Checking::Rows(&keys),
+            ..Painting::default()
+        };
+        let drawn =
+            Headless::new().frame(Vec::new(), |ui| plain_with(ui, &COLUMNS, &rows, painting));
+        for (index, row) in rows.iter().enumerate() {
+            let case = format!("{} with {key} being checked", row.key);
+            let being_checked = index == checked;
+            // Each text's rectangles, the upper row's first.
+            let at = |text: &str| {
+                let mut found = drawn.all(text);
+                found.sort_by(|a, b| a.top().total_cmp(&b.top()));
+                assert_eq!(found.len(), 2, "{case}: {text}");
+                found[index]
+            };
+            let (cells, id) = if being_checked {
+                (visuals.strong_text_color(), visuals.strong_text_color())
+            } else {
+                (palette(&visuals).grid_full_ok, visuals.error_fg_color)
+            };
+            for text in ["/a/", "01", "1/2", "GK"] {
+                assert_eq!(drawn.fill_at(at(text)), Some(cells), "{case}: {text}");
+            }
+            let line = at("/a/").y_range();
+            let id_cell = Rect::from_x_y_ranges(62.0..=62.0 + ID_WIDTH, line);
+            assert_eq!(drawn.fill_at(id_cell), Some(id), "{case}: the ID cell");
+            let field = drawn.nodes.iter().any(|node| {
+                node.role() == egui::accesskit::Role::TextInput
+                    && id_cell.contains_rect(crate::testing::bounds(node))
+            });
+            assert_eq!(field, !being_checked, "{case}: the ID field");
+            let button = drawn.nodes.iter().find(|node| {
+                node.label() == Some("Disable")
+                    && line.contains(crate::testing::bounds(node).center().y)
+            });
+            let greyed = button.expect("each row has its button").is_disabled();
+            assert_eq!(greyed, being_checked, "{case}: the button");
+        }
+    }
+}
+
 #[test]
 fn a_known_id_cell_while_checking_takes_the_checking_colours() {
     let drawn = draw(&COLUMNS, &[team_row()], true);
@@ -392,7 +460,12 @@ fn click(window: &mut Headless, rows: &[Row], pos: Pos2) -> GridResponse {
 }
 
 /// `click` on the grid painted as `painting` says.
-fn click_with(window: &mut Headless, rows: &[Row], pos: Pos2, painting: Painting) -> GridResponse {
+fn click_with(
+    window: &mut Headless,
+    rows: &[Row],
+    pos: Pos2,
+    painting: Painting<'_>,
+) -> GridResponse {
     window.frame(press(pos), |ui| plain_with(ui, &COLUMNS, rows, painting));
     window
         .frame_with(release(pos), |ui| plain_with(ui, &COLUMNS, rows, painting))
@@ -450,7 +523,7 @@ fn a_waiting_button_is_greyed_while_a_check_or_a_run_is_in_flight() {
     ])];
     for (checking, running) in [(false, false), (true, false), (false, true)] {
         let painting = Painting {
-            checking,
+            checking: all_or_none(checking),
             running,
             ..Painting::default()
         };

@@ -1,12 +1,12 @@
 //! The `check` command: validation (the structure pass and the deep pass) over every export,
 //! reported export by export, with nothing compiled. The window's grid runs the same
-//! validation (`live`).
+//! validation over the exports that need it (`live`).
 
 pub(crate) mod live;
 
 use studio_core::{Disposition, Scope, Severity, ToolContext};
 
-use crate::bins::installed;
+use crate::bins::installed::{self, InstalledPaths};
 use crate::cli::RunInputs;
 use crate::events::RunEvents;
 use crate::messages::{Code, tool_message};
@@ -43,21 +43,9 @@ pub(crate) fn run(inputs: &RunInputs, ctx: &ToolContext) -> anyhow::Result<Optio
     Ok(events.worst())
 }
 
-/// `check`'s validation of `sources`: textures for links and installed portraits looked up in
-/// the installed CPKs `compile` would use, the refs CPK passed over when the sources hold a
-/// refs export that is not disabled.
-pub(crate) fn validate(
-    inputs: &RunInputs,
-    sources: Vec<ExportSource>,
-) -> anyhow::Result<ValidationPass> {
-    let refs_name =
-        reader::holds_referees(&sources).then_some(inputs.settings.refs_cpk_name.as_str());
-    let installed = installed::installed_paths(
-        &inputs.common.pes_folder(),
-        inputs.settings.boundary_cpk_name(),
-        refs_name,
-        inputs.settings.multicpk_mode,
-    );
+/// `check`'s validation of `sources`, against the installed CPKs of [`installed_paths`].
+fn validate(inputs: &RunInputs, sources: Vec<ExportSource>) -> anyhow::Result<ValidationPass> {
+    let installed = installed_paths(inputs, reader::holds_referees(&sources));
     let pool = run_pool(inputs)?;
     // No tasks follow a check, so no archive is kept past its check.
     validation_pass(
@@ -67,5 +55,17 @@ pub(crate) fn validate(
         &run_budget(inputs),
         &pool,
         false,
+    )
+}
+
+/// The installed CPKs `compile` would use, in which a check looks up textures for links and
+/// installed portraits. The refs CPK is passed over when `referees`, the exports holding a refs
+/// export that is not disabled (`reader::holds_referees`).
+pub(crate) fn installed_paths(inputs: &RunInputs, referees: bool) -> InstalledPaths {
+    installed::installed_paths(
+        &inputs.common.pes_folder(),
+        inputs.settings.boundary_cpk_name(),
+        referees.then_some(inputs.settings.refs_cpk_name.as_str()),
+        inputs.settings.multicpk_mode,
     )
 }

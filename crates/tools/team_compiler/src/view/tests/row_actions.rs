@@ -263,6 +263,46 @@ fn the_tag_buttons_wait_for_a_check_and_for_a_compile() {
 
 // TC-GUI-08
 #[test]
+fn a_tag_s_click_draws_its_row_alone_as_checked_and_greys_no_other_button() {
+    let (folder, tagged) = FOLDER;
+    let temp = untagged("view_row_tag_alone", folder);
+    let root = temp.path();
+    add_player(root, "a Midcup Off", "05 - B");
+    add_file(root, "a Midcup Off/NO_USE", b"");
+    let (ctx, mut tool, mut window, nodes) = open(root);
+    let nodes = click_labeled(&mut window, &nodes, "Full", &mut tool, &ctx);
+    // The renamed export's row is not in the grid yet: the old one stays greyed once the
+    // check has said which exports it reads.
+    let compared = compared_frame(&mut window, &mut tool, &ctx);
+    for (nodes, when) in [(nodes, "the next frame"), (compared, "compared")] {
+        for label in ["Full", "Midcup"] {
+            assert!(button(&nodes, label).is_disabled(), "{label}, {when}");
+        }
+        assert!(!button(&nodes, "Enable").is_disabled(), "{when}");
+    }
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    assert!(drawn_as_checked(&window, &nodes, "/asp/"));
+    assert!(!drawn_as_checked(&window, &nodes, "/egg/"));
+
+    // Enable is in use during that check, which is then dropped for one of both exports.
+    click_labeled(&mut window, &nodes, "Enable", &mut tool, &ctx);
+    assert!(!root.join("exports/a Midcup Off/NO_USE").exists());
+    poll_until_done(|| !tool.live_check.has_ended());
+    tool.tick(&ctx);
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    for label in ["Full", "Midcup", "Enable"] {
+        assert!(
+            button(&nodes, label).is_disabled(),
+            "{label}, the next check"
+        );
+    }
+    finish_check(&mut tool, &ctx);
+    assert!(!keyed(tool.rows(), "a Midcup Off").off);
+    keyed(tool.rows(), tagged);
+}
+
+// TC-GUI-08
+#[test]
 fn a_tag_and_the_reassign_question_each_answer_for_themselves() {
     let (folder, tagged) = FOLDER;
     for (test, label, export, asp) in [
@@ -719,14 +759,20 @@ fn the_three_buttons_wait_for_a_compile_and_for_a_check() {
         tool.run_log.is_running()
     });
 
-    // Enable's click starts a check, in flight until the next `tick`.
+    // A check of every export, in flight until the next `tick`.
+    tool.start_check(&ctx, Reach::Every);
     let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
-    let nodes = click_labeled(&mut window, &nodes, "Enable", &mut tool, &ctx);
-    assert!(!root.join("exports/a Midcup Off/NO_USE").exists());
-    for label in ["Disable", "Move to unused"] {
+    for label in ["Enable", "Disable", "Move to unused"] {
         assert!(button(&nodes, label).is_disabled(), "{label}, checking");
         click_labeled(&mut window, &nodes, label, &mut tool, &ctx);
     }
-    assert!(untouched(root), "nothing done while the check runs");
+    assert!(untouched(root) && root.join("exports/a Midcup Off/NO_USE").exists());
+    finish_check(&mut tool, &ctx);
+
+    // Enable's click starts a check of what it changed, which greys Enable.
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    let nodes = click_labeled(&mut window, &nodes, "Enable", &mut tool, &ctx);
+    assert!(!root.join("exports/a Midcup Off/NO_USE").exists());
+    assert!(button(&nodes, "Enable").is_disabled(), "its own check");
     finish_check(&mut tool, &ctx);
 }

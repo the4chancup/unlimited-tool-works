@@ -58,7 +58,7 @@ use studio_core::{
 };
 use teams_list::TeamId;
 
-use crate::check::live::{LiveCheck, MakeWatch, Polled};
+use crate::check::live::{LiveCheck, MakeWatch, Polled, Reach};
 use crate::gui_run::{Game, RunLog};
 use crate::id_cell::{IdNotes, Note, Verdict};
 use crate::messages::TOOL_ID;
@@ -253,14 +253,22 @@ impl Tool {
         }
     }
 
-    /// Starts the grid's check and keeps the settings it started with (`checked_settings`).
-    fn start_check(&mut self, ctx: &ToolContext) {
+    /// Starts the grid's check, of `reach`, and keeps the settings it started with
+    /// (`checked_settings`).
+    fn start_check(&mut self, ctx: &ToolContext, reach: Reach) {
         self.checked_settings = Some(check_settings(ctx));
-        self.live_check.start(ctx);
+        self.live_check.start(ctx, reach);
+    }
+
+    /// Starts the check of what the member just changed from the row keyed `row`, which is
+    /// drawn as being checked from the next frame.
+    fn check_from_row(&mut self, ctx: &ToolContext, row: &str) {
+        self.live_check.mark_row(row);
+        self.start_check(ctx, Reach::Changed);
     }
 
     /// What a change to the settings the grid's check started with asks of the window:
-    /// an open dialog's preview is stale, so it closes, and the check runs again.
+    /// an open dialog's preview is stale, so it closes, and every export is checked again.
     /// Called in `tick` and again at the start of `view`, since the shell may change
     /// the settings between the two (the sidebar's switch to a game that started
     /// running): the dialog and buttons drawn would describe the old install.
@@ -273,20 +281,27 @@ impl Tool {
         {
             self.detail.dpfl_dialog = None;
             self.id_notes.close_questions(self.live_check.rows());
-            self.start_check(ctx);
+            self.start_check(ctx, Reach::Every);
         }
     }
 
-    /// Enter in the ID cell `entered` names, answered against the teams list the last check
-    /// read: an entry that is no team ID leaves its note; an ID another team holds is asked
-    /// about in the row's place, but only once [`id_cell::test_write`] finds the data folder
-    /// takes a file — a refusal leaves the read-only note at once, no question asked; and
-    /// any other ID is written.
+    /// The verdict on `text`, typed into an ID cell ([`id_cell::judge`]); `None` before a check
+    /// has ended, when there is no row to type into.
+    fn judge_id(&self, text: &str) -> Option<Verdict> {
+        let checked = self.live_check.teams_list()?;
+        let path = self.live_check.teams_list_file();
+        Some(id_cell::judge(text, path, checked))
+    }
+
+    /// Enter in the ID cell `entered` names, answered by [`Tool::judge_id`]: an entry that is
+    /// no team ID leaves its note; an ID another team holds is asked about in the row's place,
+    /// but only once [`id_cell::test_write`] finds the data folder takes a file — a refusal
+    /// leaves the read-only note at once, no question asked; and any other ID is written.
     fn enter_id(&mut self, ctx: &ToolContext, egui_ctx: &egui::Context, entered: EnteredId) {
-        let Some(list) = self.live_check.teams_list() else {
+        let Some(verdict) = self.judge_id(&entered.text) else {
             return;
         };
-        match id_cell::verdict(&entered.text, list) {
+        match verdict {
             Verdict::NotAnId => {
                 self.id_notes
                     .set(&entered.row, Some(Note::NotAnId), self.live_check.rows());
@@ -313,14 +328,15 @@ impl Tool {
 
     /// A click on a button of the row keyed `row` that changes the exports folder: `action` is
     /// done to the row's export, at the path the row was read from, whatever folder the
-    /// settings name by now. Every export is then checked again, which brings the row back as
-    /// the export now is. An action that is refused is a line in the log and starts no check.
+    /// settings name by now. The exports it changed are then checked again, which brings the row
+    /// back as the export now is. An action that is refused is a line in the log and starts no
+    /// check.
     fn act_on_export(&mut self, ctx: &ToolContext, row: &str, action: RowAction) {
         let Some(path) = row_actions::export_path(self.live_check.rows(), row) else {
             return;
         };
         match action.run(path, row) {
-            Ok(()) => self.start_check(ctx),
+            Ok(()) => self.check_from_row(ctx, row),
             Err(error) => self.run_log.append_refusal(&format!("{error:#}")),
         }
     }
@@ -337,11 +353,11 @@ impl Tool {
             self.id_notes.set(&button.row, None, self.live_check.rows());
             return;
         }
-        let Some(list) = self.live_check.teams_list() else {
+        let text = export_grid::typed_id(egui_ctx, &button.row).unwrap_or_default();
+        let Some(verdict) = self.judge_id(&text) else {
             return;
         };
-        let text = export_grid::typed_id(egui_ctx, &button.row).unwrap_or_default();
-        match id_cell::verdict(&text, list) {
+        match verdict {
             Verdict::NotAnId => {
                 self.id_notes
                     .set(&button.row, Some(Note::NotAnId), self.live_check.rows())
@@ -353,8 +369,8 @@ impl Tool {
     }
 
     /// Writes `id` for the team of the row keyed `row` to the teams list, and empties the
-    /// row's ID cell. Written, every export is checked again, which shows the row's ID and
-    /// any team that lost it; refused, the cell's note is `teams_list_read_only`.
+    /// row's ID cell. Written, the exports of that team and of any team that lost the ID are
+    /// checked again, which shows both; refused, the cell's note is `teams_list_read_only`.
     fn write_id(&mut self, ctx: &ToolContext, egui_ctx: &egui::Context, row: &str, id: TeamId) {
         let Some(team) = id_cell::team_of(self.live_check.rows(), row) else {
             return;
@@ -363,7 +379,7 @@ impl Tool {
         match id_cell::write(self.live_check.teams_list_file(), id, team) {
             Ok(()) => {
                 self.id_notes.set(row, None, self.live_check.rows());
-                self.start_check(ctx);
+                self.check_from_row(ctx, row);
             }
             Err(error) => self.write_refused(row, &error),
         }
@@ -644,13 +660,13 @@ impl StudioTool for Tool {
             self.recheck_settings(ctx);
         }
         if !self.live_check.has_started() && !self.run_log.is_running() {
-            self.start_check(ctx);
+            self.start_check(ctx, Reach::Every);
         }
         self.run_log
             .stamp_processing(ui.ctx().input(|input| input.time));
         self.refresh_rows();
         let rows = &self.shown_rows.rows;
-        let checking = self.live_check.is_running();
+        let checking = self.live_check.checking();
         let panel = &mut self.log_panel;
         match view::show(
             ui,
@@ -742,14 +758,14 @@ impl StudioTool for Tool {
         }
     }
 
-    /// The run's events into the log; the grid checked again once a run ends. A
+    /// The run's events into the log; every export checked again once a run ends. A
     /// check's rows reach the grid only while no run is in flight, since the run may
     /// change what they describe; its detail window then reads its pictures again, and the
     /// check's findings replace the last check's at the top of the log. A refused check is
     /// the check's one `Error - ` line there.
     ///
-    /// The grid is also checked again once the exports folder has changed and then been
-    /// quiet for a second ([`LiveCheck::folder_change`]); until then a frame is asked for
+    /// The exports that changed are checked again once the exports folder has changed and then
+    /// been quiet for a second ([`LiveCheck::folder_change`]); until then a frame is asked for
     /// at that second's end. During a run the change waits for the check at the run's end.
     ///
     /// A queued game's start is made on the first tick, unless that version already runs. Any
@@ -824,7 +840,7 @@ impl StudioTool for Tool {
             if !self.run_log.cells_kept() {
                 self.run_log.clear_cells();
             }
-            self.start_check(ctx);
+            self.start_check(ctx, Reach::Every);
         }
         self.recheck_settings(ctx);
         match self.live_check.poll(ctx) {
@@ -851,7 +867,7 @@ impl StudioTool for Tool {
         match self.live_check.folder_change(now) {
             FolderChange::None => {}
             FolderChange::Settling(left) => ctx.request_repaint_after(left),
-            FolderChange::Settled => self.start_check(ctx),
+            FolderChange::Settled => self.start_check(ctx, Reach::Changed),
         }
     }
 

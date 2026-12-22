@@ -434,7 +434,7 @@ fn a_second_check_keeps_the_picked_sort() {
 
     // A second check, started the way the log panel's tests start one again:
     // `live_check.start`, then `finish_check`.
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     let nodes = frame(&mut window, &mut tool, &ctx, Vec::new());
 

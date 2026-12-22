@@ -107,7 +107,15 @@ fn launch_pes_shows_only_while_the_sideload_mode_is_picked() {
     let mut detail = GridDetail::new();
     let mut window = Headless::new();
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert!(
         !labeled(&nodes, "Launch PES"),

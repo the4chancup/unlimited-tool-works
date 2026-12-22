@@ -250,7 +250,7 @@ fn a_disabled_refs_export_keeps_compile_enabled_and_an_enabled_one_disables_it()
 
     // The refs export enabled, the same check finds the list outdated and disables it.
     fs::remove_file(root.join("exports/refs Cup/NO_USE")).unwrap();
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
     let texts = tool.run_log.texts();
@@ -519,7 +519,15 @@ fn the_button_is_hidden_while_a_run_is_in_flight() {
     let mut detail = GridDetail::new();
     let mut window = Headless::new();
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert!(
         !labeled(&nodes, "Upgrade DpFileList"),
@@ -532,7 +540,15 @@ fn the_button_is_hidden_while_a_run_is_in_flight() {
         log.is_running()
     });
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert!(labeled(&nodes, "Upgrade DpFileList"), "back once it ends");
 }
@@ -605,11 +621,27 @@ fn the_upgrade_button_is_filled_blue_with_its_edge() {
     let blue = visuals.selection.bg_fill;
     let edge = studio_core::theme::edge_color(&visuals, blue);
     window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     // egui styles a widget from its state on the frame before.
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     let upgrade = button(&nodes, "Upgrade DpFileList");
     let bounds = upgrade.bounds().expect("a widget has bounds");

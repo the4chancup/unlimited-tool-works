@@ -36,14 +36,30 @@ fn a_log_line_arriving_keeps_the_scroll_area_at_the_bottom() {
     let mut window = Headless::new();
     // The log overflows the panel's body: stuck to the end, the offset is off the top.
     window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     let before = scroll_offset(&window.ctx);
     assert!(before > 0.0, "stuck to the bottom of a log that overflows");
     // A line arrives: the offset grows with the content, the last line still shown.
     log.append_test_lines(&["log line 41"]);
     window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     let after = scroll_offset(&window.ctx);
     assert!(
@@ -75,7 +91,7 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
     let root = temp.path();
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     // Row by row, each row's label, then its cells left to right; the referee folder's
     // finding once, for slot 01.
@@ -124,7 +140,7 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
     // A later check's lines replace them, ahead of the run's.
     finish_check(&mut tool, &ctx);
     add_file(root, "co Midcup Map/Players/03 - B/setup.exe", b"");
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     let mut later = check.to_vec();
     later.insert(
@@ -153,7 +169,7 @@ fn the_log_heads_a_check_s_lines_with_the_label_and_a_run_s_with_the_file_name()
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
     let mut window = Headless::new();
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
     assert!(
@@ -197,7 +213,7 @@ fn a_check_reports_an_interrupted_upgrade_s_staging_folder() {
     fs::create_dir(&staging).unwrap();
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     let texts = tool.run_log.texts();
     assert_eq!(
@@ -217,7 +233,7 @@ fn a_check_of_an_empty_exports_folder_reports_no_exports_found() {
     fs::remove_dir_all(root.join("exports/egg Midcup Tracer")).unwrap();
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
-    tool.live_check.start(&ctx);
+    tool.live_check.start(&ctx, Reach::Every);
     finish_check(&mut tool, &ctx);
     assert_eq!(
         tool.run_log.texts(),
@@ -269,7 +285,9 @@ impl Scene {
             ..
         } = self;
         window
-            .frame(events, |ui| show(ui, ctx, log, panel, rows, false, detail))
+            .frame(events, |ui| {
+                show(ui, ctx, log, panel, rows, Checking::NoRow, detail)
+            })
             .1
     }
 

@@ -163,7 +163,7 @@ fn the_sizes_colouring_keeps_the_size_colours_while_a_check_runs() {
             &COLUMNS,
             &rows,
             Painting {
-                checking: true,
+                checking: Checking::EveryRow,
                 colouring: Colouring::Sizes,
                 ..Painting::default()
             },

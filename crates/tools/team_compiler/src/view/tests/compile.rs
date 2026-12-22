@@ -12,7 +12,15 @@ fn without_a_click_nothing_is_reported_and_compile_is_enabled() {
     let mut panel = LogPanel::new(TOOL_ID);
     let mut detail = GridDetail::new();
     let (clicked, nodes) = Headless::new().frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert!(clicked.is_none());
     assert!(!button(&nodes, "Compile").is_disabled());
@@ -28,15 +36,39 @@ fn a_click_on_compile_is_reported_on_the_frame_of_the_release() {
     // The first frame lays the button out; egui hit-tests a click against the previous
     // frame's widgets, so the press comes on the second frame and the release on the third.
     let (_, nodes) = window.frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     let target = centre(button(&nodes, "Compile"));
     let (clicked, _) = window.frame(press(target), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert!(clicked.is_none(), "not before the release");
     let (clicked, _) = window.frame(release(target), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert!(matches!(clicked, Some(Intent::Compile(Mode::Normal))));
 }
@@ -74,7 +106,15 @@ fn the_main_part_cancels_a_compile_and_is_disabled_while_the_upgrade_runs() {
     let mut panel = LogPanel::new(TOOL_ID);
     let mut detail = GridDetail::new();
     let (_, nodes) = Headless::new().frame(Vec::new(), |ui| {
-        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+        show(
+            ui,
+            &ctx,
+            &log,
+            &mut panel,
+            &[],
+            Checking::NoRow,
+            &mut detail,
+        )
     });
     assert!(!labeled(&nodes, "Cancel"), "the upgrade has no Cancel");
     assert!(button(&nodes, "Compile").is_disabled());

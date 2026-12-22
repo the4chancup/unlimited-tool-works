@@ -77,10 +77,10 @@ pub struct GridButton {
     pub label: &'static str,
     /// What it says on hover, if anything.
     pub tooltip: Option<String>,
-    /// Set on a button that changes what the rows were read from. It is greyed while a check
-    /// or a run is in flight ([`crate::Painting`]), and this is what it then says on hover.
-    /// Until the next check ends the rows show things as they were, so a second click would
-    /// act on what is gone. `None` for a button that is never greyed.
+    /// Set on a button that changes what its row was read from. It is greyed while its row is
+    /// being checked or a run is in flight ([`crate::Painting`]), and this is what it then says
+    /// on hover. Until that check ends the row shows things as they were, so a second click
+    /// would act on what is gone. `None` for a button that is never greyed.
     pub waits: Option<&'static str>,
 }
 

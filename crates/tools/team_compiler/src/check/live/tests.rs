@@ -33,7 +33,7 @@ fn a_check_ended_while_another_was_asked_for_drops_its_outcome() {
     let ctx = tool_context(temp.path(), "");
     let (release, until) = unbounded();
     let mut check = LiveCheck::in_flight(until, vec![stale_row()]);
-    check.start(&ctx);
+    check.start(&ctx, Reach::Every);
     release.send(()).unwrap();
     poll_until_done(|| !check.has_ended());
 
