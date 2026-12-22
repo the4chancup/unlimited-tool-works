@@ -67,6 +67,8 @@
 - **Save editor**: the Comparator's second save is now picked from a list of the game's own save
   and your recent saves of the same PES version, in place of the Pick… button. Browse… at the
   list's end opens any other file.
+- **Save editor**: a portrait compiled or copied into your PES folder while UTW is open now
+  shows on the Gameplan pitch once you come back to the editor, no longer only after a restart.
 
 ### New checks
 
