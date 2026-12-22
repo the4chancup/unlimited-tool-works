@@ -4067,7 +4067,9 @@ function editMenu() {
       ["Paste\tCtrl+V", () => { squadPaste(); render(); }, !hasRows(), "Pastes into the selected cells"],
     ] : [
       ["Copy\tCtrl+C", () => { clipCopy(); render(); }, !hasRows() || (clipKind() === "player" && groupOn()),
-        hasRows() ? "Copies " + clipHeld() : undefined],
+        !hasRows() ? undefined
+          : clipKind() === "player" && groupOn() ? "Acts on one player: select one row"
+          : "Copies " + clipHeld()],
       ["Paste\tCtrl+V", () => { clipPaste(); render(); }, !hasRows(),
         hasRows() ? "Pastes the copied " + { player: "stats", team: "Gameplan", preset: "preset",
           formation: "formation" }[clipKind()] + " onto " + clipOnto() : undefined],
@@ -7861,7 +7863,8 @@ function slotPopover(t) {
         : combo(popoverChoices(f, i).map(x => [x, x]), s.position, v => {
           edit("formation position", () => { s.position = v; }); render(); }, { title: "Position" }),
       button("Make GK", () => { makeGk(t, i); S.slotPop = null; render(); },
-        { disabled: s.position === "GK", title: "Swaps him into goal; the keeper takes his slot" })),
+        { disabled: s.position === "GK", title: s.position === "GK" ? "He is the goalkeeper already"
+          : "Swaps him into goal; the keeper takes his slot" })),
     h("div", { class: "row" },
       num("X", () => s.x, v => { s.x = v; }, 0, PITCH.xu),
       num("Y", () => s.y, v => { s.y = v; }, outfieldYMin(), PITCH.yu),

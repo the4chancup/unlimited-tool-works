@@ -22861,3 +22861,12 @@ Eight whole upgrades at once took 11 seconds, but would hold twice as many expor
 `.7z` is held whole, decompressed: the run now holds 2.3 GB at most on these exports, against 1.3 before.
 Plan: `export_upgrader.md` "CLI" (Several exports at once) and "GUI" (The folder, The run) edited;
 worklog item `parallelrun`.
+
+## 2026-12-22 — save_editor — a greyed Copy and a greyed Make GK say why
+Decision: with several players selected, the Edit menu's Copy is greyed and its tooltip now reads "Acts on one
+player: select one row", the Player menu's words. On the goalkeeper, the pitch popover's Make GK is greyed and
+its tooltip reads "He is the goalkeeper already".
+Why: neither showed a tooltip while greyed. The draft showed the usable control's text there, "Copies X's stats"
+and "Swaps him into goal; the keeper takes his slot", which is not true then.
+Plan: `save_editor.md`, the Edit menu's paragraph, "The goalkeeper's slot is fixed" and SE-GUI-92 edited, the
+draft with them; worklog item `TIPSOFF`.

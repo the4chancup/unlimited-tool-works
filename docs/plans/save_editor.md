@@ -567,7 +567,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   (`Copies /f/'s preset 1`), and Paste the copy's kind and the target (`Pastes the copied
   stats onto Y`, `Pastes the copied preset onto /f/'s preset 1`). Paste names the one kind
   the target takes (stats, Gameplan, preset, formation), not the copy itself, since the
-  window cannot read the clipboard before the paste.
+  window cannot read the clipboard before the paste. With several players selected, Copy's
+  tooltip says why it is dead, in the Player menu's words: "Acts on one player: select one row".
 
   The picker starts in the folder the last save was opened from, by whichever of the opens,
   remembered in the tool's settings (`last_folder`) across starts: a member who keeps his
@@ -2151,7 +2152,8 @@ What the controls write, where the draft and 4ccEditor's tab (`tab_four_dlg_proc
 - **The goalkeeper's slot is fixed**: its marker is not dragged and its position, X and Y are
   not edited, as 4ccEditor locks them (the game's Edit mode does not move the keeper). Make GK
   swaps the selected starter with the keeper in the starting eleven only; the formation's
-  slots stay.
+  slots stay. On the keeper himself Make GK is disabled, its tooltip "He is the goalkeeper
+  already".
 - **A preset copy or swap moves the whole preset**, man marking included (4ccEditor's preset
   holds no man marking, so its copy leaves the target's): the game's own copy preset is how
   members bring a match's man marking into a team (DECISIONS 2026-10-12), so the copy carries
@@ -4187,7 +4189,8 @@ SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
                 WHEN the Edit menu is opened over a stats copy THEN Paste's hover reads
                 `Pastes the copied stats onto 4 players`; WHEN Ctrl+V pastes a stats copy
                 THEN all four hold the copied stats, the notice ending `pasted onto 4
-                players.`, one Undo; WHEN Ctrl+C is pressed THEN nothing is copied
+                players.`, one Undo; WHEN Ctrl+C is pressed THEN nothing is copied, and the Edit
+                menu's Copy is disabled, its hover saying to select one row
 SE-GUI-93  GIVEN /gd/'s player 10 selected
            WHEN player 12's row is Ctrl+clicked
            THEN rows 10 and 12 are filled and the view is titled `2 players`; WHEN row 10 is

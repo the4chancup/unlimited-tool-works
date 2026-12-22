@@ -193,6 +193,7 @@ pub(super) fn slot_popover(
             |ui| {
                 if add_enabled(ui, !keeper, egui::Button::new("Make GK"))
                     .on_hover_text("Swaps him into goal; the keeper takes his slot")
+                    .on_disabled_hover_text("He is the goalkeeper already")
                     .clicked()
                 {
                     if let Some(goal) = goal
@@ -576,9 +577,19 @@ mod tests {
                 "the {label} field's hover"
             );
         }
-        assert!(
-            entry(&nodes, Role::Button, "Make GK").is_disabled(),
-            "the keeper's Make GK is disabled"
+        let make_gk = entry(&nodes, Role::Button, "Make GK");
+        assert!(make_gk.is_disabled(), "the keeper's Make GK is disabled");
+        assert_eq!(
+            window.pitch_tooltip(
+                centre(make_gk),
+                "goalkeeper",
+                PesVersion::Pes21,
+                &mut tactics,
+                &mut view,
+                &roster,
+            ),
+            Some("He is the goalkeeper already".to_owned()),
+            "the button's hover says why"
         );
     }
 

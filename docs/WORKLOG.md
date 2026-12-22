@@ -125,7 +125,7 @@ each line saying what it waits on.
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
   (`S1toolbar2`), its fixes next. The `run_pes` setting is merged (`runpes`) and seen in the built window,
   its first SWE-2 round ruled (`S1runpes`), two on a real input, its fixes merged (`s1runpesfix`), the
-  loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`) and Neon's round owed. The app
+  loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`), and Neon's round ruled, ending its reviews (`N1runpes`), its fixes next. The app
   restarting as administrator when a click needs the rights
   (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`). Its real permission
   prompt waits for the maintainer, who has a card for it, and its SWE-2 round is queued.
@@ -1569,8 +1569,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          - [x] **s2runpesfix** 2026-12-22, its fixes, by the lead, owing no round (`536d0da40`, merge `5f41474bf`): the
            tests of the compile's own game folder, of a system error that is not the one for rights, and of the exe named in
            a failed start's line; the docs of the launcher. Three wrong versions red
-         - [ ] **N1runpes** [after s2runpesfix] Neon's one round over the setting (Tier 2), after `N2ciC`; its brief is
-           written (`4cc-studio-temp/review_n1cic2fix/.tmp/n1runpes.md`)
+         - [x] **N1runpes** Neon's one round over the setting (Tier 2), ruled 2026-12-22
+           (`.tmp/lead/rulings_n1runpes.md`): 6 of 8 accepted, texts and tests, none on a real input, which ends
+           the setting's reviews
+         - [ ] **n1runpesfix** [after GRID/rest/watcher/recheck] its fixes, by the lead, owing no round: the settings file's
+           comment, the plan and TC-GUI-39 on what holds the close, five doc comments, and the tests of the game kept from
+           the click, of an upgrade after a compile and of a resumed start made once
        - [/] **relaunchadmin** the app relaunched as administrator
          (`plans/team_compiler/pipeline.md` "6. Post-processing"; TC-GUI-16, TC-GUI-38, TC-GUI-39): when the
          game needs those rights, so that one prompt serves every later start, and when a click writes to a
@@ -11986,11 +11990,11 @@ points there.
   waits for the hold on the PC lane, the maintainer's own, to be taken off: whether it is still needed is
   asked on the questions page (`pc-lane-hold`). The first time the VPS kills a test so, the cycle's lead is told
   what the driver printed and where it filed the mutant
-- [ ] **TIPSOFF** three greyed controls whose tooltip never shows, since egui opens `on_hover_text`
-  only on an enabled widget (`s1sizesfix`'s search): the Save editor's Edit menu entries for Copy
-  and Paste (`view/mod.rs`, the `entry` closure), the Ruleset editor's medal checkbox with no
-  system, "Add a medal system first" (`view/sections/tiers.rs`), and the pitch popover's "Make
-  GK" on the keeper (`team_widgets`). Each says it with `on_disabled_hover_text`, one test a place
+- [x] **TIPSOFF** 2026-12-22, greyed controls whose tooltip never showed (`s1sizesfix`'s search), by the lead: the
+  Save editor's Copy with several players selected now says to select one row, and the pitch popover's "Make GK"
+  on the keeper says he is the goalkeeper already. Its two tests failed on the old code. The third control the
+  search named, the Ruleset editor's medal checkbox, already showed its tooltip, seen in a test
+  - [ ] **S1tipsoff** its SWE-2 round (Tier 2), a small one: it rides with the next round over the Save editor's view
 - [~] **LOWSWE** the review rounds owed, run during low consumption mode (engaged by the maintainer
   2026-12-19): one SWE-2.1 High run each, one at a time, their results stored and ruled only after the
   mode. It ended on 2026-12-21 at the maintainer's word, with 35 of the 75 briefs run: those are ruled
@@ -12001,11 +12005,12 @@ points there.
   them from `.tmp/lowswe/queue.txt` (a `STOP` file there stops it). Its logs beside it are the record:
   `queue.run.log` to the PC's restart, `queue.run2.log` to the PC's shutdown on 2026-12-21, `queue.run3.log`
   to the mode's end. Started 11:30 with `S1close`'s two parts.
-  No round started from 02:19 to 04:31 on 2026-12-22. A round needs two free sessions at once, and the queue asks
+  No round started from 02:19 to 06:23 on 2026-12-22. A round needs two free sessions at once, and the queue asks
   every five minutes. The sessions were often all taken, and at 03:01 and 03:21 it was a Neon review of this
   project that had taken the free one, since its launcher asked for one every 45 seconds. The launcher
-  (`.tmp/lead/neon_when_free.py`) now waits until a round is under way. How the sessions are shared with the
-  other project is the maintainer's to say (card `devin-sessions-shared`)
+  (`.tmp/lead/neon_when_free.py`) now lets a round go first, for an hour at most. The round of 06:23 started
+  minutes after the other project's lead was asked, once, to leave two sessions free. How the sessions
+  are shared is the maintainer's to say (card `devin-sessions-shared`)
   A queued round's own item keeps its mark until the round is ruled
   - [x] **restartfail** 2026-12-19, a failure: the PC's restart at the maintainer's word killed the Devin
     CLI during `S1sizes3`, and the queue marked it and the next four briefs (`S1toolbar1`, `S1toolbar2`
