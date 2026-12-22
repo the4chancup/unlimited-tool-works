@@ -638,6 +638,10 @@ fn build(
                 budget,
             )
             .and_then(|()| {
+                // A cancelled run throws its staged output away, so it finishes none.
+                if budget.is_cancelled() {
+                    return Err(Cancelled.into());
+                }
                 // Only a normal compile writes CPKs: the loose-file modes have none to pack.
                 match mode {
                     OutputMode::Normal { .. } => events.stage(Stage::Packing),
@@ -1148,8 +1152,10 @@ struct SourceChange {
 /// validation kept open for them. After each read the files read are checked against the
 /// source's revision; on a change no further task is read or spawned, the spawned ones
 /// finish, and the change is returned. A cancelled budget stops the coordinator before the
-/// next task's read and at a waiting acquire, with no change to report: the window's Cancel
-/// cancels it, and so does the writer's `cpk_write_failed`, which the writer reports itself.
+/// next task's read and at a waiting acquire, with no change to report; a `.7z` that was
+/// waiting for memory is still read before the stop ([`ContentSource`]). The window's Cancel
+/// cancels the budget, and so does the writer's `cpk_write_failed`, which the writer reports
+/// itself.
 fn coordinate<'scope>(
     sources: Vec<CompileSource>,
     tasks: Vec<BuildTask>,
@@ -2599,6 +2605,7 @@ mod tests {
         });
 
         let mut messages = Vec::new();
+        let mut stages = Vec::new();
         let mut progress = None;
         loop {
             let envelope = match events.recv_timeout(Duration::from_secs(120)) {
@@ -2614,6 +2621,7 @@ mod tests {
                     progress = Some((processed, total));
                 }
                 PipelineEvent::Message(message) => messages.push(message),
+                PipelineEvent::StageChanged { stage } => stages.push(stage),
                 _ => {}
             }
         }
@@ -2624,6 +2632,7 @@ mod tests {
             processed < total,
             "the cancel stopped the tasks: {processed} of {total}"
         );
+        assert_eq!(stages, ["Processing"], "a cancelled run packs nothing");
         assert_eq!(fs::read(&cpk).unwrap(), b"the previous output");
         assert_eq!(
             names_in(&root.join("output")),
