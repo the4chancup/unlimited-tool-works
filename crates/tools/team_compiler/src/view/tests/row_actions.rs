@@ -436,6 +436,7 @@ fn a_disabled_folder_s_row_is_grey_and_enable_brings_it_back() {
         let root = temp.path();
         list_teams(root);
         add_folder(root, name);
+        add_file(root, &format!("{name}/notes.txt"), b"kit from Spring");
         for marker in markers {
             add_file(root, &format!("{name}/{marker}"), b"redone next week");
         }
@@ -476,7 +477,11 @@ fn a_disabled_folder_s_row_is_grey_and_enable_brings_it_back() {
         let nodes = click_labeled(&mut window, &nodes, "Enable", &mut tool, &ctx);
         is_grey(&window, &nodes, "checking");
         let left = names_in(&root.join("exports").join(name));
-        assert_eq!(left, ["Kits", "Players"], "{markers:?}: the markers gone");
+        assert_eq!(
+            left,
+            ["Kits", "Players", "notes.txt"],
+            "{markers:?}: the markers alone gone"
+        );
         let (rows, nodes) = checked_again(&mut window, &mut tool, &ctx);
         let team = keyed(&rows, name);
         assert!(!team.off, "{markers:?}");

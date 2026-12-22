@@ -1832,6 +1832,7 @@ fn an_export_that_cannot_be_read_is_one_message_line() {
     assert_eq!(message.tone, Tone::Error);
     assert!(message.buttons.is_empty());
     assert_eq!(no_export.label.outline, Some(Outline::Error));
+    assert!(!no_export.off, "refused, and not drawn as left out");
 
     let refused = grid_row(&w, "trg Spring");
     let export_grid::RowBody::Messages(messages) = &refused.body else {
@@ -1910,6 +1911,7 @@ fn with_no_save_a_team_export_is_not_read() {
         CellState::FullOk,
         "the referee export is read with no save"
     );
+    assert!(!referee.off, "read, and not drawn as left out");
     // A refused read's label is `FullOk` too: the read went through.
     assert!(
         matches!(referee.body, RowBody::Lines(_)) && referee.label.outline != Some(Outline::Error),
