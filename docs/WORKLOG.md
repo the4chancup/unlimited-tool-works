@@ -128,7 +128,8 @@ each line saying what it waits on.
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
   last column, cut off at the default window size, is whole again (`viewedge`). Compiling one export or a chosen
-  few (`pick`) comes in two slices, the first, a menu on a row's label (`pickrow`), with a sidekick.
+  few (`pick`) comes in two slices. The first, a menu on a row's label (`pickrow`), is merged, and the second,
+  a column of checkboxes (`pickcolumn`), is being prepared.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
@@ -151,8 +152,8 @@ each line saying what it waits on.
   loop's second round ruled, ending the loop (`S2runpes`), its fixes merged (`s2runpesfix`), and Neon's round ruled, ending its reviews (`N1runpes`), its fixes merged (`n1runpesfix`). The app
   restarting as administrator when a click needs the rights
   (`relaunchadmin`) is merged, its shell part (`relaunchshell`) and the Compiler's (`relaunchuse`). Its real permission
-  prompt waits for the maintainer, who has a card for it. Its first SWE-2 round is ruled (`S1relaunch`), its fixes
-  merged, and the second is queued (`S2relaunch`).
+  prompt waits for the maintainer, who has a card for it. Its SWE-2 loop has ended (`S1relaunch`, its fixes merged, and
+  `S2relaunch`, with no concern).
 - The star rating written as 0 for a player with FPC on whose models show nothing of the kit (`starzero`) is merged, and
   its first SWE-2 round is queued (`S1star`).
 - The whole-crate mutation runs never answered (`UNTRIAGED`): twenty crates' survivors are answered
@@ -1200,10 +1201,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          after the loop, Astra's one round (Tier 2)
        - [~] **pick** [after onoff] one export compiled, or a chosen few (TC-GUI-44), in two slices on the branch
          `sk/pick` (worktree `4cc-studio-temp/sk_pick`)
-         - [~] **pickrow** Compile only this export and Open folder in a menu on a row's label, the choice kept through
-           the restart as administrator. With an Opus sidekick since 2026-12-22 18:05; brief `.tmp/brief_pickrow.md`
-           in that worktree
-         - [ ] **pickcolumn** [after pickrow] the compile column and its toggle in the Compile button's menu. Settled
+         - [x] **pickrow** 2026-12-22 (`7af235b2c`, merge `ca5832490`), Compile only this export and Open folder in a
+           menu on a row's label, the choice kept through the restart as administrator. A row's widgets now take
+           their id from its key, so an open menu stays its own export's when the check moves the rows
+           - [ ] **S1pickrow** the SWE-2 loop's first round, with `S1ck243surv`'s three tests, briefed
+             (`4cc-studio-temp/review_pickrow/.tmp/S1pickrow.md`) for the review queue (`LOWSWE`)
+           - [ ] **A1pickrow** [after S1pickrow] Astra's one round (Tier 2), once the SWE-2 loop has ended
+           - [ ] **pickrowlook** the menu in the built window beside the draft's, both themes, a greyed entry with its
+             tooltip among the states; with `sizes2blook`
+         - [~] **pickcolumn** [after pickrow] the compile column and its toggle in the Compile button's menu. Settled
            by the lead's map: a row has a checkbox unless it has a button of its own (untagged, old, disabled,
            clashing); an unticked row is drawn as a disabled one and counts among the skipped; Compile is disabled
            while no box is ticked, since a compile given no export takes them all; a quick compile leaves the
@@ -1721,8 +1727,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            then started a normal compile. The lead's fixes (`db773d727`, merge `c52e8f001`) give the button that mode from
            the window's first frame, and answer the other four: a test's scene, the words on a sudo hint, three helpers
            held twice and a helper's doc. Their checks passed (`.tmp/lead/verify_relaunchfix.log`), five wrong versions red
-         - [~] **S2relaunch** the loop's second round, over those fixes (`4cc-studio-temp/sk_squad_s3b/.tmp/S2relaunch.md`),
-           queued in `LOWSWE`; then Astra's one round over the restart
+         - [x] **S2relaunch** 2026-12-22, the loop's second round, over those fixes: no concern, which ends the loop
+           (`.tmp/lead/lowswe_rulings/S2relaunch_duck_rulings.md`)
+         - [ ] **A1relaunch** Astra's one round over the restart (Tier 2)
      - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
@@ -11506,7 +11513,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     planted and seen to fail a test. Four, in what Copy messages copies, were already caught by a test added after that
     commit (`910aae498`). The other four had none: a check that stops after its first `.7z`, an unread export's detail window
     naming no file, a row showing a message that would still take a compile's results, a separator one point too narrow
-    - [ ] **S1ck243surv** its SWE-2 round (three tests), in the brief of the next round over the Compiler's grid
+    - [ ] **S1ck243surv** its SWE-2 round (three tests), in `S1pickrow`'s brief
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
