@@ -80,8 +80,8 @@ pub(crate) struct Portraits {
     resolved: HashMap<u32, Option<egui::TextureHandle>>,
     /// The ids asked of the worker, not answered yet.
     pending: HashSet<u32>,
-    /// The CPKs may have changed since the worker read them: the next `textures` starts it
-    /// again, the textures held meanwhile staying shown.
+    /// The CPKs may have changed since the worker read them: the next `refresh` starts it
+    /// again.
     pub(super) outdated: bool,
     /// The ids of `resolved` the worker before this one answered, each to be asked again.
     stale: HashSet<u32>,
@@ -220,10 +220,13 @@ impl Portraits {
         }
     }
 
-    /// A new worker on the same folder, its CPKs read again. The portraits the last one
-    /// answered stay shown until the new one answers them. The install's own images, once
-    /// answered, are not asked for again: no export replaces them.
-    fn read_again(&mut self, ctx: &egui::Context) {
+    /// When the source is `outdated`, a new worker on the same folder, its CPKs read again. The
+    /// portraits the last one answered stay shown until the new one answers them. The install's
+    /// own images, once answered, are not asked for again: no export replaces them.
+    pub(crate) fn refresh(&mut self, ctx: &egui::Context) {
+        if !std::mem::take(&mut self.outdated) {
+            return;
+        }
         if let (Some(folder), Some(version)) = (&self.folder, self.version) {
             self.worker = Some(Worker::spawn(ctx, folder, version));
             self.pending.clear();
@@ -238,21 +241,17 @@ impl Portraits {
     }
 
     /// The textures of `player_ids` (a roster's, `None` an empty slot), in order: a filled
-    /// slot gets its decoded texture once the worker answered it, `shown_placeholder` every
-    /// other time (pending, absent from the CPKs, undecodable, or no worker because no PES
-    /// folder is set or the game is unreadable), so a marker never draws blank above its
-    /// badge. An empty slot stays `None`, and so does every slot before the first `select`
-    /// (no game, no placeholder). Asks the worker for the ids neither held nor pending,
-    /// uploads what it sent back, and on the first absent or undecodable answer asks once
-    /// for the install's own `player-dummy.png`.
+    /// slot gets the last decoded texture a worker answered for it, and `shown_placeholder`
+    /// while there is none (not answered yet, absent from the CPKs, undecodable, or no worker
+    /// because no PES folder is set). An empty slot stays `None`, and so does every slot before
+    /// the first `select` (no game, no placeholder). Asks the worker for the ids it was not
+    /// asked for yet, uploads what it sent back, and on the first absent or undecodable answer
+    /// asks once for the install's own `player-dummy.png`.
     pub(crate) fn textures(
         &mut self,
         ctx: &egui::Context,
         player_ids: &[Option<u32>],
     ) -> Vec<Option<egui::TextureId>> {
-        if std::mem::take(&mut self.outdated) {
-            self.read_again(ctx);
-        }
         self.take_replies(ctx);
         if let Some(worker) = &self.worker {
             let ask: Vec<u32> = player_ids
@@ -414,7 +413,7 @@ impl Portraits {
 
     /// The image the worker decoded for `id`, kept for the tests' pixel checks.
     #[cfg(test)]
-    fn decoded_image(&self, id: u32) -> Option<&egui::ColorImage> {
+    pub(crate) fn decoded_image(&self, id: u32) -> Option<&egui::ColorImage> {
         self.images.get(&id)
     }
 
@@ -785,12 +784,13 @@ mod tests {
     /// PES 2017's `player_71801.dds`, WESYS-wrapped as the game ships it.
     const PES17: &[u8] = include_bytes!("../../tests/fixtures/portraits/player_71801_pes17.dds");
 
-    /// `pitch` and `textures`, in the order the Tactics screen calls them.
+    /// `refresh`, `pitch` and `textures`, in the order the Tactics screen calls them.
     fn screen_frame(
         portraits: &mut Portraits,
         ctx: &egui::Context,
         ids: &[Option<u32>],
     ) -> Vec<Option<egui::TextureId>> {
+        portraits.refresh(ctx);
         portraits.pitch(ctx);
         portraits.textures(ctx, ids)
     }
@@ -1083,7 +1083,6 @@ mod tests {
 
     // A facepack copied in: read again, its portraits replace the one shown, which stays up
     // until then, and the placeholder of a player who had none.
-    // SE-GUI-111
     #[test]
     fn an_outdated_source_reads_the_cpks_again_and_shows_the_old_portrait_meanwhile() {
         let ctx = egui::Context::default();
@@ -1113,7 +1112,7 @@ mod tests {
 
         portraits.outdated = true;
         assert_eq!(
-            portraits.textures(&ctx, &ids),
+            screen_frame(&mut portraits, &ctx, &ids),
             before,
             "the old portrait until the new one lands"
         );
@@ -1151,6 +1150,31 @@ mod tests {
             ..Portraits::new()
         };
         (portraits, requests_rx, replies)
+    }
+
+    // The window comes back before the first reading has answered anything: the new worker is
+    // asked for all of it, the pitch first.
+    #[test]
+    fn a_reading_cut_short_is_asked_again_of_the_new_worker() {
+        let ctx = egui::Context::default();
+        let asked = |requests: Receiver<Request>| {
+            matches!(
+                requests.try_iter().collect::<Vec<_>>().as_slice(),
+                [Request::GamePitch, Request::Ids(ids)] if ids == &[75823]
+            )
+        };
+        let (mut portraits, requests, _replies) = channel_portraits();
+        portraits.folder = Some(scratch("portraits_cut_short"));
+        screen_frame(&mut portraits, &ctx, &[Some(75823)]);
+        assert!(asked(requests), "premise: the first reading is out");
+
+        portraits.outdated = true;
+        portraits.refresh(&ctx);
+        // The test's own channels in place of the new worker's thread.
+        let (channels, requests, _replies) = channel_portraits();
+        portraits.worker = channels.worker;
+        screen_frame(&mut portraits, &ctx, &[Some(75823)]);
+        assert!(asked(requests));
     }
 
     // An asked id sits in `pending` until its answer lands and is asked once: `pending` and
@@ -1653,7 +1677,7 @@ mod tests {
         portraits.select(&ctx, &folder, PesVersion::Pes21);
         let come_back = |portraits: &mut Portraits| {
             portraits.outdated = true;
-            portraits.textures(&ctx, &[]);
+            screen_frame(portraits, &ctx, &[]);
         };
         portraits.game_pitch = GameImage::Asked;
         come_back(&mut portraits);
