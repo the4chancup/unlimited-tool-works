@@ -157,7 +157,7 @@ fn check_entry(
         .ctx
         .all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
     let nodes = rested_at(scene, centre(entry));
-    for text in [OUTDATED_TIP, UNSERVED_TIP] {
+    for text in [OUTDATED_TIP, UNSERVED_TIP, NONE_TICKED] {
         assert_eq!(shows_text(&nodes, text), tip == Some(text), "{what}");
     }
     let ran = scene.tool.run_log.is_running();
@@ -568,7 +568,8 @@ fn a_compile_that_leaves_an_export_out_takes_the_ones_not_read_yet() {
     assert_eq!(compiled(&mut scene), [archive]);
 }
 
-// The mode's own reason comes first: a tick would not enable the button.
+// The mode's own reason comes first: a tick would not enable the button. A compile in flight
+// keeps its Cancel, since the boxes are then for the next one.
 #[test]
 fn no_box_ticked_disables_the_button_after_the_mode_s_own_reasons() {
     let row = |tick| Row {
@@ -592,6 +593,10 @@ fn no_box_ticked_disables_the_button_after_the_mode_s_own_reasons() {
         let state = compile_state(&log, Mode::Sideload, served, &rows);
         assert_eq!(state, expected, "{ticks:?}, served: {served}");
     }
+    let (_release, until) = unbounded();
+    let compiling = RunLog::in_flight(until);
+    let state = compile_state(&compiling, Mode::Sideload, true, &[row(Some(false))]);
+    assert_eq!(state, CompileState::Cancel, "none ticked, compiling");
 }
 
 // The panel is the shell's in the default window: what the sidebar and the status bar leave.

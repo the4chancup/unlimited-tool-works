@@ -330,9 +330,9 @@ TC-GUI-46  GIVEN an export in the old layout, a folder or a .zip, and no old_exp
            THEN the export is in old_exports, created for it, its row leaves the grid and the Export
                 upgrader is the tool shown; GIVEN old_exports already holding an export of that
                 name THEN nothing is moved, the log names it and the Compiler stays the tool shown;
-                GIVEN a referee export whose player folders hold face/ or boots/ folders THEN its
-                row offers Upgrade too; while the row is being checked, or a compile runs, the
-                button is greyed
+                GIVEN a referee export whose player folders hold face/ or boots/ folders, or
+                whose referees are at its root beside a Refs list.txt THEN its row offers Upgrade
+                too; while the row is being checked, or a compile runs, the button is greyed
 TC-GUI-45  GIVEN three checked exports, one of them disabled
            WHEN Show the compile column is picked in the Compile button's menu
            THEN the two others' rows start with a ticked box and the disabled one's with none, as

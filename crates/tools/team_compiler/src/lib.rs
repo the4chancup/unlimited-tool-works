@@ -509,7 +509,6 @@ impl Tool {
         }
         let mut rows = run_cells::with_outcomes(self.live_check.rows(), self.run_log.run_cells());
         view::sort::order(&mut rows, self.detail.sort, self.detail.unit);
-        // Before the notes: a question would take away a row's box with its cells.
         self.detail.picks.show_on(&mut rows);
         // After the sort: a question takes the place of the cells the sort reads.
         self.id_notes.show_on(&mut rows);

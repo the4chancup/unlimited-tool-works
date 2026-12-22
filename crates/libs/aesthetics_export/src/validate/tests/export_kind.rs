@@ -107,6 +107,68 @@ fn an_old_layout_export_is_export_layout_old_alone() {
 }
 
 #[test]
+fn a_referee_export_with_its_referees_at_the_root_is_export_layout_old_alone() {
+    // Each referee folder holds a `Common/`, so each looks like a root of its own: two of them
+    // leave the root undecided, and one alone is flattened.
+    let two = [
+        ("boston/Face/boston.model", 10),
+        ("boston/Common/kwt.dds", 9),
+        ("cena/Face/cena.model", 10),
+        ("cena/Common/kwt.dds", 9),
+    ];
+    for (list, referees) in [
+        ("Refs list.txt", &two[..]),
+        ("refs LIST.txt", &two[..]),
+        ("Refs list.txt", &two[..2]),
+    ] {
+        let mut files = vec![(list, 10)];
+        files.extend(referees);
+        let report = report("refs Winter 25", &files, &[], &[]);
+        let case = format!("{list}, {} files", referees.len());
+        assert_eq!(
+            issue_codes(&report),
+            vec![("export_layout_old", Disposition::DropExport)],
+            "{case}"
+        );
+        assert_eq!(report.issues[0].scope, IssueScope::Export, "{case}");
+        assert_eq!(
+            report.issues[0].context,
+            vec![("file", list.to_owned())],
+            "{case}"
+        );
+        assert!(report.validated.is_none(), "{case}");
+    }
+}
+
+#[test]
+fn a_refs_list_is_no_old_layout_in_a_team_export_or_beside_player_folders() {
+    for (name, files) in [
+        (
+            "co Midcup Winter 25",
+            &[("Refs list.txt", 10), ("Kits/p1/kit.dds", 9)][..],
+        ),
+        (
+            "refs Winter 25",
+            &[
+                ("Refs list.txt", 10),
+                ("players.txt", 10),
+                ("Players/boston/face_high.fmdl", 10),
+            ][..],
+        ),
+    ] {
+        let report = report(name, files, &[], &[("players.txt", Ok(b"01 boston"))]);
+        assert!(
+            report
+                .issues
+                .iter()
+                .all(|issue| issue.code != "export_layout_old"),
+            "{name}: {:?}",
+            issue_codes(&report)
+        );
+    }
+}
+
+#[test]
 fn a_tagged_team_export_carries_its_coverage() {
     for (name, coverage) in [
         ("co Full Spring 2026", ExportCoverage::Full),

@@ -538,12 +538,22 @@ fn an_old_layout_export_is_export_layout_old_alone_and_skipped() {
     ] {
         sandbox.write(&format!("exports/co Spring 2026/{path}"), b"old");
     }
+    for path in [
+        "Refs list.txt",
+        "boston/Face/boston.model",
+        "boston/Common/kwt.dds",
+        "cena/Face/cena.model",
+        "cena/Common/kwt.dds",
+    ] {
+        sandbox.write(&format!("exports/refs Winter 2025/{path}"), b"old");
+    }
     sandbox.write(
         &format!("exports/a Midcup Spring 2026/{CLEAN_PLAYER}"),
         &clean_model(),
     );
     sandbox.complete("exports/a Midcup Spring 2026");
     let layout_old = ["Error export_layout_old [DropExport] (folder=Kit Configs)"];
+    let refs_old = ["Error export_layout_old [DropExport] (file=Refs list.txt)"];
 
     let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
 
@@ -554,6 +564,7 @@ fn an_old_layout_export_is_export_layout_old_alone_and_skipped() {
         [
             "a Midcup Spring 2026: Info export_identified [Keep] (team=/a/, id=702)",
             "co Spring 2026: Error export_layout_old [DropExport] (folder=Kit Configs)",
+            "refs Winter 2025: Error export_layout_old [DropExport] (file=Refs list.txt)",
         ]
     );
     assert_eq!(check.exit_code(), 1);
@@ -562,6 +573,7 @@ fn an_old_layout_export_is_export_layout_old_alone_and_skipped() {
 
     let lines = run.messages();
     assert_eq!(findings_of(&lines, "co Spring 2026"), layout_old);
+    assert_eq!(findings_of(&lines, "refs Winter 2025"), refs_old);
     assert_eq!(compiled_players(&sandbox), [70203]);
     // /co/ is team 714: no face, portrait or kit entry carries its ID.
     let paths = cpk_paths(&sandbox.root.join("output/4cc_99_test.cpk"));
