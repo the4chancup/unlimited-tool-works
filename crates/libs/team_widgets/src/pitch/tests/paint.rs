@@ -4269,37 +4269,52 @@ fn the_install_s_pitch_texture_replaces_the_painted_turf_and_lines() {
         .load_texture("game pitch", image, egui::TextureOptions::LINEAR);
     view.turf = Some(handle.id());
 
+    // Where the game's texture is drawn.
+    let textured = |shapes: &[egui::epaint::ClippedShape]| -> Vec<egui::Rect> {
+        shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Rect(shape) if shape.fill_texture_id() == handle.id() => {
+                    Some(shape.rect)
+                }
+                _ => None,
+            })
+            .collect()
+    };
     let (nodes, shapes) = window.pitch_paint(PesVersion::Pes21, &mut tactics, &mut view, &roster);
-    let canvas = canvas_rect(&nodes);
-    // The frame's one textured rect is the game's texture over the whole canvas.
-    let textured: Vec<&egui::epaint::RectShape> = shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(shape) if shape.fill_texture_id() == handle.id() => Some(shape),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(textured.len(), 1, "the game's texture, once");
-    assert_eq!(textured[0].rect, canvas, "over the whole canvas");
+    assert_eq!(
+        textured(&shapes),
+        [canvas_rect(&nodes)],
+        "the game's texture once, over the whole canvas"
+    );
     assert_eq!(
         painted_lines(&shapes),
         0,
         "the texture carries the lines: none painted"
     );
 
-    // `still_pitch` with `flat` on keeps the painted bands and lines even
-    // with `turf` set: the grain box's meaning.
-    let (_, flat) = window.frame(vec![], |ui| {
-        still_pitch(
-            ui.painter(),
-            egui::Rect::from_min_size(egui::Pos2::ZERO, PITCH),
-            PesVersion::Pes21,
-            &tactics,
-            &view,
-            &roster,
-            true,
-        );
-    });
+    // A picture draws the same, and with `flat` on keeps the painted bands
+    // and lines: the grain box's meaning.
+    let canvas = egui::Rect::from_min_size(egui::Pos2::ZERO, PITCH);
+    let mut still = |flat: bool| {
+        let (_, shapes) = window.frame(vec![], |ui| {
+            still_pitch(
+                ui.painter(),
+                canvas,
+                PesVersion::Pes21,
+                &tactics,
+                &view,
+                &roster,
+                flat,
+            );
+        });
+        shapes
+    };
+    let grained = still(false);
+    assert_eq!(textured(&grained), [canvas], "a picture's texture");
+    assert_eq!(painted_lines(&grained), 0, "a picture's lines");
+    let flat = still(true);
+    assert!(textured(&flat).is_empty(), "flat draws no texture");
     assert!(
         painted_lines(&flat) > 0,
         "flat paints the lines even with the texture set"

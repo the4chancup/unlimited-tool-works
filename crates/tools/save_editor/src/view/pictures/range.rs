@@ -52,9 +52,6 @@ pub(crate) struct RangeDialog {
     /// The Portraits box: this run's alone, never written back to the
     /// formation bar's setting.
     portraits: bool,
-    /// The install's images the run's pictures share. Taken out for a
-    /// picture's write and put back after (`write_next`).
-    reads: GameReads,
     /// Where the dialog is: picking, writing or showing the result.
     stage: Stage,
 }
@@ -67,13 +64,16 @@ enum Stage {
     /// their pictures are written, `options` the boxes as Save pictures
     /// found them, `width` the picking state's content width then.
     /// `on_screen` is whether a frame of the run has been shown, so the
-    /// next frame writes under a line the member already sees.
+    /// next frame writes under a line the member already sees. `reads` is
+    /// what the pictures share of the install: its images, and its CPKs,
+    /// open until the run ends.
     Writing {
         ids: Vec<u32>,
         written: usize,
         options: PictureOptions,
         on_screen: bool,
         width: f32,
+        reads: GameReads,
     },
     /// The run over: `written` of `total` pictures written, the write error
     /// that ended it early, if one did, and the run's `width`.
@@ -128,7 +128,6 @@ impl RangeDialog {
             // An absolute setting replaces `exe_dir` in the join.
             folder: exe_dir.join(folder_setting).display().to_string(),
             portraits,
-            reads: GameReads::default(),
             stage: Stage::Picking,
         })
     }
@@ -137,7 +136,6 @@ impl RangeDialog {
     /// they are now (`flat` the grain box, `settings` the settings box),
     /// at `width`.
     fn start(&mut self, file: &EditFile, flat: bool, settings: bool, width: f32) {
-        self.reads = GameReads::default();
         self.stage = Stage::Writing {
             ids: range_ids(file, self.first, self.last),
             written: 0,
@@ -148,6 +146,7 @@ impl RangeDialog {
             },
             on_screen: false,
             width,
+            reads: GameReads::default(),
         };
     }
 
@@ -178,12 +177,13 @@ impl RangeDialog {
 
     /// The run after its next picture's write ended in `result`: on to the
     /// next team, done after the last, or ended where it stands by an
-    /// error.
-    fn wrote(&mut self, result: Result<(), String>) {
+    /// error. `reads` goes back to the run for the next picture.
+    fn wrote(&mut self, result: Result<(), String>, reads: GameReads) {
         let Stage::Writing {
             ids,
             written,
             width,
+            reads: shared,
             ..
         } = &mut self.stage
         else {
@@ -200,6 +200,8 @@ impl RangeDialog {
                         error: None,
                         width,
                     };
+                } else {
+                    *shared = reads;
                 }
             }
             Err(error) => {
@@ -250,6 +252,7 @@ pub(crate) fn range_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
                 options,
                 on_screen,
                 width,
+                ..
             } => {
                 ui.set_width(width);
                 writing(ui, file, ids, written, options, on_screen, width)
@@ -527,12 +530,13 @@ fn result(
 /// dialog's path (`save_picture`), under the name `picture_file_name`
 /// gives it, then moves the run on and asks for the next frame.
 fn write_next(ui: &egui::Ui, view: &mut SaveView, team_id: u32, options: PictureOptions) {
-    // The shared images are taken out for the write: they cannot be lent
-    // to `save_picture` through the view they are a field of.
-    let (folder, mut reads) = {
-        let dialog = view.pictures_range.as_mut().expect("the open dialog");
-        (dialog.folder.clone(), std::mem::take(&mut dialog.reads))
+    let dialog = view.pictures_range.as_mut().expect("the open dialog");
+    let Stage::Writing { reads, .. } = &mut dialog.stage else {
+        return;
     };
+    // The shared reads are taken out for the write: they cannot be lent
+    // to `save_picture` through the view they are a field of.
+    let (folder, mut reads) = (dialog.folder.clone(), std::mem::take(reads));
     let session = view.session.as_ref().expect("the dialog's save");
     let name = &session
         .file()
@@ -551,8 +555,7 @@ fn write_next(ui: &egui::Ui, view: &mut SaveView, team_id: u32, options: Picture
     )
     .map_err(|error| format!("Could not write {file_name}: {error}"));
     let dialog = view.pictures_range.as_mut().expect("the open dialog");
-    dialog.reads = reads;
-    dialog.wrote(written);
+    dialog.wrote(written, reads);
     ui.ctx().request_repaint();
 }
 

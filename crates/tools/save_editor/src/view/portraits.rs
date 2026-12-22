@@ -1165,21 +1165,28 @@ mod tests {
     }
 
     // Every frame of the Tactics screen calls `pitch`: one request, while it is out and once it is
-    // answered.
-    // SE-GUI-110
+    // answered, by a pitch or by none.
     #[test]
     fn the_pitch_is_asked_for_once() {
         let ctx = egui::Context::default();
-        let (mut portraits, requests, replies) = channel_portraits();
-        assert_eq!(portraits.pitch(&ctx), None);
-        assert_eq!(portraits.pitch(&ctx), None);
-        let pitch = egui::ColorImage::filled([1, 1], egui::Color32::GREEN);
-        replies.send(Reply::GamePitch(Some(pitch))).unwrap();
-        assert!(portraits.pitch(&ctx).is_some());
-        assert!(matches!(
-            requests.try_iter().collect::<Vec<_>>()[..],
-            [Request::GamePitch]
-        ));
+        let green = egui::ColorImage::filled([1, 1], egui::Color32::GREEN);
+        for answer in [Some(green), None] {
+            let (mut portraits, requests, replies) = channel_portraits();
+            assert_eq!(portraits.pitch(&ctx), None);
+            assert_eq!(portraits.pitch(&ctx), None);
+            let held = answer.is_some();
+            replies.send(Reply::GamePitch(answer)).unwrap();
+            for _ in 0..2 {
+                assert_eq!(portraits.pitch(&ctx).is_some(), held);
+            }
+            assert!(
+                matches!(
+                    requests.try_iter().collect::<Vec<_>>()[..],
+                    [Request::GamePitch]
+                ),
+                "a pitch held: {held}"
+            );
+        }
     }
 
     // Each version's bundled placeholder decodes at the game's size: 2015's file for PES
@@ -1494,6 +1501,35 @@ mod tests {
             let pitch = read_pitch(Some(&folder), version, &mut GameReads::default());
             assert!(pitch.is_some(), "{version:?}");
         }
+    }
+
+    // Each picture of a run draws the pitch, read for the first one.
+    #[test]
+    fn a_run_keeps_the_pitch_for_its_next_picture() {
+        let folder = pes_folder("portraits_pitch_run", &[]);
+        game_pitch(&folder);
+        let reads = &mut GameReads::default();
+        let mut read = || read_pitch(Some(&folder), PesVersion::Pes21, reads);
+        let first = read();
+        assert!(first.is_some(), "premise: the install holds the pitch");
+        assert!(read() == first, "the second picture's pitch is the first's");
+    }
+
+    // With no PES folder set there is no install to read: no CPK list is looked for.
+    // SE-GUI-110
+    #[test]
+    fn no_pes_folder_serves_no_pitch() {
+        let ctx = egui::Context::default();
+        let unset = Path::new("");
+        let mut portraits = Portraits::new();
+        portraits.select(&ctx, unset, PesVersion::Pes21);
+        assert_eq!(portraits.pitch(&ctx), None);
+        assert!(portraits.worker.is_none(), "nothing left to answer later");
+
+        take_install_reads();
+        let reads = &mut GameReads::default();
+        assert!(read_pitch(Some(unset), PesVersion::Pes21, reads).is_none());
+        assert!(take_install_reads().is_empty());
     }
 
     // PES 2015's and PES 2016's pitches have another shape, so the same file in their base CPK
