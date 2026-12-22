@@ -22,9 +22,15 @@ pub(super) fn block(ui: &mut Ui, cell: &Cell) {
     let vram = match (size.vram, detail.assumed_dxt5) {
         (None, _) => "not measured".to_owned(),
         (Some(bytes), 0) => megabytes(bytes),
-        (Some(bytes), 1) => format!("{} (a texture counted as DXT5)", megabytes(bytes)),
+        (Some(bytes), 1) => format!(
+            "{} (a texture counted as DXT5 until a compile)",
+            megabytes(bytes)
+        ),
         (Some(bytes), count) => {
-            format!("{} ({count} textures counted as DXT5)", megabytes(bytes))
+            format!(
+                "{} ({count} textures counted as DXT5 until a compile)",
+                megabytes(bytes)
+            )
         }
     };
     ui.label(format!("In VRAM: {vram}"));

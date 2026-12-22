@@ -254,9 +254,11 @@ whether the legend is folded or not:
   - any other file takes its size on disk.
 
   The compile, without BC7, picks DXT1 for such a picture whose pixels are all opaque
-  (`dds_convert`'s codec choice), which only a full decode tells, too slow for a check. So
-  before a compile it counts as DXT5, the most it can take, and after one its real size is
-  shown. A `.7z` export, read shallowly, has no VRAM size until its deep check. One set of thresholds
+  (`dds_convert`'s codec choice), which only a full decode tells, too slow for a check. So it
+  counts as DXT5, the most it can take, until a compile started from the window has converted
+  it, and then takes the size of the texture made of it. The window remembers those sizes by
+  each picture's content until the app closes, so a picture changed since counts as DXT5 again.
+  A `.7z` export, read shallowly, has no VRAM size until its deep check. One set of thresholds
   serves both units, because today's exports ship DDS textures, whose VRAM size equals their
   payload on disk (the census: VRAM over disk 1.00 to 1.01 on 75 exports).
 - **Sort**, in either colouring: Folder order, Errors first (an Error, then a Warning, then

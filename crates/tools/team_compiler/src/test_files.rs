@@ -139,6 +139,7 @@ mod tests {
             exports_root: root.join("exports"),
             exports: Vec::new(),
             timestamps: false,
+            made_sizes: Arc::default(),
         };
         let layout = CpkLayout::Single {
             name: CpkStem::new("4cc_99_test").unwrap(),

@@ -69,7 +69,7 @@ impl Measured {
         let assumed_dxt5 = files
             .iter()
             .filter_map(|file| vram?.get(&file.path))
-            .filter(|size| size.assumed_dxt5)
+            .filter(|size| size.assumed_dxt5.is_some())
             .count();
         Measured {
             size: CellSize {

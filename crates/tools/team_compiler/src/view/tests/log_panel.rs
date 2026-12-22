@@ -128,7 +128,7 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
     assert_eq!(tool.run_log.texts(), check);
 
     tool.run_log
-        .start_compile(&ctx, crate::cli::Mode::Normal, Vec::new);
+        .start_compile(&ctx, crate::cli::Mode::Normal, Vec::new, &Arc::default());
     assert_eq!(tool.run_log.texts(), check, "a Compile keeps them");
     poll_until_done(|| {
         tool.tick(&ctx);
@@ -189,7 +189,7 @@ fn the_log_heads_a_check_s_lines_with_the_label_and_a_run_s_with_the_file_name()
     // are headed by its file name, not a label.
     add_player(root, "a Midcup Grid", "03 - B");
     tool.run_log
-        .start_compile(&ctx, crate::cli::Mode::Normal, Vec::new);
+        .start_compile(&ctx, crate::cli::Mode::Normal, Vec::new, &Arc::default());
     poll_until_done(|| {
         tool.tick(&ctx);
         tool.run_log.is_running()
@@ -625,7 +625,7 @@ fn a_run_s_finding_line_on_a_player_s_folder_opens_no_menu() {
     player_without_portrait(scene.temp.path());
     let ToolScene { ctx, tool, .. } = &mut scene;
     tool.run_log
-        .start_compile(ctx, crate::cli::Mode::Normal, Vec::new);
+        .start_compile(ctx, crate::cli::Mode::Normal, Vec::new, &Arc::default());
     poll_until_done(|| {
         tool.tick(ctx);
         tool.run_log.is_running()

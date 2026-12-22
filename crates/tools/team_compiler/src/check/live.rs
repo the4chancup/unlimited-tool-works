@@ -26,6 +26,7 @@ use crate::bins::installed::InstalledPaths;
 use crate::check::{InstalledKits, installed_paths};
 use crate::cli::{self, RunInputs};
 use crate::compile;
+use crate::made_sizes::MadeSizes;
 use crate::messages::{Code, tool_message};
 use crate::reader::{self, Routed, SourceKind};
 use crate::validation::{CheckedSource, check_routed, run_budget, run_findings, run_pool};
@@ -135,6 +136,8 @@ pub(crate) struct LiveCheck {
     /// step still had to read, and the row whose button or ID field asked for a check since.
     reading: BTreeSet<String>,
     started: bool,
+    /// The sizes the window's compiles leave its checks (`RunInputs::made_sizes`).
+    made_sizes: Arc<MadeSizes>,
 }
 
 /// A check on its thread.
@@ -163,6 +166,7 @@ impl LiveCheck {
             reach: Reach::Every,
             reading: BTreeSet::new(),
             started: false,
+            made_sizes: Arc::default(),
         }
     }
 
@@ -184,9 +188,11 @@ impl LiveCheck {
         };
         let ctx = ctx.clone();
         let make_watch = self.make_watch;
+        let made_sizes = Arc::clone(&self.made_sizes);
         let (sender, steps) = unbounded();
-        let thread =
-            std::thread::spawn(move || check_rows(&ctx, make_watch, last.as_deref(), &sender));
+        let thread = std::thread::spawn(move || {
+            check_rows(&ctx, make_watch, last.as_deref(), made_sizes, &sender)
+        });
         self.running = Some(Running {
             thread,
             steps: Some(steps),
@@ -316,6 +322,11 @@ impl LiveCheck {
         self.running.is_some()
     }
 
+    /// The sizes this window's checks read, which its compiles are given to add to.
+    pub(crate) fn made_sizes(&self) -> &Arc<MadeSizes> {
+        &self.made_sizes
+    }
+
     /// Whether a check was ever started.
     pub(crate) fn has_started(&self) -> bool {
         self.started
@@ -393,9 +404,13 @@ fn check_rows(
     ctx: &ToolContext,
     make_watch: MakeWatch,
     last: Option<&Seen>,
+    made_sizes: Arc<MadeSizes>,
     steps: &Sender<Step>,
 ) -> Outcome {
-    let inputs = cli::check_inputs(ctx).map_err(|error| error.to_string())?;
+    let inputs = RunInputs {
+        made_sizes,
+        ..cli::check_inputs(ctx).map_err(|error| error.to_string())?
+    };
     let watch = make_watch(&inputs.exports_root, ctx);
     let discovery = reader::discover(&inputs.exports_root, &inputs.exports)
         .map_err(|error| format!("{error:#}"))?;

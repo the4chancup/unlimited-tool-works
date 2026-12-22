@@ -110,7 +110,8 @@ pub(crate) struct CheckedSource {
     /// beside `resolved`.
     pub(crate) settings_refused: BTreeSet<ScopePath>,
     /// Each file the deep pass read whose bytes give a size in the game's video memory,
-    /// by its export path, with that size (`deep::ContentPass::vram`); `None`
+    /// by its export path, with that size (`deep::ContentPass::vram`), a picture's the one
+    /// of the texture a compile made of it once one has (`RunInputs::made_sizes`); `None`
     /// when the deep pass did not run. Read for a dropped export too: its row's label
     /// and cells still carry their VRAM sizes.
     pub(crate) vram: Option<BTreeMap<ScopePath, VramSize>>,
@@ -464,7 +465,7 @@ fn check_source(
         shows_kit = pass.shows_kit;
         settings = pass.settings;
         settings_refused = pass.settings_refused;
-        vram = Some(pass.vram);
+        vram = Some(inputs.made_sizes.settled(pass.vram));
         used_textures = pass.used_textures;
         if !pass.findings.is_empty() {
             report = report.with_content_findings(pass.findings, &context);
@@ -2442,6 +2443,7 @@ mod tests {
             exports_root: exports.clone(),
             exports: Vec::new(),
             timestamps: false,
+            made_sizes: Arc::default(),
         };
         let sources = reader::discover(&exports, &[]).unwrap().sources;
         let pool = rayon::ThreadPoolBuilder::new()
@@ -2707,6 +2709,7 @@ mod tests {
                 exports_root: std::path::PathBuf::new(),
                 exports: Vec::new(),
                 timestamps: false,
+                made_sizes: Arc::default(),
             };
             assert_eq!(
                 installed_portrait_slots(&inputs, installed, team_id),

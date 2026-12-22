@@ -19,6 +19,7 @@ mod face_xml;
 mod gui_run;
 mod id_cell;
 mod kit_variants;
+mod made_sizes;
 mod messages;
 mod model_textures;
 mod mtl_search;
@@ -214,7 +215,9 @@ impl Tool {
     fn start(&mut self, ctx: &ToolContext, asked: Asked) {
         match asked {
             Asked::Compile { mode, quick } => {
-                self.run_log.start_compile(ctx, mode, self.running);
+                let made_sizes = self.live_check.made_sizes();
+                self.run_log
+                    .start_compile(ctx, mode, self.running, made_sizes);
                 if quick {
                     self.autorun = Autorun::Running;
                 }
@@ -917,7 +920,7 @@ impl StudioTool for Tool {
     }
 
     fn cli_run(&self, matches: &clap::ArgMatches, ctx: &ToolContext) -> Result<u8, CliError> {
-        cli::run(matches, ctx, self.running, &Arc::default())
+        cli::run(matches, ctx, self.running, &Arc::default(), &Arc::default())
     }
 
     /// A quick compile, or what a restart as administrator was asked for ([`cli::gui_asked`]),

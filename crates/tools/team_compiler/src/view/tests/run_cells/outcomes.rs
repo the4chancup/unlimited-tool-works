@@ -398,7 +398,7 @@ fn the_outcomes_stay_through_the_check_the_run_s_end_starts_until_the_next_compi
         );
     }
     tool.run_log
-        .start_compile(&ctx, crate::cli::Mode::Normal, Vec::new);
+        .start_compile(&ctx, crate::cli::Mode::Normal, Vec::new, &Arc::default());
     {
         let rows = tool.rows();
         assert_eq!(

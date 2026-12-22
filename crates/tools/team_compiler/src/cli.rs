@@ -20,6 +20,7 @@ use teams_list::TeamsList;
 
 use crate::cancel::RunCancel;
 use crate::compile::{CpkLayout, OutputMode, RunPaths, RunningGame};
+use crate::made_sizes::MadeSizes;
 use crate::messages::TOOL_ID;
 use crate::output::deploy;
 use crate::reader::is_archive;
@@ -138,6 +139,9 @@ pub(crate) struct RunInputs {
     /// Whether the run times its findings (`--timestamps`): each `Message` carries the
     /// seconds since the run started, when the finding was made.
     pub(crate) timestamps: bool,
+    /// What the pictures a compile converts come to in the game's video memory: a compile
+    /// adds to it, and a check reads it. The window gives all its runs the same one.
+    pub(crate) made_sizes: Arc<MadeSizes>,
 }
 
 /// The `compiler` subcommand and its own subcommands.
@@ -228,12 +232,14 @@ pub(crate) fn gui_asked(matches: &clap::ArgMatches) -> anyhow::Result<Asked> {
 /// Runs a parsed `compiler` command: the preflight, then the command. `running` is the
 /// running-PES probe `compile`'s savefile step asks: the real process list, or a test's.
 /// `cancel` is the window's Cancel, which only `compile` reads; the command line's is never
-/// cancelled.
+/// cancelled. `made_sizes` is where `compile` leaves the window's checks the sizes of the
+/// textures it makes; the command line's is read by nothing.
 pub(crate) fn run(
     matches: &clap::ArgMatches,
     ctx: &ToolContext,
     running: fn() -> Vec<RunningPes>,
     cancel: &Arc<RunCancel>,
+    made_sizes: &Arc<MadeSizes>,
 ) -> Result<u8, CliError> {
     let command = TeamCompilerCommand::from_arg_matches(matches)
         .map_err(|error| CliError::new(INVALID, error))?;
@@ -268,14 +274,17 @@ pub(crate) fn run(
             deploy::prepare_output_folder(&paths.output_folder)
                 .map_err(|error| CliError::new(ABORTED, error))?;
             create_teams_list(&settings.teams_list_path, ctx.paths().data_dir.as_deref());
-            let inputs = resolve_inputs(
-                exports_root,
-                args.source.exports,
-                args.source.timestamps,
-                settings,
-                common,
-                ctx.paths(),
-            )?;
+            let inputs = RunInputs {
+                made_sizes: Arc::clone(made_sizes),
+                ..resolve_inputs(
+                    exports_root,
+                    args.source.exports,
+                    args.source.timestamps,
+                    settings,
+                    common,
+                    ctx.paths(),
+                )?
+            };
             verdict(compile::run(
                 &inputs,
                 &layout,
@@ -605,6 +614,7 @@ fn resolve_inputs(
         exports_root,
         exports,
         timestamps,
+        made_sizes: Arc::default(),
     })
 }
 
@@ -782,7 +792,8 @@ mod tests {
             let matches = command()
                 .try_get_matches_from(std::iter::once(&"compiler").chain(args))
                 .unwrap();
-            let error = run(&matches, &ctx, Vec::new, &Arc::default()).unwrap_err();
+            let error =
+                run(&matches, &ctx, Vec::new, &Arc::default(), &Arc::default()).unwrap_err();
             assert_eq!(error.exit_code, 2, "{args:?}");
             assert_eq!(
                 error.to_string(),
