@@ -146,8 +146,8 @@ pub struct Tool {
     /// `reads.rows()` with the passed exports' outcomes applied, while a
     /// run's outcomes show.
     outcome_rows: Option<Vec<export_grid::Row>>,
-    /// The ended run's strip line (`Upgrade finished in … · N written to
-    /// exports`), until the next run or read replaces it.
+    /// The ended run's strip line, `Upgrade finished in …` or `Cancelled after
+    /// …`, until the next run starts or a read ends.
     run_line: Option<String>,
     /// When the run in flight started: the strip's live line and the status
     /// bar's elapsed read it.

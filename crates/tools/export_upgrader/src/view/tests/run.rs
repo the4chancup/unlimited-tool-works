@@ -3,6 +3,8 @@
 //! Switch to the Compiler show what the run wrote before it stopped.
 
 use std::fs;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use pes_version::PesVersion;
 use studio_core::{PipelineEvent, Severity, ShellRequest};
@@ -11,7 +13,7 @@ use super::outcome::{colours, label_rects};
 use super::{
     at_export, button, centre, clean_old_export, click, draw, draw_empty, fills_over, game_save,
     open, painted, press, read_to_end, release, released_run, replace_save, save_field,
-    scripted_run, tick_until_done, toggled, written,
+    scripted_run, tick, tick_until_done, toggled, written,
 };
 use crate::messages::INPUT;
 use crate::test_support::complete_old;
@@ -245,6 +247,33 @@ fn a_press_on_cancel_released_after_the_run_ends_starts_nothing() {
     );
     draw(&mut w, release(at));
     assert!(w.tool.run.is_none(), "the release started a run");
+}
+
+// EU-GUI-15
+#[test]
+fn a_run_asks_for_a_frame_at_each_second_of_its_time() {
+    let mut w = open("run_clock", PesVersion::Pes21);
+    let asked: Arc<Mutex<Vec<Duration>>> = Arc::default();
+    w.ctx.set_wake({
+        let asked = Arc::clone(&asked);
+        move |delay| asked.lock().unwrap().push(delay)
+    });
+    tick(&mut w);
+    assert!(asked.lock().unwrap().is_empty(), "idle");
+
+    // The tick alone: with another tool in view, this one is not drawn.
+    let release_run = released_run(&mut w);
+    tick(&mut w);
+    let delays = asked.lock().unwrap().clone();
+    let [delay] = delays[..] else {
+        panic!("one frame asked for: {delays:?}")
+    };
+    assert!(
+        !delay.is_zero() && delay <= Duration::from_secs(1),
+        "{delay:?}"
+    );
+    release_run.send(()).unwrap();
+    tick_until_done(&mut w);
 }
 
 // EU-GUI-16

@@ -1930,6 +1930,60 @@ fn with_no_save_a_team_export_is_not_read() {
     );
 }
 
+// EU-GUI-01
+#[test]
+fn upgrade_s_tip_gives_what_holds_it_back() {
+    let mut w = open("view_upgrade_off", PesVersion::Pes21);
+    old_export(&w, "co Spring");
+    // A referee export is ready whatever the Save field holds.
+    let refs = w.root.join("old_exports/refs 2026");
+    fs::create_dir_all(&refs).unwrap();
+    crate::test_support::complete_old(&refs);
+    draw_empty(&mut w);
+    assert!(w.tool.reads.is_running(), "premise");
+    assert_eq!(w.tool.upgrade_off(), Some("The old exports are being read"));
+
+    read_to_end(&mut w);
+    assert!(w.tool.reads.any_ready(), "premise: the referee export");
+    assert_eq!(w.tool.upgrade_off(), Some("Fill in the Save field first"));
+
+    let save = game_save(&w.documents, PesVersion::Pes21, None);
+    replace_save(&mut w, &save.display().to_string());
+    read_to_end(&mut w);
+    assert_eq!(w.tool.upgrade_off(), None);
+    let nodes = draw_empty(&mut w);
+    assert!(!button(&nodes, "Upgrade").is_disabled());
+
+    let mut w = open("view_upgrade_none_ready", PesVersion::Pes21);
+    minimal_old_export(&w, "trg Spring", "/trg/");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    assert_eq!(
+        w.tool.upgrade_off(),
+        Some("No old export is ready to upgrade")
+    );
+}
+
+// EU-GUI-16
+#[test]
+fn another_exports_folder_reads_the_exports_again() {
+    let mut w = open("view_exports_folder_changed", PesVersion::Pes21);
+    old_export(&w, "co Spring");
+    game_save(&w.documents, PesVersion::Pes21, None);
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    let to = |w: &Window| grid_row(w, "co Spring").label.to.clone();
+    assert_eq!(to(&w).as_deref(), Some("exports/co Full Spring"));
+
+    w.settings.lock().unwrap().common.exports_folder_path = PathBuf::from("cup exports");
+    draw_empty(&mut w);
+    read_to_end(&mut w);
+    assert_eq!(to(&w).as_deref(), Some("cup exports/co Full Spring"));
+    draw_empty(&mut w);
+    assert!(!w.tool.reads.is_running(), "one read of one change");
+}
+
 #[test]
 fn an_edit_while_a_read_runs_reads_again() {
     let mut w = open("view_read_again", PesVersion::Pes21);
@@ -1984,8 +2038,23 @@ fn while_a_read_runs_the_grid_paints_reading() {
         fills_over(&w.window.shapes, label(&nodes), checking),
         "the label paints the Checking fill while the read runs"
     );
+    // A new window's first frames ask for an immediate repaint of their own;
+    // past them the read's ask is the only one left.
+    for _ in 0..3 {
+        draw_empty(&mut w);
+    }
+    assert_eq!(
+        w.window.repaint_delay,
+        Duration::from_millis(100),
+        "a frame is asked for to look at the read again"
+    );
     read_to_end(&mut w);
     let nodes = draw_empty(&mut w);
+    assert_eq!(
+        w.window.repaint_delay,
+        Duration::MAX,
+        "an idle frame asks for no repaint"
+    );
     let bounds = label(&nodes);
     assert!(
         !fills_over(&w.window.shapes, bounds, checking),
@@ -2297,25 +2366,13 @@ fn the_exports_folder_follows_the_setting() {
     );
 }
 
-// During a run the controls are disabled and the window asks for repaints.
 #[test]
-fn during_a_run_the_controls_are_disabled_and_the_window_repaints() {
+fn during_a_run_the_controls_are_disabled() {
     let mut w = open("view_run_controls", PesVersion::Pes21);
     old_export(&w, "co Spring");
     game_save(&w.documents, PesVersion::Pes21, None);
-    // A new window's first frames ask for an immediate repaint of their own:
-    // settle past them, so the run's ask is the only one left to read. The
-    // read's own repaint ask ends with the read.
     draw_empty(&mut w);
     read_to_end(&mut w);
-    draw_empty(&mut w);
-    draw_empty(&mut w);
-    draw_empty(&mut w);
-    assert_eq!(
-        w.window.repaint_delay,
-        Duration::MAX,
-        "premise: an idle frame asks for no repaint"
-    );
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
     w.tool
         .start_run(&w.ctx, Vec::new(), Arc::default(), move |_ctx| {
@@ -2356,11 +2413,6 @@ fn during_a_run_the_controls_are_disabled_and_the_window_repaints() {
         }
     }
     assert!(!tip, "no tip on Cancel while a run goes");
-    assert!(
-        w.window.repaint_delay <= Duration::from_millis(100),
-        "the frame asks for a repaint within 100 ms, not {:?}",
-        w.window.repaint_delay
-    );
     release_tx.send(()).unwrap();
     tick_until_done(&mut w);
     read_to_end(&mut w);

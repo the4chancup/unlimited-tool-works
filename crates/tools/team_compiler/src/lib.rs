@@ -54,7 +54,7 @@ use pes_version::PesVersion;
 use pipeline::FolderChange;
 use studio_core::{
     CliError, CommonSettings, HelpSection, HelpTopic, LogPanel, RestartRefusal, RunningPes,
-    StudioTool, Theme, ToolActivity, ToolContext,
+    StudioTool, Theme, ToolActivity, ToolContext, until_next_second,
 };
 use teams_list::TeamId;
 
@@ -571,12 +571,6 @@ impl Default for Tool {
     }
 }
 
-/// How long after `elapsed` its next whole second comes: a whole second, never zero, when
-/// `elapsed` is one.
-fn until_next_second(elapsed: Duration) -> Duration {
-    Duration::from_secs(1) - Duration::from_nanos(u64::from(elapsed.subsec_nanos()))
-}
-
 /// The running-PES probe: the real process list (`studio_core::running_pes`).
 #[cfg(not(test))]
 fn running_probe() -> fn() -> Vec<RunningPes> {
@@ -1005,17 +999,6 @@ mod tests {
             tool.run_log.poll(Instant::now());
             tool.run_log.is_running()
         });
-    }
-
-    #[test]
-    fn the_clock_asks_for_a_frame_at_the_next_whole_second_never_at_once() {
-        for (elapsed, delay) in [(72_300, 700), (72_000, 1000)] {
-            assert_eq!(
-                until_next_second(Duration::from_millis(elapsed)),
-                Duration::from_millis(delay),
-                "{elapsed} ms"
-            );
-        }
     }
 
     #[test]
