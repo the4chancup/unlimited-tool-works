@@ -499,13 +499,14 @@ models, textures and portrait in that player's cell, a `Portraits/` file in the 
 cell, a kit's task in that kit's cell, every other task (the logo, the collar, `Common/`, a
 shared folder) in the label. A cell keeps its check state while any of its tasks is in
 flight. Once none is, it shows the worst outcome of its tasks so far, and a task of it that
-starts later makes it processing again. The check's Warning ring on the cell raises that
-outcome to at least done with warning, its Error ring to done with errors. A task that fails and drops its folder
-leaves the cell in its check colour with an Error ring, as a scope the run skipped.
+starts later makes it processing again. A Warning ring on the cell, from the check or from a finding of
+the run, raises that outcome to at least done with warning, and an Error ring to done with errors. A task
+that fails and drops its folder leaves the cell in its check colour with an Error ring, as a scope the run skipped.
 
 The label turns done, done with warning or done with errors once its export has left the run.
-Its outcome is the worst of its cells' outcomes and its own tasks', a cell the run skipped
-for its error counting as an error. A row no task of the run belongs to keeps its label.
+Its outcome is the worst of its cells' outcomes, its own tasks' and the rings still drawn: the label's own, and
+that of a cell no task reached. A Warning ring counts as done with warning, an Error ring as done with errors,
+so a cell the run skipped for its error counts as an error. A row no task of the run belongs to keeps its label.
 
 The outcomes stay until the next compile starts. A check, the one the compile's end starts
 among them, draws them as they are rather than in the Checking colours. While the compile

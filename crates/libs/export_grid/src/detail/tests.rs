@@ -567,6 +567,26 @@ fn a_rows_log_lines_are_its_findings_once_each_acting_for_their_first_cell() {
     assert!(cells.iter().all(|cell| cell.row == row.key));
 }
 
+#[test]
+fn a_member_is_sent_every_line_once_one_is_a_warning_or_worse() {
+    let line = |severity| {
+        let scope = folder("Players/03 - B");
+        LogLine::finding(Some("/co/"), &finding("fpc_conflict", severity, scope, &[]))
+    };
+    let cases: [(&[Severity], bool); 4] = [
+        (&[], false),
+        (&[Severity::Info], false),
+        (&[Severity::Info, Severity::Warning], true),
+        (&[Severity::Error], true),
+    ];
+    for (severities, sent) in cases {
+        let lines: Vec<LogLine> = severities.iter().map(|&severity| line(severity)).collect();
+        let all: Vec<String> = lines.iter().map(LogLine::text).collect();
+        let expected = if sent { all } else { Vec::new() };
+        assert_eq!(lines_to_send(&lines), expected, "{severities:?}");
+    }
+}
+
 // TC-GUI-09
 #[test]
 fn a_resting_pointer_opens_the_cells_window_after_the_delay_and_it_follows_at_once() {
