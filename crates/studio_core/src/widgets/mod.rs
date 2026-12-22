@@ -22,7 +22,8 @@
 //! grid of text rows (`TEXT_ROW_SPACING`), and the resting edge a widget
 //! painting its own state draws (`at_rest`, `resting_edge`) or a row
 //! takes out, painting the picked one's edge (`row`), and the floating
-//! window whose title bar takes the player list's colour (`show_window`).
+//! window whose title bar takes the player list's colour (`show_window`),
+//! and the view that reaches the edges of the shell's panel (`edge_to_edge`).
 //! Where they sit in a tool's view is that tool's choice; the widgets
 //! themselves know no tool.
 
@@ -32,6 +33,7 @@ mod collapsing_header;
 mod combo;
 mod dashed;
 mod dock;
+mod edge_to_edge;
 mod enabled;
 mod in_use_frame;
 mod ink;
@@ -56,6 +58,7 @@ pub use collapsing_header::collapsing_header;
 pub use combo::{combo_item, combo_label, combo_separator, combo_width};
 pub use dashed::dashed_rect;
 pub use dock::BottomDock;
+pub use edge_to_edge::edge_to_edge;
 pub use enabled::{add_enabled, add_enabled_ui, lock_selection};
 pub use in_use_frame::in_use_frame;
 pub use ink::ink_span;

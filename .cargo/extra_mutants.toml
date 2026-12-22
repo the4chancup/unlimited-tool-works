@@ -492,6 +492,12 @@ description = "in show: off: false becomes true | removed: false"
 why = "the title row's Grid: titles() and title() alone are called on it, and neither reads off, which greys a row's cells (look_of, cell, id_cell); a row's own Grid takes its off from the row"
 
 [[exclude]]
+path = "crates/libs/export_grid/src/grid.rs"
+kind = "bool"
+description = "in show: checking: false becomes true | removed: false"
+why = "the title row's Grid: titles() and title() alone are called on it, and neither reads checking, which colours a row's cells and holds its ID cell and buttons; a row's own Grid takes its checking from the painting"
+
+[[exclude]]
 path = "crates/studio_core/src/files.rs"
 kind = "call"
 description = "in select_command: the arg() statement is deleted | removed: command.arg(\"-R\").arg(file);"
@@ -612,6 +618,18 @@ path = "crates/tools/team_compiler/src/compile.rs"
 kind = "bool"
 description = "in list_findings: no_deploy: false becomes true | removed: false"
 why = "cli::compile_settings matches OutputMode::Normal { .. } and reads no field of it, and nothing else in list_findings reads the mode"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/check/live.rs"
+kind = "bool"
+description = "in new: download_refused: false becomes true | removed: false"
+why = "tick alone reads it, at a check's step, whose own verdict has replaced it by then"
+
+[[exclude]]
+path = "crates/tools/team_compiler/src/check/live.rs"
+kind = "bool"
+description = "in read_teams: check_routed arg 6: false becomes true | removed: false"
+why = "it keeps a .7z decompressed for the tasks of a compile, and a check makes none: the rows are the same, the content dropped with them"
 
 [[exclude]]
 path = "crates/tools/team_compiler/src/plan/ids.rs"
