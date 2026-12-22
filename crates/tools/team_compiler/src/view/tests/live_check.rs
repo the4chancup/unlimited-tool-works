@@ -1,7 +1,11 @@
 //! The grid check's lifecycle: when the window starts one, what holds its rows
-//! back, what a refused check leaves behind, and a settings change's re-check.
+//! back, what a refused check leaves behind, and the re-check after a change of the
+//! settings or of the exports folder.
 
+use super::autorun::gui_matches;
+use super::grid::codes;
 use super::*;
+use crate::check::live::watch_exports;
 
 /// `root`'s PES folder switched to `other`'s through the shared settings, as the sidebar's
 /// pick writes it, then the check `tick` starts for the change run to its end.
@@ -323,4 +327,263 @@ fn a_refused_check_s_line_is_replaced_by_the_next_check_s() {
     settings.lock().unwrap().common.exports_folder_path = exports;
     finish_check(&mut tool, &ctx);
     assert_eq!(tool.run_log.texts(), check);
+}
+
+// waitbound: a window in which a check nothing asked for must not start, never a bound on a wait.
+/// A little over the second after which a changed exports folder is checked again.
+const PAST_THE_QUIET_SECOND: Duration = Duration::from_millis(1200);
+
+/// The finding a line of `players.txt` that cannot be read leaves on its export's label.
+const UNREADABLE_LINE: &str = "players_txt_line_invalid";
+
+/// A tool whose checks watch the exports folder, as the program's do.
+fn watching_tool() -> Tool {
+    let mut tool = Tool::new();
+    tool.live_check = LiveCheck::new(watch_exports);
+    tool
+}
+
+/// Ticks `tool` until a check of the changed exports folder has replaced the rows, and until
+/// no check is in flight.
+fn settled_check(tool: &mut Tool, ctx: &ToolContext) {
+    let before = tool.live_check.rows_version();
+    poll_until_done(|| {
+        tool.tick(ctx);
+        tool.live_check.rows_version() == before
+    });
+    finish_check(tool, ctx);
+}
+
+/// Ticks `tool` until a change made before the call has settled: no check starts.
+fn no_check_starts(tool: &mut Tool, ctx: &ToolContext, why: &str) {
+    let until = Instant::now() + PAST_THE_QUIET_SECOND;
+    poll_until_done(|| {
+        tool.tick(ctx);
+        assert!(!tool.live_check.is_running(), "{why}");
+        Instant::now() < until
+    });
+}
+
+/// The delays of the frames asked of `ctx` from now on.
+fn asked_frames(ctx: &ToolContext) -> Arc<Mutex<Vec<Duration>>> {
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    ctx.set_wake({
+        let asked = Arc::clone(&asked);
+        move |delay| asked.lock().unwrap().push(delay)
+    });
+    asked
+}
+
+/// Makes the `players.txt` of `root`'s tracer export one line that cannot be read, and waits
+/// until the watch has seen the change and asked for a frame, among `asked`.
+fn break_roster(root: &Path, asked: &Mutex<Vec<Duration>>) {
+    asked.lock().unwrap().clear();
+    add_file(root, "egg Midcup Tracer/players.txt", b"Hibiki\n");
+    poll_until_done(|| asked.lock().unwrap().is_empty());
+}
+
+/// Asserts the tick just made asked, among `asked`, for a frame at most a second later: the
+/// watch's own, asked at each change, have no delay. On a machine that stalled for the whole
+/// second before the tick, the folder had settled and its check runs, with no frame to ask.
+fn frame_asked_within_a_second(tool: &Tool, asked: &Mutex<Vec<Duration>>) {
+    let asked = asked.lock().unwrap();
+    let in_time = |delay: &Duration| !delay.is_zero() && *delay <= Duration::from_secs(1);
+    assert!(
+        tool.live_check.is_running() || asked.iter().any(in_time),
+        "{asked:?}"
+    );
+}
+
+/// Whether the grid shows `UNREADABLE_LINE` on the label of `team`'s row.
+fn line_unreadable(tool: &mut Tool, team: &str) -> bool {
+    codes(&row(tool.rows(), team).label).contains(&UNREADABLE_LINE)
+}
+
+/// The names of the exports the grid shows, in its order.
+fn shown_exports(tool: &mut Tool) -> Vec<String> {
+    tool.rows().iter().map(|row| row.key.clone()).collect()
+}
+
+// TC-GUI-05
+#[test]
+fn a_change_in_the_exports_folder_checks_the_grid_again() {
+    let temp = sandbox("view_watch_changes");
+    let root = temp.path();
+    list_teams(root);
+    let ctx = tool_context(root, "");
+    let mut tool = watching_tool();
+    first_check(&mut tool, &ctx, &mut Headless::new());
+    assert_eq!(shown_exports(&mut tool), ["egg Midcup Tracer"], "premise");
+
+    add_file(root, "co Midcup Map/players.txt", b"01 Hibiki\n");
+    add_player(root, "co Midcup Map", "Hibiki");
+    settled_check(&mut tool, &ctx);
+    let both = ["co Midcup Map", "egg Midcup Tracer"];
+    assert_eq!(shown_exports(&mut tool), both, "copied in");
+    assert!(player(row(tool.rows(), "/co/"), 1).is_some(), "its cells");
+    assert!(!line_unreadable(&mut tool, "/co/"), "premise");
+
+    add_file(root, "co Midcup Map/players.txt", b"01 Hibiki\nHibiki\n");
+    settled_check(&mut tool, &ctx);
+    assert!(line_unreadable(&mut tool, "/co/"), "edited");
+
+    let renamed = root.join("exports/co Midcup Spring");
+    fs::rename(root.join("exports/co Midcup Map"), &renamed).unwrap();
+    settled_check(&mut tool, &ctx);
+    let both = ["co Midcup Spring", "egg Midcup Tracer"];
+    assert_eq!(shown_exports(&mut tool), both, "renamed");
+
+    fs::remove_dir_all(&renamed).unwrap();
+    settled_check(&mut tool, &ctx);
+    assert_eq!(shown_exports(&mut tool), ["egg Midcup Tracer"], "deleted");
+}
+
+// TC-GUI-05
+#[test]
+fn a_change_made_while_a_check_reads_is_checked_after_it() {
+    let temp = sandbox("view_watch_during_check");
+    let root = temp.path();
+    let ctx = tool_context(root, "");
+    let asked = asked_frames(&ctx);
+    let mut tool = watching_tool();
+    Headless::new().frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    // The check has read the export, and no tick has taken its outcome.
+    poll_until_done(|| !tool.live_check.has_ended());
+    break_roster(root, &asked);
+    tool.tick(&ctx);
+    assert_eq!(tool.live_check.rows_version(), 1, "the outcome is taken");
+    assert!(!line_unreadable(&mut tool, "/egg/"), "premise");
+    frame_asked_within_a_second(&tool, &asked);
+
+    settled_check(&mut tool, &ctx);
+    assert!(line_unreadable(&mut tool, "/egg/"));
+}
+
+// The watch's maker adds an export here, and the check lists it: a watch begun any later
+// would miss what changes between the listing and its start.
+// TC-GUI-05
+#[test]
+fn a_check_s_watch_begins_before_the_folder_is_listed() {
+    let temp = sandbox("view_watch_before_listing");
+    let ctx = tool_context(temp.path(), "");
+    let mut tool = Tool::new();
+    tool.live_check = LiveCheck::new(|exports_root, _| {
+        fs::create_dir(exports_root.join("co Midcup Map")).unwrap();
+        None
+    });
+    first_check(&mut tool, &ctx, &mut Headless::new());
+    let both = ["co Midcup Map", "egg Midcup Tracer"];
+    assert_eq!(shown_exports(&mut tool), both);
+}
+
+// TC-GUI-05
+#[test]
+fn a_click_that_changes_the_exports_folder_starts_one_check() {
+    let temp = sandbox("view_watch_own_click");
+    let root = temp.path();
+    write_teams_list(root, "706\t/asp/\n792\t/egg/\n");
+    add_player(root, "asp Aesthetics", "05 - B");
+    let ctx = tool_context(root, "");
+    let mut tool = watching_tool();
+    let mut window = Headless::new();
+    let nodes = first_check(&mut tool, &ctx, &mut window);
+    click_labeled(&mut window, &nodes, "Full", &mut tool, &ctx);
+    assert!(tool.live_check.is_running(), "premise: the click's check");
+    finish_check(&mut tool, &ctx);
+    let both = ["asp Full Aesthetics", "egg Midcup Tracer"];
+    assert_eq!(shown_exports(&mut tool), both, "premise: renamed");
+    no_check_starts(&mut tool, &ctx, "a second check after the click's");
+}
+
+// TC-GUI-05
+#[test]
+fn a_changed_folder_asks_for_a_frame_once_it_will_have_settled() {
+    let temp = sandbox("view_watch_frame");
+    let ctx = tool_context(temp.path(), "");
+    let asked = asked_frames(&ctx);
+    let mut tool = watching_tool();
+    first_check(&mut tool, &ctx, &mut Headless::new());
+    break_roster(temp.path(), &asked);
+    tool.tick(&ctx);
+    frame_asked_within_a_second(&tool, &asked);
+    finish_check(&mut tool, &ctx);
+}
+
+// TC-GUI-05
+#[test]
+fn a_run_holds_back_the_check_of_a_changed_folder() {
+    let temp = sandbox("view_watch_under_run");
+    let ctx = tool_context(temp.path(), "");
+    let asked = asked_frames(&ctx);
+    let mut tool = watching_tool();
+    first_check(&mut tool, &ctx, &mut Headless::new());
+    let (release_run, until) = unbounded();
+    tool.run_log = RunLog::in_flight(until);
+    break_roster(temp.path(), &asked);
+    no_check_starts(&mut tool, &ctx, "a check under the run");
+
+    release_run.send(()).unwrap();
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(&mut tool, &ctx);
+    assert_eq!(
+        tool.live_check.rows_version(),
+        2,
+        "one check, the run's end's"
+    );
+    assert!(line_unreadable(&mut tool, "/egg/"));
+}
+
+// The tick that takes a check's outcome starts the compile that waited for it, and finds the
+// folder's change settled: the compile's end checks it.
+// TC-GUI-05
+#[test]
+fn a_compile_that_waited_for_the_check_goes_before_the_changed_folder() {
+    let temp = sandbox("view_watch_autorun");
+    let ctx = tool_context(temp.path(), "");
+    let asked = asked_frames(&ctx);
+    let mut tool = watching_tool();
+    tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
+    Headless::new().frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    poll_until_done(|| !tool.live_check.has_ended());
+    break_roster(temp.path(), &asked);
+    let until = Instant::now() + PAST_THE_QUIET_SECOND;
+    poll_until_done(|| Instant::now() < until);
+
+    tool.tick(&ctx);
+    assert!(tool.run_log.is_running(), "premise: the compile started");
+    assert!(!tool.live_check.is_running(), "no check beside it");
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(&mut tool, &ctx);
+    assert!(line_unreadable(&mut tool, "/egg/"));
+}
+
+// The change that started the refused check is settled for good: a watch kept past the refusal
+// would start a check at every tick.
+// TC-GUI-05
+#[test]
+fn a_refused_check_of_a_changed_folder_is_not_repeated() {
+    let temp = sandbox("view_watch_refused");
+    let root = temp.path();
+    let ctx = tool_context(root, "");
+    let asked = asked_frames(&ctx);
+    let mut tool = watching_tool();
+    first_check(&mut tool, &ctx, &mut Headless::new());
+    fs::write(root.join("data/teams_list.txt"), "no team\n").unwrap();
+    break_roster(root, &asked);
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        !tool.live_check.is_running()
+    });
+    poll_until_done(|| !tool.live_check.has_ended());
+    tool.tick(&ctx);
+    let lines = tool.run_log.texts();
+    assert_eq!(lines.len(), 1, "premise, refused: {lines:?}");
+    assert!(lines[0].starts_with("Error - "), "{lines:?}");
+    assert!(!tool.live_check.is_running(), "no check after the refusal");
 }
