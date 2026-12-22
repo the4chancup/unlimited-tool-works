@@ -1117,6 +1117,11 @@ fn untick_abilities(window: &mut Headless, view: &mut SaveView, nodes: &[accessk
         node_labeled(nodes, Role::CheckBox, "Ability stats"),
         view,
     );
+    let hidden = draw(window, view);
+    assert!(
+        has_heading(nodes, "Speed") && !has_heading(&hidden, "Speed"),
+        "premise: the ability columns are gone"
+    );
 }
 
 // A cell selected apart is kept by its column's key: unticking Ability
@@ -1218,6 +1223,10 @@ fn a_hidden_apart_cell_does_not_hide_the_shown_one() {
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let visuals = window.ctx.global_style().visuals.clone();
     let (washed, _) = selection_paint(&shapes, &visuals);
+    assert!(
+        !has_heading(&nodes, "Pinpoint Crossing"),
+        "premise: the Skills columns are gone"
+    );
     let cell = table_cell_bounds(&nodes, "P72207", &com);
     assert!(
         washed.iter().any(|&rect| painted_cell(rect, cell)),

@@ -3194,6 +3194,8 @@ fn two_cells_apart_in_one_row_fill_its_row_and_keep_the_selection() {
     let age = |view: &SaveView| typing::player(view, 72203).basic.age;
     let column = view.squad_cell.column;
     let apart_key = view.squad_cell.apart[0].key.clone();
+    assert_ne!(typing::speed(&view, 72203), 55, "premise");
+    assert_ne!(age(&view), 55, "premise");
     typing::type_text(&mut window, &mut view, "55");
     typing::press(&mut window, &mut view, egui::Key::Enter);
     assert_eq!(typing::speed(&view, 72203), 55, "his Speed took the text");

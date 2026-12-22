@@ -57,7 +57,8 @@ The table works like a spreadsheet:
 - Ctrl+click adds a cell to the selection or takes it out, and Ctrl with a drag adds a
   block, so cells in different rows and columns can be selected together. A typed value,
   Space, a pick from a list and a click on a selected card's box reach each of them that
-  can take it. Enter keeps them selected; any other plain click, an arrow or Tab ends them.
+  can take it. Enter keeps them selected; any other plain click on a cell, an arrow or Tab
+  ends them.
 - A click on the empty space below or beside the rows clears the selection.
 - Players of the team shown here that were selected together on another screen come as
   their cells in one column.
