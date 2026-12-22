@@ -131,8 +131,8 @@ each line saying what it waits on.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
   (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged with
-  main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first ended and to be
-  ruled, the second briefed. The compile's early look at the savefile (`heldsave`) is merged with main on its branch, and
+  main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first ruled and its
+  fixes on the branch, the second briefed. The compile's early look at the savefile (`heldsave`) is merged with main on its branch, and
   its Neon round briefed.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
@@ -10573,9 +10573,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **A1fcompile** [after N1fcompile] what a compile plans and writes, for what the merge changed in the files of
         `marker`, `collars` and `conflict`, which had their round before it
       - [ ] **A1fshirt** [after N1fheld] the shirt number imported into the save, which no Astra round has read
-    - [/] **N1ftextures** (Tier 1, in `4cc-studio-temp/review_n2runcells`; run 2026-12-22 11:24 to 11:37, 16 concerns in
-      `.tmp/n1ftextures.findings.md` there, to be ruled) the textures a Fox model names, found missing by `check` before a compile:
-      `model_textures.rs`, `processing/model.rs`, `processing/texture.rs`, `deep/materials.rs` and their tests
+    - [x] **N1ftextures** 2026-12-22 (Tier 1), the textures a Fox model names, found missing by `check` before a compile. Ten of
+      16 concerns accepted (`.tmp/lead/rulings_n1ftextures.md`), none that changes a file or a finding of a real export, which ends
+      Neon's loop. Fixed on the branch (`ba67fc0d9`): TC-MOD-88 and `pipeline.md` named the wrong finding for a converted
+      `.model`, several comments were out of date, a guard nothing could reach is gone, and tests now hold a linked folder's
+      models and a `Common/` model. Ten wrong versions red, the full checks passed (`.tmp/lead/verify_n1ftextures.log`)
     - [/] **N1fcompile** (Tier 1, briefed in the same worktree, `.tmp/n1fcompile.md`; it starts after `N1saveearly`) what a compile
       plans and writes: the two parts a merge conflict names, the stage of a
       failed conversion, the referees' marker (`plan/`, `output/writer.rs`, `paths.rs`, the rest of `processing/`, and
@@ -11346,9 +11348,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     matters only when the game's start needs rights the window lacks, and `resume launch-pes` only ever starts
     in a window restarted with them (`.cargo/extra_mutants.toml`). Each list then dropped its own mutant alone
     - [ ] **S1ck29surv** its SWE-2 round (two exclusions), in `S1tipsoff`'s brief
-  - [ ] **CK243SURV** the eight mutants the checkpoint at `243373e64` missed on 2026-12-22, its gates passed on Windows and
-    on Linux (list `.tmp/lead/ck243_missed.txt`), to be answered: four in `export_grid`'s `lines_to_send` (`detail.rs`), four in the
-    Compiler (`read_teams`, `unread_row` and `export_row` of the window's check, `group_separator` of the toolbar)
+  - [x] **CK243SURV** 2026-12-22 (`038c47d5a`, merge `15826d7b4`), the eight mutants the checkpoint at `243373e64` missed, each
+    planted and seen to fail a test. Four, in what Copy messages copies, were already caught by a test added after that
+    commit (`910aae498`). The other four had none: a check that stops after its first `.7z`, an unread export's detail window
+    naming no file, a row showing a message that would still take a compile's results, a separator one point too narrow
+    - [ ] **S1ck243surv** its SWE-2 round (three tests), in the brief of the next round over the Compiler's grid
   - [ ] **wiring** the release's own steps: both tools out of `CLI_ONLY` (`crates/studio/src/main.rs`),
     the DpFileList Effects' "Upgrade DpFileList, in the Compiler's toolbar" back (`GRID`),
     `quick_upgrade.bat` dropped, `quick_compile.bat` turned into the `--gui` launcher with the bundle
