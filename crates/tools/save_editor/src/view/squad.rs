@@ -74,6 +74,10 @@ pub(super) struct Cell {
     pub(super) column: usize,
     /// The block's other corner.
     pub(super) anchor: Anchor,
+    /// The roster slots, in order, of the rows the block covered when the
+    /// table was last drawn. A draw that finds others between the two corners ends the
+    /// block with the active cell alone.
+    pub(super) covered: Vec<u8>,
     /// The cells selected apart, as the draft's `SQ.apart`: a Ctrl+press
     /// that adds a cell makes it the active one, its own block, and the
     /// cells selected before it the cells apart; a plain press or move

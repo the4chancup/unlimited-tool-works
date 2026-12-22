@@ -17,7 +17,7 @@ use crate::session::Session;
 use crate::view::{Selection, abilities, info_strip, live_marks, player_list};
 
 use super::block::{
-    GestureCtx, cells_for, empty_press, gesture, group_rows, move_active, move_step,
+    GestureCtx, cells_for, covered_slots, empty_press, gesture, group_rows, move_active, move_step,
     selected_cells, sync_selection, take_keyboard,
 };
 use super::columns::{self, Cell, CellRead, Group, RowRead};
@@ -479,7 +479,11 @@ pub(super) fn show(
     let anchor_held = rows
         .iter()
         .any(|row| row.slot == selection.cell.anchor.slot);
-    if alone || !anchor_held {
+    // An edit or an undo can move the rows of a sorted table. A block that
+    // would now cover other players ends with the active cell alone, or the
+    // next edit would reach players nobody selected.
+    let covers_others = covered_slots(&rows, selection.cell, active_row) != selection.cell.covered;
+    if alone || !anchor_held || covers_others {
         selection.cell.anchor.slot = selection.cell.slot;
         selection.cell.anchor.column = selection.cell.column;
     }
@@ -1121,6 +1125,7 @@ pub(super) fn show(
     let Some(active) = rows.iter().position(|row| row.slot == selection.cell.slot) else {
         return edits;
     };
+    selection.cell.covered = covered_slots(&rows, selection.cell, active);
     let (x, width, band) = match selection.cell.column.checked_sub(1) {
         Some(at) => (
             placed[at].x - shown_offset.x,

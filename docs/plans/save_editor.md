@@ -1456,6 +1456,10 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   defenders with forwards. The sorted column is faintly lighter from its heading down, its
   triangle upright under the heading, where every heading keeps room for it: a row of
   headings that grew with the click would move the table under the pointer.
+  In a sorted table an edit or an undo can move the rows too. The active cell stays on its
+  player, and so does each cell selected apart. A block is only the rows between its two
+  corners, so when it would now cover other players it ends at the active cell, as it does
+  at a heading's click: otherwise a second paste would write over players nobody selected.
 - **Live AATF.** A cell whose value breaks the ruleset carries the rule's mark (error,
   warning or suggestion) faint behind its value, so the table keeps its size, and hovering
   the cell lists the rules. A rule on a whole group marks the cells that break it: the A and
@@ -4391,6 +4395,17 @@ SE-GUI-115 GIVEN Squad on /gd/, 72203's Finishing alone set to 88 and its cell c
                 into the selected cell`, or `cells` with two selected; GIVEN the empty space
                 clicked THEN Ctrl+C and Ctrl+V do nothing and both entries are dead, their
                 tooltips reading `No cell is selected`
+SE-GUI-116 GIVEN Squad on /gd/, 72206's Finishing 80, 72203's 75 and 72209's 70, more than any
+                other's but 72210's, the table sorted by Finishing and the three cells selected
+                as a block from 72206's to 72209's
+           WHEN 60 is pasted
+           THEN the three read 60 and 72209's cell alone is selected, so a second paste reaches
+                him alone; GIVEN his 61 and a block from his Speed to 72203's, in the row
+                below, WHEN an undo gives him 60 again, which puts 72206 between the two, THEN
+                72203's Speed alone is selected; GIVEN 72203's Finishing 80, 72207's 76, 72205's
+                75 and 72209's 70 selected as a block WHEN 90 is pasted, which changes the order
+                of the two in the middle, THEN the block stays and a second paste reaches the
+                same four
 SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
            WHEN Down is pressed
            THEN 72204's Finishing is the active cell and 72204 the selected player; WHEN Right

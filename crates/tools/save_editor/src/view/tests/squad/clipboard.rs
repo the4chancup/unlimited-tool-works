@@ -3,7 +3,7 @@
 
 use super::block::gd_block;
 use super::boxes::{captain, gd_cards, holders};
-use super::typing::{pick, pick_cells, player, press, speed, type_text, undo};
+use super::typing::{pick, pick_block, pick_cells, player, press, speed, type_text, undo};
 use super::*;
 use crate::view::tests::clipboard::{
     assert_edit_menu_tips, assert_no_edit, click_player_row, copied_text, copy_stats_result,
@@ -161,6 +161,62 @@ fn a_sorted_tables_block_copies_its_active_cell_and_takes_a_paste_in_its_own_row
     assert_eq!(notice(&view), success("88 pasted into 2 cells."));
     assert_eq!((speed(&view, 72210), speed(&view, 72202)), (88, 88));
     assert_eq!(speed(&view, 72203), between);
+}
+
+/// `values` as the Finishing of the players they name, each an edit.
+fn set_finishing(view: &mut SaveView, values: &[(u32, u8)]) {
+    for &(id, value) in values {
+        edit(view, id, |entry| entry.stats.finishing = value);
+    }
+}
+
+// A paste or an undo moves the rows of a table sorted by the column it
+// changes. A block that would then cover other players ends at the active
+// cell; one that covers the same players in another order stays.
+// SE-GUI-116
+#[test]
+fn a_block_ends_when_an_edit_or_an_undo_moves_other_players_into_it_or_its_own_out() {
+    let (mut view, mut window) = gd_block("squad_clip_moved_rows");
+    let (window, view) = (&mut window, &mut view);
+    let finishing =
+        |view: &SaveView| [72203, 72206, 72209].map(|id| player(view, id).stats.finishing);
+    let corners = |view: &SaveView| (view.squad_cell.slot, view.squad_cell.anchor.slot);
+    let slot = |view: &SaveView, id| slot_of(view, 722, id);
+    set_finishing(view, &[(72206, 80), (72203, 75), (72209, 70)]);
+    let nodes = draw(window, view);
+    click(window, heading_node(&nodes, "Finishing"), view);
+
+    let block = [("P72206", "Finishing"), ("P72209", "Finishing")];
+    pick_block(window, view, block[0], block[1]);
+    ctrl_v(window, view, "60");
+    assert_eq!(notice(view), success("60 pasted into 3 cells."));
+    // The three tie, so 72203 now stands over the two corners.
+    let active = slot(view, 72209);
+    assert_eq!(corners(view), (active, active), "the paste ends the block");
+    ctrl_v(window, view, "61");
+    assert_eq!(notice(view), success("61 pasted into 1 cell."));
+    assert_eq!(finishing(view), [60, 60, 61]);
+
+    // 72209 stands over 72203: the undo puts 72206 between the two.
+    pick_block(window, view, ("P72209", "Speed"), ("P72203", "Speed"));
+    let active = slot(view, 72203);
+    assert_eq!(corners(view), (active, slot(view, 72209)), "premise");
+    undo(window, view);
+    assert_eq!(finishing(view), [60, 60, 60], "premise");
+    draw(window, view);
+    assert_eq!(corners(view), (active, active), "the undo ends the block");
+
+    // Tied, 72205 and 72207 change places between the two corners.
+    set_finishing(view, &[(72206, 50), (72203, 80), (72207, 76), (72205, 75)]);
+    let block = [("P72203", "Finishing"), ("P72209", "Finishing")];
+    pick_block(window, view, block[0], block[1]);
+    for text in ["90", "91"] {
+        ctrl_v(window, view, text);
+        assert_eq!(
+            notice(view),
+            success(&format!("{text} pasted into 4 cells."))
+        );
+    }
 }
 
 // SE-GUI-115

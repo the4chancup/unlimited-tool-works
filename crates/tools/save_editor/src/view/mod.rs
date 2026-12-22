@@ -1950,14 +1950,12 @@ fn following_selection<R>(view: &mut SaveView, step: impl FnOnce(&mut Session) -
     // keeping its column, so an undo keeps the cells selected.
     let traded = view.squad_cell.team.map(|team_id| {
         let cell = &view.squad_cell;
-        let mut records = Vec::with_capacity(2 + cell.apart.len());
-        records.push(record_at(team_id, cell.slot));
-        records.push(record_at(team_id, cell.anchor.slot));
-        records.extend(
-            cell.apart
-                .iter()
-                .map(|apart| record_at(team_id, apart.slot)),
-        );
+        let records: Vec<Option<u32>> = [cell.slot, cell.anchor.slot]
+            .into_iter()
+            .chain(cell.apart.iter().map(|apart| apart.slot))
+            .chain(cell.covered.iter().copied())
+            .map(|slot| record_at(team_id, slot))
+            .collect();
         (team_id, records)
     });
     let result = step(session);
@@ -1986,12 +1984,14 @@ fn following_selection<R>(view: &mut SaveView, step: impl FnOnce(&mut Session) -
         for slot in [&mut cell.slot, &mut cell.anchor.slot]
             .into_iter()
             .chain(cell.apart.iter_mut().map(|apart| &mut apart.slot))
+            .chain(&mut cell.covered)
         {
             if let Some(new) = landed.next().flatten() {
                 changed |= new != *slot;
                 *slot = new;
             }
         }
+        cell.covered.sort_unstable();
         // The draw keeps the cells as the trade left them only when the
         // trade moved one while the table shows; an undo that traded
         // nothing follows as ever, and one on another screen leaves

@@ -5757,7 +5757,9 @@ const SQ = { anchor: { r: 0, c: 0 }, active: { r: 0, c: 0 }, typed: null, sort: 
   scroll: { left: 0, top: 0 }, dragging: false, reveal: false, follow: false, apart: [],
   // A click on the table's empty space cleared the selection: no cell is selected or active
   // until a cell's click, or a key that moves, brings the active cell back where it was.
-  none: false };
+  none: false,
+  // The team last drawn and its rows' roster slots in their order, which the indices count in.
+  drawn: null };
 
 // One column: its group, its heading (`label`, the full name, also the tooltip's), how a
 // cell draws (`kind`) and the value's read and write. `num` takes digits in [min, max];
@@ -6096,6 +6098,21 @@ function squadTable(team) {
   const cols = squadColumns(team), rows = squadRows(team, cols);
   // A redraw replaces the heading under the pointer without a mouseleave.
   if (squadTipEl) squadTipEl.style.display = "none";
+  // An edit or an undo can move the rows of a sorted table: the active cell stays on its
+  // player, and a block that would now cover other players than it did ends there, so the
+  // next paste reaches nobody who was not selected.
+  const slots = rows.map(p => p.slot), drawn = SQ.drawn;
+  SQ.drawn = { team: team.id, slots };
+  if (drawn && drawn.team === team.id && !SQ.follow) {
+    const now = q => ({ r: slots.indexOf(drawn.slots[q.r]), c: q.c });
+    const covered = list => {
+      const { r0, r1 } = squadRect();
+      return list.slice(r0, r1 + 1).sort((a, b) => a - b).join();
+    };
+    const before = covered(drawn.slots);
+    SQ.active = now(SQ.active); SQ.anchor = now(SQ.anchor);
+    if (covered(slots) !== before) SQ.anchor = { ...SQ.active };
+  }
   // A selection left past a narrower table (a group hidden, another team) comes back inside it.
   const clampAt = q => ({ r: Math.min(q.r, rows.length - 1), c: Math.min(q.c, cols.length - 1) });
   SQ.anchor = clampAt(SQ.anchor); SQ.active = clampAt(SQ.active);

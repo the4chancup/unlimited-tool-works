@@ -22959,3 +22959,16 @@ Why: the draft counted the cells that changed, so a paste of a value the cells a
 not worked. The draft's two entries stayed clickable with no cell selected and did nothing.
 
 Plan: `plans/save_editor.md`, the Edit menu's paragraph, the Squad screen's "Copy and paste" and SE-GUI-115; the draft follows.
+
+## 2026-12-22 — save_editor — a block of Squad cells when an edit moves a sorted table's rows
+
+Decision: when an edit, an undo or a redo moves the rows of a sorted table, and the block of selected cells would then cover other
+players than before, the block ends and the active cell alone stays selected. A block that still covers the same players stays, and
+so do cells selected apart.
+
+Why: a block is kept as its two corners. Three players selected in a table sorted by Finishing and given 60 take new places, and
+the rows between the corners can then be other players', whom a second paste would overwrite. Turning the block into cells selected
+apart would have kept all three selected, but cells selected apart also select their players together, so the member's next edit on
+another screen would have reached all three without being asked to. A click on a heading already ends a block this way.
+
+Plan: `plans/save_editor.md`, the Squad screen's "Sorting" and SE-GUI-116; the draft follows.
