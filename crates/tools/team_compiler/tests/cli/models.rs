@@ -1563,8 +1563,7 @@ fn a_gloves_link_combines_with_the_hands_split_from_the_player_s_face_model() {
     sandbox.write(&format!("{export}/Players/05 - A/body.fmdl"), &body);
     sandbox.write(&format!("{export}/Players/05 - A/Crocs.gloves"), b"");
     // Crocs's gloves are the same strip under each glove's name, which is never split: their
-    // bones are the split hands' own, so the two merge. An authored glove's hand bone has a
-    // parent, which the strip's has not, and would not merge with them (the README).
+    // bones are the split hands' own, so the two merge.
     for name in ["glove_l.fmdl", "glove_r.fmdl"] {
         sandbox.write(&format!("{export}/Gloves/Crocs/{name}"), &body);
     }

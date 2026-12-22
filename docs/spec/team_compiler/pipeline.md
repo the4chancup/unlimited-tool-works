@@ -2160,13 +2160,19 @@ not a serial scheduling requirement.
   patch is applied.
 - **Run PES**: with `run_pes` on, the window starts `PES20{version}.exe` once a compile in the
   normal or sideload mode ends with exit code 0, unless it was cancelled or that version is
-  already running. The condition is the exit code, not the deployment alone, because a run with
+  already running. The version and its game folder are the ones the compile started with, not the
+  selector's at its end, since another version can be picked while it runs. The condition is the
+  exit code, not the deployment alone, because a run with
   an Error exits 1 whether its install fell back or an export failed, and the member should see
   that error before the game covers the window (`quick_compile_close_on_success` keeps the
   window open for the same reason). A test compile writes nothing the game reads, so it never
   starts the game. The command line never does either: scripts and build boxes run it, and a
   game starting there is not wanted. The window starts it through sideload mode's Launch PES
-  button's launcher, so both start the same exe the same way.
+  button's launcher, so both start the same exe the same way. Windows refuses a plain start of an
+  exe set to "Run as administrator" (error 740), so the launcher starts that one through Windows'
+  own administrator prompt. A start that fails, a declined prompt included, is an Error line in
+  the log, and the window then stays open even with `quick_compile_close_on_success` on, or nobody
+  would read the line.
 
 ### Run driver shapes
 

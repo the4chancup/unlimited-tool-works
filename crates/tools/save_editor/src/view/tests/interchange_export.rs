@@ -69,11 +69,12 @@ fn panel_frame(
 
 /// The panel's button labeled `label`, which must be drawn.
 fn button(window: &mut Headless, view: &mut SaveView, label: &str) -> accesskit::Node {
-    panel_frame(window, view)
-        .0
-        .into_iter()
-        .find(|node| node.role() == Role::Button && node.label() == Some(label))
-        .unwrap_or_else(|| panic!("the {label:?} button"))
+    let nodes = panel_frame(window, view).0;
+    let matches: Vec<&accesskit::Node> = nodes
+        .iter()
+        .filter(|node| node.role() == Role::Button && node.label() == Some(label))
+        .collect();
+    only(matches, &format!("the {label:?} button")).clone()
 }
 
 /// The panel's Label values and widget labels in top-to-bottom,

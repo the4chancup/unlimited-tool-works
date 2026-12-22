@@ -2765,8 +2765,10 @@ the editor exposes them as:
   The warning list draws one heading per note code, saying what happened to what is listed
   under it, with the save's version: `Skipped: the team has no player in these places`,
   `Left out: PES 2020 has no place for these`, `Turned off: PES 2020 lacks these`,
-  `Shortened to fit PES 2020` and `Lowered to fit PES 2020`, in that order, from a whole
-  player skipped to a value lowered. The code's text from the catalog (its when and its
+  `Shortened to fit PES 2020` and `Changed to fit PES 2020`, in that order, from a whole
+  player skipped to a value changed. The last says Changed, not Lowered, because a value the
+  version lacks can be replaced by a higher one: on PES 2021, the skin White (0) becomes Light (1).
+  The code's text from the catalog (its when and its
   effect, the Messages topic's words, written for any team file rather than for
   `import-toml`) is the heading's tooltip, not a paragraph: drawn above each code's groups,
   it read as a note on the group before it, and repeated what the heading and its groups
@@ -2776,7 +2778,7 @@ the editor exposes them as:
   version, a skill by its card name, a motion, an edit flag and a preset's instructions with
   what they belong to: `Manager ID`, `Tight Possession`, `Dribbling motion`,
   `Preset 1 attacking instructions`) with its number of players. It lists each player's place,
-  name and what the note carries (an instruction's or a style's name, a lowered value's
+  name and what the note carries (an instruction's or a style's name, a changed value's
   `19 → 0`, a text value as the views spell it, `Custom → Light`, never with its TOML
   quotes, and a shortened name as the game will show it, `→ PARTY HA`). A team key's group lists nothing, its notes' details following its subject on
   its one line (`Preset 1 attacking instructions: Wing-Back`, spelled as the tactics picker
@@ -4011,11 +4013,11 @@ SE-GUI-68  GIVEN a PES 17 save open on team 714 (/co/)
                 third's notes are one group, `Empty roster slot · 2 players`; each group stands
                 under its code's heading, the headings but Skipped's naming the save's version,
                 coming in the order `Skipped: …`, `Left out: …`, `Turned off: …`, `Shortened to fit …`,
-                `Lowered to fit …`, whatever order the file gives them, each heading's hover
+                `Changed to fit …`, whatever order the file gives them, each heading's hover
                 the catalog's text for its code; a note wider than the panel wraps, the panel
                 keeping its width; GIVEN a PES 19 save
                 and a PES 21 file whose player has a custom skin colour and cheek type 6, over
-                PES 19's 5 THEN the lowered values read as the views spell them, `Custom →
+                PES 19's 5 THEN the changed values read as the views spell them, `Custom →
                 Light` and `6 → 0`
 SE-GUI-17  GIVEN a `.4ccs` or `.4cct` file, or a Texport
            WHEN it is opened through the import dialog
@@ -4309,7 +4311,7 @@ SE-GUI-108 GIVEN Squad on /gd/, 72203 holding Heading
                 is typed and Enter pressed THEN the three read 88 and 72204's and 72205's still
                 77, one Undo putting the three back to 77, and the three stay selected; WHEN Up
                 is pressed THEN 72209's Offensive Awareness alone is selected; GIVEN 72203's
-                Offensive Awareness clicked, WHEN 72206's Speed and then 72201's Heading are
+                Offensive Awareness clicked, WHEN 72206's Speed and then 72201's Heading (the ability) are
                 Ctrl+clicked THEN those three cells are the selected ones and no other, 72201's
                 Heading the active one, and WHEN 72206's Speed is Ctrl+clicked again THEN it is
                 no longer selected and 72206's row not filled; GIVEN 72203's, 72206's and

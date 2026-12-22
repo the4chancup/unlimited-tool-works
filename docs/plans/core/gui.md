@@ -1455,9 +1455,9 @@ What exists of this is in `spec/core/gui.md` "Cancellation".
 During a run the Compile button becomes Cancel. A texture task checks the flag between its
 textures, since it converts them one after another and a folder of large BC7 encodes can be one
 of a run's longest tasks. It aborts cleanly: the run's staging is discarded and the previous
-outputs stay as they were. In the grid, the cells not yet processed return to their check-phase
-state (the run wrote nothing of theirs, so nothing is "done"), and the log's last line says the
-run was cancelled, so a later reader of the log does not take a short run for a finished one.
+outputs stay as they were. In the grid, every cell returns to its check-phase state (the run put
+nothing in place, so nothing is "done"), and the log's last line says the run was cancelled, so
+a later reader of the log does not take a short run for a finished one.
 
 **Closing the window** asks every tool, not only the one in view, and so does every close the
 shell performs itself (the Compiler's quick-compile close on success included). Ctrl+Q closes
@@ -1488,7 +1488,7 @@ prompt offers two choices:
 
 The prompt offers these two because an exit cannot discard the run's staging as a cancel
 does, and a run killed while writing leaves a torn output (an upgrade's half-written folder
-then blocks the next run, EU-CLI-05) (ST-RUN-05, ST-RUN-06, TC-GUI-23, EU-GUI-07).
+then blocks the next run, EU-CLI-05) (ST-RUN-05, ST-RUN-06, TC-GUI-23, EU-GUI-08).
 
 A close no tool holds hides the window on the frame it goes through. eframe drops the window's
 drawing surface before the window itself, and in between Windows shows what lies under that

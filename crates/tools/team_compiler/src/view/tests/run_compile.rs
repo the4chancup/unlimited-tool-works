@@ -2,6 +2,7 @@
 //! run's events placed on the grid's cells once the check after the run delivers
 //! its rows.
 
+use super::grid::codes;
 use super::run_cells::{label_look, look};
 use super::*;
 
@@ -283,6 +284,10 @@ fn an_export_copied_in_after_the_last_check_keeps_its_outcomes() {
             !rows.iter().any(|row| row.label.text == "/co/"),
             "premise: the check has no /co/ row before the late export"
         );
+        assert!(
+            !tool.live_check.layouts().is_empty(),
+            "premise: the last check's layouts are what the run's events are placed through"
+        );
     }
     add_player(root, "co Midcup Late", "05 - A");
     add_kit(root, "co Midcup Late", "g1");
@@ -301,5 +306,125 @@ fn an_export_copied_in_after_the_last_check_keeps_its_outcomes() {
         look(kit(co, 0).unwrap()),
         (CellState::Done, None),
         "the late export's kit cell shows its compile's outcome"
+    );
+    assert_eq!(
+        label_look(co),
+        (CellState::Done, None),
+        "the late export's label shows its compile's outcome"
+    );
+}
+
+// TC-GUI-12
+#[test]
+fn a_player_folder_added_or_re_slotted_after_the_last_check_shows_its_outcome() {
+    let (temp, ctx, mut tool, mut window, nodes) =
+        checked_window("run_compile_new_slots", |root| {
+            add_player(root, "egg Midcup Tracer", "07 - B");
+        });
+    {
+        let rows = tool.rows();
+        let egg = row(rows, "/egg/");
+        assert!(player(egg, 7).is_some(), "premise: 07 has a cell");
+        assert!(
+            player(egg, 8).is_none() && player(egg, 9).is_none(),
+            "premise: 08 and 09 have none"
+        );
+    }
+    // The folder the last check saw moves to another slot, and a new one joins, after it.
+    let players = temp.path().join("exports/egg Midcup Tracer/Players");
+    fs::rename(players.join("07 - B"), players.join("08 - D")).unwrap();
+    add_player(temp.path(), "egg Midcup Tracer", "09 - C");
+
+    compile(&mut window, &nodes, &mut tool, &ctx);
+
+    let rows = tool.rows();
+    let egg = row(rows, "/egg/");
+    for slot in [5, 8, 9] {
+        assert_eq!(
+            look(player(egg, slot).unwrap()),
+            (CellState::Done, None),
+            "player {slot}'s cell shows its compile's outcome"
+        );
+    }
+    assert_eq!(
+        label_look(egg),
+        (CellState::Done, None),
+        "the label takes the export's outcome"
+    );
+}
+
+// TC-GUI-12
+#[test]
+fn a_packed_exports_cell_shows_its_compile_s_outcome() {
+    let (_temp, ctx, mut tool, mut window, nodes) =
+        checked_window("run_compile_packed_export", |root| {
+            list_teams(root);
+            fs::copy(
+                Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("tests/fixtures/sources/egg Midcup Tracer.zip"),
+                root.join("exports/co Midcup Tracer.zip"),
+            )
+            .unwrap();
+        });
+    {
+        let rows = tool.rows();
+        assert_ne!(
+            look(player(row(rows, "/co/"), 5).unwrap()),
+            (CellState::Done, None),
+            "premise: /co/'s player 05 is not Done before the compile"
+        );
+    }
+
+    compile(&mut window, &nodes, &mut tool, &ctx);
+
+    let rows = tool.rows();
+    assert_eq!(
+        look(player(row(rows, "/co/"), 5).unwrap()),
+        (CellState::Done, None),
+        "the packed export's player cell shows its compile's outcome"
+    );
+}
+
+// TC-GUI-12
+#[test]
+fn a_finding_only_the_compile_gives_joins_its_cell() {
+    let (_temp, ctx, mut tool, mut window, nodes) =
+        checked_window("run_compile_kit_config", |root| {
+            list_teams(root);
+            add_player(root, "co Full Kits", "05 - A");
+            add_kit(root, "co Full Kits", "g1");
+            // The p1 kit holds a main texture, menu colors and icon but no
+            // `config.toml`, so only the compile can give it one.
+            for file in ["kit.dds", "colors.txt", "icon_11"] {
+                let bytes = fs::read(tracer().join("Kits/g1").join(file)).unwrap();
+                add_file(root, &format!("co Full Kits/Kits/p1 - Home/{file}"), &bytes);
+            }
+            complete(&root.join("exports/co Full Kits"), PesVersion::Pes21, &[]);
+        });
+    {
+        let rows = tool.rows();
+        let cell = kit(row(rows, "/co/"), 1).unwrap();
+        assert!(
+            !codes(cell).contains(&"kit_config_generated"),
+            "premise: the check gives the K1 cell no kit_config_generated"
+        );
+    }
+
+    compile(&mut window, &nodes, &mut tool, &ctx);
+
+    let rows = tool.rows();
+    let codes = codes(kit(row(rows, "/co/"), 1).unwrap());
+    assert_eq!(
+        codes.last(),
+        Some(&"kit_config_generated"),
+        "the compile's finding is the cell's last message"
+    );
+    assert_eq!(
+        codes
+            .iter()
+            .filter(|code| **code == "kit_config_generated")
+            .count(),
+        1,
+        "the compile's finding is listed once: {codes:?}"
     );
 }

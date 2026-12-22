@@ -612,8 +612,8 @@ fn upgrade_to_end(w: &mut Window, nodes: &[accesskit::Node]) {
     tick_until_done(w);
 }
 
-/// `event` addressed to the run's export at `index`, as the upgrade's own
-/// event stream addresses each export's events.
+/// `event` under the run ID the upgrade gives its export at `index`. The
+/// window reads no other address, so `export_id` stays empty.
 fn at_export(index: u64, event: PipelineEvent) -> PipelineEventEnvelope {
     PipelineEventEnvelope {
         run_id: RunId(FIRST_RUN.0 + index),
@@ -865,7 +865,7 @@ fn the_save_field_takes_the_row_s_free_width() {
     // the field is the floor.
     let mut w = open("view_field_width_min", PesVersion::Pes21);
     w.settings.lock().unwrap().common.exports_folder_path =
-        PathBuf::from("C:/").join("d".repeat(300));
+        w.root.ancestors().last().unwrap().join("d".repeat(300));
     let nodes = draw_empty(&mut w);
     let field = save_field(&nodes).bounds().expect("a widget has bounds");
     assert!(

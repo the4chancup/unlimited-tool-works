@@ -43,13 +43,16 @@ fn separator_xs(
 /// The ruleset dropdown: the combo box in the toolbar's band.
 fn ruleset_dropdown(nodes: &[accesskit::Node]) -> &accesskit::Node {
     let (top, bottom) = toolbar_band(nodes);
-    nodes
-        .iter()
-        .find(|node| {
-            node.role() == Role::ComboBox
-                && node.bounds().is_some_and(|b| b.y0 < bottom && b.y1 > top)
-        })
-        .expect("the ruleset dropdown in the toolbar")
+    only(
+        nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::ComboBox
+                    && node.bounds().is_some_and(|b| b.y0 < bottom && b.y1 > top)
+            })
+            .collect(),
+        "the ruleset dropdown in the toolbar",
+    )
 }
 
 /// The toolbar's groups read left to right: File, Edit, Player, Team,

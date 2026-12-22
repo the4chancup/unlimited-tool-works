@@ -104,10 +104,12 @@ fn list_row<'a>(
     pairs: &'a [(accesskit::NodeId, accesskit::Node)],
     label: &str,
 ) -> (accesskit::NodeId, &'a accesskit::Node) {
-    popup_rows(pairs)
-        .into_iter()
-        .find(|(_, node)| node.label() == Some(label))
-        .unwrap_or_else(|| panic!("no list row {label:?} in {:?}", list_labels(pairs)))
+    only_borrowed(
+        popup_rows(pairs),
+        |node| node.label() == Some(label),
+        &format!("list row {label:?}"),
+    )
+    .unwrap_or_else(|| panic!("no list row {label:?} in {:?}", list_labels(pairs)))
 }
 
 /// The picked save's path, if one is picked.

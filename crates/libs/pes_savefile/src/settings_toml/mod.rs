@@ -1075,7 +1075,7 @@ impl PlayerSettings {
     /// Narrows the settings to the compile target `version`: every set value
     /// inside its key's widest range but outside the version's own
     /// (`SettingKey::version_kind`) is reset to the key's `KeySpec` default
-    /// (a face type 0, a motion the template's value, a custom skin the
+    /// (a face type 0, a motion the template's value, a skin colour the
     /// target lacks as `light`), and one `NarrowedValue` per reset key is
     /// returned, in the key table's order, for the Compiler's
     /// `settings_value_out_of_range`. A key the version does not store is

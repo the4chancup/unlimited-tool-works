@@ -569,6 +569,10 @@ EU-GUI-14  GIVEN a /co/ export in old_exports holding its players' face
                 export's folder opens, not the cell's own path; WHEN a
                 player cell with no face folder is double-clicked THEN
                 nothing opens, in the folder export and the archive alike
+EU-GUI-15  GIVEN two old exports, both Ready, and an upgrade in flight
+           WHEN the run has written the first and moves on to the second
+           THEN the first one's label shows Upgraded while the run still goes, and the
+                second's keeps Ready
 ```
 
 **0.0.2-ux1 scope.** The progress line ("CLI"). Observed through the console printer's

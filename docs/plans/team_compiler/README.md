@@ -298,7 +298,8 @@ TC-GUI-12  GIVEN a run in flight
                 so far and the memory in use; the Compile button reads Cancel; once the run
                 ends the strip reads `Compile finished in mm:ss · N files written (S MB)`, S
                 the written files' total size; GIVEN Compile clicked before the grid's first
-                check ends, or an export copied into the exports folder after the last check,
+                check ends, or an export copied into the exports folder after the last check, or
+                a player folder added to an export or given another slot since,
                 THEN its outcomes show once the next check delivers rows; a finding the run
                 reports joins its cell's messages after the check's, or the label's for a
                 finding about the whole export, and a finding the check and the run both
@@ -431,7 +432,28 @@ TC-GUI-16  GIVEN the destination not writable (the game running, or elevation ne
            WHEN the toolbar is drawn
            THEN the Compile button carries the writability badge, its tooltip naming the reason
                 and the remedy; the button stays enabled, the run degrading as TC-DEP's
-                scenarios say
+                scenarios say; GIVEN the sideload mode THEN the badge shows for elevation
+                needed and not for the game running; GIVEN the test mode THEN no badge shows
+TC-GUI-38  GIVEN a game folder that needs administrator rights, and the app running without them
+           WHEN Compile or Compile for sideloading is clicked
+           THEN Windows' permission prompt opens before any export is read; WHEN it is accepted
+                THEN the window closes and a new one, running as administrator, starts that
+                compile by itself and stays open when it ends, even with
+                quick_compile_close_on_success set; WHEN it is declined THEN Compile compiles
+                to the output folder and Compile for sideloading starts nothing; WHEN Upgrade
+                DpFileList is clicked THEN the same prompt opens, and the upgrade's dialog
+                opens in the new window once it is accepted, or not at all; GIVEN the Save
+                editor holding unsaved work THEN no prompt opens, nothing starts, and the log's
+                last line is an Error naming the Save editor
+TC-GUI-39  GIVEN a PES exe that Windows starts only as administrator, and the app running
+                without those rights
+           WHEN Launch PES is clicked, or a compile ends with `run_pes` on
+           THEN the permission prompt opens for the app; WHEN it is accepted THEN the window
+                closes and a new one, running as administrator, starts the game, and a later
+                start from it prompts for nothing; GIVEN a tool holding unsaved work, or a
+                quick compile about to close its window THEN the prompt is for the game alone
+                and the app is not restarted; WHEN any of these prompts is declined THEN
+                nothing starts, the window stays open and the log's last line is an Error
 TC-GUI-17  manual  GIVEN the sideload mode selected and PES 21 installed in pes_folder_path
                    WHEN Launch PES is clicked
                    THEN PES2021.exe starts from that folder, not through Steam, and the button
@@ -445,6 +467,14 @@ TC-GUI-36  GIVEN PES 2021 installed in the game folder
                 button stays enabled and a click starts PES2021.exe; GIVEN the start fails
                 THEN the log gains an Error line naming the exe; GIVEN a start made THEN the
                 button stays disabled and a second click launches nothing
+TC-GUI-37  GIVEN `run_pes` on and PES 2021 selected
+           WHEN a compile in the normal or sideload mode ends with no error
+           THEN PES2021.exe starts from its game folder; GIVEN PES 2019 picked while the compile
+                ran THEN PES2021.exe still starts, or nothing if PES 2021 is already running;
+                GIVEN `run_pes` turned on while the compile ran THEN the game starts; GIVEN a
+                test compile, a compile ending with an error or cancelled, or the setting off
+                THEN nothing starts; GIVEN the start fails THEN the log's last line is the Error
+                naming the exe, and a window set to close after a quick compile stays open
 TC-GUI-18  GIVEN `UTW --gui compiler compile` with an export in the exports folder
            WHEN the initial check completes
            THEN the compile starts by itself, its grid and log indistinguishable from a click's;
@@ -456,7 +486,9 @@ TC-GUI-18  GIVEN `UTW --gui compiler compile` with an export in the exports fold
                 warnings alone still close it), and stays open otherwise; a manual Compile click
                 with the setting on never closes it; GIVEN the check reports
                 dpfilelist_outdated THEN a normal autorun starts no run and logs no closing
-                line, while a Test-mode autorun still runs
+                line, while a Test-mode autorun still runs; GIVEN the check itself is refused
+                (the exports folder is missing) THEN the run starts all the same, is refused with
+                exit code 2, and the window stays open
 TC-GUI-19  GIVEN the settings menu open on the Compiler's section
            WHEN a row is changed: cpk_name typed and Enter pressed, a checkbox clicked, DDS
                 compression picked, the Teams list file typed and Enter pressed, the part

@@ -466,7 +466,10 @@ Its outcome is the worst of its cells' outcomes and its own tasks', a cell the r
 for its error counting as an error. A row the run reached no cell of keeps its label.
 
 The outcomes stay until the next compile starts. A check, the one the compile's end starts
-among them, draws them as they are rather than in the Checking colours. A run that puts
+among them, draws them as they are rather than in the Checking colours. While the compile
+runs, its tasks are placed by the rows of the last check. The check after it places them again
+by its own, so an export copied in since, or a player folder added or given another slot, has its
+outcomes in its own cells once that check ends. A run that puts
 nothing in place (cancelled, or stopped by a failure) leaves none: every cell returns to its
 check state, since a done cell would say its files were written.
 
@@ -642,14 +645,21 @@ A single primary action:
   indistinguishable in the grid and log from a manual click, except that
   `quick_compile_close_on_success` may close the window when it ends.
 
-  In the Compile mode, the one that installs into the game, the button carries the
-  **destination writability badge** when the run would degrade (`spec/team_compiler/pipeline.md`
-  "Post-processing"), with the reason and remedy in its tooltip. PES running: the selected
-  version's game runs, as the running-PES probe last reported. Elevation needed: the check's
-  write probe of the game's `download/` folder, the preflight's own, was refused, and the app
-  is not running as administrator. The other modes carry no badge: sideloading writes to
-  `livecpk` while the game runs, which is what it is for, and the test output stays in the
-  output folder. The button's dropdown always contains **Open output folder** and **Copy report**.
+  The button carries the **destination writability badge**, the reason and remedy in its
+  tooltip, when the game folder cannot take what the run writes there
+  (`spec/team_compiler/pipeline.md` "Post-processing"):
+
+  - PES running, in the Compile mode alone: the selected version's game runs, as the running-PES
+    probe last reported. Sideloading writes to `livecpk` while the game runs, which is what it is
+    for.
+  - Administrator rights needed, in the Compile and sideload modes: the check's write probe of
+    the game's `download/` folder, the preflight's own, was refused, and the app is not running
+    as administrator. `livecpk` sits in the same game folder, so the one probe answers for both.
+    A click on the button then asks for the rights (`pipeline.md` "6. Post-processing").
+
+  The test output stays in the output folder, so its mode carries no badge.
+
+  The button's dropdown always contains **Open output folder** and **Copy report**.
   Open output folder creates the folder first when no run has made it yet, since a file
   manager asked for a missing folder opens another one instead; a folder it cannot create
   is a line in the log. Copy report puts every line

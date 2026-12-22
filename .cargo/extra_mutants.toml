@@ -415,13 +415,13 @@ why = "every .ftex is converted to .dds, so no Kits/ output ends .ftex, no pair 
 path = "crates/studio/src/main.rs"
 kind = "literal"
 description = "in main: the matches! pattern loses an alternative | removed: LaunchMode::Gui |"
-why = "only a launch that opens the window installs the window's logger after this line, and no test opens one: with the console logger set first, install_gui_logger's set_boxed_logger fails and the session keeps no utw.log; ST-RUN-07's tests call install_gui_logger itself"
+why = "only a launch that opens the window installs the window's logger after this line, and no test opens one: with the console logger set first, install_gui_logger's set_boxed_logger fails and the session's utw.log keeps its version line alone; ST-RUN-07's tests call install_gui_logger itself"
 
 [[exclude]]
 path = "crates/studio/src/main.rs"
 kind = "literal"
 description = "in main: the matches! pattern loses an alternative | removed: | LaunchMode::GuiAutorun { .. }"
-why = "a --gui launch a test makes is refused (gui_launch.rs), and the console logger set first logs nothing on that path; one that goes on opens the window, which no test opens: there install_gui_logger's set_boxed_logger fails and the session keeps no utw.log; ST-RUN-07's tests call install_gui_logger itself"
+why = "a --gui launch a test makes is refused (gui_launch.rs), and the console logger set first logs nothing on that path; one that goes on opens the window, which no test opens: there install_gui_logger's set_boxed_logger fails and the session's utw.log keeps its version line alone; ST-RUN-07's tests call install_gui_logger itself"
 
 [[exclude]]
 path = "crates/tools/export_upgrader/src/grid_rows.rs"
