@@ -56,15 +56,6 @@ fn tag_of(word: &str) -> Option<ExportCoverage> {
     }
 }
 
-/// `name`, an untagged export's folder or archive name, with `tag` right after
-/// its first word, where [`coverage`] reads it. Every other character is kept,
-/// an archive's extension included (`asp-Spring` → `asp Full-Spring`,
-/// `asp.zip` → `asp Full.zip`).
-pub fn with_coverage(name: &str, tag: ExportCoverage) -> String {
-    let (team, rest) = split_after_first_word(name);
-    format!("{team} {}{rest}", tag.as_str())
-}
-
 /// `name` cut right after its first word: the word with any separators before
 /// it, then the rest from the next separator on (`_co - Spring` → `_co` and
 /// ` - Spring`). The rest is empty when nothing follows the word, or when
@@ -79,12 +70,13 @@ pub fn split_after_first_word(name: &str) -> (&str, &str) {
     name.split_at(end)
 }
 
-/// `display_name` with `tag` as its second word, for a name whose second word
-/// is no tag: `co Spring 2026` gives `co Full Spring 2026`. A later word that
-/// is a tag goes, since the new one takes its place (`b Spring Full` gives `b
-/// Full Spring`).
-pub(crate) fn tagged_name(display_name: &str, tag: ExportCoverage) -> String {
-    let (team, mut rest) = split_after_first_word(display_name);
+/// `name`, an untagged export's folder or archive name, with `tag` right after
+/// its first word, where [`coverage`] reads it: `co Spring 2026` gives `co Full
+/// Spring 2026`. A later word that is a tag goes, since the new one takes its
+/// place (`b Spring Full` gives `b Full Spring`). Every other character is kept,
+/// an archive's extension included (`asp-Spring.zip` gives `asp Full-Spring.zip`).
+pub fn tagged_name(name: &str, tag: ExportCoverage) -> String {
+    let (team, mut rest) = split_after_first_word(name);
     let mut renamed = format!("{team} {}", tag.as_str());
     while !rest.is_empty() {
         let (word, after) = split_after_first_word(rest);
@@ -151,6 +143,11 @@ mod tests {
             ("b Spring Full", "b Full Spring", "b Midcup Spring"),
             ("b Spring Full Midcup", "b Full Spring", "b Midcup Spring"),
             ("b spring full", "b Full spring", "b Midcup spring"),
+            (
+                "b Spring Full.zip",
+                "b Full Spring.zip",
+                "b Midcup Spring.zip",
+            ),
         ] {
             for (tag, expected) in [
                 (ExportCoverage::Full, full),
@@ -197,7 +194,7 @@ mod tests {
                 (ExportCoverage::Full, full),
                 (ExportCoverage::Midcup, midcup),
             ] {
-                let tagged = with_coverage(name, tag);
+                let tagged = tagged_name(name, tag);
                 assert_eq!(tagged, expected);
                 assert_eq!(coverage(&tagged), Some(tag), "{tagged}");
                 assert_eq!(team_name(&tagged), team_name(name), "{tagged}");

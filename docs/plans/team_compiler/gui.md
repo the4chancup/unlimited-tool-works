@@ -64,11 +64,12 @@ would drift apart.
   If the write fails because the data directory is not writable, the
   cell reverts and stays red with `teams_list_read_only` in its tooltip. There is no elevation
   path (see `spec/team_compiler/pipeline.md` "Resolved decisions", "Teams list").
-- **Untagged export**: a team export whose name has neither `Full` nor `Midcup`
-  (`export_tag_missing`) is not compiled and has no player to show, so its row holds two
+- **Untagged export**: a team export with neither `Full` nor `Midcup` right after the team
+  name (`export_tag_missing`) is not compiled and has no player to show, so its row holds two
   buttons, **Full** and **Midcup**, where its player cells would be: no space is reserved for
   them on other rows. A click renames the export's folder or archive, putting the tag right
-  after the team name, and the row revalidates like after any rename. Each button's tooltip
+  after the team name, in place of a `Full` or `Midcup` later in the name (`b Spring Full`
+  becomes `b Full Spring`), and the row revalidates like after any rename. Each button's tooltip
   shows the name it gives. When something in the exports folder already has that name, nothing
   is renamed and the log says so, as it does for any rename the system refuses.
 - **Player cells**: one per player, labeled with the player number (`01`–`23`, from the folder name
