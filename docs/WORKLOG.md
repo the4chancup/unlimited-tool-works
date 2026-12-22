@@ -119,7 +119,7 @@ each line saying what it waits on.
   with a real input, their fixes are merged (`s1sizesfix`), and the second round (`S2sizes`) ended the loop.
   Its fixes are merged (`s2sizesfix`), and so are those of Neon's two rounds (`n1sizesfix`,
   `n2sizesfix`), the second of which ended the reviews (`N2sizes`). The last slice but one, the sizes in the detail
-  window and the strip (`sizes4`), is with a sidekick.
+  window and the strip (`sizes4`), is merged; its look in the built window comes next (`sizes4look`).
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
@@ -128,13 +128,13 @@ each line saying what it waits on.
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
   watches its own folder too (`euwatch`), its SWE-2 round ruled and the fixes merged (`s1euwatchfix`), and Neon's
-  round over that whole window is briefed (`N1euview`). Each
+  round over that whole window has run and is ruled next (`N1euview`). Each
   export's row is handed over as its team is checked (`rowbyrow`), merged. The others' SWE-2 rounds are queued.
 - The finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
   (`heldpitch`), the warcry fix (`heldmusic`) and the portraits read again when the window comes back
   (`heldportraits`) are merged, their Neon rounds ruled. `check`'s findings (`findsync`) are merged with
-  main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first ruled and its
-  fixes on the branch, the second running (`N1fcompile`), the other five briefed. The compile's early look at the
+  main on their branch, which passed its full checks; seven Neon rounds come before it merges, the first two ruled and their
+  fixes on the branch, the third running (`N1fvariants`), the other four briefed. The compile's early look at the
   savefile (`heldsave`) is merged, its Neon round ruled, and Astra's round over it is owed.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
@@ -1546,7 +1546,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
              Status is picked, Disk and VRAM are greyed and show no tooltip to say why
          - [ ] **sizes2b** [after sizes2a] the compile's real sizes: once a compile has run, each
            converted picture's VRAM size is the DDS it made, and the VRAM tooltip and the detail window's note take the
-           draft's wording
+           draft's wording. TC-GUI-29 already states both ("until a compile", the opaque PNG as DXT1 after one), and its
+           citing tests hold neither yet
        - [x] **sizes3** [after sizes1] the Sort control: folder order, errors first, largest export, largest
          player, stable. "Errors first" ranks rows by the strip's own count of rows with errors, through
          one helper. Built by a SWE-2 Flash Medium sidekick 2026-12-14 08:47 to 09:15
@@ -1583,8 +1584,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          test, seen red on the wrong version, and two comments
        - [~] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total, which leaves a disabled export out as the draft does.
-         With an Opus sidekick since 2026-12-22 (`4cc-studio-temp/sk_s1sizesfix_b`, on `sk/sizes4`, brief `.tmp/brief_sizes4.md`
-         there). Until `sizes2b` the window says a texture is "counted as DXT5", without the draft's "until a compile"
+         By an Opus sidekick, 2026-12-22 (`475986ee5`, merge `4b3852fc5`; its report and every wrong version's red run in
+         `4cc-studio-temp/sk_s1sizesfix_b/.tmp/`), landed first time. Until `sizes2b` the window says a texture is "counted as DXT5",
+         without the draft's "until a compile". A balls export, or an archive that cannot be read, is never measured, so the
+         total says "at least" while one is in the folder
+         - [~] **sizes4look** the built window beside the draft's capture (`.tmp/lead/sizes4look/draft_all.png`), and the cards of
+           its choices on the UI decisions page
+         - [ ] **S1sizes4** [after sizes4look] its SWE-2 round (Tier 2)
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
        Launch PES, the writability badge, and the compile column's toggle that the draft's
        Compile menu lists. Its code map: a SWE-2 Flash search 2026-12-14 07:24 to 07:29 in
@@ -10560,7 +10566,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **N1saveearly** 2026-12-22, Neon's round: 3 of 6 concerns accepted (`.tmp/lead/rulings_n1saveearly.md`), none on a real
       input, which ends its loop. Fixed (`d00dcce01`): two tests of what the early look leaves alone, three wrong versions
       red, and the spec says a compile stops even when it would have written nothing to the save
-    - [ ] **A1saveearly** Astra's loop, over main
+    - [/] **A1saveearly** Astra's loop, over main at `5d70a1600`: briefed 2026-12-22
+      (`4cc-studio-temp/review_s2sizes/.tmp/a1saveearly.md`), in Astra's queue
   - [~] **findsync** `sk/findings` merged onto main, a slice of its own (37 files in conflict, `check` and the Compiler's
     processing among them), before the Neon rounds still owed by its slices and by the squad branches merged into it. The
     merge is committed on `sk/findsync` in `4cc-studio-temp/sk_mips` (`1ddaed90d`, an Opus sidekick's, its report
@@ -10587,11 +10594,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       Neon's loop. Fixed on the branch (`ba67fc0d9`): TC-MOD-88 and `pipeline.md` named the wrong finding for a converted
       `.model`, several comments were out of date, a guard nothing could reach is gone, and tests now hold a linked folder's
       models and a `Common/` model. Ten wrong versions red, the full checks passed (`.tmp/lead/verify_n1ftextures.log`)
-    - [~] **N1fcompile** (Tier 1, briefed in the same worktree, `.tmp/n1fcompile.md`; running since 2026-12-22 12:33) what a compile
-      plans and writes: the two parts a merge conflict names, the stage of a
-      failed conversion, the referees' marker (`plan/`, `output/writer.rs`, `paths.rs`, the rest of `processing/`, and
-      the merges of `fmdl` and `pes_model`)
-    - [/] **N1fvariants** (Tier 2, briefed in the same worktree, `.tmp/n1fvariants.md`; it starts after `N1euview`) a texture
+    - [x] **N1fcompile** 2026-12-22 (Tier 1), what a compile plans and writes. Three of 9 concerns accepted
+      (`.tmp/lead/rulings_n1fcompile.md`), which ends Neon's loop. One is on a real input: a player whose only part failed was
+      missing from the run's count of skipped folders. Fixed on the branch (`3b4a5511a`): that count, a shared folder's
+      failure said as the folder's, two catalog rows, and a copied failure. Three wrong versions red, the full checks
+      passed (`.tmp/lead/verify_n1fcompile.log`)
+    - [~] **N1fvariants** (Tier 2, briefed in the same worktree, `.tmp/n1fvariants.md`; running since 2026-12-22 12:58) a texture
       set with no file for one of the kits (`kit_variants.rs` and its callers)
     - [/] **N1fcheck** (Tier 2, briefed 2026-12-22 as the three after it are, in `4cc-studio-temp/review_n2runcells/.tmp/`,
       each file named after its round; they run one at a time in this order) the Compiler's check: collars across exports, the installed kits, a kit's missing
@@ -10976,7 +10984,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 lines 27 apart, as the draft's 44 and 26 to 28. Its review rides with `S1euviewlookfix`
       - [/] **N1euview** [after S1euwatch] Neon's round over the window from its list of old exports to a run's end (Tier 2):
         `share` with `view` and both loops' closing fixes, and `euwatch`. Briefed 2026-12-22 over main's code in
-        `4cc-studio-temp/review_s2euviewview` (`.tmp/n1euview.md`); it starts after `N1fcompile`. The grid's cells, the
+        `4cc-studio-temp/review_s2euviewview` (`.tmp/n1euview.md`), run from 12:43 to 12:57 that day, its findings beside the brief not
+        ruled yet; the fixes go on a branch of their own from main. The grid's cells, the
         detail windows and the strip's counts are left to their own rounds
     - [ ] **cells** each export read as the upgrade reads it up to the write, before anything is
       written: the upgrade split into that read and its write, which the command then runs in
