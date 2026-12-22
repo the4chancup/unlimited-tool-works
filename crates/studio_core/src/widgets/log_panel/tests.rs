@@ -1197,6 +1197,16 @@ fn the_count_line_changes_at_the_cap() {
 }
 
 #[test]
+fn a_log_of_one_line_counts_a_line() {
+    let lines = plain_lines(1);
+    assert_eq!(count_text(LogFilter::All, &lines), "1 line");
+    assert_eq!(count_text(LogFilter::Errors, &lines), "0 of 1 line");
+    let lines = plain_lines(2);
+    assert_eq!(count_text(LogFilter::Errors, &lines), "0 of 2 lines");
+    assert_eq!(count_text(LogFilter::All, &[]), "0 lines");
+}
+
+#[test]
 fn the_line_color_matches_the_severity() {
     let visuals = egui::Visuals::dark();
     assert_eq!(line_color(Severity::Info, &visuals), None);

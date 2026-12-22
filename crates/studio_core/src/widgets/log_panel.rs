@@ -382,12 +382,14 @@ fn count_text(filter: LogFilter, lines: &[LogLine]) -> String {
         .iter()
         .filter(|line| filter.shows(line.severity))
         .count();
+    let total = lines.len();
+    let noun = if total == 1 { "line" } else { "lines" };
     if shown > LOG_CAP {
         format!("last {LOG_CAP} of {shown} lines")
-    } else if shown < lines.len() {
-        format!("{shown} of {} lines", lines.len())
+    } else if shown < total {
+        format!("{shown} of {total} {noun}")
     } else {
-        format!("{shown} lines")
+        format!("{total} {noun}")
     }
 }
 
