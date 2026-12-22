@@ -333,6 +333,25 @@ kind = "call"
 description = "in gpu_encode_scoped: the unmap() statement is deleted | removed: staging.unmap();"
 why = "the staging buffer is dropped right after and nothing touches it past the map; a mapped buffer drops without error"
 
+# Both buffers, whose descriptions are the same.
+[[exclude]]
+path = "crates/libs/dds_convert/src/gpu.rs"
+kind = "bool"
+description = "in gpu_encode_scoped: mapped_at_creation: false becomes true | removed: false"
+why = "GPU only: no mutation run has a GPU; the ignored GPU test gpu_bc7_quality_within_1db_of_cpu fails on either buffer (a validation error for the blocks, a refused map_async for the staging one)"
+
+[[exclude]]
+path = "crates/libs/dds_convert/src/gpu.rs"
+kind = "bool"
+description = "in start: force_fallback_adapter: false becomes true | removed: false"
+why = "GPU only: no mutation run has a GPU; the ignored GPU test gpu_bc7_quality_within_1db_of_cpu fails, as no adapter is found"
+
+[[exclude]]
+path = "crates/libs/dds_convert/src/gpu.rs"
+kind = "bool"
+description = "in start: apply_limit_buckets: false becomes true | removed: false"
+why = "wgpu's native backend never reads the option: it passes a literal false on (wgpu-30.0.1/src/backend/wgpu_core.rs:869); gpu.rs is native only"
+
 [[exclude]]
 path = "crates/libs/pes_savefile/src/file.rs"
 kind = "call"

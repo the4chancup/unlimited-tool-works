@@ -208,9 +208,7 @@ pub(crate) fn encode(data: &[u8]) -> Vec<u8> {
             oldest = (oldest + 1) & (RING_LEN - 1);
             current = (current + 1) & (RING_LEN - 1);
             lookahead -= 1;
-            if lookahead > 0 {
-                tree.insert(current);
-            }
+            tree.insert(current);
             taken += 1;
         }
     }
@@ -292,5 +290,33 @@ mod tests {
         assert_eq!(decode(&stream, 5), b"abc");
         // A reference cut after its first byte produces nothing.
         assert_eq!(decode(&[0x00, 0x12], 3), b"");
+        // A literal, then a reference to 4 bytes with room for 2.
+        assert_eq!(decode(&[0b1, b'a', 0x00, 0x01], 3), b"a\0\0");
+    }
+
+    #[test]
+    fn a_reference_at_the_data_s_end_reaches_back_4078_bytes_at_most() {
+        // The ring's length less the longest match: the bytes further back make way for
+        // the lookahead.
+        const REACH: usize = RING_LEN - MAX_MATCH;
+        for (distance, copied) in [(REACH, true), (REACH + 1, false)] {
+            // "abc" opens and closes the data. No other three bytes in a row recur: between
+            // them stands a counter, two bytes a step, whose high bytes stay below 0x40 and
+            // whose low bytes start at 0x80.
+            let counter = (0u16..).flat_map(|i| [1 + (i / 128) as u8, 0x80 + (i % 128) as u8]);
+            let mut data = b"abc".to_vec();
+            data.extend(counter.take(distance - 3));
+            data.extend(b"abc");
+
+            let stream = encode(&data);
+            assert!(decode(&stream, data.len()) == data, "{distance}");
+            // A literal is one byte, a reference two, each group of eight items one more.
+            let (items, bytes) = if copied {
+                (data.len() - 2, data.len() - 1)
+            } else {
+                (data.len(), data.len())
+            };
+            assert_eq!(stream.len(), bytes + items.div_ceil(8), "{distance}");
+        }
     }
 }

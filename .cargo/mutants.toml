@@ -129,13 +129,33 @@ exclude_re = [
     "window_size/mod\\.rs:\\d+:\\d+: replace hide_title_bar_icon with \\(\\)",
     # `dds_convert`'s wasm stand-in for the GPU encoder (`lib.rs`, `mod gpu` under
     # `cfg(target_arch = "wasm32")`): an uninhabited enum whose methods no value can reach,
-    # compiled on no tested OS, so its mutants build and "pass" untouched. The native encoder's
-    # mutants are in `gpu.rs` and stay measured.
+    # compiled on no tested OS, so its mutants build and "pass" untouched.
     "dds_convert/src/lib\\.rs:\\d+:\\d+: replace gpu::GpuEncoder::",
     # `dds_convert`'s GPU upload: every `|` in `gpu_encode_scoped` joins distinct wgpu usage
     # flags (`COPY_DST | TEXTURE_BINDING`, `COPY_SRC | STORAGE`, `COPY_DST | MAP_READ`), which
     # share no bit, so `^` gives the same set.
     "replace \\| with \\^ in GpuEncoder::gpu_encode_scoped",
+    # `dds_convert`'s native GPU encoder: a `GpuEncoder` exists only where there is a graphics
+    # card, and a mutation run skips the ignored tests that need one, so it cannot catch a mutant
+    # of the encoder's methods or of the code that hands it work. Each was planted on a PC with a
+    # card, where the ignored test named above it fails. A change to one of these functions is
+    # checked with those tests (`just gpu-tests`).
+    # `convert_with_gpu_describes_the_texture_convert_does`:
+    "dds_convert/src/lib\\.rs:\\d+:\\d+: replace convert_with_gpu -> ",
+    # `unaligned_alpha_source_through_gpu_keeps_container`, which counts the mips the card took:
+    "delete match arm \\(BlockCodec::Bc7, Some\\(gpu\\)\\) in encode_mips",
+    "dds_convert/src/gpu\\.rs:\\d+:\\d+: replace GpuEncoder::(mips_on_device|encode) -> ",
+    "dds_convert/src/gpu\\.rs:\\d+:\\d+: replace \\+= with (-=|\\*=) in GpuEncoder::encode",
+    # the same test for `false`, `too_large_texture_falls_back_to_cpu` for `true`:
+    "dds_convert/src/gpu\\.rs:\\d+:\\d+: replace GpuEncoder::accepts -> ",
+    # `gpu_bc7_quality_within_1db_of_cpu`:
+    "dds_convert/src/gpu\\.rs:\\d+:\\d+: replace GpuEncoder::(adapter|gpu_encode|gpu_encode_scoped) -> ",
+    "dds_convert/src/gpu\\.rs:\\d+:\\d+: replace \\| with & in GpuEncoder::gpu_encode_scoped",
+    "dds_convert/src/gpu\\.rs:\\d+:\\d+: replace (\\+|==) with (-|\\*|!=) in GpuEncoder::gpu_encode_scoped",
+    # the same test for `Some`, `device_failure_falls_back_to_cpu_and_stays_unavailable` for `None`:
+    "dds_convert/src/gpu\\.rs:\\d+:\\d+: replace GpuEncoder::unavailable -> ",
+    # `slabs_do_not_change_blocks`, for a slab's offset:
+    "dds_convert/src/gpu\\.rs:\\d+:\\d+: replace [*/] with . in GpuEncoder::gpu_encode_scoped",
     # Not excluded, accepted: `pipeline`'s `available_memory` has one arm per platform, and only
     # the host's arm compiles, so each run lists the others' replacements as missed. The Windows
     # arm, missed in the VPS's shards, is rerun here when the job finishes, like
@@ -704,4 +724,20 @@ exclude_re = [
     # identity, far inside `MOVED_TOLERANCE`. A delta with no inverse never gets there, since
     # `needs_conversion` returned on a source pose that has none.
     "model_convert/src/convert/mod\\.rs:\\d+:\\d+: replace \\+ with \\* in blends_differing_deltas",
+    # apk: every `|` in the section masks and in `read`, `encode` and `decode` joins values that
+    # share no bit, so `^` gives the same value. The masks list each bit once, and `read` joins
+    # three masks with no bit in common (0x4 is in neither list). `encode` joins a byte masked with
+    # 0xF0 to a length of at most 15 (`MAX_MATCH - MIN_MATCH`). `decode` joins a byte to one
+    # shifted past it.
+    "apk/src/(lib|lzss)\\.rs:\\d+:\\d+: replace \\| with \\^( in (read|encode|decode))?$",
+    # apk: `decode`'s `output.len() < len` -> `<=` runs on once `len` bytes are out, but each
+    # further pass takes a flag byte and leaves its item loop at the first bit
+    # (`output.len() == len`), until the stream ends and the same output is returned. The
+    # function's only `<`.
+    "apk/src/lzss\\.rs:\\d+:\\d+: replace < with <= in decode",
+    # dds_convert: the 4 GiB limits compare a size that ends in `saturating_mul(4)` to `u32::MAX`,
+    # an odd number: the size is a multiple of 4, or `u64::MAX`, and never equal to it.
+    # `validate`'s is pinned by column, its other `>` staying measured; `decode_dds` has no other.
+    "dds_convert/src/lib\\.rs:\\d+:23: replace > with >= in validate",
+    "dds_convert/src/dds\\.rs:\\d+:\\d+: replace > with >= in decode_dds",
 ]

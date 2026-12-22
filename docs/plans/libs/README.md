@@ -41,7 +41,10 @@ mode below means the deterministic reference for tests, not a compile's fallback
   uploading, including the API's non-sRGB view requirement and block-aligned edge padding.
 - **Verification:** both implementations need tests against real opaque/alpha/normal-map fixtures.
   Check supported target versions, startup, full-path timing, resource pressure, cancellation, and
-  fallback on representative hardware. No measured speedup is assumed in this plan.
+  fallback on representative hardware. No measured speedup is assumed in this plan. Until a
+  conversion picks BC7, `convert_with_gpu` never reaches the card, so its test compares only the
+  texture described with `convert`'s; the step that makes one pick it also asserts there that the
+  card encoded the mips (`GpuEncoder::mips_on_device`).
 
 **Measured (2026-10-19, AMD Radeon RX 9060 XT, 16 logical CPUs; `.tmp/phase_16/16x/findings.md`).** On
 real 4096² kit textures with alpha (13 mips, BC7 `alpha_basic`), Vulkan encodes a chain in

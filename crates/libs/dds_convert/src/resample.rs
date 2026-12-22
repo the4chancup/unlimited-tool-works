@@ -245,6 +245,19 @@ mod tests {
     }
 
     #[test]
+    fn a_picture_with_one_side_already_right_is_resampled_along_the_other() {
+        let color = [197, 81, 82, 255];
+        let flat = image(6, 4, |_, _| color);
+        for (new_width, new_height) in [(6, 2), (3, 4)] {
+            assert_eq!(
+                resize_straight_alpha(&flat, 6, 4, new_width, new_height).unwrap(),
+                image(new_width, new_height, |_, _| color),
+                "{new_width}x{new_height}"
+            );
+        }
+    }
+
+    #[test]
     fn a_zero_size_or_a_buffer_of_the_wrong_length_is_invalid() {
         let pixels = image(4, 4, |_, _| [1, 2, 3, 4]);
         for (width, height, new_width, new_height) in

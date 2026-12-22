@@ -933,6 +933,50 @@ mod tests {
                 assert!(read(&pack).is_err(), "cut at {cut}, chunk size matching");
             }
         }
+        // Cut right after the last record, only padding is gone: the pack reads whole.
+        let mut pack = whole[..last_record_end].to_vec();
+        let size = (last_record_end - PES21_AREA) as u32;
+        assert!(size < le_u32(&whole, 12), "premise: padding is cut");
+        pack[12..16].copy_from_slice(&size.to_le_bytes());
+        assert_eq!(
+            read(&pack).unwrap().textures(),
+            read(&whole).unwrap().textures()
+        );
+    }
+
+    #[test]
+    fn a_section_the_mask_leaves_out_has_no_field() {
+        // Without the textures' name map (bit 0x2), the later fields move up over its offset.
+        let whole = payload(PES14);
+        let table = PES14_AREA + CHUNK_HEADER_LEN;
+        let records = PES14_AREA + be_word(&whole, table + 4) as usize;
+        let mut pack = patched(whole.clone(), PES14_AREA + 20, 0x37fdf, 0x37fdf & !0x2);
+        pack.copy_within(table + 12..records, table + 8);
+        let (stock, back) = (read(&whole).unwrap(), read(&pack).unwrap());
+        assert_eq!(back.textures(), stock.textures());
+        assert_eq!(back.regions(), stock.regions());
+    }
+
+    #[test]
+    fn a_count_past_the_chunk_area_is_refused_by_its_table() {
+        let whole = payload(PES14);
+        let field = |at: usize| PES14_AREA + CHUNK_HEADER_LEN + at;
+        let area_len = le_u32(&whole, 12);
+        let names = PES14_AREA + be_word(&whole, field(20)) as usize;
+        for (count_at, table_at, entry_len, table) in [
+            (field(0), field(4), 12, "the textures table"),
+            (field(12), field(16), 10, "the regions table"),
+            (names + 16, names + 24, 12, "the regions' name map"),
+        ] {
+            // The first count whose entries no longer fit in the area.
+            let count = (area_len - be_word(&whole, table_at)) / entry_len + 1;
+            let pack = patched(whole.clone(), count_at, 1, count);
+            let error = read(&pack).unwrap_err();
+            assert!(
+                matches!(&error, Error::PastChunkArea { what, .. } if what == table),
+                "{table}: {error}"
+            );
+        }
     }
 
     // The 4cc patch's packs have both: a `TXP2` length that is not the chunk's,
@@ -984,9 +1028,23 @@ mod tests {
 
     #[test]
     fn a_pack_written_unchanged_is_its_payload() {
-        for (fixture, name) in [(PES21, "pes21"), (PES14, "pes14")] {
-            let apk = read(fixture).unwrap();
-            assert_eq!(apk.write(Wrapper::None), payload(fixture), "{name}");
+        let (pes21, pes14) = (payload(PES21), payload(PES14));
+        // PES 2014's name, which follows the chunk area, moved past PES 2021's padding there.
+        let area_end = PES14_AREA + le_u32(&pes14, 12) as usize;
+        assert_eq!(le_u32(&pes14, 16) as usize, area_end, "premise: the name");
+        let mut padded = pes14.clone();
+        padded.splice(area_end..area_end, [0; 4]);
+        padded[16..20].copy_from_slice(&(area_end as u32 + 4).to_le_bytes());
+        // A textures table of no entries leaves no record to start from.
+        let empty = patched(pes14.clone(), PES14_AREA + CHUNK_HEADER_LEN, 1, 0);
+        assert!(read(&empty).unwrap().textures().is_empty(), "premise");
+        for (pack, name) in [
+            (pes21, "pes21"),
+            (pes14, "pes14"),
+            (padded, "padding before the name"),
+            (empty, "no textures"),
+        ] {
+            assert!(read(&pack).unwrap().write(Wrapper::None) == pack, "{name}");
         }
     }
 
@@ -1066,6 +1124,12 @@ mod tests {
         assert_records_described(&written, PES14_AREA, PES14_TEX000_RECORD, 1);
         let back = read(&written).unwrap();
         assert_eq!(back.texture(0).unwrap().to_rgba().unwrap(), swapped);
+        // The image's own header states its length, which the change of format moved.
+        let stock = read(PES14).unwrap();
+        for texture in [stock.texture(0).unwrap(), back.texture(0).unwrap()] {
+            let stated = be_word(&texture.data, 12) as usize;
+            assert_eq!(stated, texture.data.len(), "{:?}", texture.format);
+        }
         // The name sits after the chunk area: its offset moved with it.
         let name_at = le_u32(&written, 16) as usize;
         assert!(
@@ -1137,10 +1201,14 @@ mod tests {
         ));
         let mut stored = apk.texture(1).unwrap().clone();
         stored.format = PixelFormat::Bc3;
-        assert!(matches!(
-            stored.to_rgba(),
-            Err(Error::SizeNotInBlocks { .. })
-        ));
+        // Each side alone is enough to refuse it.
+        for sides in [(255, 126), (256, 126), (255, 128)] {
+            (stored.width, stored.height) = sides;
+            assert!(
+                matches!(stored.to_rgba(), Err(Error::SizeNotInBlocks { size, .. }) if size == sides),
+                "{sides:?}"
+            );
+        }
         apk.replace_texture(1, &image, PixelFormat::Argb8888)
             .unwrap();
         let back = read(&apk.write(Wrapper::None)).unwrap();
@@ -1185,10 +1253,14 @@ mod tests {
     }
 
     // PES 2021's pitch ends inside a row of blocks, PES 2014's inside a row and
-    // a column.
+    // a column. Both start at the atlas's top; the marker's circle starts below it.
     #[test]
     fn a_region_replaced_in_bc3_keeps_the_rest_of_the_atlas() {
-        for (pack, name) in [(PES21, "gmPlanGameField"), (PES14, "pitchTexBaseGamePlan")] {
+        for (pack, name) in [
+            (PES21, "gmPlanGameField"),
+            (PES14, "pitchTexBaseGamePlan"),
+            (PES21, "gmPlanMarkCircle"),
+        ] {
             let mut apk = read(pack).unwrap();
             let before = read(pack).unwrap();
             let region = apk.region(name).unwrap().clone();
@@ -1259,6 +1331,68 @@ mod tests {
             &atlas,
             &back_atlas,
             (region.x0, region.y0, region.x1, region.y1),
+        );
+    }
+
+    #[test]
+    fn a_region_replacement_refuses_a_region_outside_its_texture() {
+        let mut apk = read(PES21).unwrap();
+        let at = apk
+            .regions
+            .iter()
+            .position(|region| region.name == "gmPlanIconCondition-8")
+            .unwrap();
+        let name = apk.regions[at].name.clone();
+        // It ends at the right edge of tex001, 255x126.
+        assert_eq!(rect(&apk.regions[at]), (1, 234, 0, 255, 21));
+        let icon = RgbaImage::from_pixel(21, 21, image::Rgba([1, 2, 3, 255]));
+        apk.replace_region(&name, &icon).unwrap();
+
+        let mut replace_at = |(x0, y0, x1, y1)| {
+            let region = &mut apk.regions[at];
+            (region.x0, region.y0, region.x1, region.y1) = (x0, y0, x1, y1);
+            apk.replace_region(&name, &icon).unwrap_err()
+        };
+        for (edges, wrong) in [
+            ((234, 0, 256, 21), "past the right edge"),
+            ((234, 106, 255, 127), "past the bottom edge"),
+            ((235, 0, 234, 21), "left of its own left edge"),
+            ((234, 22, 255, 21), "above its own top edge"),
+        ] {
+            let error = replace_at(edges);
+            assert!(
+                matches!(error, Error::RegionOutsideTexture { .. }),
+                "{wrong}: {error}"
+            );
+        }
+        // An empty region fits: what is wrong is the image's size.
+        for (edges, size) in [((234, 0, 234, 21), (0, 21)), ((234, 21, 255, 21), (21, 0))] {
+            let error = replace_at(edges);
+            assert!(
+                matches!(error, Error::RegionImageSize { expected, .. } if expected == size),
+                "{size:?}: {error}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_image_shorter_than_its_pixels_is_refused() {
+        let mut texture = read(PES14).unwrap().texture(0).unwrap().clone();
+        let pixels = texture.to_rgba().unwrap();
+        texture.data.push(0);
+        assert!(texture.to_rgba().unwrap() == pixels, "a byte more");
+        texture.data.truncate(texture.data.len() - 2);
+        let error = texture.to_rgba().unwrap_err();
+        assert!(
+            matches!(
+                error,
+                Error::ShortImage {
+                    len: 262_207,
+                    needed: 262_208,
+                    ..
+                }
+            ),
+            "{error}"
         );
     }
 

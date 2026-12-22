@@ -179,7 +179,8 @@ pub fn encode_png(pixels: &[u8], width: u32, height: u32) -> Result<Vec<u8>, Con
 /// bytes as un-multiplying at 8 bits, checked over every (c, a) pair) —
 /// then `image`'s own reduction to RGBA8.
 fn unpremultiply(image: DynamicImage) -> Vec<u8> {
-    if matches!(image.color(), ColorType::Rgb32F | ColorType::Rgba32F) {
+    // The one float layout that reaches this: a TIFF that declares an alpha decodes to RGBA.
+    if image.color() == ColorType::Rgba32F {
         let mut rgba = image.to_rgba32f();
         for pixel in rgba.as_chunks_mut::<4>().0 {
             let alpha = pixel[3];
