@@ -1764,7 +1764,9 @@ Win32 original hurt the most):
   keeps it), and drawn at two thirds as the screen draws it. That is PES 2017 to 2021: PES
   2015's and PES 2016's textures come with their own screens, since under PES 2017's
   markers their other shapes would put the markers off their lines. The painted pitch stays
-  for every other case, as the placeholder's drawing does. A formation picture
+  for every other case, as the placeholder's drawing does. The texture is read once per PES
+  folder and version, not each time the window comes back as the portraits are, since no
+  export replaces it. A formation picture
   carries the game's pixels too, as the screenshots members already post of their
   formations do. A picture saved without the pitch's grain is painted in flat bands, since
   the game's texture has its grain.
@@ -1847,10 +1849,11 @@ Win32 original hurt the most):
     CPKs' tables are read, and the shown team's portraits decoded, off the UI thread.
 
     They follow the game's CPKs through the session: each time UTW's window comes back into
-    focus, the list and the tables are read again, so a member who compiles a portrait (or
-    copies in a facepack) and comes back sees the new one. Iterating on a portrait this way
-    is one of the reasons the editor shows them; read once per PES folder, the old ones
-    stayed until UTW restarted.
+    focus, or the Save editor is shown again after another tool, the list and the tables are
+    read again, so a member who compiles a portrait (or copies in a facepack) and comes back
+    sees the new one. The old one stays shown until the new one is read. Iterating on a
+    portrait this way is one of the reasons the editor shows them; read once per PES folder,
+    the old ones stayed until UTW restarted.
 
     A folder, list or CPK that cannot be read leaves every marker with the placeholder, the
     reason logged. A listed CPK that is missing counts as one that cannot be read: the game
@@ -3808,6 +3811,11 @@ SE-GUI-81  GIVEN a team's Tactics page, a starter's name wider than his badge
                 that badge THEN the drop's brackets frame the badge, and WHEN released
                 there THEN it swaps with the upper starter;
                 GIVEN the editor restarted THEN Portraits is still unticked
+SE-GUI-111 GIVEN a team's Tactics page showing a starter's portrait, then a CPK holding another
+                one for him copied into the PES folder's download/ and listed
+           WHEN UTW's window comes back into focus, or the Save editor is shown again after
+                another tool
+           THEN the new portrait replaces the old one, which stays shown until the new one is read
 SE-GUI-82  GIVEN the save open on team 718's player 05
            WHEN the detail is drawn
            THEN its title row starts at the pane's left with a three-way toggle, Stats on,

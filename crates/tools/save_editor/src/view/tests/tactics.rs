@@ -3101,6 +3101,38 @@ fn the_pitch_draws_a_starter_s_portrait_from_the_open_saves_game() {
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let spot = portrait_spot(&view, canvas_of(&nodes), 701, 4);
     portrait_drawn(&mut window, &mut view, spot);
+
+    // With the Portraits checkbox off, an outdated source is not read again until it is ticked.
+    for (ticked, outdated) in [(false, true), (true, false)] {
+        view.tactics.portraits = ticked;
+        view.portraits.outdated = true;
+        window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        assert_eq!(view.portraits.outdated, outdated, "ticked: {ticked}");
+    }
+}
+
+// The portraits are read again once the window comes back into focus, or the
+// editor is shown again after another tool, and on no other frame.
+// SE-GUI-111
+#[test]
+fn the_window_or_the_editor_coming_back_outdates_the_portraits() {
+    let folder = crate::test_support::scratch("portraits_back");
+    let mut view = SaveView::new();
+    let mut window = Headless::new();
+    let mut outdated = |shown: bool, events: Vec<egui::Event>| {
+        window.frame(events, |ui| {
+            if shown {
+                view.select_portraits(ui.ctx(), &folder, PesVersion::Pes21);
+            }
+        });
+        std::mem::take(&mut view.portraits.outdated)
+    };
+    outdated(true, Vec::new());
+    assert!(!outdated(true, Vec::new()), "the next frame");
+    assert!(outdated(true, vec![egui::Event::WindowFocused(true)]));
+    assert!(!outdated(true, vec![egui::Event::WindowFocused(false)]));
+    outdated(false, vec![egui::Event::WindowFocused(true)]);
+    assert!(outdated(true, Vec::new()), "shown again");
 }
 
 /// The pitch's portrait meshes in `shapes`: each 50-point image mesh drawn
