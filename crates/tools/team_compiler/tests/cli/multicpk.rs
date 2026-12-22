@@ -1020,7 +1020,9 @@ fn a_folder_where_a_later_cpk_goes_fails_the_run_and_every_cpk_keeps_its_old_byt
 #[test]
 fn a_savefile_failure_whose_promotion_fails_keeps_every_old_cpk_in_both_folders() {
     let sandbox = deploying_sandbox("multicpk_savefile_promotion_blocked", install_pes);
-    let save = install_save(&sandbox, PesVersion::Pes19);
+    let save = install_save(&sandbox, PesVersion::Pes21);
+    // The save goes to `<save>.bak` before it is replaced: a folder of that name stops both.
+    fs::create_dir_all(sandbox.root.join("save/EDIT00000000.bak")).unwrap();
     // The one CPK `install_pes` leaves out: a listed CPK missing would skip the savefile step.
     sandbox.write("PES/download/4cc_99_test.cpk", &placeholder());
     let download = snapshot(&sandbox.root.join("PES/download"));
@@ -1029,12 +1031,14 @@ fn a_savefile_failure_whose_promotion_fails_keeps_every_old_cpk_in_both_folders(
     let run = compile_deploying(&sandbox);
 
     let lines = run.messages();
-    let invalid = format!(
-        "Fatal savefile_invalid [AbortRun] (path={}, version=PES 2019, output={})",
-        save.display(),
-        sandbox.display("output")
+    let prefix = format!(
+        "Fatal savefile_write_failed [AbortRun] (path={}, error=",
+        save.display()
     );
-    assert_eq!(lines[lines.len() - 2], invalid, "{lines:#?}");
+    assert!(
+        lines[lines.len() - 2].starts_with(&prefix),
+        "{prefix}: {lines:#?}"
+    );
     assert_promotion_blocked(&sandbox, &run, &["aesthetics_patch.toml"]);
     assert_eq!(run.complete().files_written, 0);
     assert_eq!(snapshot(&sandbox.root.join("PES/download")), download);

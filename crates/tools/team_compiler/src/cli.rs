@@ -250,8 +250,7 @@ pub(crate) fn run(
             let (layout, refs) = compile_settings(&settings, &mode)?;
             let exports_root = prepare_exports_root(&args.source, &common, ctx.paths())?;
             // A configured savefile path resolves beside the executable the way the
-            // output folder does (`auto` runs no discovery here: it resolves at the
-            // savefile stage).
+            // output folder does (`auto` runs no discovery here: the run resolves it).
             let paths = RunPaths {
                 output_folder: output_folder(ctx)?,
                 savefile_path: match &settings.savefile_path {

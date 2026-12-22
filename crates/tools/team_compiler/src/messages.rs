@@ -535,8 +535,9 @@ pub(crate) enum Code {
     SavefileWriteFailed,
     /// The configured or found savefile cannot be read, or its version is not the compile
     /// target's (context: `path`, `error` or `version`); the save is not modified. Fatal
-    /// (`AbortRun`) after a deployment, which is rolled back (context: `output` too, the output
-    /// folder its CPKs go to), an Error in sideload mode.
+    /// (`AbortRun`) before any export is read, or after a deployment, which is rolled back
+    /// (context: `output` too, the output folder its CPKs go to), when the save changed during
+    /// the compile; an Error in sideload mode.
     SavefileInvalid,
     /// The patch was applied to the local savefile and the savefile replaced, the previous
     /// file kept as `.bak` (context: `path`, the team ids applied).
