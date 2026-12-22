@@ -79,9 +79,9 @@ pub(super) struct Cell {
     /// ends them — but a plain press on a selected card's box while more
     /// than one cell is selected keeps them, flipping the cards instead.
     pub(super) apart: Vec<Apart>,
-    /// Set when Squad is entered or a player is selected outside the
-    /// table; the next draw puts `slot` on the selected player's, scrolls
-    /// it into view and clears this.
+    /// Set when Squad is entered, a player is selected outside the
+    /// table, or the selected player moved; the next draw puts `slot` on
+    /// the selected player's, scrolls it into view and clears this.
     pub(super) follow: bool,
     /// The draft's `SQ.none`: a click on the table's empty space cleared
     /// the selection. No cell is drawn selected or active until a cell's

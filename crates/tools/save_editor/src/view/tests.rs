@@ -293,7 +293,15 @@ fn ctrl_click(
     node: &accesskit::Node,
     view: &mut SaveView,
 ) -> Vec<accesskit::Node> {
-    let at = centre(node);
+    ctrl_click_at(window, centre(node), view)
+}
+
+/// `ctrl_click` at `at`.
+fn ctrl_click_at(
+    window: &mut Headless,
+    at: egui::Pos2,
+    view: &mut SaveView,
+) -> Vec<accesskit::Node> {
     window.frame(
         [egui::Event::ModifiersChanged(egui::Modifiers::COMMAND)]
             .into_iter()

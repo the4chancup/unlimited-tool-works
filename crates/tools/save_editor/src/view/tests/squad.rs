@@ -2456,7 +2456,15 @@ fn squad_selection_window(test: &str, width: f32, height: f32) -> (SaveView, Hea
     let path = gd_named(test);
     let mut view = SaveView::new();
     view.open(&path);
-    for (slot, id) in [(2, 72203), (5, 72206), (9, 72210), (11, 72212), (14, 72215)] {
+    for (slot, id) in [
+        (2, 72203),
+        (5, 72206),
+        (7, 72208),
+        (8, 72209),
+        (9, 72210),
+        (11, 72212),
+        (14, 72215),
+    ] {
         assert_eq!(
             view.session.as_ref().unwrap().slot_player(722, slot),
             Some(id),
@@ -2467,6 +2475,62 @@ fn squad_selection_window(test: &str, width: f32, height: f32) -> (SaveView, Hea
     let mut window = Headless::sized(width, height);
     press_squad(&mut window, &mut view);
     (view, window)
+}
+
+/// `player_id`'s roster slot on `team`.
+fn slot_of(view: &SaveView, team: u32, player_id: u32) -> u8 {
+    view.session
+        .as_ref()
+        .unwrap()
+        .file()
+        .team(team)
+        .unwrap()
+        .roster
+        .iter()
+        .position(|slot| slot.player_id == player_id)
+        .expect("rostered") as u8
+}
+
+/// The wheel turned `points` down over the table and the scroll run to its end: the last
+/// frame's nodes.
+fn wheel_down(window: &mut Headless, view: &mut SaveView, points: f32) -> Vec<accesskit::Node> {
+    let wheel = egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, -points),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let over = egui::Event::PointerMoved(egui::pos2(800.0, 300.0));
+    window.frame(vec![over, wheel], |ui| show(ui, view, &|| Vec::new()));
+    let mut nodes = Vec::new();
+    for _ in 0..20 {
+        nodes = drain_frame(window, view);
+    }
+    nodes
+}
+
+/// Each cell selected apart, as its roster slot and its column's key.
+fn cells_apart(view: &SaveView) -> Vec<(u8, String)> {
+    view.squad_cell
+        .apart
+        .iter()
+        .map(|cell| (cell.slot, cell.key.clone()))
+        .collect()
+}
+
+/// 72203's `heading` cell clicked, 72206's and 72210's names
+/// Ctrl+clicked: the cells-apart scene the tests share.
+fn pick_apart_names(window: &mut Headless, view: &mut SaveView, heading: &str) {
+    typing::pick_cells(
+        window,
+        view,
+        &[
+            ("P72203", heading, false),
+            ("P72206", "Name", true),
+            ("P72210", "Name", true),
+        ],
+    );
 }
 
 /// A click, or a Ctrl+click with `ctrl`, on `name`'s row's Label cell
@@ -2653,26 +2717,7 @@ fn a_click_picks_the_active_cell_and_its_player() {
         "premise: the last row is out of view at first"
     );
     let before = label_bounds(&nodes, "P72203").y0;
-    window.frame(
-        vec![
-            egui::Event::PointerMoved(egui::pos2(800.0, 300.0)),
-            egui::Event::MouseWheel {
-                unit: egui::MouseWheelUnit::Point,
-                delta: egui::vec2(0.0, -40.0),
-                phase: egui::TouchPhase::Move,
-                source: egui::MouseWheelSource::Wheel,
-                modifiers: egui::Modifiers::NONE,
-            },
-        ],
-        |ui| show(ui, &mut view, &|| Vec::new()),
-    );
-    let mut nodes = Vec::new();
-    for _ in 0..20 {
-        nodes = drain_frame(&mut window, &mut view);
-        if (before - label_bounds(&nodes, "P72203").y0 - 40.0).abs() < 0.5 {
-            break;
-        }
-    }
+    let nodes = wheel_down(&mut window, &mut view, 40.0);
     assert!(
         (before - label_bounds(&nodes, "P72203").y0 - 40.0).abs() < 0.5,
         "premise: the table scrolled down two rows"
@@ -2702,15 +2747,7 @@ fn a_click_picks_the_active_cell_and_its_player() {
 fn ctrl_click_selects_players_together_in_the_active_column() {
     let (mut view, mut window) =
         squad_selection_window("squad_ctrl_selection", 1600.0, DEFAULT_PANE.y);
-    typing::pick_cells(
-        &mut window,
-        &mut view,
-        &[
-            ("P72203", "Offensive Awareness", false),
-            ("P72206", "Name", true),
-            ("P72210", "Name", true),
-        ],
-    );
+    pick_apart_names(&mut window, &mut view, "Offensive Awareness");
     assert_eq!(view.group, vec![(722, 9), (722, 5), (722, 2)]);
     assert_eq!(view.selected, Some(Selection::Player(722, 9)));
 
@@ -3028,6 +3065,9 @@ fn enter_writes_each_cell_apart_in_its_own_column() {
     let oa = |view: &SaveView| typing::player(view, 72203).stats.attacking_prowess;
     let oa_was = oa(&view);
     assert_ne!(oa_was, 47, "premise: 72203's Offensive Awareness is not 47");
+    let column = view.squad_cell.column;
+    let anchor = (view.squad_cell.anchor.slot, view.squad_cell.anchor.column);
+    let apart = cells_apart(&view);
     typing::type_text(&mut window, &mut view, "47");
     typing::press(&mut window, &mut view, egui::Key::Enter);
     assert_eq!(
@@ -3045,6 +3085,17 @@ fn enter_writes_each_cell_apart_in_its_own_column() {
     );
     assert_eq!(oa(&view), oa_was, "and the Offensive Awareness");
     assert_eq!(age(&view, 72206), 55, "and the Age");
+    assert_eq!(view.squad_cell.column, column, "the active column kept");
+    assert_eq!(
+        (view.squad_cell.anchor.slot, view.squad_cell.anchor.column),
+        anchor,
+        "the anchor kept"
+    );
+    assert_eq!(
+        cells_apart(&view),
+        apart,
+        "each apart cell kept its slot and key"
+    );
 }
 
 // Two cells apart in one row: 72203's Speed and Age wash together, his
@@ -3087,12 +3138,19 @@ fn two_cells_apart_in_one_row_fill_its_row_and_keep_the_selection() {
     );
 
     let age = |view: &SaveView| typing::player(view, 72203).basic.age;
+    let column = view.squad_cell.column;
+    let apart_key = view.squad_cell.apart[0].key.clone();
     typing::type_text(&mut window, &mut view, "55");
     typing::press(&mut window, &mut view, egui::Key::Enter);
     assert_eq!(typing::speed(&view, 72203), 55, "his Speed took the text");
     assert_eq!(age(&view), 55, "his Age took the text");
     assert_eq!(view.squad_cell.apart.len(), 1, "Enter kept the cells apart");
     assert_eq!(view.squad_cell.slot, 2, "and the active cell did not move");
+    assert_eq!(view.squad_cell.column, column, "the active column stayed");
+    assert_eq!(
+        view.squad_cell.apart[0].key, apart_key,
+        "the apart key stayed"
+    );
 }
 
 // A press during the draw shows from the next frame: with the active

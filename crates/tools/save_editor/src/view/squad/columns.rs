@@ -47,7 +47,7 @@ pub(super) enum Group {
     Com,
     /// The cards-held columns the Cards toggle's Owned and Short put in
     /// the card groups' place: one per place in the team's longest list
-    /// of held cards, at least one.
+    /// of held cards, at least one while a card group is shown.
     Held,
 }
 
@@ -109,6 +109,9 @@ pub(super) struct Column {
 
 /// The frozen Pos column's selection key (the draft's `registered`).
 const POS_KEY: &str = "registered";
+
+/// The cards-held run's one heading, shared by its columns and the grid.
+pub(super) const HELD_HEADING: &str = "Cards held";
 
 /// The key `at` names in the selection's column space — Pos is column
 /// 0, the scrollable `columns` after it — or `None` past them (the
@@ -408,7 +411,7 @@ pub(crate) enum CardsShown {
     All,
     /// Each player's own cards side by side, the card groups' columns
     /// giving way to one per place in the team's longest held list, at
-    /// least one.
+    /// least one while a card group is shown.
     Owned,
     /// `Owned` with each card under a short name (`SKILL_SHORT`,
     /// `COM_STYLE_SHORT`), its full name on hover.
@@ -681,8 +684,8 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
     for place in 0..most {
         columns.push(Column {
             group: Group::Held,
-            heading: "Cards held".to_owned(),
-            name: "Cards held".to_owned(),
+            heading: HELD_HEADING.to_owned(),
+            name: HELD_HEADING.to_owned(),
             field: None,
             key: format!("{}:{place}", Group::Held.key()),
             cell: CellRead::Held {

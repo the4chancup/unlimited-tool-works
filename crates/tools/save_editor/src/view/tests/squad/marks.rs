@@ -83,20 +83,6 @@ fn column_marks(
     marks
 }
 
-/// `player_id`'s roster slot on `team`.
-fn slot_of(view: &SaveView, team: u32, player_id: u32) -> u8 {
-    view.session
-        .as_ref()
-        .unwrap()
-        .file()
-        .team(team)
-        .unwrap()
-        .roster
-        .iter()
-        .position(|slot| slot.player_id == player_id)
-        .expect("rostered") as u8
-}
-
 // SE-GUI-101
 #[test]
 fn the_official_rulesets_marks_on_gd() {

@@ -1,4 +1,4 @@
-use super::typing::{pick, pick_block, pick_cells, player, press, speed, type_text, undo};
+use super::typing::{pick, pick_block, player, press, speed, type_text, undo};
 use super::*;
 
 /// `gd_named`'s window with /gd/'s players' Finishing set apart — 72210's
@@ -373,18 +373,7 @@ fn the_active_cells_player_selected_again_elsewhere_scrolls_his_row_back() {
         matches!(edged[..], [cell] if table.contains_rect(cell))
     };
     assert!(shown(&mut window, &mut view), "premise: his row shows");
-    let wheel = egui::Event::MouseWheel {
-        unit: egui::MouseWheelUnit::Point,
-        delta: egui::vec2(0.0, -2000.0),
-        phase: egui::TouchPhase::Move,
-        source: egui::MouseWheelSource::Wheel,
-        modifiers: egui::Modifiers::NONE,
-    };
-    let over = egui::Event::PointerMoved(egui::pos2(800.0, 300.0));
-    window.frame(vec![over, wheel], |ui| show(ui, &mut view, &|| Vec::new()));
-    for _ in 0..20 {
-        drain_frame(&mut window, &mut view);
-    }
+    wheel_down(&mut window, &mut view, 2000.0);
     assert!(!shown(&mut window, &mut view), "premise: scrolled away");
 
     // What a Live AATF row's click on him leaves (`live_aatf.rs`).
@@ -416,6 +405,102 @@ fn an_undo_that_moves_the_group_keeps_the_active_cell_on_its_rows() {
     draw(&mut window, &mut view);
     assert_eq!(view.group, vec![(722, 9), (722, 2)]);
     assert_eq!(view.squad_cell.slot, 9, "on 72210's row, not 72204's");
+}
+
+// An undo that moves the active player back to a row the short table
+// cannot show scrolls to him; one that moves only a player apart
+// scrolls nothing, even with the active cell out of view.
+#[test]
+fn an_undo_that_moves_the_active_player_back_scrolls_to_him() {
+    let (mut view, mut window) = squad_selection_window("squad_block_undo_reveal", 1600.0, 380.0);
+    let last_id = *gd_ids(view.session.as_ref().unwrap().file())
+        .last()
+        .expect("/gd/ has players");
+    let last = format!("P{last_id}");
+    let last_slot = slot_of(&view, 722, last_id);
+    let nodes = draw(&mut window, &mut view);
+    assert!(
+        !squad_rows(&nodes).iter().any(|(_, name)| name == &last),
+        "premise: the last roster player's row is not drawn"
+    );
+
+    view.session
+        .as_mut()
+        .unwrap()
+        .move_player(722, last_slot, 5);
+    let nodes = draw(&mut window, &mut view);
+    assert!(
+        squad_rows(&nodes).iter().any(|(_, name)| name == &last),
+        "premise: the move brought his row into view"
+    );
+    click_squad_label(&mut window, &mut view, &nodes, &last, "Speed", false);
+    assert_eq!(view.squad_cell.slot, 5, "premise: his cell is active");
+
+    undo(&mut window, &mut view);
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(722, last_slot)),
+        "premise: the selection followed him back"
+    );
+    assert_eq!(
+        view.squad_cell.slot, last_slot,
+        "premise: his cell followed"
+    );
+    draw(&mut window, &mut view);
+    draw(&mut window, &mut view);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let drawn: Vec<String> = squad_rows(&nodes)
+        .into_iter()
+        .map(|(_, name)| name)
+        .collect();
+    assert!(
+        drawn.iter().any(|name| name == &last),
+        "the undo's frame drew his row; drew {drawn:?}"
+    );
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (_, edged) = selection_paint(&shapes, &visuals);
+    let cell = table_cell_bounds(&nodes, &last, "Speed");
+    assert!(
+        edged.iter().any(|&rect| painted_cell(rect, cell)),
+        "his cell is edged"
+    );
+
+    // A fresh window puts the table back at its first row: the first
+    // half left it scrolled to the last.
+    window = Headless::sized(1600.0, 380.0);
+    view.session
+        .as_mut()
+        .unwrap()
+        .move_player(722, last_slot, 5);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, &last, "Speed", false);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", "Speed", true);
+    assert_eq!(view.squad_cell.slot, 2, "premise: 72203's cell is active");
+    assert_eq!(cells_apart(&view)[0].0, 5, "premise: his cell is apart");
+    // The rows drawn, by slot: the move back changes who stands on them.
+    let slots = |nodes: &[accesskit::Node]| -> Vec<String> {
+        squad_rows(nodes)
+            .into_iter()
+            .map(|(slot, _)| slot)
+            .collect()
+    };
+    let nodes = wheel_down(&mut window, &mut view, 2000.0);
+    assert!(
+        !squad_rows(&nodes).iter().any(|(_, name)| name == "P72203"),
+        "premise: the active cell's row is out of view"
+    );
+    let before = slots(&nodes);
+
+    undo(&mut window, &mut view);
+    assert_eq!(
+        cells_apart(&view)[0].0,
+        last_slot,
+        "premise: the undo moved his cell"
+    );
+    draw(&mut window, &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(slots(&nodes), before, "the table scrolled nowhere");
 }
 
 // An undo that moves the roster keeps each cell in its own column:
@@ -455,6 +540,12 @@ fn an_undo_that_moves_the_roster_keeps_the_cells_apart_in_their_columns() {
             (id, player(&view, id).basic.age, speed(&view, id))
         })
         .collect();
+    assert_ne!(
+        player(&view, 72210).basic.age,
+        55,
+        "premise: 72210's Age is not 55"
+    );
+    assert_ne!(speed(&view, 72203), 55, "premise: 72203's Speed is not 55");
 
     type_text(&mut window, &mut view, "55");
     press(&mut window, &mut view, egui::Key::Enter);
@@ -466,9 +557,9 @@ fn an_undo_that_moves_the_roster_keeps_the_cells_apart_in_their_columns() {
     }
 }
 
-// The same move with the clicks reversed: 72203's Age clicked, his
-// Speed Ctrl+clicked, so he is the active cell's player — after the
-// undo and 55, his Speed and 72203's Age read 55 and neither's other
+// The same move with the clicks reversed: 72203's Age clicked, 72210's
+// Speed Ctrl+clicked, so 72210 is the active cell's player — after the
+// undo and 55, 72210's Speed and 72203's Age read 55 and neither's other
 // column changed.
 #[test]
 fn an_undo_that_moves_the_roster_keeps_the_active_cell_on_its_player() {
@@ -479,7 +570,7 @@ fn an_undo_that_moves_the_roster_keeps_the_active_cell_on_its_player() {
     click_squad_label(&mut window, &mut view, &nodes, "P72203", "Age", false);
     let nodes = draw(&mut window, &mut view);
     click_squad_label(&mut window, &mut view, &nodes, "P72210", "Speed", true);
-    assert_eq!(view.squad_cell.slot, 3, "premise: his Speed is active");
+    assert_eq!(view.squad_cell.slot, 3, "premise: 72210's Speed is active");
     assert_eq!(
         view.squad_cell.apart.len(),
         1,
@@ -495,6 +586,12 @@ fn an_undo_that_moves_the_roster_keeps_the_active_cell_on_its_player() {
         (72210, player(&view, 72210).basic.age, speed(&view, 72210)),
         (72203, player(&view, 72203).basic.age, speed(&view, 72203)),
     ];
+    assert_ne!(speed(&view, 72210), 55, "premise: 72210's Speed is not 55");
+    assert_ne!(
+        player(&view, 72203).basic.age,
+        55,
+        "premise: 72203's Age is not 55"
+    );
 
     type_text(&mut window, &mut view, "55");
     press(&mut window, &mut view, egui::Key::Enter);
@@ -510,6 +607,64 @@ fn an_undo_that_moves_the_roster_keeps_the_active_cell_on_its_player() {
         let was_other = if id == 72210 { age } else { was };
         assert_eq!(other, was_other, "{id}'s other column kept its value");
     }
+}
+
+// One move shifts slots 3 to 9 together: two moved players' cells apart
+// in different columns and a block from a third moved row to a fourth's
+// each land back on their own player and column after the undo.
+#[test]
+fn an_undo_that_moves_the_roster_keeps_every_cells_own_column() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_undo_all", 1600.0, DEFAULT_PANE.y);
+    view.session.as_mut().unwrap().move_player(722, 9, 3);
+
+    let prowess = "Offensive Awareness";
+    let mut nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72210", "Speed", false);
+    nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72206", "Age", true);
+    nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72208", prowess, true);
+    nodes = draw(&mut window, &mut view);
+    shift_click_squad_label(&mut window, &mut view, &nodes, "P72209", prowess);
+    assert_eq!(view.squad_cell.slot, 9, "premise: 72209's cell is active");
+    assert_eq!(view.squad_cell.anchor.slot, 8, "premise: 72208's anchors");
+    assert_eq!(view.squad_cell.apart.len(), 2, "premise: two cells apart");
+    assert_eq!(
+        view.squad_cell.apart[0].slot, 6,
+        "premise: 72206's Age is apart"
+    );
+    assert_eq!(
+        view.squad_cell.apart[1].slot, 3,
+        "premise: 72210's Speed is apart"
+    );
+    assert!(
+        view.group.contains(&(722, 8)) && view.group.contains(&(722, 9)),
+        "premise: the block covers 72208's and 72209's rows"
+    );
+
+    let column = view.squad_cell.column;
+    let anchor_column = view.squad_cell.anchor.column;
+    let apart = cells_apart(&view);
+
+    undo(&mut window, &mut view);
+    draw(&mut window, &mut view);
+    assert_eq!(view.squad_cell.slot, 8, "72209's cell is on his row");
+    assert_eq!(view.squad_cell.column, column, "the active column kept");
+    assert_eq!(view.squad_cell.anchor.slot, 7, "72208's cell anchors");
+    assert_eq!(
+        view.squad_cell.anchor.column, anchor_column,
+        "the anchor column kept"
+    );
+    assert_eq!(
+        cells_apart(&view),
+        [(5, apart[0].1.clone()), (9, apart[1].1.clone())],
+        "72206's and 72210's cells are on their rows, each in its column"
+    );
+    assert!(
+        view.group.contains(&(722, 7)) && view.group.contains(&(722, 8)),
+        "the block's rows are on 72208's and 72209's"
+    );
 }
 
 // The same cells, the move undone on Stats, where the table is not shown,
@@ -549,15 +704,7 @@ fn up_steps_to_the_next_row_and_a_plain_step_ends_the_cells_apart() {
     let (mut view, mut window) =
         squad_selection_window("squad_block_group_step", 1600.0, DEFAULT_PANE.y);
     let prowess = "Offensive Awareness";
-    pick_cells(
-        &mut window,
-        &mut view,
-        &[
-            ("P72203", prowess, false),
-            ("P72206", "Name", true),
-            ("P72210", "Name", true),
-        ],
-    );
+    pick_apart_names(&mut window, &mut view, prowess);
     assert_eq!(view.group, vec![(722, 9), (722, 5), (722, 2)]);
     assert_eq!(view.squad_cell.slot, 9, "premise: 72210's cell is active");
 
@@ -680,15 +827,7 @@ fn shift_right_widens_the_active_cells_block_alone() {
     let (mut view, mut window) =
         squad_selection_window("squad_block_group_wash", 1600.0, DEFAULT_PANE.y);
     let prowess = "Offensive Awareness";
-    pick_cells(
-        &mut window,
-        &mut view,
-        &[
-            ("P72203", prowess, false),
-            ("P72206", "Name", true),
-            ("P72210", "Name", true),
-        ],
-    );
+    pick_apart_names(&mut window, &mut view, prowess);
     press_key(
         &mut window,
         &mut view,
@@ -730,22 +869,14 @@ fn shift_right_widens_the_active_cells_block_alone() {
 }
 
 // A Shift+click with cells apart keeps them: the sparse selection's
-// cells and the new block's wash together, the anchor on 72203's cell.
+// cells and the new block's wash together, the anchor on 72210's cell.
 // SE-GUI-114
 #[test]
 fn a_shift_click_keeps_the_cells_apart() {
     let (mut view, mut window) =
         squad_selection_window("squad_block_shift_click", 1600.0, DEFAULT_PANE.y);
     let prowess = "Offensive Awareness";
-    pick_cells(
-        &mut window,
-        &mut view,
-        &[
-            ("P72203", prowess, false),
-            ("P72206", "Name", true),
-            ("P72210", "Name", true),
-        ],
-    );
+    pick_apart_names(&mut window, &mut view, prowess);
     assert_eq!(view.squad_cell.slot, 9, "premise: 72210's cell is active");
     assert_eq!(
         view.squad_cell.apart.len(),
@@ -783,25 +914,48 @@ fn a_shift_click_keeps_the_cells_apart() {
     );
 }
 
-// A press on a name arms no drag: pressed on 72206's name and dragged
-// across Pos to Age, the release leaves his row's cell alone.
+// A press on a name arms no drag, with Shift held or without: pressed on
+// 72206's name and dragged across Pos to Age, the release leaves his
+// row's cell alone.
 #[test]
 fn a_drag_from_a_name_arms_no_drag() {
     let (mut view, mut window) =
         squad_selection_window("squad_block_name_drag", 1600.0, DEFAULT_PANE.y);
     let nodes = draw(&mut window, &mut view);
+    let column_of = |heading: &str| {
+        column_headings(&nodes)
+            .iter()
+            .position(|(text, _)| text == heading)
+            .map(|at| at - 2)
+            .unwrap_or_else(|| panic!("{heading} heads a scrollable column"))
+    };
+    let (speed_column, age_column) = (column_of("Speed"), column_of("Age"));
     click_squad_label(&mut window, &mut view, &nodes, "P72206", "Speed", false);
-    let nodes = draw(&mut window, &mut view);
-    let name = centre(cell_in_row(&nodes, "P72206", "Name", Role::Label));
-    let age = centre(cell_in_row(&nodes, "P72206", "Age", Role::Label));
-    drag(&mut window, name, age, &mut view);
-    assert!(view.squad_cell.apart.is_empty(), "no cell is apart");
-    assert_eq!(view.squad_cell.slot, 5, "72206's row");
-    assert_eq!(
-        (view.squad_cell.anchor.slot, view.squad_cell.anchor.column),
-        (view.squad_cell.slot, view.squad_cell.column),
-        "the block is the active cell alone"
-    );
+    for modifiers in [egui::Modifiers::NONE, egui::Modifiers::SHIFT] {
+        assert_eq!(view.squad_cell.column, speed_column, "premise: on Speed");
+        assert_ne!(speed_column, age_column, "premise: not on Age");
+        let nodes = draw(&mut window, &mut view);
+        let name = centre(cell_in_row(&nodes, "P72206", "Name", Role::Label));
+        let age = centre(cell_in_row(&nodes, "P72206", "Age", Role::Label));
+        let mut press = vec![egui::Event::ModifiersChanged(modifiers)];
+        press.extend(pointer_at_with(name, true, modifiers));
+        let mut release = pointer_at_with(age, false, modifiers);
+        release.push(egui::Event::ModifiersChanged(egui::Modifiers::NONE));
+        for events in [press, vec![egui::Event::PointerMoved(age)], release] {
+            window.frame(events, |ui| show(ui, &mut view, &|| Vec::new()));
+        }
+        assert_eq!(view.squad_cell.column, speed_column, "{modifiers:?}: Speed");
+        assert!(
+            view.squad_cell.apart.is_empty(),
+            "{modifiers:?}: none apart"
+        );
+        assert_eq!(view.squad_cell.slot, 5, "{modifiers:?}: 72206's row");
+        assert_eq!(
+            (view.squad_cell.anchor.slot, view.squad_cell.anchor.column),
+            (view.squad_cell.slot, view.squad_cell.column),
+            "{modifiers:?}: the block is the active cell alone"
+        );
+    }
 }
 
 // The keys stay with the widget that holds them: a foreign focus or an

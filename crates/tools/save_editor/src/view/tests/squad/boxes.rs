@@ -154,11 +154,11 @@ fn a_box_clicked_in_a_group_flips_the_card_for_all_of_it() {
     assert!(view.group.is_empty());
 }
 
-// A plain press on a selected card's box flips to the clicked card's
-// value, not the active one's: 72203's Heading checked, 72210's active
-// and unchecked — the click clears all three.
+// A plain press on a selected card's box flips to the opposite of the
+// clicked card's value, not the active one's: 72203's Heading checked,
+// 72210's active and unchecked — the click clears all three.
 #[test]
-fn a_box_clicked_on_a_selected_card_flips_to_the_clicked_cards_value() {
+fn a_box_clicked_on_a_selected_card_flips_to_the_opposite_of_the_clicked_cards_value() {
     let (mut view, mut window) = gd_cards("squad_boxes_clicked", &[72203]);
     click_beside_heading(&mut window, &mut view, "P72203");
     for name in ["P72206", "P72210"] {
@@ -217,21 +217,29 @@ fn a_held_press_that_never_moves_is_no_drag() {
         view.squad_sort.is_some(),
         "premise: the click sorted the table"
     );
-    let at = heading_box(&mut window, &mut view, "P72203");
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        squad_rows(&nodes)[0].1,
+        "P72203",
+        "premise: the holder sorts first"
+    );
+    let at = centre(cell_in_row(&nodes, "P72203", "Heading", Role::CheckBox));
     window.frame(pointer_at(at, true), |ui| {
         show(ui, &mut view, &|| Vec::new())
     });
-    window.frame(vec![egui::Event::PointerMoved(at)], |ui| {
+    assert!(holders(&view).is_empty(), "the press cleared his card");
+    let (_, moved_nodes, _) = window.frame(vec![egui::Event::PointerMoved(at)], |ui| {
         show(ui, &mut view, &|| Vec::new())
     });
+    assert_ne!(
+        squad_rows(&moved_nodes)[0].1,
+        "P72203",
+        "premise: the cleared card's row is no longer first"
+    );
     window.frame(pointer_at(at, false), |ui| {
         show(ui, &mut view, &|| Vec::new())
     });
     assert!(holders(&view).is_empty(), "the click cleared his card");
-    assert!(
-        view.squad_cell.apart.is_empty() && view.group.is_empty(),
-        "one cell alone is selected"
-    );
     assert_eq!(view.squad_cell.slot, 2, "his cell stayed on his player");
     let nodes = draw(&mut window, &mut view);
     let row = label_bounds(&nodes, "P72203");
@@ -262,6 +270,9 @@ fn typed_one_sets_and_zero_clears_the_cards_apart() {
     let node = cell_in_row(&nodes, "P72206", "Heading", Role::CheckBox);
     ctrl_click(&mut window, node, &mut view);
     assert_eq!(view.squad_cell.apart.len(), 1, "premise: two cells apart");
+    type_text(&mut window, &mut view, "2");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert!(holders(&view).is_empty(), "`2` set neither card");
     type_text(&mut window, &mut view, "1");
     press(&mut window, &mut view, egui::Key::Enter);
     assert_eq!(holders(&view), [72203, 72206], "`1` set both cards");
