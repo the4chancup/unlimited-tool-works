@@ -127,7 +127,8 @@ each line saying what it waits on.
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
   and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
-  last column, cut off at the default window size, is whole again (`viewedge`).
+  last column, cut off at the default window size, is whole again (`viewedge`). Compiling one export or a chosen
+  few (`pick`) comes in two slices, the first, a menu on a row's label (`pickrow`), with a sidekick.
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
@@ -1197,8 +1198,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
        - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices, briefed in three parts
          (`4cc-studio-temp/sk_sizes2a/.tmp/S1rowbuttons_a.md`, `_b.md`, `_c.md`) for the review queue (`LOWSWE`);
          after the loop, Astra's one round (Tier 2)
-       - [ ] **pick** [after onoff] Compile only this export in a row's menu, and the compile column with its
-         toggle in the Compile button's menu
+       - [~] **pick** [after onoff] one export compiled, or a chosen few (TC-GUI-44), in two slices on the branch
+         `sk/pick` (worktree `4cc-studio-temp/sk_pick`)
+         - [~] **pickrow** Compile only this export and Open folder in a menu on a row's label, the choice kept through
+           the restart as administrator. With an Opus sidekick since 2026-12-22 18:05; brief `.tmp/brief_pickrow.md`
+           in that worktree
+         - [ ] **pickcolumn** [after pickrow] the compile column and its toggle in the Compile button's menu. Settled
+           by the lead's map: a row has a checkbox unless it has a button of its own (untagged, old, disabled,
+           clashing); an unticked row is drawn as a disabled one and counts among the skipped; Compile is disabled
+           while no box is ticked, since a compile given no export takes them all; a quick compile leaves the
+           unticked rows out too. The disabled Compile is still to draft, with its tooltip
        - [ ] **upgrade** [after tag] Upgrade on an old export's row: the shell switches to the Export upgrader with
          that export as its input
        - [ ] **drop** the empty grid (the folder's path, Open exports folder) and a folder or archive dropped on
