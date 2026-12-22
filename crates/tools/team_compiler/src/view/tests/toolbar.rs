@@ -254,6 +254,10 @@ fn the_strip_follows_a_compile_then_gives_its_line_before_the_counts() {
         strip_parts(&nodes),
         [line, " — ", "2 exports", " · ", "1 with errors"]
     );
+    let (_, nodes) = window.frame(Vec::new(), |ui| {
+        show(ui, &ctx, &log, &mut panel, &[], false, &mut detail)
+    });
+    assert_eq!(strip_parts(&nodes), [line], "no row to sum up");
 
     // The line names the mode the compile ran in, whatever is picked since.
     detail.mode = Mode::Test;

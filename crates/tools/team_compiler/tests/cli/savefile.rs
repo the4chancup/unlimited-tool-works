@@ -16,7 +16,9 @@ use pes_version::PesVersion;
 use studio_core::RunningPes;
 
 use crate::common::Sandbox;
-use crate::compile::{cpk_entries, pes_settings, pes21_settings, strip_events, tracer_player_file};
+use crate::compile::{
+    cpk_entries, pes_settings, pes21_settings, stages, strip_events, tracer_player_file,
+};
 use crate::deploy::install_pes;
 use crate::patch::{pes17_crocs_export, read_patch, write_names_export};
 use crate::{clean_model, patch_written};
@@ -340,19 +342,15 @@ fn a_name_the_field_refuses_keeps_the_save_s_name() {
     );
     assert!(lines.contains(&written), "{lines:#?}");
     // The run strip names the step while it runs.
-    let events = strip_events(&run);
-    let stages: Vec<&String> = events
-        .iter()
-        .filter(|event| event.starts_with("stage "))
-        .collect();
     assert_eq!(
-        stages,
+        stages(&run),
         [
             "stage Processing",
             "stage Packing the CPKs",
             "stage Updating the save"
         ]
     );
+    let events = strip_events(&run);
     let at = |wanted: &str| events.iter().position(|event| event == wanted).unwrap();
     assert!(
         at("stage Updating the save") < at("message savefile_written"),
