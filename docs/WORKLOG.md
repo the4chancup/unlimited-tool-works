@@ -73,8 +73,8 @@ each line saying what it waits on.
   The fixes of the third round over a compile's outcomes on the grid (`S3runcells`) are merged
   (`s3runcellsfix`): a player whose folder was added after the last check gets his outcome in his own
   cell. The loop's fourth round ends it (`S4runcells`), and Neon's round, over the light bar and the first
-  real compile's tests too, is ruled (`N1runcells`), three on a real input; its fixes come after the
-  check's own slice below, which changes the same code.
+  real compile's tests too, is ruled (`N1runcells`), three on a real input; its fixes are
+  being made (`n1runcellsfix`).
   The Export upgrader window's SWE-2 loop has ended, and its Astra round is queued. Its cells' first
   slice, the upgrade's read split from its write, is merged (`read`), its SWE-2 round owed; the window's
   cells come in four slices, the first merged (`rows`) and the second, its Boots and Gloves lines, kits and team
@@ -108,7 +108,7 @@ each line saying what it waits on.
   the loop; its fixes are merged (`a1tcsurvfix`).
 - The checkpoints over everything merged up to 2026-12-22 02:31 passed, with no mutant left alive (`CKDE47`,
   `CK1222B`). The next one (`CKBA56`), started at 06:10, passed its gates too and left seven, now answered
-  (`BA56SURV`); one over the merges since is running (`CK29C1`).
+  (`BA56SURV`), and the one over the merges after it passed too (`CK29C1`), its three answered (`29C1SURV`).
 - The check a compile's end starts now draws the compile's outcomes as they are (`postruncheck`, merged),
   its SWE-2 round ruled (`S1postruncheck`) and its fixes merged (`postruncheckfix`), the loop's second
   round owed.
@@ -116,15 +116,20 @@ each line saying what it waits on.
   colouring on disk, is merged (`sizes1`) and its built window matches the draft (`sizes1look`). The Sort
   control is merged too (`sizes3`) and seen in the built window, as are the VRAM sizes and the
   Disk | VRAM pair (`sizes2a`, `sizes2alook`). The three slices' first SWE-2 rounds are ruled, two
-  with a real input, their fixes are merged (`s1sizesfix`), and the second round is queued.
+  with a real input, their fixes are merged (`s1sizesfix`), and the second round (`S2sizes`) is on its last part.
 - What a member does about an export from its row in the Compiler (`rows`): cut in slices, the first
   two merged, the Full and Midcup buttons of an export whose name has neither (`tag`), and Enable, Disable
-  and Move to unused (`onoff`); their look in the built window and their SWE-2 round are owed.
+  and Move to unused (`onoff`), both seen in the built window (`onofflook`); their SWE-2 round is queued. The
+  last column, cut off at the default window size, is whole again (`viewedge`).
 - The Compiler's window checking its exports again when their folder changes (`watcher`): cut in
   slices, the first three merged: the folder watch itself (`folderwatch`), the window's check started by
   it (`recheck`) and the unchanged exports keeping their rows (`keptrows`). The Export upgrader's window
-  watches its own folder too (`euwatch`). Their SWE-2 rounds are queued. Each export's row handed over
-  as its check ends (`rowbyrow`) is being built.
+  watches its own folder too (`euwatch`). Each export's row is handed over as its team is checked
+  (`rowbyrow`), merged. Their SWE-2 rounds are queued.
+- Three of the finished branches that waited for a release and never merged (`HELDA1`): the Tactics pitch
+  (`heldpitch`) is brought up to main and its Neon round has ended, to be ruled, the warcry fix (`heldmusic`)
+  is in its own round, and `check`'s findings (`findsync`) are being merged
+  with main by a sidekick.
 - The rest of the Compiler's toolbar (`toolbar`): mapped; its first slice, Launch PES, is merged
   (`toolbar1`) and seen in the built window (`toolbar1look`), its SWE-2 round owed; the writability
   badge is merged too (`toolbar2`) and seen in the built window (`toolbar2look`), its SWE-2 loop ended
@@ -261,7 +266,8 @@ each line saying what it waits on.
   (`A1p61`) and the mixed checkbox's and the menus' (`A1warnmenu`, `0.0.2-similar`) are ruled and their fixes
   merged (`a1warnmenufix`). Neon is back (DECISIONS 2026-12-21), so a paid round whose loop has not begun goes
   back to its tier, while the two Astra loops under way (`A2seruleds1b`, `A3seruleds1ac`) finish on Astra
-  (`NEON/reroute`).
+  (`NEON/reroute`). Neon's pass over the older code (`extra`) has no round left. Next are the finished branches
+  that waited for a release and never merged (`HELDA1`): each is brought up to main, then reviewed.
 - The build of the Save editor's ten accepted dialog proposals (`SERULED`), with the Ability stats column's one
   width (`STATWIDTH`), its `build`: merged and seen beside the draft; its SWE-2 round `S1seruled`, part by
   part: Reload and Save's core ruled twice, its loop ended (`S2seruledc1`) and its fixes merged (`c2fix`); its
@@ -1167,11 +1173,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          Sizes, Enable, Disable and Move to unused each clicked, the clash settled every time. The
          differences found are `viewedge`'s. The tooltip of the greyed Copy (`TIPSOFF`) was not seen, another window covering the
          spot, nor that of Make GK: their tests read both
-       - [ ] **viewedge** [after GRID/rest/watcher/rowbyrow] the Compiler's and the Export upgrader's views take
-         the shell's panel edge to edge, as their draft does. The shell's 8 points at each side come on top of the
-         views' own, so at the default window "Move to unused" is cut off at the right edge. With it, the
-         Sort label's gap to its list (2 points, the draft's 6) and the two lines between the controls, which
-         run the bar's whole height where the draft's are 14 high
+       - [x] **viewedge** [after GRID/rest/watcher/rowbyrow] 2026-12-22, the Compiler's and the Export upgrader's
+         views take the shell's panel edge to edge, as their draft does, by the lead (`e42765644`, merge
+         `a33cef8a0`). At the default window "Move to unused" was cut off at the right edge. With it, the Sort
+         label's gap to its list, the two lines between the controls 14 high, and the line under the upgrader's
+         arguments. Ten wrong versions red. Seen in the built window at that commit (`.tmp/lead/viewedge/`), both tools
+         - [ ] **S1viewedge** its SWE-2 round (shipped code), not briefed yet
        - [ ] **S1rowbuttons** [after onoff] the SWE-2 loop's first round, over both slices, briefed in three parts
          (`4cc-studio-temp/sk_sizes2a/.tmp/S1rowbuttons_a.md`, `_b.md`, `_c.md`) for the review queue (`LOWSWE`);
          after the loop, Neon's one round (Tier 2)
@@ -1317,11 +1324,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
            runs; the check itself is read in `rowbyrow`'s first round, which rewrites much of it. After the
            loop, one Neon round with `S1watch`'s surface. In the `LOWSWE` queue, in
            `4cc-studio-temp/review_s2skin0fix`
-       - [~] **rowbyrow** [after keptrows] a check hands each export's row over as its team's exports are
-         checked, instead of all at its own end (`plans/team_compiler/gui.md` "Live validation", TC-GUI-04 and
-         TC-GUI-06; DECISIONS 2026-12-22). Built by an Opus sidekick from 2026-12-22 in
-         `4cc-studio-temp/sk_s1sizesfix_b` (branch `sk/rowbyrow`, brief `.tmp/brief_rowbyrow.md` there)
-         - [ ] **S1rowbyrow** its SWE-2 loop's first round (Tier 2), with `keptrows`' own check
+       - [x] **rowbyrow** 2026-12-22, a check hands each export's row over as its team's exports are checked,
+         instead of all at its own end (TC-GUI-04 but for its `.7z` half, TC-GUI-06): an Opus sidekick's (`b8f32afbe`,
+         merge `59f2f09b7`), landed first time. The lead's review took out two parts no test could tell from their
+         absence, and mended a fault the sidekick found: a check and a compile testing `download/` for writing at
+         the same time removed each other's test file, so the compile installed nothing. The full checks passed, and the
+         Compiler's tests again on the tree merged with main. Seen in the built window on 23 real exports on 2026-12-22 (`viewedge`'s look
+         takes it in)
+         - [ ] **S1rowbyrow** its SWE-2 loop's first round (Tier 2), with `keptrows`' own check: briefed in two
+           parts, in the `LOWSWE` queue, in `4cc-studio-temp/review_held` at `59f2f09b7`; after the loop, Neon's one round
        - [ ] **shallow** [after rowbyrow] a `.7z`'s entry table first, its cells blue, then its deep check in
          its turn, its pictures kept with its row (TC-GUI-04). It also settles the cells of a `.7z` whose
          `players.txt` is not read: a disabled one shows no player cell today, and `0/0` portraits
@@ -1413,8 +1424,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
                  input, so a second round is owed. An unlisted team compiled beside others keeps its red ring
                  after its ID is typed in, and Copy messages leaves out what only the compile found. The plan's
                  "Cell states" corrected by the lead
-               - [ ] **n1runcellsfix** [after GRID/rest/watcher/rowbyrow] its fixes, one slice: an export the compile dropped whole
-                 takes none of the run's findings, Copy messages copies what the compile alone found, two docs
+               - [~] **n1runcellsfix** [after GRID/rest/watcher/rowbyrow] its fixes, one slice, by the lead: an export the compile dropped whole
+                 takes none of the run's findings, Copy messages copies what the compile alone found, two docs. Written on
+                 `sk/n1runcellsfix` in `4cc-studio-temp/sk_s1sizesfix_b`, not committed yet: its wrong versions are being run
+                 (`.tmp/perturb_n1rc.log` there), then its full checks. With it, a flaw `viewedge`'s look found: while a check
+                 runs, the strip counted the exports not read yet as skipped ("23 exports · 22 skipped")
                - [ ] **N2runcells** [after n1runcellsfix] Neon's second round, over the fixes and what `rowbyrow`
                  changes of the same code
        - [x] **runbar** [after runcells] the sweeping bar on a cell in flight (`export_grid`), and the
@@ -1538,9 +1552,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          SWE-2 Flash Medium sidekick's. The lead's review of the second: a kit's VRAM size measured from
          `all/` again, a sort test that a wrong version passed, the test of an Error only a run finds
          (`S1sz3-9`, which the brief's files did not reach), and three copies of test code gone
-       - [ ] **S2sizes** [after s1sizesfix] the second round, one for the three slices, briefed 2026-12-22 in
+       - [~] **S2sizes** [after s1sizesfix] the second round, one for the three slices, briefed 2026-12-22 in
          three parts (`4cc-studio-temp/review_s2sizes/.tmp/S2sizes_a.md`, `_b.md`, `_c.md`) and in the
-         review queue (`LOWSWE`) after `S4runcells`; after the loop, Neon's one round (Tier 2)
+         review queue (`LOWSWE`) after `S4runcells`; after the loop, Neon's one round (Tier 2). Parts A and B are
+         ruled (`.tmp/lead/rulings_s2sizes.md`): 5 of 15 accepted, none on a real input; part C is running, and
+         one slice fixes the three
        - [ ] **sizes4** [after sizes2] the detail window's sizes (disk, VRAM, linked folders, five largest
          files; a label's five largest players) and the strip's total, which leaves a disabled export out as the draft does
      - [/] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
@@ -8745,7 +8761,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       Codex, cut into rounds of about 100 KB of diff, after 0.0.3's last converge rounds
       (`REL003/converge/review/unread`), the route the maintainer chose on 2026-12-12
   - [ ] `HELDA1`, below, by tier, after `A1mips`
-  - [ ] **extra** an extra pass over the most vital code (the maintainer, 2026-12-05: Neon is known as a quirky model, so
+  - [/] **extra** (every Neon round ruled and fixed; left: `compile-in`'s Astra round and in-game look) an extra pass over the most vital code (the maintainer, 2026-12-05: Neon is known as a quirky model, so
     it may see latent issues the other reviewers missed). Each part is one whole-module read at main's HEAD against its
     spec sections, not a diff: since `v0.0.2` the reviews read diffs, and the code under them was last read whole at its
     phase's converge. Ranked by what a defect costs: bytes a member's save or the game reads written wrong and silently,
@@ -8780,7 +8796,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         still passed on likely rewrites (a sort by lower case or file name, a copy loop checking its length
         first), two doc comments were wrong and two tests copied one stream; the lead's fixes `2a19005d3`, each
         rewrite seen red, merge `cc2338b15`
-    - [/] **savefile** `pes_savefile` whole (about 1.6 MB with its tests): the save's bytes, encryption and
+    - [x] **savefile** `pes_savefile` whole (about 1.6 MB with its tests): the save's bytes, encryption and
       checksums, every field's place per game version, the aesthetics patch and the interchange file, covering
       `0.0.2-revdebt`'s "interchange and export settings" (its commits `fb42b800`, `7b2e9ea2`, `3667be9b`, `b222d710`
       named as a focus, their diffs in the brief's folder). Its census (`.tmp/lead/savefile_census.py`, log
@@ -8892,7 +8908,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               keeper test sets body control 50, which puts LB, RB and DMF at the rounding edge). Four wrong
               versions red by `perturb_check.py`, two shown failing on their assertion; `pes_savefile` 488 and
               `save_editor` 1,292 + 62 tests, clippy and fmt passed
-      - [/] **sfG** the debt's Save editor files (about 230 KB: `session/import_sections.rs`, `player_ops.rs`, the
+      - [x] **sfG** the debt's Save editor files (about 230 KB: `session/import_sections.rs`, `player_ops.rs`, the
         Appearance screen and its tests, two help pages), with `fb42b800`, `3667be9b` and `b222d710`'s Save editor
         diffs as the focus, brief `.tmp/sfG.md` in `review_savefile`. Ruled 2026-12-06: every file read; 8 of 14
         accepted, one of reach (a), so it owes a second round. The (a): Copy and Swap stats, and a Stats-only
@@ -8966,7 +8982,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       things, and `sk/findings`' worktrees may be split back too).
       The first brief had Neon read `b222d710`'s Appearance screen only for what reaches the crate; `sfG` reads it
       whole, and its look is checked by captures, not by review
-    - [/] **compile-out** the Compiler's `output`, `compile` and `bins` (about 460 KB): what reaches the CPK and the
+    - [x] **compile-out** the Compiler's `output`, `compile` and `bins` (about 460 KB): what reaches the CPK and the
       install. Two module groups of about 230 KB, each a fresh Neon round as the savefile groups were: `coA`
       `output/` (`writer.rs`, `deploy.rs`, `parts.rs`, `savefile.rs`, `sink.rs`, `teamnotes.rs`, `patch.rs`), `coB`
       `compile.rs` and `bins/`. Each brief's Settled names the format variants the files on hand use, from a census
@@ -8978,7 +8994,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **coA** `output/`: 3 of 8 accepted, none of reach (a), so its loop ends (a spec sentence promising the
         previous `livecpk/` stays when its replacement fails, a savefile test a fresh salt satisfies, four doc
         comments)
-      - [/] **coB** `compile.rs` and `bins/`: 4 of 11 accepted, one of reach (a), so its loop ends unless coB-7
+      - [x] **coB** `compile.rs` and `bins/`: 4 of 11 accepted, one of reach (a), so its loop ends unless coB-7
         becomes real. The (a): a multi-CPK promotion to the output folder renames CPK by CPK, so one held open
         leaves a mixed set. Also a side event's `teams2` compile rebuilds the shared bins CPK without the main cup's
         teams; and two test gaps. coB-7 (a `/refs/` export disabled by `NO_USE` still makes a deploying run
@@ -9069,7 +9085,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 `shared_ids_unrecorded` text, the help's draft copy regenerated. `just citation-audit` passed
                 the moved citation and flagged three older pairs, ruled in `citation_rulings.md`: TC-GUI-33
                 and SE-GUI-78 widened
-      - [/] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
+      - [x] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
         SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `15e4d8ee8`, brief
         `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
         as briefed, plus a guard the sidekick added so a folder at a CPK's path still fails the commit (TC-OUT-05);
@@ -9097,9 +9113,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/rulings_cob2.md`): 6 of 12 accepted, none on a real input, which ends the loop. Five are texts: the
         help says the previous output stays as it was after a failed sideload, whose old folder is already
         gone. `cobfix2`'s half had Astra's two rounds (`A1cobfix2`, `A2cobfix2`)
-        - [ ] **cob2fix** its fixes, by the lead, owing no round: the texts, a test of the move to the output
-          folder after a savefile failure with several CPKs, and `install_all`'s narrower error
-    - [/] **textures** `ftex` and `dds_convert` (about 290 KB, one round): its census of the DDS, FTEX and image
+        - [x] **cob2fix** 2026-12-22 its fixes, by the lead, owing no round: the texts, TC-SAV-24 (the move to the
+          output folder failing after a savefile failure, with several CPKs; four wrong versions red), and
+          `install_all`'s narrower error. Merged `fef69ae42`
+    - [x] **textures** `ftex` and `dds_convert` (about 290 KB, one round): its census of the DDS, FTEX and image
       files on this PC (`.tmp/lead/tex_census.py`, log `tex_census.log`) ran 2026-12-06, its facts in the brief's
       Settled. Round `tx` ran 2026-12-06 in `4cc-studio-temp/review_textures` (at `3c7844e14`; brief `.tmp/tx.md`,
       report `.tmp/tx.report.md` there), every file of both crates read, and is ruled (`.tmp/lead/rulings_textures.md`,
@@ -9107,7 +9124,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       ends (a member's boots FTEX whose frame record carries an `ftexs` number no test reads, `probe`'s docs naming
       fewer reasons a probed texture fails to decode than `decode` has, a resample doc promising a colour moves by one
       where a faint one moves by up to about 128)
-      - [/] **txfix** the three fixes, made by the lead (two tests, four doc comments, in `ftex` and `dds_convert`), in
+      - [x] **txfix** the three fixes, made by the lead (two tests, four doc comments, in `ftex` and `dds_convert`), in
         `4cc-studio-temp/sk_txfix` (branch `sk/txfix`). Landed (`f348d2926`, merge `f740051cf`): three wrong versions
         red by `perturb_check.py` (`.tmp/perturb_txfix.py` there), two shown failing on their assertion; both
         crates' tests, clippy and fmt passed. The first run left one wrong version green (a floor in the divide
@@ -9119,7 +9136,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           fixed on main (`622d9cf24`); the lead's code fixes landed (`664cc3c42`, merge `60657e0b4`), owing no
           round: four wrong versions red by `perturb_check.py`, W4 (the premultiply skipping blue) shown
           failing on the per-texel bound; both crates' tests (81 and 49), clippy and fmt passed
-    - [/] **models** `fmdl`, `pes_model` and `model_convert` (about 1.2 MB, each crate about 415 KB): model
+    - [x] **models** `fmdl`, `pes_model` and `model_convert` (about 1.2 MB, each crate about 415 KB): model
       conversion. A Flash search mapped the file-format variants the three crates branch on (`mo_map`, ran
       2026-12-06 in `4cc-studio-temp/review_models`, a worktree at `622d9cf24`; findings `.tmp/mo_map.findings.md`
       there): glTF import is not built and no crate reads `materials.toml`, and no `.gltf` or `materials.toml`
@@ -9133,9 +9150,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `.tmp/<round>.run.log` there) whose reads are counted before its ruling, the briefs copying `sfA`'s shape.
       All six ran 2026-12-06; rulings in `.tmp/lead/rulings_models.md`. The fixes go in two slices, one per crate,
       each starting with a pure move of a test module past CONTRIBUTING's thousand lines:
-      - [/] **moA** `fmdl`'s `format/`, `model/`, `check.rs` (about 225 KB): ruled, 4 of 11 accepted plus the
+      - [x] **moA** `fmdl`'s `format/`, `model/`, `check.rs` (about 225 KB): ruled, 4 of 11 accepted plus the
         lead's census finding (`moL-1`, the bone-matrix doc), none of reach (a): the loop ends; fixes in `mofixa`
-      - [/] **moB** `fmdl`'s `ops/` (about 190 KB): ruled (`.tmp/lead/rulings_models.md`), 6 of 10 accepted, one of
+      - [x] **moB** `fmdl`'s `ops/` (about 190 KB): ruled (`.tmp/lead/rulings_models.md`), 6 of 10 accepted, one of
         reach (a): anti-blur stripped from a model still split leaves an empty split-mesh group, which the
         upgrader's write-off writes and the Compiler then refuses. The count (`.tmp/lead/antiblur_split_census.log`,
         2026-12-06) finds 593 FMDLs here holding a split-mesh group of anti-blur copies only, 422 of them in cup
@@ -9152,9 +9169,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             encoding test's string `match` with an `unreachable!` arm became a list of named setters, its four wrong
             versions red again (`.tmp/lead/moB2fix_check.log`); `fmdl` 202, `pes_model` 185 and `model_convert`
             190 tests, clippy and fmt pass. Committed `8c11c6767`, merged `a7d8c54c2`
-      - [/] **moC** `pes_model`'s `format/`, `model/`, `check.rs` (about 245 KB): ruled, 5 of 13 accepted, none of
+      - [x] **moC** `pes_model`'s `format/`, `model/`, `check.rs` (about 245 KB): ruled, 5 of 13 accepted, none of
         reach (a): the loop ends; fixes in `mofixb`
-      - [/] **moD** `pes_model`'s `ops/` (about 170 KB): ruled, 6 of 11 accepted, none of reach (a): the loop ends;
+      - [x] **moD** `pes_model`'s `ops/` (about 170 KB): ruled, 6 of 11 accepted, none of reach (a): the loop ends;
         fixes in `mofixb`
       - [x] **mofixb** `pes_model`'s fixes (moC, moD): the split tests' pure move, eight tests made to fail on
         the wrong versions named, three docs, the re-checks the spec rules out; sidekick (SWE-2 Flash) in
@@ -9193,10 +9210,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         vertex held the same value; the rework (`.tmp/mofixa_r1.md` there) made them differ and shared the split
         tests' setup in one helper. Rerun by the lead: `fmdl`, `model_convert` and `export_upgrader` tests,
         clippy and fmt pass, all 21 red (`.tmp/mofixa_r1_check.log`). Committed `283e49634`, merged `33c2be87c`
-      - [/] **moE** `model_convert`'s `formats/` and `materials/` (about 200 KB): ruled, 4 of 10 accepted (two of
+      - [x] **moE** `model_convert`'s `formats/` and `materials/` (about 200 KB): ruled, 4 of 10 accepted (two of
         reach (a): a hidden mesh's findings filed though it is left out, and an empty bone-matrix block reported as
         a dropped value), under five, so the loop ends; fixes in `mofixc`
-      - [/] **moF** `model_convert`'s `convert.rs`, `ir/`, `ops/`, `skeletons/`, `affine.rs`, `loss.rs` (about 210 KB):
+      - [x] **moF** `model_convert`'s `convert.rs`, `ir/`, `ops/`, `skeletons/`, `affine.rs`, `loss.rs` (about 210 KB):
         ruled, 10 of 15 accepted, one of reach (a): a full-body model with hand weights, compiled for PES 15, is
         retargeted whole to the hand table before the face task splits it at the wrists, so the body keeps the hand
         pose's forearm matrices. Owes a second round, `moF2`, after `mofixc`
@@ -9281,7 +9298,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         retarget leaves an unmoved child of a moved bone its old parent-relative position (moF-4's class); eight
         tests pass on wrong code; three files past the split line; a module public with no outside user; three
         wrong or legacy-naming texts
-        - [/] **mofixc3** the twelve fixes, with a SWE-2.1 subloop, in `4cc-studio-temp/sk_mofixc3`, in two slices
+        - [x] **mofixc3** the twelve fixes, with a SWE-2.1 subloop, in `4cc-studio-temp/sk_mofixc3`, in two slices
           so the review sees the moves apart from the edits:
           - [x] **mofixc3a** the four files past the split line (the three named and `formats/pes_model/tests.rs`,
             the same class) split as pure moves: SWE-2 Flash, ran 2026-12-07 on `sk/mofixc3a` at `75942387f`
@@ -9463,7 +9480,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         now also runs on a commit of its tables, names `RecheckWindows`' cross-table test too, and is refused while
         the commit leaves a table change out. The lead's fix: three wrong versions red (`.tmp/lead/
         perturb_xcheck_s1fix.py`), `commit_test.py` green on Windows and in WSL
-    - [/] **upgrader** the Export upgrader (about 620 KB), covering `0.0.2-revdebt`'s poc fixes; read in module
+    - [x] **upgrader** the Export upgrader (about 620 KB), covering `0.0.2-revdebt`'s poc fixes; read in module
       groups, as it is past 300 KB. In `4cc-studio-temp/review_upgrader`, a worktree at `75942387f`:
       - [x] **upmap** the map of which old-export variants the upgrader branches on, for the census its briefs'
         Settled sections need: a SWE-2 Flash search, 2026-12-07 (brief `.tmp/up_map.md`, findings
@@ -9509,14 +9526,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             (`Isle Manlet`'s `g0300 - Blank hands`), which the upgrader's listing drops, so to it they are empty
             folders. Tests pass on Windows and Linux (`.tmp/upchecksfix_wsl_lead.log` there). Committed `64c4bf490`,
             merged `31dbecf8b`
-      - [/] the four group rounds, all four run 2026-12-07 on Neon (brief `.tmp/<group>.md`, findings
+      - [x] the four group rounds, all four run 2026-12-07 on Neon (brief `.tmp/<group>.md`, findings
         `.tmp/<group>.findings.md`, log `.tmp/<group>.run.log` in the worktree; the census counts in each brief's
         Settled), each over `src/` files with their `tests/cli/` files and the spec's steps
         (`spec/export_upgrader.md` "What it does"), the debt's commits as each group's focus (`6fed2e3e`, `0.0.2-cli`,
         is `studio`'s and the updater's, so it goes to `updater`). All four ruled 2026-12-07
         (`.tmp/lead/rulings_upgrader.md`, with the real-input checks each ruling rests on: a gbpen VGL 27 export
         holds a face folder and boots folders whose kit textures respell to one name, uB-3); 22 of 45 accepted:
-        - [/] **uA** the frame: `lib`, `cli`, `upgrade/`, `source`, `staging`, `naming`, `note`, `roster`,
+        - [x] **uA** the frame: `lib`, `cli`, `upgrade/`, `source`, `staging`, `naming`, `note`, `roster`,
           `messages`; tests `cli`, `input`, `loose`, `report`, `roots`, `common`, `upgraded_golden` (about 295 KB);
           steps 1, 2, 6, 10, 11, "CLI", "Message catalog"; focus `14241e1d`, `8ac5658c`, `6268280c`. Round `N1uA`
           ruled: 6 of 11 accepted, one on a real input (a refused run printing a finding), so the loop goes on
@@ -9524,7 +9541,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             `.tmp/lead/rulings_upgrader.md`): 4 of 5 accepted, none on a real input (help text and docs that
             describe narrower rules than the code runs, an untested colour-code strip), which ends the frame's
             loop. Fixes in `upfix3`. Ran in `4cc-studio-temp/review_upgrader2` at `a8b2d7af9`
-        - [/] **uB** players and referees: `players`, `referees`, `face_xml`, `far`, `model_names`; tests
+        - [x] **uB** players and referees: `players`, `referees`, `face_xml`, `far`, `model_names`; tests
           `players`, `referees` (about 280 KB); steps 3, 4, 9, 12; focus `2b028e34`'s pairing. Round `N1uB` ruled: 6 of
           9 accepted, one on a real export (uB-3), so the loop goes on
           - [x] **uB2** Neon's second round over players and referees, ruled 2026-12-07 (`N2uB` in
@@ -9574,7 +9591,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         same tokens (`.tmp/upmove_pure.log` there); the 135 moved tests keep their names; 458 tests, clippy and fmt
         pass (`.tmp/upmove_lead_verify.log`). `players/mod.rs` stays at 1,262 lines, the code alone. Committed
         `e2c1e1cc4`, merged `3655d1d00`
-      - [/] **upfixa** the frame's and the players' fixes (uA-3, uA-4, uA-6, uA-8, uA-9, uA-10, uB-1, uB-2, uB-3,
+      - [x] **upfixa** the frame's and the players' fixes (uA-3, uA-4, uA-6, uA-8, uA-9, uA-10, uB-1, uB-2, uB-3,
         uB-5, uB-8, uB-9; `test_support::data_dir` and `kind_state`'s duplicate set removed in passing), each with a
         test seen red, one slice with a SWE-2.1 subloop; owns `upgrade/`, `messages.rs`, `test_support.rs`, `help/`,
         `players/`, `referees.rs`, `far.rs` and their tests. SWE-2 Flash, ran 2026-12-07 in
@@ -9607,7 +9624,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         hold them, as the dedupe sentence beside it already did. The lead's four wrong versions red
         (`.tmp/lead/perturb_upfix2.py`, S1upfixb-1's on the link assertion); tests, clippy and fmt pass
         (`.tmp/lead/upfix2_verify.log`). Committed `0be6f4369`, merged `a8b2d7af9`
-      - [/] **upfixb** the kits' and materials' fixes (uC-2, uC-3, uC-7, uC-8, uD-1, uD-2, uD-9, uD-12, uD-14,
+      - [x] **upfixb** the kits' and materials' fixes (uC-2, uC-3, uC-7, uC-8, uD-1, uD-2, uD-9, uD-12, uD-14,
         uD-15), each with a test seen red, one slice with a SWE-2.1 subloop; owns `kits/`, `kit_magic.rs`'s docs,
         `settings.rs`'s doc, `materials/`, `texture_pairs.rs`, `carried.rs` and their tests. SWE-2 Flash, ran
         2026-12-07 in `4cc-studio-temp/sk_upfixb` on `sk/upfixb` at `3655d1d00` (brief `.tmp/upfixb.md`, log
@@ -9622,12 +9639,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (brief `.tmp/s1upfixb.md`, findings `.tmp/s1upfixb.findings.md` there). Ruled
           (`.tmp/lead/rulings_upgrader.md`, its S1upfixb section): 1 of 2 accepted (a referee test whose fixture suppresses the
           link by itself), none on a real input, so the subloop ends; its fix goes to `upfix2`
-    - [/] **updater** `studio_core`'s `updater` (about 100 KB with its tests): the swap that replaces the installed
+    - [x] **updater** `studio_core`'s `updater` (about 100 KB with its tests): the swap that replaces the installed
       app, with `0.0.2-cli`'s notice (`6fed2e3e`) as its focus. Round `N1updater` ran 2026-12-07 in
       `4cc-studio-temp/review_updater` at `75942387f` (brief `.tmp/n1updater.md`, findings
       `.tmp/n1updater.findings.md` there). Ruled (`.tmp/lead/rulings_updater.md`): 6 of 7 accepted, none on a real
       input, so Neon's loop ends
-      - [/] **updfix** the fixes (N1updater-1 to N1updater-6; `UpdatePoll::Running`'s spelled-out alias in passing):
+      - [x] **updfix** the fixes (N1updater-1 to N1updater-6; `UpdatePoll::Running`'s spelled-out alias in passing):
         the releases page read at 100, three texts, the notice's tests on a run that succeeds and through the
         binary's wiring, the unparseable skipped version; each test seen red, one slice with a SWE-2.1 subloop.
         `main.rs`'s tests move to `studio/src/tests.rs` first (the file is past the split line). SWE-2 Flash,
@@ -10175,8 +10192,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                         and `size_column`, and `size_fill`'s blend below the middle threshold, which no test reaches);
                         12 in `run_cells.rs`' `same_scope`, `same_finding` and `with_outcomes`; three in `check/live.rs`' `sizes` and
                         `lines`; `lib.rs`' `tick` Sideload arm and `spawn_pes`; `view/mod.rs`' Status tooltip
-                    - [~] **CK29C1** the checkpoint pipeline over main past `ba5675659`, started 2026-12-22 07:44 at
-                      `29c15b053` (`.tmp/pipeline_29c1.log`): its gates passed on the VPS
+                    - [x] **CK29C1** the checkpoint pipeline over main past `ba5675659`, 2026-12-22 07:44 to 09:15 at
+                      `29c15b053` (`.tmp/pipeline_29c1.log`): its gates passed here and on the VPS, and three mutants
+                      were left alive
+                      - [x] **29C1SURV** 2026-12-22, those three, by the lead (`e42765644`, `viewedge`'s commit). None changes what a member can see: the grid's title
+                        row marked as a checked one, the refused `download/` said before a check's first step, which sets
+                        it, and a check keeping its archives. Each is excluded with its reason
                     - [x] **CKBA56** the checkpoint pipeline over main past `735efff01`, 2026-12-22 06:10 to 07:37 at
                       `ba5675659` (`.tmp/pipeline_ba56.log`): its gates passed here and on the VPS, and seven mutants
                       were left alive
@@ -10334,7 +10355,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               kept, and the lead reworded `point_materials`' doc and the spec sentence, which said only
               converted sets. `team_compiler`'s 1735 tests, clippy, fmt and the doc gates green
               (`.tmp/lead/ciefix_verify.log`). Committed `b6fb8a44c`, merged `38bfa120c`
-    - [/] **gamefiles** `kit_config` and `fox2` (about 230 KB): the kit configs and Fox entity files the game reads.
+    - [x] **gamefiles** `kit_config` and `fox2` (about 230 KB): the kit configs and Fox entity files the game reads.
       In `4cc-studio-temp/review_gamefiles`, a worktree at `3655d1d00`:
       - [x] **gfmap** the map of which file variants the two crates branch on, for the census its brief's Settled
         needs: a SWE-2 Flash search, 2026-12-07 (brief `.tmp/gf_map.md`, findings `.tmp/gf_map.findings.md`
@@ -10471,7 +10492,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                       (`.tmp/lead/s1helpgatefix_wsl.log`), `duck.py`'s 27 on Windows
   - Not here: `deep`, the mutation machinery's paid loops. Since the freeze of 2026-11-29 the machinery is Tier 3, one
     SWE-2 round per change and no paid round.
-- [ ] **HELDA1** the paid rounds owed by the branches that waited for 0.0.3's cut (none waits now: each merges once
+- [~] **HELDA1** the paid rounds owed by the branches that waited for 0.0.3's cut (none waits now: each merges once
   its reviews are done, `REL010/merges`), whose SWE-2.1 loops have ended. Since
   the Neon ruling (DECISIONS 2026-12-05) each branch's tier decides them, read from the RUNBOOK's "Review rounds" before
   its first round: a Tier 2 branch gets one Neon round in place of the Astra round planned below, a Tier 1 branch Neon's
@@ -10498,7 +10519,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     save). Tier 2, one Neon round each: `sk/findings`' other slices (`check`'s findings and their texts), `sk/pitch`,
     `sk/portraits`, `sk/firstrun`, `sk/rulesundo`, `sk/music` (which warcry plays, not a file the game reads) and
     `sk/aatfplayer` with `sk/aatflist`
-  - [ ] **A1findings** `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `7dbd38e31` to
+  - The course since Neon is back (2026-12-22): a branch takes main in before its round, so that the review reads the
+    code as it would ship. The conflicts grow while the branches wait: `sk/findings` met 26 files on 2026-12-12 and
+    37 now. In order: `heldpitch`, `heldportraits`, `heldmusic` and `heldsave`, small and close to main, then `findsync`
+  - [~] **heldpitch** `sk/pitch` brought up to main on `sk/heldpitch` (2026-12-22, merge `5ae936214` in
+    `4cc-studio-temp/sk_squad_s3b`, one import in conflict); its full checks passed. Its Neon round (`N1pitch`, brief and
+    findings in that worktree's `.tmp/`, at `9a8e3d647`) ended 2026-12-22 with eight concerns, not ruled yet. Left: the
+    rulings, the fixes, the merge
+  - [ ] **heldportraits** [after heldpitch] the same for `sk/portraits`, whose round (`N1portraits`) also asks whether the
+    two branches' changes to `portraits.rs` work together
+  - [~] **heldmusic** the same for `sk/music`, one short round (`N1music`). On `sk/heldmusic` in
+    `4cc-studio-temp/held_music` (2026-12-22, merge `2d2ce4490`, no conflict); its full checks passed. The round is started
+    (`.tmp/n1music.md` there, log `.tmp/n1music.run.log`), waiting for a free Devin session if none is
+  - [ ] **heldsave** the same for `sk/saveearly`, Tier 1: Neon's loop (`N1saveearly`), then Astra's
+  - [~] **findsync** `sk/findings` merged onto main, a slice of its own (37 files in conflict, `check` and the Compiler's
+    processing among them), before the Neon rounds still owed by its slices and by the squad branches merged into it. The
+    merge is open in `4cc-studio-temp/sk_mips` (branch `sk/findsync` at `59f2f09b7`), its two drafts resolved by the lead; the rest
+    is with an Opus sidekick since 2026-12-22 09:29 (`.tmp/brief_findsync.md`, `.tmp/sk_findsync.log` there). In the window's check, the exports holding a collar go together,
+    as a team's do, and the installed kits are opened once a check
+  - [ ] **A1findings** [after findsync] `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `7dbd38e31` to
     `7715f74e2` but `4dc549ffc`), `collars` (`ed0109941`, `0ed696aec`, `88fa85aab`), `kitconfigs` (`e5d8a9035`,
     `c6d705b58`), `conflict` (`f09c5e7f8`, `5613446a8`), `fmdl` (`82872d440`, `87226755e`), `variants` (`e37fa2a42`), `kits`
     (`f248627b0`, `6100efe19`), `parts` (`b70114d38`, `d998afb20`), `closest` (`4891ac973`, `c194db56a`, `cfd4b8a93`),

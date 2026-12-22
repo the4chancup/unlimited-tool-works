@@ -11,7 +11,9 @@ use export_grid::{
     Checking, Colouring, ColumnGroup, Columns, LegendContent, LegendEntry, OpenButton, Painting,
     StateWords, Unit, Width, WindowLook,
 };
-use studio_core::widgets::{add_enabled, dashed_rect, resting_edge, show_strip, text_box};
+use studio_core::widgets::{
+    add_enabled, dashed_rect, edge_to_edge, resting_edge, show_strip, text_box,
+};
 use studio_core::{HelpTarget, Severity, ToolContext};
 
 use crate::Tool;
@@ -133,6 +135,7 @@ const LEGEND: [&[LegendEntry]; 4] = [
 /// toolbar the row above it). The `Intent` a click asked for this frame,
 /// when one was.
 pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Option<Intent> {
+    let ui = &mut edge_to_edge(ui);
     let running = tool.run.is_some();
     let on_log = tool.log_panel.show(ui, &tool.lines);
     if let Some(code) = on_log.help {
@@ -150,7 +153,11 @@ pub(crate) fn show(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) -> Opt
         tool.detail.go_to(cell);
     }
     let mut intent = toolbar(ui, ctx, tool, running);
-    arguments(ui, ctx, tool, running);
+    let frame = egui::Frame::side_top_panel(ui.style()).inner_margin(egui::Margin::symmetric(8, 4));
+    egui::Panel::top((TOOL_ID, "arguments"))
+        .resizable(false)
+        .frame(frame)
+        .show(ui, |ui| arguments(ui, ctx, tool, running));
     list(ui, ctx, tool);
     if tool
         .run_close
@@ -214,6 +221,9 @@ fn arguments(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool, running: boo
 /// and the path.
 fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
     let old_exports = old_exports(ctx);
+    // The view's edges are the panel's: the grid and its legend bring their own margins,
+    // and what stands in their place takes this one.
+    let margin = egui::Frame::NONE.inner_margin(8);
     match &tool.exports {
         Some(Ok(paths)) if !paths.is_empty() => {
             export_grid::legend(
@@ -257,25 +267,26 @@ fn list(ui: &mut egui::Ui, ctx: &ToolContext, tool: &mut Tool) {
             }
         }
         Some(Err(error)) if error.kind() != io::ErrorKind::NotFound => {
-            ui.weak("Old export");
-            ui.colored_label(
-                ui.visuals().error_fg_color,
-                format!("The folder cannot be read: {error}"),
-            );
-            path_label(ui, &old_exports);
+            margin.show(ui, |ui| {
+                ui.weak("Old export");
+                ui.colored_label(
+                    ui.visuals().error_fg_color,
+                    format!("The folder cannot be read: {error}"),
+                );
+                path_label(ui, &old_exports);
+            });
         }
-        _ => empty_state(ui, &old_exports),
+        _ => {
+            margin.show(ui, |ui| empty_state(ui, &old_exports));
+        }
     }
 }
 
 /// The empty state: `No old exports found` and the folder's path, each centred
-/// in a frame as wide as the list, its edge dashed, 8 points past the item
-/// spacing under the arguments row (egui adds `item_spacing.y` before
-/// `add_space`). The lines are spaced as the draft's paragraphs: 24 points of
-/// padding and the body size's 12.5 points above and below them, 12.5 between
-/// them.
+/// in a frame as wide as the list, its edge dashed. The lines are spaced as the
+/// draft's paragraphs: 24 points of padding and the body size's 12.5 points above
+/// and below them, 12.5 between them.
 fn empty_state(ui: &mut egui::Ui, old_exports: &std::path::Path) {
-    ui.add_space(8.0);
     let response = egui::Frame::new()
         // 24 + 12.5, rounded to the whole points a margin takes.
         .inner_margin(egui::Margin::symmetric(24, 37))

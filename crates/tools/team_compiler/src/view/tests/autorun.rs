@@ -71,6 +71,33 @@ fn an_autorun_compiles_once_the_first_check_ends_as_a_click_does() {
     );
 }
 
+// TC-GUI-05
+#[test]
+fn an_autorun_waits_for_the_whole_check_not_for_a_step_of_it() {
+    let temp = sandbox("view_autorun_steps");
+    let root = temp.path();
+    list_teams(root);
+    let archive = "co Midcup Map.7z";
+    add_archive(root, "egg Midcup Tracer.7z", archive);
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    tool.gui_run(&gui_matches(&["compile"]), &ctx).unwrap();
+    Headless::new().frame(Vec::new(), |ui| tool.view(ui, &ctx));
+    for step in ["first", "the folder's"] {
+        next_step(&mut tool, &ctx);
+        assert!(!tool.run_log.is_running(), "step: {step}");
+    }
+    assert!(!has_cells(keyed(tool.rows(), archive)), "premise: not read");
+    finish_check(&mut tool, &ctx);
+    assert!(has_cells(keyed(tool.rows(), archive)));
+    assert!(tool.run_log.is_running(), "the check's end starts it");
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    finish_check(&mut tool, &ctx);
+}
+
 // TC-GUI-18
 #[test]
 fn a_compile_clicked_during_the_first_check_takes_the_autorun_s_place() {

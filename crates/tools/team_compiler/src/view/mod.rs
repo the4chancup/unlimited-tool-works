@@ -21,7 +21,7 @@ use export_grid::{
 };
 use pes_version::PesVersion;
 use studio_core::widgets::{
-    RunClose, add_enabled_ui, combo_item, combo_width, context_menu, lock_selection,
+    RunClose, add_enabled_ui, combo_item, combo_width, context_menu, edge_to_edge, lock_selection,
 };
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
 
@@ -99,6 +99,13 @@ const COLUMNS: Columns = Columns {
         open_button: OpenButton::CellFolder,
     },
 };
+
+/// The space between the Sort label and its list, past the controls' own spacing.
+const SORT_GAP: f32 = 4.0;
+/// The line between two groups of the legend's controls: its height, and the space each
+/// side of it past the controls' own spacing.
+const SEPARATOR_HEIGHT: f32 = 14.0;
+const SEPARATOR_SIDE: f32 = 6.0;
 
 /// A legend entry for `state` with `outline`, named `name`.
 const fn entry(state: CellState, outline: Option<Outline>, name: &'static str) -> LegendEntry {
@@ -201,10 +208,14 @@ impl GridDetail {
         }
     }
 
-    /// The grid's rows were replaced by a new check's: the pictures are read again when next
-    /// shown, since their files may have changed.
-    pub(crate) fn rows_replaced(&mut self) {
-        self.pictures.clear();
+    /// A step of the grid's check replaced the rows, the exports at the paths `read` read in it.
+    /// When a picture held is of one of them, all are read again when next shown, since that
+    /// one's file may have changed. Otherwise they stay: read again at every step, the open
+    /// window's picture would blink.
+    pub(crate) fn rows_replaced(&mut self, read: &[PathBuf]) {
+        if self.pictures.holds_any_of(read) {
+            self.pictures.clear();
+        }
     }
 }
 
@@ -222,6 +233,7 @@ pub(crate) fn show(
     checking: Checking<'_>,
     detail: &mut GridDetail,
 ) -> Option<Intent> {
+    let ui = &mut edge_to_edge(ui);
     // The dock claims the bottom first (`spec/core/gui.md` "Shell layout"), the
     // toolbar the row above it, and the legend and the grid take what is left. A
     // clicked message code is a shell request, not a pipeline call: the view
@@ -282,8 +294,9 @@ pub(crate) fn show(
             })
             .response
             .on_hover_text("The order of the rows");
+        ui.add_space(SORT_GAP);
         ui.label(egui::RichText::new("Sort").weak());
-        ui.separator();
+        group_separator(ui);
         // The Sizes colouring's unit pair, live only while Sizes is picked: its held
         // choice draws as a disabled button then, the Save editor's formation picker's
         // look (`lock_selection`).
@@ -305,7 +318,7 @@ pub(crate) fn show(
                     .on_disabled_hover_text("The unit of the Sizes colouring");
             }
         });
-        ui.separator();
+        group_separator(ui);
         ui.selectable_value(&mut detail.colouring, Colouring::Sizes, "Sizes")
             .on_hover_text("Each cell's size against the size guide, green to red");
         ui.selectable_value(&mut detail.colouring, Colouring::Status, "Status")
@@ -377,6 +390,16 @@ pub(crate) fn show(
         ui.ctx().request_repaint_after(Duration::from_millis(100));
     }
     intent
+}
+
+/// The line between two groups of the legend's controls (the draft's `.tc-modes .sep-v`):
+/// shorter than the bar, `SEPARATOR_SIDE` clear on each side of it.
+fn group_separator(ui: &mut egui::Ui) {
+    let width = 1.0 + 2.0 * SEPARATOR_SIDE;
+    ui.add_sized(
+        [width, SEPARATOR_HEIGHT],
+        egui::Separator::default().vertical().spacing(width),
+    );
 }
 
 #[cfg(test)]

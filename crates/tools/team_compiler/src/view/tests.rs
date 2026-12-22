@@ -73,7 +73,11 @@ impl Headless {
             ..Default::default()
         };
         let mut result = None;
-        let mut output = self.ctx.run_ui(input, |ui| result = Some(contents(ui)));
+        // The shell draws a tool's view in a `CentralPanel`, whose margins the view
+        // takes back.
+        let mut output = self.ctx.run_ui(input, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| result = Some(contents(ui)));
+        });
         let update = output
             .platform_output
             .accesskit_update
@@ -253,6 +257,12 @@ fn add_rostered(root: &Path, name: &str) {
     add_player(root, name, "Hibiki");
 }
 
+/// The archive `fixture` in `root`'s exports, named `name`.
+fn add_archive(root: &Path, fixture: &str, name: &str) {
+    let sources = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources");
+    fs::copy(sources.join(fixture), root.join("exports").join(name)).unwrap();
+}
+
 /// The finding a line of `players.txt` that cannot be read leaves on its export's label.
 const UNREADABLE_LINE: &str = "players_txt_line_invalid";
 
@@ -272,14 +282,29 @@ fn line_unreadable(tool: &mut Tool, team: &str) -> bool {
     grid::codes(&row(tool.rows(), team).label).contains(&UNREADABLE_LINE)
 }
 
-/// The next frame once the check in flight has ended, its outcome not taken: the frame knows
-/// which rows the check read, and none has changed yet.
+/// Ticks `tool` until its grid's rows have been replaced `version` times since it was made, and
+/// no further: a tick takes one step of a check at most.
+fn steps_up_to(tool: &mut Tool, ctx: &ToolContext, version: u64) {
+    poll_until_done(|| {
+        tool.tick(ctx);
+        tool.live_check.rows_version() < version
+    });
+}
+
+/// Ticks `tool` until its grid's check has handed over one more step.
+fn next_step(tool: &mut Tool, ctx: &ToolContext) {
+    let version = tool.live_check.rows_version() + 1;
+    steps_up_to(tool, ctx, version);
+}
+
+/// The next frame once the first step of the check just started is taken: the frame knows which
+/// rows the check reads, and shows none of its results yet.
 fn compared_frame(
     window: &mut Headless,
     tool: &mut Tool,
     ctx: &ToolContext,
 ) -> Vec<accesskit::Node> {
-    poll_until_done(|| !tool.live_check.has_ended());
+    next_step(tool, ctx);
     window.frame(Vec::new(), |ui| tool.view(ui, ctx)).1
 }
 
@@ -311,6 +336,18 @@ fn row<'a>(rows: &'a [Row], name: &str) -> &'a Row {
     rows.iter()
         .find(|row| row.label.text == name)
         .unwrap_or_else(|| panic!("no row {name:?}"))
+}
+
+/// The row of the export whose folder or archive is named `name`.
+fn keyed<'a>(rows: &'a [Row], name: &str) -> &'a Row {
+    rows.iter()
+        .find(|row| row.key == name)
+        .unwrap_or_else(|| panic!("no row {name:?}"))
+}
+
+/// Whether `row` has cells: an export no check has read yet has its label and its ID alone.
+fn has_cells(row: &Row) -> bool {
+    matches!(&row.body, RowBody::Lines(lines) if !lines.is_empty())
 }
 
 /// The cell at `position` of `row`'s line `line`, column group `group`.
@@ -425,6 +462,37 @@ fn node_rect(node: &accesskit::Node) -> Option<egui::Rect> {
             egui::pos2(bounds.x1 as f32, bounds.y1 as f32),
         )
     })
+}
+
+/// The id egui gives the view's own `Ui` in `Headless`'s frame, from which every id a view
+/// widget keeps its state under is built: the central panel's child, its frame's, then the one
+/// `edge_to_edge` makes.
+fn view_id() -> egui::Id {
+    let child = egui::IdSalt::new("child");
+    egui::ViewportId::ROOT
+        .root_ui_id()
+        .with(child)
+        .with(child)
+        .with(child)
+}
+
+/// The lines `window`'s last frame painted in the panels' stroke, each its two ends.
+fn panel_lines(window: &Headless) -> Vec<[egui::Pos2; 2]> {
+    let stroke = window
+        .ctx
+        .global_style()
+        .visuals
+        .widgets
+        .noninteractive
+        .bg_stroke;
+    window
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::LineSegment { points, stroke: s } if *s == stroke => Some(*points),
+            _ => None,
+        })
+        .collect()
 }
 
 /// The fill painted over `cell` in `window`'s last frame.

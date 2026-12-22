@@ -15,6 +15,7 @@ use crate::messages::TOOL_ID;
 mod bar;
 mod outcomes;
 mod rings;
+mod steps;
 
 /// `root`'s `co Midcup Map` export: players 01, 03 and 07 — 07's `fpc_on`/`fpc_off`
 /// pair gives his cell an Error ring — and the goalkeeper kit, completed for PES 21.
@@ -108,6 +109,22 @@ fn finding(code: &'static str, severity: Severity, scope: Scope) -> PipelineEven
         severity,
         disposition: Disposition::Keep,
         scope,
+        context: Vec::new(),
+    })
+}
+
+/// The run's finding of `code` that dropped the export `export_id` whole.
+fn dropped(code: &'static str, export_id: u64) -> PipelineEvent {
+    PipelineEvent::Message(Message {
+        code: MessageCode {
+            tool_id: TOOL_ID,
+            code: Cow::Borrowed(code),
+        },
+        severity: Severity::Error,
+        disposition: Disposition::DropExport,
+        scope: Scope::Export {
+            export_id: ExportId(export_id),
+        },
         context: Vec::new(),
     })
 }

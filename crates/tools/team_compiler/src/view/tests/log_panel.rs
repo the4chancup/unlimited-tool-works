@@ -7,13 +7,13 @@ use super::grid::opened;
 use super::*;
 
 /// The log body's scroll offset: its `scroll_area::State` under the id the
-/// panel's `id_salt` chain builds — the root ui's top id, the open dock panel's
+/// panel's `id_salt` chain builds — the view's own id, the open dock panel's
 /// resolved id (egui 0.37 salts the panel's child scope with it: the parent
 /// scope salted by the tool's own id), the panel frame's `child` content salt,
 /// the body frame's, then the dock id's `body` child salt (`studio_core`'s
 /// `widgets/log_panel.rs`).
 fn scroll_offset(ctx: &egui::Context) -> f32 {
-    let top = egui::ViewportId::ROOT.root_ui_id();
+    let top = view_id();
     let id = top
         .with(egui::IdSalt::new(top.with(egui::Id::unique(TOOL_ID))))
         .with(egui::IdSalt::new("child"))

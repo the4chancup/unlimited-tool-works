@@ -24,7 +24,7 @@ pub use cells::{
 };
 pub use detail::{
     CellKey, Detail, EnteredId, GridResponse, Place, RowButton, Sources, cell_places,
-    open_folder_button, open_of, row_log_lines,
+    lines_to_send, open_folder_button, open_of, row_log_lines,
 };
 pub use grid::{clear_typed_id, show, typed_id};
 pub use legend::{LegendContent, LegendEntry, legend};

@@ -285,8 +285,8 @@ impl Tool {
         }
     }
 
-    /// The verdict on `text`, typed into an ID cell ([`id_cell::judge`]); `None` before a check
-    /// has ended, when there is no row to type into.
+    /// The verdict on `text`, typed into an ID cell ([`id_cell::judge`]); `None` before a check's
+    /// first step, when there is no row to type into.
     fn judge_id(&self, text: &str) -> Option<Verdict> {
         let checked = self.live_check.teams_list()?;
         let path = self.live_check.teams_list_file();
@@ -758,21 +758,23 @@ impl StudioTool for Tool {
         }
     }
 
-    /// The run's events into the log; every export checked again once a run ends. A
-    /// check's rows reach the grid only while no run is in flight, since the run may
-    /// change what they describe; its detail window then reads its pictures again, and the
-    /// check's findings replace the last check's at the top of the log. A refused check is
-    /// the check's one `Error - ` line there.
+    /// The run's events into the log; every export checked again once a run ends.
+    ///
+    /// A check's rows reach the grid step by step ([`LiveCheck::poll`]), and only while no run
+    /// is in flight, since the run may change what they describe. At each step the findings of
+    /// the grid's rows replace the check's lines at the top of the log, and the last run's
+    /// outcomes are placed in the rows as they now are. A refused check is the check's one
+    /// `Error - ` line there.
     ///
     /// The exports that changed are checked again once the exports folder has changed and then
     /// been quiet for a second ([`LiveCheck::folder_change`]); until then a frame is asked for
     /// at that second's end. During a run the change waits for the check at the run's end.
     ///
     /// A queued game's start is made on the first tick, unless that version already runs. Any
-    /// other queued autorun fires when a check ends (`fire_autorun`); a run that ends while it
-    /// waits drops it: that run was the member's, so the command's place is taken. Once a
-    /// quick compile's run ends with exit code 0, and with no Cancel clicked, the window is
-    /// asked to close when `quick_compile_close_on_success` is on.
+    /// other queued autorun fires when a check ends, never at a step before (`fire_autorun`);
+    /// a run that ends while it waits drops it: that run was the member's, so the command's
+    /// place is taken. Once a quick compile's run ends with exit code 0, and with no Cancel
+    /// clicked, the window is asked to close when `quick_compile_close_on_success` is on.
     ///
     /// With `run_pes` on, a compile in the normal or sideload mode ending the same way starts
     /// the game the compile was for, its own PES version and folder rather than the
@@ -845,13 +847,16 @@ impl StudioTool for Tool {
         self.recheck_settings(ctx);
         match self.live_check.poll(ctx) {
             Polled::Nothing => {}
-            Polled::Rows => {
-                self.detail.rows_replaced();
+            Polled::Step(read) => {
+                self.detail.rows_replaced(&read);
                 self.detail.elevation_needed = self.live_check.download_refused() && !self.elevated;
                 self.id_notes.rows_replaced(self.live_check.rows());
                 self.run_log
                     .set_check(self.live_check.rows(), self.live_check.list_findings());
                 self.run_log.place_cells_again(&self.live_check);
+            }
+            Polled::Ended => {
+                self.run_log.drop_cell_events();
                 self.fire_autorun(ctx);
             }
             Polled::Refused(refusal) => {
@@ -863,7 +868,7 @@ impl StudioTool for Tool {
         if self.run_log.is_running() {
             return;
         }
-        // Asked after the poll, whose outcome brings the changes made while its check ran.
+        // Asked after the poll: a check's end brings the changes made while it ran.
         match self.live_check.folder_change(now) {
             FolderChange::None => {}
             FolderChange::Settling(left) => ctx.request_repaint_after(left),

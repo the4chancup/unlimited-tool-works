@@ -22,10 +22,7 @@ fn pin_cell(
 /// The detail window's rect on screen, looked up in egui's memory by the `Area` id the
 /// grid's `("compiler", "grid")` salt builds.
 fn window_rect(ctx: &egui::Context) -> egui::Rect {
-    let id = egui::ViewportId::ROOT
-        .root_ui_id()
-        .with((TOOL_ID, "grid"))
-        .with("detail");
+    let id = view_id().with((TOOL_ID, "grid")).with("detail");
     ctx.memory(|memory| memory.area_rect(id))
         .expect("the detail window's area has a rect")
 }

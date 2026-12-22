@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::Context as _;
 use archives::Archive;
@@ -115,6 +115,14 @@ impl Pictures {
     pub(crate) fn clear(&mut self) {
         self.pictures.clear();
         self.worker = None;
+    }
+
+    /// Whether a picture asked for since the last `clear` is of one of `exports`, the exports'
+    /// folders and archives.
+    pub(crate) fn holds_any_of(&self, exports: &[PathBuf]) -> bool {
+        self.pictures
+            .keys()
+            .any(|file| exports.contains(&file.export))
     }
 
     /// Whether `file` was asked for and its answer has not been received yet.
